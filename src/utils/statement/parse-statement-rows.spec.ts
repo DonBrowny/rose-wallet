@@ -219,6 +219,25 @@ describe('parseStatementRows', () => {
     ])
   })
 
+  it('warns on dated rows whose amount the template cannot read, but not on placeholders', () => {
+    const rows: StatementCell[][] = [
+      HEADER,
+      ['01/04/2024', 'SAMPLE SHOP', null, '1,299.00 Dr.', null],
+      [null, 'SAMPLE CAFE', null, '40 USD', null],
+      ['02/04/2024', 'PLACEHOLDER', null, '-', '-'],
+      [null, null, null, 'Total 1,339', null],
+    ]
+
+    const result = ok(parseStatementRows(rows, template))
+
+    expect(result.rows).toEqual([])
+    expect(result.warnings.map(({ code, rowIndex }) => ({ code, rowIndex }))).toEqual([
+      { code: 'unreadable-amount', rowIndex: 1 },
+      { code: 'unreadable-amount', rowIndex: 2 },
+    ])
+    expect(result.warnings[0].message).toBe('Row 2 has an amount the template cannot read; it was skipped')
+  })
+
   it('reads the non-zero side when the unused column holds 0.00, and keeps zero-amount rows', () => {
     const rows: StatementCell[][] = [
       HEADER,

@@ -60,13 +60,13 @@ export const sbiSavingsRows: StatementCell[][] = [
   ['**This is a computer generated statement and does not require a signature'],
 ]
 
-/** Credit card: one amount column with a "Cr." marker, extra columns, an Excel serial date. */
+/** Credit card: one amount column with "Dr."/"Cr." markers, extra columns, an Excel serial date. */
 export const iciciCreditCardRows: StatementCell[][] = [
   ['Credit Card Statement'],
   ['Card Number', 'XXXX XXXX XXXX 9876'],
   [],
   ['Sr.No.', 'Transaction Date', 'Details', 'Amount (INR)', 'Reward Points'],
-  [1, '15-03-2024', 'SAMPLE ONLINE STORE MUMBAI IN', '1,299.00', 12],
+  [1, '15-03-2024', 'SAMPLE ONLINE STORE MUMBAI IN', '1,299.00 Dr.', 12],
   [2, '18-03-2024', 'PAYMENT RECEIVED - THANK YOU', '5,000.00 Cr.', 0],
   [3, 45374, 'SAMPLE STREAMING SVC', '649.00', 6],
   [4, '25-03-2024', 'REVERSAL SAMPLE ONLINE STORE', '-299.00', 0],

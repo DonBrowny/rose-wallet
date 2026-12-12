@@ -20,7 +20,7 @@ export function readRowAmount(
 ): StatementRowAmount | 'ambiguous' | null {
   if (columnIndex.amount !== undefined) {
     const amountColumn = template.columns.find((column) => column.role === 'amount')
-    return splitAmount(row[columnIndex.amount], amountColumn?.crMarker)
+    return splitAmount(row[columnIndex.amount], amountColumn?.crMarker, amountColumn?.drMarker)
   }
 
   const debit = columnIndex.debit !== undefined ? absoluteAmount(row[columnIndex.debit]) : null

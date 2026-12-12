@@ -56,8 +56,16 @@ function columnProblems(columns: unknown[]): string[] {
       if (!isNonEmptyString(column.format)) problems.push(`${at} (date) needs a format such as "dd/MM/yy"`)
       else problems.push(...dateFormatProblems(column.format))
     }
-    if (column.role === 'amount' && column.crMarker !== undefined && !isNonEmptyString(column.crMarker)) {
-      problems.push(`${at} (amount) crMarker must be non-empty text`)
+    if (column.role === 'amount') {
+      for (const key of ['crMarker', 'drMarker'] as const) {
+        if (column[key] !== undefined && !isNonEmptyString(column[key])) {
+          problems.push(`${at} (amount) ${key} must be non-empty text`)
+        }
+      }
+      const cr = normalizeLabel((column.crMarker as string | undefined) ?? 'CR')
+      if (isNonEmptyString(column.drMarker) && normalizeLabel(column.drMarker) === cr) {
+        problems.push(`${at} (amount) crMarker and drMarker must differ`)
+      }
     }
   })
 

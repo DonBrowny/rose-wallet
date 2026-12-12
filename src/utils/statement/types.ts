@@ -11,6 +11,8 @@ export interface StatementColumn {
   format?: string
   /** Single amount column only: suffix that marks a credit. Defaults to "CR". */
   crMarker?: string
+  /** Single amount column only: suffix that marks a debit (e.g. "Dr."). Optional; unmarked values are debits. */
+  drMarker?: string
 }
 
 export interface StatementMetaField {
@@ -52,7 +54,7 @@ export interface ParsedStatementRow {
 }
 
 export interface StatementWarning {
-  code: 'rows-after-footer' | 'ambiguous-amount'
+  code: 'rows-after-footer' | 'ambiguous-amount' | 'unreadable-amount'
   /** Row the warning points at (0-based). */
   rowIndex: number
   message: string

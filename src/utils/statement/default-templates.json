@@ -33,7 +33,7 @@
     "columns": [
       { "role": "date", "header": "Transaction Date", "format": "dd-MM-yyyy" },
       { "role": "narration", "header": "Details" },
-      { "role": "amount", "header": "Amount (INR)", "crMarker": "Cr." }
+      { "role": "amount", "header": "Amount (INR)", "crMarker": "Cr.", "drMarker": "Dr." }
     ]
   }
 ]

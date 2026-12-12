@@ -1,6 +1,7 @@
 import { cleanNarration } from './clean-narration'
 import { findClosestHeaderRow } from './find-closest-header-row'
 import { findHeaderRow } from './find-header-row'
+import { hasUnreadableAmount } from './has-unreadable-amount'
 import { isBlankCell } from './is-blank-cell'
 import { parseDateCell } from './parse-date-cell'
 import { readMeta } from './read-meta'
@@ -66,13 +67,22 @@ export function parseStatementRows(rows: StatementCell[][], template: StatementT
     }
     if (ownDate) lastDate = ownDate
 
-    // Rows without an amount are spacers; they never end the table
-    const amount = readRowAmount(row, columnIndex, template)
-    if (amount === null) continue
-
     const narration = cleanNarration(row[columnIndex.narration!])
     // A merged (empty) date cell inherits the last date, but only for rows with their own narration
     const date = ownDate ?? (narration ? lastDate : null)
+
+    // Rows without an amount are spacers; they never end the table
+    const amount = readRowAmount(row, columnIndex, template)
+    if (amount === null) {
+      if (date && hasUnreadableAmount(row, columnIndex)) {
+        warnings.push({
+          code: 'unreadable-amount',
+          rowIndex,
+          message: `Row ${rowIndex + 1} has an amount the template cannot read; it was skipped`,
+        })
+      }
+      continue
+    }
     if (!date) continue
 
     if (amount === 'ambiguous') {

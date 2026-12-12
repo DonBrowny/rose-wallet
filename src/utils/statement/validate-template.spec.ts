@@ -109,6 +109,21 @@ describe('validateTemplate', () => {
     ])
   })
 
+  it('checks the debit marker', () => {
+    const card = (amount: Record<string, unknown>) =>
+      withColumns([
+        { role: 'date', header: 'Date', format: 'dd/MM/yy' },
+        { role: 'narration', header: 'Details' },
+        { role: 'amount', header: 'Amount', ...amount },
+      ])
+
+    expect(validateTemplate(card({ crMarker: 'Cr.', drMarker: 'Dr.' }))).toEqual([])
+    expect(validateTemplate(card({ drMarker: '' }))).toEqual(['columns[2] (amount) drMarker must be non-empty text'])
+    expect(validateTemplate(card({ drMarker: 'cr' }))).toEqual([
+      'columns[2] (amount) crMarker and drMarker must differ',
+    ])
+  })
+
   it('checks meta entries', () => {
     expect(validateTemplate({ ...valid, meta: 'x' })).toEqual(['meta must be a list'])
     expect(
