@@ -1,6 +1,6 @@
 import { SMS_MATCH_STATUS, TRANSACTION_TYPE, type TransactionType } from '@/db/schema'
 import { updateLastReadSmsTimestamp } from '@/utils/mmkv/storage'
-import { getOrCreateCategoryIdByName } from './categories-repository'
+import { getOrCreateCategoryIdByName } from './category-names-repository'
 import { getDrizzleDb } from './db'
 import { ensureMerchantCategoryGroup } from './merchant-category-groups-repository'
 import { getOrCreateMerchantIdByName } from './merchants-repository'
@@ -29,7 +29,7 @@ export async function saveExpense(input: SaveExpense) {
 
     const [merchantId, categoryId] = await Promise.all([
       getOrCreateMerchantIdByName(getDrizzleDb(), merchantName),
-      getOrCreateCategoryIdByName(categoryName),
+      getOrCreateCategoryIdByName(getDrizzleDb(), categoryName),
       updateSmsMatchStatusByIds([smsId], SMS_MATCH_STATUS.Matched),
     ])
 
