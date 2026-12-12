@@ -15,7 +15,7 @@ import {
 } from '@/utils/transaction-identity/reconcile-transactions'
 import { referenceFromRow } from '@/utils/transaction-identity/reference-from-row'
 import { and, eq, gte, isNull, lt } from 'drizzle-orm'
-import { resolveMerchants } from './resolve-merchants'
+import { findMerchants, resolveMerchants } from './resolve-merchants'
 
 export interface IngestRow {
   amount: number
@@ -39,11 +39,56 @@ export interface IngestBatch {
   rows: readonly IngestRow[]
 }
 
-export interface IngestOptions {
-  /** Applied to the narration before it is stored: identity locally, secure-text in the app. */
-  encryptNarration: (plain: string) => string
+export interface PlanOptions {
   /** Days apart two rows without a shared reference may be. Default 1. */
   windowDays?: number
+}
+
+export interface CommitOptions {
+  /** Applied to the narration before it is stored: identity locally, secure-text in the app. */
+  encryptNarration: (plain: string) => string
+}
+
+export type IngestOptions = PlanOptions & CommitOptions
+
+export interface PlannedInsert {
+  kind: 'insert'
+  merchantKey: string | null
+  /** The existing merchant for the key, or null when the commit will create one (or the row has no key). */
+  merchantId: number | null
+  categoryId: number | null
+  warnings: ReconcileWarning[]
+}
+
+export interface PlannedDuplicate {
+  kind: 'duplicate'
+  existingId: number
+  confidence: DuplicateConfidence
+  fill: TransactionFill
+  warnings: ReconcileWarning[]
+  /**
+   * A `weak` match whose two rows are not known to have the same merchant. The user is
+   * asked; unless they mark it as a different transaction, it is linked like any duplicate.
+   */
+  needsReview: boolean
+}
+
+export type PlannedRow = PlannedInsert | PlannedDuplicate
+
+/** What a commit would do, worked out without writing anything. */
+export interface IngestPlan {
+  source: TransactionSource
+  windowDays: number
+  /** One decision per batch row, in the same order. */
+  rows: PlannedRow[]
+  /** @internal The prepared batch rows, reused by the commit. */
+  prepared: readonly PreparedRow[]
+}
+
+export interface CommitAnswers {
+  sourceId: number | null
+  /** Positions of rows marked for review that the user says are a different transaction. */
+  separate?: readonly number[]
 }
 
 export interface InsertedRowResult {
@@ -52,6 +97,8 @@ export interface InsertedRowResult {
   merchantId: number | null
   categoryId: number | null
   warnings: ReconcileWarning[]
+  /** The existing row the user said this one is not, when it was a reviewed match. */
+  separatedFrom?: number
 }
 
 export interface DuplicateRowResult {
@@ -61,6 +108,8 @@ export interface DuplicateRowResult {
   /** Blank fields filled on the existing row. */
   filled: TransactionFill
   warnings: ReconcileWarning[]
+  /** Linked after review by default (the user did not mark it as different). */
+  needsReview: boolean
 }
 
 export type IngestRowResult = InsertedRowResult | DuplicateRowResult
@@ -72,48 +121,87 @@ export interface IngestResult {
   createdMerchantIds: number[]
 }
 
+export type CommitResult =
+  | ({ status: 'committed' } & IngestResult)
+  /** The ledger changed since the plan for these rows (positions); nothing was written. Plan again. */
+  | { status: 'stale'; changedRows: number[] }
+
 interface PreparedRow extends ReconcileTransaction {
   row: IngestRow
   refNumber: string | undefined
   merchantKey: string | null
 }
 
+interface LoadedTransaction extends ExistingTransaction {
+  merchantId: number | null
+}
+
 // Bound parameters per insert stay well under SQLite's limit
 const INSERT_CHUNK = 50
 
 /**
- * Write a batch of transactions from one source, skipping the ones already recorded.
+ * Decide what writing a batch of transactions from one source would do, without writing.
  *
  * Each row's reference and merchant key are read, the existing top-level transactions
  * around the batch's dates are loaded (soft-deleted ones too, so a deleted row is not
- * brought back), and the reconciler decides. New rows are inserted with their merchant
- * (found by alias or created) and the merchant's category. A duplicate only fills blank
- * fields on the existing row: no value is overwritten and no row is re-created.
+ * brought back), and the reconciler decides. A `weak` duplicate is marked for review
+ * unless both rows have the same merchant. No merchant is created here.
+ */
+export async function planIngest(
+  db: AppDb,
+  batch: Pick<IngestBatch, 'source' | 'rows'>,
+  options: PlanOptions = {}
+): Promise<IngestPlan> {
+  const windowDays = options.windowDays ?? DEFAULT_WINDOW_DAYS
+  const prepared = batch.rows.map(prepareRow)
+  return { source: batch.source, windowDays, rows: await decide(db, prepared, windowDays), prepared }
+}
+
+/**
+ * Write a plan. New rows are inserted with their merchant (found by alias or created) and
+ * the merchant's category; so are reviewed matches the user marked as different. Other
+ * duplicates only fill blank fields on the existing row: no value is overwritten and no
+ * row is re-created.
+ *
+ * The decisions are made again inside the database transaction. When any row's decision
+ * differs from the plan (the ledger changed in between), nothing is written and the
+ * changed rows are returned, so the caller plans again instead of the commit guessing.
  *
  * Note: drizzle's expo-sqlite driver commits as soon as the transaction callback first
  * awaits, so on device this is not atomic. A batch cut short can be ingested again: the
  * rows already written are then duplicates.
  */
-export async function ingestTransactions(db: AppDb, batch: IngestBatch, options: IngestOptions): Promise<IngestResult> {
-  if (batch.rows.length === 0) return { rows: [], createdMerchantIds: [] }
+export async function commitIngest(
+  db: AppDb,
+  plan: IngestPlan,
+  answers: CommitAnswers,
+  options: CommitOptions
+): Promise<CommitResult> {
+  const separate = new Set(answers.separate ?? [])
+  for (const index of separate) {
+    const planned = plan.rows[index]
+    if (planned?.kind !== 'duplicate' || !planned.needsReview) {
+      throw new Error(`commitIngest: row ${index} is not a match marked for review`)
+    }
+  }
+  if (plan.rows.length === 0) return { status: 'committed', rows: [], createdMerchantIds: [] }
 
-  const windowDays = options.windowDays ?? DEFAULT_WINDOW_DAYS
-  const prepared = batch.rows.map(prepareRow)
+  return db.transaction(async (tx): Promise<CommitResult> => {
+    const fresh = await decide(tx, plan.prepared, plan.windowDays)
+    const changedRows = fresh.flatMap((decision, index) => (sameDecision(decision, plan.rows[index]) ? [] : [index]))
+    if (changedRows.length > 0) return { status: 'stale', changedRows }
 
-  return db.transaction(async (tx) => {
-    const existing = await loadExisting(tx, prepared, windowDays)
-    const decisions = reconcileTransactions(prepared, existing, { windowDays })
-
-    const insertKeys = prepared.flatMap((row, index) =>
-      decisions[index].kind === 'insert' && row.merchantKey ? [row.merchantKey] : []
+    const inserts = fresh.map((decision, index) => decision.kind === 'insert' || separate.has(index))
+    const merchants = await resolveMerchants(
+      tx,
+      plan.prepared.flatMap((row, index) => (inserts[index] && row.merchantKey ? [row.merchantKey] : []))
     )
-    const merchants = await resolveMerchants(tx, insertKeys)
 
     const results: IngestRowResult[] = []
     const pendingInserts: { resultIndex: number; values: NewTransaction }[] = []
 
-    for (const [index, decision] of decisions.entries()) {
-      if (decision.kind === 'duplicate') {
+    for (const [index, decision] of fresh.entries()) {
+      if (!inserts[index] && decision.kind === 'duplicate') {
         await fillBlanks(tx, decision.existingId, decision.fill)
         results.push({
           kind: 'duplicate',
@@ -121,11 +209,12 @@ export async function ingestTransactions(db: AppDb, batch: IngestBatch, options:
           confidence: decision.confidence,
           filled: decision.fill,
           warnings: decision.warnings,
+          needsReview: decision.needsReview,
         })
         continue
       }
 
-      const row = prepared[index]
+      const row = plan.prepared[index]
       const merchant = row.merchantKey ? merchants.get(row.merchantKey) : undefined
       const result: InsertedRowResult = {
         kind: 'insert',
@@ -134,8 +223,12 @@ export async function ingestTransactions(db: AppDb, batch: IngestBatch, options:
         categoryId: merchant?.categoryId ?? null,
         warnings: decision.warnings,
       }
+      if (decision.kind === 'duplicate') result.separatedFrom = decision.existingId
       results.push(result)
-      pendingInserts.push({ resultIndex: index, values: toNewTransaction(batch, row, result, options) })
+      pendingInserts.push({
+        resultIndex: index,
+        values: toNewTransaction(plan.source, answers.sourceId, row, result, options),
+      })
     }
 
     for (let start = 0; start < pendingInserts.length; start += INSERT_CHUNK) {
@@ -150,8 +243,55 @@ export async function ingestTransactions(db: AppDb, batch: IngestBatch, options:
     }
 
     const createdMerchantIds = [...merchants.values()].filter((m) => m.created).map((m) => m.merchantId)
-    return { rows: results, createdMerchantIds }
+    return { status: 'committed', rows: results, createdMerchantIds }
   })
+}
+
+/**
+ * Plan and commit in one go, linking every match (no review). Throws when the ledger
+ * changes between the two steps.
+ */
+export async function ingestTransactions(db: AppDb, batch: IngestBatch, options: IngestOptions): Promise<IngestResult> {
+  const plan = await planIngest(db, batch, options)
+  const result = await commitIngest(db, plan, { sourceId: batch.sourceId }, options)
+  if (result.status === 'stale') throw new Error('ingestTransactions: transactions changed while ingesting; try again')
+  return { rows: result.rows, createdMerchantIds: result.createdMerchantIds }
+}
+
+async function decide(db: AppDb, prepared: readonly PreparedRow[], windowDays: number): Promise<PlannedRow[]> {
+  if (prepared.length === 0) return []
+
+  const existing = await loadExisting(db, prepared, windowDays)
+  const decisions = reconcileTransactions(prepared, existing, { windowDays })
+  const merchants = await findMerchants(
+    db,
+    prepared.flatMap((row) => (row.merchantKey ? [row.merchantKey] : []))
+  )
+  const merchantOfExisting = new Map(existing.map((row) => [row.id, row.merchantId]))
+
+  return decisions.map((decision, index): PlannedRow => {
+    const key = prepared[index].merchantKey
+    const merchant = key ? merchants.get(key) : undefined
+
+    if (decision.kind === 'insert') {
+      return {
+        kind: 'insert',
+        merchantKey: key,
+        merchantId: merchant?.merchantId ?? null,
+        categoryId: merchant?.categoryId ?? null,
+        warnings: decision.warnings,
+      }
+    }
+
+    const sameMerchant = merchant !== undefined && merchantOfExisting.get(decision.existingId) === merchant.merchantId
+    return { ...decision, needsReview: decision.confidence === 'weak' && !sameMerchant }
+  })
+}
+
+function sameDecision(a: PlannedRow, b: PlannedRow | undefined): boolean {
+  if (!b || a.kind !== b.kind) return false
+  if (a.kind === 'insert' || b.kind === 'insert') return true
+  return a.existingId === b.existingId && a.confidence === b.confidence && a.needsReview === b.needsReview
 }
 
 function prepareRow(row: IngestRow): PreparedRow {
@@ -168,7 +308,7 @@ function prepareRow(row: IngestRow): PreparedRow {
   }
 }
 
-async function loadExisting(db: AppDb, rows: PreparedRow[], windowDays: number): Promise<ExistingTransaction[]> {
+async function loadExisting(db: AppDb, rows: readonly PreparedRow[], windowDays: number): Promise<LoadedTransaction[]> {
   const dates = rows.map((row) => row.date).sort()
   const from = localDateFromCalendarDate(dates[0], -windowDays, 0)
   const to = localDateFromCalendarDate(dates[dates.length - 1], windowDays + 1, 0)
@@ -184,6 +324,7 @@ async function loadExisting(db: AppDb, rows: PreparedRow[], windowDays: number):
       refNumber: transactions.refNumber,
       parentId: transactions.parentId,
       deletedAt: transactions.deletedAt,
+      merchantId: transactions.merchantId,
     })
     .from(transactions)
     .where(and(isNull(transactions.parentId), gte(transactions.occurredAt, from), lt(transactions.occurredAt, to)))
@@ -200,10 +341,11 @@ async function fillBlanks(db: AppDb, id: number, fill: TransactionFill): Promise
 }
 
 function toNewTransaction(
-  batch: IngestBatch,
+  source: TransactionSource,
+  sourceId: number | null,
   row: PreparedRow,
   result: InsertedRowResult,
-  options: IngestOptions
+  options: CommitOptions
 ): NewTransaction {
   const narration = row.row.narration.trim()
   return {
@@ -213,8 +355,8 @@ function toNewTransaction(
     merchantId: result.merchantId,
     categoryId: result.categoryId,
     occurredAt: row.row.occurredAt,
-    source: batch.source,
-    sourceId: batch.sourceId,
+    source,
+    sourceId,
     bank: blankToNull(row.bank),
     account: blankToNull(row.account),
     refNumber: row.refNumber ?? null,
