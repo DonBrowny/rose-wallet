@@ -1,0 +1,39 @@
+[
+  {
+    "id": "hdfc-savings",
+    "name": "HDFC savings account",
+    "bank": "HDFC",
+    "sheet": 0,
+    "columns": [
+      { "role": "date", "header": "Date", "format": "dd/MM/yy" },
+      { "role": "narration", "header": "Narration" },
+      { "role": "ref", "header": "Chq./Ref.No." },
+      { "role": "debit", "header": "Withdrawal Amt." },
+      { "role": "credit", "header": "Deposit Amt." }
+    ],
+    "meta": [{ "field": "accountNumber", "label": "Account No" }]
+  },
+  {
+    "id": "sbi-savings",
+    "name": "SBI savings account",
+    "bank": "SBI",
+    "sheet": 0,
+    "columns": [
+      { "role": "date", "header": "Date", "format": "dd/MM/yyyy" },
+      { "role": "narration", "header": "Details" },
+      { "role": "debit", "header": "Debit" },
+      { "role": "credit", "header": "Credit" }
+    ]
+  },
+  {
+    "id": "icici-credit-card",
+    "name": "ICICI credit card",
+    "bank": "ICICI",
+    "sheet": 0,
+    "columns": [
+      { "role": "date", "header": "Transaction Date", "format": "dd-MM-yyyy" },
+      { "role": "narration", "header": "Details" },
+      { "role": "amount", "header": "Amount (INR)", "crMarker": "Cr." }
+    ]
+  }
+]
