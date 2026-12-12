@@ -1,4 +1,3 @@
-import * as schema from '@/db/schema'
 import {
   PATTERN_STATUS,
   patterns,
@@ -20,12 +19,8 @@ import {
 import { bigrams } from '@/utils/pattern/bigrams'
 import { matchPattern } from '@/utils/pattern/match-pattern'
 import { NORMALIZER_VERSION, normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
-import { createClient } from '@libsql/client/node'
+import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { eq } from 'drizzle-orm'
-import { drizzle } from 'drizzle-orm/libsql'
-import * as fs from 'fs'
-import * as os from 'os'
-import * as path from 'path'
 import { recomputeStaleGroupingPatterns } from './normalizer-recompute-migration'
 
 jest.mock('@/utils/mmkv/pattern-samples', () => ({
@@ -36,7 +31,7 @@ jest.mock('@/utils/mmkv/pattern-samples', () => ({
 
 // Lets the real upsertPatternsByGrouping run against the injected libsql test DB
 // (the continuity tests exercise the actual discovery conflict path, not a mock).
-let mockDb: ReturnType<typeof drizzle> | undefined
+let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('@/services/database/db', () => ({
   getDrizzleDb: () => mockDb,
 }))
@@ -68,38 +63,9 @@ function makeSample(overrides: Partial<ReviewTxn> = {}): ReviewTxn {
   }
 }
 
-// A bare `:memory:` URL is not usable here: @libsql/client's local driver opens a
-// separate connection for db.transaction(), and an anonymous `:memory:` database is
-// private per-connection, so the schema "disappears" (verified directly against
-// @libsql/client, outside Jest/Drizzle — every table lookup after a transaction fails
-// with "no such table"). A real temp file is shared across connections like production
-// SQLite is, so it doesn't hit this.
-function tempDbPath(): string {
-  return path.join(os.tmpdir(), `rose-wallet-test-${process.pid}-${Math.random().toString(36).slice(2)}.db`)
-}
-
-function removeDbFile(file: string) {
-  for (const suffix of ['', '-journal', '-wal', '-shm']) {
-    fs.rmSync(`${file}${suffix}`, { force: true })
-  }
-}
-
-async function createTestDb(file: string) {
-  const client = createClient({ url: `file:${file}` })
-  const drizzleDir = path.join(__dirname, '../../drizzle')
-  const files = fs
-    .readdirSync(drizzleDir)
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  for (const migrationFile of files) {
-    await client.executeMultiple(fs.readFileSync(path.join(drizzleDir, migrationFile), 'utf-8'))
-  }
-  return { client, db: drizzle(client, { schema }) }
-}
-
 describe('recomputeStaleGroupingPatterns', () => {
-  let client: Awaited<ReturnType<typeof createTestDb>>['client']
-  let db: Awaited<ReturnType<typeof createTestDb>>['db']
+  let client: LocalSqliteDb['client']
+  let db: LocalSqliteDb['db']
   let dbFile: string
   let sampleStore: Record<string, ReviewTxn[]>
 
@@ -115,7 +81,7 @@ describe('recomputeStaleGroupingPatterns', () => {
     })
 
     dbFile = tempDbPath()
-    const created = await createTestDb(dbFile)
+    const created = await openLocalSqliteDb(dbFile)
     client = created.client
     db = created.db
     mockDb = db
