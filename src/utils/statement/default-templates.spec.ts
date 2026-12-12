@@ -63,7 +63,7 @@ describe('defaultTemplates', () => {
     const result = parseOk(sbiSavingsRows, 'sbi-savings')
 
     expect(result.headerRowIndex).toBe(4)
-    expect(result.meta).toEqual({})
+    expect(result.meta).toEqual({ accountNumber: '8888' })
     expect(result.warnings).toEqual([])
     expect(result.rows).toEqual([
       {
@@ -77,7 +77,7 @@ describe('defaultTemplates', () => {
       {
         rowIndex: 6,
         date: '2024-04-01',
-        narration: 'TO TRANSFER-UPI/DR/412345678902/SAMPLE CAFE/EXMP/UPI X-12345/cafe@okexample',
+        narration: 'WDL TFR UPI/DR/412345678902/SUNRISE DA/UTIB/gpay-12345/NO R 0000012345678 AT 00001 SAMPLE NAGAR',
         ref: '',
         amount: 180,
         type: 'debit',

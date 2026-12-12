@@ -33,6 +33,12 @@ describe('readMeta', () => {
     })
   })
 
+  it('reads SBI-style "Label  :  value" cells and ignores labels that only share a prefix word', () => {
+    const rows = [['Account Status  :  OPEN', 'Account Number  :  00000099998888']]
+
+    expect(readMeta(rows, 1, [{ field: 'accountNumber', label: 'Account Number' }])).toEqual({ accountNumber: '8888' })
+  })
+
   it('skips a label without a usable value and keeps searching', () => {
     const rows = [['Account No', 'not given'], ['Account No: 00001234']]
 

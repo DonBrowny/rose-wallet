@@ -6,11 +6,14 @@ describe('cleanNarration', () => {
     expect(cleanNarration('ASHA ST\r\nORES')).toBe('ASHA STORES')
   })
 
-  it('keeps a space that sits next to a line break (wrap at a word boundary)', () => {
-    expect(cleanNarration('UPI/DR/1/SAMPLE CAFE/EXMP/UPI\n X-12345/SAMPLE')).toBe(
-      'UPI/DR/1/SAMPLE CAFE/EXMP/UPI X-12345/SAMPLE'
+  it('drops the one-space line padding SBI adds, even inside a word', () => {
+    expect(cleanNarration(' WDL TFR   UPI/DR/412345678901/SUNRISE DA/UTIB/gpa\n y-12345/NO R')).toBe(
+      'WDL TFR UPI/DR/412345678901/SUNRISE DA/UTIB/gpay-12345/NO R'
     )
-    expect(cleanNarration('SAMPLE \nCAFE')).toBe('SAMPLE CAFE')
+  })
+
+  it('keeps a real space at the break', () => {
+    expect(cleanNarration('SAMPLE \n CAFE')).toBe('SAMPLE CAFE')
     expect(cleanNarration('SAMPLE\n   CAFE')).toBe('SAMPLE CAFE')
   })
 

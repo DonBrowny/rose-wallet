@@ -23,7 +23,8 @@
       { "role": "narration", "header": "Details" },
       { "role": "debit", "header": "Debit" },
       { "role": "credit", "header": "Credit" }
-    ]
+    ],
+    "meta": [{ "field": "accountNumber", "label": "Account Number" }]
   },
   {
     "id": "icici-credit-card",

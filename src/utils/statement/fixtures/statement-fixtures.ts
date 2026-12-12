@@ -38,11 +38,15 @@ export const hdfcSavingsRows: StatementCell[][] = [
   [10000, 2, 1, 1750, 50000, 58250],
 ]
 
-/** Savings account: wrapped narrations, a merged date cell, a totals row, a Date-object cell. */
+/**
+ * Savings account: "Label  :  value" cells above the header, narrations wrapped at a fixed
+ * width with one-space line padding (even mid-word), a merged date cell, a totals row,
+ * a Date-object cell.
+ */
 export const sbiSavingsRows: StatementCell[][] = [
-  ['Account Name', ':', 'Mr. Test User'],
-  ['Address', ':', '1 Sample Street, Example City'],
-  ['Account Number', ':', '00000099998888'],
+  ['Mr. Test User', 'State Bank Example Branch'],
+  ['Account Status  :  OPEN', 'Account Number  :  00000099998888'],
+  ['Account Open Date  :  01/01/2020', 'Branch Code  :  00001'],
   [],
   ['Date', 'Details', 'Ref No/Cheque No', 'Debit', 'Credit', 'Balance'],
   [
@@ -55,7 +59,7 @@ export const sbiSavingsRows: StatementCell[][] = [
   ],
   [
     null,
-    'TO TRANSFER-UPI/DR/412345678902/SAMPLE CAFE/EXMP/UPI\n X-12345/cafe@okexample',
+    ' WDL TFR   UPI/DR/412345678902/SUNRISE DA/UTIB/gpa\n y-12345/NO R   0000012345678 AT 00001 SAMPLE NAGAR',
     null,
     '180.00',
     null,
