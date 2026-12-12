@@ -1,6 +1,7 @@
 import { SMS_MATCH_STATUS, TRANSACTION_TYPE, type TransactionType } from '@/db/schema'
 import { updateLastReadSmsTimestamp } from '@/utils/mmkv/storage'
 import { getOrCreateCategoryIdByName } from './categories-repository'
+import { getDrizzleDb } from './db'
 import { ensureMerchantCategoryGroup } from './merchant-category-groups-repository'
 import { getOrCreateMerchantIdByName } from './merchants-repository'
 import { ensurePatternSmsGroupLink } from './patterns-repository'
@@ -27,12 +28,12 @@ export async function saveExpense(input: SaveExpense) {
     const { description, patternId, smsId, smsDate } = input
 
     const [merchantId, categoryId] = await Promise.all([
-      getOrCreateMerchantIdByName(merchantName),
+      getOrCreateMerchantIdByName(getDrizzleDb(), merchantName),
       getOrCreateCategoryIdByName(categoryName),
       updateSmsMatchStatusByIds([smsId], SMS_MATCH_STATUS.Matched),
     ])
 
-    await ensureMerchantCategoryGroup(merchantId, categoryId)
+    await ensureMerchantCategoryGroup(getDrizzleDb(), merchantId, categoryId)
 
     if (patternId) {
       await ensurePatternSmsGroupLink(patternId, smsId, 1.0)

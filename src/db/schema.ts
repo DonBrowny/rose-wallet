@@ -232,6 +232,9 @@ export type NewMerchantCategoryGroup = typeof merchantCategoryGroups.$inferInser
 export type Transaction = typeof transactions.$inferSelect
 export type NewTransaction = typeof transactions.$inferInsert
 
+export type StatementImport = typeof statementImports.$inferSelect
+export type NewStatementImport = typeof statementImports.$inferInsert
+
 export type Pattern = typeof patterns.$inferSelect
 export type NewPattern = typeof patterns.$inferInsert
 

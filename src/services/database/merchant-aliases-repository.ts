@@ -1,4 +1,3 @@
-import * as schema from '@/db/schema'
 import {
   merchantAliases,
   merchantCategoryGroups,
@@ -8,11 +7,11 @@ import {
   type MerchantAlias,
 } from '@/db/schema'
 import { eq, inArray } from 'drizzle-orm'
-import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core'
+import type { AppDb } from './app-db'
 
 // The DB handle is passed in, so the same code runs on the app's expo-sqlite instance
 // and on a local SQLite file (specs, the local statement-import command).
-export type MerchantAliasDb = BaseSQLiteDatabase<'sync' | 'async', any, typeof schema>
+export type MerchantAliasDb = AppDb
 
 export async function findMerchantByAliasKey(db: MerchantAliasDb, aliasKey: string): Promise<Merchant | null> {
   const rows = await db

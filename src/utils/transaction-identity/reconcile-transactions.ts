@@ -79,7 +79,7 @@ interface Candidate {
   dayDistance: number
 }
 
-const DEFAULT_WINDOW_DAYS = 1
+export const DEFAULT_WINDOW_DAYS = 1
 const DAY_MS = 86400000
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 const CONFIDENCE_RANK: Record<DuplicateConfidence, number> = { ref: 0, strong: 1, weak: 2 }
