@@ -77,7 +77,7 @@ describe('defaultTemplates', () => {
       {
         rowIndex: 6,
         date: '2024-04-01',
-        narration: 'TO TRANSFER-UPI/DR/412345678902/SAMPLE CAFE/EXMP/cafe@okexample/UPI',
+        narration: 'TO TRANSFER-UPI/DR/412345678902/SAMPLE CAFE/EXMP/UPI X-12345/cafe@okexample',
         ref: '',
         amount: 180,
         type: 'debit',
