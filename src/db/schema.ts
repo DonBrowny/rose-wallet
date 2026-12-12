@@ -1,4 +1,4 @@
-import { AnySQLiteColumn, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const PATTERN_STATUSES = ['needs-review', 'approved', 'rejected'] as const
 export type PatternStatus = (typeof PATTERN_STATUSES)[number]
@@ -22,6 +22,17 @@ export const SMS_MATCH_STATUS = {
   Unmatched: 'unmatched',
   Ignored: 'ignored',
 } as const satisfies Record<string, SmsMatchStatus>
+
+// Where a transaction row came from. `source_id` points into a different table per
+// source: sms_messages for 'sms', statement_imports for 'statement', null for 'manual'.
+export const TRANSACTION_SOURCES = ['sms', 'statement', 'email', 'manual'] as const
+export type TransactionSource = (typeof TRANSACTION_SOURCES)[number]
+export const TRANSACTION_SOURCE = {
+  Sms: 'sms',
+  Statement: 'statement',
+  Email: 'email',
+  Manual: 'manual',
+} as const satisfies Record<string, TransactionSource>
 
 export const smsMessages = sqliteTable(
   'sms_messages',
@@ -62,15 +73,96 @@ export const merchantCategoryGroups = sqliteTable('merchant_category_groups', {
     .notNull(),
 })
 
-export const transactions = sqliteTable('transactions', {
+// One spelling of a merchant ("RAJAN DA" in a statement, "Rajan Dairy" in an SMS)
+// mapped to its single merchants row. alias_key is the normalized spelling.
+export const merchantAliases = sqliteTable(
+  'merchant_aliases',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    aliasKey: text('alias_key').notNull(),
+    merchantId: integer('merchant_id')
+      .references(() => merchants.id)
+      .notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => ({
+    uniqueAliasKey: uniqueIndex('unique_merchant_aliases_alias_key').on(table.aliasKey),
+  })
+)
+
+export const transactions = sqliteTable(
+  'transactions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    smsId: integer('sms_id').references(() => smsMessages.id),
+    amount: real('amount').notNull(),
+    currency: text('currency').notNull().default('INR'),
+    type: text('type', { enum: TRANSACTION_TYPES }).notNull(),
+    // Free text; for statement rows this holds the raw narration.
+    description: text('description'),
+    categoryId: integer('category_id').references(() => categories.id),
+    merchantId: integer('merchant_id').references(() => merchants.id),
+    // When the money moved. Nullable only so the column could be added to existing
+    // rows; the migration backfills it from sms_messages.date_time.
+    occurredAt: integer('occurred_at', { mode: 'timestamp' }),
+    source: text('source', { enum: TRANSACTION_SOURCES }).notNull().default('sms'),
+    // No foreign key: the target table depends on `source` (see TRANSACTION_SOURCES).
+    sourceId: integer('source_id'),
+    bank: text('bank'),
+    // Last 4 digits only.
+    account: text('account'),
+    // Bank transaction id (UPI / IMPS ref): digits only, no leading zeros.
+    refNumber: text('ref_number'),
+    // Sub-transactions, one level deep (a parent never has a parent).
+    parentId: integer('parent_id').references((): AnySQLiteColumn => transactions.id),
+    // Moves money between the user's own accounts; not spending by itself.
+    isTransfer: integer('is_transfer', { mode: 'boolean' }).notNull().default(false),
+    // Soft delete, so re-importing a statement cannot bring the row back.
+    deletedAt: integer('deleted_at', { mode: 'timestamp' }),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer('updated_at', { mode: 'timestamp' })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => ({
+    occurredAtIdx: index('transactions_occurred_at_idx').on(table.occurredAt),
+    refNumberIdx: index('transactions_ref_number_idx').on(table.refNumber),
+  })
+)
+
+// One row per imported statement file; the target of transactions.source_id for
+// source = 'statement'. template_name is copied so the row still reads correctly
+// after the template is edited or deleted.
+export const statementImports = sqliteTable('statement_imports', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  smsId: integer('sms_id').references(() => smsMessages.id),
-  amount: real('amount').notNull(),
-  currency: text('currency').notNull().default('INR'),
-  type: text('type', { enum: TRANSACTION_TYPES }).notNull(),
-  description: text('description'),
-  categoryId: integer('category_id').references(() => categories.id),
-  merchantId: integer('merchant_id').references(() => merchants.id),
+  // statement_templates.id for a user template, or a bundled default's id. No FK,
+  // since defaults are bundled JSON rather than rows.
+  templateId: text('template_id').notNull(),
+  templateName: text('template_name').notNull(),
+  bank: text('bank'),
+  account: text('account'),
+  fileName: text('file_name').notNull(),
+  periodStart: integer('period_start', { mode: 'timestamp' }),
+  periodEnd: integer('period_end', { mode: 'timestamp' }),
+  rowCount: integer('row_count').notNull().default(0),
+  insertedCount: integer('inserted_count').notNull().default(0),
+  duplicateCount: integer('duplicate_count').notNull().default(0),
+  importedAt: integer('imported_at', { mode: 'timestamp' })
+    .notNull()
+    .$defaultFn(() => new Date()),
+})
+
+// Templates created by the user. Defaults ship as bundled JSON, not rows.
+export const statementTemplates = sqliteTable('statement_templates', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  bank: text('bank'),
+  // JSON-encoded template definition.
+  definition: text('definition').notNull(),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .$defaultFn(() => new Date()),

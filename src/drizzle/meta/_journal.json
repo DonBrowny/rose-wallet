@@ -43,6 +43,13 @@
       "when": 1784861835710,
       "tag": "0005_curly_war_machine",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797043235162,
+      "tag": "0006_stiff_rafael_vega",
+      "breakpoints": true
     }
   ]
 }
