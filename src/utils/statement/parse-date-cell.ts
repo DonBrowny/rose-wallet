@@ -3,8 +3,8 @@ import { parseDateText } from './parse-date-text'
 import type { StatementCell } from './types'
 
 // Excel serials for 1954-09-28 .. 2064-04-09: anything outside is not a statement date
-const MIN_EXCEL_SERIAL = 20000
-const MAX_EXCEL_SERIAL = 60000
+export const MIN_EXCEL_SERIAL = 20000
+export const MAX_EXCEL_SERIAL = 60000
 const EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30)
 const DAY_MS = 86400000
 
