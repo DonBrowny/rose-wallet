@@ -1,4 +1,5 @@
 import { getOrCreateCategoryIdByName } from '@/services/database/categories-repository'
+import { getDrizzleDb } from '@/services/database/db'
 import { ensureMerchantCategoryGroup } from '@/services/database/merchant-category-groups-repository'
 import { getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
 import { updateTransaction } from '@/services/database/transactions-repository'
@@ -17,7 +18,7 @@ interface UpdateExpenseParams {
 async function updateExpenseWithNames(params: UpdateExpenseParams) {
   const { id, amount, merchantName, categoryName } = params
 
-  const merchantId = await getOrCreateMerchantIdByName(merchantName || 'Unknown')
+  const merchantId = await getOrCreateMerchantIdByName(getDrizzleDb(), merchantName || 'Unknown')
   const categoryId = await getOrCreateCategoryIdByName(categoryName || 'Other')
 
   await updateTransaction({
@@ -27,7 +28,7 @@ async function updateExpenseWithNames(params: UpdateExpenseParams) {
     categoryId,
   })
 
-  await ensureMerchantCategoryGroup(merchantId, categoryId)
+  await ensureMerchantCategoryGroup(getDrizzleDb(), merchantId, categoryId)
 }
 
 export function useUpdateExpense() {
