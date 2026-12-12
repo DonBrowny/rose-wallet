@@ -1,5 +1,7 @@
 import { TRANSACTION_TYPE, type TransactionType } from '@/db/schema'
 import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
+import { extractAccountHint } from '@/utils/transaction-identity/extract-account-hint'
+import { extractReferenceNumber } from '@/utils/transaction-identity/extract-reference-number'
 import { SMSDataExtractor } from './sms-data-extractor-service'
 
 /**
@@ -16,6 +18,17 @@ interface TxnEntry {
   type: TransactionType
   amount: number
   merchant: string | undefined
+  /** Bank reference (UPI / IMPS) the message carries, or undefined. */
+  reference: string | undefined
+  /** Last digits of the user's account or card, or undefined. */
+  account: string | undefined
+}
+
+interface NonTxnEntry {
+  label: string
+  body: string
+  reference: string | undefined
+  account: string | undefined
 }
 
 const TRANSACTIONS: TxnEntry[] = [
@@ -25,6 +38,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 1065,
     merchant: 'SENTHIL K',
+    reference: '543210987654',
+    account: '5432',
   },
   {
     label: 'sbi upi transfer, amount without currency marker',
@@ -32,6 +47,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 50,
     merchant: 'Mr Arun Prakash',
+    reference: '543210987654',
+    account: '5432',
   },
   {
     label: 'icici credit card spend with Avl Lmt tail',
@@ -39,6 +56,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 920,
     merchant: 'IND*Amazon.in',
+    reference: undefined,
+    account: '5432',
   },
   {
     label: 'hdfc atm withdrawal with comma-fused location',
@@ -46,6 +65,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 10000,
     merchant: 'ANNA NGR,PORUR',
+    reference: undefined,
+    account: '5432',
   },
   {
     label: 'hdfc money transfer to lowercase upi handle',
@@ -53,6 +74,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 500,
     merchant: 'kmstores',
+    reference: '543210987654',
+    account: '5432',
   },
   {
     label: 'hdfc upi debit to biller vpa, cta tail "to report"',
@@ -60,6 +83,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 589,
     merchant: 'billdesk.airtel-postpaid@icici',
+    reference: '543210987654',
+    account: '5432',
   },
   {
     label: 'hdfc card spend with five-word merchant',
@@ -67,6 +92,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 500,
     merchant: 'BPCL ASM FUEL POINT A',
+    reference: undefined,
+    account: '5432',
   },
   {
     label: 'hdfc netbanking payment ("Thanks for paying")',
@@ -74,6 +101,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 949.76,
     merchant: 'CCAGodaddyIndiaDomai',
+    reference: undefined,
+    account: '5432',
   },
   {
     label: 'hdfc debit card store spend ("Thank you for using")',
@@ -81,6 +110,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 141,
     merchant: 'SARAVANA STORES TEX',
+    reference: undefined,
+    account: '4321',
   },
   {
     label: 'hdfc emi debit with Info blob, no merchant',
@@ -88,6 +119,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 6627,
     merchant: undefined,
+    reference: undefined,
+    account: '5432',
   },
   {
     label: 'hdfc upi debit with vpa inside Info blob',
@@ -95,6 +128,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 10000,
     merchant: 'zerodhamf@hdfcbank',
+    reference: '543210987654',
+    account: '5432',
   },
   {
     label: 'hdfc netbanking payment successful',
@@ -102,6 +137,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 50000,
     merchant: 'RAZPBSEINDIACOM',
+    reference: undefined,
+    account: '5432',
   },
   {
     label: 'hdfc account-to-account transfer, no merchant',
@@ -109,6 +146,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Debit,
     amount: 49345,
     merchant: undefined,
+    reference: '543210987654',
+    account: '5432',
   },
   {
     label: 'hdfc upi credit from vpa',
@@ -116,6 +155,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Credit,
     amount: 200,
     merchant: 'arunstores@okhdfcbank',
+    reference: '543210987654',
+    account: '5432',
   },
   {
     label: 'sbi upi credit from person',
@@ -123,6 +164,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Credit,
     amount: 99,
     merchant: 'PRAVEEN R',
+    reference: '543210987654',
+    account: '5432',
   },
   {
     label: 'hdfc salary deposit with NEFT blob',
@@ -130,6 +173,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Credit,
     amount: 172393,
     merchant: undefined,
+    reference: undefined,
+    account: '5432',
   },
   {
     label: 'hdfc imps credit from mobile-linked account',
@@ -137,6 +182,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Credit,
     amount: 25300,
     merchant: undefined,
+    reference: '543210987654',
+    account: '5432',
   },
   {
     label: 'hdfc credit alert from phone-number vpa',
@@ -144,6 +191,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Credit,
     amount: 250,
     merchant: '5432109876@axl',
+    reference: '543210987654',
+    account: '5432',
   },
   {
     label: 'hdfc rtgs deposit, tilde-delimited fields',
@@ -151,6 +200,8 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Credit,
     amount: 412000,
     merchant: 'Ravi',
+    reference: undefined,
+    account: undefined,
   },
   {
     label: 'icici credit card payment received',
@@ -158,37 +209,53 @@ const TRANSACTIONS: TxnEntry[] = [
     type: TRANSACTION_TYPE.Credit,
     amount: 32948.16,
     merchant: undefined,
+    reference: undefined,
+    account: '5432',
   },
 ]
 
-const NON_TRANSACTIONS: { label: string; body: string }[] = [
+const NON_TRANSACTIONS: NonTxnEntry[] = [
   {
     label: 'upi collect request',
     body: 'Indiaideas has requested Rs. 399.00 from you through UPI. To authorize debit from your account please login to your UPI App. To pay instantly click here http://bit.ly/2Qh8kh4',
+    reference: undefined,
+    account: undefined,
   },
   {
     label: 'google pay collect request',
     body: 'Amazon India has requested Rs548.27 frm u on Google Pay app. Once approved, money will be debited frm ur a/c -SBI',
+    reference: undefined,
+    account: undefined,
   },
   {
     label: 'credit card due reminder',
     body: 'Pay Total Amount Due of Rs 27,491.45 or Minimum Amount Due of Rs 1,380.00 by 30-May-26 towards ICICI Bank Credit Card XX5432. Delay/Non-payment is reported to Credit Bureaus. Ignore if paid.',
+    reference: undefined,
+    account: '5432',
   },
   {
     label: 'emi due reminder',
     body: 'Alert: EMI of Rs. 44835 is due on 07-Apr-2026, for HDFC Bank Loan A/c 543210987. Please ensure sufficient balance to avoid bounce and delayed interest charges.',
+    reference: undefined,
+    account: '0987',
   },
   {
     label: 'reversal of unsuccessful atm withdrawal',
     body: 'Your unsuccessful ATM WDL txn on HDFC Bank DEBIT/ATM Card ending 4321 of Rs. 50000.00 at location +MADIPAKKAM OATM on 2019-05-18:13:45:20 is reversed to A/c. Regret inconvenience.',
+    reference: undefined,
+    account: '4321',
   },
   {
     label: 'otp with amount in body',
     body: '892 is your OTP to increase HDFC Bank Fund Transfer Limit to Rs.4,000,000.00 Ref No.XXXX5432 NEVER share OTP',
+    reference: undefined,
+    account: undefined,
   },
   {
     label: 'declined card transaction',
     body: 'TXN DECLINED: Rs.150.00 on 23-06-26 at 22:57 on HDFC Bank Debit Card xx5432. Reason: Online Usage disabled. Enable it:https://1.hdfc.bank.in/HDFCBK/a/14AjOHa',
+    reference: undefined,
+    account: '5432',
   },
 ]
 
@@ -204,5 +271,10 @@ describe('SMS extraction corpus (anonymized real formats)', () => {
 
   it.each(NON_TRANSACTIONS)('$label is not a transaction candidate', (entry) => {
     expect(isTransactionCandidate(entry.body)).toBeNull()
+  })
+
+  it.each([...TRANSACTIONS, ...NON_TRANSACTIONS])('$label: reference and account hint', (entry) => {
+    expect(extractReferenceNumber(entry.body)).toBe(entry.reference)
+    expect(extractAccountHint(entry.body)).toBe(entry.account)
   })
 })
