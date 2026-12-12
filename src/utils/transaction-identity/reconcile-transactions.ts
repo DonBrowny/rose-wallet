@@ -2,6 +2,7 @@ import type { TransactionType } from '@/db/schema'
 
 import { accountHintsMatch } from './account-hints-match'
 import { matchableReferenceNumber } from './matchable-reference-number'
+import { normalizeUtr } from './normalize-utr'
 
 export interface ReconcileTransaction {
   amount: number
@@ -10,6 +11,7 @@ export interface ReconcileTransaction {
   date: string
   account?: string | null
   bank?: string | null
+  /** UPI / IMPS reference, or an NEFT / RTGS UTR. */
   refNumber?: string | null
 }
 
@@ -22,7 +24,7 @@ export interface ExistingTransaction extends ReconcileTransaction {
 export type DuplicateConfidence = 'ref' | 'strong' | 'weak'
 
 /**
- * A row that shares a reference with the incoming row but is not its duplicate.
+ * A row that shares a reference or UTR with the incoming row but is not its duplicate.
  * - `refund`: same amount, opposite type, and not known to be another account. The expected
  *   refund or reversal shape.
  * - `transfer`: same amount, opposite type, and both accounts known and different. The two
@@ -67,6 +69,7 @@ interface PreparedTransaction {
   day: number
   account: string | null | undefined
   reference: string | undefined
+  utr: string | undefined
 }
 
 interface Candidate {
@@ -86,7 +89,8 @@ const CONFIDENCE_RANK: Record<DuplicateConfidence, number> = { ref: 0, strong: 1
  * Returns one decision per incoming row, in the same order.
  *
  * A shared reference (9 to 12 digits) with the same amount and type is a duplicate. Rows
- * with different references never match. Otherwise rows match on amount, type and dates
+ * with different references never match. A shared NEFT / RTGS UTR only raises warnings:
+ * it never makes a duplicate and never blocks one. Otherwise rows match on amount, type and dates
  * within `windowDays`, unless both accounts are known and differ. Pairs are made one to
  * one, reference matches first, then closest date. Only top-level existing rows take part;
  * soft-deleted ones do, so a deleted row is not imported again. Incoming rows are never
@@ -100,12 +104,14 @@ export function reconcileTransactions(
   const windowDays = options.windowDays ?? DEFAULT_WINDOW_DAYS
   const preparedExisting = existing.map(prepare)
   const byReference = new Map<string, number[]>()
+  const byUtr = new Map<string, number[]>()
   const byAmountAndType = new Map<string, number[]>()
 
   existing.forEach((row, index) => {
     if (row.parentId !== null && row.parentId !== undefined) return
     const prepared = preparedExisting[index]
     if (prepared.reference) pushTo(byReference, prepared.reference, index)
+    if (prepared.utr) pushTo(byUtr, prepared.utr, index)
     pushTo(byAmountAndType, amountAndTypeKey(prepared), index)
   })
 
@@ -128,6 +134,12 @@ export function reconcileTransactions(
           existingId: existing[existingIndex].id,
         })
       }
+    }
+
+    for (const existingIndex of byUtr.get(left.utr ?? '') ?? []) {
+      const right = preparedExisting[existingIndex]
+      if (left.amountPaise === right.amountPaise && left.type === right.type) continue
+      warnings[incomingIndex].push({ kind: referenceWarningKind(left, right), existingId: existing[existingIndex].id })
     }
 
     for (const existingIndex of byAmountAndType.get(amountAndTypeKey(left)) ?? []) {
@@ -192,6 +204,7 @@ function prepare(row: ReconcileTransaction): PreparedTransaction {
     day: toDayNumber(row.date),
     account: row.account,
     reference: matchableReferenceNumber(row.refNumber),
+    utr: normalizeUtr(row.refNumber),
   }
 }
 
@@ -225,7 +238,7 @@ function fillFrom(incoming: ReconcileTransaction, target: ExistingTransaction): 
   if (isBlank(target.account) && !isBlank(incoming.account)) fill.account = incoming.account?.trim()
   if (isBlank(target.bank) && !isBlank(incoming.bank)) fill.bank = incoming.bank?.trim()
 
-  const reference = matchableReferenceNumber(incoming.refNumber)
+  const reference = matchableReferenceNumber(incoming.refNumber) ?? normalizeUtr(incoming.refNumber)
   if (isBlank(target.refNumber) && reference) fill.refNumber = reference
 
   return fill

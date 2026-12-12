@@ -113,7 +113,8 @@ export const transactions = sqliteTable(
     bank: text('bank'),
     // Last 4 digits only.
     account: text('account'),
-    // Bank transaction id (UPI / IMPS ref): digits only, no leading zeros.
+    // Bank transaction id: a UPI / IMPS ref (digits only, no leading zeros) or an
+    // NEFT / RTGS UTR (upper case).
     refNumber: text('ref_number'),
     // Sub-transactions, one level deep (a parent never has a parent).
     parentId: integer('parent_id').references((): AnySQLiteColumn => transactions.id),

@@ -267,6 +267,47 @@ describe('reconcileTransactions', () => {
     })
   })
 
+  describe('NEFT / RTGS UTR', () => {
+    const UTR = 'EXMPN24096000001'
+
+    it('warns of a transfer between two known accounts that share a UTR', () => {
+      const [decision] = reconcileTransactions(
+        [txn({ type: 'credit', account: '1234', refNumber: UTR })],
+        [row(7, { type: 'debit', account: '5678', refNumber: UTR.toLowerCase() })]
+      )
+      expect(decision).toEqual({ kind: 'insert', warnings: [{ kind: 'transfer', existingId: 7 }] })
+    })
+
+    it('warns of a refund or a mismatch like a reference does', () => {
+      const decisions = reconcileTransactions(
+        [txn({ type: 'credit', refNumber: UTR }), txn({ amount: 300, refNumber: UTR })],
+        [row(7, { refNumber: UTR })]
+      )
+      expect(decisions.map((decision) => decision.warnings)).toEqual([
+        [{ kind: 'refund', existingId: 7 }],
+        [{ kind: 'reference-mismatch', existingId: 7 }],
+      ])
+    })
+
+    it('never makes a duplicate on its own', () => {
+      const [decision] = reconcileTransactions(
+        [txn({ refNumber: UTR, date: '2024-04-20' })],
+        [row(7, { refNumber: UTR })]
+      )
+      expect(decision).toEqual({ kind: 'insert', warnings: [] })
+    })
+
+    it('never blocks the fallback when the UTRs differ', () => {
+      const [decision] = reconcileTransactions([txn({ refNumber: UTR })], [row(7, { refNumber: 'EXMPN24096000002' })])
+      expect(decision).toMatchObject({ kind: 'duplicate', existingId: 7, confidence: 'weak' })
+    })
+
+    it('fills a blank reference with the UTR', () => {
+      const [decision] = reconcileTransactions([txn({ refNumber: UTR.toLowerCase() })], [row(7)])
+      expect(decision).toMatchObject({ fill: { refNumber: UTR } })
+    })
+  })
+
   describe('fill', () => {
     it('lists blank fields the incoming row can fill', () => {
       const [decision] = reconcileTransactions(
