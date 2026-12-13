@@ -1,6 +1,7 @@
 import * as schema from '@/db/schema'
 import { createClient, type Client } from '@libsql/client/node'
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql'
+import { migrate } from 'drizzle-orm/libsql/migrator'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
@@ -65,4 +66,14 @@ export async function openLocalSqliteDb(file: string, range: MigrationRange = {}
   const client = createClient({ url: `file:${file}` })
   await applyMigrations(client, range)
   return { client, db: drizzle(client, { schema }) }
+}
+
+// Opens (or creates) a local SQLite file that is kept between runs, such as the local
+// statement-import command's database. Unlike openLocalSqliteDb, migrations are tracked in
+// drizzle's own table, so reopening the file applies only the new ones.
+export async function openPersistentSqliteDb(file: string): Promise<LocalSqliteDb> {
+  const client = createClient({ url: `file:${file}` })
+  const db = drizzle(client, { schema })
+  await migrate(db, { migrationsFolder: DRIZZLE_DIR })
+  return { client, db }
 }
