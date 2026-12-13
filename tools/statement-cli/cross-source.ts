@@ -66,6 +66,8 @@ interface StatementReport {
   smsOnly: Record<SmsScope, number>
   /** Statement-only and SMS-only rows of the same amount and type, 2 to 7 days apart, paired one to one. */
   nearMisses: number[]
+  /** Reference matches with SMS by days between the two dates: the date plays no part in them. */
+  referenceGaps: number[]
   warningsWithSms: Record<ReconcileWarning['kind'], number>
 }
 
@@ -167,6 +169,7 @@ function reportStatement(
     matchedSms: { 'same-account': 0, 'same-bank': 0, unknown: 0, other: 0 },
     smsOnly: { 'same-account': 0, 'same-bank': 0, unknown: 0, other: 0 },
     nearMisses: [],
+    referenceGaps: [],
     warningsWithSms: { refund: 0, transfer: 0, 'reference-mismatch': 0 },
   }
   const statementDetail = (position: number) => {
@@ -197,6 +200,10 @@ function reportStatement(
       return
     }
     report.bySms[row.confidence] += 1
+    if (row.confidence === 'ref') {
+      const gap = Math.abs(dayNumber(sms.date) - dayNumber(input.rows[position].date))
+      report.referenceGaps[gap] = (report.referenceGaps[gap] ?? 0) + 1
+    }
     report.matchedSms[scopeOf(sms.row, plan)] += 1
     linkedSms.add(sms.id)
     if (row.confidence !== 'weak') return
@@ -295,6 +302,7 @@ function printReport(report: StatementReport, io: CliIo): void {
   )
   table([
     ['matched with SMS by reference', String(bySms.ref)],
+    ['  by days between the SMS and the statement date', histogram(report.referenceGaps)],
     ['matched with SMS by fallback, strong', String(bySms.strong)],
     ['matched with SMS by fallback, weak', String(bySms.weak)],
     ['  weak: same merchant (linked without asking)', String(weak.sameMerchant)],
@@ -311,10 +319,7 @@ function printReport(report: StatementReport, io: CliIo): void {
       `${report.matchedSms[scope]}/${report.smsOnly[scope]}`,
     ]),
     ['SMS only', String(sum(report.smsOnly, ...scopes))],
-    [
-      'near misses (same amount and type, statement only x SMS only), by days apart',
-      report.nearMisses.flatMap((count, gap) => (count ? [`${gap}d:${count}`] : [])).join(' ') || '0',
-    ],
+    ['near misses (same amount and type, statement only x SMS only), by days apart', histogram(report.nearMisses)],
     [
       'shared reference with an SMS row, not a duplicate (refund/transfer/mismatch)',
       `${report.warningsWithSms.refund}/${report.warningsWithSms.transfer}/${report.warningsWithSms['reference-mismatch']}`,
@@ -328,6 +333,11 @@ function totalOf(reports: StatementReport[]): StatementReport {
     for (const report of reports.slice(1)) {
       for (const key of Object.keys(total) as (keyof T)[]) total[key] = (total[key] + pick(report)[key]) as T[keyof T]
     }
+    return total
+  }
+  const sumHistograms = (pick: (report: StatementReport) => number[]) => {
+    const total: number[] = []
+    for (const report of reports) pick(report).forEach((count, gap) => (total[gap] = (total[gap] ?? 0) + (count ?? 0)))
     return total
   }
   const nearMisses: number[] = []
@@ -352,6 +362,7 @@ function totalOf(reports: StatementReport[]): StatementReport {
     matchedSms: add((r) => r.matchedSms),
     smsOnly: add((r) => r.smsOnly),
     nearMisses,
+    referenceGaps: sumHistograms((r) => r.referenceGaps),
     warningsWithSms: add((r) => r.warningsWithSms),
   }
 }
@@ -401,6 +412,11 @@ function detailTsv(lines: DetailLine[]): string {
     ].map(clean)
   })
   return [header, ...rows].map((cells) => cells.join('\t')).join('\n') + '\n'
+}
+
+/** "0d:12 1d:3" for counts by days apart, or "0" when there are none. */
+function histogram(counts: number[]): string {
+  return counts.flatMap((count, gap) => (count ? [`${gap}d:${count}`] : [])).join(' ') || '0'
 }
 
 function firstDate(input: StatementImportInput): string {

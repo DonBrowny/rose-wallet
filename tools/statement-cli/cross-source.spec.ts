@@ -133,6 +133,7 @@ describe('cross-source command', () => {
     expect(text).toContain('1 from other senders, 0 repeated')
     expect(text).toContain('6 transactions (5 debit, 1 credit)')
     expect(valueOf(text, 'matched with SMS by reference')).toBe('1')
+    expect(valueOf(text, 'by days between the SMS and the statement date')).toBe('0d:1')
     expect(valueOf(text, 'matched with SMS by fallback, strong')).toBe('1')
     expect(valueOf(text, 'matched with SMS by fallback, weak')).toBe('1')
     expect(valueOf(text, 'weak: an account missing on one side')).toBe('1')
