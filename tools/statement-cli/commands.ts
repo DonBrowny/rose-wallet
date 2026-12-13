@@ -10,6 +10,7 @@ import { getUncategorizedMerchants } from '@/services/database/merchants-reposit
 import {
   commitStatementImport,
   planStatementImport,
+  type StatementImportInput,
   type StatementImportPlan,
   type StatementImportReport,
 } from '@/services/statement-import/import-statement'
@@ -48,37 +49,10 @@ const SHOWN_MERCHANTS = 20
 const NARRATION_WIDTH = 48
 
 export async function runImport(db: AppDb, args: ImportArgs, io: CliIo): Promise<number> {
-  const bytes = new Uint8Array(fs.readFileSync(args.file))
-  const sheet = await readSheet(bytes, args.password, io, 0)
-  if (!sheet) return EXIT.failed
+  const input = await loadStatement(db, args, io)
+  if (!input) return EXIT.failed
 
-  const templates = [...(await loadUserTemplates(db)), ...defaultTemplates]
-  const template = pickTemplate(sheet, templates, args.templateId, io)
-  if (!template) return EXIT.failed
-
-  const rows = template.sheet ? await readSheet(bytes, args.password, io, template.sheet) : sheet
-  if (!rows) return EXIT.failed
-  const parsed = parseStatementRows(rows, template)
-  if (!parsed.ok) {
-    io.out(`Could not parse with ${template.id}: ${parsed.error.code}`)
-    if (parsed.error.code === 'invalid-template') parsed.error.problems.forEach((problem) => io.out(`  ${problem}`))
-    return EXIT.failed
-  }
-
-  const dates = parsed.rows.map((row) => row.date).sort()
-  io.out(`File:      ${path.basename(args.file)}`)
-  io.out(`Template:  ${template.id} (${template.name}), header on row ${parsed.headerRowIndex + 1}`)
-  io.out(`Period:    ${dates[0] ?? '-'} .. ${dates[dates.length - 1] ?? '-'}`)
-  io.out(`Account:   ${maskAccount(parsed.meta.accountNumber)}`)
-  io.out(`Parsed:    ${parsed.rows.length} rows`)
-  for (const warning of parsed.warnings) io.out(`  parse warning, row ${warning.rowIndex + 1}: ${warning.message}`)
-
-  const plan = await planStatementImport(db, {
-    template,
-    fileName: path.basename(args.file),
-    rows: parsed.rows,
-    meta: parsed.meta,
-  })
+  const plan = await planStatementImport(db, input)
   await printPlan(db, plan, io)
 
   const separate = separatePositions(plan, args.separate ?? [], io)
@@ -179,6 +153,50 @@ export async function runMerchant(db: AppDb, args: MerchantArgs, io: CliIo): Pro
     io.out(`#${target} ${names.get(target)} is now "${args.category.trim()}": ${categorized} transactions categorized.`)
   }
   return EXIT.ok
+}
+
+export interface LoadStatementOptions {
+  /** Print the account's last digits; otherwise only whether one was read. */
+  showAccount?: boolean
+}
+
+/**
+ * Read a statement file, pick its template and parse it, printing what was found; null
+ * (after saying why) when any step fails.
+ */
+export async function loadStatement(
+  db: AppDb,
+  args: Pick<ImportArgs, 'file' | 'password' | 'templateId'>,
+  io: CliIo,
+  options: LoadStatementOptions = { showAccount: true }
+): Promise<StatementImportInput | null> {
+  const bytes = new Uint8Array(fs.readFileSync(args.file))
+  const sheet = await readSheet(bytes, args.password, io, 0)
+  if (!sheet) return null
+
+  const templates = [...(await loadUserTemplates(db)), ...defaultTemplates]
+  const template = pickTemplate(sheet, templates, args.templateId, io)
+  if (!template) return null
+
+  const rows = template.sheet ? await readSheet(bytes, args.password, io, template.sheet) : sheet
+  if (!rows) return null
+  const parsed = parseStatementRows(rows, template)
+  if (!parsed.ok) {
+    io.out(`Could not parse with ${template.id}: ${parsed.error.code}`)
+    if (parsed.error.code === 'invalid-template') parsed.error.problems.forEach((problem) => io.out(`  ${problem}`))
+    return null
+  }
+
+  const dates = parsed.rows.map((row) => row.date).sort()
+  const account = parsed.meta.accountNumber
+  io.out(`File:      ${path.basename(args.file)}`)
+  io.out(`Template:  ${template.id} (${template.name}), header on row ${parsed.headerRowIndex + 1}`)
+  io.out(`Period:    ${dates[0] ?? '-'} .. ${dates[dates.length - 1] ?? '-'}`)
+  io.out(`Account:   ${options.showAccount ? maskAccount(account) : account ? '(read)' : '(none)'}`)
+  io.out(`Parsed:    ${parsed.rows.length} rows`)
+  for (const warning of parsed.warnings) io.out(`  parse warning, row ${warning.rowIndex + 1}: ${warning.message}`)
+
+  return { template, fileName: path.basename(args.file), rows: parsed.rows, meta: parsed.meta }
 }
 
 async function readSheet(

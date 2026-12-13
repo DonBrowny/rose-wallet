@@ -194,6 +194,109 @@ describe('reconcileTransactions', () => {
     })
   })
 
+  describe('rule 5b: recurring same-amount payments', () => {
+    const ids = (decisions: ReturnType<typeof reconcileTransactions>) =>
+      decisions.map((decision) => (decision.kind === 'duplicate' ? decision.existingId : 'insert'))
+
+    it('pairs every row when each existing row is a day late (the #58 example)', () => {
+      // Statement S1-S3 on days 1-3; the SMS for each came a day later (days 2-4)
+      const decisions = reconcileTransactions(
+        [txn({ date: '2024-04-01' }), txn({ date: '2024-04-02' }), txn({ date: '2024-04-03' })],
+        [row(1, { date: '2024-04-02' }), row(2, { date: '2024-04-03' }), row(3, { date: '2024-04-04' })]
+      )
+      expect(ids(decisions)).toEqual([1, 2, 3])
+    })
+
+    it('pairs every row when the incoming rows are the late ones', () => {
+      const decisions = reconcileTransactions(
+        [txn({ date: '2024-04-02' }), txn({ date: '2024-04-03' }), txn({ date: '2024-04-04' })],
+        [row(1, { date: '2024-04-01' }), row(2, { date: '2024-04-02' }), row(3, { date: '2024-04-03' })]
+      )
+      expect(ids(decisions)).toEqual([1, 2, 3])
+    })
+
+    it('pairs a long daily run with every fifth existing row a day late', () => {
+      const days = Array.from({ length: 30 }, (_, i) => `2024-04-${String(i + 1).padStart(2, '0')}`)
+      const incoming = days.map((date) => txn({ date }))
+      const existing = days.map((date, i) =>
+        row(100 + i, { date: i % 5 === 4 ? `2024-04-${String(i + 2).padStart(2, '0')}` : date })
+      )
+      expect(ids(reconcileTransactions(incoming, existing))).toEqual(days.map((_, i) => 100 + i))
+    })
+
+    it('inserts a genuinely new row in a run of same-amount payments', () => {
+      // Days 1-4 daily, plus a second payment on day 3 that the existing side never saw
+      const decisions = reconcileTransactions(
+        [
+          txn({ date: '2024-04-01' }),
+          txn({ date: '2024-04-02' }),
+          txn({ date: '2024-04-03' }),
+          txn({ date: '2024-04-03' }),
+          txn({ date: '2024-04-04' }),
+        ],
+        [
+          row(1, { date: '2024-04-01' }),
+          row(2, { date: '2024-04-02' }),
+          row(3, { date: '2024-04-03' }),
+          row(4, { date: '2024-04-04' }),
+        ]
+      )
+      expect(ids(decisions)).toEqual([1, 2, 3, 'insert', 4])
+    })
+
+    it('inserts a genuinely new row in a run where the existing rows are a day late', () => {
+      // Existing rows are days 2-4 (each a day late), plus an unrelated payment on day 9
+      const decisions = reconcileTransactions(
+        [
+          txn({ date: '2024-04-01' }),
+          txn({ date: '2024-04-02' }),
+          txn({ date: '2024-04-03' }),
+          txn({ date: '2024-04-08' }),
+        ],
+        [row(1, { date: '2024-04-02' }), row(2, { date: '2024-04-03' }), row(3, { date: '2024-04-04' })]
+      )
+      expect(ids(decisions)).toEqual([1, 2, 3, 'insert'])
+    })
+
+    it('leaves the extra existing row unpaired rather than shifting the run', () => {
+      // Every row on time, and one more existing row a day after the run: nothing shifts onto it
+      const decisions = reconcileTransactions(
+        [txn({ date: '2024-04-01' }), txn({ date: '2024-04-02' })],
+        [row(1, { date: '2024-04-01' }), row(2, { date: '2024-04-02' }), row(3, { date: '2024-04-03' })]
+      )
+      expect(ids(decisions)).toEqual([1, 2])
+      expect(decisions.map((decision) => decision.kind === 'duplicate' && decision.confidence)).toEqual([
+        'weak',
+        'weak',
+      ])
+    })
+
+    it('pairs two accounts whose runs cross in date order', () => {
+      // Account 1111 pays on day 1 (seen on day 2); account 2222 pays on day 2 (seen on day 1)
+      const decisions = reconcileTransactions(
+        [txn({ date: '2024-04-01', account: '1111' }), txn({ date: '2024-04-02', account: '2222' })],
+        [row(1, { date: '2024-04-01', account: '2222' }), row(2, { date: '2024-04-02', account: '1111' })]
+      )
+      expect(ids(decisions)).toEqual([2, 1])
+    })
+
+    it('keeps a strong pair when the run gains nothing by breaking it', () => {
+      const decisions = reconcileTransactions([txn({ account: '1234' }), txn()], [row(1), row(2, { account: '1234' })])
+      expect(decisions).toMatchObject([
+        { existingId: 2, confidence: 'strong' },
+        { existingId: 1, confidence: 'weak' },
+      ])
+    })
+
+    it('never pairs rows of different amounts to lengthen a run', () => {
+      const decisions = reconcileTransactions(
+        [txn({ date: '2024-04-01' }), txn({ date: '2024-04-02', amount: 99 })],
+        [row(1, { date: '2024-04-02' })]
+      )
+      expect(ids(decisions)).toEqual([1, 'insert'])
+    })
+  })
+
   describe('rule 6: fallback confidence', () => {
     it('is strong with equal accounts on the same day', () => {
       const [decision] = reconcileTransactions([txn({ account: '1234' })], [row(7, { account: 'XX1234' })])
