@@ -14,6 +14,7 @@ import { and, eq, gte, sql } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
 
 export async function upsertPatternsByGrouping(distinct: DistinctPattern[]): Promise<void> {
+  if (distinct.length === 0) return
   const db = getDrizzleDb()
   const rows = distinct.map((p) => ({
     name: murmurHash32(p.groupingTemplate),

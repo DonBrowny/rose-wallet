@@ -33,10 +33,12 @@ export const PatternsScreen = () => {
         setIsLoading(true)
         setError(null)
 
-        // First-time discovery flow; subsequent loads rely on the live query at render
+        // First-time discovery flow; subsequent loads rely on the live query at render.
+        // Discovery only counts as done once it finds something, so a user with no
+        // transaction SMS yet gets another try on the next visit.
         if (!isPatternDiscoveryCompleted) {
-          await PatternDiscoveryService.discoverFromLastNDays(DAYS_TO_ANALYZE)
-          setIsPatternDiscoveryCompleted(true)
+          const { patternsFound } = await PatternDiscoveryService.discoverFromLastNDays(DAYS_TO_ANALYZE)
+          if (patternsFound > 0) setIsPatternDiscoveryCompleted(true)
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'An error occurred')
@@ -77,6 +79,21 @@ export const PatternsScreen = () => {
           color='muted'
         >
           {error}
+        </Text>
+      </View>
+    )
+  }
+
+  if (data.length === 0) {
+    return (
+      <View style={[styles.container, styles.emptyState]}>
+        <Text variant='h4'>No patterns yet</Text>
+        <Text
+          variant='pMd'
+          color='muted'
+          style={styles.emptyStateDescription}
+        >
+          Rosie found no bank transaction messages to learn from. Come back after a few arrive.
         </Text>
       </View>
     )
