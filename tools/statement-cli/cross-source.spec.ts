@@ -27,6 +27,7 @@ const STATEMENT: string[][] = [
   ['07/03/2026', 'NEFT CR-EXMP0000001-EXAMPLE EMPLOYER LTD', '', '', '50000.00', '59429.50'],
   ['11/03/2026', 'ATM WDL EXAMPLE ROAD', '', '2000.00', '', '57429.50'],
   ['12/03/2026', 'UPI/DR/412345678902/GREEN GROCERS/EXMP/shop@okexmp/Note', '412345678902', '1234.56', '', '56194.94'],
+  ['03/03/2026', 'POS 1234XXXXXX5678 TEA STALL', '', '30.00', '', '56164.94'],
   // After the backup's last message: left out
   ['20/03/2026', 'UPI/DR/412345678903/LATE SHOP/EXMP/late@okexmp/Note', '412345678903', '10.00', '', '56184.94'],
 ]
@@ -52,8 +53,10 @@ const MESSAGES: [string, number, number, string][] = [
   ['AD-GRNGRO-S', at(12), 1, 'Thank you for shopping! Rs.1234.56 paid at GREEN GROCERS.'],
   // Row 5's amount, but another account: never matched, not counted
   ['AD-EXMPBK-S', at(12), 1, 'A/C X9999 debited by 1234.56 on date 12Mar26 trf to GREEN GROCERS. -EXMP'],
-  // Row 3's amount three days late: a near miss
-  ['AD-EXMPBK-S', at(10), 1, 'A/C X4321 credited by Rs.50000 on 10Mar26 by NEFT. -EXMP'],
+  // Row 3's amount five days late: a near miss
+  ['AD-EXMPBK-S', at(12), 1, 'A/C X4321 credited by Rs.50000 on 12Mar26 by NEFT. -EXMP'],
+  // The tea stall row's amount two days late: a possible duplicate, for the user to confirm
+  ['AD-EXMPBK-S', at(5), 1, 'Rs.30.00 spent on Example Card x4321 at TEA STALL on 2026-03-05.'],
   // Only in SMS
   [
     'AD-EXMPBK-S',
@@ -149,10 +152,10 @@ describe('cross-source command', () => {
 
     expect(code).toBe(EXIT.ok)
     expect(text).toContain("Left out: 1 rows outside the SMS backup's dates (2026-01-02 .. 2026-03-12)")
-    expect(text).toContain('11 messages; dropped 1 not in the inbox, 1 outside the statements')
-    expect(text).toContain('1 from other senders, 0 repeated; 8 kept')
+    expect(text).toContain('12 messages; dropped 1 not in the inbox, 1 outside the statements')
+    expect(text).toContain('1 from other senders, 0 repeated; 9 kept')
     expect(text).toContain(
-      'read by approved patterns: 6 (5 debit, 1 credit); ignored (rejected pattern or not a transaction): 2'
+      'read by approved patterns: 7 (6 debit, 1 credit); ignored (rejected pattern or not a transaction): 2'
     )
     expect(text).toContain('no approved pattern, left out: 0')
     expect(valueOf(text, 'matched with SMS by reference')).toBe('1')
@@ -160,10 +163,11 @@ describe('cross-source command', () => {
     expect(valueOf(text, 'matched with SMS by fallback, strong')).toBe('1')
     expect(valueOf(text, 'matched with SMS by fallback, weak')).toBe('1')
     expect(valueOf(text, 'weak: an account missing on one side')).toBe('1')
+    expect(valueOf(text, 'possible match with SMS, 2-3 days apart (always a review question)')).toBe('1')
     expect(valueOf(text, 'statement only')).toBe('2')
-    expect(valueOf(text, 'same account: matched / SMS only')).toBe('2/2')
+    expect(valueOf(text, 'same account: matched / SMS only')).toBe('3/2')
     expect(valueOf(text, 'SMS only')).toBe('2')
-    expect(valueOf(text, 'near misses (same amount and type, statement only x SMS only), by days apart')).toBe('3d:1')
+    expect(valueOf(text, 'near misses (same amount and type, statement only x SMS only), by days apart')).toBe('5d:1')
   })
 
   it('does not count an SMS as SMS-only when a later statement links it', async () => {
@@ -178,7 +182,7 @@ describe('cross-source command', () => {
     const { text } = await run(false, [other])
 
     // First block: the first statement. Its account covers the SMS, but the other statement linked it
-    expect(valueOf(text, 'same account: matched / SMS only')).toBe('2/1')
+    expect(valueOf(text, 'same account: matched / SMS only')).toBe('3/1')
     expect(valueOf(text, 'SMS only')).toBe('1')
   })
 
@@ -196,7 +200,13 @@ describe('cross-source command', () => {
     const sections = lines.slice(1).map((line) => line.split('\t').slice(0, 2).join(':'))
 
     expect(lines[0].split('\t')[0]).toBe('section')
-    expect(sections.sort()).toEqual(['near-miss:3 days', 'sms-only:same account', 'statement-only:', 'weak:review'])
+    expect(sections.sort()).toEqual([
+      'near-miss:5 days',
+      'possible:2 days, review',
+      'sms-only:same account',
+      'statement-only:',
+      'weak:review',
+    ])
     expect(lines.join('\n')).toContain('CITY BOOKS')
   })
 
@@ -205,7 +215,7 @@ describe('cross-source command', () => {
     const rows = await local.db.select({ source: transactions.source }).from(transactions)
     const count = (source: string) => rows.filter((row) => row.source === source).length
 
-    expect(count('sms')).toBe(6)
+    expect(count('sms')).toBe(7)
     expect(count('statement')).toBe(2)
   })
 })

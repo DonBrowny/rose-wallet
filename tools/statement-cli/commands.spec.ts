@@ -81,7 +81,9 @@ describe('statement command', () => {
       expect(first.text()).toContain('Account:   ••4321')
       expect(first.text()).toContain('Imported as #1: 5 inserted')
       // The 16-digit ref column is too long to match on, so same-account, same-day rows match as strong
-      expect(second.text()).toContain('Imported as #2: 0 inserted, 5 already in the ledger (ref 0, strong 5, weak 0)')
+      expect(second.text()).toContain(
+        'Imported as #2: 0 inserted, 5 already in the ledger (ref 0, strong 5, weak 0, possible 0)'
+      )
       expect(await db.select().from(transactions)).toHaveLength(5)
     })
 
@@ -109,7 +111,7 @@ describe('statement command', () => {
       await runImport(db, { file: csv, dryRun: true }, dryRun.io)
 
       expect(dryRun.text()).toMatch(
-        /row 6 +2026-03-05 +debit +450\.50 +POS 1234XXXXXX5678 CAFÉ RIVERSIDE += +#1 sms 2026-03-05 \(no merchant\) +\[review\]/
+        /row 6 +2026-03-05 +debit +450\.50 +POS 1234XXXXXX5678 CAFÉ RIVERSIDE += +#1 sms 2026-03-05 \(no merchant\) +weak +\[review\]/
       )
 
       const run = capture()

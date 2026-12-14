@@ -5,6 +5,7 @@ import { toLocalCalendarDate } from '@/utils/date/to-local-calendar-date'
 import { merchantKeyFromName } from '@/utils/merchant/merchant-key-from-name'
 import { merchantKeyFromNarration } from '@/utils/merchant/merchant-key-from-narration'
 import {
+  DEFAULT_REVIEW_WINDOW_DAYS,
   DEFAULT_WINDOW_DAYS,
   reconcileTransactions,
   type DuplicateConfidence,
@@ -42,6 +43,13 @@ export interface IngestBatch {
 export interface PlanOptions {
   /** Days apart two rows without a shared reference may be. Default 1. */
   windowDays?: number
+  /** Days apart a `possible` pair, for the user to confirm, may be. Default 3. */
+  reviewWindowDays?: number
+}
+
+interface Windows {
+  windowDays: number
+  reviewWindowDays: number
 }
 
 export interface CommitOptions {
@@ -67,8 +75,9 @@ export interface PlannedDuplicate {
   fill: TransactionFill
   warnings: ReconcileWarning[]
   /**
-   * A `weak` match whose two rows are not known to have the same merchant. The user is
-   * asked; unless they mark it as a different transaction, it is linked like any duplicate.
+   * A `possible` match, or a `weak` match whose two rows are not known to have the same
+   * merchant. The user is asked; unless they mark it as a different transaction, it is
+   * linked like any duplicate.
    */
   needsReview: boolean
 }
@@ -79,6 +88,7 @@ export type PlannedRow = PlannedInsert | PlannedDuplicate
 export interface IngestPlan {
   source: TransactionSource
   windowDays: number
+  reviewWindowDays: number
   /** One decision per batch row, in the same order. */
   rows: PlannedRow[]
   /** @internal The prepared batch rows, reused by the commit. */
@@ -144,17 +154,20 @@ const INSERT_CHUNK = 50
  *
  * Each row's reference and merchant key are read, the existing top-level transactions
  * around the batch's dates are loaded (soft-deleted ones too, so a deleted row is not
- * brought back), and the reconciler decides. A `weak` duplicate is marked for review
- * unless both rows have the same merchant. No merchant is created here.
+ * brought back), and the reconciler decides. A `possible` duplicate is always marked for
+ * review, a `weak` one unless both rows have the same merchant. No merchant is created here.
  */
 export async function planIngest(
   db: AppDb,
   batch: Pick<IngestBatch, 'source' | 'rows'>,
   options: PlanOptions = {}
 ): Promise<IngestPlan> {
-  const windowDays = options.windowDays ?? DEFAULT_WINDOW_DAYS
+  const windows: Windows = {
+    windowDays: options.windowDays ?? DEFAULT_WINDOW_DAYS,
+    reviewWindowDays: options.reviewWindowDays ?? DEFAULT_REVIEW_WINDOW_DAYS,
+  }
   const prepared = batch.rows.map(prepareRow)
-  return { source: batch.source, windowDays, rows: await decide(db, prepared, windowDays), prepared }
+  return { source: batch.source, ...windows, rows: await decide(db, prepared, windows), prepared }
 }
 
 /**
@@ -187,7 +200,7 @@ export async function commitIngest(
   if (plan.rows.length === 0) return { status: 'committed', rows: [], createdMerchantIds: [] }
 
   return db.transaction(async (tx): Promise<CommitResult> => {
-    const fresh = await decide(tx, plan.prepared, plan.windowDays)
+    const fresh = await decide(tx, plan.prepared, plan)
     const changedRows = fresh.flatMap((decision, index) => (sameDecision(decision, plan.rows[index]) ? [] : [index]))
     if (changedRows.length > 0) return { status: 'stale', changedRows }
 
@@ -258,11 +271,14 @@ export async function ingestTransactions(db: AppDb, batch: IngestBatch, options:
   return { rows: result.rows, createdMerchantIds: result.createdMerchantIds }
 }
 
-async function decide(db: AppDb, prepared: readonly PreparedRow[], windowDays: number): Promise<PlannedRow[]> {
+async function decide(db: AppDb, prepared: readonly PreparedRow[], windows: Windows): Promise<PlannedRow[]> {
   if (prepared.length === 0) return []
 
-  const existing = await loadExisting(db, prepared, windowDays)
-  const decisions = reconcileTransactions(prepared, existing, { windowDays })
+  const existing = await loadExisting(db, prepared, Math.max(windows.windowDays, windows.reviewWindowDays))
+  const decisions = reconcileTransactions(prepared, existing, {
+    windowDays: windows.windowDays,
+    reviewWindowDays: windows.reviewWindowDays,
+  })
   const merchants = await findMerchants(
     db,
     prepared.flatMap((row) => (row.merchantKey ? [row.merchantKey] : []))
@@ -284,7 +300,8 @@ async function decide(db: AppDb, prepared: readonly PreparedRow[], windowDays: n
     }
 
     const sameMerchant = merchant !== undefined && merchantOfExisting.get(decision.existingId) === merchant.merchantId
-    return { ...decision, needsReview: decision.confidence === 'weak' && !sameMerchant }
+    const needsReview = decision.confidence === 'possible' || (decision.confidence === 'weak' && !sameMerchant)
+    return { ...decision, needsReview }
   })
 }
 

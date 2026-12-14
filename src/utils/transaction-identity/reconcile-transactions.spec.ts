@@ -2,6 +2,8 @@ import { type ExistingTransaction, type ReconcileTransaction, reconcileTransacti
 
 const REF_A = '412345678901'
 const REF_B = '412345678902'
+/** The window alone, without possible pairs beyond it. */
+const NO_REVIEW = { reviewWindowDays: 0 }
 
 function txn(overrides: Partial<ReconcileTransaction> = {}): ReconcileTransaction {
   return { amount: 250, type: 'debit', date: '2024-04-10', ...overrides }
@@ -122,7 +124,8 @@ describe('reconcileTransactions', () => {
     it('matches within the window and not beyond it', () => {
       const [nextDay, twoDaysLater] = reconcileTransactions(
         [txn({ date: '2024-04-11' }), txn({ date: '2024-04-12' })],
-        [row(7), row(8, { date: '2024-04-14' })]
+        [row(7), row(8, { date: '2024-04-14' })],
+        NO_REVIEW
       )
       expect(nextDay).toMatchObject({ kind: 'duplicate', existingId: 7 })
       expect(twoDaysLater).toMatchObject({ kind: 'insert' })
@@ -135,9 +138,11 @@ describe('reconcileTransactions', () => {
 
     it('takes a configurable window', () => {
       const incoming = [txn({ date: '2024-04-13' })]
-      expect(reconcileTransactions(incoming, [row(7)])[0].kind).toBe('insert')
+      expect(reconcileTransactions(incoming, [row(7)], NO_REVIEW)[0].kind).toBe('insert')
       expect(reconcileTransactions(incoming, [row(7)], { windowDays: 3 })[0]).toMatchObject({ existingId: 7 })
-      expect(reconcileTransactions([txn({ date: '2024-04-11' })], [row(7)], { windowDays: 0 })[0].kind).toBe('insert')
+      expect(
+        reconcileTransactions([txn({ date: '2024-04-11' })], [row(7)], { windowDays: 0, reviewWindowDays: 0 })[0].kind
+      ).toBe('insert')
     })
 
     it('needs the same amount and type', () => {
@@ -294,6 +299,51 @@ describe('reconcileTransactions', () => {
         [row(1, { date: '2024-04-02' })]
       )
       expect(ids(decisions)).toEqual([1, 'insert'])
+    })
+  })
+
+  describe('rule 5c: possible duplicates beyond the window', () => {
+    it('pairs rows 2-3 days apart, among rows nothing else matched', () => {
+      const [twoDays, threeDays, fourDays] = reconcileTransactions(
+        [txn({ date: '2024-04-12' }), txn({ date: '2024-04-13', amount: 99 }), txn({ date: '2024-04-14', amount: 7 })],
+        [row(1), row(2, { amount: 99 }), row(3, { amount: 7 })]
+      )
+      expect(twoDays).toMatchObject({ kind: 'duplicate', existingId: 1, confidence: 'possible' })
+      expect(threeDays).toMatchObject({ kind: 'duplicate', existingId: 2, confidence: 'possible' })
+      expect(fourDays.kind).toBe('insert')
+    })
+
+    it('never breaks a pair within the window to make possible pairs', () => {
+      // Pairing A with the day-1 row and B with the day-3 row would give two pairs, both possible;
+      // the same-day pair A = day 3 wins and B stays new
+      const decisions = reconcileTransactions(
+        [txn({ date: '2024-04-03' }), txn({ date: '2024-04-06' })],
+        [row(1, { date: '2024-04-01' }), row(2, { date: '2024-04-03' })]
+      )
+      expect(decisions).toMatchObject([{ kind: 'duplicate', existingId: 2, confidence: 'weak' }, { kind: 'insert' }])
+    })
+
+    it('needs the same amount and type, and accounts that do not differ', () => {
+      const decisions = reconcileTransactions(
+        [
+          txn({ date: '2024-04-12', amount: 251 }),
+          txn({ date: '2024-04-12', type: 'credit' }),
+          txn({ date: '2024-04-12', account: '1111' }),
+        ],
+        [row(1, { account: '2222' })]
+      )
+      expect(decisions.map((decision) => decision.kind)).toEqual(['insert', 'insert', 'insert'])
+    })
+
+    it('takes a configurable review window, and none at or below the window', () => {
+      const incoming = [txn({ date: '2024-04-15' })]
+      expect(reconcileTransactions(incoming, [row(1)])[0].kind).toBe('insert')
+      expect(reconcileTransactions(incoming, [row(1)], { reviewWindowDays: 5 })[0]).toMatchObject({
+        confidence: 'possible',
+      })
+      expect(reconcileTransactions([txn({ date: '2024-04-12' })], [row(1)], { reviewWindowDays: 1 })[0].kind).toBe(
+        'insert'
+      )
     })
   })
 

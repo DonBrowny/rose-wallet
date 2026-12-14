@@ -79,7 +79,7 @@ interface StatementReport {
 }
 
 interface DetailLine {
-  section: 'weak' | 'statement-only' | 'sms-only' | 'near-miss' | 'no-pattern'
+  section: 'weak' | 'possible' | 'statement-only' | 'sms-only' | 'near-miss' | 'no-pattern'
   statement?: { file: string; row: number; date: string; type: string; amount: number; narration: string }
   sms?: SmsEntry
   /** A transaction-like message no approved pattern reads: not in the ledger. */
@@ -194,8 +194,8 @@ function reportStatement(
     period,
     rows: input.rows.length,
     hasAccount: Boolean(plan.account),
-    bySms: { ref: 0, strong: 0, weak: 0 },
-    byStatement: { ref: 0, strong: 0, weak: 0 },
+    bySms: { ref: 0, strong: 0, weak: 0, possible: 0 },
+    byStatement: { ref: 0, strong: 0, weak: 0, possible: 0 },
     weak: { review: 0, sameMerchant: 0, accountMissing: 0 },
     statementOnly: 0,
     smsInPeriod: { 'same-account': 0, 'same-bank': 0, unknown: 0, other: 0 },
@@ -239,6 +239,11 @@ function reportStatement(
     }
     report.matchedSms[scopeOf(sms.row, plan)] += 1
     linkedSms.add(sms.id)
+    if (row.confidence === 'possible') {
+      const gap = Math.abs(dayNumber(sms.date) - dayNumber(input.rows[position].date))
+      details.push({ section: 'possible', statement: statementDetail(position), sms, note: `${gap} days, review` })
+      return
+    }
     if (row.confidence !== 'weak') return
     if (row.needsReview) report.weak.review += 1
     else report.weak.sameMerchant += 1
@@ -384,9 +389,10 @@ function printReport(report: StatementReport, io: CliIo): void {
     ['  weak: same merchant (linked without asking)', String(weak.sameMerchant)],
     ['  weak: review questions', String(weak.review)],
     ['  weak: an account missing on one side', String(weak.accountMissing)],
+    ['possible match with SMS, 2-3 days apart (always a review question)', String(bySms.possible)],
     [
-      'matched with an earlier statement (ref/strong/weak)',
-      `${byStatement.ref}/${byStatement.strong}/${byStatement.weak}`,
+      'matched with an earlier statement (ref/strong/weak/possible)',
+      `${byStatement.ref}/${byStatement.strong}/${byStatement.weak}/${byStatement.possible}`,
     ],
     ['statement only', String(report.statementOnly)],
     ['SMS in the period (excluding other accounts and banks)', String(sum(report.smsInPeriod, ...scopes))],

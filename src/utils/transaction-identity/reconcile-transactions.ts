@@ -22,7 +22,15 @@ export interface ExistingTransaction extends ReconcileTransaction {
   deletedAt: Date | null
 }
 
-export type DuplicateConfidence = 'ref' | 'strong' | 'weak'
+/**
+ * - `ref`: same reference, amount and type.
+ * - `strong`: no shared reference; same amount, type, account and day.
+ * - `weak`: no shared reference; same amount and type within the window, an account unknown
+ *   or the days differing.
+ * - `possible`: same amount and type, further apart than the window but within the review
+ *   window. Paired only among rows the other kinds left alone; always for the user to confirm.
+ */
+export type DuplicateConfidence = 'ref' | 'strong' | 'weak' | 'possible'
 
 /**
  * A row that shares a reference or UTR with the incoming row but is not its duplicate.
@@ -62,6 +70,11 @@ export type ReconcileDecision = InsertDecision | DuplicateDecision
 export interface ReconcileOptions {
   /** How many calendar days apart two rows without a shared reference may be. Default 1. */
   windowDays?: number
+  /**
+   * How many calendar days apart a `possible` pair may be, for rows nothing else matched.
+   * Default 3. At or below `windowDays`, there are no possible pairs.
+   */
+  reviewWindowDays?: number
 }
 
 interface PreparedTransaction {
@@ -81,6 +94,7 @@ interface Candidate {
 }
 
 export const DEFAULT_WINDOW_DAYS = 1
+export const DEFAULT_REVIEW_WINDOW_DAYS = 3
 const DAY_MS = 86400000
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 
@@ -94,7 +108,9 @@ const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
  * within `windowDays`, unless both accounts are known and differ. Pairs are made one to
  * one: reference matches first (closest date first); then, among rows of the same amount and
  * type, the pairing with the most pairs, then the smallest total day distance, then the most
- * `strong` pairs. Ties go to earlier incoming rows and lower existing ids. Only top-level existing rows take part;
+ * `strong` pairs. Ties go to earlier incoming rows and lower existing ids. Rows still alone
+ * are then paired the same way up to `reviewWindowDays` apart, as `possible` duplicates for
+ * the user to confirm: a card may post days after its SMS. Only top-level existing rows take part;
  * soft-deleted ones do, so a deleted row is not imported again. Incoming rows are never
  * matched against each other.
  */
@@ -104,6 +120,7 @@ export function reconcileTransactions(
   options: ReconcileOptions = {}
 ): ReconcileDecision[] {
   const windowDays = options.windowDays ?? DEFAULT_WINDOW_DAYS
+  const reviewWindowDays = options.reviewWindowDays ?? DEFAULT_REVIEW_WINDOW_DAYS
   const preparedExisting = existing.map(prepare)
   const byReference = new Map<string, number[]>()
   const byUtr = new Map<string, number[]>()
@@ -120,6 +137,7 @@ export function reconcileTransactions(
   const warnings: ReconcileWarning[][] = incoming.map(() => [])
   const referenceCandidates: Candidate[] = []
   const fallbackCandidates: Candidate[] = []
+  const possibleCandidates: Candidate[] = []
 
   incoming.forEach((row, incomingIndex) => {
     const left = prepare(row)
@@ -151,12 +169,16 @@ export function reconcileTransactions(
       if (left.reference && right.reference) continue
 
       const dayDistance = Math.abs(left.day - right.day)
-      if (!(dayDistance <= windowDays)) continue
+      if (!(dayDistance <= Math.max(windowDays, reviewWindowDays))) continue
 
       const bothAccountsKnown = hasAccount(left.account) && hasAccount(right.account)
       const accountsMatch = bothAccountsKnown && accountHintsMatch(left.account, right.account)
       if (bothAccountsKnown && !accountsMatch) continue
 
+      if (dayDistance > windowDays) {
+        possibleCandidates.push({ incomingIndex, existingIndex, confidence: 'possible', dayDistance })
+        continue
+      }
       const confidence = accountsMatch && dayDistance === 0 ? 'strong' : 'weak'
       fallbackCandidates.push({ incomingIndex, existingIndex, confidence, dayDistance })
     }
@@ -177,10 +199,17 @@ export function reconcileTransactions(
     takenExisting.add(candidate.existingIndex)
   }
 
-  const open = fallbackCandidates.filter(
-    (candidate) => !matchByIncoming.has(candidate.incomingIndex) && !takenExisting.has(candidate.existingIndex)
-  )
-  for (const candidate of pairFallback(open, existing)) matchByIncoming.set(candidate.incomingIndex, candidate)
+  // Then within the window; then, only among rows still alone, the possible pairs. Separate
+  // passes, so a possible pair can never take the place of a pair within the window.
+  for (const pass of [fallbackCandidates, possibleCandidates]) {
+    const open = pass.filter(
+      (candidate) => !matchByIncoming.has(candidate.incomingIndex) && !takenExisting.has(candidate.existingIndex)
+    )
+    for (const candidate of pairFallback(open, existing)) {
+      matchByIncoming.set(candidate.incomingIndex, candidate)
+      takenExisting.add(candidate.existingIndex)
+    }
+  }
 
   return incoming.map((row, incomingIndex): ReconcileDecision => {
     const match = matchByIncoming.get(incomingIndex)

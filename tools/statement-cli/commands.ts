@@ -278,14 +278,15 @@ async function loadUserTemplates(db: AppDb): Promise<StatementTemplate[]> {
 
 async function printPlan(db: AppDb, plan: StatementImportPlan, io: CliIo): Promise<void> {
   const { summary } = plan
-  const { ref, strong, weak } = summary.duplicates
+  const { ref, strong, weak, possible } = summary.duplicates
   io.out(
-    `Plan:      ${summary.inserts} new, already in the ledger ${ref + strong + weak} (ref ${ref}, strong ${strong}, weak ${weak}), ` +
+    `Plan:      ${summary.inserts} new, already in the ledger ${ref + strong + weak + possible} ` +
+      `(ref ${ref}, strong ${strong}, weak ${weak}, possible ${possible}), ` +
       `${summary.toReview} to review, ${summary.warnings} with warnings, ${summary.newMerchants} new merchants`
   )
 
   const weakRows = plan.rows.flatMap((row, position) =>
-    row.kind === 'duplicate' && row.confidence === 'weak' ? [{ row, position }] : []
+    row.kind === 'duplicate' && (row.confidence === 'weak' || row.confidence === 'possible') ? [{ row, position }] : []
   )
   const warningRows = plan.rows.filter((row) => row.warnings.length > 0)
   const existingIds = [
@@ -297,7 +298,9 @@ async function printPlan(db: AppDb, plan: StatementImportPlan, io: CliIo): Promi
 
   if (weakRows.length > 0) {
     io.out()
-    io.out('Possible duplicates (weak). [review] ones are linked unless you pass --separate <row,...>:')
+    io.out(
+      'Possible duplicates (weak, or possible: 2-3 days apart). [review] ones are linked unless you pass --separate <row,...>:'
+    )
     table(
       weakRows.map(({ row, position }) => {
         const statementRow = incoming[position]
@@ -309,6 +312,7 @@ async function printPlan(db: AppDb, plan: StatementImportPlan, io: CliIo): Promi
           truncate(statementRow.narration, NARRATION_WIDTH),
           '=',
           existing.get(row.existingId) ?? `#${row.existingId}`,
+          row.kind === 'duplicate' ? row.confidence : '',
           row.kind === 'duplicate' && row.needsReview ? '[review]' : '',
         ]
       })
@@ -330,11 +334,12 @@ async function printPlan(db: AppDb, plan: StatementImportPlan, io: CliIo): Promi
 }
 
 function printReport(report: StatementImportReport, io: CliIo): void {
-  const { ref, strong, weak } = report.duplicates
+  const { ref, strong, weak, possible } = report.duplicates
   io.out()
   io.out(
     `Imported as #${report.importId}: ${report.inserted} inserted${report.separated ? ` (${report.separated} kept separate)` : ''}, ` +
-      `${ref + strong + weak} already in the ledger (ref ${ref}, strong ${strong}, weak ${weak}), ${report.warnings} with warnings.`
+      `${ref + strong + weak + possible} already in the ledger (ref ${ref}, strong ${strong}, weak ${weak}, possible ${possible}), ` +
+      `${report.warnings} with warnings.`
   )
 
   const uncategorized = report.uncategorizedMerchants

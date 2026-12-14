@@ -93,7 +93,7 @@ describe('importStatement', () => {
 
       expect(first.inserted).toBe(5)
       expect(second.inserted).toBe(0)
-      expect(second.duplicates).toEqual({ ref: 3, strong: 2, weak: 0 })
+      expect(second.duplicates).toEqual({ ref: 3, strong: 2, weak: 0, possible: 0 })
       expect(await allTransactions()).toHaveLength(5)
     })
 
@@ -102,7 +102,7 @@ describe('importStatement', () => {
       const second = await importStatement(db, MARCH_APRIL, OPTIONS)
 
       expect(second.inserted).toBe(2)
-      expect(second.duplicates).toEqual({ ref: 0, strong: 2, weak: 0 })
+      expect(second.duplicates).toEqual({ ref: 0, strong: 2, weak: 0, possible: 0 })
       expect(await allTransactions()).toHaveLength(7)
     })
 
