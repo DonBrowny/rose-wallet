@@ -130,6 +130,16 @@ describe('upsertPatternsByGrouping', () => {
     expect(insertedRows[0].normalizerVersion).toBe(NORMALIZER_VERSION)
   })
 
+  it('does nothing when there are no patterns, since drizzle rejects an empty values() list', async () => {
+    mockValues.mockImplementation((rows: unknown[]) => {
+      if (rows.length === 0) throw new Error('values() must be called with at least one value')
+      return { onConflictDoUpdate: mockOnConflictDoUpdate }
+    })
+
+    await expect(upsertPatternsByGrouping([])).resolves.toBeUndefined()
+    expect(mockValues).not.toHaveBeenCalled()
+  })
+
   it('stamps the current NORMALIZER_VERSION in the conflict-update set', async () => {
     await upsertPatternsByGrouping([makeDistinctPattern()])
 

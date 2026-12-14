@@ -56,6 +56,20 @@ describe('PatternsScreen', () => {
     })
   })
 
+  it('leaves discovery unfinished when it finds no patterns, so the next visit tries again', async () => {
+    const setCompleted = jest.fn()
+    ;(useMMKVBoolean as unknown as jest.Mock).mockReturnValue([false, setCompleted])
+    mockDiscover.mockResolvedValue({ patternsFound: 0 })
+    ;(useLivePatterns as unknown as jest.Mock).mockReturnValue({ data: [] })
+    ;(useRouter as unknown as jest.Mock).mockReturnValue({ push: jest.fn() })
+
+    const { findByText } = render(<PatternsScreen />)
+
+    expect(await findByText('No patterns yet')).toBeTruthy()
+    expect(mockDiscover).toHaveBeenCalledWith(60)
+    expect(setCompleted).not.toHaveBeenCalled()
+  })
+
   it('shows error when discovery fails', async () => {
     ;(useMMKVBoolean as unknown as jest.Mock).mockReturnValue([false, jest.fn()])
     mockDiscover.mockRejectedValue(new Error('boom'))
