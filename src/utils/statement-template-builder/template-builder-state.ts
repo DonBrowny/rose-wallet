@@ -1,0 +1,178 @@
+import { findHeaderRow } from '@/utils/statement/find-header-row'
+import { inferDateFormat, type DateFormatInference } from '@/utils/statement/infer-date-format'
+import { normalizeLabel } from '@/utils/statement/normalize-label'
+import { DEFAULT_CR_MARKER } from '@/utils/statement/split-amount'
+import type {
+  StatementCell,
+  StatementColumnIndex,
+  StatementColumnRole,
+  StatementTemplate,
+} from '@/utils/statement/types'
+import { inferAmountMarkers } from './infer-amount-markers'
+import { suggestColumnRoles } from './suggest-column-roles'
+
+export type TemplateBuilderStep = 'header' | 'columns' | 'save'
+
+export interface TemplateBuilderState {
+  /** The statement's first sheet. Never changed. */
+  rows: StatementCell[][]
+  /** The template being edited, or null for a new one. */
+  base: StatementTemplate | null
+  step: TemplateBuilderStep
+  headerRowIndex: number | null
+  roles: StatementColumnIndex
+  /** The user's pick when the date samples fit two formats. */
+  chosenDateFormat: string | null
+  crMarker: string
+  drMarker: string
+  name: string
+  bank: string
+}
+
+export type TemplateBuilderField = 'crMarker' | 'drMarker' | 'name' | 'bank'
+
+export type TemplateBuilderAction =
+  | { type: 'choose-header-row'; rowIndex: number }
+  /** A null role clears the column. */
+  | { type: 'assign-role'; columnIndex: number; role: StatementColumnRole | null }
+  | { type: 'choose-date-format'; format: string }
+  | { type: 'edit'; field: TemplateBuilderField; value: string }
+  | { type: 'go-to'; step: TemplateBuilderStep }
+
+/** The cells of a column below the header row. */
+export function columnValues(rows: StatementCell[][], headerRowIndex: number, columnIndex: number): StatementCell[] {
+  return rows.slice(headerRowIndex + 1).map((row) => row?.[columnIndex])
+}
+
+function headerRow(state: TemplateBuilderState): StatementCell[] {
+  return state.headerRowIndex === null ? [] : Array.from(state.rows[state.headerRowIndex] ?? [])
+}
+
+/** The base template's columns found in the row by label, or suggestions when none is. */
+function rolesForRow(row: StatementCell[], base: StatementTemplate | null): StatementColumnIndex {
+  const labels = row.map(normalizeLabel)
+  const roles: StatementColumnIndex = {}
+  for (const column of base?.columns ?? []) {
+    const columnIndex = labels.indexOf(normalizeLabel(column.header))
+    if (columnIndex >= 0) roles[column.role] = columnIndex
+  }
+  return Object.keys(roles).length > 0 ? roles : suggestColumnRoles(row)
+}
+
+/** Markers for the amount column: the base template's when it is the same column, else read from its values. */
+function withAmountMarkers(state: TemplateBuilderState): TemplateBuilderState {
+  if (state.roles.amount === undefined || state.headerRowIndex === null) return state
+  const label = normalizeLabel(headerRow(state)[state.roles.amount])
+  const baseColumn = state.base?.columns.find(
+    (column) => column.role === 'amount' && normalizeLabel(column.header) === label
+  )
+  const markers = baseColumn ?? inferAmountMarkers(columnValues(state.rows, state.headerRowIndex, state.roles.amount))
+  return { ...state, crMarker: markers.crMarker ?? DEFAULT_CR_MARKER, drMarker: markers.drMarker ?? '' }
+}
+
+function chooseHeaderRow(state: TemplateBuilderState, rowIndex: number): TemplateBuilderState {
+  const row = Array.from(state.rows[rowIndex] ?? [])
+  return withAmountMarkers({ ...state, headerRowIndex: rowIndex, roles: rolesForRow(row, state.base) })
+}
+
+function assignRole(
+  state: TemplateBuilderState,
+  columnIndex: number,
+  role: StatementColumnRole | null
+): TemplateBuilderState {
+  const roles: StatementColumnIndex = {}
+  for (const [key, index] of Object.entries(state.roles) as [StatementColumnRole, number][]) {
+    if (index !== columnIndex && key !== role) roles[key] = index
+  }
+  if (role === null) return { ...state, roles }
+
+  roles[role] = columnIndex
+  // One amount column, or debit and credit columns: never both
+  if (role === 'amount') {
+    delete roles.debit
+    delete roles.credit
+    return withAmountMarkers({ ...state, roles })
+  }
+  if (role === 'debit' || role === 'credit') delete roles.amount
+  return { ...state, roles }
+}
+
+/**
+ * Start the builder on a statement's first sheet. When editing, the template's header row
+ * is chosen and its columns assigned if the statement has them.
+ */
+export function initTemplateBuilder(rows: StatementCell[][], base: StatementTemplate | null): TemplateBuilderState {
+  const state: TemplateBuilderState = {
+    rows,
+    base,
+    step: 'header',
+    headerRowIndex: null,
+    roles: {},
+    chosenDateFormat: base?.columns.find((column) => column.role === 'date')?.format ?? null,
+    crMarker: DEFAULT_CR_MARKER,
+    drMarker: '',
+    name: base?.name ?? '',
+    bank: base?.bank ?? '',
+  }
+  const match = base ? findHeaderRow(rows, base.columns) : null
+  return match ? chooseHeaderRow(state, match.rowIndex) : state
+}
+
+/** How the date column's values are written, or null with no date column. */
+export function dateFormatInference(
+  state: Pick<TemplateBuilderState, 'rows' | 'headerRowIndex' | 'roles'>
+): DateFormatInference | null {
+  if (state.roles.date === undefined || state.headerRowIndex === null) return null
+  return inferDateFormat(columnValues(state.rows, state.headerRowIndex, state.roles.date))
+}
+
+/** The format to save: the inferred one, or the user's pick when the samples fit two. */
+export function resolvedDateFormat(state: TemplateBuilderState, inference: DateFormatInference | null): string | null {
+  if (!inference) return null
+  if (inference.kind === 'format' || inference.kind === 'native') return inference.format
+  if (inference.kind === 'ambiguous' && inference.formats.includes(state.chosenDateFormat ?? '')) {
+    return state.chosenDateFormat
+  }
+  return null
+}
+
+/** What still stops the user from leaving the columns step, in words for the user. */
+export function columnStepProblems(state: TemplateBuilderState, inference: DateFormatInference | null): string[] {
+  const { roles } = state
+  const problems: string[] = []
+  if (roles.date === undefined) problems.push('Mark the date column.')
+  if (roles.narration === undefined) problems.push('Mark the description column.')
+  if (roles.debit === undefined && roles.amount === undefined) {
+    problems.push(
+      roles.credit === undefined
+        ? 'Mark the debit and credit columns, or the one amount column.'
+        : 'Mark the debit column too.'
+    )
+  }
+  if (inference?.kind === 'ambiguous' && resolvedDateFormat(state, inference) === null) {
+    problems.push('Choose how the dates are written.')
+  }
+  if (inference?.kind === 'unknown') problems.push("Rose can't read the dates in the date column.")
+  return problems
+}
+
+export function templateBuilderReducer(
+  state: TemplateBuilderState,
+  action: TemplateBuilderAction
+): TemplateBuilderState {
+  switch (action.type) {
+    case 'choose-header-row':
+      return chooseHeaderRow(state, action.rowIndex)
+    case 'assign-role':
+      return assignRole(state, action.columnIndex, action.role)
+    case 'choose-date-format':
+      return { ...state, chosenDateFormat: action.format }
+    case 'edit':
+      return { ...state, [action.field]: action.value }
+    case 'go-to': {
+      if (action.step === 'columns' && state.headerRowIndex === null) return state
+      if (action.step === 'save' && columnStepProblems(state, dateFormatInference(state)).length > 0) return state
+      return { ...state, step: action.step }
+    }
+  }
+}

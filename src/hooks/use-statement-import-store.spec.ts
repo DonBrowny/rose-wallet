@@ -5,6 +5,13 @@ import {
   FIXTURE_TEMPLATE,
   fixtureTextRows,
 } from '@/utils/statement-file/fixtures/statement-sheet-fixture'
+import { dryRunTemplate, savableTemplate } from '@/utils/statement-template-builder/dry-run-template'
+import {
+  initTemplateBuilder,
+  templateBuilderReducer,
+  type TemplateBuilderAction,
+} from '@/utils/statement-template-builder/template-builder-state'
+import type { StatementTemplate } from '@/utils/statement/types'
 import * as fs from 'fs'
 import * as path from 'path'
 import { useStatementImportStore } from './use-statement-import-store'
@@ -23,6 +30,16 @@ jest.mock('@/services/statement-import/pick-statement-file', () => ({
 jest.mock('@/utils/statement-file/quick-statement-crypto', () => ({
   quickStatementCrypto: jest.requireActual('@/utils/statement-file/node-statement-crypto').nodeStatementCrypto,
 }))
+// Defaults a test adds next to the bundled ones
+let mockExtraDefaults: StatementTemplate[] = []
+jest.mock('@/utils/statement/default-templates', () => {
+  const actual = jest.requireActual('@/utils/statement/default-templates')
+  return {
+    get defaultTemplates() {
+      return [...actual.defaultTemplates, ...mockExtraDefaults]
+    },
+  }
+})
 jest.mock('@/utils/crypto/secure-text', () => ({
   encryptText: (plain: string) => `enc:${plain}`,
   decryptText: (text: string) => text.replace(/^enc:/, ''),
@@ -39,6 +56,16 @@ const CSV = new TextEncoder().encode(
 
 function store() {
   return useStatementImportStore.getState()
+}
+
+/** What the user does on the builder screens, applied to the sheet the store holds. */
+function buildTemplate(base: StatementTemplate | null, ...actions: TemplateBuilderAction[]): StatementTemplate {
+  const rows = store().sheetRows
+  if (!rows) throw new Error('expected the sheet to build from')
+  const state = actions.reduce(templateBuilderReducer, initTemplateBuilder(rows, base))
+  const template = savableTemplate(state, dryRunTemplate(state))
+  if (!template) throw new Error(`expected a template, got ${JSON.stringify(dryRunTemplate(state))}`)
+  return template
 }
 
 function pickReturns(bytes: Uint8Array, name = 'statement.csv') {
@@ -61,6 +88,7 @@ describe('useStatementImportStore', () => {
       definition: JSON.stringify(FIXTURE_TEMPLATE),
     })
     store().reset()
+    mockExtraDefaults = []
     mockPick.mockReset()
     mockRead.mockReset()
   })
@@ -155,13 +183,114 @@ describe('useStatementImportStore', () => {
     expect(store().plan?.input.template.id).toBe('2')
   })
 
-  it('stops when no template matches', async () => {
+  it('builds a template when none matches, imports with it, and detects the next file with it', async () => {
     await local.db.delete(statementTemplates)
     pickReturns(CSV)
 
     await store().pickFile()
 
-    expect(store().step).toEqual({ kind: 'no-template' })
+    expect(store()).toMatchObject({
+      step: { kind: 'build-template' },
+      purpose: 'import',
+      templateTarget: { base: null, rowId: null },
+    })
+    const template = buildTemplate(
+      null,
+      { type: 'choose-header-row', rowIndex: 3 },
+      // Every day in the fixture is 12 or less, so the user says how dates are written
+      { type: 'choose-date-format', format: 'dd/MM/yyyy' },
+      { type: 'edit', field: 'name', value: 'Savings' },
+      { type: 'edit', field: 'bank', value: 'Fixture Bank' }
+    )
+    expect(await store().saveTemplate(template)).toBe('importing')
+    expect(store().step).toEqual({ kind: 'summary', changed: false })
+    expect(store().sheetRows).toBeNull()
+    expect(store().plan?.summary.inserts).toBe(5)
+    expect(await store().commit()).toBe('committed')
+
+    const [saved] = await local.db.select().from(statementTemplates)
+    expect(saved).toMatchObject({ name: 'Savings', bank: 'Fixture Bank' })
+    expect(store().report?.inserted).toBe(5)
+
+    store().reset()
+    pickReturns(CSV)
+    await store().pickFile()
+    expect(store().step).toEqual({ kind: 'summary', changed: false })
+    expect(store().plan?.input.template.id).toBe(String(saved.id))
+    expect(store().plan?.summary.inserts).toBe(0)
+  })
+
+  it('edits a default as a copy that replaces it, leaving the default as it was', async () => {
+    await local.db.delete(statementTemplates)
+    const builtIn: StatementTemplate = { ...FIXTURE_TEMPLATE, id: 'fixture-default', name: 'Fixture default' }
+    mockExtraDefaults = [builtIn]
+    const before = JSON.stringify(builtIn)
+    pickReturns(CSV)
+
+    await store().pickFile({ template: { templateId: 'fixture-default' } })
+
+    expect(store()).toMatchObject({
+      step: { kind: 'build-template' },
+      purpose: 'template',
+      templateTarget: { base: builtIn, rowId: null },
+    })
+    const template = buildTemplate(
+      builtIn,
+      { type: 'assign-role', columnIndex: 2, role: null },
+      { type: 'edit', field: 'name', value: 'My copy' }
+    )
+    expect(await store().saveTemplate(template)).toBe('saved')
+
+    const rows = await local.db.select().from(statementTemplates)
+    expect(rows).toHaveLength(1)
+    expect(JSON.parse(rows[0].definition)).toMatchObject({ name: 'My copy', copyOf: 'fixture-default' })
+    expect(JSON.stringify(builtIn)).toBe(before)
+
+    // The next import uses the copy, without asking which of the two it is
+    store().reset()
+    pickReturns(CSV)
+    await store().pickFile()
+    expect(store().step).toEqual({ kind: 'summary', changed: false })
+    expect(store().plan?.input.template).toMatchObject({ id: String(rows[0].id), name: 'My copy' })
+  })
+
+  it("edits the user's own template in place, keeping what it is a copy of", async () => {
+    const [own] = await local.db.select().from(statementTemplates)
+    await local.db
+      .update(statementTemplates)
+      .set({ definition: JSON.stringify({ ...FIXTURE_TEMPLATE, copyOf: 'some-default' }) })
+    pickReturns(CSV)
+
+    await store().pickFile({ template: { templateId: String(own.id) } })
+    expect(store().templateTarget).toMatchObject({ rowId: own.id })
+    const base = store().templateTarget?.base ?? null
+    expect(await store().saveTemplate(buildTemplate(base, { type: 'edit', field: 'name', value: 'Renamed' }))).toBe(
+      'saved'
+    )
+
+    const rows = await local.db.select().from(statementTemplates)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ id: own.id, name: 'Renamed' })
+    expect(JSON.parse(rows[0].definition).copyOf).toBe('some-default')
+  })
+
+  it('asks for the password before building a template from a protected file', async () => {
+    pickReturns(ENCRYPTED, 'statement.xlsx')
+
+    await store().pickFile({ template: { templateId: null } })
+    expect(store().step).toEqual({ kind: 'password', wrongPassword: false })
+
+    await store().submitPassword(FIXTURE_PASSWORD)
+    expect(store().step).toEqual({ kind: 'build-template' })
+    expect(store().sheetRows?.length).toBeGreaterThan(0)
+  })
+
+  it('says when the template to edit no longer exists', async () => {
+    pickReturns(CSV)
+
+    await store().pickFile({ template: { templateId: '999' } })
+
+    expect(store().step).toEqual({ kind: 'error', message: 'This template no longer exists.' })
   })
 
   it('stays on the start step when picking is cancelled or the file is not a statement', async () => {
@@ -280,6 +409,14 @@ describe('useStatementImportStore', () => {
 
     store().reset()
 
-    expect(store()).toMatchObject({ step: { kind: 'pick', notice: null }, plan: null, file: null, separate: [] })
+    expect(store()).toMatchObject({
+      step: { kind: 'pick', notice: null },
+      purpose: 'import',
+      plan: null,
+      file: null,
+      sheetRows: null,
+      templateTarget: null,
+      separate: [],
+    })
   })
 })

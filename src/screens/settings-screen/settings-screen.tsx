@@ -26,6 +26,12 @@ const settingsItems = [
     href: '/(shared)/import-statement',
   },
   {
+    id: 'statement-templates',
+    header: 'Statement Templates',
+    subHeader: 'Bank statement layouts Rose can read',
+    href: '/(shared)/statement-templates',
+  },
+  {
     id: 'about',
     header: 'About',
     subHeader: 'App version and information',
