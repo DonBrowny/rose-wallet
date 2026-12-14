@@ -1,5 +1,5 @@
 import type { BackedUpSms } from './sms-backup'
-import { bankFromSender, selectSms, smsIngestRow } from './sms-rows'
+import { selectSms, smsIngestRow } from './sms-rows'
 
 // Synthetic messages in the shapes banks send; names, refs and accounts are made up
 const DAY = Date.UTC(2026, 2, 2, 6, 30)
@@ -75,15 +75,5 @@ describe('smsIngestRow', () => {
       merchantName: null,
       bank: null,
     })
-  })
-})
-
-describe('bankFromSender', () => {
-  it('reads the bank from the sender header', () => {
-    expect(bankFromSender('VM-HDFCBK-S')).toBe('HDFC')
-    expect(bankFromSender('JD-SBIUPI-S')).toBe('SBI')
-    expect(bankFromSender('AD-ICICIT')).toBe('ICICI')
-    expect(bankFromSender('AD-EXMPBK-S')).toBeUndefined()
-    expect(bankFromSender('+910000000000')).toBeUndefined()
   })
 })

@@ -1,3 +1,4 @@
+import { getDrizzleDb } from '@/services/database/db'
 import { ChecklistStatus } from '@/components/checklist-item/checklist-item'
 import { EXPENSE_TOUR_THRESHOLD, PATTERN_TOUR_THRESHOLD } from '@/constants/tour'
 import { PATTERN_STATUS } from '@/db/schema'
@@ -47,7 +48,7 @@ export function useGettingStarted() {
 
   const { data: expenseStats } = useQuery({
     queryKey: [GETTING_STARTED_TRANSACTIONS_QUERY_KEY, startDateKey],
-    queryFn: () => getExpenseStats({ filter: { startDate } }),
+    queryFn: () => getExpenseStats(getDrizzleDb(), { filter: { startDate } }),
   })
 
   const transactionCount = expenseStats?.count ?? 0

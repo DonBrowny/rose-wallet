@@ -6,10 +6,11 @@ import { draftPatterns } from '@/services/sms-parsing/draft-patterns'
 import * as fs from 'fs'
 import * as path from 'path'
 import { triageSms, type TriagePattern } from '@/utils/pattern/triage-sms'
+import { bankFromSender } from '@/utils/sms/bank-from-sender'
 import type { SMSMessage } from 'rose-sms-reader'
 import { EXIT, type CliIo } from './commands'
 import { readSmsBackup } from './sms-backup'
-import { bankFromSender, selectSms } from './sms-rows'
+import { selectSms } from './sms-rows'
 
 export const PATTERN_DECISIONS = ['approve', 'reject', 'undecided'] as const
 export type PatternDecision = (typeof PATTERN_DECISIONS)[number]

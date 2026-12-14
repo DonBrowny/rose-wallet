@@ -3,7 +3,8 @@ import type { ReviewTxn } from '@/types/sms-parsing'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react-native'
 import React from 'react'
-import { useSaveExpense } from './use-save-expense'
+import { Alert } from 'react-native'
+import { askSameTransaction, useSaveExpense } from './use-save-expense'
 import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
 
 jest.mock('@/services/database/save-expense', () => ({
@@ -56,11 +57,38 @@ describe('useSaveExpense', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
     expect(mockSaveExpense).toHaveBeenCalledTimes(1)
-    expect(mockSaveExpense).toHaveBeenCalledWith(expect.objectContaining({ smsId: 2, smsDate: 1000, patternId: 7 }))
+    expect(mockSaveExpense).toHaveBeenCalledWith(
+      expect.objectContaining({ smsId: 2, smsDate: 1000, patternId: 7, smsSender: 'AD-HDFCBK-T' }),
+      { confirmSameTransaction: askSameTransaction }
+    )
     const cached = queryClient.getQueryData<ReviewTxn[]>([SMS_TRANSACTIONS_QUERY_KEY])
     expect(cached?.map((t) => t.smsId)).toEqual([1, 3])
     // Surgical cache update, not an invalidation — the query must stay fresh
     // so the review screen never refetches (and re-syncs SMS) mid-session.
     expect(queryClient.getQueryState([SMS_TRANSACTIONS_QUERY_KEY])?.isInvalidated).toBe(false)
+  })
+})
+
+describe('askSameTransaction', () => {
+  const match = {
+    existingId: 4,
+    confidence: 'weak' as const,
+    amount: 200,
+    occurredAt: new Date(2026, 2, 3),
+    source: 'statement' as const,
+    merchantName: null,
+  }
+
+  it.each([
+    ['Same', true],
+    ['Different', false],
+  ])('resolves %s as %s', async (button, expected) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find((b) => b.text === button)?.onPress?.()
+    })
+
+    await expect(askSameTransaction(match)).resolves.toBe(expected)
+    expect(alert.mock.calls[0][1]).toBe('This looks like the ₹200 on 3 Mar from your statement. Same transaction?')
+    alert.mockRestore()
   })
 })

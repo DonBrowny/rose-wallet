@@ -21,7 +21,7 @@ async function updateExpenseWithNames(params: UpdateExpenseParams) {
   const merchantId = await getOrCreateMerchantIdByName(getDrizzleDb(), merchantName || 'Unknown')
   const categoryId = await getOrCreateCategoryIdByName(getDrizzleDb(), categoryName || 'Other')
 
-  await updateTransaction({
+  await updateTransaction(getDrizzleDb(), {
     id,
     amount,
     merchantId,

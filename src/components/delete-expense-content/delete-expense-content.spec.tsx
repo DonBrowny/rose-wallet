@@ -8,7 +8,8 @@ const mockExpense: Expense = {
   amount: 500,
   merchantName: 'Amazon',
   categoryName: 'Shopping',
-  receivedAt: new Date('2024-01-15'),
+  occurredAt: new Date('2024-01-15'),
+  source: 'sms',
 }
 
 describe('DeleteExpenseContent', () => {

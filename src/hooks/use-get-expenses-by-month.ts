@@ -1,3 +1,4 @@
+import { getDrizzleDb } from '@/services/database/db'
 import { fetchExpensesByMonth, getExpenseStats } from '@/services/database/transactions-repository'
 import type { Expense, ExpenseMonthStats } from '@/types/expense'
 import { getMonthRange } from '@/utils/date/get-month-range'
@@ -24,7 +25,7 @@ function transformExpenses(expenses: Expense[]): MonthExpensesData {
 export function useGetExpensesByMonth(year: number, month: number) {
   return useQuery({
     queryKey: [EXPENSES_BY_MONTH_QUERY_KEY, year, month],
-    queryFn: () => fetchExpensesByMonth(year, month),
+    queryFn: () => fetchExpensesByMonth(getDrizzleDb(), year, month),
     select: transformExpenses,
   })
 }
@@ -33,6 +34,6 @@ export function useGetMonthTotal(year: number, month: number) {
   const { start, end } = getMonthRange(year, month)
   return useQuery<ExpenseMonthStats>({
     queryKey: [MONTH_TOTAL_QUERY_KEY, year, month],
-    queryFn: () => getExpenseStats({ filter: { startDate: start, endDate: end } }),
+    queryFn: () => getExpenseStats(getDrizzleDb(), { filter: { startDate: start, endDate: end } }),
   })
 }

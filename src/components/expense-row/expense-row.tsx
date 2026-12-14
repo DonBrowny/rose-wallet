@@ -54,7 +54,7 @@ export const ExpenseRow = memo(function ExpenseRow({ expense }: ExpenseRowProps)
           color='muted'
           style={styles.date}
         >
-          {formatDateTime(expense.receivedAt)}
+          {formatDateTime(expense.occurredAt)}
         </Text>
       </View>
     </Pressable>

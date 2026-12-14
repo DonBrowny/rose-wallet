@@ -8,7 +8,8 @@ const mockExpense: Expense = {
   amount: 500,
   merchantName: 'Amazon',
   categoryName: 'Shopping',
-  receivedAt: new Date('2024-01-15'),
+  occurredAt: new Date('2024-01-15'),
+  source: 'sms',
 }
 
 const mockExpenseWithSms: Expense = {
@@ -104,6 +105,19 @@ describe('EditExpenseContent', () => {
   it('does not render SMS section when expense has no SMS data', () => {
     const { queryByText } = render(<EditExpenseContent {...defaultProps} />)
 
+    expect(queryByText('HDFC-Bank')).toBeNull()
+  })
+
+  it('renders the narration for a statement row, even when an SMS is linked', () => {
+    const { getByText, queryByText } = render(
+      <EditExpenseContent
+        {...defaultProps}
+        expense={{ ...mockExpenseWithSms, source: 'statement', narration: 'UPI/123456789012/payee@okexmp/AMAZON' }}
+      />
+    )
+
+    expect(getByText('Bank statement')).toBeTruthy()
+    expect(getByText(/payee@okexmp/)).toBeTruthy()
     expect(queryByText('HDFC-Bank')).toBeNull()
   })
 })

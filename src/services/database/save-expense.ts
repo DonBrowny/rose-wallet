@@ -1,17 +1,21 @@
 import { SMS_MATCH_STATUS, TRANSACTION_TYPE, type TransactionType } from '@/db/schema'
+import {
+  saveSmsTransaction,
+  type SaveSmsOptions,
+  type SmsSaveResult,
+} from '@/services/transaction-ingest/save-sms-transaction'
 import { updateLastReadSmsTimestamp } from '@/utils/mmkv/storage'
-import { getOrCreateCategoryIdByName } from './category-names-repository'
 import { getDrizzleDb } from './db'
-import { ensureMerchantCategoryGroup } from './merchant-category-groups-repository'
-import { getOrCreateMerchantIdByName } from './merchants-repository'
 import { ensurePatternSmsGroupLink } from './patterns-repository'
 import { updateSmsMatchStatusByIds } from './sms-messages-repository'
-import { insertTransaction } from './transactions-repository'
 
 interface SaveExpense {
   /** Residual-queue row of the source SMS — every reviewed expense is queue-backed. */
   smsId: number
   smsDate: number
+  /** Decrypted; the bank, account and reference are read from them. */
+  smsSender: string
+  smsBody: string
   merchantName: string
   categoryName: string
   patternId?: number
@@ -21,40 +25,45 @@ interface SaveExpense {
   description?: string
 }
 
-export async function saveExpense(input: SaveExpense) {
+/**
+ * Save an SMS the user confirmed. When the transaction is already in the ledger (a statement
+ * brought it, say), that row is updated instead of a second one being inserted; a match that
+ * is not certain is put to the user through `confirmSameTransaction`.
+ */
+export async function saveExpense(
+  input: SaveExpense,
+  options: SaveSmsOptions
+): Promise<SmsSaveResult & { smsId: number; patternId?: number }> {
   try {
-    const merchantName = input.merchantName.trim()
-    const categoryName = input.categoryName.trim()
     const { description, patternId, smsId, smsDate } = input
+    const amount = Number(input.amount)
 
-    const [merchantId, categoryId] = await Promise.all([
-      getOrCreateMerchantIdByName(getDrizzleDb(), merchantName),
-      getOrCreateCategoryIdByName(getDrizzleDb(), categoryName),
-      updateSmsMatchStatusByIds([smsId], SMS_MATCH_STATUS.Matched),
-    ])
+    // The transaction is written before the SMS is marked as matched: a save cut short in
+    // between leaves the SMS in the review list, and saving it again links the same row.
+    const saved = await saveSmsTransaction(
+      getDrizzleDb(),
+      {
+        smsId,
+        occurredAt: new Date(smsDate),
+        sender: input.smsSender,
+        body: input.smsBody,
+        amount: Number.isFinite(amount) ? amount : 0,
+        type: input.type ?? TRANSACTION_TYPE.Debit,
+        currency: input.currency ?? 'INR',
+        merchantName: input.merchantName.trim(),
+        categoryName: input.categoryName.trim(),
+        description,
+      },
+      options
+    )
 
-    await ensureMerchantCategoryGroup(getDrizzleDb(), merchantId, categoryId)
-
+    await updateSmsMatchStatusByIds([smsId], SMS_MATCH_STATUS.Matched)
     if (patternId) {
       await ensurePatternSmsGroupLink(patternId, smsId, 1.0)
     }
-
-    const amount = Number(input.amount)
-    const currency = input.currency ?? 'INR'
-    const type = input.type ?? TRANSACTION_TYPE.Debit
-    await insertTransaction({
-      smsId,
-      amount: Number.isFinite(amount) ? amount : 0,
-      currency,
-      type,
-      description,
-      categoryId,
-      merchantId,
-    })
-
     updateLastReadSmsTimestamp(smsDate)
 
-    return { merchantId, categoryId, smsId, patternId }
+    return { ...saved, smsId, patternId }
   } catch (error) {
     console.error('saveExpense failed', error)
     throw error
