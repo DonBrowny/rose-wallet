@@ -1,10 +1,12 @@
 // The cross-source dry run of ticket #58: an SMS backup and statements for the same period
 // go through the app's write path into one ledger, and the command reports how the two
-// sources lined up. Node only and development only: never import this from app code.
+// sources lined up. SMS are read as the app reads them: only messages of approved patterns
+// (see sms-patterns.ts) become transactions. Node only and development only: never import
+// this from app code.
 //
 // Standard output carries counts only, so it can be shared. The rows behind the counts
 // (message text, narrations, amounts) go only to the --detail file, for review by hand.
-import { TRANSACTION_SOURCE } from '@/db/schema'
+import { TRANSACTION_SOURCE, type TransactionType } from '@/db/schema'
 import type { AppDb } from '@/services/database/app-db'
 import {
   commitStatementImport,
@@ -14,6 +16,7 @@ import {
 } from '@/services/statement-import/import-statement'
 import { commitIngest, planIngest } from '@/services/transaction-ingest/ingest-transactions'
 import { toLocalCalendarDate } from '@/utils/date/to-local-calendar-date'
+import { toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
 import { accountHintsMatch } from '@/utils/transaction-identity/account-hints-match'
 import type { DuplicateConfidence, ReconcileWarning } from '@/utils/transaction-identity/reconcile-transactions'
 import * as fs from 'fs'
@@ -21,10 +24,14 @@ import * as path from 'path'
 import { EXIT, loadStatement, type CliIo } from './commands'
 import { table } from './format'
 import { INBOX, readSmsBackup } from './sms-backup'
-import { smsToIngestRows, type SmsIngestRow, type SmsRowCounts } from './sms-rows'
+import { loadPatternFile, type LoadedPatterns } from './sms-patterns'
+import { selectSms, smsIngestRow, type SmsIngestRow, type SmsSelectionCounts } from './sms-rows'
+import type { SMSMessage } from 'rose-sms-reader'
 
 export interface CrossSourceArgs {
   smsFile: string
+  /** Pattern file from `pnpm statement patterns`, with the user's decisions. */
+  patternsFile: string
   statements: string[]
   password?: string
   windowDays?: number
@@ -72,13 +79,30 @@ interface StatementReport {
 }
 
 interface DetailLine {
-  section: 'weak' | 'statement-only' | 'sms-only' | 'near-miss'
+  section: 'weak' | 'statement-only' | 'sms-only' | 'near-miss' | 'no-pattern'
   statement?: { file: string; row: number; date: string; type: string; amount: number; narration: string }
   sms?: SmsEntry
+  /** A transaction-like message no approved pattern reads: not in the ledger. */
+  unread?: { message: SMSMessage; type: TransactionType }
   note?: string
 }
 
+interface SmsReading {
+  rows: SmsIngestRow[]
+  /** Transaction-like messages no approved pattern reads. */
+  unread: { message: SMSMessage; type: TransactionType }[]
+  /** Matched a rejected pattern, or not a transaction. */
+  ignored: number
+}
+
 export async function runCrossSource(db: AppDb, args: CrossSourceArgs, io: CliIo): Promise<number> {
+  let patterns: LoadedPatterns
+  try {
+    patterns = loadPatternFile(fs.readFileSync(args.patternsFile, 'utf8'))
+  } catch (error) {
+    io.out(`Could not read the pattern file: ${error instanceof Error ? error.message : error}`)
+    return EXIT.failed
+  }
   const messages = readSmsBackup(fs.readFileSync(args.smsFile, 'utf8'))
   const received = messages.filter((message) => message.box === INBOX).map((message) => message.date)
   if (received.length === 0) {
@@ -112,8 +136,10 @@ export async function runCrossSource(db: AppDb, args: CrossSourceArgs, io: CliIo
   from.setDate(from.getDate() - SMS_MARGIN_DAYS)
   to.setDate(to.getDate() + SMS_MARGIN_DAYS + 1)
 
-  const { rows: smsRows, counts } = smsToIngestRows(messages, { from, to })
-  printSmsCounts(path.basename(args.smsFile), counts, io)
+  const selected = selectSms(messages, { from, to })
+  const reading = readWithPatterns(selected.messages, patterns)
+  const smsRows = reading.rows
+  printSmsCounts(path.basename(args.smsFile), selected.counts, patterns, reading, io)
 
   const windowDays = args.windowDays
   const smsPlan = await planIngest(db, { source: TRANSACTION_SOURCE.Sms, rows: smsRows }, { windowDays })
@@ -140,6 +166,7 @@ export async function runCrossSource(db: AppDb, args: CrossSourceArgs, io: CliIo
   reports.forEach((report) => printReport(report, io))
   if (reports.length > 1) printReport(totalOf(reports), io)
 
+  for (const unread of reading.unread) details.push({ section: 'no-pattern', unread })
   if (args.detailFile) {
     fs.writeFileSync(args.detailFile, detailTsv(details))
     io.out()
@@ -276,20 +303,54 @@ export function scopeOf(
   return 'unknown'
 }
 
-function printSmsCounts(fileName: string, counts: SmsRowCounts, io: CliIo): void {
-  const kept = counts.debit + counts.credit
+/** The app's triage with the file's patterns: approved patterns' messages become rows. */
+function readWithPatterns(messages: SMSMessage[], patterns: LoadedPatterns): SmsReading {
+  const triage = triageSms(messages, {
+    activeCandidates: toMatchCandidates(patterns.active),
+    rejectedCandidates: toMatchCandidates(patterns.rejected),
+  })
+  return {
+    rows: triage.extracted.map((extracted) =>
+      smsIngestRow(extracted.sms, {
+        patternId: extracted.patternId,
+        type: extracted.type,
+        amount: extracted.amount,
+        merchantRaw: extracted.merchantRaw,
+      })
+    ),
+    unread: triage.candidates.map((candidate) => ({ message: candidate.sms, type: candidate.type })),
+    ignored: triage.ignored,
+  }
+}
+
+function printSmsCounts(
+  fileName: string,
+  counts: SmsSelectionCounts,
+  patterns: LoadedPatterns,
+  reading: SmsReading,
+  io: CliIo
+): void {
+  const read = reading.rows
+  const unread = reading.unread
+  const count = <T extends { type: TransactionType }>(list: T[], type: TransactionType) =>
+    list.filter((item) => item.type === type).length
   io.out(`SMS backup: ${fileName}`)
   io.out(
     `  ${counts.read} messages; dropped ${counts.notInbox} not in the inbox, ${counts.outOfRange} outside the statements' dates ` +
-      `(± ${SMS_MARGIN_DAYS} days), ${counts.otherSender} from other senders, ${counts.repeated} repeated`
+      `(± ${SMS_MARGIN_DAYS} days), ${counts.otherSender} from other senders, ${counts.repeated} repeated; ` +
+      `${counts.kept} kept (${counts.senderWithoutSuffix} from senders without a -S/-T suffix)`
   )
   io.out(
-    `  ${counts.notTransaction} not a transaction, ${counts.notFromBank} from a shop or app rather than the bank, ` +
-      `${counts.noAmount} without a readable amount; ` +
-      `${kept} transactions (${counts.debit} debit, ${counts.credit} credit), ${counts.senderWithoutSuffix} from senders without a -S/-T suffix`
+    `  patterns: ${patterns.active.length} approved, ${patterns.rejected.length} rejected, ${patterns.undecided} undecided (not used)`
   )
   io.out(
-    `  of the ${kept}: ${counts.withReference} with a reference, ${counts.withAccount} with an account, ${counts.withBank} with a bank`
+    `  read by approved patterns: ${read.length} (${count(read, 'debit')} debit, ${count(read, 'credit')} credit); ` +
+      `ignored (rejected pattern or not a transaction): ${reading.ignored}; ` +
+      `transaction-like with no approved pattern, left out: ${unread.length} (${count(unread, 'debit')} debit, ${count(unread, 'credit')} credit)`
+  )
+  io.out(
+    `  of the ${read.length} read: ${read.filter((row) => row.ref).length} with a reference, ` +
+      `${read.filter((row) => row.account).length} with an account, ${read.filter((row) => row.bank).length} with a bank`
   )
 }
 
@@ -389,27 +450,30 @@ function detailTsv(lines: DetailLine[]): string {
     'sms bank',
     'sms merchant',
     'sms reference',
+    'sms pattern',
     'sms text',
   ]
   const rows = lines.map((line) => {
-    const { statement, sms } = line
+    const { statement, sms, unread } = line
+    const message = sms?.row.message ?? unread?.message
     return [
       line.section,
       line.note,
       statement?.file,
       statement?.row,
       statement?.date,
-      statement?.type ?? sms?.row.type,
+      statement?.type ?? sms?.row.type ?? unread?.type,
       statement?.amount,
       statement?.narration,
-      sms?.date,
-      sms?.row.message.address,
+      sms?.date ?? (unread ? toLocalCalendarDate(new Date(unread.message.date)) : ''),
+      message?.address,
       sms?.row.amount,
       sms?.row.account,
       sms?.row.bank,
       sms?.row.merchantName,
       sms?.row.ref,
-      sms?.row.message.body,
+      sms?.row.patternId,
+      message?.body,
     ].map(clean)
   })
   return [header, ...rows].map((cells) => cells.join('\t')).join('\n') + '\n'

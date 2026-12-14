@@ -6,6 +6,9 @@ import * as os from 'os'
 import * as path from 'path'
 import { EXIT, type CliIo } from './commands'
 import { runCrossSource, scopeOf } from './cross-source'
+import { readSmsBackup } from './sms-backup'
+import { draftPatternFile } from './sms-patterns'
+import { selectSms } from './sms-rows'
 
 // Synthetic statement and SMS only: made-up names, refs, accounts and amounts.
 const STATEMENT: string[][] = [
@@ -115,12 +118,25 @@ describe('cross-source command', () => {
   async function run(detail = false) {
     const statement = tempFile('statement.csv', STATEMENT.map((row) => row.join(',')).join('\n'))
     const sms = tempFile('sms.xml', backupXml())
+    // Review as a user would: approve the bank's patterns, reject the shop's own message
+    const drafted = draftPatternFile(selectSms(readSmsBackup(backupXml())).messages)
+    const patternsFile = tempFile(
+      'patterns.json',
+      JSON.stringify({
+        ...drafted,
+        patterns: drafted.patterns.map((pattern) => ({
+          ...pattern,
+          decision: pattern.senders.includes('AD-GRNGRO-S') ? 'reject' : 'approve',
+        })),
+      })
+    )
+    files.push(patternsFile)
     const detailFile = path.join(os.tmpdir(), `cross-source-${process.pid}-detail.tsv`)
     files.push(statement, sms, detailFile)
     const out = capture()
     const code = await runCrossSource(
       local.db,
-      { smsFile: sms, statements: [statement], detailFile: detail ? detailFile : undefined },
+      { smsFile: sms, patternsFile, statements: [statement], detailFile: detail ? detailFile : undefined },
       out.io
     )
     return { code, text: out.text(), detailFile }
@@ -132,9 +148,11 @@ describe('cross-source command', () => {
     expect(code).toBe(EXIT.ok)
     expect(text).toContain("Left out: 1 rows outside the SMS backup's dates (2026-01-02 .. 2026-03-12)")
     expect(text).toContain('11 messages; dropped 1 not in the inbox, 1 outside the statements')
-    expect(text).toContain('1 not a transaction, 1 from a shop or app rather than the bank')
-    expect(text).toContain('1 from other senders, 0 repeated')
-    expect(text).toContain('6 transactions (5 debit, 1 credit)')
+    expect(text).toContain('1 from other senders, 0 repeated; 8 kept')
+    expect(text).toContain(
+      'read by approved patterns: 6 (5 debit, 1 credit); ignored (rejected pattern or not a transaction): 2'
+    )
+    expect(text).toContain('no approved pattern, left out: 0')
     expect(valueOf(text, 'matched with SMS by reference')).toBe('1')
     expect(valueOf(text, 'by days between the SMS and the statement date')).toBe('0d:1')
     expect(valueOf(text, 'matched with SMS by fallback, strong')).toBe('1')

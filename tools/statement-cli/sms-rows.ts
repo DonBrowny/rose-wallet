@@ -1,21 +1,20 @@
-// Turns backed-up SMS into ingest rows with the app's rule-based pieces (ticket #58): the
-// sender filter, the candidate filter for the direction, the rule-based extractor for the
-// amount, merchant and bank, and the reference and account readers. Node only and
-// development only: never import this from app code.
+// Picks the messages of an SMS backup the app would read, and turns messages its pattern
+// engine extracted into ingest rows (ticket #58). Node only and development only: never
+// import this from app code.
 import type { TransactionType } from '@/db/schema'
-import { SMSDataExtractor } from '@/services/sms-parsing/sms-data-extractor-service'
 import type { IngestRow } from '@/services/transaction-ingest/ingest-transactions'
-import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
 import { isTransactionalSender } from '@/utils/sms/is-transactional-sender'
 import { extractAccountHint } from '@/utils/transaction-identity/extract-account-hint'
 import { referenceFromRow } from '@/utils/transaction-identity/reference-from-row'
+import type { SMSMessage } from 'rose-sms-reader'
 import { INBOX, type BackedUpSms } from './sms-backup'
 
 export interface SmsIngestRow extends IngestRow {
-  message: BackedUpSms
+  message: SMSMessage
+  patternId: number
 }
 
-export interface SmsRowCounts {
+export interface SmsSelectionCounts {
   read: number
   /** Not in the inbox (sent, drafts…). */
   notInbox: number
@@ -27,23 +26,10 @@ export interface SmsRowCounts {
   repeated: number
   /** Kept senders in the older format without a -S / -T suffix (before mid-2025). */
   senderWithoutSuffix: number
-  /** No completed debit or credit in the text (OTPs, offers, failures, reminders). */
-  notTransaction: number
-  /**
-   * A shop's or app's own message about a payment: not from a known bank sender and naming no
-   * account or card. The bank reports the same payment, so it is not a ledger row.
-   */
-  notFromBank: number
-  /** A transaction whose amount could not be read. */
-  noAmount: number
-  debit: number
-  credit: number
-  withReference: number
-  withAccount: number
-  withBank: number
+  kept: number
 }
 
-export interface SmsRowsOptions {
+export interface SmsSelectionOptions {
   /** Keep messages received on or after this time. */
   from?: Date
   /** Keep messages received before this time. */
@@ -60,29 +46,26 @@ const SENDER_BANKS: [RegExp, string][] = [
   [/KOTAK/i, 'KOTAK'],
 ]
 
-/** Ingest rows for the transactional messages of a backup, in received order, with counts of what was dropped. */
-export function smsToIngestRows(
+/**
+ * The inbox messages from business senders, in received order, as the app's reader gives
+ * them, with counts of what was dropped. The app's sender filter needs a -S / -T suffix;
+ * this also keeps the older suffix-less form, so a backup's earlier years are read too.
+ */
+export function selectSms(
   messages: readonly BackedUpSms[],
-  options: SmsRowsOptions = {}
-): { rows: SmsIngestRow[]; counts: SmsRowCounts } {
-  const counts: SmsRowCounts = {
+  options: SmsSelectionOptions = {}
+): { messages: SMSMessage[]; counts: SmsSelectionCounts } {
+  const counts: SmsSelectionCounts = {
     read: messages.length,
     notInbox: 0,
     outOfRange: 0,
     otherSender: 0,
     repeated: 0,
     senderWithoutSuffix: 0,
-    notTransaction: 0,
-    notFromBank: 0,
-    noAmount: 0,
-    debit: 0,
-    credit: 0,
-    withReference: 0,
-    withAccount: 0,
-    withBank: 0,
+    kept: 0,
   }
   const seen = new Set<string>()
-  const rows: SmsIngestRow[] = []
+  const kept: SMSMessage[] = []
 
   for (const message of [...messages].sort((a, b) => a.date - b.date)) {
     if (message.box !== INBOX) {
@@ -108,48 +91,42 @@ export function smsToIngestRows(
     }
     seen.add(identity)
     if (oldSender) counts.senderWithoutSuffix += 1
-
-    const row = smsToIngestRow(message)
-    if (row === 'not-transaction') counts.notTransaction += 1
-    else if (row === 'not-from-bank') counts.notFromBank += 1
-    else if (row === 'no-amount') counts.noAmount += 1
-    else {
-      counts[row.type] += 1
-      if (row.ref) counts.withReference += 1
-      if (row.account) counts.withAccount += 1
-      if (row.bank) counts.withBank += 1
-      rows.push(row)
-    }
+    kept.push({
+      id: String(kept.length + 1),
+      address: message.address,
+      body: message.body,
+      date: message.date,
+      read: true,
+      type: INBOX,
+    })
   }
-  return { rows, counts }
+  counts.kept = kept.length
+  return { messages: kept, counts }
+}
+
+export interface PatternExtraction {
+  patternId: number
+  type: TransactionType
+  amount: number
+  merchantRaw?: string
 }
 
 /**
- * One message as an ingest row, or why it is not one. Only the bank's messages count: one
- * from a known bank sender, or one naming the user's account or card. A shop's or app's
- * message about the same payment would otherwise be matched to, or stored beside, the bank's.
+ * A message the pattern engine read, as an ingest row: amount, type and merchant from the
+ * pattern; reference and account read from the text; bank from the sender.
  */
-export function smsToIngestRow(message: BackedUpSms): SmsIngestRow | 'not-transaction' | 'not-from-bank' | 'no-amount' {
-  const type: TransactionType | null = isTransactionCandidate(message.body)
-  if (!type) return 'not-transaction'
-  const senderBank = bankFromSender(message.address)
-  const account = extractAccountHint(message.body) ?? null
-  if (!senderBank && !account) return 'not-from-bank'
-
-  const fields = SMSDataExtractor.extract(message.body, type === 'debit' ? 'expense' : 'income')
-  const amount = fields.amount?.value
-  if (!amount || !Number.isFinite(amount) || amount <= 0) return 'no-amount'
-
+export function smsIngestRow(message: SMSMessage, extraction: PatternExtraction): SmsIngestRow {
   return {
     message,
-    amount,
-    type,
+    patternId: extraction.patternId,
+    amount: extraction.amount,
+    type: extraction.type,
     occurredAt: new Date(message.date),
     narration: message.body,
     ref: referenceFromRow(null, message.body) ?? null,
-    merchantName: fields.merchant ?? null,
-    account,
-    bank: senderBank ?? fields.bank?.name ?? null,
+    merchantName: extraction.merchantRaw?.trim() || null,
+    account: extractAccountHint(message.body) ?? null,
+    bank: bankFromSender(message.address) ?? null,
   }
 }
 

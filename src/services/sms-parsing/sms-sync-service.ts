@@ -1,4 +1,3 @@
-import type { Pattern, TransactionType } from '@/db/schema'
 import { SMS_MATCH_STATUS } from '@/db/schema'
 import { getPatterns } from '@/services/database/patterns-repository'
 import {
@@ -7,48 +6,11 @@ import {
   updateSmsMatchStatusByIds,
   type QueuedSms,
 } from '@/services/database/sms-messages-repository'
-import { bigrams } from '@/utils/pattern/bigrams'
-import { extractWithTemplate } from '@/utils/pattern/extract-with-template'
-import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
-import { matchPattern, type MatchCandidate } from '@/utils/pattern/match-pattern'
-import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
+import { toMatchCandidates, triageSms, type SyncResult, type TriageContext } from '@/utils/pattern/triage-sms'
 import type { SMSMessage } from 'rose-sms-reader'
 import { SMSService } from './sms-service'
 
-export interface ExtractedSms {
-  sms: SMSMessage
-  patternId: number
-  patternName: string
-  type: TransactionType
-  amount: number
-  merchantRaw?: string
-}
-
-export interface CandidateSms {
-  sms: SMSMessage
-  normalized: string
-  type: TransactionType
-}
-
-export interface SyncResult {
-  /** Matched an active pattern and extracted a valid amount. */
-  extracted: ExtractedSms[]
-  /** Looks like a transaction but matched no pattern — input for discovery/review. */
-  candidates: CandidateSms[]
-  ignored: number
-  totalRead: number
-}
-
-interface TriageContext {
-  activeCandidates: MatchCandidate<Pattern>[]
-  rejectedCandidates: MatchCandidate<Pattern>[]
-}
-
-function toMatchCandidates(patternList: Pattern[]): MatchCandidate<Pattern>[] {
-  return patternList
-    .filter((p) => p.groupingPattern)
-    .map((p) => ({ value: p, groupingPattern: p.groupingPattern, bigrams: bigrams(p.groupingPattern) }))
-}
+export type { CandidateSms, ExtractedSms, SyncResult } from '@/utils/pattern/triage-sms'
 
 function queuedSmsToMessage(row: QueuedSms): SMSMessage {
   return { id: String(row.id), body: row.body, address: row.sender, date: row.date, read: true, type: 1 }
@@ -68,46 +30,6 @@ export class SmsSyncService {
     }
   }
 
-  private static triageMessages(messages: SMSMessage[], context: TriageContext): SyncResult {
-    const result: SyncResult = { extracted: [], candidates: [], ignored: 0, totalRead: messages.length }
-
-    for (const sms of messages) {
-      const normalized = normalizeSMSTemplate(sms.body)
-
-      if (matchPattern(normalized, context.rejectedCandidates)) {
-        result.ignored += 1
-        continue
-      }
-
-      const match = matchPattern(normalized, context.activeCandidates)
-      if (match) {
-        const extraction = extractWithTemplate(match.value.extractionPattern, sms.body)
-        if (extraction?.amount) {
-          result.extracted.push({
-            sms,
-            patternId: match.value.id,
-            patternName: match.value.name,
-            type: match.value.type,
-            amount: extraction.amount,
-            merchantRaw: extraction.merchantRaw,
-          })
-          continue
-        }
-        // Grouping matched but extraction failed — likely template drift.
-        // Fall through so the message resurfaces as a candidate instead of vanishing.
-      }
-
-      const type = isTransactionCandidate(sms.body)
-      if (type) {
-        result.candidates.push({ sms, normalized, type })
-      } else {
-        result.ignored += 1
-      }
-    }
-
-    return result
-  }
-
   /** Triage fresh messages in a range without touching the residual queue. */
   static async sync(options: { startTimestamp: number; endTimestamp: number }): Promise<SyncResult> {
     const readResult = await SMSService.getTransactionalSMS(options)
@@ -116,7 +38,7 @@ export class SmsSyncService {
     }
 
     const context = await this.buildContext()
-    return this.triageMessages(readResult.sms, context)
+    return triageSms(readResult.sms, context)
   }
 
   /**
@@ -132,7 +54,7 @@ export class SmsSyncService {
     }
 
     const context = await this.buildContext()
-    const fresh = this.triageMessages(readResult.sms, context)
+    const fresh = triageSms(readResult.sms, context)
 
     await enqueueUnmatchedSms(
       [...fresh.extracted.map((e) => e.sms), ...fresh.candidates.map((c) => c.sms)].map((sms) => ({
@@ -143,7 +65,7 @@ export class SmsSyncService {
     )
 
     const queue = await getUnmatchedSms()
-    const result = this.triageMessages(queue.map(queuedSmsToMessage), context)
+    const result = triageSms(queue.map(queuedSmsToMessage), context)
 
     // Queue rows that are neither extractable nor candidates anymore (e.g. their
     // pattern was rejected) are noise — flush them so the queue stays small.
