@@ -30,6 +30,8 @@ export interface StatementTemplate {
   sheet?: number
   columns: StatementColumn[]
   meta?: StatementMetaField[]
+  /** User templates only: id of the bundled default this one is an edited copy of. The copy replaces it. */
+  copyOf?: string
 }
 
 export type StatementColumnIndex = Partial<Record<StatementColumnRole, number>>

@@ -1,0 +1,230 @@
+import { defaultTemplates } from '@/utils/statement/default-templates'
+import { hdfcSavingsRows, iciciCreditCardRows } from '@/utils/statement/fixtures/statement-fixtures'
+import { parseStatementRows } from '@/utils/statement/parse-statement-rows'
+import type { StatementCell, StatementTemplate } from '@/utils/statement/types'
+import { dryRunTemplate, savableTemplate } from './dry-run-template'
+import {
+  columnStepProblems,
+  dateFormatInference,
+  initTemplateBuilder,
+  resolvedDateFormat,
+  templateBuilderReducer,
+  type TemplateBuilderAction,
+  type TemplateBuilderState,
+} from './template-builder-state'
+
+// Synthetic statements only (see statement-fixtures.ts).
+
+function defaultTemplate(id: string): StatementTemplate {
+  const found = defaultTemplates.find((entry) => entry.id === id)
+  if (!found) throw new Error(`no default template ${id}`)
+  return found
+}
+
+function headerIndex(rows: StatementCell[][], firstCell: string): number {
+  return rows.findIndex((row) => row[0] === firstCell || row[1] === firstCell)
+}
+
+function run(state: TemplateBuilderState, ...actions: TemplateBuilderAction[]): TemplateBuilderState {
+  return actions.reduce(templateBuilderReducer, state)
+}
+
+function expectedRows(rows: StatementCell[][], template: StatementTemplate) {
+  const parsed = parseStatementRows(rows, template)
+  if (!parsed.ok) throw new Error('fixture should parse with its default template')
+  return parsed.rows
+}
+
+describe('template builder', () => {
+  describe('a new template', () => {
+    it('starts on the header step with nothing chosen', () => {
+      const state = initTemplateBuilder(hdfcSavingsRows, null)
+      expect(state).toMatchObject({ step: 'header', headerRowIndex: null, roles: {}, name: '', bank: '' })
+    })
+
+    it('suggests roles from the header row the user taps', () => {
+      const state = run(initTemplateBuilder(hdfcSavingsRows, null), {
+        type: 'choose-header-row',
+        rowIndex: headerIndex(hdfcSavingsRows, 'Date'),
+      })
+      expect(state.roles).toEqual({ date: 0, narration: 1, ref: 2, debit: 4, credit: 5 })
+    })
+
+    it('asks how ambiguous dates are written, then reads the rows a default template reads', () => {
+      let state = run(
+        initTemplateBuilder(hdfcSavingsRows, null),
+        { type: 'choose-header-row', rowIndex: headerIndex(hdfcSavingsRows, 'Date') },
+        { type: 'go-to', step: 'columns' }
+      )
+      // Every day in the fixture is 12 or less
+      const inference = dateFormatInference(state)
+      expect(inference).toEqual({ kind: 'ambiguous', formats: ['dd/MM/yy', 'MM/dd/yy'] })
+      expect(columnStepProblems(state, inference)).toEqual(['Choose how the dates are written.'])
+      expect(run(state, { type: 'go-to', step: 'save' }).step).toBe('columns')
+
+      state = run(state, { type: 'choose-date-format', format: 'dd/MM/yy' }, { type: 'go-to', step: 'save' })
+      expect(state.step).toBe('save')
+      expect(resolvedDateFormat(state, inference)).toBe('dd/MM/yy')
+
+      const dryRun = dryRunTemplate(state)
+      expect(dryRun.ok).toBe(true)
+      if (!dryRun.ok) return
+      expect(dryRun.rows).toEqual(expectedRows(hdfcSavingsRows, defaultTemplate('hdfc-savings')))
+    })
+
+    it('reads the credit and debit markers of a single amount column', () => {
+      const state = run(initTemplateBuilder(iciciCreditCardRows, null), {
+        type: 'choose-header-row',
+        rowIndex: headerIndex(iciciCreditCardRows, 'Transaction Date'),
+      })
+      expect(state.roles).toEqual({ date: 1, narration: 2, amount: 3 })
+      expect(state).toMatchObject({ crMarker: 'Cr.', drMarker: 'Dr.' })
+      expect(dateFormatInference(state)).toEqual({ kind: 'format', format: 'dd-MM-yyyy' })
+
+      const dryRun = dryRunTemplate(state)
+      expect(dryRun.ok && dryRun.warnings).toEqual([])
+      expect(dryRun.ok && dryRun.rows).toEqual(expectedRows(iciciCreditCardRows, defaultTemplate('icici-credit-card')))
+    })
+
+    it('saves only once the rows read and a name and bank are typed', () => {
+      let state = run(
+        initTemplateBuilder(iciciCreditCardRows, null),
+        { type: 'choose-header-row', rowIndex: headerIndex(iciciCreditCardRows, 'Transaction Date') },
+        { type: 'edit', field: 'name', value: '  Rewards card ' }
+      )
+      expect(savableTemplate(state, dryRunTemplate(state))).toBeNull()
+
+      state = run(state, { type: 'edit', field: 'bank', value: 'Example Bank' })
+      expect(savableTemplate(state, dryRunTemplate(state))).toEqual({
+        id: 'new-template',
+        name: 'Rewards card',
+        bank: 'Example Bank',
+        columns: [
+          { role: 'date', header: 'Transaction Date', format: 'dd-MM-yyyy' },
+          { role: 'narration', header: 'Details' },
+          { role: 'amount', header: 'Amount (INR)', crMarker: 'Cr.', drMarker: 'Dr.' },
+        ],
+      })
+    })
+
+    it('reports a header row no transaction sits under', () => {
+      const state = run(initTemplateBuilder(hdfcSavingsRows, null), {
+        type: 'choose-header-row',
+        rowIndex: headerIndex(hdfcSavingsRows, 'Opening Balance'),
+      })
+      expect(dryRunTemplate(state)).toEqual({
+        ok: false,
+        problems: expect.arrayContaining([expect.stringContaining('date')]),
+      })
+    })
+  })
+
+  describe('assigning roles', () => {
+    const start = run(initTemplateBuilder(hdfcSavingsRows, null), {
+      type: 'choose-header-row',
+      rowIndex: headerIndex(hdfcSavingsRows, 'Date'),
+    })
+
+    it('moves a role from the column that had it, and replaces the role of the column', () => {
+      const state = run(start, { type: 'assign-role', columnIndex: 3, role: 'date' })
+      expect(state.roles).toEqual({ date: 3, narration: 1, ref: 2, debit: 4, credit: 5 })
+      expect(run(state, { type: 'assign-role', columnIndex: 3, role: 'ref' }).roles).toEqual({
+        ref: 3,
+        narration: 1,
+        debit: 4,
+        credit: 5,
+      })
+    })
+
+    it('clears a column', () => {
+      expect(run(start, { type: 'assign-role', columnIndex: 2, role: null }).roles).toEqual({
+        date: 0,
+        narration: 1,
+        debit: 4,
+        credit: 5,
+      })
+    })
+
+    it('keeps one amount column apart from debit and credit columns', () => {
+      const amount = run(start, { type: 'assign-role', columnIndex: 4, role: 'amount' })
+      expect(amount.roles).toEqual({ date: 0, narration: 1, ref: 2, amount: 4 })
+      expect(run(amount, { type: 'assign-role', columnIndex: 5, role: 'credit' }).roles).toEqual({
+        date: 0,
+        narration: 1,
+        ref: 2,
+        credit: 5,
+      })
+    })
+
+    it('lists what is missing in words for the user', () => {
+      const state = run(
+        start,
+        { type: 'assign-role', columnIndex: 0, role: null },
+        { type: 'assign-role', columnIndex: 1, role: null },
+        { type: 'assign-role', columnIndex: 4, role: null }
+      )
+      expect(columnStepProblems(state, dateFormatInference(state))).toEqual([
+        'Mark the date column.',
+        'Mark the description column.',
+        'Mark the debit column too.',
+      ])
+    })
+
+    it("says when the date column's values are not dates", () => {
+      const state = run(start, { type: 'assign-role', columnIndex: 1, role: 'date' })
+      const inference = dateFormatInference(state)
+      expect(columnStepProblems(state, inference)).toContain("Rose can't read the dates in the date column.")
+    })
+  })
+
+  it('needs a header row before the columns step', () => {
+    const state = initTemplateBuilder(hdfcSavingsRows, null)
+    expect(run(state, { type: 'go-to', step: 'columns' }).step).toBe('header')
+  })
+
+  describe('editing a template', () => {
+    it("starts from the template's header row, columns, format, name and bank", () => {
+      const template = defaultTemplate('hdfc-savings')
+      const state = initTemplateBuilder(hdfcSavingsRows, template)
+      expect(state).toMatchObject({
+        headerRowIndex: headerIndex(hdfcSavingsRows, 'Date'),
+        roles: { date: 0, narration: 1, ref: 2, debit: 4, credit: 5 },
+        chosenDateFormat: 'dd/MM/yy',
+        name: template.name,
+        bank: template.bank,
+      })
+
+      const dryRun = dryRunTemplate(state)
+      expect(dryRun.ok && dryRun.template).toEqual({
+        id: template.id,
+        name: template.name,
+        bank: template.bank,
+        columns: template.columns,
+        meta: template.meta,
+      })
+    })
+
+    it("keeps the template's markers for its amount column", () => {
+      const template: StatementTemplate = {
+        ...defaultTemplate('icici-credit-card'),
+        columns: [
+          { role: 'date', header: 'Transaction Date', format: 'dd-MM-yyyy' },
+          { role: 'narration', header: 'Details' },
+          { role: 'amount', header: 'Amount (INR)', crMarker: 'CR' },
+        ],
+      }
+      expect(initTemplateBuilder(iciciCreditCardRows, template)).toMatchObject({ crMarker: 'CR', drMarker: '' })
+    })
+
+    it('waits for the user to pick a header row when the statement lacks the template headers', () => {
+      const state = initTemplateBuilder(iciciCreditCardRows, defaultTemplate('hdfc-savings'))
+      expect(state.headerRowIndex).toBeNull()
+      // No HDFC header is in the row, so the roles are suggestions
+      const chosen = run(state, {
+        type: 'choose-header-row',
+        rowIndex: headerIndex(iciciCreditCardRows, 'Transaction Date'),
+      })
+      expect(chosen.roles).toEqual({ date: 1, narration: 2, amount: 3 })
+    })
+  })
+})

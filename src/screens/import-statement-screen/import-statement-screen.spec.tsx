@@ -4,9 +4,21 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import React from 'react'
+import { iciciCreditCardRows } from '@/utils/statement/fixtures/statement-fixtures'
 import { ImportStatementScreen } from './import-statement-screen'
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() } }))
+let mockParams: { template?: string } = {}
+const mockScreenOptions = jest.fn()
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  useLocalSearchParams: () => mockParams,
+  Stack: {
+    Screen: ({ options }: { options: unknown }) => {
+      mockScreenOptions(options)
+      return null
+    },
+  },
+}))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('rose-sms-reader', () => ({ officeSpinHash: jest.fn() }))
 jest.mock('@/hooks/use-categories', () => ({ useGetFavoriteCategories: () => ({ data: [] }) }))
@@ -54,10 +66,12 @@ describe('ImportStatementScreen', () => {
     commit: jest.fn().mockResolvedValue('committed'),
     finishMerchantReview: jest.fn(),
     categorize: jest.fn().mockResolvedValue(undefined),
+    saveTemplate: jest.fn().mockResolvedValue('importing'),
   }
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockParams = {}
     useStatementImportStore.getState().reset()
     useStatementImportStore.setState(actions)
   })
@@ -66,11 +80,98 @@ describe('ImportStatementScreen', () => {
     const { getByText } = renderScreen()
 
     fireEvent.press(getByText('Choose file'))
-    expect(actions.pickFile).toHaveBeenCalledWith()
+    expect(actions.pickFile).toHaveBeenCalledWith({ template: undefined })
     fireEvent.press(getByText(/Browse all files/))
-    expect(actions.pickFile).toHaveBeenCalledWith({ anyType: true })
+    expect(actions.pickFile).toHaveBeenCalledWith({ anyType: true, template: undefined })
     fireEvent.press(getByText('Past imports'))
     expect(router.push).toHaveBeenCalledWith('/(shared)/statement-imports')
+    fireEvent.press(getByText('Statement templates'))
+    expect(router.replace).toHaveBeenCalledWith('/(shared)/statement-templates')
+    expect(mockScreenOptions).not.toHaveBeenCalled()
+  })
+
+  it('picks a file to build a template from, or to edit one', () => {
+    mockParams = { template: 'new' }
+    const { getByText, queryByText, rerender } = renderScreen()
+
+    expect(mockScreenOptions).toHaveBeenLastCalledWith({ headerTitle: 'New Template' })
+    expect(queryByText('Past imports')).toBeNull()
+    fireEvent.press(getByText('Choose file'))
+    expect(actions.pickFile).toHaveBeenLastCalledWith({ template: { templateId: null } })
+
+    mockParams = { template: 'hdfc-savings' }
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <ImportStatementScreen />
+      </QueryClientProvider>
+    )
+    expect(mockScreenOptions).toHaveBeenLastCalledWith({ headerTitle: 'Edit Template' })
+    fireEvent.press(getByText('Choose file'))
+    expect(actions.pickFile).toHaveBeenLastCalledWith({ template: { templateId: 'hdfc-savings' } })
+  })
+
+  it('builds a template when no template fits, then imports with it', async () => {
+    useStatementImportStore.setState({
+      step: { kind: 'build-template' },
+      sheetRows: iciciCreditCardRows,
+      templateTarget: { base: null, rowId: null },
+    })
+    const { getByText, getByTestId, getByPlaceholderText, invalidate } = renderScreen()
+
+    expect(getByText(/doesn't know this statement's layout yet/)).toBeTruthy()
+    fireEvent.press(getByTestId('statement-row-3'))
+    fireEvent.press(getByText('Next'))
+    fireEvent.press(getByText('Next'))
+    fireEvent.changeText(getByPlaceholderText('e.g. Savings account'), 'Rewards card')
+    fireEvent.changeText(getByPlaceholderText('e.g. Example Bank'), 'Example Bank')
+    await act(async () => fireEvent.press(getByText('Save and import')))
+
+    expect(actions.saveTemplate).toHaveBeenCalledWith(expect.objectContaining({ name: 'Rewards card' }))
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['statement-templates'] })
+    expect(router.back).not.toHaveBeenCalled()
+  })
+
+  it('goes back to the templates once a template built from the list is saved', async () => {
+    mockParams = { template: 'new' }
+    actions.saveTemplate.mockResolvedValueOnce('saved')
+    useStatementImportStore.setState({
+      step: { kind: 'build-template' },
+      sheetRows: iciciCreditCardRows,
+      templateTarget: { base: null, rowId: null },
+    })
+    const { getByText, getByTestId, getByPlaceholderText } = renderScreen()
+
+    fireEvent.press(getByTestId('statement-row-3'))
+    fireEvent.press(getByText('Next'))
+    fireEvent.press(getByText('Next'))
+    fireEvent.changeText(getByPlaceholderText('e.g. Savings account'), 'Rewards card')
+    fireEvent.changeText(getByPlaceholderText('e.g. Example Bank'), 'Example Bank')
+    await act(async () => fireEvent.press(getByText('Save template')))
+
+    expect(router.back).toHaveBeenCalled()
+  })
+
+  it('cancels building a template by picking another file, or by leaving when editing', () => {
+    useStatementImportStore.setState({
+      step: { kind: 'build-template' },
+      sheetRows: iciciCreditCardRows,
+      templateTarget: { base: null, rowId: null },
+    })
+    const { getByText, unmount } = renderScreen()
+    fireEvent.press(getByText('Choose another file'))
+    expect(actions.pickFile).toHaveBeenCalledWith({ template: undefined })
+    unmount()
+
+    mockParams = { template: 'new' }
+    useStatementImportStore.setState({
+      ...actions,
+      step: { kind: 'build-template' },
+      sheetRows: iciciCreditCardRows,
+      templateTarget: { base: null, rowId: null },
+    })
+    const second = renderScreen()
+    fireEvent.press(second.getByText('Cancel'))
+    expect(router.back).toHaveBeenCalled()
   })
 
   it('shows why the last file was not used', () => {
