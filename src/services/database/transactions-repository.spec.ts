@@ -1,0 +1,219 @@
+import { categories, merchants, smsMessages, TRANSACTION_TYPE, transactions, type NewTransaction } from '@/db/schema'
+import {
+  openLocalSqliteDb,
+  removeDbFile,
+  tempDbPath,
+  type LocalSqliteDb,
+  applyMigrations,
+} from '@/test-utils/local-sqlite-db'
+import { eq } from 'drizzle-orm'
+import {
+  deleteTransaction,
+  fetchExpenseById,
+  fetchExpensesByMonth,
+  fetchRecentExpenses,
+  getExpenseStats,
+  insertTransaction,
+} from './transactions-repository'
+
+jest.mock('@/utils/crypto/secure-text', () => ({ decryptText: (enc: string) => `plain(${enc})` }))
+
+// Synthetic rows only. Months are 0-based, as in getMonthRange.
+const MARCH = 2
+const MULTI_SOURCE_MIGRATION = 6
+
+function seconds(date: Date): number {
+  return Math.floor(date.getTime() / 1000)
+}
+
+describe('transactions repository', () => {
+  let dbFile: string
+  let local: LocalSqliteDb
+
+  afterEach(() => {
+    local.client.close()
+    removeDbFile(dbFile)
+  })
+
+  describe('on a device that already had data before migration 0006', () => {
+    // The pre-0006 queries, as the repository ran them: dates come from the linked SMS.
+    const OLD_MONTH_ROWS = `SELECT t.id FROM transactions t LEFT JOIN sms_messages s ON t.sms_id = s.id
+      WHERE t.type = 'debit' AND s.date_time BETWEEN ? AND ? ORDER BY s.date_time DESC`
+    const OLD_MONTH_STATS = `SELECT sum(t.amount) AS total, count(t.id) AS count FROM transactions t
+      LEFT JOIN sms_messages s ON t.sms_id = s.id WHERE t.type = 'debit' AND s.date_time BETWEEN ? AND ?`
+    const OLD_RECENT_ROWS = `SELECT t.id FROM transactions t LEFT JOIN sms_messages s ON t.sms_id = s.id
+      WHERE t.type = 'debit' ORDER BY s.date_time DESC LIMIT 5`
+
+    beforeEach(async () => {
+      dbFile = tempDbPath()
+      local = await openLocalSqliteDb(dbFile, { to: MULTI_SOURCE_MIGRATION - 1 })
+      const { client } = local
+      await client.execute(`INSERT INTO categories (id, name) VALUES (1, 'Groceries')`)
+      await client.execute(`INSERT INTO merchants (id, name) VALUES (1, 'Corner Dairy')`)
+
+      // Saved a day or more after the SMS arrived, so created_at never gives the same answer.
+      const rows: [number, number, 'debit' | 'credit', Date][] = [
+        [1, 120, 'debit', new Date(2026, 1, 27, 9, 0)],
+        [2, 45.5, 'debit', new Date(2026, 1, 28, 23, 59)],
+        [3, 300, 'debit', new Date(2026, 2, 1, 0, 5)],
+        [4, 80, 'credit', new Date(2026, 2, 2, 12, 0)],
+        [5, 999.99, 'debit', new Date(2026, 2, 15, 18, 30)],
+        [6, 15, 'debit', new Date(2026, 2, 31, 23, 50)],
+        [7, 60, 'debit', new Date(2026, 3, 1, 0, 1)],
+      ]
+      for (const [id, amount, type, smsDate] of rows) {
+        await client.execute({
+          sql: `INSERT INTO sms_messages (id, sender, body, date_time) VALUES (?, 'VM-TESTBK', 'enc', ?)`,
+          args: [id, seconds(smsDate)],
+        })
+        const created = seconds(new Date(smsDate.getTime() + 36 * 3600 * 1000))
+        await client.execute({
+          sql: `INSERT INTO transactions (id, sms_id, amount, currency, type, category_id, merchant_id, created_at, updated_at)
+            VALUES (?, ?, ?, 'INR', ?, 1, 1, ?, ?)`,
+          args: [id, id, amount, type, created, created],
+        })
+      }
+    })
+
+    it('shows the same rows, totals and dates for each month after migrating', async () => {
+      const months = [1, MARCH, 3].map((month) => {
+        const start = new Date(2026, month, 1)
+        const end = new Date(2026, month + 1, 0, 23, 59, 59, 999)
+        return { month, args: [seconds(start), seconds(end)] }
+      })
+      const before = []
+      for (const { args } of months) {
+        const ids = (await local.client.execute({ sql: OLD_MONTH_ROWS, args })).rows.map((r) => Number(r.id))
+        const [stats] = (await local.client.execute({ sql: OLD_MONTH_STATS, args })).rows
+        before.push({ ids, total: Number(stats.total) || 0, count: Number(stats.count) })
+      }
+      const recentBefore = (await local.client.execute(OLD_RECENT_ROWS)).rows.map((r) => Number(r.id))
+
+      await applyMigrations(local.client, { from: MULTI_SOURCE_MIGRATION })
+
+      for (const [index, { month }] of months.entries()) {
+        const list = await fetchExpensesByMonth(local.db, 2026, month)
+        const stats = await getExpenseStats(local.db, {
+          filter: { startDate: new Date(2026, month, 1), endDate: new Date(2026, month + 1, 0, 23, 59, 59, 999) },
+        })
+        expect({ ids: list.map((e) => e.id), total: stats.total, count: stats.count }).toEqual(before[index])
+      }
+      expect((await fetchRecentExpenses(local.db)).map((e) => e.id)).toEqual(recentBefore)
+      expect((await fetchExpenseById(local.db, 6))?.occurredAt).toEqual(new Date(2026, 2, 31, 23, 50))
+      expect(before[1]).toEqual({ ids: [6, 5, 3], total: 1314.99, count: 3 })
+    })
+  })
+
+  describe('on a migrated database', () => {
+    let db: LocalSqliteDb['db']
+    let smsId: number
+
+    beforeEach(async () => {
+      dbFile = tempDbPath()
+      local = await openLocalSqliteDb(dbFile)
+      db = local.db
+      await db.insert(categories).values({ id: 1, name: 'Groceries' })
+      await db.insert(merchants).values({ id: 1, name: 'Corner Dairy' })
+      const [sms] = await db
+        .insert(smsMessages)
+        .values({ sender: 'enc-sender', body: 'enc-body', dateTime: new Date(2026, 2, 3, 8, 0) })
+        .returning({ id: smsMessages.id })
+      smsId = sms.id
+    })
+
+    async function addRow(values: Partial<NewTransaction>): Promise<number> {
+      const [row] = await db
+        .insert(transactions)
+        .values({ amount: 100, type: TRANSACTION_TYPE.Debit, categoryId: 1, merchantId: 1, ...values })
+        .returning({ id: transactions.id })
+      return row.id
+    }
+
+    it('lists and totals a statement row with SMS rows, by occurred_at', async () => {
+      const fromSms = await addRow({ amount: 120, smsId, sourceId: smsId, occurredAt: new Date(2026, 2, 3, 8, 0) })
+      const fromStatement = await addRow({
+        amount: 250,
+        source: 'statement',
+        sourceId: 1,
+        occurredAt: new Date(2026, 2, 10),
+        description: 'enc-narration',
+      })
+      await addRow({ amount: 999, source: 'statement', occurredAt: new Date(2026, 3, 1) })
+
+      expect((await fetchExpensesByMonth(db, 2026, MARCH)).map((e) => [e.id, e.source])).toEqual([
+        [fromStatement, 'statement'],
+        [fromSms, 'sms'],
+      ])
+      expect(
+        await getExpenseStats(db, { filter: { startDate: new Date(2026, MARCH, 1), endDate: new Date(2026, 3, 0) } })
+      ).toEqual({ total: 370, count: 2 })
+      expect((await fetchRecentExpenses(db, 2)).map((e) => e.amount)).toEqual([999, 250])
+      expect(await getExpenseStats(db, { filter: { startDate: new Date(2026, 2, 5) } })).toEqual({
+        total: 1249,
+        count: 2,
+      })
+    })
+
+    it('leaves out deleted rows and transfers from lists and totals', async () => {
+      const kept = await addRow({ amount: 40, occurredAt: new Date(2026, 2, 4) })
+      const deleted = await addRow({ amount: 500, occurredAt: new Date(2026, 2, 5) })
+      await addRow({ amount: 700, occurredAt: new Date(2026, 2, 6), isTransfer: true })
+
+      await deleteTransaction(db, deleted)
+
+      expect((await fetchExpensesByMonth(db, 2026, MARCH)).map((e) => e.id)).toEqual([kept])
+      expect((await fetchRecentExpenses(db)).map((e) => e.id)).toEqual([kept])
+      expect(await getExpenseStats(db)).toEqual({ total: 40, count: 1 })
+      expect(await fetchExpenseById(db, deleted)).toBeNull()
+      const [stored] = await db.select().from(transactions).where(eq(transactions.id, deleted))
+      expect(stored.deletedAt).toBeInstanceOf(Date)
+    })
+
+    it('shows the SMS for an SMS row and the narration for a statement row', async () => {
+      const fromSms = await addRow({ smsId, sourceId: smsId, occurredAt: new Date(2026, 2, 3, 8, 0) })
+      const fromStatement = await addRow({
+        source: 'statement',
+        occurredAt: new Date(2026, 2, 10),
+        description: 'enc-narration',
+        smsId,
+      })
+
+      expect(await fetchExpenseById(db, fromSms)).toMatchObject({
+        source: 'sms',
+        smsSender: 'plain(enc-sender)',
+        smsBody: 'plain(enc-body)',
+        narration: undefined,
+        occurredAt: new Date(2026, 2, 3, 8, 0),
+      })
+      expect(await fetchExpenseById(db, fromStatement)).toMatchObject({
+        source: 'statement',
+        narration: 'plain(enc-narration)',
+        occurredAt: new Date(2026, 2, 10),
+      })
+    })
+
+    it('inserts with the multi-source columns and no SMS', async () => {
+      const id = await insertTransaction(db, {
+        amount: 75,
+        currency: 'INR',
+        type: TRANSACTION_TYPE.Debit,
+        categoryId: 1,
+        merchantId: 1,
+        occurredAt: new Date(2026, 2, 7, 10, 0),
+        source: 'manual',
+        account: '4321',
+        refNumber: '612345678901',
+      })
+
+      const [stored] = await db.select().from(transactions).where(eq(transactions.id, id))
+      expect(stored).toMatchObject({
+        smsId: null,
+        source: 'manual',
+        sourceId: null,
+        occurredAt: new Date(2026, 2, 7, 10, 0),
+        account: '4321',
+        refNumber: '612345678901',
+      })
+    })
+  })
+})

@@ -1,13 +1,17 @@
-import type { NewTransaction, Transaction } from '@/db/schema'
+import type { NewTransaction, Transaction, TransactionSource } from '@/db/schema'
 
 export interface Expense {
   id: number
   amount: number
   merchantName: string
   categoryName: string
-  receivedAt: Date
+  occurredAt: Date
+  source: TransactionSource
+  /** The linked SMS, when there is one (decrypted). */
   smsSender?: string
   smsBody?: string
+  /** The statement narration, for a row that came from a statement (decrypted). */
+  narration?: string
 }
 
 export interface ExpenseMonthStats {
@@ -15,8 +19,13 @@ export interface ExpenseMonthStats {
   count: number
 }
 
-export interface InsertTransactionInput extends Pick<NewTransaction, 'amount' | 'currency' | 'type' | 'description'> {
-  smsId: number
+export interface InsertTransactionInput
+  extends Pick<
+    NewTransaction,
+    'amount' | 'currency' | 'type' | 'description' | 'source' | 'sourceId' | 'bank' | 'account' | 'refNumber'
+  > {
+  occurredAt: Date
+  smsId?: number | null
   categoryId: number
   merchantId: number
 }

@@ -1,0 +1,221 @@
+import { merchants, TRANSACTION_SOURCE, transactions, type TransactionSource, type TransactionType } from '@/db/schema'
+import type { AppDb } from '@/services/database/app-db'
+import { getOrCreateCategoryIdByName } from '@/services/database/category-names-repository'
+import { ensureMerchantCategoryGroup } from '@/services/database/merchant-category-groups-repository'
+import { getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
+import { insertTransaction } from '@/services/database/transactions-repository'
+import { bankFromSender } from '@/utils/sms/bank-from-sender'
+import { extractAccountHint } from '@/utils/transaction-identity/extract-account-hint'
+import type { DuplicateConfidence, TransactionFill } from '@/utils/transaction-identity/reconcile-transactions'
+import { referenceFromRow } from '@/utils/transaction-identity/reference-from-row'
+import { eq } from 'drizzle-orm'
+import { planIngest, type IngestRow } from './ingest-transactions'
+
+export interface SmsSaveInput {
+  /** The SMS's sms_messages row. */
+  smsId: number
+  /** When the SMS arrived. */
+  occurredAt: Date
+  /** Plain text: the bank, the account and the reference are read from these. */
+  sender: string
+  body: string
+  amount: number
+  type: TransactionType
+  currency?: string
+  /** As the user confirmed them. */
+  merchantName: string
+  categoryName: string
+  description?: string
+}
+
+/** The existing transaction an SMS is, or may be. */
+export interface SmsSaveMatch {
+  existingId: number
+  confidence: DuplicateConfidence
+  amount: number
+  occurredAt: Date
+  source: TransactionSource
+  merchantName: string | null
+}
+
+/** What saving an SMS would do, worked out without writing anything. */
+export interface SmsSavePlan {
+  input: SmsSaveInput
+  /** Null when the SMS is a new transaction. */
+  match: SmsSaveMatch | null
+  /** Ask the user whether `match` is the same transaction; it is unless they say otherwise. */
+  needsReview: boolean
+  /** @internal Blank fields the SMS fills on the matched row. */
+  fill: TransactionFill
+}
+
+export interface SmsSaveAnswer {
+  /** The user says the matched row is a different transaction: insert the SMS as its own row. */
+  separate?: boolean
+}
+
+export interface SmsSaveResult {
+  /** `inserted`: a new row. `linked`: the SMS was recorded on the matched row. */
+  kind: 'inserted' | 'linked'
+  transactionId: number
+  merchantId: number
+  categoryId: number
+}
+
+export type SmsSaveCommit = ({ status: 'committed' } & SmsSaveResult) | { status: 'stale' }
+
+export interface SaveSmsOptions {
+  /** Asked when the plan needs review. Resolve true for "same transaction". */
+  confirmSameTransaction: (match: SmsSaveMatch) => Promise<boolean>
+}
+
+// A plan goes stale only when the ledger changes between planning and writing.
+const MAX_ATTEMPTS = 3
+
+/**
+ * Decide whether an SMS the user confirmed is a new transaction or one already in the
+ * ledger (from a statement, another SMS, or this same SMS saved before), without writing.
+ *
+ * The reconciler decides, as for a statement import, with one more rule: a match without a
+ * shared reference against a row another SMS already brought is always asked about, since
+ * two SMS for the same amount on the same day are as likely two purchases as one.
+ */
+export async function planSmsSave(db: AppDb, input: SmsSaveInput): Promise<SmsSavePlan> {
+  const ingest = await planIngest(db, { source: TRANSACTION_SOURCE.Sms, rows: [toIngestRow(input)] })
+  const planned = ingest.rows[0]
+  if (planned.kind === 'insert') return { input, match: null, needsReview: false, fill: {} }
+
+  const [existing] = await db
+    .select({
+      amount: transactions.amount,
+      occurredAt: transactions.occurredAt,
+      createdAt: transactions.createdAt,
+      source: transactions.source,
+      sourceId: transactions.sourceId,
+      smsId: transactions.smsId,
+      merchantName: merchants.name,
+    })
+    .from(transactions)
+    .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
+    .where(eq(transactions.id, planned.existingId))
+
+  const linkedSmsId = existing.smsId ?? (existing.source === TRANSACTION_SOURCE.Sms ? existing.sourceId : null)
+  const isThisSms = linkedSmsId === input.smsId
+  const isOtherSms = linkedSmsId !== null && !isThisSms
+
+  return {
+    input,
+    match: {
+      existingId: planned.existingId,
+      confidence: planned.confidence,
+      amount: existing.amount,
+      occurredAt: existing.occurredAt ?? existing.createdAt,
+      source: existing.source,
+      merchantName: existing.merchantName,
+    },
+    needsReview: !isThisSms && (planned.needsReview || (isOtherSms && planned.confidence !== 'ref')),
+    fill: planned.fill,
+  }
+}
+
+/**
+ * Write a plan. A new transaction is inserted with source `sms`. A matched one is updated
+ * instead: the SMS is linked to it, its blank account, bank and reference are filled, and
+ * it takes the merchant and category the user just confirmed. A soft-deleted match stays
+ * deleted.
+ *
+ * The plan is made again first; when it changed, nothing is written and `stale` is returned.
+ */
+export async function commitSmsSave(db: AppDb, plan: SmsSavePlan, answer: SmsSaveAnswer = {}): Promise<SmsSaveCommit> {
+  if (answer.separate && !plan.needsReview) {
+    throw new Error('commitSmsSave: only a match marked for review can be separated')
+  }
+  const { input } = plan
+
+  return db.transaction(async (tx): Promise<SmsSaveCommit> => {
+    const fresh = await planSmsSave(tx, input)
+    if (!samePlan(fresh, plan)) return { status: 'stale' }
+
+    const merchantId = await getOrCreateMerchantIdByName(tx, input.merchantName)
+    const categoryId = await getOrCreateCategoryIdByName(tx, input.categoryName)
+    await ensureMerchantCategoryGroup(tx, merchantId, categoryId)
+
+    if (fresh.match && !answer.separate) {
+      const [existing] = await tx
+        .select({ smsId: transactions.smsId })
+        .from(transactions)
+        .where(eq(transactions.id, fresh.match.existingId))
+      await tx
+        .update(transactions)
+        .set({
+          ...fresh.fill,
+          smsId: existing.smsId ?? input.smsId,
+          merchantId,
+          categoryId,
+          updatedAt: new Date(),
+        })
+        .where(eq(transactions.id, fresh.match.existingId))
+      return { status: 'committed', kind: 'linked', transactionId: fresh.match.existingId, merchantId, categoryId }
+    }
+
+    const row = toIngestRow(input)
+    const transactionId = await insertTransaction(tx, {
+      smsId: input.smsId,
+      amount: input.amount,
+      currency: input.currency ?? 'INR',
+      type: input.type,
+      description: input.description,
+      categoryId,
+      merchantId,
+      occurredAt: input.occurredAt,
+      source: TRANSACTION_SOURCE.Sms,
+      sourceId: input.smsId,
+      bank: row.bank,
+      account: row.account,
+      refNumber: row.ref,
+    })
+    return { status: 'committed', kind: 'inserted', transactionId, merchantId, categoryId }
+  })
+}
+
+/**
+ * Plan, ask the user when the plan needs review, and commit. When the ledger changes in
+ * between, plans and asks again.
+ */
+export async function saveSmsTransaction(
+  db: AppDb,
+  input: SmsSaveInput,
+  options: SaveSmsOptions
+): Promise<SmsSaveResult> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const plan = await planSmsSave(db, input)
+    const same = plan.needsReview && plan.match ? await options.confirmSameTransaction(plan.match) : true
+    const result = await commitSmsSave(db, plan, { separate: !same })
+    if (result.status === 'committed') {
+      const { status: _status, ...saved } = result
+      return saved
+    }
+  }
+  throw new Error('saveSmsTransaction: transactions kept changing while saving; try again')
+}
+
+function toIngestRow(
+  input: SmsSaveInput
+): IngestRow & { ref: string | null; account: string | null; bank: string | null } {
+  return {
+    amount: input.amount,
+    type: input.type,
+    occurredAt: input.occurredAt,
+    narration: input.body,
+    ref: referenceFromRow(null, input.body) ?? null,
+    merchantName: input.merchantName,
+    account: extractAccountHint(input.body) ?? null,
+    bank: bankFromSender(input.sender) ?? null,
+  }
+}
+
+function samePlan(a: SmsSavePlan, b: SmsSavePlan): boolean {
+  if (a.needsReview !== b.needsReview) return false
+  if (!a.match || !b.match) return a.match === b.match
+  return a.match.existingId === b.match.existingId && a.match.confidence === b.match.confidence
+}

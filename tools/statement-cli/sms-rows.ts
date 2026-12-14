@@ -3,6 +3,7 @@
 // import this from app code.
 import type { TransactionType } from '@/db/schema'
 import type { IngestRow } from '@/services/transaction-ingest/ingest-transactions'
+import { bankFromSender } from '@/utils/sms/bank-from-sender'
 import { isTransactionalSender } from '@/utils/sms/is-transactional-sender'
 import { extractAccountHint } from '@/utils/transaction-identity/extract-account-hint'
 import { referenceFromRow } from '@/utils/transaction-identity/reference-from-row'
@@ -38,14 +39,6 @@ export interface SmsSelectionOptions {
 
 const OLD_BUSINESS_SENDER = /^[A-Z]{2}-[A-Z0-9]{6}$/i
 // Bank codes inside sender ids ("VM-HDFCBK-S", "JD-SBIUPI-S"), named as the default templates name them
-const SENDER_BANKS: [RegExp, string][] = [
-  [/HDFC/i, 'HDFC'],
-  [/ICICI/i, 'ICICI'],
-  [/SBI/i, 'SBI'],
-  [/AXIS/i, 'AXIS'],
-  [/KOTAK/i, 'KOTAK'],
-]
-
 /**
  * The inbox messages from business senders, in received order, as the app's reader gives
  * them, with counts of what was dropped. The app's sender filter needs a -S / -T suffix;
@@ -128,10 +121,4 @@ export function smsIngestRow(message: SMSMessage, extraction: PatternExtraction)
     account: extractAccountHint(message.body) ?? null,
     bank: bankFromSender(message.address) ?? null,
   }
-}
-
-/** The bank a sender id belongs to, read from the 6-character header. */
-export function bankFromSender(address: string): string | undefined {
-  const header = address.trim().split('-')[1] ?? ''
-  return SENDER_BANKS.find(([pattern]) => pattern.test(header))?.[1]
 }

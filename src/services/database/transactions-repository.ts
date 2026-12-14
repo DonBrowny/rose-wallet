@@ -1,28 +1,45 @@
-import { categories, merchants, smsMessages, TRANSACTION_TYPE, transactions } from '@/db/schema'
+import { categories, merchants, smsMessages, TRANSACTION_SOURCE, TRANSACTION_TYPE, transactions } from '@/db/schema'
 import type { Expense, ExpenseMonthStats, InsertTransactionInput, UpdateTransactionInput } from '@/types/expense'
 import { FilterOptions } from '@/types/filters'
 import { decryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
-import { and, between, count, desc, eq, gte, sum } from 'drizzle-orm'
-import { getDrizzleDb } from './db'
+import { and, between, count, desc, eq, gte, isNull, sum, type SQL } from 'drizzle-orm'
+import type { AppDb } from './app-db'
 
 const DEFAULT_LIMIT = 5
 
-export async function insertTransaction(input: InsertTransactionInput): Promise<void> {
-  const db = getDrizzleDb()
-  await db.insert(transactions).values({
-    smsId: input.smsId,
-    amount: input.amount,
-    currency: input.currency,
-    type: input.type,
-    description: input.description ?? null,
-    categoryId: input.categoryId,
-    merchantId: input.merchantId,
-  })
+/** Rows that are part of the ledger: not deleted, and not a move between the user's own accounts. */
+export function countedTransactions(): SQL {
+  return and(isNull(transactions.deletedAt), eq(transactions.isTransfer, false)) as SQL
 }
 
-export async function updateTransaction(input: UpdateTransactionInput): Promise<void> {
-  const db = getDrizzleDb()
+function countedExpenses(): SQL {
+  return and(eq(transactions.type, TRANSACTION_TYPE.Debit), countedTransactions()) as SQL
+}
+
+export async function insertTransaction(db: AppDb, input: InsertTransactionInput): Promise<number> {
+  const [row] = await db
+    .insert(transactions)
+    .values({
+      smsId: input.smsId ?? null,
+      amount: input.amount,
+      currency: input.currency,
+      type: input.type,
+      description: input.description ?? null,
+      categoryId: input.categoryId,
+      merchantId: input.merchantId,
+      occurredAt: input.occurredAt,
+      source: input.source,
+      sourceId: input.sourceId ?? null,
+      bank: input.bank ?? null,
+      account: input.account ?? null,
+      refNumber: input.refNumber ?? null,
+    })
+    .returning({ id: transactions.id })
+  return row.id
+}
+
+export async function updateTransaction(db: AppDb, input: UpdateTransactionInput): Promise<void> {
   await db
     .update(transactions)
     .set({
@@ -34,21 +51,22 @@ export async function updateTransaction(input: UpdateTransactionInput): Promise<
     .where(eq(transactions.id, input.id))
 }
 
-export async function deleteTransaction(id: number): Promise<void> {
-  const db = getDrizzleDb()
-  await db.delete(transactions).where(eq(transactions.id, id))
+/** Soft delete: the row stays, so importing the same statement again cannot bring it back. */
+export async function deleteTransaction(db: AppDb, id: number): Promise<void> {
+  const now = new Date()
+  await db.update(transactions).set({ deletedAt: now, updatedAt: now }).where(eq(transactions.id, id))
 }
 
-export async function fetchExpenseById(id: number): Promise<Expense | null> {
-  const db = getDrizzleDb()
-
+export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense | null> {
   const result = await db
     .select({
       id: transactions.id,
       amount: transactions.amount,
       merchantName: merchants.name,
       categoryName: categories.name,
-      receivedAt: smsMessages.dateTime,
+      occurredAt: transactions.occurredAt,
+      source: transactions.source,
+      description: transactions.description,
       smsSender: smsMessages.sender,
       smsBody: smsMessages.body,
     })
@@ -56,105 +74,100 @@ export async function fetchExpenseById(id: number): Promise<Expense | null> {
     .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
     .leftJoin(smsMessages, eq(transactions.smsId, smsMessages.id))
-    .where(eq(transactions.id, id))
+    .where(and(eq(transactions.id, id), isNull(transactions.deletedAt)))
     .limit(1)
 
   const row = result[0]
   if (!row) return null
 
+  const isStatement = row.source === TRANSACTION_SOURCE.Statement
   return {
     id: row.id,
     amount: row.amount,
     merchantName: row.merchantName ?? 'Unknown',
     categoryName: row.categoryName ?? 'Uncategorized',
-    receivedAt: row.receivedAt ?? new Date(),
+    occurredAt: row.occurredAt ?? new Date(),
+    source: row.source,
     smsSender: row.smsSender ? decryptText(row.smsSender) : undefined,
     smsBody: row.smsBody ? decryptText(row.smsBody) : undefined,
+    narration: isStatement && row.description ? decryptText(row.description) : undefined,
   }
 }
 
-export async function fetchRecentExpenses(limit: number = DEFAULT_LIMIT): Promise<Expense[]> {
-  const db = getDrizzleDb()
+const listColumns = {
+  id: transactions.id,
+  amount: transactions.amount,
+  merchantName: merchants.name,
+  categoryName: categories.name,
+  occurredAt: transactions.occurredAt,
+  source: transactions.source,
+}
 
-  const result = await db
-    .select({
-      id: transactions.id,
-      amount: transactions.amount,
-      merchantName: merchants.name,
-      categoryName: categories.name,
-      receivedAt: smsMessages.dateTime,
-    })
-    .from(transactions)
-    .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
-    .leftJoin(categories, eq(transactions.categoryId, categories.id))
-    .leftJoin(smsMessages, eq(transactions.smsId, smsMessages.id))
-    .where(eq(transactions.type, TRANSACTION_TYPE.Debit))
-    .orderBy(desc(smsMessages.dateTime))
-    .limit(limit)
+interface ListRow {
+  id: number
+  amount: number
+  merchantName: string | null
+  categoryName: string | null
+  occurredAt: Date | null
+  source: Expense['source']
+}
 
-  return result.map((row) => ({
+function toExpense(row: ListRow): Expense {
+  return {
     id: row.id,
     amount: row.amount,
     merchantName: row.merchantName ?? 'Unknown',
     categoryName: row.categoryName ?? 'Uncategorized',
-    receivedAt: row.receivedAt ?? new Date(),
-  }))
+    occurredAt: row.occurredAt ?? new Date(),
+    source: row.source,
+  }
 }
 
-export async function fetchExpensesByMonth(year: number, month: number): Promise<Expense[]> {
-  const db = getDrizzleDb()
+export async function fetchRecentExpenses(db: AppDb, limit: number = DEFAULT_LIMIT): Promise<Expense[]> {
+  const result = await db
+    .select(listColumns)
+    .from(transactions)
+    .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
+    .leftJoin(categories, eq(transactions.categoryId, categories.id))
+    .where(countedExpenses())
+    .orderBy(desc(transactions.occurredAt), desc(transactions.id))
+    .limit(limit)
+
+  return result.map(toExpense)
+}
+
+export async function fetchExpensesByMonth(db: AppDb, year: number, month: number): Promise<Expense[]> {
   const { start, end } = getMonthRange(year, month)
 
   const result = await db
-    .select({
-      id: transactions.id,
-      amount: transactions.amount,
-      merchantName: merchants.name,
-      categoryName: categories.name,
-      receivedAt: smsMessages.dateTime,
-    })
+    .select(listColumns)
     .from(transactions)
     .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
-    .leftJoin(smsMessages, eq(transactions.smsId, smsMessages.id))
-    .where(and(eq(transactions.type, TRANSACTION_TYPE.Debit), between(smsMessages.dateTime, start, end)))
-    .orderBy(desc(smsMessages.dateTime))
+    .where(and(countedExpenses(), between(transactions.occurredAt, start, end)))
+    .orderBy(desc(transactions.occurredAt), desc(transactions.id))
 
-  return result.map((row) => ({
-    id: row.id,
-    amount: row.amount,
-    merchantName: row.merchantName ?? 'Unknown',
-    categoryName: row.categoryName ?? 'Uncategorized',
-    receivedAt: row.receivedAt ?? new Date(),
-  }))
+  return result.map(toExpense)
 }
 
-export async function getExpenseStats(options?: FilterOptions): Promise<ExpenseMonthStats> {
-  const db = getDrizzleDb()
+export async function getExpenseStats(db: AppDb, options?: FilterOptions): Promise<ExpenseMonthStats> {
   const startDate = options?.filter?.startDate
   const endDate = options?.filter?.endDate
-  const hasDateFilter = startDate || endDate
 
-  let query = db
+  const conditions = [countedExpenses()]
+  if (startDate && endDate) {
+    conditions.push(between(transactions.occurredAt, startDate, endDate))
+  } else if (startDate) {
+    conditions.push(gte(transactions.occurredAt, startDate))
+  }
+
+  const result = await db
     .select({
       total: sum(transactions.amount),
       count: count(transactions.id),
     })
     .from(transactions)
-    .$dynamic()
-
-  if (hasDateFilter) {
-    query = query.leftJoin(smsMessages, eq(transactions.smsId, smsMessages.id))
-  }
-
-  const conditions = [eq(transactions.type, TRANSACTION_TYPE.Debit)]
-  if (startDate && endDate) {
-    conditions.push(between(smsMessages.dateTime, startDate, endDate))
-  } else if (startDate) {
-    conditions.push(gte(smsMessages.dateTime, startDate))
-  }
-
-  const result = await query.where(and(...conditions))
+    .where(and(...conditions))
 
   return {
     total: Number(result[0]?.total) || 0,

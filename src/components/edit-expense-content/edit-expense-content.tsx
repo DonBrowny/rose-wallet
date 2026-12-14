@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input/input'
 import { Text } from '@/components/ui/text/text'
 import { Expense } from '@/types/expense'
 import { formatDateTime } from '@/utils/date/format-date-time'
-import { IndianRupee, MessageSquare, Store, Tag } from 'lucide-react-native'
+import { FileText, IndianRupee, MessageSquare, Store, Tag } from 'lucide-react-native'
 import React from 'react'
 import { ScrollView, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
@@ -37,6 +37,13 @@ export function EditExpenseContent({
 }: EditExpenseContentProps) {
   const { theme } = useUnistyles()
 
+  // Where the row came from: its statement narration, or the SMS (also linked to a
+  // statement row when an SMS for it was saved later).
+  const showNarration = expense.source === 'statement' && Boolean(expense.narration)
+  const sourceText = showNarration ? expense.narration : expense.smsBody
+  const sourceTitle = showNarration ? 'Bank statement' : expense.smsSender
+  const SourceIcon = showNarration ? FileText : MessageSquare
+
   return (
     <KeyboardAwareScrollView
       contentContainerStyle={styles.scrollContent}
@@ -49,22 +56,22 @@ export function EditExpenseContent({
         Edit Expense
       </Text>
 
-      {expense.smsBody && (
+      {sourceText && (
         <View style={styles.smsSection}>
           <View style={styles.smsHeader}>
             <View style={styles.smsIconContainer}>
-              <MessageSquare
+              <SourceIcon
                 size={14}
                 color={theme.colors.surface}
               />
             </View>
             <View style={styles.smsMeta}>
-              <Text variant='pSmBold'>{expense.smsSender}</Text>
+              <Text variant='pSmBold'>{sourceTitle}</Text>
               <Text
                 variant='pSm'
                 color='muted'
               >
-                {formatDateTime(expense.receivedAt)}
+                {formatDateTime(expense.occurredAt)}
               </Text>
             </View>
           </View>
@@ -79,7 +86,7 @@ export function EditExpenseContent({
               style={styles.smsBody}
               selectable
             >
-              {expense.smsBody}
+              {sourceText}
             </Text>
           </ScrollView>
         </View>

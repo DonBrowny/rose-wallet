@@ -15,11 +15,11 @@ interface DateGroup {
 
 export function groupExpensesByDate(expenses: Expense[]): GroupedExpenseItem[] {
   const groups = expenses.reduce<Map<string, DateGroup>>((acc, expense) => {
-    const dateKey = getDateKey(expense.receivedAt)
+    const dateKey = getDateKey(expense.occurredAt)
 
     if (!acc.has(dateKey)) {
       acc.set(dateKey, {
-        date: formatDateHeader(expense.receivedAt),
+        date: formatDateHeader(expense.occurredAt),
         total: 0,
         count: 0,
         expenses: [],
