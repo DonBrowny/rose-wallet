@@ -95,6 +95,45 @@ describe('extractWithTemplate', () => {
     expect(extractWithTemplate(HDFC_TEMPLATE, sms)).toEqual({ amount: 250, merchantRaw: 'SWIGGY@ICICI' })
   })
 
+  describe('times and month names', () => {
+    const TIMED_TEMPLATE = 'Rs.<AMT> spent at <MERCHANT> on 05 Mar 2026 10:15 AM. Avl bal Rs.5,000.00'
+
+    it('reads an afternoon message with a morning template (AM / PM may differ)', () => {
+      const sms = 'Rs.250 spent at City Books on 05 Mar 2026 04:40 PM. Avl bal Rs.4,750.00'
+      expect(extractWithTemplate(TIMED_TEMPLATE, sms)).toEqual({ amount: 250, merchantRaw: 'City Books' })
+    })
+
+    it('reads AM / PM with dots and punctuation', () => {
+      const template = 'Rs.<AMT> paid to <MERCHANT> at 10:15 a.m., Ref 123456789012'
+      const sms = 'Rs.90 paid to Tea Stall at 04:40 p.m., Ref 987654321098'
+      expect(extractWithTemplate(template, sms)).toEqual({ amount: 90, merchantRaw: 'Tea Stall' })
+    })
+
+    it('reads a month name that changes next to a number', () => {
+      const sms = 'Rs.250 spent at City Books on 06 Jun 2026 10:20 AM. Avl bal Rs.4,750.00'
+      expect(extractWithTemplate(TIMED_TEMPLATE, sms)).toEqual({ amount: 250, merchantRaw: 'City Books' })
+
+      const monthFirst = 'Rs.<AMT> debited on May 05, 2026 at <MERCHANT>. Ref 123456789012'
+      const sms2 = 'Rs.40 debited on Sept 15, 2026 at Corner Shop. Ref 987654321098'
+      expect(extractWithTemplate(monthFirst, sms2)).toEqual({ amount: 40, merchantRaw: 'Corner Shop' })
+    })
+
+    it('keeps a month word away from numbers structural: "may" in a sentence must match', () => {
+      const template = 'Rs.<AMT> sent to <MERCHANT>. If not you, you may call 18001234567'
+      const sms = 'Rs.75 sent to City Books. If not you, you must call 18001234567'
+      expect(extractWithTemplate(template, sms)).toBeNull()
+      expect(extractWithTemplate(template, 'Rs.75 sent to City Books. If not you, you may call 18009999999')).toEqual({
+        amount: 75,
+        merchantRaw: 'City Books',
+      })
+    })
+
+    it('still rejects any other word that changes', () => {
+      const sms = 'Rs.250 refunded at City Books on 05 Mar 2026 10:15 AM. Avl bal Rs.5,250.00'
+      expect(extractWithTemplate(TIMED_TEMPLATE, sms)).toBeNull()
+    })
+  })
+
   it('rejects a structurally different message (credited vs debited)', () => {
     const sms =
       'Rs.250 credited to a/c **1234 on 15-08-25 from VPA someone@okabc UPI Ref 987654321098. Avl Bal Rs.3,750.25 - HDFC Bank'
