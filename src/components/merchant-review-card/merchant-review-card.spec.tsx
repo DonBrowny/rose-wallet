@@ -6,6 +6,7 @@ import { MerchantReviewCard } from './merchant-review-card'
 const ITEM: MerchantReviewItem = {
   merchantId: 4,
   name: 'Sunrise Dairy',
+  importedName: 'Sunrise Dairy',
   transactionCount: 3,
   total: 360,
   categoryName: null,
@@ -69,11 +70,13 @@ describe('MerchantReviewCard', () => {
   it('shows the category set, a merge done, and an action that failed', async () => {
     const { getByText, getByRole, onCategorize } = renderCard({
       ...ITEM,
+      name: 'Sunrise Dairy Farms',
       categoryName: 'Dairy',
       mergedInto: 'Sunrise Dairy Farms',
       suggestions: [],
     })
 
+    expect(getByText('Sunrise Dairy')).toBeTruthy()
     expect(getByText('Merged into Sunrise Dairy Farms')).toBeTruthy()
     expect(getByRole('button', { name: 'Dairy', selected: true })).toBeTruthy()
 

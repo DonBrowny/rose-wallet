@@ -34,6 +34,10 @@ class RoseSmsReaderModule extends NativeModule {
   async isAvailable(): Promise<boolean> {
     return false
   }
+
+  async officeSpinHash(): Promise<string> {
+    throw new Error('Opening password-protected statements is only supported on Android devices')
+  }
 }
 
 export default registerWebModule(RoseSmsReaderModule, 'RoseSmsReaderModule')

@@ -8,6 +8,7 @@ import { ImportStatementScreen } from './import-statement-screen'
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() } }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
+jest.mock('rose-sms-reader', () => ({ officeSpinHash: jest.fn() }))
 jest.mock('@/hooks/use-categories', () => ({ useGetFavoriteCategories: () => ({ data: [] }) }))
 
 // Synthetic statement: made-up names and amounts.
@@ -124,6 +125,7 @@ describe('ImportStatementScreen', () => {
         {
           merchantId: 4,
           name: 'Sunrise Dairy',
+          importedName: 'Sunrise Dairy',
           transactionCount: 2,
           total: 200,
           categoryName: null,

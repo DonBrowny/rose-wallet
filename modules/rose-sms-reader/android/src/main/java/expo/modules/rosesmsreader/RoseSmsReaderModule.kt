@@ -5,11 +5,13 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.provider.Telephony
+import android.util.Base64
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.security.MessageDigest
 import java.util.*
 private const val SMS_PERMISSION_REQUEST_CODE = 1001
 
@@ -22,6 +24,28 @@ class RoseSmsReaderModule : Module() {
     // Can be inferred from module's class name, but it's recommended to set it explicitly for clarity.
     // The module will be accessible from `requireNativeModule('RoseSmsReader')` in JavaScript.
     Name("RoseSmsReader")
+
+    // The ECMA-376 password hash of a password-protected Office file (a bank statement):
+    // H0 = hash(salt + password), then for i in 0 until spinCount, H = hash(i as 4 bytes
+    // little-endian + H). Bytes travel as base64. Runs on the module's background queue,
+    // so the JS thread stays free; in JS, 100,000 spins took close to a minute.
+    AsyncFunction("officeSpinHash") { algorithm: String, saltBase64: String, passwordBase64: String, spinCount: Int ->
+      val digest = MessageDigest.getInstance(officeHashName(algorithm))
+      digest.update(Base64.decode(saltBase64, Base64.NO_WRAP))
+      digest.update(Base64.decode(passwordBase64, Base64.NO_WRAP))
+      var hash = digest.digest()
+      val iterator = ByteArray(4)
+      for (i in 0 until spinCount) {
+        iterator[0] = (i and 0xff).toByte()
+        iterator[1] = ((i ushr 8) and 0xff).toByte()
+        iterator[2] = ((i ushr 16) and 0xff).toByte()
+        iterator[3] = ((i ushr 24) and 0xff).toByte()
+        digest.update(iterator)
+        digest.update(hash)
+        hash = digest.digest()
+      }
+      Base64.encodeToString(hash, Base64.NO_WRAP)
+    }
 
     // Check if SMS reading is available on this device
     AsyncFunction("isAvailable") { promise: Promise ->
@@ -275,3 +299,13 @@ class RoseSmsReaderModule : Module() {
     return messages
   }
 }
+
+/** The JCA name of a hash algorithm as an Office file's EncryptionInfo names it. */
+private fun officeHashName(algorithm: String): String =
+        when (algorithm) {
+          "SHA1" -> "SHA-1"
+          "SHA256" -> "SHA-256"
+          "SHA384" -> "SHA-384"
+          "SHA512" -> "SHA-512"
+          else -> throw IllegalArgumentException("Unsupported hash algorithm: $algorithm")
+        }

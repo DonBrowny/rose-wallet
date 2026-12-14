@@ -16,7 +16,10 @@ export interface MerchantSuggestionOption {
 export interface MerchantReviewItem {
   /** The merchant the item stands for now: after a merge, the merchant it was merged into. */
   merchantId: number
+  /** The merchant's name now: after a merge, the name of the merchant it was merged into. */
   name: string
+  /** The name the import gave the merchant. */
+  importedName: string
   /** Rows this import inserted for the merchant, and their summed amount. */
   transactionCount: number
   total: number
@@ -41,6 +44,7 @@ export function merchantReviewItems(report: StatementImportReport): MerchantRevi
   return report.uncategorizedMerchants.map((merchant) => ({
     merchantId: merchant.merchantId,
     name: merchant.name,
+    importedName: merchant.name,
     transactionCount: merchant.transactionCount,
     total: merchant.total,
     categoryName: null,

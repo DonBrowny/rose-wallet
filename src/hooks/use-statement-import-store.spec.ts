@@ -260,6 +260,8 @@ describe('useStatementImportStore', () => {
     await store().merge(1, { merchantId: first.merchantId, name: first.name })
     expect(store().merchants[1]).toMatchObject({
       merchantId: first.merchantId,
+      name: first.name,
+      importedName: second.name,
       mergedInto: first.name,
       suggestions: [],
     })
@@ -269,6 +271,7 @@ describe('useStatementImportStore', () => {
 
     await store().rename(1, 'Renamed')
     expect(store().merchants[0].name).toBe('Renamed')
+    expect(store().merchants[1]).toMatchObject({ name: 'Renamed', importedName: second.name })
   })
 
   it('starts over on reset', async () => {

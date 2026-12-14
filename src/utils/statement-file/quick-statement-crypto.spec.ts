@@ -1,6 +1,7 @@
 import * as fs from 'fs'
 import * as path from 'path'
 import { FIXTURE_PASSWORD } from './fixtures/statement-sheet-fixture'
+import { nodeStatementCrypto } from './node-statement-crypto'
 import { quickStatementCrypto } from './quick-statement-crypto'
 import { readStatementSheet } from './read-statement-sheet'
 
@@ -42,6 +43,30 @@ jest.mock('react-native-quick-crypto', () => {
   }
 })
 
+// The native spin hash (Kotlin, MessageDigest) stands in as Node's crypto, with the same
+// base64 interface.
+jest.mock('rose-sms-reader', () => {
+  const node = jest.requireActual('crypto')
+  return {
+    officeSpinHash: async (algorithm: string, saltBase64: string, passwordBase64: string, spinCount: number) => {
+      const name = algorithm.toLowerCase()
+      let digest: Buffer = node
+        .createHash(name)
+        .update(Buffer.concat([Buffer.from(saltBase64, 'base64'), Buffer.from(passwordBase64, 'base64')]))
+        .digest()
+      const iterator = Buffer.alloc(4)
+      for (let i = 0; i < spinCount; i++) {
+        iterator.writeUInt32LE(i)
+        digest = node
+          .createHash(name)
+          .update(Buffer.concat([iterator, digest]))
+          .digest()
+      }
+      return digest.toString('base64')
+    },
+  }
+})
+
 const ENCRYPTED = new Uint8Array(fs.readFileSync(path.join(__dirname, 'fixtures/agile-encrypted.xlsx')))
 
 describe('quickStatementCrypto', () => {
@@ -72,6 +97,15 @@ describe('quickStatementCrypto', () => {
     ] as const) {
       expect((quickStatementCrypto.hash(algorithm, data) as Uint8Array).length).toBe(length)
     }
+  })
+
+  it('spins the password hash natively, as the reference implementation does', async () => {
+    const salt = Uint8Array.from({ length: 16 }, (_, index) => index)
+    const password = new TextEncoder().encode('p\u0000w\u0000')
+
+    const native = await quickStatementCrypto.spinHash('SHA1', salt, password, 1000)
+
+    expect(native).toEqual(await nodeStatementCrypto.spinHash('SHA1', salt, password, 1000))
   })
 
   it('refuses a key length AES does not have', () => {

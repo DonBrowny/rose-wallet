@@ -6,6 +6,7 @@ declare class RoseSmsReaderModule extends NativeModule<RoseSmsReaderModuleEvents
   requestSMSPermission(): Promise<PermissionResult>
   readSMS(options: SMSReadOptions): Promise<SMSReadResult>
   isAvailable(): Promise<boolean>
+  officeSpinHash(algorithm: string, saltBase64: string, passwordBase64: string, spinCount: number): Promise<string>
 }
 
 // This call loads the native module object from the JSI.

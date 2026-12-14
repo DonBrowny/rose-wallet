@@ -1,9 +1,11 @@
 import crypto from 'react-native-quick-crypto'
-import { spinHashWith } from './spin-hash-with'
+import { officeSpinHash } from 'rose-sms-reader'
+import { base64ToBytes, bytesToBase64 } from './bytes'
 import type { StatementCrypto, StatementHashAlgorithm } from './types'
 
 // App only: the StatementCrypto behind password-protected statements, on
-// react-native-quick-crypto. The local command and specs use nodeStatementCrypto.
+// react-native-quick-crypto and the app's native module. The local command and specs
+// use nodeStatementCrypto.
 
 const HASH_NAMES: Record<StatementHashAlgorithm, string> = {
   SHA1: 'sha1',
@@ -34,11 +36,20 @@ function hash(algorithm: StatementHashAlgorithm, data: Uint8Array): Uint8Array {
   return toBytes(crypto.createHash(HASH_NAMES[algorithm]).update(toArrayBuffer(data)).digest())
 }
 
-// The key derivation calls `hash` once per spin (100,000 times for an Office file). If
-// that takes more than about a second on a phone, move the loop into one native function.
+// The password hash runs 100,000 spins. Calling quick-crypto once per spin blocked the JS
+// thread for close to a minute on an emulator, so the loop runs natively, off the JS thread.
+async function spinHash(
+  algorithm: StatementHashAlgorithm,
+  salt: Uint8Array,
+  password: Uint8Array,
+  spinCount: number
+): Promise<Uint8Array> {
+  return base64ToBytes(await officeSpinHash(algorithm, bytesToBase64(salt), bytesToBase64(password), spinCount))
+}
+
 export const quickStatementCrypto: StatementCrypto = {
   hash,
-  spinHash: spinHashWith(hash),
+  spinHash,
   aesCbcDecrypt(key, iv, data) {
     const decipher = crypto.createDecipheriv(aesCbcName(key), key, iv).setAutoPadding(false)
     const first = toBytes(decipher.update(data))

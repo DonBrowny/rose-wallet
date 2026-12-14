@@ -87,7 +87,7 @@ export function MerchantReviewCard({ item, categories, onCategorize, onMerge, on
               variant='pMdBold'
               numberOfLines={1}
             >
-              {item.name}
+              {item.mergedInto ? item.importedName : item.name}
             </Text>
             <Text
               variant='pSm'
@@ -124,7 +124,7 @@ export function MerchantReviewCard({ item, categories, onCategorize, onMerge, on
           variant='pSm'
           color='muted'
         >
-          Merged into {item.mergedInto}
+          Merged into {item.name}
         </Text>
       )}
 
