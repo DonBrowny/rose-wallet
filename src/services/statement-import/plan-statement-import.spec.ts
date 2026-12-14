@@ -97,7 +97,7 @@ describe('statement import plan and review', () => {
     expect(plan.summary).toEqual({
       rowCount: 3,
       inserts: 2,
-      duplicates: { ref: 0, strong: 0, weak: 1 },
+      duplicates: { ref: 0, strong: 0, weak: 1, possible: 0 },
       toReview: 1,
       warnings: 0,
       newMerchants: 1,
@@ -159,7 +159,11 @@ describe('statement import plan and review', () => {
     const result = await commitStatementImport(db, plan, { separate: [0] }, OPTIONS)
 
     if (result.status !== 'committed') throw new Error('expected a commit')
-    expect(result.report).toMatchObject({ inserted: 1, separated: 1, duplicates: { ref: 0, strong: 0, weak: 1 } })
+    expect(result.report).toMatchObject({
+      inserted: 1,
+      separated: 1,
+      duplicates: { ref: 0, strong: 0, weak: 1, possible: 0 },
+    })
     expect(result.report.rows[0]).toMatchObject({ kind: 'insert', separatedFrom: separateFrom, rowIndex: 10 })
     expect(result.report.rows[1]).toMatchObject({ kind: 'duplicate', existingId: linkedTo })
     expect(await db.select({ source: transactions.source }).from(transactions).orderBy(asc(transactions.id))).toEqual([

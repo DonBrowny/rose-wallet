@@ -1,7 +1,7 @@
 import { merchants, TRANSACTION_TYPE, transactions } from '@/db/schema'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { asc } from 'drizzle-orm'
-import { ingestTransactions, type IngestRow } from './ingest-transactions'
+import { ingestTransactions, planIngest, type IngestRow } from './ingest-transactions'
 
 // Synthetic rows only. Statement behaviour is covered in import-statement.spec.ts;
 // these check the source-agnostic parts.
@@ -52,15 +52,30 @@ describe('ingestTransactions', () => {
     )
     const lateTwoDaysOn = (amount: number) => smsRow({ amount, occurredAt: new Date(2026, 2, 4, 23, 59) })
 
-    const narrow = await ingestTransactions(db, { source: 'sms', sourceId: 2, rows: [lateTwoDaysOn(120)] }, OPTIONS)
+    const noReview = await ingestTransactions(
+      db,
+      { source: 'sms', sourceId: 2, rows: [lateTwoDaysOn(120)] },
+      { ...OPTIONS, reviewWindowDays: 1 }
+    )
     const wide = await ingestTransactions(
       db,
       { source: 'sms', sourceId: 3, rows: [lateTwoDaysOn(300)] },
       { ...OPTIONS, windowDays: 2 }
     )
 
-    expect(narrow.rows[0].kind).toBe('insert')
+    expect(noReview.rows[0].kind).toBe('insert')
     expect(wide.rows[0]).toMatchObject({ kind: 'duplicate', existingId: 2, confidence: 'weak' })
+  })
+
+  it('asks about a row 2-3 days from an unmatched one: a possible duplicate, even with the same merchant', async () => {
+    await ingestTransactions(db, { source: 'sms', sourceId: 1, rows: [smsRow({ amount: 120 })] }, OPTIONS)
+    const later = (days: number) => smsRow({ amount: 120, occurredAt: new Date(2026, 2, 2 + days, 10) })
+
+    const plan = await planIngest(db, { source: 'sms', rows: [later(3)] })
+    const tooFar = await planIngest(db, { source: 'sms', rows: [later(4)] })
+
+    expect(plan.rows[0]).toMatchObject({ kind: 'duplicate', existingId: 1, confidence: 'possible', needsReview: true })
+    expect(tooFar.rows[0].kind).toBe('insert')
   })
 
   it('ignores sub-transactions as duplicate targets', async () => {

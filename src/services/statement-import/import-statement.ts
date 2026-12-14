@@ -184,7 +184,7 @@ export async function commitStatementImport(
     duplicateCount: results.length - inserted,
   })
 
-  const duplicates: Record<DuplicateConfidence, number> = { ref: 0, strong: 0, weak: 0 }
+  const duplicates: Record<DuplicateConfidence, number> = { ref: 0, strong: 0, weak: 0, possible: 0 }
   for (const result of results) {
     if (result.kind === 'duplicate') duplicates[result.confidence]++
   }
@@ -222,7 +222,7 @@ export async function importStatement(
 }
 
 function summarizePlan(rows: readonly PlannedRow[]): StatementImportPlanSummary {
-  const duplicates: Record<DuplicateConfidence, number> = { ref: 0, strong: 0, weak: 0 }
+  const duplicates: Record<DuplicateConfidence, number> = { ref: 0, strong: 0, weak: 0, possible: 0 }
   const newMerchantKeys = new Set<string>()
   let inserts = 0
   let toReview = 0

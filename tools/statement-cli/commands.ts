@@ -10,6 +10,7 @@ import { getUncategorizedMerchants } from '@/services/database/merchants-reposit
 import {
   commitStatementImport,
   planStatementImport,
+  type StatementImportInput,
   type StatementImportPlan,
   type StatementImportReport,
 } from '@/services/statement-import/import-statement'
@@ -48,37 +49,10 @@ const SHOWN_MERCHANTS = 20
 const NARRATION_WIDTH = 48
 
 export async function runImport(db: AppDb, args: ImportArgs, io: CliIo): Promise<number> {
-  const bytes = new Uint8Array(fs.readFileSync(args.file))
-  const sheet = await readSheet(bytes, args.password, io, 0)
-  if (!sheet) return EXIT.failed
+  const input = await loadStatement(db, args, io)
+  if (!input) return EXIT.failed
 
-  const templates = [...(await loadUserTemplates(db)), ...defaultTemplates]
-  const template = pickTemplate(sheet, templates, args.templateId, io)
-  if (!template) return EXIT.failed
-
-  const rows = template.sheet ? await readSheet(bytes, args.password, io, template.sheet) : sheet
-  if (!rows) return EXIT.failed
-  const parsed = parseStatementRows(rows, template)
-  if (!parsed.ok) {
-    io.out(`Could not parse with ${template.id}: ${parsed.error.code}`)
-    if (parsed.error.code === 'invalid-template') parsed.error.problems.forEach((problem) => io.out(`  ${problem}`))
-    return EXIT.failed
-  }
-
-  const dates = parsed.rows.map((row) => row.date).sort()
-  io.out(`File:      ${path.basename(args.file)}`)
-  io.out(`Template:  ${template.id} (${template.name}), header on row ${parsed.headerRowIndex + 1}`)
-  io.out(`Period:    ${dates[0] ?? '-'} .. ${dates[dates.length - 1] ?? '-'}`)
-  io.out(`Account:   ${maskAccount(parsed.meta.accountNumber)}`)
-  io.out(`Parsed:    ${parsed.rows.length} rows`)
-  for (const warning of parsed.warnings) io.out(`  parse warning, row ${warning.rowIndex + 1}: ${warning.message}`)
-
-  const plan = await planStatementImport(db, {
-    template,
-    fileName: path.basename(args.file),
-    rows: parsed.rows,
-    meta: parsed.meta,
-  })
+  const plan = await planStatementImport(db, input)
   await printPlan(db, plan, io)
 
   const separate = separatePositions(plan, args.separate ?? [], io)
@@ -181,6 +155,50 @@ export async function runMerchant(db: AppDb, args: MerchantArgs, io: CliIo): Pro
   return EXIT.ok
 }
 
+export interface LoadStatementOptions {
+  /** Print the account's last digits; otherwise only whether one was read. */
+  showAccount?: boolean
+}
+
+/**
+ * Read a statement file, pick its template and parse it, printing what was found; null
+ * (after saying why) when any step fails.
+ */
+export async function loadStatement(
+  db: AppDb,
+  args: Pick<ImportArgs, 'file' | 'password' | 'templateId'>,
+  io: CliIo,
+  options: LoadStatementOptions = { showAccount: true }
+): Promise<StatementImportInput | null> {
+  const bytes = new Uint8Array(fs.readFileSync(args.file))
+  const sheet = await readSheet(bytes, args.password, io, 0)
+  if (!sheet) return null
+
+  const templates = [...(await loadUserTemplates(db)), ...defaultTemplates]
+  const template = pickTemplate(sheet, templates, args.templateId, io)
+  if (!template) return null
+
+  const rows = template.sheet ? await readSheet(bytes, args.password, io, template.sheet) : sheet
+  if (!rows) return null
+  const parsed = parseStatementRows(rows, template)
+  if (!parsed.ok) {
+    io.out(`Could not parse with ${template.id}: ${parsed.error.code}`)
+    if (parsed.error.code === 'invalid-template') parsed.error.problems.forEach((problem) => io.out(`  ${problem}`))
+    return null
+  }
+
+  const dates = parsed.rows.map((row) => row.date).sort()
+  const account = parsed.meta.accountNumber
+  io.out(`File:      ${path.basename(args.file)}`)
+  io.out(`Template:  ${template.id} (${template.name}), header on row ${parsed.headerRowIndex + 1}`)
+  io.out(`Period:    ${dates[0] ?? '-'} .. ${dates[dates.length - 1] ?? '-'}`)
+  io.out(`Account:   ${options.showAccount ? maskAccount(account) : account ? '(read)' : '(none)'}`)
+  io.out(`Parsed:    ${parsed.rows.length} rows`)
+  for (const warning of parsed.warnings) io.out(`  parse warning, row ${warning.rowIndex + 1}: ${warning.message}`)
+
+  return { template, fileName: path.basename(args.file), rows: parsed.rows, meta: parsed.meta }
+}
+
 async function readSheet(
   bytes: Uint8Array,
   givenPassword: string | undefined,
@@ -260,14 +278,15 @@ async function loadUserTemplates(db: AppDb): Promise<StatementTemplate[]> {
 
 async function printPlan(db: AppDb, plan: StatementImportPlan, io: CliIo): Promise<void> {
   const { summary } = plan
-  const { ref, strong, weak } = summary.duplicates
+  const { ref, strong, weak, possible } = summary.duplicates
   io.out(
-    `Plan:      ${summary.inserts} new, already in the ledger ${ref + strong + weak} (ref ${ref}, strong ${strong}, weak ${weak}), ` +
+    `Plan:      ${summary.inserts} new, already in the ledger ${ref + strong + weak + possible} ` +
+      `(ref ${ref}, strong ${strong}, weak ${weak}, possible ${possible}), ` +
       `${summary.toReview} to review, ${summary.warnings} with warnings, ${summary.newMerchants} new merchants`
   )
 
   const weakRows = plan.rows.flatMap((row, position) =>
-    row.kind === 'duplicate' && row.confidence === 'weak' ? [{ row, position }] : []
+    row.kind === 'duplicate' && (row.confidence === 'weak' || row.confidence === 'possible') ? [{ row, position }] : []
   )
   const warningRows = plan.rows.filter((row) => row.warnings.length > 0)
   const existingIds = [
@@ -279,7 +298,9 @@ async function printPlan(db: AppDb, plan: StatementImportPlan, io: CliIo): Promi
 
   if (weakRows.length > 0) {
     io.out()
-    io.out('Possible duplicates (weak). [review] ones are linked unless you pass --separate <row,...>:')
+    io.out(
+      'Possible duplicates (weak, or possible: 2-3 days apart). [review] ones are linked unless you pass --separate <row,...>:'
+    )
     table(
       weakRows.map(({ row, position }) => {
         const statementRow = incoming[position]
@@ -291,6 +312,7 @@ async function printPlan(db: AppDb, plan: StatementImportPlan, io: CliIo): Promi
           truncate(statementRow.narration, NARRATION_WIDTH),
           '=',
           existing.get(row.existingId) ?? `#${row.existingId}`,
+          row.kind === 'duplicate' ? row.confidence : '',
           row.kind === 'duplicate' && row.needsReview ? '[review]' : '',
         ]
       })
@@ -312,11 +334,12 @@ async function printPlan(db: AppDb, plan: StatementImportPlan, io: CliIo): Promi
 }
 
 function printReport(report: StatementImportReport, io: CliIo): void {
-  const { ref, strong, weak } = report.duplicates
+  const { ref, strong, weak, possible } = report.duplicates
   io.out()
   io.out(
     `Imported as #${report.importId}: ${report.inserted} inserted${report.separated ? ` (${report.separated} kept separate)` : ''}, ` +
-      `${ref + strong + weak} already in the ledger (ref ${ref}, strong ${strong}, weak ${weak}), ${report.warnings} with warnings.`
+      `${ref + strong + weak + possible} already in the ledger (ref ${ref}, strong ${strong}, weak ${weak}, possible ${possible}), ` +
+      `${report.warnings} with warnings.`
   )
 
   const uncategorized = report.uncategorizedMerchants

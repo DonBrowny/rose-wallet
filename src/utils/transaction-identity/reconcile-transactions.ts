@@ -2,6 +2,7 @@ import type { TransactionType } from '@/db/schema'
 
 import { accountHintsMatch } from './account-hints-match'
 import { matchableReferenceNumber } from './matchable-reference-number'
+import { minCostMaxMatching } from './min-cost-max-matching'
 import { normalizeUtr } from './normalize-utr'
 
 export interface ReconcileTransaction {
@@ -21,7 +22,15 @@ export interface ExistingTransaction extends ReconcileTransaction {
   deletedAt: Date | null
 }
 
-export type DuplicateConfidence = 'ref' | 'strong' | 'weak'
+/**
+ * - `ref`: same reference, amount and type.
+ * - `strong`: no shared reference; same amount, type, account and day.
+ * - `weak`: no shared reference; same amount and type within the window, an account unknown
+ *   or the days differing.
+ * - `possible`: same amount and type, further apart than the window but within the review
+ *   window. Paired only among rows the other kinds left alone; always for the user to confirm.
+ */
+export type DuplicateConfidence = 'ref' | 'strong' | 'weak' | 'possible'
 
 /**
  * A row that shares a reference or UTR with the incoming row but is not its duplicate.
@@ -61,6 +70,11 @@ export type ReconcileDecision = InsertDecision | DuplicateDecision
 export interface ReconcileOptions {
   /** How many calendar days apart two rows without a shared reference may be. Default 1. */
   windowDays?: number
+  /**
+   * How many calendar days apart a `possible` pair may be, for rows nothing else matched.
+   * Default 3. At or below `windowDays`, there are no possible pairs.
+   */
+  reviewWindowDays?: number
 }
 
 interface PreparedTransaction {
@@ -80,9 +94,9 @@ interface Candidate {
 }
 
 export const DEFAULT_WINDOW_DAYS = 1
+export const DEFAULT_REVIEW_WINDOW_DAYS = 3
 const DAY_MS = 86400000
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
-const CONFIDENCE_RANK: Record<DuplicateConfidence, number> = { ref: 0, strong: 1, weak: 2 }
 
 /**
  * Decide, for each incoming transaction, whether it is already among the existing ones.
@@ -92,7 +106,11 @@ const CONFIDENCE_RANK: Record<DuplicateConfidence, number> = { ref: 0, strong: 1
  * with different references never match. A shared NEFT / RTGS UTR only raises warnings:
  * it never makes a duplicate and never blocks one. Otherwise rows match on amount, type and dates
  * within `windowDays`, unless both accounts are known and differ. Pairs are made one to
- * one, reference matches first, then closest date. Only top-level existing rows take part;
+ * one: reference matches first (closest date first); then, among rows of the same amount and
+ * type, the pairing with the most pairs, then the smallest total day distance, then the most
+ * `strong` pairs. Ties go to earlier incoming rows and lower existing ids. Rows still alone
+ * are then paired the same way up to `reviewWindowDays` apart, as `possible` duplicates for
+ * the user to confirm: a card may post days after its SMS. Only top-level existing rows take part;
  * soft-deleted ones do, so a deleted row is not imported again. Incoming rows are never
  * matched against each other.
  */
@@ -102,6 +120,7 @@ export function reconcileTransactions(
   options: ReconcileOptions = {}
 ): ReconcileDecision[] {
   const windowDays = options.windowDays ?? DEFAULT_WINDOW_DAYS
+  const reviewWindowDays = options.reviewWindowDays ?? DEFAULT_REVIEW_WINDOW_DAYS
   const preparedExisting = existing.map(prepare)
   const byReference = new Map<string, number[]>()
   const byUtr = new Map<string, number[]>()
@@ -116,7 +135,9 @@ export function reconcileTransactions(
   })
 
   const warnings: ReconcileWarning[][] = incoming.map(() => [])
-  const candidates: Candidate[] = []
+  const referenceCandidates: Candidate[] = []
+  const fallbackCandidates: Candidate[] = []
+  const possibleCandidates: Candidate[] = []
 
   incoming.forEach((row, incomingIndex) => {
     const left = prepare(row)
@@ -126,7 +147,7 @@ export function reconcileTransactions(
         const right = preparedExisting[existingIndex]
         const dayDistance = Math.abs(left.day - right.day)
         if (left.amountPaise === right.amountPaise && left.type === right.type) {
-          candidates.push({ incomingIndex, existingIndex, confidence: 'ref', dayDistance })
+          referenceCandidates.push({ incomingIndex, existingIndex, confidence: 'ref', dayDistance })
           continue
         }
         warnings[incomingIndex].push({
@@ -148,31 +169,46 @@ export function reconcileTransactions(
       if (left.reference && right.reference) continue
 
       const dayDistance = Math.abs(left.day - right.day)
-      if (!(dayDistance <= windowDays)) continue
+      if (!(dayDistance <= Math.max(windowDays, reviewWindowDays))) continue
 
       const bothAccountsKnown = hasAccount(left.account) && hasAccount(right.account)
       const accountsMatch = bothAccountsKnown && accountHintsMatch(left.account, right.account)
       if (bothAccountsKnown && !accountsMatch) continue
 
+      if (dayDistance > windowDays) {
+        possibleCandidates.push({ incomingIndex, existingIndex, confidence: 'possible', dayDistance })
+        continue
+      }
       const confidence = accountsMatch && dayDistance === 0 ? 'strong' : 'weak'
-      candidates.push({ incomingIndex, existingIndex, confidence, dayDistance })
+      fallbackCandidates.push({ incomingIndex, existingIndex, confidence, dayDistance })
     }
   })
 
-  candidates.sort(
+  // References first: closest date, then incoming order, then lowest existing id
+  referenceCandidates.sort(
     (a, b) =>
-      CONFIDENCE_RANK[a.confidence] - CONFIDENCE_RANK[b.confidence] ||
       compareDistance(a.dayDistance, b.dayDistance) ||
       a.incomingIndex - b.incomingIndex ||
       existing[a.existingIndex].id - existing[b.existingIndex].id
   )
-
   const matchByIncoming = new Map<number, Candidate>()
   const takenExisting = new Set<number>()
-  for (const candidate of candidates) {
+  for (const candidate of referenceCandidates) {
     if (matchByIncoming.has(candidate.incomingIndex) || takenExisting.has(candidate.existingIndex)) continue
     matchByIncoming.set(candidate.incomingIndex, candidate)
     takenExisting.add(candidate.existingIndex)
+  }
+
+  // Then within the window; then, only among rows still alone, the possible pairs. Separate
+  // passes, so a possible pair can never take the place of a pair within the window.
+  for (const pass of [fallbackCandidates, possibleCandidates]) {
+    const open = pass.filter(
+      (candidate) => !matchByIncoming.has(candidate.incomingIndex) && !takenExisting.has(candidate.existingIndex)
+    )
+    for (const candidate of pairFallback(open, existing)) {
+      matchByIncoming.set(candidate.incomingIndex, candidate)
+      takenExisting.add(candidate.existingIndex)
+    }
   }
 
   return incoming.map((row, incomingIndex): ReconcileDecision => {
@@ -188,6 +224,128 @@ export function reconcileTransactions(
       warnings: warnings[incomingIndex],
     }
   })
+}
+
+/**
+ * Pair rows without a shared reference. Within each group of rows linked by candidates (same
+ * amount and type, dates within the window), take the pairing with the most pairs, then the
+ * smallest total day distance, then the most `strong` pairs.
+ *
+ * Most pairs first, because closest-date-first breaks chains of recurring same-amount
+ * payments: when every row of one side is a day late, a row takes the next day's identical
+ * payment, whose own partner is left alone and stored twice. Among equally good pairings,
+ * earlier incoming rows and lower existing ids win, as they did before.
+ */
+function pairFallback(candidates: readonly Candidate[], existing: readonly ExistingTransaction[]): Candidate[] {
+  const incomingNode = (index: number) => index * 2
+  const existingNode = (index: number) => index * 2 + 1
+  const parent = new Map<number, number>()
+  const find = (node: number): number => {
+    let root = node
+    while (parent.has(root) && parent.get(root) !== root) root = parent.get(root) as number
+    parent.set(node, root)
+    return root
+  }
+  for (const candidate of candidates) {
+    parent.set(find(incomingNode(candidate.incomingIndex)), find(existingNode(candidate.existingIndex)))
+  }
+
+  const groups = new Map<number, Candidate[]>()
+  for (const candidate of candidates) pushTo(groups, find(incomingNode(candidate.incomingIndex)), candidate)
+
+  const pairs: Candidate[] = []
+  for (const group of groups.values()) pairs.push(...pairGroup(group, existing))
+  return pairs
+}
+
+function pairGroup(group: readonly Candidate[], existing: readonly ExistingTransaction[]): Candidate[] {
+  // Local indices in tie-break order: incoming order, then lowest existing id
+  const lefts = [...new Set(group.map((candidate) => candidate.incomingIndex))].sort((a, b) => a - b)
+  const rights = [...new Set(group.map((candidate) => candidate.existingIndex))].sort(
+    (a, b) => existing[a].id - existing[b].id || a - b
+  )
+  const leftOf = new Map(lefts.map((index, local) => [index, local]))
+  const rightOf = new Map(rights.map((index, local) => [index, local]))
+
+  // Day distance dominates; a weak pair costs one more than a strong pair on the same day
+  const dayCost = group.length + 1
+  const edgeCost = (candidate: Candidate) =>
+    candidate.dayDistance * dayCost + (candidate.confidence === 'strong' ? 0 : 1)
+  const edges = new Map<number, Candidate>()
+  const key = (left: number, right: number) => left * rights.length + right
+  const rightsOfLeft: number[][] = lefts.map(() => [])
+  const leftsOfRight: number[][] = rights.map(() => [])
+  for (const candidate of group) {
+    const left = leftOf.get(candidate.incomingIndex) as number
+    const right = rightOf.get(candidate.existingIndex) as number
+    edges.set(key(left, right), candidate)
+    rightsOfLeft[left].push(right)
+    leftsOfRight[right].push(left)
+  }
+  rightsOfLeft.forEach((list) => list.sort((a, b) => a - b))
+  leftsOfRight.forEach((list) => list.sort((a, b) => a - b))
+  const cost = (left: number, right: number) => edgeCost(edges.get(key(left, right)) as Candidate)
+
+  const match = minCostMaxMatching(
+    lefts.length,
+    rights.length,
+    group.map((candidate) => ({
+      left: leftOf.get(candidate.incomingIndex) as number,
+      right: rightOf.get(candidate.existingIndex) as number,
+      cost: edgeCost(candidate),
+    }))
+  )
+  const owner = new Array<number>(rights.length).fill(-1)
+  match.forEach((right, left) => {
+    if (right !== -1) owner[right] = left
+  })
+  const pair = (left: number, right: number) => {
+    match[left] = right
+    owner[right] = left
+  }
+
+  // Move to the tie-break order without losing a pair or adding cost. Each step lowers the
+  // paired incoming positions, else the paired existing positions, else the crossings, so it ends.
+  for (let changed = true; changed; ) {
+    changed = false
+    for (let right = 0; right < rights.length; right += 1) {
+      const holder = owner[right]
+      if (holder === -1) continue
+      const earlier = leftsOfRight[right].find(
+        (left) => left < holder && match[left] === -1 && cost(left, right) <= cost(holder, right)
+      )
+      if (earlier === undefined) continue
+      match[holder] = -1
+      pair(earlier, right)
+      changed = true
+    }
+    for (let left = 0; left < lefts.length; left += 1) {
+      const held = match[left]
+      if (held === -1) continue
+      const lower = rightsOfLeft[left].find(
+        (right) => right < held && owner[right] === -1 && cost(left, right) <= cost(left, held)
+      )
+      if (lower === undefined) continue
+      owner[held] = -1
+      pair(left, lower)
+      changed = true
+    }
+    for (let left = 0; left < lefts.length; left += 1) {
+      const held = match[left]
+      if (held === -1) continue
+      for (const right of rightsOfLeft[left]) {
+        const other = owner[right]
+        if (right >= held || other <= left || !edges.has(key(other, held))) continue
+        if (cost(left, right) + cost(other, held) > cost(left, held) + cost(other, right)) continue
+        pair(left, right)
+        pair(other, held)
+        changed = true
+        break
+      }
+    }
+  }
+
+  return match.flatMap((right, left) => (right === -1 ? [] : [edges.get(key(left, right)) as Candidate]))
 }
 
 function referenceWarningKind(left: PreparedTransaction, right: PreparedTransaction): ReconcileWarning['kind'] {
@@ -244,7 +402,7 @@ function fillFrom(incoming: ReconcileTransaction, target: ExistingTransaction): 
   return fill
 }
 
-function pushTo(map: Map<string, number[]>, key: string, value: number): void {
+function pushTo<K, V>(map: Map<K, V[]>, key: K, value: V): void {
   const list = map.get(key)
   if (list) list.push(value)
   else map.set(key, [value])

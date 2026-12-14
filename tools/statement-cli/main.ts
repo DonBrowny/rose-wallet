@@ -5,14 +5,19 @@
 //                                [--separate <row,row,...>] [--template <id>]
 //   pnpm statement imports | undo <importId> | merchants
 //   pnpm statement merchant <id> [--category <name>] [--merge-into <id>]
+//   pnpm statement patterns <sms-backup.xml> --out <patterns.json> [--from <yyyy-mm-dd>]
+//   pnpm statement cross-source <sms-backup.xml> <statement>... --patterns <patterns.json>
+//                               [--window <days>] [--detail <file>]
 //
 // The database defaults to ./statement-import.db (git-ignored). Real statements,
 // passwords and the database must never be committed.
-import { openPersistentSqliteDb } from '@/test-utils/local-sqlite-db'
+import { openPersistentSqliteDb, removeDbFile, tempDbPath } from '@/test-utils/local-sqlite-db'
 import * as fs from 'fs'
 import * as path from 'path'
 import { parseArgs } from 'util'
 import { EXIT, runImport, runImports, runMerchant, runMerchants, runUndo, type CliIo } from './commands'
+import { runCrossSource } from './cross-source'
+import { runDraftPatterns } from './sms-patterns'
 
 const DEFAULT_DB = 'statement-import.db'
 
@@ -34,6 +39,19 @@ const USAGE = `Usage: pnpm statement <command>
   merchants             List merchants without a category, with row count and total.
   merchant <id>         --category <name> sets its category (and its uncategorized rows');
                         --merge-into <id> folds it into another merchant.
+  patterns <sms.xml>     Draft SMS patterns from an "SMS Backup & Restore" export with the app's
+                        discovery, each with a suggested decision.
+    --out <file>        The pattern file to write (JSON). Set each "decision" to approve, reject
+                        or undecided, as you would review the patterns in the app.
+    --from <date>       Only messages received on or after this date (yyyy-mm-dd).
+  cross-source <sms.xml> <statement>...
+                        Read the export with the approved patterns, write it and statements for the
+                        same period into one ledger and report how the two sources line up (counts
+                        only). Uses a throwaway database unless --db is given.
+    --patterns <file>   The pattern file, with your decisions.
+    --window <days>     Days apart two rows without a shared reference may be. Default 1.
+    --detail <file>     Also write the rows behind the counts (message text, amounts) to this
+                        file, for review by hand. Never share it.
 
   --db <path>           SQLite file to use. Default: ./${DEFAULT_DB}`
 
@@ -52,6 +70,11 @@ async function main(argv: string[]): Promise<number> {
         template: { type: 'string' },
         category: { type: 'string' },
         'merge-into': { type: 'string' },
+        window: { type: 'string' },
+        patterns: { type: 'string' },
+        out: { type: 'string' },
+        from: { type: 'string' },
+        detail: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
     })
@@ -72,7 +95,12 @@ async function main(argv: string[]): Promise<number> {
     out: (line = '') => console.log(line),
     askPassword: process.stdin.isTTY ? askPassword : undefined,
   }
-  const { client, db } = await openPersistentSqliteDb(values.db ? userPath(values.db) : path.resolve(DEFAULT_DB))
+  const throwaway = !values.db && command === 'cross-source'
+  const dbFile = values.db ? userPath(values.db) : throwaway ? tempDbPath() : path.resolve(DEFAULT_DB)
+  const { client, db } = await openPersistentSqliteDb(dbFile)
+  const password = values['password-file']
+    ? fs.readFileSync(userPath(values['password-file']), 'utf8').trim()
+    : values.password
   try {
     switch (command) {
       case 'import': {
@@ -83,9 +111,7 @@ async function main(argv: string[]): Promise<number> {
           db,
           {
             file: userPath(target),
-            password: values['password-file']
-              ? fs.readFileSync(userPath(values['password-file']), 'utf8').trim()
-              : values.password,
+            password,
             dryRun: values['dry-run'],
             separate,
             templateId: values.template,
@@ -109,6 +135,35 @@ async function main(argv: string[]): Promise<number> {
           return usage('merchant ids are numbers: merchant 12 --merge-into 7')
         return await runMerchant(db, { merchantId, category: values.category, mergeInto }, io)
       }
+      case 'patterns': {
+        if (!target || !values.out) return usage('patterns needs an SMS backup and --out <patterns.json>')
+        const from = values.from === undefined ? undefined : new Date(`${values.from}T00:00:00`)
+        if (from && Number.isNaN(from.getTime())) return usage('--from takes a date: --from 2025-04-01')
+        return runDraftPatterns({ smsFile: userPath(target), outFile: userPath(values.out), from }, io)
+      }
+      case 'cross-source': {
+        const statements = positionals.slice(2)
+        if (!target || statements.length === 0)
+          return usage('cross-source needs an SMS backup and at least one statement')
+        if (!values.patterns)
+          return usage('cross-source needs --patterns <patterns.json> (from: pnpm statement patterns)')
+        const windowDays = values.window === undefined ? undefined : Number(values.window)
+        if (windowDays !== undefined && !(Number.isInteger(windowDays) && windowDays >= 0)) {
+          return usage('--window takes a whole number of days: --window 2')
+        }
+        return await runCrossSource(
+          db,
+          {
+            smsFile: userPath(target),
+            patternsFile: userPath(values.patterns),
+            statements: statements.map(userPath),
+            password,
+            windowDays,
+            detailFile: values.detail ? userPath(values.detail) : undefined,
+          },
+          io
+        )
+      }
       default:
         return usage(`unknown command "${command}"`)
     }
@@ -117,6 +172,7 @@ async function main(argv: string[]): Promise<number> {
     return EXIT.failed
   } finally {
     client.close()
+    if (throwaway) removeDbFile(dbFile)
   }
 }
 
