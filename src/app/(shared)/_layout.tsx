@@ -9,6 +9,8 @@ export default function SharedLayout() {
   const patternReviewOptions = useScreenHeaderOptions({ title: 'Pattern Review', headerShown: false })
   const gettingStartedOptions = useScreenHeaderOptions({ title: 'Getting Started', headerShown: false })
   const expenseHistoryOptions = useScreenHeaderOptions({ title: 'Expense History' })
+  const importStatementOptions = useScreenHeaderOptions({ title: 'Import Statement' })
+  const statementImportsOptions = useScreenHeaderOptions({ title: 'Past Imports' })
 
   return (
     <Stack screenOptions={headerOptions}>
@@ -31,6 +33,14 @@ export default function SharedLayout() {
       <Stack.Screen
         name='expense-history'
         options={expenseHistoryOptions}
+      />
+      <Stack.Screen
+        name='import-statement'
+        options={importStatementOptions}
+      />
+      <Stack.Screen
+        name='statement-imports'
+        options={statementImportsOptions}
       />
     </Stack>
   )

@@ -1,7 +1,7 @@
 // Commands of the local statement-import tool (ticket #57). Node only and development
 // only: never import this from app code. Each command takes the DB handle and an output
 // function, and returns the process exit code.
-import { merchants, statementImports, statementTemplates, transactions } from '@/db/schema'
+import { merchants, statementImports, transactions } from '@/db/schema'
 import type { AppDb } from '@/services/database/app-db'
 import { getOrCreateCategoryIdByName } from '@/services/database/category-names-repository'
 import { mergeMerchants } from '@/services/database/merchant-aliases-repository'
@@ -14,14 +14,12 @@ import {
   type StatementImportPlan,
   type StatementImportReport,
 } from '@/services/statement-import/import-statement'
+import { prepareStatement, type PrepareStatementResult } from '@/services/statement-import/prepare-statement'
+import { loadStatementTemplates } from '@/services/statement-import/statement-templates'
 import { undoStatementImport } from '@/services/statement-import/undo-statement-import'
-import { defaultTemplates } from '@/utils/statement/default-templates'
-import { detectTemplate } from '@/utils/statement/detect-template'
 import { findHeaderRowCandidates } from '@/utils/statement/find-header-row-candidates'
-import { parseStatementRows } from '@/utils/statement/parse-statement-rows'
-import type { StatementCell, StatementTemplate } from '@/utils/statement/types'
+import type { StatementTemplate } from '@/utils/statement/types'
 import { nodeStatementCrypto } from '@/utils/statement-file/node-statement-crypto'
-import { readStatementSheet } from '@/utils/statement-file/read-statement-sheet'
 import { desc, eq, inArray } from 'drizzle-orm'
 import * as fs from 'fs'
 import * as path from 'path'
@@ -170,110 +168,89 @@ export async function loadStatement(
   io: CliIo,
   options: LoadStatementOptions = { showAccount: true }
 ): Promise<StatementImportInput | null> {
-  const bytes = new Uint8Array(fs.readFileSync(args.file))
-  const sheet = await readSheet(bytes, args.password, io, 0)
-  if (!sheet) return null
+  const fileName = path.basename(args.file)
+  const prepareArgs = {
+    bytes: new Uint8Array(fs.readFileSync(args.file)),
+    fileName,
+    crypto: nodeStatementCrypto,
+    templates: await loadStatementTemplates(db),
+    templateId: args.templateId,
+  }
+  let result = await prepareStatement({ ...prepareArgs, password: args.password })
+  if (result.status === 'file-error' && result.error.code === 'password-required' && io.askPassword) {
+    const password = await io.askPassword()
+    if (password) result = await prepareStatement({ ...prepareArgs, password })
+  }
 
-  const templates = [...(await loadUserTemplates(db)), ...defaultTemplates]
-  const template = pickTemplate(sheet, templates, args.templateId, io)
-  if (!template) return null
-
-  const rows = template.sheet ? await readSheet(bytes, args.password, io, template.sheet) : sheet
-  if (!rows) return null
-  const parsed = parseStatementRows(rows, template)
-  if (!parsed.ok) {
-    io.out(`Could not parse with ${template.id}: ${parsed.error.code}`)
-    if (parsed.error.code === 'invalid-template') parsed.error.problems.forEach((problem) => io.out(`  ${problem}`))
+  if (result.status !== 'ready') {
+    printPrepareFailure(result, prepareArgs.templates, io)
     return null
   }
 
-  const dates = parsed.rows.map((row) => row.date).sort()
-  const account = parsed.meta.accountNumber
-  io.out(`File:      ${path.basename(args.file)}`)
-  io.out(`Template:  ${template.id} (${template.name}), header on row ${parsed.headerRowIndex + 1}`)
+  const { input, template } = result
+  const dates = input.rows.map((row) => row.date).sort()
+  const account = input.meta?.accountNumber
+  io.out(`File:      ${fileName}`)
+  io.out(`Template:  ${template.id} (${template.name}), header on row ${result.headerRowIndex + 1}`)
   io.out(`Period:    ${dates[0] ?? '-'} .. ${dates[dates.length - 1] ?? '-'}`)
   io.out(`Account:   ${options.showAccount ? maskAccount(account) : account ? '(read)' : '(none)'}`)
-  io.out(`Parsed:    ${parsed.rows.length} rows`)
-  for (const warning of parsed.warnings) io.out(`  parse warning, row ${warning.rowIndex + 1}: ${warning.message}`)
+  io.out(`Parsed:    ${input.rows.length} rows`)
+  for (const warning of result.warnings) io.out(`  parse warning, row ${warning.rowIndex + 1}: ${warning.message}`)
 
-  return { template, fileName: path.basename(args.file), rows: parsed.rows, meta: parsed.meta }
+  return input
 }
 
-async function readSheet(
-  bytes: Uint8Array,
-  givenPassword: string | undefined,
-  io: CliIo,
-  sheet: number
-): Promise<StatementCell[][] | null> {
-  let password = givenPassword
-  let result = await readStatementSheet(bytes, { crypto: nodeStatementCrypto, password, sheet })
-  if (!result.ok && result.error.code === 'password-required' && io.askPassword) {
-    password = await io.askPassword()
-    if (password) result = await readStatementSheet(bytes, { crypto: nodeStatementCrypto, password, sheet })
-  }
-  if (result.ok) return result.rows
-
-  const hints: Record<string, string> = {
-    'password-required':
-      'The file is password-protected: give --password-file <path>, or run it in a terminal to be asked.',
-    'wrong-password': 'The password is not correct.',
-    'unsupported-encryption': 'This kind of password protection is not supported: remove the password and try again.',
-    unreadable: `The file could not be read: ${result.error.message}`,
-  }
-  io.out(hints[result.error.code])
-  return null
-}
-
-function pickTemplate(
-  rows: StatementCell[][],
+function printPrepareFailure(
+  result: Exclude<PrepareStatementResult, { status: 'ready' }>,
   templates: StatementTemplate[],
-  templateId: string | undefined,
   io: CliIo
-): StatementTemplate | null {
-  if (templateId) {
-    const chosen = templates.find((template) => template.id === templateId)
-    if (!chosen) io.out(`No template "${templateId}". Templates: ${templates.map((t) => t.id).join(', ')}`)
-    return chosen ?? null
-  }
-
-  const detection = detectTemplate(rows, templates)
-  if (detection.kind === 'match') return detection.match.template
-  if (detection.kind === 'several') {
-    io.out('Several templates match this file. Pick one with --template <id>:')
-    detection.matches.forEach((m) =>
-      io.out(`  ${m.template.id} (${m.template.name}), header on row ${m.headerRowIndex + 1}`)
-    )
-    return null
-  }
-
-  io.out('No template matches this file.')
-  if (detection.closest) {
-    const { template, candidate } = detection.closest
-    io.out(`Closest template: ${template.id} (${template.name}), ${candidate.matched} of ${candidate.total} headers`)
-    io.out(`  on row ${candidate.rowIndex + 1}: ${candidate.cells.join(' | ')}`)
-  }
-  const candidates = findHeaderRowCandidates(rows)
-  if (candidates.length > 0) {
-    io.out('Rows that look like a header:')
-    for (const candidate of candidates) {
-      io.out(
-        `  row ${candidate.rowIndex + 1} (${candidate.dataRowCount} data rows): ${candidate.cells.filter(Boolean).join(' | ')}`
+): void {
+  switch (result.status) {
+    case 'file-error': {
+      const hints: Record<string, string> = {
+        'password-required':
+          'The file is password-protected: give --password-file <path>, or run it in a terminal to be asked.',
+        'wrong-password': 'The password is not correct.',
+        'unsupported-encryption':
+          'This kind of password protection is not supported: remove the password and try again.',
+        unreadable: `The file could not be read: ${result.error.message}`,
+      }
+      io.out(hints[result.error.code])
+      return
+    }
+    case 'unknown-template':
+      io.out(`No template "${result.templateId}". Templates: ${templates.map((t) => t.id).join(', ')}`)
+      return
+    case 'several-templates':
+      io.out('Several templates match this file. Pick one with --template <id>:')
+      result.matches.forEach((m) =>
+        io.out(`  ${m.template.id} (${m.template.name}), header on row ${m.headerRowIndex + 1}`)
       )
+      return
+    case 'parse-error':
+      io.out(`Could not parse with ${result.template.id}: ${result.error.code}`)
+      if (result.error.code === 'invalid-template') result.error.problems.forEach((problem) => io.out(`  ${problem}`))
+      return
+    case 'no-template': {
+      io.out('No template matches this file.')
+      if (result.closest) {
+        const { template, candidate } = result.closest
+        io.out(
+          `Closest template: ${template.id} (${template.name}), ${candidate.matched} of ${candidate.total} headers`
+        )
+        io.out(`  on row ${candidate.rowIndex + 1}: ${candidate.cells.join(' | ')}`)
+      }
+      const candidates = findHeaderRowCandidates(result.rows)
+      if (candidates.length > 0) {
+        io.out('Rows that look like a header:')
+        for (const candidate of candidates) {
+          io.out(
+            `  row ${candidate.rowIndex + 1} (${candidate.dataRowCount} data rows): ${candidate.cells.filter(Boolean).join(' | ')}`
+          )
+        }
+      }
     }
   }
-  return null
-}
-
-async function loadUserTemplates(db: AppDb): Promise<StatementTemplate[]> {
-  const rows = await db.select().from(statementTemplates)
-  return rows.flatMap((row) => {
-    try {
-      const definition = JSON.parse(row.definition) as StatementTemplate
-      return [{ ...definition, id: String(row.id), name: row.name, bank: row.bank ?? definition.bank }]
-    } catch {
-      return []
-    }
-  })
 }
 
 async function printPlan(db: AppDb, plan: StatementImportPlan, io: CliIo): Promise<void> {

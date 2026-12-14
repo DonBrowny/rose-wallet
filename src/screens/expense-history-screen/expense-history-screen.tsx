@@ -8,6 +8,7 @@ import { getPreviousMonth } from '@/utils/date/get-previous-month'
 import { GroupedExpenseItem } from '@/utils/expense/group-expenses-by-date'
 import { FlashList } from '@shopify/flash-list'
 import { Image } from 'expo-image'
+import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -16,9 +17,19 @@ import { styles } from './expense-history-screen.styles'
 const now = new Date()
 const LIST_BOTTOM_PADDING = 120
 
+/** The month a link asked for (`month` is 0-11), or null when it is missing or not a month. */
+function monthFromParams(params: { year?: string; month?: string }): { year: number; month: number } | null {
+  const year = Number(params.year)
+  const month = Number(params.month)
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 0 || month > 11) return null
+  return { year, month }
+}
+
 export function ExpenseHistoryScreen() {
-  const [selectedYear, setSelectedYear] = useState(now.getFullYear())
-  const [selectedMonth, setSelectedMonth] = useState(now.getMonth())
+  const params = useLocalSearchParams<{ year?: string; month?: string }>()
+  const initialMonth = monthFromParams(params)
+  const [selectedYear, setSelectedYear] = useState(initialMonth?.year ?? now.getFullYear())
+  const [selectedMonth, setSelectedMonth] = useState(initialMonth?.month ?? now.getMonth())
 
   const insets = useSafeAreaInsets()
   const previousMonth = getPreviousMonth(selectedYear, selectedMonth)

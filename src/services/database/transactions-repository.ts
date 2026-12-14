@@ -1,9 +1,17 @@
-import { categories, merchants, smsMessages, TRANSACTION_SOURCE, TRANSACTION_TYPE, transactions } from '@/db/schema'
+import {
+  categories,
+  merchants,
+  smsMessages,
+  TRANSACTION_SOURCE,
+  TRANSACTION_TYPE,
+  transactions,
+  type Transaction,
+} from '@/db/schema'
 import type { Expense, ExpenseMonthStats, InsertTransactionInput, UpdateTransactionInput } from '@/types/expense'
 import { FilterOptions } from '@/types/filters'
 import { decryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
-import { and, between, count, desc, eq, gte, isNull, sum, type SQL } from 'drizzle-orm'
+import { and, between, count, desc, eq, gte, inArray, isNull, sum, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
 const DEFAULT_LIMIT = 5
@@ -15,6 +23,38 @@ export function countedTransactions(): SQL {
 
 function countedExpenses(): SQL {
   return and(eq(transactions.type, TRANSACTION_TYPE.Debit), countedTransactions()) as SQL
+}
+
+export interface TransactionSummary {
+  id: number
+  source: Transaction['source']
+  occurredAt: Date | null
+  amount: number
+  type: Transaction['type']
+  merchantName: string | null
+}
+
+/** Date, amount, merchant and source of each transaction id that exists, deleted ones included. */
+export async function fetchTransactionSummaries(
+  db: AppDb,
+  ids: readonly number[]
+): Promise<Map<number, TransactionSummary>> {
+  const unique = [...new Set(ids)]
+  if (unique.length === 0) return new Map()
+
+  const rows = await db
+    .select({
+      id: transactions.id,
+      source: transactions.source,
+      occurredAt: transactions.occurredAt,
+      amount: transactions.amount,
+      type: transactions.type,
+      merchantName: merchants.name,
+    })
+    .from(transactions)
+    .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
+    .where(inArray(transactions.id, unique))
+  return new Map(rows.map((row) => [row.id, row]))
 }
 
 export async function insertTransaction(db: AppDb, input: InsertTransactionInput): Promise<number> {
