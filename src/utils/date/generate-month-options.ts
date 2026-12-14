@@ -5,8 +5,11 @@ export interface MonthOption {
   isCurrentMonth: boolean
 }
 
-const MIN_YEAR = 2025
-const MIN_MONTH = 4 // May (0-indexed)
+export interface CalendarMonth {
+  year: number
+  /** 0-11, as in Date */
+  month: number
+}
 
 function getMonthLabel(index: number, year: number, month: number): string {
   if (index === 0) return 'This Month'
@@ -18,12 +21,17 @@ function calculateMonthDiff(fromYear: number, fromMonth: number, toYear: number,
   return (fromYear - toYear) * 12 + (fromMonth - toMonth) + 1
 }
 
-export function generateMonthOptions(): MonthOption[] {
-  const now = new Date()
+/**
+ * The months to pick from, newest first: from `now` back to `startMonth`.
+ * Only the current month when there is no start month or it is in the future.
+ */
+export function generateMonthOptions(startMonth: CalendarMonth | null, now: Date = new Date()): MonthOption[] {
   const currentYear = now.getFullYear()
   const currentMonth = now.getMonth()
 
-  const monthCount = calculateMonthDiff(currentYear, currentMonth, MIN_YEAR, MIN_MONTH)
+  const monthCount = startMonth
+    ? Math.max(1, calculateMonthDiff(currentYear, currentMonth, startMonth.year, startMonth.month))
+    : 1
 
   return Array.from({ length: monthCount }, (_, index) => {
     const date = new Date(currentYear, currentMonth - index, 1)

@@ -9,6 +9,7 @@ import {
 import { eq } from 'drizzle-orm'
 import {
   deleteTransaction,
+  fetchEarliestExpenseDate,
   fetchExpenseById,
   fetchExpensesByMonth,
   fetchRecentExpenses,
@@ -190,6 +191,19 @@ describe('transactions repository', () => {
         narration: 'plain(enc-narration)',
         occurredAt: new Date(2026, 2, 10),
       })
+    })
+
+    it('finds the date of the earliest counted expense', async () => {
+      expect(await fetchEarliestExpenseDate(db)).toBeNull()
+
+      await addRow({ occurredAt: new Date(2026, 2, 4) })
+      await addRow({ source: 'statement', occurredAt: new Date(2024, 11, 20) })
+      const deleted = await addRow({ occurredAt: new Date(2024, 5, 1) })
+      await deleteTransaction(db, deleted)
+      await addRow({ occurredAt: new Date(2024, 6, 1), isTransfer: true })
+      await addRow({ type: TRANSACTION_TYPE.Credit, occurredAt: new Date(2024, 7, 1) })
+
+      expect(await fetchEarliestExpenseDate(db)).toEqual(new Date(2024, 11, 20))
     })
 
     it('inserts with the multi-source columns and no SMS', async () => {
