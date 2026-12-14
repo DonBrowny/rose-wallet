@@ -32,7 +32,7 @@ export function StatusPill({ status }: StatusPillProps) {
       />
       <Text
         variant='pSmBold'
-        color={theme.colors.background}
+        color='background'
       >
         {label}
       </Text>

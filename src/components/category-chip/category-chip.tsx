@@ -1,6 +1,5 @@
 import { Text } from '@/components/ui/text/text'
 import { Pressable, ViewStyle } from 'react-native'
-import { useUnistyles } from 'react-native-unistyles'
 import { styles } from './category-chip.style'
 
 interface CategoryChipProps {
@@ -12,8 +11,6 @@ interface CategoryChipProps {
 }
 
 export function CategoryChip({ label, isSelected, onPress, disabled = false, style }: CategoryChipProps) {
-  const { theme } = useUnistyles()
-
   return (
     <Pressable
       accessibilityRole='button'
@@ -29,7 +26,7 @@ export function CategoryChip({ label, isSelected, onPress, disabled = false, sty
     >
       <Text
         variant='pSmBold'
-        color={isSelected ? theme.colors.surface : theme.colors.primary}
+        color={isSelected ? 'surface' : 'primary'}
       >
         {label}
       </Text>
