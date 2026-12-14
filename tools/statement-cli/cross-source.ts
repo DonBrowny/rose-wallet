@@ -284,7 +284,8 @@ function printSmsCounts(fileName: string, counts: SmsRowCounts, io: CliIo): void
       `(± ${SMS_MARGIN_DAYS} days), ${counts.otherSender} from other senders, ${counts.repeated} repeated`
   )
   io.out(
-    `  ${counts.notTransaction} not a transaction, ${counts.noAmount} without a readable amount; ` +
+    `  ${counts.notTransaction} not a transaction, ${counts.notFromBank} from a shop or app rather than the bank, ` +
+      `${counts.noAmount} without a readable amount; ` +
       `${kept} transactions (${counts.debit} debit, ${counts.credit} credit), ${counts.senderWithoutSuffix} from senders without a -S/-T suffix`
   )
   io.out(

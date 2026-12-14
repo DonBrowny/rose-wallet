@@ -29,6 +29,11 @@ export interface SmsRowCounts {
   senderWithoutSuffix: number
   /** No completed debit or credit in the text (OTPs, offers, failures, reminders). */
   notTransaction: number
+  /**
+   * A shop's or app's own message about a payment: not from a known bank sender and naming no
+   * account or card. The bank reports the same payment, so it is not a ledger row.
+   */
+  notFromBank: number
   /** A transaction whose amount could not be read. */
   noAmount: number
   debit: number
@@ -68,6 +73,7 @@ export function smsToIngestRows(
     repeated: 0,
     senderWithoutSuffix: 0,
     notTransaction: 0,
+    notFromBank: 0,
     noAmount: 0,
     debit: 0,
     credit: 0,
@@ -105,6 +111,7 @@ export function smsToIngestRows(
 
     const row = smsToIngestRow(message)
     if (row === 'not-transaction') counts.notTransaction += 1
+    else if (row === 'not-from-bank') counts.notFromBank += 1
     else if (row === 'no-amount') counts.noAmount += 1
     else {
       counts[row.type] += 1
@@ -117,10 +124,17 @@ export function smsToIngestRows(
   return { rows, counts }
 }
 
-/** One message as an ingest row, or why it is not one. */
-export function smsToIngestRow(message: BackedUpSms): SmsIngestRow | 'not-transaction' | 'no-amount' {
+/**
+ * One message as an ingest row, or why it is not one. Only the bank's messages count: one
+ * from a known bank sender, or one naming the user's account or card. A shop's or app's
+ * message about the same payment would otherwise be matched to, or stored beside, the bank's.
+ */
+export function smsToIngestRow(message: BackedUpSms): SmsIngestRow | 'not-transaction' | 'not-from-bank' | 'no-amount' {
   const type: TransactionType | null = isTransactionCandidate(message.body)
   if (!type) return 'not-transaction'
+  const senderBank = bankFromSender(message.address)
+  const account = extractAccountHint(message.body) ?? null
+  if (!senderBank && !account) return 'not-from-bank'
 
   const fields = SMSDataExtractor.extract(message.body, type === 'debit' ? 'expense' : 'income')
   const amount = fields.amount?.value
@@ -134,8 +148,8 @@ export function smsToIngestRow(message: BackedUpSms): SmsIngestRow | 'not-transa
     narration: message.body,
     ref: referenceFromRow(null, message.body) ?? null,
     merchantName: fields.merchant ?? null,
-    account: extractAccountHint(message.body) ?? null,
-    bank: bankFromSender(message.address) ?? fields.bank?.name ?? null,
+    account,
+    bank: senderBank ?? fields.bank?.name ?? null,
   }
 }
 

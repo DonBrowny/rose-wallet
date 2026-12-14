@@ -32,6 +32,20 @@ describe('smsToIngestRow', () => {
     expect(smsToIngestRow(sms(CREDIT))).toMatchObject({ amount: 99, type: 'credit', ref: '412345678902' })
   })
 
+  it('keeps a message from an unknown sender that names an account', () => {
+    expect(smsToIngestRow(sms(UPI_DEBIT, { address: 'AD-EXMPBK-S' }))).toMatchObject({ account: '4321', bank: 'SBI' })
+  })
+
+  it('drops a shop or app message: not from a bank sender and naming no account', () => {
+    const shop = sms('Thank you for shopping! Rs.120 paid at SUNRISE DAIRY for order 1001.', { address: 'AD-SUNDRY-S' })
+    expect(smsToIngestRow(shop)).toBe('not-from-bank')
+  })
+
+  it('keeps a bank message that names no account', () => {
+    const atm = sms('Rs.2000.00 withdrawn at ATM EXAMPLE ROAD on 02-03-26.', { address: 'AD-SBIINB-S' })
+    expect(smsToIngestRow(atm)).toMatchObject({ amount: 2000, account: null, bank: 'SBI' })
+  })
+
   it('says why a message is not a row', () => {
     expect(smsToIngestRow(sms(OTP))).toBe('not-transaction')
     expect(smsToIngestRow(sms('Your A/c X4321 is debited by Rs. for charges'))).toBe('not-transaction')
@@ -64,6 +78,7 @@ describe('smsToIngestRows', () => {
       repeated: 1,
       senderWithoutSuffix: 1,
       notTransaction: 1,
+      notFromBank: 0,
       noAmount: 0,
       debit: 2,
       credit: 1,

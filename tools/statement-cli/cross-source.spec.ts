@@ -43,8 +43,10 @@ const MESSAGES: [string, number, number, string][] = [
   ],
   // Row 2, no reference, same account and day: strong
   ['AD-EXMPBK-S', at(5), 1, 'Rs.450.50 spent on Example Card x4321 at CAFE RIVERSIDE on 2026-03-05.'],
-  // Row 4, a day late and without an account: weak
-  ['AD-EXMPBK-S', at(12), 1, 'Rs.2000.00 withdrawn at ATM EXAMPLE ROAD on 11-03-26.'],
+  // Row 4, a day late and without an account (a bank sender, so kept): weak
+  ['AD-SBIINB-S', at(12), 1, 'Rs.2000.00 withdrawn at ATM EXAMPLE ROAD on 11-03-26.'],
+  // Row 5's amount, same day, from the shop itself: not a ledger row, so never a match
+  ['AD-GRNGRO-S', at(12), 1, 'Thank you for shopping! Rs.1234.56 paid at GREEN GROCERS.'],
   // Row 5's amount, but another account: never matched, not counted
   ['AD-EXMPBK-S', at(12), 1, 'A/C X9999 debited by 1234.56 on date 12Mar26 trf to GREEN GROCERS. -EXMP'],
   // Row 3's amount three days late: a near miss
@@ -129,7 +131,8 @@ describe('cross-source command', () => {
 
     expect(code).toBe(EXIT.ok)
     expect(text).toContain("Left out: 1 rows outside the SMS backup's dates (2026-01-02 .. 2026-03-12)")
-    expect(text).toContain('10 messages; dropped 1 not in the inbox, 1 outside the statements')
+    expect(text).toContain('11 messages; dropped 1 not in the inbox, 1 outside the statements')
+    expect(text).toContain('1 not a transaction, 1 from a shop or app rather than the bank')
     expect(text).toContain('1 from other senders, 0 repeated')
     expect(text).toContain('6 transactions (5 debit, 1 credit)')
     expect(valueOf(text, 'matched with SMS by reference')).toBe('1')
