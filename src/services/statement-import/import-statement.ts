@@ -71,10 +71,11 @@ export type StatementImportRowResult = IngestRowResult & {
   rowIndex: number
 }
 
+/** A merchant this import spent money at that has no category yet. Credits are left out. */
 export interface UncategorizedMerchant {
   merchantId: number
   name: string
-  /** Rows this import inserted for the merchant, and their summed amount. */
+  /** Debit rows this import inserted for the merchant, and their summed amount. */
   transactionCount: number
   total: number
 }
@@ -253,6 +254,8 @@ function uncategorizedMerchants(
   const byMerchant = new Map<number, UncategorizedMerchant>()
   results.forEach((result, index) => {
     if (result.kind !== 'insert' || result.merchantId === null || result.categoryId !== null) return
+    // Income (salary, refunds, transfers in) is not reviewed: categories are for spending
+    if (rows[index].type !== 'debit') return
 
     const entry = byMerchant.get(result.merchantId) ?? {
       merchantId: result.merchantId,

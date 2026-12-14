@@ -20,7 +20,7 @@ export interface MerchantReviewItem {
   name: string
   /** The name the import gave the merchant. */
   importedName: string
-  /** Rows this import inserted for the merchant, and their summed amount. */
+  /** Debit rows this import inserted for the merchant, and their summed amount. */
   transactionCount: number
   total: number
   categoryName: string | null
@@ -38,7 +38,7 @@ export interface MerchantReviewUpdate {
   mergedInto: string | null
 }
 
-/** One item per merchant the import left without a category, largest total first. */
+/** One item per merchant the import spent at and left without a category, largest total first. */
 export function merchantReviewItems(report: StatementImportReport): MerchantReviewItem[] {
   const suggestionsById = new Map(report.mergeSuggestions.map((entry) => [entry.merchantId, entry.suggestions]))
   return report.uncategorizedMerchants.map((merchant) => ({
