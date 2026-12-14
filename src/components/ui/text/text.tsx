@@ -25,7 +25,7 @@ type ThemeColorKey = keyof UnistylesThemes[keyof UnistylesThemes]['colors']
 
 interface Props extends TextProps {
   variant?: Variant
-  color?: keyof typeof colorKeys | ThemeColorKey | string
+  color?: keyof typeof colorKeys | ThemeColorKey
   style?: StyleProp<TextStyle>
 }
 

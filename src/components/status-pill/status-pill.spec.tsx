@@ -1,5 +1,7 @@
+import { palette } from '@/theme/theme'
 import { render } from '@testing-library/react-native'
 import React from 'react'
+import { StyleSheet } from 'react-native'
 import { PillStatus, StatusPill } from './status-pill'
 
 describe('StatusPill', () => {
@@ -31,5 +33,11 @@ describe('StatusPill', () => {
     const { toJSON } = render(<StatusPill status={status} />)
 
     expect(toJSON()).toBeTruthy()
+  })
+
+  it('renders the label in the theme background white', () => {
+    const { getByText } = render(<StatusPill status='completed' />)
+
+    expect(StyleSheet.flatten(getByText('Completed').props.style).color).toBe(palette.ink[7])
   })
 })

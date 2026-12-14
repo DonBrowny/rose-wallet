@@ -81,7 +81,7 @@ export function Input({
       {errorMessage ? (
         <Text
           variant='pSm'
-          color='danger'
+          color='error'
         >
           {errorMessage}
         </Text>

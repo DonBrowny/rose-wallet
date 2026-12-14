@@ -70,7 +70,7 @@ export function BudgetStatusIndicator({
           />
         ),
         text: 'Over',
-        color: 'error',
+        color: 'error' as const,
         bgColor: theme.colors.accentRed,
       }
     } else if (weeklyPace.weeklyPaceRatio >= 0.9) {
@@ -82,7 +82,7 @@ export function BudgetStatusIndicator({
           />
         ),
         text: 'Near',
-        color: 'warning',
+        color: 'warning' as const,
         bgColor: theme.colors.accentYellow,
       }
     } else {
@@ -94,7 +94,7 @@ export function BudgetStatusIndicator({
           />
         ),
         text: 'On',
-        color: 'success',
+        color: 'success' as const,
         bgColor: theme.colors.accentGreen,
       }
     }
