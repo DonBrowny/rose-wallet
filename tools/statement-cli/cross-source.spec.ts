@@ -115,8 +115,10 @@ describe('cross-source command', () => {
     files.splice(0).forEach((file) => fs.rmSync(file, { force: true }))
   })
 
-  async function run(detail = false) {
+  async function run(detail = false, more: string[][][] = []) {
     const statement = tempFile('statement.csv', STATEMENT.map((row) => row.join(',')).join('\n'))
+    const others = more.map((rows, i) => tempFile(`statement-${i}.csv`, rows.map((row) => row.join(',')).join('\n')))
+    files.push(...others)
     const sms = tempFile('sms.xml', backupXml())
     // Review as a user would: approve the bank's patterns, reject the shop's own message
     const drafted = draftPatternFile(selectSms(readSmsBackup(backupXml())).messages)
@@ -136,7 +138,7 @@ describe('cross-source command', () => {
     const out = capture()
     const code = await runCrossSource(
       local.db,
-      { smsFile: sms, patternsFile, statements: [statement], detailFile: detail ? detailFile : undefined },
+      { smsFile: sms, patternsFile, statements: [statement, ...others], detailFile: detail ? detailFile : undefined },
       out.io
     )
     return { code, text: out.text(), detailFile }
@@ -162,6 +164,22 @@ describe('cross-source command', () => {
     expect(valueOf(text, 'same account: matched / SMS only')).toBe('2/2')
     expect(valueOf(text, 'SMS only')).toBe('2')
     expect(valueOf(text, 'near misses (same amount and type, statement only x SMS only), by days apart')).toBe('3d:1')
+  })
+
+  it('does not count an SMS as SMS-only when a later statement links it', async () => {
+    // Another account's statement, starting later, holds the payment the 75.0 SMS reports
+    const other = [
+      ['Account Number', ':', 'XXXXXXX8888'],
+      [],
+      ['Txn Date', 'Narration', 'Ref No', 'Debit', 'Credit', 'Balance'],
+      ['03/03/2026', 'UPI/DR/412345678777/EXAMPLE CAFE/EXMP/cafe@okexmp/Note', '412345678777', '30.00', '', '970.00'],
+      ['09/03/2026', 'UPI/DR/412345678999/CITY BOOKS/EXMP/books@okexmp/Note', '412345678999', '75.00', '', '895.00'],
+    ]
+    const { text } = await run(false, [other])
+
+    // First block: the first statement. Its account covers the SMS, but the other statement linked it
+    expect(valueOf(text, 'same account: matched / SMS only')).toBe('2/1')
+    expect(valueOf(text, 'SMS only')).toBe('1')
   })
 
   it('prints counts only: no text, names, references, accounts or amounts', async () => {

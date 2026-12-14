@@ -156,12 +156,18 @@ export async function runCrossSource(db: AppDb, args: CrossSourceArgs, io: CliIo
   const linkedSms = new Set<number>()
   const reports: StatementReport[] = []
   const details: DetailLine[] = []
+  const finishers: (() => void)[] = []
   for (const input of inputs) {
     const plan = await planStatementImport(db, input, { windowDays })
-    reports.push(reportStatement(plan, smsById, linkedSms, details))
+    const { report, finish } = reportStatement(plan, smsById, linkedSms, details)
+    reports.push(report)
+    finishers.push(finish)
     const committed = await commitStatementImport(db, plan, {}, { encryptNarration: (plain) => plain })
     if (committed.status === 'stale') throw new Error(`The ledger changed while importing ${input.fileName}`)
   }
+  // SMS-only once every statement has had its turn: a later statement may link an SMS
+  // that an earlier statement's period and account also cover
+  finishers.forEach((finish) => finish())
 
   reports.forEach((report) => printReport(report, io))
   if (reports.length > 1) printReport(totalOf(reports), io)
@@ -180,7 +186,7 @@ function reportStatement(
   smsById: ReadonlyMap<number, SmsEntry>,
   linkedSms: Set<number>,
   details: DetailLine[]
-): StatementReport {
+): { report: StatementReport; finish: () => void } {
   const { input } = plan
   const period: [string, string] = [firstDate(input), lastDate(input)]
   const report: StatementReport = {
@@ -245,50 +251,58 @@ function reportStatement(
     })
   })
 
-  const smsOnly: SmsEntry[] = []
-  for (const sms of smsById.values()) {
-    if (sms.date < period[0] || sms.date > period[1]) continue
-    const scope = scopeOf(sms.row, plan)
-    report.smsInPeriod[scope] += 1
-    if (scope === 'other' || linkedSms.has(sms.id)) continue
-    report.smsOnly[scope] += 1
-    smsOnly.push(sms)
-  }
+  /** SMS-only rows and near misses; call once all statements have linked their SMS. */
+  const finish = () => {
+    const smsOnly: SmsEntry[] = []
+    for (const sms of smsById.values()) {
+      if (sms.date < period[0] || sms.date > period[1]) continue
+      const scope = scopeOf(sms.row, plan)
+      report.smsInPeriod[scope] += 1
+      if (scope === 'other' || linkedSms.has(sms.id)) continue
+      report.smsOnly[scope] += 1
+      smsOnly.push(sms)
+    }
 
-  // Closest gap first, each row used once
-  const misses: { position: number; sms: SmsEntry; gap: number }[] = []
-  for (const position of statementOnly) {
-    const row = input.rows[position]
+    // Closest gap first, each row used once
+    const misses: { position: number; sms: SmsEntry; gap: number }[] = []
+    for (const position of statementOnly) {
+      const row = input.rows[position]
+      for (const sms of smsOnly) {
+        if (Math.round(sms.row.amount * 100) !== Math.round(row.amount * 100) || sms.row.type !== row.type) continue
+        const gap = Math.abs(dayNumber(sms.date) - dayNumber(row.date))
+        if (gap <= NEAR_MISS_DAYS) misses.push({ position, sms, gap })
+      }
+    }
+    misses.sort((a, b) => a.gap - b.gap || a.position - b.position || a.sms.id - b.sms.id)
+    const usedPositions = new Set<number>()
+    const usedSms = new Set<number>()
+    for (const miss of misses) {
+      if (usedPositions.has(miss.position) || usedSms.has(miss.sms.id)) continue
+      usedPositions.add(miss.position)
+      usedSms.add(miss.sms.id)
+      report.nearMisses[miss.gap] = (report.nearMisses[miss.gap] ?? 0) + 1
+      details.push({
+        section: 'near-miss',
+        statement: statementDetail(miss.position),
+        sms: miss.sms,
+        note: `${miss.gap} days`,
+      })
+    }
+    for (const position of statementOnly) {
+      if (!usedPositions.has(position))
+        details.push({ section: 'statement-only', statement: statementDetail(position) })
+    }
     for (const sms of smsOnly) {
-      if (Math.round(sms.row.amount * 100) !== Math.round(row.amount * 100) || sms.row.type !== row.type) continue
-      const gap = Math.abs(dayNumber(sms.date) - dayNumber(row.date))
-      if (gap <= NEAR_MISS_DAYS) misses.push({ position, sms, gap })
+      if (!usedSms.has(sms.id)) {
+        details.push({
+          section: 'sms-only',
+          sms,
+          note: SCOPE_LABEL[scopeOf(sms.row, plan) as keyof typeof SCOPE_LABEL],
+        })
+      }
     }
   }
-  misses.sort((a, b) => a.gap - b.gap || a.position - b.position || a.sms.id - b.sms.id)
-  const usedPositions = new Set<number>()
-  const usedSms = new Set<number>()
-  for (const miss of misses) {
-    if (usedPositions.has(miss.position) || usedSms.has(miss.sms.id)) continue
-    usedPositions.add(miss.position)
-    usedSms.add(miss.sms.id)
-    report.nearMisses[miss.gap] = (report.nearMisses[miss.gap] ?? 0) + 1
-    details.push({
-      section: 'near-miss',
-      statement: statementDetail(miss.position),
-      sms: miss.sms,
-      note: `${miss.gap} days`,
-    })
-  }
-  for (const position of statementOnly) {
-    if (!usedPositions.has(position)) details.push({ section: 'statement-only', statement: statementDetail(position) })
-  }
-  for (const sms of smsOnly) {
-    if (!usedSms.has(sms.id)) {
-      details.push({ section: 'sms-only', sms, note: SCOPE_LABEL[scopeOf(sms.row, plan) as keyof typeof SCOPE_LABEL] })
-    }
-  }
-  return report
+  return { report, finish }
 }
 
 /** How an SMS row relates to the statement: by account when both are known, else by bank. */
