@@ -296,11 +296,27 @@ describe('importStatement', () => {
       expect(
         report.uncategorizedMerchants.map(({ name, transactionCount, total }) => [name, transactionCount, total])
       ).toEqual([
-        ['Example Employer Ltd', 1, 50000],
         ['City Books', 1, 2000],
         ['Green Grocers', 2, 901],
         ['Sunrise Dairy', 1, 120],
       ])
+    })
+
+    it('leaves credits out of the uncategorized merchants: only spending is reviewed', async () => {
+      const report = await importStatement(
+        db,
+        statement('credits.xls', [
+          row('2026-03-02', 300, upi('412345678901', 'GREEN GROCERS')),
+          row('2026-03-04', 100, upi('412345678902', 'GREEN GROCERS'), 'credit'),
+          row('2026-03-31', 50000, 'NEFT CR-EXMP0000001-EXAMPLE EMPLOYER LTD-EXMPN52026033100001', 'credit'),
+        ]),
+        OPTIONS
+      )
+
+      expect(report.inserted).toBe(3)
+      expect(
+        report.uncategorizedMerchants.map(({ name, transactionCount, total }) => [name, transactionCount, total])
+      ).toEqual([['Green Grocers', 1, 300]])
     })
 
     it('suggests merging a new merchant into a similar existing one', async () => {

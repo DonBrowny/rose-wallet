@@ -28,6 +28,11 @@ describe('SettingsScreen', () => {
     fireEvent.press(getByText('SMS Patterns'))
     expect(router.navigate as unknown as jest.Mock).toHaveBeenCalled()
   })
+  it('opens the statement import', () => {
+    const { getByText } = renderWithClient(<SettingsScreen />)
+    fireEvent.press(getByText('Import Statement'))
+    expect(router.navigate as unknown as jest.Mock).toHaveBeenCalledWith('/(shared)/import-statement')
+  })
   it('renders About items and navigates on press', () => {
     const { getByText } = renderWithClient(<SettingsScreen />)
     fireEvent.press(getByText('About'))

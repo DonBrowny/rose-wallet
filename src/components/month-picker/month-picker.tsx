@@ -1,7 +1,7 @@
 import { Text } from '@/components/ui/text/text'
 import { generateMonthOptions, MonthOption } from '@/utils/date/generate-month-options'
 import { FlashList } from '@shopify/flash-list'
-import { memo, useCallback, useMemo } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
 import { styles } from './month-picker.styles'
@@ -19,6 +19,13 @@ export const MonthPicker = memo(function MonthPicker({ selectedYear, selectedMon
   const { theme } = useUnistyles()
 
   const monthOptions = useMemo(() => generateMonthOptions(), [])
+  // Start on the month asked for (a link can open an older month); later picks scroll by hand
+  const [initialIndex] = useState(() =>
+    Math.max(
+      0,
+      monthOptions.findIndex((option) => option.year === selectedYear && option.month === selectedMonth)
+    )
+  )
 
   const handleMonthPress = useCallback(
     (year: number, month: number) => {
@@ -58,6 +65,7 @@ export const MonthPicker = memo(function MonthPicker({ selectedYear, selectedMon
         renderItem={renderItem}
         keyExtractor={keyExtractor}
         horizontal
+        initialScrollIndex={initialIndex}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.listContent}
         snapToInterval={PILL_WIDTH + PILL_GAP}

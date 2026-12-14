@@ -20,6 +20,12 @@ const settingsItems = [
     href: '/(shared)/patterns',
   },
   {
+    id: 'import-statement',
+    header: 'Import Statement',
+    subHeader: 'Add transactions from a bank statement file',
+    href: '/(shared)/import-statement',
+  },
+  {
     id: 'about',
     header: 'About',
     subHeader: 'App version and information',

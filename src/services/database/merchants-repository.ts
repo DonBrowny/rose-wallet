@@ -1,5 +1,5 @@
 import { merchantCategoryGroups, merchants, transactions, type Merchant } from '@/db/schema'
-import { and, count, eq, isNull, notExists, sum } from 'drizzle-orm'
+import { and, count, eq, isNull, notExists, sql, sum } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
 export async function getOrCreateMerchantIdByName(db: AppDb, name: string): Promise<number> {
@@ -50,4 +50,18 @@ export async function getUncategorizedMerchants(db: AppDb): Promise<Uncategorize
   return rows
     .map((row) => ({ ...row, total: Math.round(Number(row.total ?? 0) * 100) / 100 }))
     .sort((a, b) => b.total - a.total || a.merchantId - b.merchantId)
+}
+
+/** The merchant whose name is `name`, ignoring case and surrounding spaces. */
+export async function findMerchantByName(db: AppDb, name: string): Promise<Merchant | null> {
+  const [row] = await db
+    .select()
+    .from(merchants)
+    .where(eq(sql`lower(${merchants.name})`, name.trim().toLowerCase()))
+    .orderBy(merchants.id)
+  return row ?? null
+}
+
+export async function updateMerchantName(db: AppDb, merchantId: number, name: string): Promise<void> {
+  await db.update(merchants).set({ name: name.trim() }).where(eq(merchants.id, merchantId))
 }

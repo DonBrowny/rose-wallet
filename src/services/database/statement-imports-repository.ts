@@ -5,7 +5,7 @@ import {
   type NewStatementImport,
   type StatementImport,
 } from '@/db/schema'
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
 export async function createStatementImport(db: AppDb, values: NewStatementImport): Promise<StatementImport> {
@@ -16,6 +16,11 @@ export async function createStatementImport(db: AppDb, values: NewStatementImpor
 export async function getStatementImport(db: AppDb, id: number): Promise<StatementImport | null> {
   const [row] = await db.select().from(statementImports).where(eq(statementImports.id, id))
   return row ?? null
+}
+
+/** Every import, the latest first. */
+export async function getStatementImports(db: AppDb): Promise<StatementImport[]> {
+  return db.select().from(statementImports).orderBy(desc(statementImports.importedAt), desc(statementImports.id))
 }
 
 export async function updateStatementImportCounts(

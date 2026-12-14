@@ -23,6 +23,21 @@ export function base64ToBytes(text: string): Uint8Array {
   return bytes.subarray(0, length)
 }
 
+/** Encode bytes as standard base64, with padding. */
+export function bytesToBase64(bytes: Uint8Array): string {
+  let text = ''
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i]
+    const b = i + 1 < bytes.length ? bytes[i + 1] : 0
+    const c = i + 2 < bytes.length ? bytes[i + 2] : 0
+    const triple = (a << 16) | (b << 8) | c
+    text += BASE64_ALPHABET[(triple >> 18) & 63] + BASE64_ALPHABET[(triple >> 12) & 63]
+    text += i + 1 < bytes.length ? BASE64_ALPHABET[(triple >> 6) & 63] : '='
+    text += i + 2 < bytes.length ? BASE64_ALPHABET[triple & 63] : '='
+  }
+  return text
+}
+
 export function concatBytes(...parts: Uint8Array[]): Uint8Array {
   const result = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0))
   let offset = 0
