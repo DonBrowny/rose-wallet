@@ -11,7 +11,7 @@ import type { Expense, ExpenseMonthStats, InsertTransactionInput, UpdateTransact
 import { FilterOptions } from '@/types/filters'
 import { decryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
-import { and, between, count, desc, eq, gte, inArray, isNull, sum, type SQL } from 'drizzle-orm'
+import { and, between, count, desc, eq, gte, inArray, isNull, min, sum, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
 const DEFAULT_LIMIT = 5
@@ -188,6 +188,15 @@ export async function fetchExpensesByMonth(db: AppDb, year: number, month: numbe
     .orderBy(desc(transactions.occurredAt), desc(transactions.id))
 
   return result.map(toExpense)
+}
+
+/** When the earliest counted expense happened, or null when there are none. */
+export async function fetchEarliestExpenseDate(db: AppDb): Promise<Date | null> {
+  const [row] = await db
+    .select({ earliest: min(transactions.occurredAt) })
+    .from(transactions)
+    .where(countedExpenses())
+  return row?.earliest ?? null
 }
 
 export async function getExpenseStats(db: AppDb, options?: FilterOptions): Promise<ExpenseMonthStats> {

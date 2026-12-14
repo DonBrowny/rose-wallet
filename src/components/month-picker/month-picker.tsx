@@ -1,5 +1,6 @@
 import { Text } from '@/components/ui/text/text'
-import { generateMonthOptions, MonthOption } from '@/utils/date/generate-month-options'
+import { useGetEarliestExpenseDate } from '@/hooks/use-get-expenses-by-month'
+import { CalendarMonth, generateMonthOptions, MonthOption } from '@/utils/date/generate-month-options'
 import { FlashList } from '@shopify/flash-list'
 import { memo, useCallback, useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
@@ -12,13 +13,25 @@ interface MonthPickerProps {
   onMonthSelect: (year: number, month: number) => void
 }
 
+function isBefore(a: CalendarMonth, b: CalendarMonth): boolean {
+  return a.year * 12 + a.month < b.year * 12 + b.month
+}
+
 const PILL_WIDTH = 100
 const PILL_GAP = 8
 
 export const MonthPicker = memo(function MonthPicker({ selectedYear, selectedMonth, onMonthSelect }: MonthPickerProps) {
   const { theme } = useUnistyles()
 
-  const monthOptions = useMemo(() => generateMonthOptions(), [])
+  const { data: earliestExpense } = useGetEarliestExpenseDate()
+  // From the earliest expense, or the selected month if that is older (the list is newest first,
+  // so the selected month keeps its index once the earliest expense loads)
+  const monthOptions = useMemo(() => {
+    const selected: CalendarMonth = { year: selectedYear, month: selectedMonth }
+    if (!earliestExpense) return generateMonthOptions(selected)
+    const earliest: CalendarMonth = { year: earliestExpense.getFullYear(), month: earliestExpense.getMonth() }
+    return generateMonthOptions(isBefore(earliest, selected) ? earliest : selected)
+  }, [earliestExpense, selectedYear, selectedMonth])
   // Start on the month asked for (a link can open an older month); later picks scroll by hand
   const [initialIndex] = useState(() =>
     Math.max(
