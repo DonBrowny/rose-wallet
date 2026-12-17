@@ -1,0 +1,90 @@
+import { light } from '@/theme/light'
+import { typography } from '@/theme/scales'
+import { Divider } from '@/ui/atoms/divider/divider'
+import { composeStories } from '@storybook/react'
+import { render, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { KeyValueList } from './key-value-list'
+import * as stories from './key-value-list.stories'
+
+const { Playground, Lengths } = composeStories(stories)
+
+const items = [
+  { label: 'Category', value: 'Food & dining' },
+  { label: 'Source', value: 'Read from SMS' },
+  { label: 'Account', value: 'HDFC · XX4412' },
+]
+
+describe('KeyValueList', () => {
+  it('reads each row as one item', () => {
+    render(<KeyValueList items={items} />)
+
+    expect(screen.getByLabelText('Category, Food & dining')).toBeTruthy()
+    expect(screen.getByLabelText('Source, Read from SMS')).toBeTruthy()
+    expect(screen.getByLabelText('Account, HDFC · XX4412')).toBeTruthy()
+  })
+
+  it('draws the key as a caption in textSubtle and the value in body, textSecondary, on the right', () => {
+    render(<KeyValueList items={items} />)
+
+    expect(StyleSheet.flatten(screen.getByText('Category', { includeHiddenElements: true }).props.style)).toMatchObject(
+      {
+        fontSize: typography.caption.fontSize,
+        color: light.colors.textSubtle,
+      }
+    )
+    expect(
+      StyleSheet.flatten(screen.getByText('Food & dining', { includeHiddenElements: true }).props.style)
+    ).toMatchObject({
+      fontSize: typography.body.fontSize,
+      color: light.colors.textSecondary,
+      textAlign: 'right',
+      flexShrink: 1,
+    })
+  })
+
+  it('sits in a surface1 card with a lineDefault edge', () => {
+    render(
+      <KeyValueList
+        testID='list'
+        items={items}
+      />
+    )
+
+    expect(StyleSheet.flatten(screen.getByTestId('list').props.style)).toMatchObject({
+      backgroundColor: light.colors.surface1,
+      borderColor: light.colors.lineDefault,
+      borderRadius: light.radius.md,
+    })
+  })
+
+  it('draws a rule between rows, not after the last', () => {
+    render(<KeyValueList items={items} />)
+
+    const rules = screen.UNSAFE_getAllByType(Divider)
+    expect(rules).toHaveLength(items.length - 1)
+  })
+
+  it('pads each row 13 by 15', () => {
+    render(
+      <KeyValueList
+        testID='list'
+        items={items}
+      />
+    )
+
+    expect(StyleSheet.flatten(screen.getByTestId('list-0').props.style)).toMatchObject({
+      paddingVertical: 13,
+      paddingHorizontal: 15,
+    })
+  })
+
+  it.each([
+    ['Playground', Playground],
+    ['Lengths', Lengths],
+  ])('renders the %s story', (_, Story) => {
+    render(<Story />)
+
+    expect(screen.toJSON()).toBeTruthy()
+  })
+})

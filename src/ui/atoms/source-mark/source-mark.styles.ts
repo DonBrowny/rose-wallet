@@ -10,4 +10,8 @@ export const styles = StyleSheet.create(() => ({
     alignItems: 'center',
     gap: 6,
   },
+  // A long label ends in an ellipsis instead of pushing out of a narrow row.
+  label: {
+    flexShrink: 1,
+  },
 }))

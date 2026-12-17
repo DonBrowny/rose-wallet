@@ -1,0 +1,144 @@
+import { light } from '@/theme/light'
+import { typography } from '@/theme/scales'
+import { composeStories } from '@storybook/react'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import { ChevronRight, CircleAlert, MessageSquareText } from 'lucide-react-native'
+import { StyleSheet } from 'react-native'
+import { Banner } from './banner'
+import * as stories from './banner.stories'
+import { PRESSED_OPACITY } from './banner.styles'
+
+const { Playground, Tones, Ends, Pressed } = composeStories(stories)
+
+function style(testID: string) {
+  return StyleSheet.flatten(screen.getByTestId(testID, { includeHiddenElements: true }).props.style)
+}
+
+function textStyle(text: string) {
+  return StyleSheet.flatten(screen.getByText(text, { includeHiddenElements: true }).props.style)
+}
+
+describe('Banner', () => {
+  it('draws info on surfaceSelected with a brandEdge border, a brandLink icon and chevron', () => {
+    render(
+      <Banner
+        testID='banner'
+        icon={MessageSquareText}
+        title='3 messages read on-device'
+        text='Review before they join your ledger'
+        onPress={jest.fn()}
+      />
+    )
+
+    expect(style('banner')).toMatchObject({
+      backgroundColor: light.colors.surfaceSelected,
+      borderColor: light.colors.brandEdge,
+      borderRadius: light.radius.md,
+    })
+    expect(screen.getAllByTestId('banner-icon', { includeHiddenElements: true })[0].props.stroke).toBe(
+      light.colors.brandLink
+    )
+    expect(screen.getAllByTestId('banner-chevron', { includeHiddenElements: true })[0].props.stroke).toBe(
+      light.colors.brandLink
+    )
+    expect(textStyle('3 messages read on-device')).toMatchObject({
+      fontSize: typography.body.fontSize,
+      fontFamily: light.fonts.body[500],
+      color: light.colors.textPrimary,
+    })
+    expect(textStyle('Review before they join your ledger')).toMatchObject({
+      fontSize: typography.meta.fontSize,
+      color: light.colors.textMuted,
+    })
+  })
+
+  it('draws danger on dangerFill with every text in dangerText and the action at the end', () => {
+    render(
+      <Banner
+        testID='banner'
+        tone='danger'
+        icon={CircleAlert}
+        title='August’s budget is used up'
+        text='₹4,300 over, with 13 days left'
+        actionLabel='Adjust'
+        onPress={jest.fn()}
+      />
+    )
+
+    expect(style('banner')).toMatchObject({
+      backgroundColor: light.colors.dangerFill,
+      borderColor: light.colors.dangerEdge,
+    })
+    expect(screen.getAllByTestId('banner-icon', { includeHiddenElements: true })[0].props.stroke).toBe(
+      light.colors.dangerIcon
+    )
+    expect(textStyle('August’s budget is used up').color).toBe(light.colors.dangerText)
+    expect(textStyle('₹4,300 over, with 13 days left').color).toBe(light.colors.dangerText)
+    expect(textStyle('Adjust')).toMatchObject({
+      fontSize: typography.caption.fontSize,
+      fontFamily: light.fonts.body[600],
+      color: light.colors.dangerText,
+    })
+    expect(screen.UNSAFE_queryByType(ChevronRight)).toBeNull()
+  })
+
+  it('is one button for TalkBack that reads the title, text and action', () => {
+    const onPress = jest.fn()
+    render(
+      <Banner
+        tone='danger'
+        icon={CircleAlert}
+        title='August’s budget is used up'
+        text='₹4,300 over, with 13 days left'
+        actionLabel='Adjust'
+        onPress={onPress}
+      />
+    )
+
+    fireEvent.press(
+      screen.getByRole('button', { name: 'August’s budget is used up, ₹4,300 over, with 13 days left, Adjust' })
+    )
+
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  it('is not a button and has no chevron or action without onPress', () => {
+    render(
+      <Banner
+        icon={MessageSquareText}
+        title='3 messages read on-device'
+        actionLabel='Review'
+      />
+    )
+
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByText('Review', { includeHiddenElements: true })).toBeNull()
+    expect(screen.UNSAFE_queryByType(ChevronRight)).toBeNull()
+    expect(screen.getByLabelText('3 messages read on-device')).toBeTruthy()
+  })
+
+  it('dims when pressed', () => {
+    render(
+      <Banner
+        testID='banner'
+        icon={MessageSquareText}
+        title='3 messages read on-device'
+        onPress={jest.fn()}
+        showPressed
+      />
+    )
+
+    expect(style('banner').opacity).toBe(PRESSED_OPACITY)
+  })
+
+  it.each([
+    ['Playground', Playground],
+    ['Tones', Tones],
+    ['Ends', Ends],
+    ['Pressed', Pressed],
+  ])('renders the %s story', (_, Story) => {
+    render(<Story />)
+
+    expect(screen.toJSON()).toBeTruthy()
+  })
+})
