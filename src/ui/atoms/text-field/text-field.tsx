@@ -1,6 +1,7 @@
 import { Icon } from '@/ui/atoms/icon/icon'
 import { Text } from '@/ui/atoms/text/text'
 import { styles as textStyles } from '@/ui/atoms/text/text.styles'
+import { BottomSheetTextInput, useBottomSheetInternal } from '@gorhom/bottom-sheet'
 import { CircleAlert, type LucideIcon } from 'lucide-react-native'
 import { useRef, useState } from 'react'
 import {
@@ -19,6 +20,8 @@ import { inputColorProps, styles, type TextFieldState } from './text-field.style
 // A TextInput takes its placeholder, cursor and selection colours as props. withUnistyles maps them
 // from the theme, and updates them when the theme changes.
 const ThemedTextInput = withUnistyles(TextInput, inputColorProps)
+// Inside a BottomSheet the field types into the sheet's own input, so the sheet moves up with the keyboard.
+const ThemedSheetTextInput = withUnistyles(BottomSheetTextInput, inputColorProps)
 
 export interface TextFieldProps
   extends Omit<TextInputProps, 'style' | 'editable' | 'placeholderTextColor' | 'cursorColor' | 'selectionColor'> {
@@ -53,8 +56,10 @@ export function TextField({
   accessibilityHint,
   ...rest
 }: TextFieldProps) {
-  const inputRef = useRef<TextInput>(null)
+  const inputRef = useRef<Focusable | null>(null)
   const [isFocused, setIsFocused] = useState(false)
+  const isInSheet = useBottomSheetInternal(true) !== null
+  const Input = isInSheet ? ThemedSheetTextInput : ThemedTextInput
 
   const hasError = !!error && !disabled
   const state = fieldState(disabled, hasError, isFocused || testOnly_focused)
@@ -96,9 +101,11 @@ export function TextField({
             size={17}
           />
         ) : null}
-        <ThemedTextInput
+        <Input
           {...rest}
-          ref={inputRef}
+          ref={(input: Focusable | null | undefined) => {
+            inputRef.current = input ?? null
+          }}
           editable={!disabled}
           onFocus={handleFocus}
           onBlur={handleBlur}
@@ -134,6 +141,11 @@ export function TextField({
       ) : null}
     </View>
   )
+}
+
+// The one method of the input the field calls. Both inputs have it.
+interface Focusable {
+  focus: () => void
 }
 
 function fieldState(disabled: boolean, hasError: boolean, focused: boolean): TextFieldState {

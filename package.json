@@ -32,6 +32,7 @@
     "@expo-google-fonts/space-grotesk": "^0.4.1",
     "@expo/metro-runtime": "~6.1.2",
     "@expo/vector-icons": "^15.0.3",
+    "@gorhom/bottom-sheet": "^5.2.14",
     "@lucide/lab": "^0.1.2",
     "@react-navigation/bottom-tabs": "^7.3.10",
     "@react-navigation/elements": "^2.3.8",
@@ -82,7 +83,6 @@
   },
   "devDependencies": {
     "@babel/core": "^7.28.6",
-    "@gorhom/bottom-sheet": "^5.2.14",
     "@libsql/client": "^0.17.4",
     "@storybook/react": "^11.0.7",
     "@storybook/react-native": "^11.0.1",

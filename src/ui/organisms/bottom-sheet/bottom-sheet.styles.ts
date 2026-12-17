@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native-unistyles'
 
 // Sizes from the second-round sheets (screens 43, 60, 69–71): padding 10 20 20, a 36 × 4 grabber
 // 16 above the label, the label 12 above the title, the title 14 above the content, the action pair
-// 16 below it.
+// 16 below it. The grabber and the room around it are the sheet's drag handle.
 const PADDING_TOP = 10
 const PADDING_BOTTOM = 20
 const GRABBER_WIDTH = 36
@@ -13,22 +13,27 @@ const TITLE_GAP = 14
 const ACTIONS_GAP = 16
 
 export const styles = StyleSheet.create((theme, rt) => ({
-  sheet: {
+  // Drawn behind the handle and the content, so a drag moves one panel.
+  background: {
     backgroundColor: theme.colors.surface2,
     borderTopLeftRadius: theme.radius.xl,
     borderTopRightRadius: theme.radius.xl,
+  },
+  handle: {
     paddingTop: PADDING_TOP,
-    paddingHorizontal: theme.spacing.lg,
-    // The sheet runs under the navigation bar, so its foot is padded by the bottom inset.
-    paddingBottom: PADDING_BOTTOM + rt.insets.bottom,
+    paddingBottom: GRABBER_GAP,
+    alignItems: 'center',
   },
   grabber: {
-    alignSelf: 'center',
     width: GRABBER_WIDTH,
     height: GRABBER_HEIGHT,
     borderRadius: theme.radius.chip,
     backgroundColor: theme.colors.lineStrong,
-    marginBottom: GRABBER_GAP,
+  },
+  sheet: {
+    paddingHorizontal: theme.spacing.lg,
+    // The sheet runs under the navigation bar, so its foot is padded by the bottom inset.
+    paddingBottom: PADDING_BOTTOM + rt.insets.bottom,
   },
   label: {
     marginBottom: LABEL_GAP,

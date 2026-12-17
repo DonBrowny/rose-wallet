@@ -4,7 +4,7 @@ import { Modal, StyleSheet, Text } from 'react-native'
 import { ModalLayer } from './modal-layer'
 import * as stories from './modal-layer.stories'
 
-const { Playground, Placements } = composeStories(stories)
+const { Playground } = composeStories(stories)
 
 function renderLayer(props: Partial<Parameters<typeof ModalLayer>[0]> = {}) {
   const onClose = jest.fn()
@@ -12,10 +12,9 @@ function renderLayer(props: Partial<Parameters<typeof ModalLayer>[0]> = {}) {
     <ModalLayer
       visible
       onClose={onClose}
-      placement='bottom'
       {...props}
     >
-      <Text>Sheet content</Text>
+      <Text>Dialog content</Text>
     </ModalLayer>
   )
   return { onClose, modal: screen.UNSAFE_getByType(Modal) }
@@ -25,14 +24,14 @@ describe('ModalLayer', () => {
   it('shows its content over a scrim when visible', () => {
     renderLayer()
 
-    expect(screen.getByText('Sheet content')).toBeTruthy()
+    expect(screen.getByText('Dialog content')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
   })
 
   it('shows nothing when not visible', () => {
     renderLayer({ visible: false })
 
-    expect(screen.queryByText('Sheet content')).toBeNull()
+    expect(screen.queryByText('Dialog content')).toBeNull()
   })
 
   it('closes on a scrim tap', () => {
@@ -72,23 +71,20 @@ describe('ModalLayer', () => {
     expect(screen.getByRole('button', { name: 'Close the budget sheet' })).toBeTruthy()
   })
 
-  it('lays a sheet at the foot and a dialog in the middle, 24 from the sides', () => {
+  it('centres the content, 24 from the sides', () => {
     renderLayer({ testID: 'layer' })
-    const bottom = StyleSheet.flatten(screen.getByTestId('layer-content').props.style)
-    expect(bottom).toMatchObject({ flex: 1, justifyContent: 'flex-end' })
 
-    renderLayer({ placement: 'center', testID: 'layer' })
-    const center = StyleSheet.flatten(screen.getByTestId('layer-content').props.style)
-    expect(center).toMatchObject({ flex: 1, justifyContent: 'center', paddingHorizontal: 24 })
+    expect(StyleSheet.flatten(screen.getByTestId('layer-content').props.style)).toMatchObject({
+      flex: 1,
+      justifyContent: 'center',
+      paddingHorizontal: 24,
+    })
   })
 
   it('renders the stories, and opens and closes the demo', () => {
     render(<Playground />)
-    fireEvent.press(screen.getByRole('button', { name: 'Open (bottom)' }))
+    fireEvent.press(screen.getByRole('button', { name: 'Open the layer' }))
     fireEvent.press(screen.getByRole('button', { name: 'Close' }))
     expect(screen.getByText('Closed 1 times')).toBeTruthy()
-
-    render(<Placements />)
-    expect(screen.getByRole('button', { name: 'Open (center)' })).toBeTruthy()
   })
 })

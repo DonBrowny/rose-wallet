@@ -24,6 +24,7 @@ const meta = {
     visible: { control: false },
     children: { control: false },
     actions: { control: false },
+    scrollable: { control: false },
   },
 } satisfies Meta<typeof BottomSheet>
 
@@ -64,7 +65,7 @@ function Demo({ open, confirm, children, ...props }: DemoProps) {
       <BottomSheet
         {...props}
         visible={visible}
-        onClose={close('scrim or Back')}
+        onClose={close('swipe, scrim or Back')}
         actions={
           confirm
             ? {
@@ -94,7 +95,7 @@ export const Playground: Story = {
           variant='caption'
           tone='muted'
         >
-          Tap the scrim, press Back or tap Cancel to close.
+          Swipe down, tap the scrim, press Back or tap Cancel to close.
         </Text>
       )}
     </Demo>
@@ -196,7 +197,10 @@ export const AddExpense: Story = {
   render: () => <AddExpenseDemo />,
 }
 
-/** Screen 06's frame, with a text field: the sheet must stay above the keyboard. */
+/**
+ * Screen 06's frame, with a text field: the sheet must stay above the keyboard. TextField types into
+ * the sheet's own input inside a BottomSheet, which is what moves the sheet.
+ */
 export const WithKeyboard: Story = {
   render: () => <KeyboardDemo />,
 }
@@ -204,6 +208,34 @@ export const WithKeyboard: Story = {
 /** Screen 60's frame: label, title, content and Cancel with one action. */
 export const WithTitle: Story = {
   render: () => <TitleDemo />,
+}
+
+function ScrollableDemo() {
+  return (
+    <Demo
+      open='A long list'
+      label='Recategorise · SUNRISE DAIRY'
+      title='Move to a category'
+      confirm='Move'
+      scrollable
+    >
+      {() => (
+        <View style={storyStyles.options}>
+          {Array.from({ length: 24 }, (_, index) => (
+            <Chip
+              key={index}
+              label={`Category ${index + 1}`}
+            />
+          ))}
+        </View>
+      )}
+    </Demo>
+  )
+}
+
+/** A body taller than the screen: the sheet stops below the status bar and its content scrolls. */
+export const Scrollable: Story = {
+  render: () => <ScrollableDemo />,
 }
 
 /** Every form, one under another. */

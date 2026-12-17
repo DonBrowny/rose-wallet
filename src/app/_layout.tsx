@@ -1,5 +1,6 @@
 import { EditExpenseModal } from '@/components/edit-expense-modal/edit-expense-modal'
 import { ErrorBoundary } from '@/components/error-boundary'
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { getDrizzleDb } from '@/services/database/db'
 import { appMigrations, runMigrations } from '@/services/migrations'
 import { DB_NAME } from '@/types/constants'
@@ -93,24 +94,27 @@ export default function Root() {
                 useSuspense
               >
                 <TourGuideProvider>
-                  <Stack screenOptions={{ headerShown: false }}>
-                    <Stack.Screen
-                      name='index'
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name='(tabs)'
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name='(shared)'
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name='onboarding'
-                      options={{ headerShown: false }}
-                    />
-                  </Stack>
+                  {/* BottomSheet (src/ui) presents its sheets here: above the screens, under the tour. */}
+                  <BottomSheetModalProvider>
+                    <Stack screenOptions={{ headerShown: false }}>
+                      <Stack.Screen
+                        name='index'
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name='(tabs)'
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name='(shared)'
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name='onboarding'
+                        options={{ headerShown: false }}
+                      />
+                    </Stack>
+                  </BottomSheetModalProvider>
                   <StatusBar
                     style={barStyle}
                     backgroundColor={background}
