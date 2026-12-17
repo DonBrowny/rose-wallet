@@ -1,0 +1,283 @@
+import { light } from '@/theme/light'
+import { typography } from '@/theme/scales'
+import { composeStories } from '@storybook/react'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import { LockKeyhole } from 'lucide-react-native'
+import { useState } from 'react'
+import { StyleSheet, TextInput } from 'react-native'
+import { TextField, type TextFieldProps } from './text-field'
+import * as stories from './text-field.stories'
+
+const { Playground, States, Focused, ErrorMessage, Disabled, LeadingIcon, Hint } = composeStories(stories)
+
+const theme = light
+
+function input() {
+  return screen.UNSAFE_getByType(TextInput)
+}
+
+// The field's frame: the parent of the input, or of the icon and the input.
+function frameStyle() {
+  return StyleSheet.flatten(input().parent!.parent!.props.style)
+}
+
+function Controlled(props: Omit<TextFieldProps, 'value' | 'onChangeText'>) {
+  const [value, setValue] = useState('')
+
+  return (
+    <TextField
+      {...props}
+      value={value}
+      onChangeText={setValue}
+    />
+  )
+}
+
+describe('TextField', () => {
+  it('draws a 48 high field: surface2, a 1 px lineStrong edge, md corners, 14 padding', () => {
+    render(
+      <TextField
+        label='Merchant'
+        value=''
+      />
+    )
+
+    expect(frameStyle()).toMatchObject({
+      height: 48,
+      paddingHorizontal: 14,
+      borderWidth: 1,
+      borderColor: theme.colors.lineStrong,
+      borderRadius: theme.radius.md,
+      backgroundColor: theme.colors.surface2,
+    })
+  })
+
+  it('writes the input in the body style, in textPrimary, with a textSubtle placeholder', () => {
+    render(
+      <TextField
+        value=''
+        placeholder='e.g. Blue Tokai'
+      />
+    )
+
+    const field = input()
+    expect(StyleSheet.flatten(field.props.style)).toMatchObject({
+      fontFamily: theme.fonts.body[theme.fonts.bodyWeight],
+      fontSize: typography.body.fontSize,
+      color: theme.colors.textPrimary,
+    })
+    expect(field.props.placeholder).toBe('e.g. Blue Tokai')
+    expect(field.props.placeholderTextColor).toBe(theme.colors.textSubtle)
+    expect(field.props.cursorColor).toBe(theme.colors.brand)
+  })
+
+  it('shows the label above the field and gives it to TalkBack as the field name', () => {
+    render(
+      <TextField
+        label='Merchant'
+        value=''
+      />
+    )
+
+    expect(screen.getByText('Merchant')).toBeTruthy()
+    expect(input().props.accessibilityLabel).toBe('Merchant')
+  })
+
+  describe('typing', () => {
+    it('reports each change and shows what is typed', () => {
+      const onChangeText = jest.fn()
+      render(
+        <TextField
+          label='Merchant'
+          value=''
+          onChangeText={onChangeText}
+        />
+      )
+
+      fireEvent.changeText(input(), 'Blue Tokai')
+
+      expect(onChangeText).toHaveBeenCalledWith('Blue Tokai')
+    })
+
+    it('keeps the typed value in a controlled field', () => {
+      render(<Controlled label='Note' />)
+
+      fireEvent.changeText(input(), 'Split with Anjali')
+
+      expect(screen.getByDisplayValue('Split with Anjali')).toBeTruthy()
+    })
+
+    it('passes input props through', () => {
+      render(
+        <TextField
+          value=''
+          secureTextEntry
+          keyboardType='number-pad'
+        />
+      )
+
+      expect(input().props).toMatchObject({ secureTextEntry: true, keyboardType: 'number-pad' })
+    })
+  })
+
+  describe('focus', () => {
+    it('turns the edge brand and 2 px while focused, keeping the text in place', () => {
+      const onFocus = jest.fn()
+      const onBlur = jest.fn()
+      render(
+        <TextField
+          value=''
+          onFocus={onFocus}
+          onBlur={onBlur}
+        />
+      )
+
+      fireEvent(input(), 'focus')
+      expect(frameStyle()).toMatchObject({ borderColor: theme.colors.brand, borderWidth: 2, paddingHorizontal: 13 })
+      expect(onFocus).toHaveBeenCalledTimes(1)
+
+      fireEvent(input(), 'blur')
+      expect(frameStyle()).toMatchObject({
+        borderColor: theme.colors.lineStrong,
+        borderWidth: 1,
+        paddingHorizontal: 14,
+      })
+      expect(onBlur).toHaveBeenCalledTimes(1)
+    })
+
+    it('draws the focused edge without focus for stories', () => {
+      render(
+        <TextField
+          value=''
+          testOnly_focused
+        />
+      )
+
+      expect(frameStyle()).toMatchObject({ borderColor: theme.colors.brand, borderWidth: 2 })
+    })
+  })
+
+  describe('error', () => {
+    it('turns the edge danger and shows the message below in dangerText', () => {
+      render(
+        <TextField
+          label='Password'
+          value='hunter22'
+          error='That password is not correct.'
+        />
+      )
+
+      expect(frameStyle()).toMatchObject({ borderColor: theme.colors.danger, borderWidth: 2 })
+      const message = screen.getByText('That password is not correct.')
+      expect(StyleSheet.flatten(message.props.style).color).toBe(theme.colors.dangerText)
+    })
+
+    it('stays danger while focused', () => {
+      render(
+        <TextField
+          value=''
+          error='Required'
+        />
+      )
+
+      fireEvent(input(), 'focus')
+
+      expect(frameStyle().borderColor).toBe(theme.colors.danger)
+    })
+
+    it('shows the error in place of the hint, and gives it to TalkBack', () => {
+      render(
+        <TextField
+          value=''
+          hint='Often your customer ID'
+          error='That password is not correct.'
+        />
+      )
+
+      expect(screen.queryByText('Often your customer ID')).toBeNull()
+      expect(input().props.accessibilityHint).toBe('That password is not correct.')
+    })
+
+    it('goes back to the resting edge when the error is cleared', () => {
+      const { rerender } = render(
+        <TextField
+          value=''
+          error='Required'
+        />
+      )
+
+      rerender(<TextField value='Blue Tokai' />)
+
+      expect(frameStyle()).toMatchObject({ borderColor: theme.colors.lineStrong, borderWidth: 1 })
+      expect(screen.queryByText('Required')).toBeNull()
+    })
+  })
+
+  it('shows a hint below the field in textSubtle', () => {
+    render(
+      <TextField
+        value=''
+        hint='Often your customer ID'
+      />
+    )
+
+    const hint = screen.getByText('Often your customer ID')
+    expect(StyleSheet.flatten(hint.props.style).color).toBe(theme.colors.textSubtle)
+    expect(input().props.accessibilityHint).toBe('Often your customer ID')
+  })
+
+  it('draws a leading icon in iconSubtle', () => {
+    render(
+      <TextField
+        value=''
+        leadingIcon={LockKeyhole}
+      />
+    )
+
+    expect(screen.UNSAFE_getByType(LockKeyhole).props.color).toBe(theme.colors.iconSubtle)
+  })
+
+  it('cannot be edited when disabled, and draws the disabled colours', () => {
+    render(
+      <TextField
+        value='Blue Tokai'
+        disabled
+        error='Ignored while disabled'
+      />
+    )
+
+    expect(input().props.editable).toBe(false)
+    expect(input().props.accessibilityState).toEqual({ disabled: true })
+    expect(frameStyle()).toMatchObject({
+      backgroundColor: theme.colors.actionDisabledBg,
+      borderColor: theme.colors.lineDefault,
+      borderWidth: 1,
+    })
+    expect(StyleSheet.flatten(input().props.style).color).toBe(theme.colors.actionDisabledFg)
+    expect(screen.queryByText('Ignored while disabled')).toBeNull()
+  })
+
+  describe('stories', () => {
+    it.each([
+      ['Playground', Playground],
+      ['States', States],
+      ['Focused', Focused],
+      ['ErrorMessage', ErrorMessage],
+      ['Disabled', Disabled],
+      ['LeadingIcon', LeadingIcon],
+      ['Hint', Hint],
+    ])('renders %s', (_, Story) => {
+      render(<Story />)
+
+      expect(screen.toJSON()).toBeTruthy()
+    })
+
+    it('can be typed into', () => {
+      render(<Playground />)
+
+      fireEvent.changeText(input(), 'Blue Tokai')
+
+      expect(screen.getByDisplayValue('Blue Tokai')).toBeTruthy()
+    })
+  })
+})

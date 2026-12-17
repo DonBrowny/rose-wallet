@@ -46,6 +46,8 @@ export const typography = {
   },
   /** 11 to 12.5 drawn. Message text. */
   mono: { font: 'mono', weight: 'body', fontSize: 12, lineHeight: 17, letterSpacing: 0 },
+  /** 21 drawn. The digits of the amount keypad: the body font, larger than any other body text. */
+  keypad: { font: 'body', weight: 'body', fontSize: 21, lineHeight: 25, letterSpacing: 0 },
 } satisfies Record<string, TypeStyle>
 
 export type TypeToken = keyof typeof typography
