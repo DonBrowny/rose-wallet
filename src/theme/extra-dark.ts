@@ -11,10 +11,11 @@ export const extraDark = {
     surface1: '#16181a', // cards, strips, tiles on the screen
     surface2: '#1f2226', // raised: sheets, swipe cards
     surfaceInset: '#111315', // wells: raw SMS text, drop zones
+    skeleton: '#313334', // loading blocks (SkeletonBlock)
     surfaceSelected: '#1a1d4d', // selected chips, icon tiles, info banners
-    lineSubtle: '#1f2226', // row dividers
-    lineDefault: '#2a2c2e', // card hairlines
-    lineStrong: '#3a3d40', // inputs, strong edges, budget line
+    lineSubtle: '#373a3d', // row dividers
+    lineDefault: '#414344', // card hairlines
+    lineStrong: '#575a5c', // inputs, strong edges, budget line
     textPrimary: '#ffffff', // amounts, titles, body
     textSecondary: '#e2e2e7', // values in lists
     textMuted: '#b8b9bb', // supporting copy
@@ -28,6 +29,7 @@ export const extraDark = {
     brandSoft: '#e4e5fc',
     brandEdge: '#2c3190', // selected borders
     brandHoverBg: '#121433', // ghost hover/pressed fill
+    statePressedBg: '#2e315c', // pressed fill of icon buttons and rows
     actionPrimaryBg: '#ffffff', // the filled primary button and the FAB
     actionPrimaryFg: '#000000',
     actionPrimaryHover: '#e2e2e7',
@@ -39,7 +41,7 @@ export const extraDark = {
     actionSecondaryPressed: '#2a2c2e',
     actionFeaturedBg: '#494fdf', // one highlighted action per flow (e.g. Set a budget)
     actionFeaturedFg: '#ffffff',
-    actionDisabledBg: '#1f2226',
+    actionDisabledBg: '#323539',
     actionDisabledFg: '#6e7175',
     actionDangerBg: '#d0303f', // solid destructive button (Delete, Reset, Undo import)
     actionDangerFg: '#ffffff',
@@ -59,6 +61,7 @@ export const extraDark = {
     dangerIcon: '#ff6b78',
     dangerOnBg: '#ff8f99', // over-budget text directly on a surface
     gaugeTrack: '#1f2226', // empty arc and progress track
+    sliderTrack: '#696c6e', // empty part of a slider (≥3:1)
     gaugeStart: '#3a40c4',
     gaugeMid: '#494fdf',
     gaugeEnd: '#8f94f5',

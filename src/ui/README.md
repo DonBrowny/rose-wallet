@@ -110,7 +110,7 @@ padding or frame. Nest only `Text` from `src/ui`, not React Native's.
 
 **Text inputs.** A `TextInput` is not a `Text`. It takes its font from Text's own stylesheet,
 `styles.text(variant, weight, tone, paragraph, tabular)` in `text.styles.ts`, followed by its own style
-(see TextField). Colours a component takes as props (placeholder, cursor, a slider's tints) come from
+(see TextField). Colours a component takes as props (placeholder, cursor) come from
 `withUnistyles(Component, (theme) => props)`, with the mapping in the styles file.
 
 ## Icon

@@ -49,7 +49,7 @@ export const styles = StyleSheet.create((theme) => ({
     // No fill at rest: the chip sits on whatever is behind it.
     let backgroundColor: string | undefined
     if (isSelected) backgroundColor = theme.colors.surfaceSelected
-    else if (pressed) backgroundColor = theme.colors.brandHoverBg
+    else if (pressed) backgroundColor = theme.colors.statePressedBg
 
     return {
       flexDirection: 'row',

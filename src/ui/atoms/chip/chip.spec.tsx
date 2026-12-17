@@ -144,7 +144,7 @@ describe('Chip', () => {
     expect(chipStyle('Shopping').opacity).toBeLessThan(1)
   })
 
-  it('fills an unselected chip with brandHoverBg while pressed', () => {
+  it('fills an unselected chip with statePressedBg while pressed', () => {
     render(
       <Chip
         label='Transport'
@@ -152,7 +152,7 @@ describe('Chip', () => {
       />
     )
 
-    expect(chipStyle('Transport').backgroundColor).toBe(theme.colors.brandHoverBg)
+    expect(chipStyle('Transport').backgroundColor).toBe(theme.colors.statePressedBg)
   })
 
   it('draws the add kind dashed with a plus, and never selected', () => {

@@ -1,8 +1,11 @@
-import CommunitySlider from '@react-native-community/slider'
 import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { StyleSheet, View } from 'react-native'
+import { State } from 'react-native-gesture-handler'
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 import { Slider, type SliderProps } from './slider'
+import { THUMB_INSET, THUMB_SIZE, TRACK_HEIGHT } from './slider.styles'
 import * as stories from './slider.stories'
 
 const { Playground, Values, Disabled } = composeStories(stories)
@@ -19,23 +22,62 @@ const budget: SliderProps = {
   formatValue: (value) => `₹${value.toLocaleString('en-IN')}`,
 }
 
-// The community slider (Android's SeekBar) inside the adjustable wrapper, with the theme's colours.
-function nativeSlider() {
-  return screen.UNSAFE_getByType(CommunitySlider)
+// The slider in these specs is 320 wide, so the thumb's centre travels 300.
+const WIDTH = 320
+const TRAVEL = WIDTH - 2 * THUMB_INSET
+
+function layOut() {
+  fireEvent(screen.getByRole('adjustable'), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: WIDTH, height: 44 } },
+  })
+}
+
+// The x of a touch on the slider at `fraction` of the range.
+function xAt(fraction: number) {
+  return THUMB_INSET + fraction * TRAVEL
+}
+
+function drag(...xs: number[]) {
+  const [first, ...rest] = xs
+  fireGestureHandler(getByGestureTestId('slider-pan'), [
+    { state: State.BEGAN, x: first },
+    { state: State.ACTIVE, x: first },
+    ...rest.map((x) => ({ state: State.ACTIVE, x })),
+    { state: State.END, x: xs[xs.length - 1] },
+  ])
+}
+
+function stylesWith(match: (style: Record<string, unknown>) => boolean) {
+  return screen
+    .UNSAFE_getAllByType(View)
+    .filter((view) => {
+      const style = StyleSheet.flatten(view.props.style) as Record<string, unknown> | undefined
+      return style ? match(style) : false
+    })
+    .map((view) => StyleSheet.flatten(view.props.style) as Record<string, unknown>)
 }
 
 describe('Slider', () => {
-  it('colours the fill and thumb brand, and the empty track gaugeTrack', () => {
+  it('draws a 4 dp track with round ends in sliderTrack, and the fill and a 20 dp thumb in brand', () => {
     render(<Slider {...budget} />)
 
-    expect(nativeSlider().props).toMatchObject({
-      minimumTrackTintColor: theme.colors.brand,
-      maximumTrackTintColor: theme.colors.gaugeTrack,
-      thumbTintColor: theme.colors.brand,
+    expect(stylesWith((style) => style.backgroundColor === theme.colors.sliderTrack)[0]).toMatchObject({
+      height: TRACK_HEIGHT,
+      borderRadius: TRACK_HEIGHT / 2,
     })
+    expect(
+      stylesWith((style) => style.backgroundColor === theme.colors.brand && style.height === TRACK_HEIGHT)
+    ).toHaveLength(1)
+    expect(
+      stylesWith((style) => style.backgroundColor === theme.colors.brand && style.width === THUMB_SIZE)[0]
+    ).toMatchObject({
+      height: THUMB_SIZE,
+      borderRadius: THUMB_SIZE / 2,
+    })
+    expect([TRACK_HEIGHT, THUMB_SIZE]).toEqual([4, 20])
   })
 
-  it('takes the disabled colours when disabled', () => {
+  it('takes the disabled colours when disabled: the fill and thumb on a lineDefault track', () => {
     render(
       <Slider
         {...budget}
@@ -43,20 +85,12 @@ describe('Slider', () => {
       />
     )
 
-    expect(nativeSlider().props).toMatchObject({
-      minimumTrackTintColor: theme.colors.actionDisabledFg,
-      thumbTintColor: theme.colors.actionDisabledFg,
-      disabled: true,
-    })
+    expect(stylesWith((style) => style.backgroundColor === theme.colors.lineDefault)).toHaveLength(1)
+    expect(stylesWith((style) => style.backgroundColor === theme.colors.actionDisabledFg)).toHaveLength(2)
+    expect(stylesWith((style) => style.backgroundColor === theme.colors.brand)).toHaveLength(0)
   })
 
-  it('passes the value, range and step to the native slider', () => {
-    render(<Slider {...budget} />)
-
-    expect(nativeSlider().props).toMatchObject({ value: 60000, minimumValue: 10000, maximumValue: 200000, step: 2500 })
-  })
-
-  it('reports a value change from the native slider', () => {
+  it('moves to a touch and follows a drag, snapping to the step', async () => {
     const onValueChange = jest.fn()
     const onSlidingComplete = jest.fn()
     render(
@@ -66,12 +100,66 @@ describe('Slider', () => {
         onSlidingComplete={onSlidingComplete}
       />
     )
+    layOut()
 
-    act(() => nativeSlider().props.onValueChange(62500))
-    act(() => nativeSlider().props.onSlidingComplete(62500))
+    // Halfway is 1,05,000; three quarters is 1,52,500 (both on the 2,500 step).
+    await act(async () => drag(xAt(0.5), xAt(0.75)))
 
-    expect(onValueChange).toHaveBeenCalledWith(62500)
-    expect(onSlidingComplete).toHaveBeenCalledWith(62500)
+    expect(onValueChange.mock.calls).toEqual([[105000], [152500]])
+    expect(onSlidingComplete).toHaveBeenCalledTimes(1)
+    expect(onSlidingComplete).toHaveBeenCalledWith(152500)
+  })
+
+  it('stops at the ends of the track', async () => {
+    const onValueChange = jest.fn()
+    render(
+      <Slider
+        {...budget}
+        onValueChange={onValueChange}
+      />
+    )
+    layOut()
+
+    await act(async () => drag(xAt(0.5), -50, WIDTH + 50))
+
+    expect(onValueChange.mock.calls).toEqual([[105000], [10000], [200000]])
+  })
+
+  it('ends where the finger lifts', async () => {
+    const onSlidingComplete = jest.fn()
+    render(
+      <Slider
+        {...budget}
+        onSlidingComplete={onSlidingComplete}
+      />
+    )
+    layOut()
+
+    await act(async () =>
+      fireGestureHandler(getByGestureTestId('slider-pan'), [
+        { state: State.BEGAN, x: xAt(0) },
+        { state: State.ACTIVE, x: xAt(0) },
+        { state: State.END, x: xAt(1) },
+      ])
+    )
+
+    expect(onSlidingComplete).toHaveBeenCalledWith(200000)
+  })
+
+  it('does not move when disabled', async () => {
+    const onValueChange = jest.fn()
+    render(
+      <Slider
+        {...budget}
+        disabled
+        onValueChange={onValueChange}
+      />
+    )
+    layOut()
+
+    await act(async () => drag(xAt(0.5), xAt(1)))
+
+    expect(onValueChange).not.toHaveBeenCalled()
   })
 
   describe('TalkBack', () => {

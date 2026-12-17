@@ -85,7 +85,7 @@ describe('IconButton', () => {
     expect(iconStroke()).toBe(colors.textSubtle)
   })
 
-  it('fills brandHoverBg when pressed', () => {
+  it('fills statePressedBg when pressed', () => {
     render(
       <IconButton
         icon={ArrowLeft}
@@ -94,10 +94,10 @@ describe('IconButton', () => {
       />
     )
 
-    expect(buttonStyle('Back').backgroundColor).toBe(colors.brandHoverBg)
+    expect(buttonStyle('Back').backgroundColor).toBe(colors.statePressedBg)
   })
 
-  it('fills surfaceSelected when selected, with the icon in brandOnSelected, and says so to TalkBack', () => {
+  it('fills actionPrimaryBg when selected, with the icon in actionPrimaryFg, and says so to TalkBack', () => {
     render(
       <IconButton
         testID='back'
@@ -107,9 +107,24 @@ describe('IconButton', () => {
       />
     )
 
-    expect(buttonStyle('Back').backgroundColor).toBe(colors.surfaceSelected)
-    expect(iconStroke()).toBe(colors.brandOnSelected)
+    expect(buttonStyle('Back').backgroundColor).toBe(colors.actionPrimaryBg)
+    expect(iconStroke()).toBe(colors.actionPrimaryFg)
     expect(screen.getByRole('button', { name: 'Back' }).props.accessibilityState).toMatchObject({ selected: true })
+  })
+
+  it('takes the disabled fill and icon when disabled and selected, so it reads as disabled', () => {
+    render(
+      <IconButton
+        testID='back'
+        icon={ArrowLeft}
+        accessibilityLabel='Back'
+        selected
+        disabled
+      />
+    )
+
+    expect(buttonStyle('Back').backgroundColor).toBe(colors.actionDisabledBg)
+    expect(iconStroke()).toBe(colors.actionDisabledFg)
   })
 
   it('switches the selected view in the Selected story', () => {

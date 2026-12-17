@@ -35,7 +35,14 @@ export function ThemeSwitch({ children }: ThemeSwitchProps) {
           )
         })}
       </View>
-      <View style={styles.canvas}>{children}</View>
+      {/* Keyed by theme: a theme change remounts the story. Styles that a Pressable computes once
+          (a pressed look drawn with testOnly_pressed) would otherwise keep the old theme's colours. */}
+      <View
+        key={rt.themeName}
+        style={styles.canvas}
+      >
+        {children}
+      </View>
     </View>
   )
 }
