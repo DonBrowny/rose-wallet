@@ -1,5 +1,6 @@
 import { TRANSACTION_SOURCES } from '@/db/schema'
 import { readFileSync } from 'fs'
+import { Sparkles } from 'lucide-react-native'
 import { join } from 'path'
 import { dark } from './dark'
 import {
@@ -52,6 +53,11 @@ describe('expense tokens', () => {
     for (const state of paceStates) {
       expect(PACE_ICON[state]).toBeDefined()
     }
+  })
+
+  // 23-Home-empty draws a sparkle; the hero-state board's sunrise was not chosen.
+  it('marks a fresh month with the sparkle of 23-Home-empty', () => {
+    expect(PACE_ICON.fresh).toBe(Sparkles)
   })
 
   it('keys the sources by values of transactions.source', () => {

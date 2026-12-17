@@ -37,7 +37,7 @@ import {
   Receipt,
   ShoppingBag,
   ShoppingCart,
-  Sunrise,
+  Sparkles,
   TrendingDown,
   TrendingUp,
   Utensils,
@@ -114,7 +114,8 @@ export const GAUGE = {
 
 /** The icon in the pace pill. */
 export const PACE_ICON: Record<PaceState, LucideIcon> = {
-  fresh: Sunrise,
+  // The sparkle of 23-Home-empty (the hero-state board draws a sunrise; the user chose the screen).
+  fresh: Sparkles,
   under: TrendingDown,
   on: Check,
   ahead: TrendingUp,
