@@ -98,8 +98,8 @@ export const Widths: Story = {
 }
 
 /**
- * The tick moves with the day. Its label shows from 10 % to 90 % of the month and is hidden nearer the
- * ends, where it could be cut off.
+ * The tick moves with the day. Its label shows from 10 % to 90 % of the month, and only where it fits
+ * inside the gauge: on a 393 dp screen days 4 and 27 have no label.
  */
 export const Tick: Story = {
   render: () => (
