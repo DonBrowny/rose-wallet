@@ -40,7 +40,21 @@ const config: ExpoConfig = {
     [
       'expo-font',
       {
+        // Android names each font family after its file: theme.fonts in src/theme uses these names.
         fonts: [
+          // Body font in every theme. Inter 700 is left out: no screen uses it.
+          'node_modules/@expo-google-fonts/inter/300Light/Inter_300Light.ttf',
+          'node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf',
+          'node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf',
+          'node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf',
+          // Display fonts: Light, Dark and Extra dark.
+          'node_modules/@expo-google-fonts/fraunces/500Medium/Fraunces_500Medium.ttf',
+          'node_modules/@expo-google-fonts/fraunces/600SemiBold/Fraunces_600SemiBold.ttf',
+          'node_modules/@expo-google-fonts/space-grotesk/500Medium/SpaceGrotesk_500Medium.ttf',
+          'node_modules/@expo-google-fonts/space-grotesk/600SemiBold/SpaceGrotesk_600SemiBold.ttf',
+          'node_modules/@expo-google-fonts/inter-tight/500Medium/InterTight_500Medium.ttf',
+          'node_modules/@expo-google-fonts/inter-tight/600SemiBold/InterTight_600SemiBold.ttf',
+          // Legacy theme, until it is removed.
           'node_modules/@expo-google-fonts/manrope/400Regular/Manrope_400Regular.ttf',
           'node_modules/@expo-google-fonts/manrope/600SemiBold/Manrope_600SemiBold.ttf',
           'node_modules/@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf',
