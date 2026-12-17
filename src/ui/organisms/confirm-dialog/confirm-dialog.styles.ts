@@ -17,14 +17,14 @@ export function dialogIconColor(destructive: boolean): ColorToken {
 }
 
 export const styles = StyleSheet.create((theme) => ({
-  // The screens draw a soft shadow under the card (0 20px 50px rgba(0,0,0,.28)). There is no
-  // elevation token for it, so the card has none; the scrim sets it apart.
+  // elevation.dialog: a soft shadow in Light, with a lineDefault outline in the dark themes.
   card: {
     paddingTop: PADDING_TOP,
     paddingHorizontal: theme.spacing.lg,
     paddingBottom: PADDING_BOTTOM,
     borderRadius: theme.radius.lg,
     backgroundColor: theme.colors.surface2,
+    ...theme.elevation.dialog,
   },
   tile: (destructive: boolean) => ({
     width: TILE_SIZE,

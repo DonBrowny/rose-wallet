@@ -18,7 +18,7 @@ export interface ConfirmDialogProps {
   title: string
   /** What happens if the user confirms: "It comes off your totals straight away." */
   message: string
-  /** The confirm button's label: "Delete", "Undo import", "Reset". */
+  /** The confirm button's label: a verb ("Delete", "Undo import", "Skip tour"), never "OK". */
   confirmLabel: string
   /** Defaults to "Cancel". */
   cancelLabel?: string
@@ -27,15 +27,18 @@ export interface ConfirmDialogProps {
    * tile is danger. Otherwise the confirm button is primary and the tile is brand.
    */
   destructive?: boolean
-  /** The tile's icon. Defaults to a bin for a destructive dialog, an info mark otherwise. */
-  icon?: LucideIcon
+  /**
+   * The tile's icon. Defaults to a bin for a destructive dialog, an info mark otherwise. null leaves
+   * the tile out.
+   */
+  icon?: LucideIcon | null
   /** The card. The icon tile gets `${testID}-tile`, the layer's Modal `${testID}-layer`. */
   testID?: string
 }
 
 /**
- * A question on the Scrim before an action that cannot be taken back: a centred card with an icon
- * tile, a title, a short text, Cancel and one confirm button. Cancel, the Android back button and a
+ * A question on the Scrim before an action that cannot be taken back: a centred card with an
+ * optional icon tile, a title, a short text, Cancel and one confirm button labelled with a verb. Cancel, the Android back button and a
  * scrim tap all close it without confirming. When it opens, TalkBack moves to the title and reads it
  * with the text.
  */
@@ -62,7 +65,6 @@ export function ConfirmDialog({
       testID={testID ? `${testID}-layer` : undefined}
       visible={visible}
       onClose={onClose}
-      placement='center'
       onShow={focusHeading}
     >
       <View
@@ -70,16 +72,18 @@ export function ConfirmDialog({
         accessibilityViewIsModal
         style={styles.card}
       >
-        <View
-          testID={testID ? `${testID}-tile` : undefined}
-          style={styles.tile(destructive)}
-        >
-          <Icon
-            icon={icon ?? (destructive ? Trash2 : Info)}
-            color={dialogIconColor(destructive)}
-            size={DIALOG_ICON_SIZE}
-          />
-        </View>
+        {icon === null ? null : (
+          <View
+            testID={testID ? `${testID}-tile` : undefined}
+            style={styles.tile(destructive)}
+          >
+            <Icon
+              icon={icon ?? (destructive ? Trash2 : Info)}
+              color={dialogIconColor(destructive)}
+              size={DIALOG_ICON_SIZE}
+            />
+          </View>
+        )}
         {/* Title and text are read as one, so TalkBack says both when the dialog opens. */}
         <View
           ref={heading}

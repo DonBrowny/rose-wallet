@@ -126,15 +126,32 @@ export const Destructive: Story = {
   ),
 }
 
-/** A dialog whose action destroys nothing: a primary confirm button and a brand tile. */
+/**
+ * A dialog whose action destroys nothing (design answer on #139): a surfaceSelected tile with a
+ * brandLink icon, Cancel, and one primary button labelled with a verb ("Skip tour", not "OK"). The
+ * icon is optional.
+ */
 export const Plain: Story = {
   render: () => (
-    <Demo
-      open='Plain dialog'
-      title='Show the tour again?'
-      message='The tips come back on Home and on Message formats, starting from the first.'
-      confirmLabel='Show the tour'
-    />
+    <StoryScroll>
+      <StorySection title='with the icon'>
+        <Demo
+          open='Plain dialog'
+          title='Skip the tour?'
+          message='You can see it again from Settings › Show the tour again.'
+          confirmLabel='Skip tour'
+        />
+      </StorySection>
+      <StorySection title='without an icon'>
+        <Demo
+          open='Plain dialog, no icon'
+          title='Skip the tour?'
+          message='You can see it again from Settings › Show the tour again.'
+          confirmLabel='Skip tour'
+          icon={null}
+        />
+      </StorySection>
+    </StoryScroll>
   ),
 }
 

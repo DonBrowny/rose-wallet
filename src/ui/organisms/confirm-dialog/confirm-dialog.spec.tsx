@@ -9,7 +9,7 @@ import * as stories from './confirm-dialog.stories'
 
 const { Playground, Destructive, Plain } = composeStories(stories)
 
-const { colors, radius } = light
+const { colors, radius, elevation } = light
 
 const TITLE = 'Delete expense?'
 const MESSAGE = 'Delete this expense of ₹560 from SUNRISE DAIRY? It comes off your totals straight away.'
@@ -69,7 +69,7 @@ describe('ConfirmDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 
-  it('sits in the middle of the screen, on surface2 with radius.lg, padding 22 20 18', () => {
+  it('sits in the middle of the screen, on surface2 with radius.lg, elevation.dialog, padding 22 20 18', () => {
     renderDialog()
 
     expect(StyleSheet.flatten(screen.getByTestId('dialog-layer-content').props.style)).toMatchObject({
@@ -82,6 +82,7 @@ describe('ConfirmDialog', () => {
       paddingBottom: 18,
       borderRadius: radius.lg,
       backgroundColor: colors.surface2,
+      boxShadow: elevation.dialog.boxShadow,
     })
   })
 
@@ -119,15 +120,22 @@ describe('ConfirmDialog', () => {
   })
 
   it('makes a plain confirm button primary, with an info mark on a brand tile', () => {
-    renderDialog({ destructive: false, confirmLabel: 'Show the tour' })
+    renderDialog({ destructive: false, confirmLabel: 'Skip tour' })
 
-    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Show the tour' }).props.style)).toMatchObject({
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Skip tour' }).props.style)).toMatchObject({
       backgroundColor: colors.actionPrimaryBg,
     })
     expect(screen.getByTestId('dialog').findByType(Info).props.color).toBe(colors.brandLink)
     expect(StyleSheet.flatten(screen.getByTestId('dialog-tile').props.style)).toMatchObject({
       backgroundColor: colors.surfaceSelected,
     })
+  })
+
+  it('leaves the tile out when icon is null', () => {
+    renderDialog({ destructive: false, icon: null })
+
+    expect(screen.queryByTestId('dialog-tile')).toBeNull()
+    expect(screen.getByText(TITLE)).toBeTruthy()
   })
 
   it('takes an icon and a Cancel label of its own', () => {
@@ -162,7 +170,8 @@ describe('ConfirmDialog', () => {
     expect(screen.getByText('Last closed: Cancel, scrim or Back')).toBeTruthy()
 
     render(<Plain />)
-    fireEvent.press(screen.getByRole('button', { name: 'Plain dialog' }))
-    expect(screen.getByText('Show the tour again?')).toBeTruthy()
+    fireEvent.press(screen.getByRole('button', { name: 'Plain dialog, no icon' }))
+    fireEvent.press(screen.getByRole('button', { name: 'Skip tour' }))
+    expect(screen.getByText('Last closed: Skip tour')).toBeTruthy()
   })
 })
