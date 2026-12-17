@@ -5,6 +5,7 @@
 /android
 /ios
 /node_modules
+.rnstorybook/storybook.requires.ts
 /assets
 .prettierignore
 .gitignore

@@ -156,6 +156,17 @@ File-based routing using Expo Router with the following structure:
 - **Components**: Located in `src/components/` with co-located test files
   - Follow pattern: `component-name/component-name.tsx` and `component-name/component-name.spec.tsx`
 
+### Component gallery (Storybook)
+
+On-device Storybook, for looking at a component in every state and every theme. Dev builds only.
+
+- **Open it**: run the app (`pnpm android`), then `pnpm gallery`. This deep-links to the dev-only route `/gallery`.
+- **Stories**: a story sits next to its component, `component-name/component-name.stories.tsx`. Only stories under `src/components` are picked up.
+- **Themes**: the bar above each story switches between the registered themes (`themeNames` in `src/unistyles.ts`).
+- **Tests**: a spec can render a story with `composeStories` from `@storybook/react` (example: `src/components/ui/spike-button/spike-button.spec.tsx`).
+- **Files**: Storybook config is in `.rnstorybook/` (Metro generates `storybook.requires.ts`; do not edit it). Gallery UI is in `src/gallery/`. Code that renders UI must live under `src/`, or the Unistyles Babel plugin does not process it.
+- **Release builds**: Metro cannot see the gallery files in a release build (block list in `metro.config.js`), so the bundle has no `/gallery` route and no Storybook code. Never import `.rnstorybook`, `src/gallery` or a `*.stories.tsx` file from app code: a release build fails if you do.
+
 ### Native Module (rose-sms-reader)
 
 Custom Expo module in `modules/rose-sms-reader/`:
