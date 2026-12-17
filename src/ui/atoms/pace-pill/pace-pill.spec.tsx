@@ -1,0 +1,89 @@
+import { PACE_ICON, paceColors } from '@/theme/expense-tokens'
+import { light } from '@/theme/light'
+import type { PaceState } from '@/theme/pace'
+import { typography } from '@/theme/scales'
+import { composeStories } from '@storybook/react'
+import { render, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { PacePill } from './pace-pill'
+import * as stories from './pace-pill.stories'
+import { PACE_WEIGHT } from './pace-pill.styles'
+
+const { Playground, States, Fresh, Under, On, Ahead, Over } = composeStories(stories)
+
+const theme = light
+const states: PaceState[] = ['fresh', 'under', 'on', 'ahead', 'over']
+
+function renderPill(state: PaceState) {
+  render(
+    <PacePill
+      testID='pill'
+      state={state}
+      label='Pace'
+    />
+  )
+  return {
+    pill: StyleSheet.flatten(screen.getByTestId('pill').props.style),
+    label: StyleSheet.flatten(screen.getByText('Pace').props.style),
+    icon: screen.getAllByTestId('pill-icon', { includeHiddenElements: true })[0],
+  }
+}
+
+describe('PacePill', () => {
+  it.each(states)('draws %s in the pace colours of the theme', (state) => {
+    const pace = paceColors(theme, state)
+    const { pill, label, icon } = renderPill(state)
+
+    expect(pill).toMatchObject({
+      borderColor: pace.border,
+      backgroundColor: pace.fill,
+      borderRadius: theme.radius.chip,
+    })
+    expect(label.color).toBe(pace.text)
+    expect(icon.props.stroke).toBe(pace.icon)
+  })
+
+  it.each([
+    ['under', light.colors.positiveFill],
+    ['ahead', light.colors.warningFill],
+    ['over', light.colors.dangerFill],
+  ] as const)('fills %s with its status colour', (state, fill) => {
+    expect(renderPill(state).pill.backgroundColor).toBe(fill)
+  })
+
+  it.each(['fresh', 'on'] as const)('leaves %s unfilled', (state) => {
+    expect(renderPill(state).pill.backgroundColor).toBeUndefined()
+  })
+
+  it.each(states)('draws %s in the weight PaceColors gives it', (state) => {
+    const { weight } = paceColors(theme, state)
+
+    expect(PACE_WEIGHT[state]).toBe(weight === 500 ? 'medium' : 'regular')
+  })
+
+  it('draws the label in the meta token with tabular digits', () => {
+    const { label } = renderPill('under')
+
+    expect(label).toMatchObject({ fontSize: typography.meta.fontSize, fontVariant: ['tabular-nums'] })
+  })
+
+  it.each(states)('draws the icon the pace tokens give %s', (state) => {
+    renderPill(state)
+
+    expect(screen.UNSAFE_getByType(PACE_ICON[state])).toBeTruthy()
+  })
+
+  it.each([
+    ['Playground', Playground],
+    ['States', States],
+    ['Fresh', Fresh],
+    ['Under', Under],
+    ['On', On],
+    ['Ahead', Ahead],
+    ['Over', Over],
+  ])('renders the %s story', (_, Story) => {
+    render(<Story />)
+
+    expect(screen.toJSON()).toBeTruthy()
+  })
+})

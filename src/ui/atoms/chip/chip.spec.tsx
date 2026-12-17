@@ -1,0 +1,230 @@
+import { CATEGORIES } from '@/theme/expense-tokens'
+import { light } from '@/theme/light'
+import { typography } from '@/theme/scales'
+import { composeStories } from '@storybook/react'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { Chip } from './chip'
+import * as stories from './chip.stories'
+import { CHIP_METRICS, MIN_TOUCH_TARGET, type ChipSize } from './chip.styles'
+
+const { Playground, Category, Filter, AmountPreset, AddYourOwn, Pressed, Disabled, Selection } = composeStories(stories)
+
+const theme = light
+
+function chipStyle(name: string) {
+  return StyleSheet.flatten(screen.getByRole('button', { name }).props.style)
+}
+
+function labelStyle(text: string) {
+  return StyleSheet.flatten(screen.getByText(text).props.style)
+}
+
+function iconStroke(testID: string) {
+  return screen.getAllByTestId(testID, { includeHiddenElements: true })[0].props.stroke
+}
+
+describe('Chip', () => {
+  it('draws an unselected m chip: 38 high, a lineStrong edge, no fill, the label in textMuted', () => {
+    render(<Chip label='Transport' />)
+
+    expect(chipStyle('Transport')).toMatchObject({
+      minHeight: 38,
+      borderWidth: 1,
+      borderStyle: 'solid',
+      borderColor: theme.colors.lineStrong,
+      backgroundColor: undefined,
+      borderRadius: theme.radius.chip,
+    })
+    expect(labelStyle('Transport')).toMatchObject({
+      color: theme.colors.textMuted,
+      fontSize: typography.caption.fontSize,
+    })
+  })
+
+  it('draws a selected chip in surfaceSelected with a brandEdge border and brandOnSelected text and icon', () => {
+    render(
+      <Chip
+        testID='chip'
+        label='Food & dining'
+        icon={CATEGORIES.food.icon}
+        selected
+      />
+    )
+
+    expect(chipStyle('Food & dining')).toMatchObject({
+      backgroundColor: theme.colors.surfaceSelected,
+      borderColor: theme.colors.brandEdge,
+    })
+    expect(labelStyle('Food & dining').color).toBe(theme.colors.brandOnSelected)
+    expect(iconStroke('chip-icon')).toBe(theme.colors.brandOnSelected)
+  })
+
+  it('draws a category icon in the label colour, never in a category colour', () => {
+    render(
+      <Chip
+        testID='chip'
+        label='Food & dining'
+        icon={CATEGORIES.food.icon}
+      />
+    )
+
+    expect(iconStroke('chip-icon')).toBe(theme.colors.textMuted)
+    expect(theme.categories.map((slot) => slot.icon)).not.toContain(iconStroke('chip-icon'))
+  })
+
+  it('tells TalkBack whether it is selected', () => {
+    const { rerender } = render(<Chip label='All' />)
+    expect(screen.getByRole('button', { name: 'All' })).not.toBeSelected()
+
+    rerender(
+      <Chip
+        label='All'
+        selected
+      />
+    )
+    expect(screen.getByRole('button', { name: 'All' })).toBeSelected()
+  })
+
+  it('calls onPress on a tap', () => {
+    const onPress = jest.fn()
+    render(
+      <Chip
+        label='₹40,000'
+        onPress={onPress}
+      />
+    )
+
+    fireEvent.press(screen.getByRole('button', { name: '₹40,000' }))
+
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  it('selects and unselects a category in the Selection story', () => {
+    render(<Selection />)
+
+    const transport = () => screen.getByRole('button', { name: 'Transport' })
+    expect(transport()).not.toBeSelected()
+
+    fireEvent.press(transport())
+    expect(transport()).toBeSelected()
+    expect(StyleSheet.flatten(transport().props.style).backgroundColor).toBe(theme.colors.surfaceSelected)
+
+    fireEvent.press(transport())
+    expect(transport()).not.toBeSelected()
+  })
+
+  it('disables the rest once four are picked in the Selection story', () => {
+    render(<Selection />)
+
+    fireEvent.press(screen.getByRole('button', { name: 'Transport' }))
+    fireEvent.press(screen.getByRole('button', { name: 'Bills' }))
+
+    expect(screen.getByText('pick up to four · 4 of 4')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Shopping' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Bills' })).toBeEnabled()
+
+    fireEvent.press(screen.getByRole('button', { name: 'Shopping' }))
+    expect(screen.getByRole('button', { name: 'Shopping' })).not.toBeSelected()
+  })
+
+  it('fades a disabled chip and ignores taps', () => {
+    const onPress = jest.fn()
+    render(
+      <Chip
+        label='Shopping'
+        disabled
+        onPress={onPress}
+      />
+    )
+
+    fireEvent.press(screen.getByRole('button', { name: 'Shopping' }))
+
+    expect(onPress).not.toHaveBeenCalled()
+    expect(chipStyle('Shopping').opacity).toBeLessThan(1)
+  })
+
+  it('fills an unselected chip with brandHoverBg while pressed', () => {
+    render(
+      <Chip
+        label='Transport'
+        testOnly_pressed
+      />
+    )
+
+    expect(chipStyle('Transport').backgroundColor).toBe(theme.colors.brandHoverBg)
+  })
+
+  it('draws the add kind dashed with a plus, and never selected', () => {
+    render(
+      <Chip
+        testID='add'
+        kind='add'
+        label='Add your own'
+        selected
+      />
+    )
+
+    expect(chipStyle('Add your own')).toMatchObject({
+      borderStyle: 'dashed',
+      borderColor: theme.colors.lineStrong,
+      backgroundColor: undefined,
+    })
+    expect(screen.getAllByTestId('add-icon', { includeHiddenElements: true }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Add your own' })).not.toBeSelected()
+  })
+
+  it.each([
+    ['l', 44, typography.body.fontSize],
+    ['m', 38, typography.caption.fontSize],
+    ['s', 30, typography.meta.fontSize],
+  ] as const)('draws size %s %i high with its type token', (size, height, fontSize) => {
+    render(
+      <Chip
+        size={size}
+        label='Bills'
+      />
+    )
+
+    expect(chipStyle('Bills').minHeight).toBe(height)
+    expect(labelStyle('Bills').fontSize).toBe(fontSize)
+  })
+
+  it.each(['l', 'm', 's'] as ChipSize[])('takes taps over at least 44 dp in size %s', (size) => {
+    render(
+      <Chip
+        size={size}
+        label='Bills'
+      />
+    )
+
+    const { hitSlop } = screen.getByRole('button', { name: 'Bills' }).props
+    expect(CHIP_METRICS[size].height + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET)
+  })
+
+  it('draws amount presets with tabular digits', () => {
+    render(
+      <Chip
+        label='₹40,000'
+        tabular
+      />
+    )
+
+    expect(labelStyle('₹40,000').fontVariant).toEqual(['tabular-nums'])
+  })
+
+  it.each([
+    ['Playground', Playground],
+    ['Category', Category],
+    ['Filter', Filter],
+    ['AmountPreset', AmountPreset],
+    ['AddYourOwn', AddYourOwn],
+    ['Pressed', Pressed],
+    ['Disabled', Disabled],
+    ['Selection', Selection],
+  ])('renders the %s story', (_, Story) => {
+    render(<Story />)
+
+    expect(screen.toJSON()).toBeTruthy()
+  })
+})
