@@ -31,7 +31,7 @@ export interface SliderProps {
 }
 
 /**
- * A slider: the fill and thumb in brand on a gaugeTrack track. Android's own SeekBar draws it
+ * A slider: the fill and thumb in brand on a sliderTrack track. Android's own SeekBar draws it
  * (@react-native-community/slider). For TalkBack the slider is one adjustable element: swiping up
  * or down moves it one step and reads the new value.
  */
@@ -76,7 +76,7 @@ export function Slider({
       onAccessibilityAction={handleAccessibilityAction}
       style={[styles.container, style]}
     >
-      <View style={styles.track} />
+      <View style={styles.track(disabled)} />
       {/* Disabled, the SeekBar stays enabled and the View around it stops the touches: Android's
           disabled SeekBar hides the fill and draws a hollow thumb, so the slider draws its own
           disabled look. The SeekBar ignores pointerEvents set on itself. */}

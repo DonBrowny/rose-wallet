@@ -80,9 +80,9 @@ describe('themes', () => {
     }
   })
 
-  it('has 57 colours and 10 category slots in each theme', () => {
+  it('has 60 colours and 10 category slots in each theme', () => {
     for (const theme of Object.values(themes)) {
-      expect(Object.keys(theme.colors)).toHaveLength(57)
+      expect(Object.keys(theme.colors)).toHaveLength(60)
       expect(theme.categories).toHaveLength(10)
     }
   })

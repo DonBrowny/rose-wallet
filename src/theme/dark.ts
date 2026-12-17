@@ -11,10 +11,11 @@ export const dark = {
     surface1: '#001533', // cards, strips, tiles on the screen
     surface2: '#0a1f3d', // raised: sheets, swipe cards
     surfaceInset: '#000f24', // wells: raw SMS text, drop zones
+    skeleton: '#243143', // loading blocks (SkeletonBlock)
     surfaceSelected: '#00215e', // selected chips, icon tiles, info banners
-    lineSubtle: '#0a1f3d', // row dividers
-    lineDefault: '#11263b', // card hairlines
-    lineStrong: '#1f3b5c', // inputs, strong edges, budget line
+    lineSubtle: '#263953', // row dividers
+    lineDefault: '#304255', // card hairlines
+    lineStrong: '#425a75', // inputs, strong edges, budget line
     textPrimary: '#ffffff', // amounts, titles, body
     textSecondary: '#e6e7e8', // values in lists
     textMuted: '#ccced0', // supporting copy
@@ -28,6 +29,7 @@ export const dark = {
     brandSoft: '#e3edff',
     brandEdge: '#0b3a96', // selected borders
     brandHoverBg: '#001a4a', // ghost hover/pressed fill
+    statePressedBg: '#123169', // pressed fill of icon buttons and rows
     actionPrimaryBg: '#1c6cff', // the filled primary button and the FAB
     actionPrimaryFg: '#ffffff',
     actionPrimaryHover: '#0f5ef2',
@@ -39,7 +41,7 @@ export const dark = {
     actionSecondaryPressed: '#11263b',
     actionFeaturedBg: '#ffffff', // one highlighted action per flow (e.g. Set a budget)
     actionFeaturedFg: '#000814',
-    actionDisabledBg: '#0a1f3d',
+    actionDisabledBg: '#21344f',
     actionDisabledFg: '#7d8aa0',
     actionDangerBg: '#d92d20', // solid destructive button (Delete, Reset, Undo import)
     actionDangerFg: '#ffffff',
@@ -59,6 +61,7 @@ export const dark = {
     dangerIcon: '#ff6a5c',
     dangerOnBg: '#ff8f85', // over-budget text directly on a surface
     gaugeTrack: '#0a1f3d', // empty arc and progress track
+    sliderTrack: '#556b84', // empty part of a slider (≥3:1)
     gaugeStart: '#1557d6',
     gaugeMid: '#1c6cff',
     gaugeEnd: '#6fa2ff',

@@ -14,7 +14,7 @@ export interface IconButtonProps {
   color?: ColorToken
   /** Icon size in dp. Defaults to 20. The button stays 44 × 44. */
   iconSize?: number
-  /** A surfaceSelected fill, with the icon in brandOnSelected: the active view of a toggle. */
+  /** An actionPrimaryBg fill, with the icon in actionPrimaryFg: the active view of a toggle. */
   selected?: boolean
   disabled?: boolean
   /** Draws the pressed state without a touch: for the gallery, to compare states side by side. */

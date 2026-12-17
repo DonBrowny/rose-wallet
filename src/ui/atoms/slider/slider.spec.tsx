@@ -40,12 +40,12 @@ function drawnTrack() {
 }
 
 describe('Slider', () => {
-  it('colours the fill and thumb brand, and the empty track gaugeTrack', () => {
+  it('colours the fill and thumb brand, and the empty track sliderTrack', () => {
     render(<Slider {...budget} />)
 
     expect(nativeSlider().props).toMatchObject({
       minimumTrackTintColor: theme.colors.brand,
-      maximumTrackTintColor: theme.colors.gaugeTrack,
+      maximumTrackTintColor: theme.colors.sliderTrack,
       thumbTintColor: theme.colors.brand,
     })
   })
@@ -56,7 +56,7 @@ describe('Slider', () => {
     expect(drawnTrack()).toMatchObject({
       left: TRACK_INSET,
       right: TRACK_INSET,
-      backgroundColor: theme.colors.gaugeTrack,
+      backgroundColor: theme.colors.sliderTrack,
     })
   })
 
@@ -70,8 +70,11 @@ describe('Slider', () => {
 
     expect(nativeSlider().props).toMatchObject({
       minimumTrackTintColor: theme.colors.actionDisabledFg,
+      maximumTrackTintColor: theme.colors.lineDefault,
       thumbTintColor: theme.colors.actionDisabledFg,
     })
+    // The empty track is lineDefault when disabled, so the grey fill still stands out from it.
+    expect(drawnTrack()?.backgroundColor).toBe(theme.colors.lineDefault)
     // Android's own disabled SeekBar hides the fill, so the native slider is never disabled.
     expect(nativeSlider().props.disabled).toBeUndefined()
     expect(touchGuard()?.props.pointerEvents).toBe('none')
