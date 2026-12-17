@@ -6,21 +6,21 @@ export const styles = StyleSheet.create((theme) => ({
   },
   container: {
     flexGrow: 1,
-    gap: theme.gap(2),
+    gap: theme.legacy.gap(2),
     alignItems: 'center',
     justifyContent: 'center',
   },
   imageContainer: { width: 200, height: 200 },
   list: {
     alignSelf: 'stretch',
-    marginTop: theme.space(2),
-    paddingHorizontal: theme.space(2),
-    gap: theme.gap(1),
+    marginTop: theme.legacy.space(2),
+    paddingHorizontal: theme.legacy.space(2),
+    gap: theme.legacy.gap(1),
   },
   itemRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: theme.gap(1),
+    gap: theme.legacy.gap(1),
   },
   bulletText: {
     flex: 1,

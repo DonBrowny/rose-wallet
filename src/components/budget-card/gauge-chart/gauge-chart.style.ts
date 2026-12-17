@@ -6,7 +6,7 @@ export const styles = StyleSheet.create((theme) => ({
     height: 62,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: theme.space(1),
+    marginBottom: theme.legacy.space(1),
   },
   svg: {
     position: 'absolute',

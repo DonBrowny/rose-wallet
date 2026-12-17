@@ -1,4 +1,4 @@
-import { palette } from '@/theme/theme'
+import { palette } from '@/theme/legacy'
 import { render } from '@testing-library/react-native'
 import React from 'react'
 import { StyleSheet } from 'react-native'

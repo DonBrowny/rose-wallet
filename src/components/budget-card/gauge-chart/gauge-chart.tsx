@@ -36,9 +36,9 @@ export function GaugeChart({ minValue, maxValue, currentValue }: GaugeChartProps
   }, [targetPercentage, animatedPercentage])
 
   const getProgressColor = () => {
-    if (targetPercentage >= 90) return theme.colors.error
-    if (targetPercentage >= 80) return theme.colors.warning
-    return theme.colors.success
+    if (targetPercentage >= 90) return theme.legacy.colors.error
+    if (targetPercentage >= 80) return theme.legacy.colors.warning
+    return theme.legacy.colors.success
   }
 
   const animatedArcLength = useDerivedValue(() => {
@@ -61,7 +61,7 @@ export function GaugeChart({ minValue, maxValue, currentValue }: GaugeChartProps
       >
         <Path
           d={`M 12 62 A 50 50 0 0 1 112 62`}
-          stroke={theme.colors.grey1}
+          stroke={theme.legacy.colors.grey1}
           strokeWidth={8}
           fill='transparent'
           strokeLinecap='round'

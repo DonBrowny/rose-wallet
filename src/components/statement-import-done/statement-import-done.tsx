@@ -31,7 +31,7 @@ export function StatementImportDone({
     <View style={styles.container}>
       <CircleCheck
         size={48}
-        color={theme.colors.primary}
+        color={theme.legacy.colors.primary}
       />
       <Text variant='h4'>{added === 0 ? 'Nothing new' : 'Statement imported'}</Text>
       <Card style={styles.card}>

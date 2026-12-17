@@ -52,7 +52,7 @@ export function ExpenseReview({
         <View style={styles.merchantDetected}>
           <Store
             size={14}
-            color={theme.colors.surface}
+            color={theme.legacy.colors.surface}
             opacity={0.8}
           />
           <Text
@@ -69,7 +69,7 @@ export function ExpenseReview({
           <View style={styles.smsIconContainer}>
             <MessageSquare
               size={18}
-              color={theme.colors.onSurface}
+              color={theme.legacy.colors.onSurface}
             />
           </View>
           <View style={styles.smsMeta}>
@@ -99,7 +99,7 @@ export function ExpenseReview({
           leftContent={
             <Store
               size={18}
-              color={theme.colors.textMuted}
+              color={theme.legacy.colors.textMuted}
             />
           }
         />
@@ -122,7 +122,7 @@ export function ExpenseReview({
             leftContent={
               <Tag
                 size={18}
-                color={theme.colors.textMuted}
+                color={theme.legacy.colors.textMuted}
               />
             }
           />

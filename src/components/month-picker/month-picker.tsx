@@ -53,7 +53,7 @@ export const MonthPicker = memo(function MonthPicker({ selectedYear, selectedMon
 
       return (
         <Pressable
-          style={[styles.pill, isSelected && { backgroundColor: theme.colors.primary }]}
+          style={[styles.pill, isSelected && { backgroundColor: theme.legacy.colors.primary }]}
           onPress={() => handleMonthPress(item.year, item.month)}
         >
           <Text
@@ -66,7 +66,7 @@ export const MonthPicker = memo(function MonthPicker({ selectedYear, selectedMon
         </Pressable>
       )
     },
-    [selectedYear, selectedMonth, theme.colors.primary, handleMonthPress]
+    [selectedYear, selectedMonth, theme.legacy.colors.primary, handleMonthPress]
   )
 
   const keyExtractor = useCallback((item: MonthOption) => `${item.year}-${item.month}`, [])

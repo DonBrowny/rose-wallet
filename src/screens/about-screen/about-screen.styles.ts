@@ -3,14 +3,14 @@ import { StyleSheet } from 'react-native-unistyles'
 export const styles = StyleSheet.create((theme) => ({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
-    paddingHorizontal: theme.space(3),
+    backgroundColor: theme.legacy.colors.background,
+    paddingHorizontal: theme.legacy.space(3),
   },
   section: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.legacy.colors.surface,
     borderRadius: 12,
-    padding: theme.space(4),
-    marginBottom: theme.space(2),
+    padding: theme.legacy.space(4),
+    marginBottom: theme.legacy.space(2),
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -21,6 +21,6 @@ export const styles = StyleSheet.create((theme) => ({
     elevation: 2,
   },
   sectionTitle: {
-    marginBottom: theme.space(2),
+    marginBottom: theme.legacy.space(2),
   },
 }))

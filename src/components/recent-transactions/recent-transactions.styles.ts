@@ -2,16 +2,16 @@ import { StyleSheet } from 'react-native-unistyles'
 
 export const styles = StyleSheet.create((theme) => ({
   container: {
-    paddingHorizontal: theme.space(3),
-    marginTop: theme.space(5),
+    paddingHorizontal: theme.legacy.space(3),
+    marginTop: theme.legacy.space(5),
     paddingBottom: 160,
   },
   emptyStateContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginHorizontal: theme.space(10),
-    marginTop: theme.space(3),
+    marginHorizontal: theme.legacy.space(10),
+    marginTop: theme.legacy.space(3),
     marginBottom: 100,
   },
   emptyImage: {
@@ -19,22 +19,22 @@ export const styles = StyleSheet.create((theme) => ({
     height: 250,
   },
   emptyTitle: {
-    marginBottom: theme.space(2),
+    marginBottom: theme.legacy.space(2),
     textAlign: 'center',
   },
   emptyDescription: {
     textAlign: 'center',
-    marginBottom: theme.space(4),
+    marginBottom: theme.legacy.space(4),
   },
   addButton: {
-    ...theme.elevation[2],
+    ...theme.legacy.elevation[2],
   },
   loadingContainer: {
-    padding: theme.space(8),
+    padding: theme.legacy.space(8),
     alignItems: 'center',
   },
   listContainer: {
-    marginTop: theme.space(4),
+    marginTop: theme.legacy.space(4),
     minHeight: 400,
   },
 }))

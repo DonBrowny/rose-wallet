@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native-unistyles'
 
 export const styles = StyleSheet.create((theme) => ({
   container: {
-    backgroundColor: theme.colors.grey1,
+    backgroundColor: theme.legacy.colors.grey1,
     overflow: 'hidden',
   },
   shimmer: {
@@ -11,6 +11,6 @@ export const styles = StyleSheet.create((theme) => ({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: theme.colors.grey2,
+    backgroundColor: theme.legacy.colors.grey2,
   },
 }))

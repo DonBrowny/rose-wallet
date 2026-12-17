@@ -18,9 +18,9 @@ export const styles = StyleSheet.create((theme) => ({
     width: '90%',
     maxWidth: 360,
     borderRadius: 16,
-    padding: theme.space(4),
-    backgroundColor: theme.colors.surface ?? theme.colors.surface,
-    ...theme.elevation[3],
+    padding: theme.legacy.space(4),
+    backgroundColor: theme.legacy.colors.surface ?? theme.legacy.colors.surface,
+    ...theme.legacy.elevation[3],
   },
   fullscreen: {
     flex: 1,

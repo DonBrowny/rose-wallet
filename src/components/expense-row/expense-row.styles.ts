@@ -4,12 +4,12 @@ export const styles = StyleSheet.create((theme) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: theme.space(3),
-    marginVertical: theme.space(1),
-    backgroundColor: theme.colors.surface,
+    padding: theme.legacy.space(3),
+    marginVertical: theme.legacy.space(1),
+    backgroundColor: theme.legacy.colors.surface,
     borderRadius: 16,
-    gap: theme.space(3),
-    ...theme.elevation[1],
+    gap: theme.legacy.space(3),
+    ...theme.legacy.elevation[1],
   },
   iconContainer: {
     width: 48,
@@ -19,22 +19,22 @@ export const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
   },
   iconText: {
-    fontSize: theme.typography.size.pLg,
-    fontFamily: theme.typography.family.bold,
-    color: theme.colors.onSurface,
+    fontSize: theme.legacy.typography.size.pLg,
+    fontFamily: theme.legacy.typography.family.bold,
+    color: theme.legacy.colors.onSurface,
   },
   content: {
     flex: 1,
-    gap: theme.space(1),
+    gap: theme.legacy.space(1),
   },
   rightColumn: {
     alignItems: 'flex-end',
-    gap: theme.space(1),
+    gap: theme.legacy.space(1),
   },
   amount: {
-    fontSize: theme.typography.size.pLg,
-    fontFamily: theme.typography.family.monoBold,
-    color: theme.colors.onSurface,
+    fontSize: theme.legacy.typography.size.pLg,
+    fontFamily: theme.legacy.typography.family.monoBold,
+    color: theme.legacy.colors.onSurface,
   },
   date: {
     textAlign: 'right',

@@ -2,10 +2,10 @@ import { StyleSheet } from 'react-native-unistyles'
 
 export const styles = StyleSheet.create((theme) => ({
   cardContainer: {
-    margin: theme.space(4),
+    margin: theme.legacy.space(4),
   },
   header: {
-    marginBottom: theme.space(2),
+    marginBottom: theme.legacy.space(2),
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -13,7 +13,7 @@ export const styles = StyleSheet.create((theme) => ({
   contentContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.gap(2),
+    gap: theme.legacy.gap(2),
   },
   gaugeChartContainer: {
     flex: 1,
@@ -21,12 +21,12 @@ export const styles = StyleSheet.create((theme) => ({
     maxWidth: '50%',
   },
   dailyAllowanceContainer: {
-    marginTop: theme.space(2),
-    paddingHorizontal: theme.space(2),
+    marginTop: theme.legacy.space(2),
+    paddingHorizontal: theme.legacy.space(2),
     width: '100%',
     alignItems: 'center',
   },
   daysLeftSkeleton: {
-    marginTop: theme.space(1),
+    marginTop: theme.legacy.space(1),
   },
 }))

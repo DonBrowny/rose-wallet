@@ -2,11 +2,11 @@ import { StyleSheet } from 'react-native-unistyles'
 
 export const styles = StyleSheet.create((theme) => ({
   container: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.legacy.colors.surface,
     borderRadius: 24,
-    padding: theme.space(4),
-    gap: theme.gap(1),
-    ...theme.elevation[2],
+    padding: theme.legacy.space(4),
+    gap: theme.legacy.gap(1),
+    ...theme.legacy.elevation[2],
   },
   locked: {
     opacity: 0.7,
@@ -15,7 +15,7 @@ export const styles = StyleSheet.create((theme) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: theme.gap(2),
+    gap: theme.legacy.gap(2),
   },
   title: {
     flex: 1,

@@ -28,7 +28,7 @@ export function StatusPill({ status }: StatusPillProps) {
     <View style={[styles.container, style]}>
       <Icon
         size={ICON_SIZE}
-        color={theme.colors.background}
+        color={theme.legacy.colors.background}
       />
       <Text
         variant='pSmBold'

@@ -2,29 +2,29 @@ import { StyleSheet } from 'react-native-unistyles'
 
 export const styles = StyleSheet.create((theme) => ({
   container: {
-    gap: theme.gap(2),
+    gap: theme.legacy.gap(2),
   },
   chipsContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: theme.gap(1.5),
+    gap: theme.legacy.gap(1.5),
   },
   customInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.gap(1),
+    gap: theme.legacy.gap(1),
   },
   customInput: {
     flex: 1,
   },
   addButton: {
-    padding: theme.space(2),
+    padding: theme.legacy.space(2),
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: theme.colors.primary,
+    borderColor: theme.legacy.colors.primary,
   },
   addButtonDisabled: {
-    borderColor: theme.colors.textMuted,
+    borderColor: theme.legacy.colors.textMuted,
     opacity: 0.5,
   },
 }))

@@ -3,15 +3,15 @@ import { StyleSheet } from 'react-native-unistyles'
 export const styles = StyleSheet.create((theme) => ({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.legacy.colors.background,
   },
   contentContainer: {
     flex: 1,
-    paddingTop: theme.space(3),
-    paddingHorizontal: theme.space(4),
-    gap: theme.gap(3),
+    paddingTop: theme.legacy.space(3),
+    paddingHorizontal: theme.legacy.space(4),
+    gap: theme.legacy.gap(3),
   },
   title: {
-    marginBottom: theme.space(2),
+    marginBottom: theme.legacy.space(2),
   },
 }))

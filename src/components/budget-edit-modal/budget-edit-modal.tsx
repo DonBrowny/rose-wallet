@@ -57,7 +57,7 @@ export function BudgetEditModal({ isVisible, onCancel }: BudgetEditModalProps) {
           leftContent={
             <IndianRupee
               size={16}
-              color={theme.colors.primary}
+              color={theme.legacy.colors.primary}
             />
           }
         />

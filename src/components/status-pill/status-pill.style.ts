@@ -3,23 +3,23 @@ import { StyleSheet } from 'react-native-unistyles'
 export const styles = StyleSheet.create((theme) => ({
   container: {
     flexShrink: 0,
-    paddingHorizontal: theme.space(2),
-    paddingVertical: theme.space(1),
+    paddingHorizontal: theme.legacy.space(2),
+    paddingVertical: theme.legacy.space(1),
     borderRadius: 999,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.gap(1),
+    gap: theme.legacy.gap(1),
   },
   pending: {
-    backgroundColor: theme.colors.warning,
+    backgroundColor: theme.legacy.colors.warning,
   },
   done: {
-    backgroundColor: theme.colors.success,
+    backgroundColor: theme.legacy.colors.success,
   },
   locked: {
-    backgroundColor: theme.colors.grey3,
+    backgroundColor: theme.legacy.colors.grey3,
   },
   rejected: {
-    backgroundColor: theme.colors.error,
+    backgroundColor: theme.legacy.colors.error,
   },
 }))

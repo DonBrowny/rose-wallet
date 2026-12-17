@@ -167,7 +167,7 @@ export default function AddExpenseScreen() {
           <View style={styles.pill}>
             <MessageSquareText
               size={16}
-              color={theme.colors.textMuted}
+              color={theme.legacy.colors.textMuted}
             />
             <Text
               variant='pSmBold'
@@ -223,7 +223,7 @@ export default function AddExpenseScreen() {
           <View style={[styles.iconCircleBase, styles.confirmCircle(isBusy)]}>
             <Check
               size={32}
-              color={theme.colors.surface}
+              color={theme.legacy.colors.surface}
             />
           </View>
           <Text

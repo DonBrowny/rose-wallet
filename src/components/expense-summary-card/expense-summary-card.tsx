@@ -33,11 +33,11 @@ export const ExpenseSummaryCard = memo(function ExpenseSummaryCard({
     ArrowIcon,
     color: trendColor,
     background: cardBackground,
-  } = getTrendConfig(trendDirection, theme.colors)
+  } = getTrendConfig(trendDirection, theme.legacy.colors)
 
   const countDiff = previousMonthCount !== undefined ? expenseCount - previousMonthCount : 0
   const showCountDiff = hasComparison && previousMonthCount !== undefined && previousMonthCount > 0
-  const countDiffColor = getDiffColor(countDiff, theme.colors)
+  const countDiffColor = getDiffColor(countDiff, theme.legacy.colors)
 
   return (
     <View style={[styles.container, { backgroundColor: cardBackground }]}>

@@ -2,25 +2,25 @@ import { StyleSheet } from 'react-native-unistyles'
 
 export const styles = StyleSheet.create((theme) => ({
   content: {
-    padding: theme.space(4),
-    rowGap: theme.gap(2),
+    padding: theme.legacy.space(4),
+    rowGap: theme.legacy.gap(2),
   },
   header: {
-    rowGap: theme.gap(1),
+    rowGap: theme.legacy.gap(1),
   },
   card: {
-    rowGap: theme.gap(2),
+    rowGap: theme.legacy.gap(2),
   },
   sides: {
     flexDirection: 'row',
-    columnGap: theme.gap(2),
+    columnGap: theme.legacy.gap(2),
   },
   side: {
     flex: 1,
-    rowGap: theme.space(1),
+    rowGap: theme.legacy.space(1),
   },
   choices: {
     flexDirection: 'row',
-    columnGap: theme.gap(1),
+    columnGap: theme.legacy.gap(1),
   },
 }))

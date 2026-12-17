@@ -38,7 +38,7 @@ export function AnalyticsScreen() {
           <Pressable style={styles.historyButton}>
             <History
               size={20}
-              color={theme.colors.surface}
+              color={theme.legacy.colors.surface}
             />
             <Text
               variant='pMd'

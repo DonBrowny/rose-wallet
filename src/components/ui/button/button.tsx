@@ -21,7 +21,7 @@ export function Button({
 
   const isDisabled = disabled || isLoading
 
-  const contentColor = type === 'outline' ? theme.colors.primary : theme.colors.surface
+  const contentColor = type === 'outline' ? theme.legacy.colors.primary : theme.legacy.colors.surface
 
   return (
     <Pressable

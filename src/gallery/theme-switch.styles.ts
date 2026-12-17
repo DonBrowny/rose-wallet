@@ -39,6 +39,6 @@ export const styles = StyleSheet.create((theme) => ({
   canvas: {
     flex: 1,
     padding: 16,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.bgScreen,
   },
 }))

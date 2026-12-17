@@ -5,8 +5,8 @@ export const styles = StyleSheet.create((theme) => ({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: theme.gap(3),
-    paddingHorizontal: theme.space(5),
+    gap: theme.legacy.gap(3),
+    paddingHorizontal: theme.legacy.space(5),
   },
   image: {
     width: 200,

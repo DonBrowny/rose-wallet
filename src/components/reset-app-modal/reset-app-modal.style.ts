@@ -8,8 +8,8 @@ export const styles = StyleSheet.create((theme) => ({
     maxWidth: 360,
   },
   overlayContent: {
-    padding: theme.space(5),
-    gap: theme.gap(3),
+    padding: theme.legacy.space(5),
+    gap: theme.legacy.gap(3),
   },
   overlayTitle: {
     textAlign: 'center',
@@ -20,10 +20,10 @@ export const styles = StyleSheet.create((theme) => ({
   overlayButtons: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: theme.gap(2),
+    gap: theme.legacy.gap(2),
   },
   resetButton: {
-    backgroundColor: theme.colors.error,
+    backgroundColor: theme.legacy.colors.error,
     flex: 1,
   },
   cancelButton: {

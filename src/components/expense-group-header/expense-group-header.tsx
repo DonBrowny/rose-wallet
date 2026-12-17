@@ -20,7 +20,7 @@ export function ExpenseGroupHeader({ date, total, count }: ExpenseGroupHeaderPro
         <View style={styles.iconContainer}>
           <Calendar
             size={14}
-            color={theme.colors.primary}
+            color={theme.legacy.colors.primary}
           />
         </View>
         <Text

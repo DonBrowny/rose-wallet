@@ -76,7 +76,7 @@ export function CategorySelector({
         >
           <Plus
             size={24}
-            color={hasCustomCategory ? theme.colors.primary : theme.colors.textMuted}
+            color={hasCustomCategory ? theme.legacy.colors.primary : theme.legacy.colors.textMuted}
           />
         </Pressable>
       </View>

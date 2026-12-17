@@ -8,14 +8,14 @@ export const styles = StyleSheet.create((theme) => ({
     maxWidth: 360,
   },
   content: {
-    padding: theme.space(5),
-    gap: theme.gap(2),
+    padding: theme.legacy.space(5),
+    gap: theme.legacy.gap(2),
   },
   scrollView: {
     maxHeight: 300,
   },
   scrollContent: {
-    gap: theme.gap(2),
+    gap: theme.legacy.gap(2),
   },
   title: {
     textAlign: 'center',

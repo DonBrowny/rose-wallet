@@ -121,7 +121,7 @@ export function OnboardingScreen() {
                 leftIcon={
                   <ArrowLeft
                     size={18}
-                    color={theme.colors.primary}
+                    color={theme.legacy.colors.primary}
                   />
                 }
                 containerStyle={styles.footerButton}
@@ -133,7 +133,7 @@ export function OnboardingScreen() {
                   rightIcon={
                     <ArrowRight
                       size={18}
-                      color={theme.colors.surface}
+                      color={theme.legacy.colors.surface}
                     />
                   }
                   containerStyle={styles.footerButton}

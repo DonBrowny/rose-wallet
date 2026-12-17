@@ -46,7 +46,7 @@ export function StatementPasswordForm({ fileName, wrongPassword, onSubmit, onCan
         leftContent={
           <Lock
             size={16}
-            color={theme.colors.primary}
+            color={theme.legacy.colors.primary}
           />
         }
       />

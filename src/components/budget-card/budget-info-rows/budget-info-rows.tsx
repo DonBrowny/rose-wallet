@@ -62,7 +62,7 @@ export function BudgetInfoRows({
           )}
           <ArrowRight
             size={24}
-            color={theme.colors.grey4}
+            color={theme.legacy.colors.grey4}
           />
         </View>
       </TouchableOpacity>
@@ -76,7 +76,7 @@ export function BudgetInfoRows({
           <Text variant='aLg'>{budgetFormatted}</Text>
           <Edit3
             size={20}
-            color={theme.colors.grey4}
+            color={theme.legacy.colors.grey4}
           />
         </View>
       </TouchableOpacity>

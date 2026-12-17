@@ -21,7 +21,7 @@ type Variant =
   | 'aLg'
   | 'aLgBold'
 
-type ThemeColorKey = keyof UnistylesThemes[keyof UnistylesThemes]['colors']
+type ThemeColorKey = keyof UnistylesThemes[keyof UnistylesThemes]['legacy']['colors']
 
 interface Props extends TextProps {
   variant?: Variant
@@ -37,8 +37,8 @@ const colorKeys = {
 export function Text({ variant = 'pMd', color = 'default', style, children, ...rest }: Props) {
   const { theme } = useUnistyles()
 
-  const t = theme.typography
-  const c = theme.colors
+  const t = theme.legacy.typography
+  const c = theme.legacy.colors
 
   const amountMdSize = (t as any)?.size?.amountMd ?? 16
   const amountLgSize = (t as any)?.size?.amountLg ?? 24

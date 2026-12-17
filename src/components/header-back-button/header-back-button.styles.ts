@@ -8,8 +8,8 @@ export const styles = StyleSheet.create((theme) => ({
     bottom: 0,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: theme.space(2),
-    paddingVertical: theme.space(2),
+    paddingHorizontal: theme.legacy.space(2),
+    paddingVertical: theme.legacy.space(2),
     zIndex: 1,
   },
   iconContainer: {

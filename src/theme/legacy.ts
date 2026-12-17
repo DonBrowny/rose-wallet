@@ -110,3 +110,39 @@ export const typography = {
 }
 
 export type Palette = typeof palette
+
+// The theme the app used before the redesign. Every theme carries it unchanged, so screens that
+// still read `theme.legacy` look the same whichever theme is active. Remove it with the old screens.
+export const legacy = {
+  colors: {
+    primary: palette.utility.active,
+    success: palette.utility.success,
+    error: palette.utility.danger,
+    warning: palette.utility.warning,
+
+    background: palette.ink[7],
+    surface: palette.ink[7],
+    onSurface: palette.ink[1],
+    grey0: palette.ink[6], // muted surface
+    grey1: palette.ink[5], // borders/inputs
+    grey2: palette.ink[4],
+    grey3: palette.ink[3],
+    grey4: palette.ink[2],
+    grey5: palette.ink[1],
+
+    border: palette.ink[5],
+    input: palette.ink[5],
+    surfaceMuted: palette.ink[6],
+    textMuted: palette.ink[2],
+    accentBlue: palette.accent.blue,
+    accentGreen: palette.accent.green,
+    accentPurple: palette.accent.purple,
+    accentOrange: palette.accent.orange,
+    accentRed: palette.accent.red,
+    accentYellow: palette.accent.yellow,
+  },
+  elevation,
+  typography,
+  space: (v: number) => v * 4,
+  gap: (v: number) => v * 8,
+}
