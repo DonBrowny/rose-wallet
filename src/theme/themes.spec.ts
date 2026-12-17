@@ -1,5 +1,8 @@
 import { themeNames } from '@/unistyles'
+import { existsSync } from 'fs'
+import path from 'path'
 import { processColor } from 'react-native'
+import appConfig from '../../app.config'
 import { dark } from './dark'
 import { extraDark } from './extra-dark'
 import { legacy } from './legacy'
@@ -12,6 +15,11 @@ const processBoxShadow = jest.requireActual<{ default: (value: string) => unknow
 ).default
 
 const themes = { light, dark, extraDark }
+
+// The font files the expo-font plugin embeds. On Android a font family is named after its file.
+const fontPlugin = appConfig.plugins?.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-font')
+const embeddedFontFiles: string[] = Array.isArray(fontPlugin) ? fontPlugin[1].fonts : []
+const embeddedFonts = embeddedFontFiles.map((file) => path.basename(file, '.ttf'))
 
 function keyPaths(value: unknown, prefix = ''): string[] {
   if (value === null || typeof value !== 'object') return [prefix]
@@ -48,6 +56,27 @@ describe('themes', () => {
     for (const { boxShadow } of Object.values(theme.elevation)) {
       if (boxShadow === 'none') continue
       expect({ boxShadow, parsed: processBoxShadow(boxShadow).length > 0 }).toEqual({ boxShadow, parsed: true })
+    }
+  })
+
+  it.each(Object.entries(themes))('%s names only fonts that app.config.ts embeds', (_, theme) => {
+    const { display, body, mono } = theme.fonts
+    const names = [...Object.values(display), ...Object.values(body), mono]
+
+    for (const name of names) {
+      expect(embeddedFonts).toContain(name)
+    }
+  })
+
+  it('the legacy theme names only fonts that app.config.ts embeds', () => {
+    for (const name of Object.values(legacy.typography.family)) {
+      expect(embeddedFonts).toContain(name)
+    }
+  })
+
+  it('embeds only font files that exist', () => {
+    for (const file of embeddedFontFiles) {
+      expect({ file, exists: existsSync(path.join(__dirname, '../..', file)) }).toEqual({ file, exists: true })
     }
   })
 
