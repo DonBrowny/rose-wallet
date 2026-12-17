@@ -2,6 +2,9 @@ import { legacy } from './legacy'
 import type { AppTheme } from './light'
 import { spacing, typography } from './scales'
 
+// Card hairlines. elevation.card and elevation.dialog draw their 1 px ring in it too.
+const lineDefault = '#414344'
+
 export const extraDark = {
   name: 'Extra dark',
   mode: 'dark' as 'light' | 'dark',
@@ -14,7 +17,7 @@ export const extraDark = {
     skeleton: '#313334', // loading blocks (SkeletonBlock)
     surfaceSelected: '#1a1d4d', // selected chips, icon tiles, info banners
     lineSubtle: '#373a3d', // row dividers
-    lineDefault: '#414344', // card hairlines
+    lineDefault, // card hairlines
     lineStrong: '#575a5c', // inputs, strong edges, budget line
     textPrimary: '#ffffff', // amounts, titles, body
     textSecondary: '#e2e2e7', // values in lists
@@ -89,9 +92,11 @@ export const extraDark = {
   },
   radius: { sm: 8, md: 12, lg: 20, xl: 28, button: 999, chip: 999, tile: 12, fab: 999 },
   elevation: {
-    card: { boxShadow: '0 0 0 1px #2a2c2e' },
+    card: { boxShadow: `0 0 0 1px ${lineDefault}` },
     pressed: { boxShadow: 'none' },
     selected: { boxShadow: '0 0 0 1px #3a40c4' },
+    // Under a dialog or a toast: a lineDefault outline only, as a shadow does not show on black.
+    dialog: { boxShadow: `0 0 0 1px ${lineDefault}` },
     fab: { boxShadow: 'none' },
   },
   typography,
