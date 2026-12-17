@@ -1,5 +1,5 @@
 import { useGetEarliestExpenseDate } from '@/hooks/use-get-expenses-by-month'
-import { palette } from '@/theme/theme'
+import { palette } from '@/theme/legacy'
 import { fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
 import { StyleSheet } from 'react-native'

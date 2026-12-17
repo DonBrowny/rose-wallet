@@ -3,15 +3,15 @@ import { StyleSheet } from 'react-native-unistyles'
 export const styles = StyleSheet.create((theme) => ({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
-    paddingHorizontal: theme.space(3),
+    backgroundColor: theme.legacy.colors.background,
+    paddingHorizontal: theme.legacy.space(3),
   },
   underConstructionContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginHorizontal: theme.space(10),
-    marginTop: theme.space(3),
+    marginHorizontal: theme.legacy.space(10),
+    marginTop: theme.legacy.space(3),
     marginBottom: 100,
   },
   constructionImage: {
@@ -19,28 +19,28 @@ export const styles = StyleSheet.create((theme) => ({
     height: 250,
   },
   constructionTitle: {
-    marginBottom: theme.space(2),
+    marginBottom: theme.legacy.space(2),
     textAlign: 'center',
   },
   constructionDescription: {
     textAlign: 'center',
-    marginBottom: theme.space(4),
+    marginBottom: theme.legacy.space(4),
   },
   historyButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.space(2),
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: theme.space(5),
-    paddingVertical: theme.space(3),
+    gap: theme.legacy.space(2),
+    backgroundColor: theme.legacy.colors.primary,
+    paddingHorizontal: theme.legacy.space(5),
+    paddingVertical: theme.legacy.space(3),
     borderRadius: 25,
   },
   comingSoonButton: {
-    backgroundColor: theme.colors.grey4,
-    paddingHorizontal: theme.space(6),
-    paddingVertical: theme.space(3),
+    backgroundColor: theme.legacy.colors.grey4,
+    paddingHorizontal: theme.legacy.space(6),
+    paddingVertical: theme.legacy.space(3),
     borderRadius: 25,
-    shadowColor: theme.colors.grey3,
+    shadowColor: theme.legacy.colors.grey3,
     shadowOffset: {
       width: 0,
       height: 2,
@@ -50,6 +50,6 @@ export const styles = StyleSheet.create((theme) => ({
     elevation: 2,
   },
   iconContainer: {
-    marginRight: theme.space(2),
+    marginRight: theme.legacy.space(2),
   },
 }))

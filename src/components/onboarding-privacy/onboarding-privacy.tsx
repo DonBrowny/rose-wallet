@@ -55,7 +55,7 @@ export function OnboardingPrivacy() {
           >
             <CheckCircle2
               size={ICON_SIZE}
-              color={theme.colors.primary}
+              color={theme.legacy.colors.primary}
             />
             <Text
               variant='pMd'
@@ -70,7 +70,7 @@ export function OnboardingPrivacy() {
         <View style={styles.itemRow}>
           <CheckCircle2
             size={ICON_SIZE}
-            color={theme.colors.primary}
+            color={theme.legacy.colors.primary}
           />
           <Text
             variant='pMd'

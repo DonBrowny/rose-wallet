@@ -62,7 +62,7 @@ export function EditExpenseContent({
             <View style={styles.smsIconContainer}>
               <SourceIcon
                 size={14}
-                color={theme.colors.surface}
+                color={theme.legacy.colors.surface}
               />
             </View>
             <View style={styles.smsMeta}>
@@ -101,7 +101,7 @@ export function EditExpenseContent({
         leftContent={
           <Store
             size={16}
-            color={theme.colors.primary}
+            color={theme.legacy.colors.primary}
           />
         }
       />
@@ -115,7 +115,7 @@ export function EditExpenseContent({
         leftContent={
           <Tag
             size={16}
-            color={theme.colors.primary}
+            color={theme.legacy.colors.primary}
           />
         }
       />
@@ -130,7 +130,7 @@ export function EditExpenseContent({
         leftContent={
           <IndianRupee
             size={16}
-            color={theme.colors.primary}
+            color={theme.legacy.colors.primary}
           />
         }
       />

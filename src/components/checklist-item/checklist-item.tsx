@@ -37,7 +37,7 @@ export function ChecklistItem({ title, status, progress, onPress }: ChecklistIte
       return (
         <Check
           size={18}
-          color={theme.colors.surface}
+          color={theme.legacy.colors.surface}
         />
       )
     }
@@ -45,7 +45,7 @@ export function ChecklistItem({ title, status, progress, onPress }: ChecklistIte
       return (
         <Lock
           size={16}
-          color={theme.colors.textMuted}
+          color={theme.legacy.colors.textMuted}
         />
       )
     }

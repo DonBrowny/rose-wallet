@@ -2,13 +2,13 @@ import { StyleSheet } from 'react-native-unistyles'
 
 export const styles = StyleSheet.create((theme) => ({
   container: {
-    padding: theme.space(4),
-    rowGap: theme.gap(2),
+    padding: theme.legacy.space(4),
+    rowGap: theme.legacy.gap(2),
     alignItems: 'center',
   },
   card: {
     alignSelf: 'stretch',
-    rowGap: theme.gap(1),
+    rowGap: theme.legacy.gap(1),
   },
   row: {
     flexDirection: 'row',

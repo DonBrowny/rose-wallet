@@ -5,7 +5,7 @@ export const styles = StyleSheet.create((theme) => ({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: theme.space(6),
+    paddingHorizontal: theme.legacy.space(6),
   },
   lottieAnimation: {
     width: 250,
@@ -13,14 +13,14 @@ export const styles = StyleSheet.create((theme) => ({
   },
   title: {
     textAlign: 'center',
-    marginTop: theme.space(4),
+    marginTop: theme.legacy.space(4),
   },
   description: {
     textAlign: 'center',
-    marginTop: theme.space(2),
+    marginTop: theme.legacy.space(2),
   },
   button: {
-    marginTop: theme.space(6),
+    marginTop: theme.legacy.space(6),
     minWidth: 180,
   },
 }))

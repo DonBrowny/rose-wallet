@@ -8,8 +8,8 @@ export const styles = StyleSheet.create((theme) => ({
     maxWidth: 360,
   },
   overlayContent: {
-    padding: theme.space(5),
-    gap: theme.gap(2),
+    padding: theme.legacy.space(5),
+    gap: theme.legacy.gap(2),
   },
   overlayTitle: {
     textAlign: 'center',

@@ -8,8 +8,8 @@ export const styles = StyleSheet.create((theme) => ({
     maxWidth: 400,
   },
   content: {
-    padding: theme.space(5),
-    gap: theme.gap(2),
+    padding: theme.legacy.space(5),
+    gap: theme.legacy.gap(2),
   },
   title: {
     textAlign: 'center',
@@ -25,8 +25,8 @@ export const styles = StyleSheet.create((theme) => ({
   },
   buttonRow: {
     flexDirection: 'row',
-    gap: theme.gap(2),
-    marginTop: theme.space(2),
+    gap: theme.legacy.gap(2),
+    marginTop: theme.legacy.space(2),
   },
   button: {
     flex: 1,

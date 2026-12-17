@@ -29,7 +29,7 @@ export const ExpenseRow = memo(function ExpenseRow({ expense }: ExpenseRowProps)
       android_ripple={{ color: 'rgba(0,0,0,0.1)' }}
       style={styles.container}
     >
-      <View style={[styles.iconContainer, { backgroundColor: theme.colors[iconColor] }]}>
+      <View style={[styles.iconContainer, { backgroundColor: theme.legacy.colors[iconColor] }]}>
         <Text style={styles.iconText}>{expense.categoryName.charAt(0).toUpperCase()}</Text>
       </View>
       <View style={styles.content}>

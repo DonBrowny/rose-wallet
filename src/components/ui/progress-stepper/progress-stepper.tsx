@@ -36,7 +36,7 @@ export function ProgressStepper({ total, currentIndex, gap = 16, height = 8, sty
         {segments.map((i) => {
           const x = i * (segmentWidth + gap)
           const isFilled = i <= clampedIndex
-          const fill = isFilled ? theme.colors.primary : theme.colors.accentBlue
+          const fill = isFilled ? theme.legacy.colors.primary : theme.legacy.colors.accentBlue
           return (
             <Rect
               key={i}

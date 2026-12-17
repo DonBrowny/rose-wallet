@@ -130,7 +130,7 @@ export function PatternReviewPane({ sample, index, total }: Props) {
           disabled={isFirst || total === 0}
           leftIcon={
             <ChevronLeft
-              color={theme.colors.primary}
+              color={theme.legacy.colors.primary}
               size={20}
             />
           }
@@ -143,12 +143,12 @@ export function PatternReviewPane({ sample, index, total }: Props) {
             rightIcon={
               isLast ? (
                 <Check
-                  color={theme.colors.surface}
+                  color={theme.legacy.colors.surface}
                   size={20}
                 />
               ) : (
                 <ChevronRight
-                  color={theme.colors.surface}
+                  color={theme.legacy.colors.surface}
                   size={20}
                 />
               )

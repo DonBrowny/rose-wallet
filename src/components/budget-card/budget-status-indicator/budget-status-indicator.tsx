@@ -66,36 +66,36 @@ export function BudgetStatusIndicator({
           <Icon
             iconNode={cactus}
             size={16}
-            color={theme.colors.error}
+            color={theme.legacy.colors.error}
           />
         ),
         text: 'Over',
         color: 'error' as const,
-        bgColor: theme.colors.accentRed,
+        bgColor: theme.legacy.colors.accentRed,
       }
     } else if (weeklyPace.weeklyPaceRatio >= 0.9) {
       return {
         icon: (
           <Sprout
             size={16}
-            color={theme.colors.warning}
+            color={theme.legacy.colors.warning}
           />
         ),
         text: 'Near',
         color: 'warning' as const,
-        bgColor: theme.colors.accentYellow,
+        bgColor: theme.legacy.colors.accentYellow,
       }
     } else {
       return {
         icon: (
           <Flower
             size={16}
-            color={theme.colors.success}
+            color={theme.legacy.colors.success}
           />
         ),
         text: 'On',
         color: 'success' as const,
-        bgColor: theme.colors.accentGreen,
+        bgColor: theme.legacy.colors.accentGreen,
       }
     }
   }, [weeklyPace.weeklyPaceRatio, theme])

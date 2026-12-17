@@ -8,14 +8,14 @@ export function useHeaderOptions(headerShown: boolean = true) {
   const headerOptions = useMemo(
     (): NativeStackNavigationOptions => ({
       headerStyle: {
-        backgroundColor: theme.colors.surface,
+        backgroundColor: theme.legacy.colors.surface,
       },
-      headerTintColor: theme.colors.onSurface,
+      headerTintColor: theme.legacy.colors.onSurface,
       headerTitleAlign: 'center',
       headerShown,
       headerBackVisible: true,
     }),
-    [theme.colors.surface, theme.colors.onSurface, headerShown]
+    [theme.legacy.colors.surface, theme.legacy.colors.onSurface, headerShown]
   )
 
   return headerOptions

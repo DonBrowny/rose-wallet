@@ -49,7 +49,7 @@ export default function TabsLayout() {
         position: 'absolute' as const,
         bottom: 24,
         height: 60,
-        backgroundColor: theme.colors.surface,
+        backgroundColor: theme.legacy.colors.surface,
         marginHorizontal: 60,
         borderRadius: 30,
         paddingHorizontal: 24,
@@ -65,8 +65,8 @@ export default function TabsLayout() {
         opacity: fadeAnim,
         transform: [{ translateY }],
       },
-      tabBarActiveTintColor: theme.colors.primary,
-      tabBarInactiveTintColor: theme.colors.grey3,
+      tabBarActiveTintColor: theme.legacy.colors.primary,
+      tabBarInactiveTintColor: theme.legacy.colors.grey3,
       tabBarItemStyle: {
         marginVertical: 4,
         height: 52,
@@ -84,7 +84,7 @@ export default function TabsLayout() {
       tabBarActiveBackgroundColor: 'transparent',
       headerShown: false,
     }),
-    [fadeAnim, theme.colors.grey3, theme.colors.primary, theme.colors.surface, translateY]
+    [fadeAnim, theme.legacy.colors.grey3, theme.legacy.colors.primary, theme.legacy.colors.surface, translateY]
   )
 
   return (

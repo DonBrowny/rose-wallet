@@ -30,7 +30,7 @@ const queryClient = new QueryClient({
 
 export default function Root() {
   const { theme } = useUnistyles()
-  const background = theme.colors.background
+  const background = theme.legacy.colors.background
   const barStyle = 'dark'
   const { success, error } = useMigrations(db, migrations)
   const [appMigrationsComplete, setAppMigrationsComplete] = useState(false)

@@ -108,12 +108,12 @@ export function MerchantReviewCard({ item, categories, onCategorize, onMerge, on
           {isRenaming ? (
             <Check
               size={20}
-              color={theme.colors.primary}
+              color={theme.legacy.colors.primary}
             />
           ) : (
             <Pencil
               size={18}
-              color={theme.colors.primary}
+              color={theme.legacy.colors.primary}
             />
           )}
         </Pressable>

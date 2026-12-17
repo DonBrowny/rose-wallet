@@ -27,7 +27,7 @@ export const SettingsItem = ({ header, subHeader }: SettingsItemProps) => {
       <ChevronRight
         testID='chevron-right'
         size={24}
-        color={theme.colors.grey4}
+        color={theme.legacy.colors.grey4}
       />
     </Card>
   )

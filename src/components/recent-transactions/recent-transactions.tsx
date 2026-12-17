@@ -85,12 +85,12 @@ export function RecentTransactions({ expenses = [], isLoading = false }: RecentT
               isPatternDiscoveryCompleted ? (
                 <Plus
                   size={20}
-                  color={theme.colors.surface}
+                  color={theme.legacy.colors.surface}
                 />
               ) : (
                 <Eye
                   size={20}
-                  color={theme.colors.surface}
+                  color={theme.legacy.colors.surface}
                 />
               )
             }

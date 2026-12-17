@@ -2,12 +2,12 @@ import { StyleSheet } from 'react-native-unistyles'
 
 export const styles = StyleSheet.create((theme) => ({
   card: {
-    rowGap: theme.gap(1.5),
+    rowGap: theme.legacy.gap(1.5),
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    columnGap: theme.gap(1),
+    columnGap: theme.legacy.gap(1),
   },
   title: {
     flex: 1,
@@ -18,10 +18,10 @@ export const styles = StyleSheet.create((theme) => ({
   suggestion: {
     flexDirection: 'row',
     alignItems: 'center',
-    columnGap: theme.gap(1),
-    padding: theme.space(2),
+    columnGap: theme.legacy.gap(1),
+    padding: theme.legacy.space(2),
     borderRadius: 16,
-    backgroundColor: theme.colors.accentPurple,
+    backgroundColor: theme.legacy.colors.accentPurple,
   },
   suggestionText: {
     flex: 1,
@@ -29,6 +29,6 @@ export const styles = StyleSheet.create((theme) => ({
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: theme.gap(1),
+    gap: theme.legacy.gap(1),
   },
 }))

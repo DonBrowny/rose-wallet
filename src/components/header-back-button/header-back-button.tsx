@@ -67,7 +67,7 @@ export function HeaderBackButton({ onPress, size = 24, color }: HeaderBackButton
         <ArrowLeft
           testID='header-back-icon'
           size={size}
-          color={color || theme.colors.grey4}
+          color={color || theme.legacy.colors.grey4}
         />
       </Animated.View>
     </Pressable>

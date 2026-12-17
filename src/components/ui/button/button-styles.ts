@@ -28,23 +28,27 @@ const getBorderRadius = (size: ButtonProps['size']) => {
 
 export const styles = StyleSheet.create((theme) => ({
   container: (type: ButtonProps['type'], disabled: boolean, size: ButtonProps['size'] = 'md') => ({
-    paddingHorizontal: theme.space(getPaddingHorizontal(size)),
-    paddingVertical: theme.space(getPaddingVertical(size)),
+    paddingHorizontal: theme.legacy.space(getPaddingHorizontal(size)),
+    paddingVertical: theme.legacy.space(getPaddingVertical(size)),
     width: getIconSize(size),
     height: getIconSize(size),
     borderRadius: getBorderRadius(size),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: theme.gap(1),
+    gap: theme.legacy.gap(1),
     borderWidth: 1,
     overflow: 'hidden',
     backgroundColor:
-      type === 'solid' ? theme.colors.primary : type === 'destructive' ? theme.colors.error : 'transparent',
-    borderColor: type === 'destructive' ? theme.colors.error : theme.colors.primary,
+      type === 'solid'
+        ? theme.legacy.colors.primary
+        : type === 'destructive'
+          ? theme.legacy.colors.error
+          : 'transparent',
+    borderColor: type === 'destructive' ? theme.legacy.colors.error : theme.legacy.colors.primary,
     opacity: disabled ? 0.5 : 1,
   }),
   label: (type: 'solid' | 'outline' | 'destructive') => ({
-    color: type === 'outline' ? theme.colors.primary : theme.colors.surface,
+    color: type === 'outline' ? theme.legacy.colors.primary : theme.legacy.colors.surface,
   }),
 }))

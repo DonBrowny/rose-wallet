@@ -4,11 +4,11 @@ export const styles = StyleSheet.create((theme) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: theme.space(3),
-    paddingHorizontal: theme.space(4),
-    backgroundColor: theme.colors.surface,
+    paddingVertical: theme.legacy.space(3),
+    paddingHorizontal: theme.legacy.space(4),
+    backgroundColor: theme.legacy.colors.surface,
     borderRadius: 12,
-    gap: theme.gap(3),
+    gap: theme.legacy.gap(3),
   },
   containerLocked: {
     opacity: 0.5,
@@ -22,17 +22,17 @@ export const styles = StyleSheet.create((theme) => ({
   },
   iconPending: {
     borderWidth: 2,
-    borderColor: theme.colors.primary,
+    borderColor: theme.legacy.colors.primary,
   },
   iconCompleted: {
-    backgroundColor: theme.colors.success,
+    backgroundColor: theme.legacy.colors.success,
   },
   iconLocked: {
     borderWidth: 2,
-    borderColor: theme.colors.textMuted,
+    borderColor: theme.legacy.colors.textMuted,
   },
   content: {
     flex: 1,
-    gap: theme.gap(0.5),
+    gap: theme.legacy.gap(0.5),
   },
 }))

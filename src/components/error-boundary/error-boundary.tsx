@@ -16,7 +16,7 @@ function DefaultFallback({ resetErrorBoundary }: FallbackProps) {
     <View style={styles.container}>
       <AlertTriangle
         size={ICON_SIZE}
-        color={theme.colors.error}
+        color={theme.legacy.colors.error}
       />
       <Text variant='h5'>Something went wrong</Text>
       <Text

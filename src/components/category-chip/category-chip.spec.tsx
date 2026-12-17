@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native'
-import { palette } from '@/theme/theme'
+import { palette } from '@/theme/legacy'
 import React from 'react'
 import { StyleSheet } from 'react-native'
 import { CategoryChip } from './category-chip'

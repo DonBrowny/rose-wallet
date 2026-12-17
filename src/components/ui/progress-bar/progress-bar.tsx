@@ -34,12 +34,14 @@ export function ProgressBar({ total, currentIndex, height = 8, style }: Progress
         width: '100%',
         height,
         borderRadius: 999,
-        backgroundColor: theme.colors.grey1,
+        backgroundColor: theme.legacy.colors.grey1,
         overflow: 'hidden',
         ...(Array.isArray(style) ? Object.assign({}, ...style) : (style as object | undefined)),
       }}
     >
-      <Animated.View style={{ height: '100%', width, backgroundColor: theme.colors.primary, borderRadius: 999 }} />
+      <Animated.View
+        style={{ height: '100%', width, backgroundColor: theme.legacy.colors.primary, borderRadius: 999 }}
+      />
     </View>
   )
 }

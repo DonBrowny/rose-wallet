@@ -39,7 +39,7 @@ export function Fab({ visible = true }: FabProps) {
       >
         <Plus
           size={28}
-          color={theme.colors.surface}
+          color={theme.legacy.colors.surface}
           strokeWidth={2.5}
         />
       </Pressable>

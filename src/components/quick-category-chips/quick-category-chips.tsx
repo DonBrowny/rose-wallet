@@ -50,7 +50,7 @@ export function QuickCategoryChips({
         >
           <Pencil
             size={18}
-            color={theme.colors.textMuted}
+            color={theme.legacy.colors.textMuted}
           />
         </Pressable>
       </View>

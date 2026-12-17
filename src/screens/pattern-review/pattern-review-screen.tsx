@@ -56,7 +56,7 @@ export function PatternReviewScreen() {
           size='icon-sm'
           leftIcon={
             <X
-              color={theme.colors.primary}
+              color={theme.legacy.colors.primary}
               size={20}
             />
           }

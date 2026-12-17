@@ -63,8 +63,8 @@ export function Input({
             rest?.onEndEditing?.(e)
           }}
           style={styles.input}
-          placeholderTextColor={theme.colors.textMuted}
-          selectionColor={theme.colors.primary}
+          placeholderTextColor={theme.legacy.colors.textMuted}
+          selectionColor={theme.legacy.colors.primary}
         />
         {rightContent ? <View pointerEvents='none'>{rightContent}</View> : null}
       </Pressable>

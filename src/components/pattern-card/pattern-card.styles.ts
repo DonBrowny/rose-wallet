@@ -5,12 +5,12 @@ import { StyleSheet } from 'react-native-unistyles'
 export const styles = StyleSheet.create((theme) => ({
   cardContainer: {
     display: 'flex',
-    backgroundColor: theme.colors.grey1,
+    backgroundColor: theme.legacy.colors.grey1,
     borderRadius: 24,
     margin: 0,
     padding: 16,
     rowGap: 8,
-    ...theme.elevation[2],
+    ...theme.legacy.elevation[2],
   },
   statusContainer: {
     flexDirection: 'row',
@@ -25,14 +25,14 @@ export const styles = StyleSheet.create((theme) => ({
     gap: 6,
     backgroundColor:
       status === PATTERN_STATUS.Approved
-        ? theme.colors.accentGreen
+        ? theme.legacy.colors.accentGreen
         : status === PATTERN_STATUS.Rejected
-          ? theme.colors.accentRed
-          : theme.colors.accentOrange,
+          ? theme.legacy.colors.accentRed
+          : theme.legacy.colors.accentOrange,
   }),
   statusIcon: {
     marginRight: 2,
-    color: theme.colors.onSurface,
+    color: theme.legacy.colors.onSurface,
   },
   footer: {
     width: '100%',

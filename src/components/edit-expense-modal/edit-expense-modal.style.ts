@@ -8,18 +8,18 @@ export const styles = StyleSheet.create((theme) => ({
     maxWidth: 360,
   },
   overlayContent: {
-    padding: theme.space(5),
-    gap: theme.gap(2),
+    padding: theme.legacy.space(5),
+    gap: theme.legacy.gap(2),
   },
   loadingContainer: {
-    padding: theme.space(4),
+    padding: theme.legacy.space(4),
     alignItems: 'center',
     justifyContent: 'center',
   },
   errorContainer: {
-    padding: theme.space(4),
+    padding: theme.legacy.space(4),
     alignItems: 'center',
     justifyContent: 'center',
-    gap: theme.gap(3),
+    gap: theme.legacy.gap(3),
   },
 }))
