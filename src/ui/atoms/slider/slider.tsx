@@ -1,4 +1,5 @@
 import CommunitySlider from '@react-native-community/slider'
+import { useState } from 'react'
 import { View, type AccessibilityActionEvent, type StyleProp, type ViewStyle } from 'react-native'
 import { withUnistyles } from 'react-native-unistyles'
 import { sliderColorProps, styles } from './slider.styles'
@@ -48,6 +49,15 @@ export function Slider({
   style,
   testID,
 }: SliderProps) {
+  // While the thumb moves, the drawn fill follows the thumb, even if the caller only updates `value`
+  // when the thumb is let go.
+  const [movingValue, setMovingValue] = useState<number | null>(null)
+  const shownValue = movingValue ?? value
+  const fraction =
+    maximumValue > minimumValue
+      ? (clamp(shownValue, minimumValue, maximumValue) - minimumValue) / (maximumValue - minimumValue)
+      : 0
+
   const NativeSlider = disabled ? DisabledSlider : ThemedSlider
   const accessibilityStep = step > 0 ? step : (maximumValue - minimumValue) / DEFAULT_STEPS
 
@@ -59,6 +69,16 @@ export function Slider({
     if (next === value) return
 
     onValueChange(next)
+    onSlidingComplete?.(next)
+  }
+
+  function handleValueChange(next: number) {
+    setMovingValue(next)
+    onValueChange(next)
+  }
+
+  function handleSlidingComplete(next: number) {
+    setMovingValue(null)
     onSlidingComplete?.(next)
   }
 
@@ -76,7 +96,9 @@ export function Slider({
       onAccessibilityAction={handleAccessibilityAction}
       style={[styles.container, style]}
     >
-      <View style={styles.track(disabled)} />
+      <View style={styles.track(disabled)}>
+        <View style={styles.fill(disabled, fraction)} />
+      </View>
       {/* Disabled, the SeekBar stays enabled and the View around it stops the touches: Android's
           disabled SeekBar hides the fill and draws a hollow thumb, so the slider draws its own
           disabled look. The SeekBar ignores pointerEvents set on itself. */}
@@ -84,8 +106,8 @@ export function Slider({
         <NativeSlider
           importantForAccessibility='no-hide-descendants'
           value={value}
-          onValueChange={onValueChange}
-          onSlidingComplete={onSlidingComplete}
+          onValueChange={handleValueChange}
+          onSlidingComplete={handleSlidingComplete}
           minimumValue={minimumValue}
           maximumValue={maximumValue}
           step={step}

@@ -39,6 +39,14 @@ function drawnTrack() {
     .find((style) => style?.position === 'absolute' && style.height === TRACK_HEIGHT)
 }
 
+// The filled part the slider draws on its track: its width is a percentage of the track.
+function drawnFill() {
+  return screen
+    .UNSAFE_getAllByType(View)
+    .map((view) => StyleSheet.flatten(view.props.style))
+    .find((style) => typeof style?.width === 'string' && style.width.endsWith('%'))
+}
+
 describe('Slider', () => {
   it('colours the fill and thumb brand, and the empty track sliderTrack', () => {
     render(<Slider {...budget} />)
@@ -84,6 +92,40 @@ describe('Slider', () => {
     render(<Slider {...budget} />)
 
     expect(touchGuard()?.props.pointerEvents).toBe('auto')
+  })
+
+  it('draws a 4 dp fill from the start of the track to the value', () => {
+    render(<Slider {...budget} />)
+
+    // 60,000 in 10,000 to 2,00,000.
+    expect(drawnFill()).toMatchObject({
+      width: `${((60000 - 10000) / (200000 - 10000)) * 100}%`,
+      height: TRACK_HEIGHT,
+      backgroundColor: theme.colors.brand,
+    })
+    expect(TRACK_HEIGHT).toBe(4)
+  })
+
+  it('moves the drawn fill with the thumb, before the caller updates the value', () => {
+    render(<Slider {...budget} />)
+
+    act(() => nativeSlider().props.onValueChange(200000))
+    expect(drawnFill()?.width).toBe('100%')
+
+    // Let go: the fill shows the caller's value again.
+    act(() => nativeSlider().props.onSlidingComplete(200000))
+    expect(drawnFill()?.width).toBe(`${((60000 - 10000) / (200000 - 10000)) * 100}%`)
+  })
+
+  it('draws the fill in the disabled foreground when disabled', () => {
+    render(
+      <Slider
+        {...budget}
+        disabled
+      />
+    )
+
+    expect(drawnFill()?.backgroundColor).toBe(theme.colors.actionDisabledFg)
   })
 
   it('passes the value, range and step to the native slider', () => {

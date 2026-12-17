@@ -151,7 +151,7 @@ export const AddYourOwn: Story = {
   ),
 }
 
-/** Held down: an unselected chip fills with brandHoverBg. A selected chip keeps its fill. */
+/** Held down: an unselected chip fills with statePressedBg. A selected chip keeps its fill. */
 export const Pressed: Story = {
   render: () => (
     <StoryScroll>
