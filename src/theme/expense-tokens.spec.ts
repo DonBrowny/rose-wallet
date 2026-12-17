@@ -9,6 +9,7 @@ import {
   gaugeEndColor,
   PACE_ICON,
   paceColors,
+  slotColors,
   SOURCES,
 } from './expense-tokens'
 import { extraDark } from './extra-dark'
@@ -64,6 +65,14 @@ describe('expense tokens', () => {
 
     it.each(Object.keys(CATEGORIES) as CategoryKey[])('reads %s from its theme slot', (key) => {
       expect(categoryColors(theme, key)).toBe(theme.categories[CATEGORIES[key].slot])
+    })
+
+    it('reads a colour slot by its number, wrapping past the last slot', () => {
+      expect(slotColors(theme, 0)).toBe(theme.categories[0])
+      expect(slotColors(theme, 9)).toBe(theme.categories[9])
+      expect(slotColors(theme, 10)).toBe(theme.categories[0])
+      expect(slotColors(theme, 13)).toBe(theme.categories[3])
+      expect(slotColors(theme, -1)).toBe(theme.categories[9])
     })
 
     it.each(paceStates)('takes every %s pill colour from the theme', (state) => {

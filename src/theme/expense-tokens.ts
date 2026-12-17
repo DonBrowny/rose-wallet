@@ -77,7 +77,16 @@ export interface CategoryColors {
 
 /** A category's colours in the given theme. */
 export function categoryColors(theme: AppTheme, key: CategoryKey): CategoryColors {
-  return theme.categories[CATEGORIES[key].slot]
+  return slotColors(theme, CATEGORIES[key].slot)
+}
+
+/**
+ * The colours of a colour slot, for a category known only by its slot (a category the user made).
+ * A slot past the last one wraps round to the first.
+ */
+export function slotColors(theme: AppTheme, slot: number): CategoryColors {
+  const count = theme.categories.length
+  return theme.categories[((Math.trunc(slot) % count) + count) % count]
 }
 
 export interface SourceToken {

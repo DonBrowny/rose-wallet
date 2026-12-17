@@ -150,6 +150,21 @@ A card: `surface1`, a 1 px `lineDefault` border, `radius.md`, children clipped t
 The screens draw a card's edge as a border. The theme's `elevation.card` draws a 1 px ring as well, so a
 Surface uses the border only. A pressable card puts a `Pressable` around the Surface, or inside it.
 
+## Category colours
+
+A category's colours come from its slot in `theme.categories`: `slotColors(theme, slot)` in
+`@/theme/expense-tokens` (`categoryColors(theme, key)` for a default category). Components that draw a
+category take its `slot`, not its key, so a category the user made works too:
+
+```tsx
+<CategoryTile {...CATEGORIES.food} />                       // icon and slot from the default category
+<ProgressBar value={0.49} height={2} slot={CATEGORIES.food.slot} />
+<ShareBar parts={[{ slot: 7, value: 9000 }, { slot: 1, value: 6340 }]} />
+```
+
+A bar, tile or mark that only repeats what text beside it says is hidden from TalkBack. Give it an
+`accessibilityLabel` when nothing else says it.
+
 ## Divider and Scrim
 
 - `<Divider />`: a 1 px `lineSubtle` rule that stretches across its parent. `orientation='vertical'`
