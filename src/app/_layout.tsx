@@ -10,7 +10,8 @@ import { Stack } from 'expo-router'
 import { SQLiteProvider } from 'expo-sqlite'
 import { StatusBar } from 'expo-status-bar'
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Text, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { useUnistyles } from 'react-native-unistyles'
 import migrations from '../drizzle/migrations'
@@ -80,46 +81,53 @@ export default function Root() {
   }
 
   return (
-    <ErrorBoundary>
-      <Suspense fallback={<ActivityIndicator size='large' />}>
-        <KeyboardProvider>
-          <QueryClientProvider client={queryClient}>
-            <SQLiteProvider
-              databaseName={DB_NAME}
-              options={{ enableChangeListener: true }}
-              useSuspense
-            >
-              <TourGuideProvider>
-                <Stack screenOptions={{ headerShown: false }}>
-                  <Stack.Screen
-                    name='index'
-                    options={{ headerShown: false }}
+    // Gestures (the slider's drag, for one) need this root around the app.
+    <GestureHandlerRootView style={rootStyles.root}>
+      <ErrorBoundary>
+        <Suspense fallback={<ActivityIndicator size='large' />}>
+          <KeyboardProvider>
+            <QueryClientProvider client={queryClient}>
+              <SQLiteProvider
+                databaseName={DB_NAME}
+                options={{ enableChangeListener: true }}
+                useSuspense
+              >
+                <TourGuideProvider>
+                  <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Screen
+                      name='index'
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name='(tabs)'
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name='(shared)'
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name='onboarding'
+                      options={{ headerShown: false }}
+                    />
+                  </Stack>
+                  <StatusBar
+                    style={barStyle}
+                    backgroundColor={background}
+                    translucent
                   />
-                  <Stack.Screen
-                    name='(tabs)'
-                    options={{ headerShown: false }}
-                  />
-                  <Stack.Screen
-                    name='(shared)'
-                    options={{ headerShown: false }}
-                  />
-                  <Stack.Screen
-                    name='onboarding'
-                    options={{ headerShown: false }}
-                  />
-                </Stack>
-                <StatusBar
-                  style={barStyle}
-                  backgroundColor={background}
-                  translucent
-                />
-                <TourGuideOverlay />
-                <EditExpenseModal />
-              </TourGuideProvider>
-            </SQLiteProvider>
-          </QueryClientProvider>
-        </KeyboardProvider>
-      </Suspense>
-    </ErrorBoundary>
+                  <TourGuideOverlay />
+                  <EditExpenseModal />
+                </TourGuideProvider>
+              </SQLiteProvider>
+            </QueryClientProvider>
+          </KeyboardProvider>
+        </Suspense>
+      </ErrorBoundary>
+    </GestureHandlerRootView>
   )
 }
+
+const rootStyles = StyleSheet.create({
+  root: { flex: 1 },
+})
