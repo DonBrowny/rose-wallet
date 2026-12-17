@@ -1,6 +1,8 @@
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
 import { Button } from '@/ui/atoms/button/button'
 import { Text } from '@/ui/atoms/text/text'
+import { BottomSheet } from '@/ui/organisms/bottom-sheet/bottom-sheet'
+import { BehindSheets } from '@/ui/organisms/bottom-sheet/sheet-host'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { TriangleAlert, Undo2 } from 'lucide-react-native'
 import { useState } from 'react'
@@ -153,6 +155,76 @@ export const Plain: Story = {
       </StorySection>
     </StoryScroll>
   ),
+}
+
+// A sheet with a delete button that asks first: the dialog opens over the open sheet.
+function OverSheetDemo() {
+  const [isSheetOpen, setSheetOpen] = useState(false)
+  const [isDialogOpen, setDialogOpen] = useState(false)
+  const [last, setLast] = useState('nothing yet')
+
+  function closeDialog() {
+    setDialogOpen(false)
+    setLast('dialog closed (Cancel, scrim or Back); the sheet stays')
+  }
+
+  function confirmDelete() {
+    setDialogOpen(false)
+    setSheetOpen(false)
+    setLast('Delete: dialog and sheet closed')
+  }
+
+  return (
+    <View style={storyStyles.demo}>
+      <Button
+        kind='secondary'
+        label='Open the expense sheet'
+        onPress={() => setSheetOpen(true)}
+      />
+      <Text
+        variant='caption'
+        tone='muted'
+      >
+        {`Last: ${last}`}
+      </Text>
+      <BottomSheet
+        visible={isSheetOpen}
+        onClose={() => {
+          setSheetOpen(false)
+          setLast('sheet closed')
+        }}
+        label='SUNRISE DAIRY · ₹560'
+      >
+        <Button
+          kind='destructive'
+          label='Delete expense'
+          onPress={() => setDialogOpen(true)}
+          fullWidth
+        />
+      </BottomSheet>
+      <ConfirmDialog
+        {...dialogs['Delete expense (61)']}
+        visible={isDialogOpen}
+        onClose={closeDialog}
+        onConfirm={confirmDelete}
+      />
+    </View>
+  )
+}
+
+/**
+ * A dialog asked from inside an open BottomSheet: it draws above the sheet, and Back, a scrim tap or
+ * Cancel close only the dialog. Delete closes both.
+ */
+export const OverSheet: Story = {
+  decorators: [
+    (Story) => (
+      <BehindSheets>
+        <Story />
+      </BehindSheets>
+    ),
+  ],
+  render: () => <OverSheetDemo />,
 }
 
 const storyStyles = StyleSheet.create((theme) => ({

@@ -7,7 +7,7 @@ import { AccessibilityInfo, Modal, StyleSheet } from 'react-native'
 import { ConfirmDialog, type ConfirmDialogProps } from './confirm-dialog'
 import * as stories from './confirm-dialog.stories'
 
-const { Playground, Destructive, Plain } = composeStories(stories)
+const { Playground, Destructive, Plain, OverSheet } = composeStories(stories)
 
 const { colors, radius, elevation } = light
 
@@ -173,5 +173,26 @@ describe('ConfirmDialog', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Plain dialog, no icon' }))
     fireEvent.press(screen.getByRole('button', { name: 'Skip tour' }))
     expect(screen.getByText('Last closed: Skip tour')).toBeTruthy()
+  })
+
+  it('closes only itself when asked from an open BottomSheet, and both on confirm (OverSheet story)', () => {
+    render(<OverSheet />)
+    fireEvent.press(screen.getByRole('button', { name: 'Open the expense sheet' }))
+    fireEvent.press(screen.getByRole('button', { name: 'Delete expense' }))
+
+    fireEvent(screen.UNSAFE_getByType(Modal), 'requestClose')
+    // The caption is behind the open sheet, so it is among the hidden elements.
+    expect(
+      screen.getByText('Last: dialog closed (Cancel, scrim or Back); the sheet stays', { includeHiddenElements: true })
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Delete expense' })).toBeTruthy()
+
+    fireEvent.press(screen.getByRole('button', { name: 'Delete expense' }))
+    // The test tree has no windows: the dialog's Modal is a sibling of the sheet's content, which is
+    // marked accessibilityViewIsModal, so the query treats the dialog as hidden. On the device the Modal
+    // is a window of its own, above the sheet, and TalkBack reaches it.
+    fireEvent.press(screen.getByText('Delete', { includeHiddenElements: true }))
+    expect(screen.getByText('Last: Delete: dialog and sheet closed')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Delete expense' })).toBeNull()
   })
 })
