@@ -6,9 +6,9 @@ import { CircleAlert, History, RotateCw } from 'lucide-react-native'
 import { StyleSheet } from 'react-native'
 import { EmptyState } from './empty-state'
 import * as stories from './empty-state.stories'
-import { EMPTY_STATE_BUTTON_MIN_WIDTH } from './empty-state.styles'
+import { EMPTY_STATE_BUTTON_MIN_WIDTH, EMPTY_STATE_TEXT_MAX_WIDTH } from './empty-state.styles'
 
-const { Playground, Empty, ErrorState, TextOnly } = composeStories(stories)
+const { Playground, Empty, ErrorState, TextOnly, ButtonWidths } = composeStories(stories)
 
 describe('EmptyState', () => {
   it('draws a 56 dp neutral tile, the title as a header in headingMd and the text in body, textMuted', () => {
@@ -36,10 +36,15 @@ describe('EmptyState', () => {
       fontSize: typography.body.fontSize,
       color: light.colors.textMuted,
       textAlign: 'center',
+      maxWidth: EMPTY_STATE_TEXT_MAX_WIDTH,
     })
   })
 
-  it('has one primary button, at least 200 wide, that calls onAction', () => {
+  it('caps the text at 300 dp', () => {
+    expect(EMPTY_STATE_TEXT_MAX_WIDTH).toBe(300)
+  })
+
+  it('has one primary button, as wide as its label but at least 200, centred, that calls onAction', () => {
     const onAction = jest.fn()
     render(
       <EmptyState
@@ -53,10 +58,15 @@ describe('EmptyState', () => {
     )
 
     const button = screen.getByRole('button', { name: 'Try again' })
-    expect(StyleSheet.flatten(button.props.style)).toMatchObject({
+    const buttonStyle = StyleSheet.flatten(button.props.style)
+    expect(EMPTY_STATE_BUTTON_MIN_WIDTH).toBe(200)
+    expect(buttonStyle).toMatchObject({
       backgroundColor: light.colors.actionPrimaryBg,
       minWidth: EMPTY_STATE_BUTTON_MIN_WIDTH,
+      alignSelf: 'center',
     })
+    expect(buttonStyle.width).toBeUndefined()
+    expect(buttonStyle.flex).toBeUndefined()
     expect(screen.UNSAFE_getByType(RotateCw)).toBeTruthy()
 
     fireEvent.press(button)
@@ -98,6 +108,7 @@ describe('EmptyState', () => {
     ['Empty', Empty],
     ['ErrorState', ErrorState],
     ['TextOnly', TextOnly],
+    ['ButtonWidths', ButtonWidths],
   ])('renders the %s story', (_, Story) => {
     render(<Story />)
 

@@ -1,4 +1,6 @@
+import type { AppTheme } from '@/theme/light'
 import type { ColorToken } from '@/ui/atoms/icon/icon.styles'
+import type { PressableAndroidRippleConfig } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
 /**
@@ -9,6 +11,7 @@ export type BannerTone = 'info' | 'danger'
 
 interface BannerColors {
   fill: ColorToken
+  /** The edge, and the Android ripple when pressed. */
   border: ColorToken
   icon: ColorToken
   title: ColorToken
@@ -42,22 +45,34 @@ export const BANNER_COLORS: Record<BannerTone, BannerColors> = {
 export const BANNER_ICON_SIZE = 19
 export const BANNER_CHEVRON_SIZE = 16
 
-// A banner keeps its fill when pressed (there is no pressed token for these fills), so it dims.
-export const PRESSED_OPACITY = 0.85
+/**
+ * Pressed, a banner keeps its fill and shows the Android ripple in its own edge colour (brandEdge,
+ * dangerEdge). It does not fade: fading lowers the text's contrast. A Pressable takes the ripple as a
+ * prop, not a style, so Banner passes this to withUnistyles and the colour follows the theme.
+ */
+export function bannerRippleProps(tone: BannerTone) {
+  return (theme: AppTheme): { android_ripple: PressableAndroidRippleConfig } => ({
+    android_ripple: { color: theme.colors[BANNER_COLORS[tone].border], borderless: false },
+  })
+}
 
 export const styles = StyleSheet.create((theme) => ({
-  banner: (tone: BannerTone, pressed: boolean) => ({
+  // The frame: fill, edge and corners. It clips the ripple of the Pressable inside to the corners.
+  banner: (tone: BannerTone) => ({
+    borderWidth: 1,
+    borderRadius: theme.radius.md,
+    borderColor: theme.colors[BANNER_COLORS[tone].border],
+    backgroundColor: theme.colors[BANNER_COLORS[tone].fill],
+    overflow: 'hidden',
+  }),
+  // The row inside the frame: the part that takes the touch and draws the ripple.
+  content: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
     paddingVertical: 13,
     paddingHorizontal: 14,
-    borderWidth: 1,
-    borderRadius: theme.radius.md,
-    borderColor: theme.colors[BANNER_COLORS[tone].border],
-    backgroundColor: theme.colors[BANNER_COLORS[tone].fill],
-    opacity: pressed ? PRESSED_OPACITY : 1,
-  }),
+  },
   text: {
     flex: 1,
     minWidth: 0,

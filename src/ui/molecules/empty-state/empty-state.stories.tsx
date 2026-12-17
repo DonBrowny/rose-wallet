@@ -85,3 +85,30 @@ export const TextOnly: Story = {
     </StoryScroll>
   ),
 }
+
+/** The button is as wide as its label, at least 200, and centred; the text is at most 300 wide. */
+export const ButtonWidths: Story = {
+  render: () => (
+    <StoryScroll>
+      <StorySection title='Short label · 200 wide'>
+        <EmptyState
+          icon={CircleAlert}
+          title='Something went wrong'
+          text='Your expenses are safe on this phone.'
+          actionLabel='Retry'
+          onAction={noop}
+        />
+      </StorySection>
+      <StorySection title='Long label · wider than 200'>
+        <EmptyState
+          icon={History}
+          title='No imports yet'
+          text='Statements you import show up here, so you can undo one if something looks wrong.'
+          actionLabel='Import a bank or card statement'
+          actionIcon={FileUp}
+          onAction={noop}
+        />
+      </StorySection>
+    </StoryScroll>
+  ),
+}

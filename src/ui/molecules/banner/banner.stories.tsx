@@ -13,7 +13,6 @@ const meta = {
     title: '3 messages read on-device',
     text: 'Review before they join your ledger',
     tone: 'info',
-    showPressed: false,
     onPress: noop,
   },
   argTypes: {
@@ -21,7 +20,6 @@ const meta = {
     text: { control: 'text' },
     actionLabel: { control: 'text' },
     tone: { control: 'select', options: ['info', 'danger'] },
-    showPressed: { control: 'boolean' },
     icon: { control: false },
     onPress: { control: false },
   },
@@ -92,27 +90,28 @@ export const Ends: Story = {
   ),
 }
 
-/** Pressed: the banner dims (there is no pressed token for these fills). */
+/**
+ * Press and hold a banner: it keeps its fill and shows the Android ripple in its edge colour, inside the
+ * rounded corners. A ripple only draws under a touch, so this story cannot show it without one.
+ */
 export const Pressed: Story = {
   render: () => (
     <StoryScroll>
-      <StorySection title='Info'>
+      <StorySection title='Info · press and hold (brandEdge ripple)'>
         <Banner
           icon={MessageSquareText}
           title='3 messages read on-device'
           text='Review before they join your ledger'
-          showPressed
           onPress={noop}
         />
       </StorySection>
-      <StorySection title='Danger'>
+      <StorySection title='Danger · press and hold (dangerEdge ripple)'>
         <Banner
           tone='danger'
           icon={CircleAlert}
           title='August’s budget is used up'
           text='₹4,300 over, with 13 days left'
           actionLabel='Adjust'
-          showPressed
           onPress={noop}
         />
       </StorySection>

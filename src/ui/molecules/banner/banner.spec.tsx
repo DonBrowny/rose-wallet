@@ -1,3 +1,5 @@
+import { dark } from '@/theme/dark'
+import { extraDark } from '@/theme/extra-dark'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
@@ -6,12 +8,19 @@ import { ChevronRight, CircleAlert, MessageSquareText } from 'lucide-react-nativ
 import { StyleSheet } from 'react-native'
 import { Banner } from './banner'
 import * as stories from './banner.stories'
-import { PRESSED_OPACITY } from './banner.styles'
+import { bannerRippleProps, type BannerTone } from './banner.styles'
 
 const { Playground, Tones, Ends, Pressed } = composeStories(stories)
 
 function style(testID: string) {
   return StyleSheet.flatten(screen.getByTestId(testID, { includeHiddenElements: true }).props.style)
+}
+
+// The Pressable that takes the touch: the elements that get a ripple config.
+function ripplePressables() {
+  return screen.UNSAFE_root.findAll(
+    (node: { props: Record<string, unknown> }) => node.props.android_ripple !== undefined
+  )
 }
 
 function textStyle(text: string) {
@@ -34,6 +43,7 @@ describe('Banner', () => {
       backgroundColor: light.colors.surfaceSelected,
       borderColor: light.colors.brandEdge,
       borderRadius: light.radius.md,
+      overflow: 'hidden',
     })
     expect(screen.getAllByTestId('banner-icon', { includeHiddenElements: true })[0].props.stroke).toBe(
       light.colors.brandLink
@@ -117,18 +127,67 @@ describe('Banner', () => {
     expect(screen.getByLabelText('3 messages read on-device')).toBeTruthy()
   })
 
-  it('dims when pressed', () => {
+  it.each<[BannerTone, keyof typeof light.colors]>([
+    ['info', 'brandEdge'],
+    ['danger', 'dangerEdge'],
+  ])('%s: pressed, it shows the Android ripple in %s, clipped to the corners', (tone, edge) => {
     render(
       <Banner
         testID='banner'
+        tone={tone}
         icon={MessageSquareText}
         title='3 messages read on-device'
         onPress={jest.fn()}
-        showPressed
       />
     )
 
-    expect(style('banner').opacity).toBe(PRESSED_OPACITY)
+    expect(ripplePressables()[0].props.android_ripple).toEqual({
+      color: light.colors[edge],
+      borderless: false,
+    })
+    // The frame around the Pressable has the corners and clips the ripple to them.
+    expect(style('banner')).toMatchObject({ borderRadius: light.radius.md, overflow: 'hidden' })
+  })
+
+  it.each([
+    ['Light', light],
+    ['Dark', dark],
+    ['Extra dark', extraDark],
+  ])('takes the ripple colour from the %s theme', (_, theme) => {
+    expect(bannerRippleProps('info')(theme).android_ripple.color).toBe(theme.colors.brandEdge)
+    expect(bannerRippleProps('danger')(theme).android_ripple.color).toBe(theme.colors.dangerEdge)
+  })
+
+  it('keeps its fill and does not fade when pressed', () => {
+    render(
+      <Banner
+        testID='banner'
+        tone='danger'
+        icon={CircleAlert}
+        title='August’s budget is used up'
+        onPress={jest.fn()}
+      />
+    )
+
+    // The Pressable's style is not a function of the pressed state, so pressing changes no style.
+    const pressableStyle = ripplePressables()[0].props.style
+    expect(typeof pressableStyle).not.toBe('function')
+    expect(StyleSheet.flatten(pressableStyle).opacity).toBeUndefined()
+    expect(StyleSheet.flatten(pressableStyle).backgroundColor).toBeUndefined()
+    expect(style('banner').opacity).toBeUndefined()
+    expect(style('banner').backgroundColor).toBe(light.colors.dangerFill)
+  })
+
+  it('has no ripple without onPress', () => {
+    render(
+      <Banner
+        icon={MessageSquareText}
+        title='3 messages read on-device'
+      />
+    )
+
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(ripplePressables()).toHaveLength(0)
   })
 
   it.each([

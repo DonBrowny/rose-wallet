@@ -2,7 +2,21 @@ import { Icon } from '@/ui/atoms/icon/icon'
 import { Text } from '@/ui/atoms/text/text'
 import { ChevronRight, type LucideIcon } from 'lucide-react-native'
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native'
-import { BANNER_CHEVRON_SIZE, BANNER_COLORS, BANNER_ICON_SIZE, styles, type BannerTone } from './banner.styles'
+import { withUnistyles } from 'react-native-unistyles'
+import {
+  BANNER_CHEVRON_SIZE,
+  BANNER_COLORS,
+  BANNER_ICON_SIZE,
+  bannerRippleProps,
+  styles,
+  type BannerTone,
+} from './banner.styles'
+
+// A Pressable takes its ripple colour as a prop. withUnistyles maps it from the theme, one per tone.
+const RIPPLE_PRESSABLE = {
+  info: withUnistyles(Pressable, bannerRippleProps('info')),
+  danger: withUnistyles(Pressable, bannerRippleProps('danger')),
+} satisfies Record<BannerTone, unknown>
 
 export interface BannerProps {
   icon: LucideIcon
@@ -16,9 +30,7 @@ export interface BannerProps {
   onPress?: () => void
   /** A word at the end instead of the chevron, such as "Adjust". Needs onPress. */
   actionLabel?: string
-  /** Draws the pressed state without a touch: for the gallery, to compare states side by side. */
-  showPressed?: boolean
-  /** The icon gets `${testID}-icon`, the chevron `${testID}-chevron`. */
+  /** The frame (fill and edge). The icon gets `${testID}-icon`, the chevron `${testID}-chevron`. */
   testID?: string
   /** Layout only: margins. */
   style?: StyleProp<ViewStyle>
@@ -27,19 +39,9 @@ export interface BannerProps {
 /**
  * A tinted strip at the top of a list that says one thing and leads somewhere: messages to review, a
  * budget that is used up. TalkBack reads it as one button: "August’s budget is used up, ₹4,300 over,
- * with 13 days left, Adjust".
+ * with 13 days left, Adjust". Pressed, it keeps its fill and shows the Android ripple in its edge colour.
  */
-export function Banner({
-  icon,
-  title,
-  text,
-  tone = 'info',
-  onPress,
-  actionLabel,
-  showPressed = false,
-  testID,
-  style,
-}: BannerProps) {
+export function Banner({ icon, title, text, tone = 'info', onPress, actionLabel, testID, style }: BannerProps) {
   const colors = BANNER_COLORS[tone]
   const label = [title, text, onPress ? actionLabel : undefined].filter(Boolean).join(', ')
 
@@ -93,22 +95,29 @@ export function Banner({
         testID={testID}
         accessible
         accessibilityLabel={label}
-        style={[styles.banner(tone, showPressed), style]}
+        style={[styles.banner(tone), style]}
       >
-        {content}
+        <View style={styles.content}>{content}</View>
       </View>
     )
   }
 
+  const RipplePressable = RIPPLE_PRESSABLE[tone]
+
+  // The frame clips the ripple to its rounded corners (overflow hidden).
   return (
-    <Pressable
+    <View
       testID={testID}
-      accessibilityRole='button'
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.banner(tone, pressed || showPressed), style]}
+      style={[styles.banner(tone), style]}
     >
-      {content}
-    </Pressable>
+      <RipplePressable
+        accessibilityRole='button'
+        accessibilityLabel={label}
+        onPress={onPress}
+        style={styles.content}
+      >
+        {content}
+      </RipplePressable>
+    </View>
   )
 }
