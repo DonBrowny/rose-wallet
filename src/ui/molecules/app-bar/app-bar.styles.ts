@@ -14,7 +14,6 @@ const BUTTON_OVERHANG = -12
 // where the screens draw them, and give back their extra height so the bar is as high as drawn.
 const HOME_PADDING_TOP = 16
 const HOME_PADDING_BOTTOM = 4
-const MARK_SIZE = 8
 export const HOME_ICON_SIZE = 19
 const HOME_ICON_GAP = 16
 const HOME_BUTTON_SIZE = 44
@@ -54,14 +53,6 @@ export const styles = StyleSheet.create((theme, rt) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.xs,
-  },
-  // The screens round the mark 2. There is no radius token that small; a third of radius.sm is 2 in
-  // Light and 2.7 in the dark themes.
-  mark: {
-    width: MARK_SIZE,
-    height: MARK_SIZE,
-    borderRadius: theme.radius.sm / 3,
-    backgroundColor: theme.colors.brand,
   },
   homeActions: {
     flexDirection: 'row',

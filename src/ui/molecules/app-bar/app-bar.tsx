@@ -1,3 +1,4 @@
+import { BrandMark } from '@/ui/atoms/brand-mark/brand-mark'
 import { IconButton } from '@/ui/atoms/icon-button/icon-button'
 import { Text } from '@/ui/atoms/text/text'
 import { ArrowLeft, History, Settings } from 'lucide-react-native'
@@ -81,7 +82,7 @@ function HomeAppBar({ month, onHistory, onSettings, safeTop = false, testID }: H
       style={styles.home(safeTop)}
     >
       <View style={styles.month}>
-        <View style={styles.mark} />
+        <BrandMark />
         <Text
           variant='body'
           weight='medium'
