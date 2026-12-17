@@ -1,0 +1,152 @@
+import { StoryScroll, StorySection } from '@/gallery/story-layout'
+import type { PaceState } from '@/theme/pace'
+import { Text } from '@/ui/atoms/text/text'
+import type { Meta, StoryObj } from '@storybook/react-native'
+import { ScrollView, View } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
+import { BudgetGauge, type BudgetGaugeProps } from './budget-gauge'
+
+const meta = {
+  title: 'Organisms/BudgetGauge',
+  component: BudgetGauge,
+  args: {
+    spent: 38420,
+    budget: 60000,
+    day: 18,
+    daysInMonth: 31,
+  },
+  argTypes: {
+    spent: { control: { type: 'number', min: 0, step: 500 } },
+    budget: { control: { type: 'number', min: 0, step: 2500 } },
+    day: { control: { type: 'range', min: 1, max: 31, step: 1 } },
+    daysInMonth: { control: { type: 'select' }, options: [28, 29, 30, 31] },
+  },
+} satisfies Meta<typeof BudgetGauge>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+// The months of design-handoff/html/screens/21-Hero-states.html and 25-Home-over.html: a ₹60,000
+// budget, day 18 of 31 (day 1 for the fresh month).
+const MONTHS: Record<PaceState, BudgetGaugeProps> = {
+  fresh: { spent: 0, budget: 60000, day: 1, daysInMonth: 31 },
+  under: { spent: 28900, budget: 60000, day: 18, daysInMonth: 31 },
+  on: { spent: 34900, budget: 60000, day: 18, daysInMonth: 31 },
+  ahead: { spent: 42800, budget: 60000, day: 18, daysInMonth: 31 },
+  over: { spent: 64300, budget: 60000, day: 18, daysInMonth: 31 },
+}
+
+const states = Object.keys(MONTHS) as PaceState[]
+
+/** Change the month in the controls panel. */
+export const Playground: Story = {}
+
+/** The five pace states, in the order a month can pass through them. */
+export const States: Story = {
+  render: () => (
+    <StoryScroll>
+      {states.map((state) => (
+        <StorySection
+          key={state}
+          title={state}
+        >
+          <BudgetGauge {...MONTHS[state]} />
+        </StorySection>
+      ))}
+    </StoryScroll>
+  ),
+}
+
+/** Day 1: an empty arc, no tick, and the days left in the pill. */
+export const Fresh: Story = { args: MONTHS.fresh }
+/** Below the pace line by more than 2 % of the budget. */
+export const Under: Story = { args: MONTHS.under }
+/** The tip of the arc sits on the tick. */
+export const On: Story = { args: MONTHS.on }
+/** Past the tick: the tip of the arc and the pill turn warning. */
+export const Ahead: Story = { args: MONTHS.ahead }
+/** The budget is gone: the whole arc in danger, a dot at its end, the amount in danger. */
+export const Over: Story = { args: MONTHS.over }
+
+/** The pencil after the budget opens the budget sheet on home (04-Home, 25-Home-over). */
+export const EditBudget: Story = {
+  args: { ...MONTHS.ahead, spent: 38420, onEditBudget: () => {} },
+}
+
+/**
+ * The gauge on a 360, 393 (Pixel 4a) and 412 dp wide screen, inside the home screen's 20 dp margins.
+ * Scroll sideways for the widest.
+ */
+export const Widths: Story = {
+  render: () => (
+    <StoryScroll>
+      {[360, 393, 412].map((screen) => (
+        <StorySection
+          key={screen}
+          title={`${screen} dp screen`}
+        >
+          <ScrollView horizontal>
+            <View style={storyStyles.screen(screen)}>
+              <BudgetGauge {...MONTHS.ahead} />
+            </View>
+          </ScrollView>
+        </StorySection>
+      ))}
+    </StoryScroll>
+  ),
+}
+
+/**
+ * The tick moves with the day. Its label shows from 10 % to 90 % of the month and is hidden nearer the
+ * ends, where it could be cut off.
+ */
+export const Tick: Story = {
+  render: () => (
+    <StoryScroll>
+      {[4, 10, 24, 27, 28].map((day) => (
+        <StorySection
+          key={day}
+          title={`day ${day} of 31`}
+        >
+          <BudgetGauge
+            spent={Math.round((60000 * day) / 31)}
+            budget={60000}
+            day={day}
+            daysInMonth={31}
+          />
+        </StorySection>
+      ))}
+    </StoryScroll>
+  ),
+}
+
+/** No budget: the gauge draws nothing. Home shows the "Set a monthly budget" card instead (Phase 2). */
+export const NoBudget: Story = {
+  render: () => (
+    <StoryScroll>
+      <StorySection title='budget null'>
+        <BudgetGauge
+          spent={38420}
+          budget={null}
+          day={18}
+          daysInMonth={31}
+        />
+        <Text
+          variant='caption'
+          tone='muted'
+        >
+          Nothing above this line.
+        </Text>
+      </StorySection>
+    </StoryScroll>
+  ),
+}
+
+const storyStyles = StyleSheet.create((theme) => ({
+  // A screen of the given width, with home's 20 dp side margins.
+  screen: (width: number) => ({
+    width,
+    paddingHorizontal: theme.spacing.lg,
+  }),
+}))

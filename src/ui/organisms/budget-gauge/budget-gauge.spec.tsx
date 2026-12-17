@@ -1,0 +1,326 @@
+import { GAUGE } from '@/theme/expense-tokens'
+import { light } from '@/theme/light'
+import type { PaceState } from '@/theme/pace'
+import { typography } from '@/theme/scales'
+import { composeStories } from '@storybook/react'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import { Pencil } from 'lucide-react-native'
+import { StyleSheet } from 'react-native'
+import { Circle, Line, Path, Stop } from 'react-native-svg'
+import { BudgetGauge, gaugeSentence, paceLabel, type BudgetGaugeProps } from './budget-gauge'
+import {
+  ARC_LENGTH,
+  ARC_PATH,
+  OVER_DOT_RADIUS,
+  TICK_WIDTH,
+  arcPoint,
+  fillOffset,
+  tickLine,
+} from './budget-gauge.styles'
+import * as stories from './budget-gauge.stories'
+
+const { Playground, States, Fresh, Under, On, Ahead, Over, EditBudget, Widths, Tick, NoBudget } =
+  composeStories(stories)
+
+const colors = light.colors
+
+// The months of 21-Hero-states and 25-Home-over: a ₹60,000 budget on day 18 of 31.
+const MONTHS: Record<PaceState, BudgetGaugeProps> = {
+  fresh: { spent: 0, budget: 60000, day: 1, daysInMonth: 31 },
+  under: { spent: 28900, budget: 60000, day: 18, daysInMonth: 31 },
+  on: { spent: 34900, budget: 60000, day: 18, daysInMonth: 31 },
+  ahead: { spent: 42800, budget: 60000, day: 18, daysInMonth: 31 },
+  over: { spent: 64300, budget: 60000, day: 18, daysInMonth: 31 },
+}
+
+// What each pill says in the designs.
+const PILLS: Record<PaceState, string> = {
+  fresh: 'Fresh month · 30 days to go',
+  under: '₹5,939 under pace',
+  on: 'On pace for the month',
+  ahead: '₹7,961 ahead of pace',
+  over: '₹4,300 over budget',
+}
+
+const states = Object.keys(MONTHS) as PaceState[]
+
+function renderGauge(props: BudgetGaugeProps) {
+  return render(
+    <BudgetGauge
+      testID='gauge'
+      {...props}
+    />
+  )
+}
+
+function svgPart<T>(type: T, testID: string) {
+  return screen.UNSAFE_queryAllByType(type as never).find((part) => part.props.testID === testID) ?? null
+}
+
+function endStopColor() {
+  const stops = screen.UNSAFE_getAllByType(Stop)
+  return stops[stops.length - 1].props.stopColor
+}
+
+describe('BudgetGauge', () => {
+  it('draws the arc of the design: radius 126 round (150, 150), 395.8 long', () => {
+    expect(ARC_PATH).toBe('M24 150 A126 126 0 0 1 276 150')
+    expect(ARC_LENGTH).toBeCloseTo(395.8, 0)
+  })
+
+  it('draws the whole arc as the track: gaugeTrack, 13 wide with round ends', () => {
+    renderGauge(MONTHS.under)
+
+    expect(svgPart(Path, 'gauge-track')?.props).toMatchObject({
+      d: ARC_PATH,
+      stroke: colors.gaugeTrack,
+      strokeWidth: GAUGE.strokeWidth,
+      strokeLinecap: 'round',
+    })
+  })
+
+  it.each([
+    ['under', 205.2],
+    ['on', 165.6],
+    ['ahead', 113.5],
+  ] as const)('fills %s as far as the spending goes (dash offset %d, as drawn)', (state, offset) => {
+    renderGauge(MONTHS[state])
+    const fill = svgPart(Path, 'gauge-fill')
+
+    expect(fill?.props.strokeDasharray).toEqual([ARC_LENGTH, ARC_LENGTH])
+    expect(fill?.props.strokeDashoffset).toBeCloseTo(offset, 0)
+    expect(fill?.props.stroke).toMatch(/^url\(#gauge-/)
+  })
+
+  it('fills from gaugeStart through gaugeMid at 55 %', () => {
+    renderGauge(MONTHS.under)
+    const stops = screen.UNSAFE_getAllByType(Stop).map((stop) => [stop.props.offset, stop.props.stopColor])
+
+    expect(stops.slice(0, 2)).toEqual([
+      ['0%', colors.gaugeStart],
+      ['55%', colors.gaugeMid],
+    ])
+  })
+
+  it.each([
+    ['fresh', 'gaugeEnd'],
+    ['under', 'gaugeEnd'],
+    ['on', 'gaugeEnd'],
+    ['ahead', 'warning'],
+  ] as const)('ends the gradient of %s in %s', (state, token) => {
+    renderGauge({ ...MONTHS[state], spent: Math.max(MONTHS[state].spent, 1000) })
+
+    expect(endStopColor()).toBe(colors[token])
+  })
+
+  it('draws nothing of the fill when nothing is spent', () => {
+    renderGauge(MONTHS.fresh)
+
+    expect(svgPart(Path, 'gauge-fill')).toBeNull()
+  })
+
+  it('draws the whole arc in danger over budget, with a dot at its end', () => {
+    renderGauge(MONTHS.over)
+    const end = arcPoint(1)
+
+    expect(svgPart(Path, 'gauge-fill')?.props).toMatchObject({ stroke: colors.danger, strokeDashoffset: 0 })
+    expect(svgPart(Circle, 'gauge-over-dot')?.props).toMatchObject({
+      cx: end.x,
+      cy: end.y,
+      r: OVER_DOT_RADIUS,
+      fill: colors.danger,
+    })
+    expect([end.x, end.y]).toEqual([276, 150])
+  })
+
+  it.each(['fresh', 'under', 'on', 'ahead'] as const)('draws no dot in %s', (state) => {
+    renderGauge(MONTHS[state])
+
+    expect(svgPart(Circle, 'gauge-over-dot')).toBeNull()
+  })
+
+  it('draws the tick where the month says spending should be, as drawn on day 18 of 31', () => {
+    renderGauge(MONTHS.under)
+    const tick = svgPart(Line, 'gauge-tick')?.props
+
+    expect(tick?.x1).toBeCloseTo(177.8, 1)
+    expect(tick?.y1).toBeCloseTo(42.5, 1)
+    expect(tick?.x2).toBeCloseTo(185.3, 1)
+    expect(tick?.y2).toBeCloseTo(13.5, 1)
+    expect(tick).toMatchObject({
+      stroke: colors.textPrimary,
+      strokeWidth: TICK_WIDTH,
+      opacity: GAUGE.tickOpacity,
+    })
+  })
+
+  it('runs the tick from 15 inside the arc to 15 outside it', () => {
+    const { from, to } = tickLine(0.5)
+
+    expect(from).toEqual({ x: expect.closeTo(150), y: expect.closeTo(150 - 111) })
+    expect(to).toEqual({ x: expect.closeTo(150), y: expect.closeTo(150 - 141) })
+  })
+
+  it('draws no tick in a fresh month', () => {
+    renderGauge(MONTHS.fresh)
+
+    expect(svgPart(Line, 'gauge-tick')).toBeNull()
+    expect(screen.queryByTestId('gauge-tick-label')).toBeNull()
+  })
+
+  it.each(['under', 'on', 'ahead'] as const)('labels the tick "On pace" in %s', (state) => {
+    renderGauge(MONTHS[state])
+
+    expect(screen.getByTestId('gauge-tick-label')).toBeTruthy()
+    expect(screen.getByText('On pace', { includeHiddenElements: true })).toBeTruthy()
+  })
+
+  it('draws the tick over budget but not its label (25-Home-over)', () => {
+    renderGauge(MONTHS.over)
+
+    expect(svgPart(Line, 'gauge-tick')).not.toBeNull()
+    expect(screen.queryByTestId('gauge-tick-label')).toBeNull()
+  })
+
+  it.each([
+    [4, true],
+    [27, true],
+    [28, false],
+  ])('on day %d of 31 shows the tick label: %s', (day, shown) => {
+    renderGauge({ spent: (60000 * day) / 31, budget: 60000, day, daysInMonth: 31 })
+
+    expect(screen.queryByTestId('gauge-tick-label') !== null).toBe(shown)
+  })
+
+  it('draws the tick label in the label token in textSubtle', () => {
+    renderGauge(MONTHS.under)
+    const label = StyleSheet.flatten(screen.getByText('On pace', { includeHiddenElements: true }).props.style)
+
+    expect(label).toMatchObject({ fontSize: typography.label.fontSize, color: colors.textSubtle })
+  })
+
+  it('sets the tick label above the tick at the top of the arc, and beside it near the ends', () => {
+    function labelShift(props: BudgetGaugeProps) {
+      renderGauge(props)
+      const [x, y] = StyleSheet.flatten(screen.getByTestId('gauge-tick-label').props.style).transform
+      screen.unmount()
+      return { x: parseFloat(x.translateX), y: parseFloat(y.translateY) }
+    }
+
+    // Day 18 of 31: the label sits above the tick, nearly centred on it.
+    const top = labelShift(MONTHS.under)
+    // Day 4 of 31: the label sits to the left of the tick, clear of the arc.
+    const side = labelShift({ spent: 0, budget: 60000, day: 4, daysInMonth: 31 })
+
+    expect(top.y).toBeLessThan(-95)
+    expect(top.x).toBeGreaterThan(-40)
+    expect(side.x).toBeLessThan(-90)
+  })
+
+  it.each(states)('shows the %s pill with the wording of the designs', (state) => {
+    renderGauge(MONTHS[state])
+
+    expect(screen.getByText(PILLS[state], { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByTestId('gauge-pill')).toBeTruthy()
+    expect(paceLabel(MONTHS[state], state)).toBe(PILLS[state])
+  })
+
+  it('counts the days to go in a fresh month', () => {
+    expect(paceLabel({ spent: 0, budget: 60000, day: 3, daysInMonth: 31 }, 'fresh')).toBe('Fresh month · 28 days to go')
+  })
+
+  it('shows the amount, the budget and both ends of the arc', () => {
+    renderGauge(MONTHS.ahead)
+
+    expect(screen.getByText('Spent so far', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByText('42,800', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByText('of ₹60,000 budget', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByText('₹0', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByText('₹60,000', { includeHiddenElements: true })).toBeTruthy()
+  })
+
+  it('writes the amount in amountLg, in textPrimary', () => {
+    renderGauge(MONTHS.ahead)
+    const amount = StyleSheet.flatten(screen.getByText('42,800', { includeHiddenElements: true }).props.style)
+
+    expect(amount).toMatchObject({ fontSize: typography.amountLg.fontSize, color: colors.textPrimary })
+  })
+
+  it('writes the amount in dangerText over budget', () => {
+    renderGauge(MONTHS.over)
+    const amount = StyleSheet.flatten(screen.getByText('64,300', { includeHiddenElements: true }).props.style)
+
+    expect(amount.color).toBe(colors.dangerText)
+  })
+
+  it.each(states)('reads %s to TalkBack as one sentence: the amount, the budget and the pace', (state) => {
+    renderGauge(MONTHS[state])
+    const sentence = gaugeSentence(MONTHS[state], state)
+
+    expect(screen.getByLabelText(sentence)).toBeTruthy()
+    expect(sentence).toContain('of ₹60,000 budget')
+  })
+
+  it('writes the sentence in words TalkBack reads well', () => {
+    expect(gaugeSentence(MONTHS.ahead, 'ahead')).toBe('Spent ₹42,800 of ₹60,000 budget. ₹7,961 ahead of pace.')
+    expect(gaugeSentence(MONTHS.fresh, 'fresh')).toBe('Spent ₹0 of ₹60,000 budget. Fresh month, 30 days to go.')
+  })
+
+  it('is one element for TalkBack', () => {
+    renderGauge(MONTHS.under)
+
+    expect(screen.getByTestId('gauge').props.accessible).toBe(true)
+  })
+
+  it.each([null, undefined, 0])('draws nothing with no budget (%s)', (budget) => {
+    renderGauge({ spent: 38420, budget, day: 18, daysInMonth: 31 })
+
+    expect(screen.toJSON()).toBeNull()
+  })
+
+  it('has no pencil and no button when the budget cannot be changed from it', () => {
+    renderGauge(MONTHS.under)
+
+    expect(screen.UNSAFE_queryByType(Pencil)).toBeNull()
+    expect(screen.queryByTestId('gauge-edit')).toBeNull()
+    expect(screen.getByTestId('gauge').props.accessibilityRole).toBeUndefined()
+  })
+
+  it('opens the budget sheet from the budget line and from TalkBack', () => {
+    const onEditBudget = jest.fn()
+    renderGauge({ ...MONTHS.under, onEditBudget })
+
+    expect(screen.UNSAFE_getByType(Pencil)).toBeTruthy()
+    fireEvent.press(screen.getByTestId('gauge-edit'))
+    fireEvent(screen.getByTestId('gauge'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } })
+
+    expect(onEditBudget).toHaveBeenCalledTimes(2)
+    expect(screen.getByTestId('gauge').props).toMatchObject({
+      accessibilityRole: 'button',
+      accessibilityActions: [{ name: 'activate' }],
+    })
+  })
+
+  it('fills a fraction of the arc by pushing the dash back', () => {
+    expect(fillOffset(0)).toBeCloseTo(ARC_LENGTH)
+    expect(fillOffset(1)).toBe(0)
+  })
+
+  it.each([
+    ['Playground', Playground],
+    ['States', States],
+    ['Fresh', Fresh],
+    ['Under', Under],
+    ['On', On],
+    ['Ahead', Ahead],
+    ['Over', Over],
+    ['EditBudget', EditBudget],
+    ['Widths', Widths],
+    ['Tick', Tick],
+    ['NoBudget', NoBudget],
+  ])('renders the %s story', (_, Story) => {
+    render(<Story />)
+
+    expect(screen.toJSON()).toBeTruthy()
+  })
+})

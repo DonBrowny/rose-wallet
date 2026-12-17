@@ -1,0 +1,315 @@
+import { GAUGE } from '@/theme/expense-tokens'
+import {
+  paceFraction,
+  paceGap,
+  paceState,
+  spentFraction,
+  tickLabelVisible,
+  type Budget,
+  type PaceInput,
+  type PaceState,
+} from '@/theme/pace'
+import { Icon } from '@/ui/atoms/icon/icon'
+import { PacePill } from '@/ui/atoms/pace-pill/pace-pill'
+import { Text } from '@/ui/atoms/text/text'
+import { formatCurrency } from '@/utils/formatter/format-currency'
+import { Pencil } from 'lucide-react-native'
+import { useId } from 'react'
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native'
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg'
+import { withUnistyles } from 'react-native-unistyles'
+import {
+  ARC_LENGTH,
+  ARC_PATH,
+  EDIT_HIT_SLOP,
+  EDIT_ICON_SIZE,
+  OVER_DOT_RADIUS,
+  TICK_WIDTH,
+  VIEW_HEIGHT,
+  VIEW_WIDTH,
+  arcPoint,
+  fillOffset,
+  gaugeColorProps,
+  styles,
+  tickLine,
+  type GaugeColors,
+} from './budget-gauge.styles'
+
+export interface BudgetGaugeProps {
+  /** Spent so far this month, in rupees. */
+  spent: number
+  /** The monthly budget. With no budget (null, undefined, 0) the gauge draws nothing: home shows another block. */
+  budget: Budget
+  /** Day of the month, 1 for the first. */
+  day: number
+  daysInMonth: number
+  /** Makes "of ₹60,000 budget" a link with a pencil, which opens the budget sheet. */
+  onEditBudget?: () => void
+  testID?: string
+  /** Layout only: margins. */
+  style?: StyleProp<ViewStyle>
+}
+
+/**
+ * The home meter: what is spent so far against the monthly budget, on a half-circle arc. The tick
+ * marks where the month says spending should be; the pill says how far from it spending is. TalkBack
+ * reads the whole gauge as one sentence.
+ */
+export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, testID, style }: BudgetGaugeProps) {
+  const input = { spent, budget, day, daysInMonth }
+  const state = paceState(input)
+  if (state === null || typeof budget !== 'number') return null
+
+  const pace = paceLabel(input, state)
+  const budgetLabel = `of ${rupees(budget)} budget`
+  const isOver = state === 'over'
+
+  return (
+    <View
+      testID={testID}
+      accessible
+      accessibilityRole={onEditBudget ? 'button' : undefined}
+      accessibilityLabel={gaugeSentence(input, state)}
+      accessibilityHint={onEditBudget ? 'Changes the monthly budget' : undefined}
+      // One element for TalkBack: a double tap on it ("activate") does what tapping the budget line does.
+      accessibilityActions={onEditBudget ? [{ name: 'activate' }] : undefined}
+      onAccessibilityAction={onEditBudget ? () => onEditBudget() : undefined}
+      style={[styles.container, style]}
+    >
+      <View style={styles.dial}>
+        <ThemedDial
+          state={state}
+          fill={spentFraction(input)}
+          pace={paceFraction(input)}
+        />
+        {state !== 'fresh' && state !== 'over' && tickLabelVisible(paceFraction(input)) ? (
+          <View
+            testID={testID ? `${testID}-tick-label` : undefined}
+            style={styles.tickLabel(paceFraction(input))}
+          >
+            <Text
+              variant='label'
+              tone='subtle'
+              numberOfLines={1}
+            >
+              On pace
+            </Text>
+          </View>
+        ) : null}
+        <View style={styles.ends}>
+          <Text
+            variant='label'
+            tone='subtle'
+            tabular
+          >
+            {rupees(0)}
+          </Text>
+          <Text
+            variant='label'
+            tone='subtle'
+            tabular
+          >
+            {rupees(budget)}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.center}>
+        <Text
+          variant='label'
+          tone='subtle'
+        >
+          Spent so far
+        </Text>
+        <View style={styles.amount}>
+          <Text
+            variant='headingSm'
+            tone='subtle'
+          >
+            ₹
+          </Text>
+          <Text
+            testID={testID ? `${testID}-amount` : undefined}
+            variant='amountLg'
+            tone={isOver ? 'danger' : 'primary'}
+          >
+            {amount(spent)}
+          </Text>
+        </View>
+        {onEditBudget ? (
+          <Pressable
+            testID={testID ? `${testID}-edit` : undefined}
+            onPress={onEditBudget}
+            hitSlop={EDIT_HIT_SLOP}
+            style={styles.budget}
+          >
+            <Text
+              variant='caption'
+              tone='muted'
+            >
+              {budgetLabel}
+            </Text>
+            <Icon
+              icon={Pencil}
+              testID={testID ? `${testID}-edit-icon` : undefined}
+              color='brandLink'
+              size={EDIT_ICON_SIZE}
+            />
+          </Pressable>
+        ) : (
+          <View style={styles.budget}>
+            <Text
+              variant='caption'
+              tone='muted'
+            >
+              {budgetLabel}
+            </Text>
+          </View>
+        )}
+        <View style={styles.pill}>
+          <PacePill
+            testID={testID ? `${testID}-pill` : undefined}
+            state={state}
+            label={pace}
+          />
+        </View>
+      </View>
+    </View>
+  )
+}
+
+interface DialProps {
+  state: PaceState
+  /** How much of the arc is filled, 0 to 1. */
+  fill: number
+  /** Where the pace tick sits, 0 to 1. */
+  pace: number
+  /** From the theme (gaugeColorProps). */
+  colors: GaugeColors
+}
+
+/** The drawing: the track, the fill with its gradient, the pace tick and, over budget, the dot. */
+function Dial({ state, fill, pace, colors }: DialProps) {
+  // Several gauges can be on one screen (the gallery): each gradient needs an id of its own.
+  const gradientId = `gauge-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const isOver = state === 'over'
+  const tick = tickLine(pace)
+  const end = arcPoint(1)
+
+  return (
+    <Svg
+      width='100%'
+      height='100%'
+      viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+    >
+      <Defs>
+        {/* From the bottom left to the top right of the arc. */}
+        <LinearGradient
+          id={gradientId}
+          x1='0'
+          y1='1'
+          x2='1'
+          y2='0'
+        >
+          <Stop
+            offset='0%'
+            stopColor={colors.start}
+          />
+          <Stop
+            offset='55%'
+            stopColor={colors.mid}
+          />
+          <Stop
+            offset='100%'
+            stopColor={colors.end[state]}
+          />
+        </LinearGradient>
+      </Defs>
+      <Path
+        testID='gauge-track'
+        d={ARC_PATH}
+        fill='none'
+        stroke={colors.track}
+        strokeWidth={GAUGE.strokeWidth}
+        strokeLinecap='round'
+      />
+      {/* Nothing spent draws no fill: a dash of length 0 would still draw its round cap. */}
+      {fill > 0 ? (
+        <Path
+          testID='gauge-fill'
+          d={ARC_PATH}
+          fill='none'
+          stroke={isOver ? colors.end.over : `url(#${gradientId})`}
+          strokeWidth={GAUGE.strokeWidth}
+          strokeLinecap='round'
+          strokeDasharray={[ARC_LENGTH, ARC_LENGTH]}
+          strokeDashoffset={isOver ? 0 : fillOffset(fill)}
+        />
+      ) : null}
+      {state === 'fresh' ? null : (
+        <Line
+          testID='gauge-tick'
+          x1={tick.from.x}
+          y1={tick.from.y}
+          x2={tick.to.x}
+          y2={tick.to.y}
+          stroke={colors.tick}
+          strokeWidth={TICK_WIDTH}
+          strokeLinecap='round'
+          opacity={GAUGE.tickOpacity}
+        />
+      )}
+      {isOver ? (
+        <Circle
+          testID='gauge-over-dot'
+          cx={end.x}
+          cy={end.y}
+          r={OVER_DOT_RADIUS}
+          fill={colors.end.over}
+        />
+      ) : null}
+    </Svg>
+  )
+}
+
+// The drawing takes its colours as props: withUnistyles maps them from the theme and repaints on a
+// theme change.
+const ThemedDial = withUnistyles(Dial, gaugeColorProps)
+
+/** "₹60,000": whole rupees, Indian grouping. */
+function rupees(value: number): string {
+  return formatCurrency(Math.round(value))
+}
+
+/** "38,420": the large amount, without the rupee sign (drawn smaller beside it). */
+function amount(value: number): string {
+  return Math.round(value).toLocaleString('en-IN')
+}
+
+/**
+ * What the pace pill says in each state, in the wording of the screens: "₹5,939 under pace",
+ * "On pace for the month", "₹3,581 ahead of pace", "₹4,300 over budget", "Fresh month · 28 days to go".
+ */
+export function paceLabel(input: PaceInput, state: PaceState): string {
+  const gap = Math.abs(paceGap(input) ?? 0)
+
+  switch (state) {
+    case 'fresh': {
+      const left = Math.max(0, input.daysInMonth - input.day)
+      return `Fresh month · ${left} ${left === 1 ? 'day' : 'days'} to go`
+    }
+    case 'under':
+      return `${rupees(gap)} under pace`
+    case 'on':
+      return 'On pace for the month'
+    case 'ahead':
+      return `${rupees(gap)} ahead of pace`
+    case 'over':
+      return `${rupees(input.spent - (input.budget ?? 0))} over budget`
+  }
+}
+
+/** What TalkBack reads: "Spent ₹38,420 of ₹60,000 budget. ₹3,581 ahead of pace." */
+export function gaugeSentence(input: PaceInput, state: PaceState): string {
+  const pace = paceLabel(input, state).replace(' · ', ', ')
+  return `Spent ${rupees(input.spent)} of ${rupees(input.budget ?? 0)} budget. ${pace}.`
+}
