@@ -40,6 +40,28 @@ describe('EmptyState', () => {
     })
   })
 
+  it('gives the title, text and footnote the panel width, not the width of their words', () => {
+    render(
+      <EmptyState
+        testID='state'
+        icon={CircleAlert}
+        title='Something went wrong'
+        text='Your expenses are safe on this phone.'
+        footnote='Error DB-READ-02'
+      />
+    )
+
+    // A box sized to its text can be rounded a pixel short of it on Android, which wraps the last word
+    // onto a line that is cut off (seen in dark at 360 dp).
+    const style = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style)
+    expect(StyleSheet.flatten(screen.getByTestId('state-title').props.style)).toMatchObject({ alignSelf: 'stretch' })
+    expect(style('Your expenses are safe on this phone.')).toMatchObject({
+      width: '100%',
+      maxWidth: EMPTY_STATE_TEXT_MAX_WIDTH,
+    })
+    expect(style('Error DB-READ-02')).toMatchObject({ alignSelf: 'stretch' })
+  })
+
   it('caps the text at 300 dp', () => {
     expect(EMPTY_STATE_TEXT_MAX_WIDTH).toBe(300)
   })

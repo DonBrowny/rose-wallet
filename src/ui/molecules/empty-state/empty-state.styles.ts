@@ -10,14 +10,19 @@ import { StyleSheet } from 'react-native-unistyles'
 export const EMPTY_STATE_TEXT_MAX_WIDTH = 300
 export const EMPTY_STATE_BUTTON_MIN_WIDTH = 200
 
+// The texts take the panel's width (the text up to 300) and centre their lines, rather than being
+// sized to their words: on Android a box sized to its text can be rounded a pixel short of it, and
+// the last word then wraps onto a line that is cut off (seen in dark at 360 dp).
 export const styles = StyleSheet.create((theme) => ({
   panel: {
     alignItems: 'center',
   },
   title: {
+    alignSelf: 'stretch',
     marginTop: theme.spacing.md,
   },
   text: {
+    width: '100%',
     marginTop: theme.spacing.xs,
     maxWidth: EMPTY_STATE_TEXT_MAX_WIDTH,
   },
@@ -28,6 +33,7 @@ export const styles = StyleSheet.create((theme) => ({
     alignSelf: 'center',
   },
   footnote: {
+    alignSelf: 'stretch',
     marginTop: 14,
   },
 }))

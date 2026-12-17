@@ -19,7 +19,7 @@ export interface EmptyStateProps {
   onAction?: () => void
   /** A small line under the button, such as an error code: "Error DB-READ-02". */
   footnote?: string
-  /** The button gets `${testID}-action`, the tile `${testID}-tile`. */
+  /** The button gets `${testID}-action`, the tile `${testID}-tile`, the title's frame `${testID}-title`. */
   testID?: string
   /** Layout only: margins and padding, such as the space above the panel on a screen. */
   style?: StyleProp<ViewStyle>
@@ -52,14 +52,19 @@ export function EmptyState({
         tone='neutral'
         size={56}
       />
-      <Text
-        variant='headingMd'
-        align='center'
-        accessibilityRole='header'
+      {/* Display text sits in a frame of its own (see Text), so the panel's width is given to a wrapper. */}
+      <View
+        testID={testID ? `${testID}-title` : undefined}
         style={styles.title}
       >
-        {title}
-      </Text>
+        <Text
+          variant='headingMd'
+          align='center'
+          accessibilityRole='header'
+        >
+          {title}
+        </Text>
+      </View>
       {text ? (
         <Text
           tone='muted'
