@@ -8,6 +8,7 @@
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
+    "gallery": "adb shell am start -a android.intent.action.VIEW -d rosewallet://gallery com.rosewallet.app",
     "ios": "expo run:ios",
     "lint": "expo lint",
     "lint:fix": "expo lint --fix",
@@ -77,7 +78,10 @@
   },
   "devDependencies": {
     "@babel/core": "^7.28.6",
+    "@gorhom/bottom-sheet": "^5.2.14",
     "@libsql/client": "^0.17.4",
+    "@storybook/react": "^11.0.7",
+    "@storybook/react-native": "^11.0.1",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^29.5.14",
     "@types/react": "~19.1.17",
@@ -94,6 +98,7 @@
     "lint-staged": "^17.2.0",
     "np": "^10.3.0",
     "prettier": "^3.6.2",
+    "storybook": "^11.0.7",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3"
   },

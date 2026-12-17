@@ -6,5 +6,15 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "jest.config.js", "jest-setup.js"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".expo/types/**/*.ts",
+    ".rnstorybook/**/*.ts",
+    ".rnstorybook/**/*.tsx",
+    "expo-env.d.ts",
+    "jest.config.js",
+    "jest-setup.js"
+  ],
+  "exclude": ["node_modules", "design-handoff"]
 }

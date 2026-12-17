@@ -76,6 +76,9 @@ const appThemes = {
 
 type AppThemes = typeof appThemes
 
+// Every registered theme. The component gallery builds its theme switch from this list.
+export const themeNames = Object.keys(appThemes) as (keyof AppThemes)[]
+
 declare module 'react-native-unistyles' {
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   export interface UnistylesThemes extends AppThemes {}
