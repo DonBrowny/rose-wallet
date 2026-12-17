@@ -89,7 +89,7 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
           >
             <Text
               variant='label'
-              tone='subtle'
+              tone='muted'
               numberOfLines={1}
             >
               On pace

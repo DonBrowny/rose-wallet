@@ -192,11 +192,12 @@ describe('BudgetGauge', () => {
     expect(screen.queryByTestId('gauge-tick-label') !== null).toBe(shown)
   })
 
-  it('draws the tick label in the label token in textSubtle', () => {
+  // The design draws 9 view-box units (about 11 dp at 372 dp wide) in #75798c, which is only 3.8:1 in Light.
+  it('draws the tick label in the label token in textMuted', () => {
     renderGauge(MONTHS.under)
     const label = StyleSheet.flatten(screen.getByText('On pace', { includeHiddenElements: true }).props.style)
 
-    expect(label).toMatchObject({ fontSize: typography.label.fontSize, color: colors.textSubtle })
+    expect(label).toMatchObject({ fontSize: typography.label.fontSize, color: colors.textMuted })
   })
 
   it('sets the tick label above the tick at the top of the arc, and beside it near the ends', () => {
