@@ -28,6 +28,19 @@ describe('SheetOption', () => {
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the title on one line and lets the description wrap to a second on a narrow phone', () => {
+    render(
+      <SheetOption
+        icon={Pencil}
+        title='Type it in'
+        description='Cash, splits, anything the bank misses'
+      />
+    )
+
+    expect(screen.getByText('Type it in').props.numberOfLines).toBe(1)
+    expect(screen.getByText('Cash, splits, anything the bank misses').props.numberOfLines).toBe(2)
+  })
+
   it('draws a 56 dp card on surface1 with a lineStrong edge', () => {
     render(
       <SheetOption

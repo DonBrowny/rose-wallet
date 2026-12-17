@@ -47,7 +47,8 @@ export function SheetOption({ icon, title, description, onPress, showPressed = f
           <Text
             variant='meta'
             tone='muted'
-            numberOfLines={1}
+            // One line on the screens; on a narrow phone it wraps to a second rather than lose its end.
+            numberOfLines={2}
             style={styles.description}
           >
             {description}
