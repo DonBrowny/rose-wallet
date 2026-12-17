@@ -1,0 +1,153 @@
+# src/ui — the redesign's components
+
+Components built from the design handoff, for the Light, Dark and Extra dark themes. The old
+components in `src/components/ui` stay as they are for the old screens, which read `theme.legacy`.
+New code reads only the new theme keys (`theme.colors`, `theme.typography`, `theme.radius`, …).
+
+## Folders and files
+
+```
+src/ui/
+  atoms/        Button, Chip, TextField, Text, Icon, Surface, Divider, Scrim…
+  molecules/    built from atoms, used on more than one screen (ExpenseRow…)
+  organisms/    larger pieces, built with their screen in Phase 2
+  style-rules.spec.ts
+```
+
+One folder per component, named in lowercase with dashes. Four files, all with the folder's name:
+
+| File               | Holds                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| `name.tsx`         | The component. A `function` component with an exported `NameProps` interface.                    |
+| `name.styles.ts`   | `StyleSheet.create((theme) => …)` and the component's literal types (`TextTone`, `SurfaceTone`). |
+| `name.spec.tsx`    | Tests. Render the stories with `composeStories` and test the props.                              |
+| `name.stories.tsx` | Stories for the gallery, one for every variant and state.                                        |
+
+Import a component by its full path: `import { Text } from '@/ui/atoms/text/text'`. There is no barrel file.
+
+## Stories
+
+- Title: the board and the component, `Atoms/Text`, `Molecules/ExpenseRow`.
+- A `Playground` story with `args` and `argTypes`, so every prop can be changed in the controls panel.
+- One story per variant or state (`Tones`, `Sizes`, `Disabled`, `Pressed`…). A story that shows many
+  variants at once uses `StoryScroll`, `StorySection` and `StoryRow` from `@/gallery/story-layout`.
+- Show states that need a touch (pressed, focused) side by side in a story, so they can be compared
+  with the board without pressing.
+- The theme bar above each story switches themes. Check every story in all three.
+- A story's own layout styles go in a `storyStyles` stylesheet at the bottom of the story file. The
+  style rules apply to it too.
+- Specs render every story at least once: `const { Playground, Tones } = composeStories(stories)`.
+
+## Style rules
+
+`style-rules.spec.ts` checks these on every file in `src/ui` except specs.
+
+1. **Styles read the theme inside `StyleSheet.create`.** Never `useUnistyles()` to build a style.
+   Icon is the one component that reads the theme in render, because a Lucide icon takes its colour as a prop.
+2. **No colour, font family, font weight, radius or shadow value.** Colours come from `theme.colors`
+   (and `theme.categories`), fonts from `Text`, radii from `theme.radius`. If a value is missing, add a
+   token to all three theme files (`src/theme/light.ts`, `dark.ts`, `extra-dark.ts`).
+3. **Layout numbers are allowed**: padding, gap, height, width from the markup in `design-handoff/html`.
+   Use `theme.spacing` when a number is on the spacing scale (4, 8, 12, 16, 20, 24, 32).
+4. **States are arguments of a style function**, typed with literal unions:
+
+   ```ts
+   export type ButtonKind = 'primary' | 'secondary' | 'ghost'
+
+   export const styles = StyleSheet.create((theme) => ({
+     container: (kind: ButtonKind, pressed: boolean, disabled: boolean) => ({ … }),
+   }))
+   ```
+
+   Not Unistyles `variants`: the Jest mock of Unistyles drops them, so a spec could not see the result.
+
+5. **Only Text sets `fontFamily`, `fontSize`, `lineHeight` or `fontWeight`.** Every string is drawn with
+   `Text`. A label inside a button is `<Text variant='body' weight='medium' style={styles.label(kind)}>`,
+   where `styles.label` sets only the colour (see Text below).
+6. **Font sizes are tokens of the type scale.** Round the size the markup draws to the nearest token. Do
+   not add half sizes.
+7. **Where the board and the screens disagree, build what the screens show** (`design-handoff/html/screens`)
+   and write the difference on the ticket.
+
+A spec reads expected values from the theme, not from literals: `expect(style.color).toBe(light.colors.textPrimary)`.
+The Jest setup registers the themes, and the first (light) is active.
+
+## Text
+
+```tsx
+<Text variant='headingMd'>What can you spend this month?</Text>
+<Text variant='caption' tone='muted' paragraph>Messages are read on this phone…</Text>
+<Text variant='amountXl'>₹38,420</Text>
+<Text variant='body' weight='medium' tabular>₹480</Text>
+```
+
+- `variant`: a token of the type scale in `src/theme/scales.ts` (`amountXl`, `amountLg`, `headingXl`,
+  `headingLg`, `headingMd`, `headingSm`, `title`, `body`, `caption`, `meta`, `label`, `mono`). Default `body`.
+- `weight`: `regular` (the theme's body weight: 300 in Dark, 400 elsewhere), `medium` (500), `semibold` (600).
+  Defaults to the token's own weight. The display fonts have no regular, so display text is at least 500.
+- `tone`: `primary` (default), `secondary`, `muted`, `subtle`, `brand` (`brandLink`), `positive`,
+  `warning`, `danger` (the `*Text` status colours). Tones are for text on a screen or a card. A component
+  that draws text in a colour of its own (a button label in `actionPrimaryFg`, a chip in
+  `brandOnSelected`) passes `style` from its own stylesheet with only `color` in it: the caller's style
+  comes last and wins.
+- `tabular`: same-width digits. On by default for `amountXl` and `amountLg`; pass it for any other amount.
+  Fraunces (Light display) has no tabular digits; this is accepted (#88).
+- `paragraph`: for text over several lines. The line height becomes `paragraphLineHeight` (1.55, in
+  `scales.ts`) times the font size. The scale's own line heights are for single lines.
+- `align`: `left`, `center`, `right`.
+- Other props go to React Native's `Text` (`numberOfLines`, `onPress`, `accessibilityRole`…).
+
+**Display text and clipping.** Android cuts text at the edge of its line box, and the display tokens
+draw commas, descenders and Å outside it. Text gives display text `paddingVertical: 8` and
+`marginVertical: -8`, so nothing clips and nothing moves. Do not add this anywhere else, and do not
+make line heights taller. Android ignores `pointerEvents` on a `Text`, so display text that is not
+pressable sits in a frame `View` with `pointerEvents='none'`: its padding does not take a neighbour's
+taps. Because of that frame, `flex` and `alignSelf` in a display Text's `style` do not reach its parent:
+lay it out from a wrapping `View`. Margins work.
+
+**Nesting.** A `Text` inside a `Text` is a span: it takes its own variant, weight and tone, with no
+padding or frame. Nest only `Text` from `src/ui`, not React Native's.
+
+## Icon
+
+```tsx
+import { Plus } from 'lucide-react-native'
+
+<Icon icon={Plus} />                                   // textPrimary, 20 dp
+<Icon icon={ChevronRight} color='iconSubtle' size={16} />
+<Icon icon={Utensils} color={(theme) => categoryColors(theme, 'food').icon} />
+<Icon icon={Plus} accessibilityLabel='Add expense' />  // only when no text says it
+```
+
+- `icon`: a Lucide component. The designs draw Phosphor icons; use the closest Lucide icon.
+- `color`: a key of `theme.colors`, or a function of the theme for other colours. Default `textPrimary`.
+- `size`: dp, default 20. `strokeWidth`: default 1.5, the weight of the drawn icons.
+- An icon is hidden from TalkBack unless it has a label. An icon-only button labels the button, not the icon.
+
+Never call `useUnistyles()` in a component only to colour an icon: use `Icon`.
+
+## Surface
+
+```tsx
+<Surface style={styles.card}>…</Surface>
+<Surface tone='selected'>…</Surface>
+<Surface tone='inset' dashed>…</Surface>
+```
+
+A card: `surface1`, a 1 px `lineDefault` border, `radius.md`, children clipped to the corners.
+
+- `tone`: `default`, `inset` (`surfaceInset`), `selected` (`surfaceSelected`, `brandEdge` border),
+  `warning` (`warningFill`, `warningEdge`), `danger` (`dangerFill`, `dangerEdge`).
+- `dashed`: a dashed `lineStrong` edge, in any tone: a place to add or drop something.
+- `radius`: `md` (default) or `lg`.
+- Padding and gap come from `style`. Other props go to `View`.
+
+The screens draw a card's edge as a border. The theme's `elevation.card` draws a 1 px ring as well, so a
+Surface uses the border only. A pressable card puts a `Pressable` around the Surface, or inside it.
+
+## Divider and Scrim
+
+- `<Divider />`: a 1 px `lineSubtle` rule that stretches across its parent. `orientation='vertical'`
+  between the cells of a strip. Hidden from TalkBack.
+- `<Scrim onPress={close} />`: `overlay.scrim` over its whole parent, behind a sheet or dialog. It takes
+  every touch. With `onPress` it is a button labelled "Close" (change it with `accessibilityLabel`).
