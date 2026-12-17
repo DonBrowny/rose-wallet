@@ -182,3 +182,15 @@ drawing in a component that takes the colours as one prop, and wrap it once with
 follow the theme, and the Jest mock passes the Light values, so a spec can check them. Do not wrap a `Stop`:
 a gradient reads its stops' props without rendering them. Strings over a drawing are `Text` in a `View`
 placed on top, not SVG `text`. See `organisms/budget-gauge`.
+
+## Sheets, dialogs and screen bars
+
+- **On the Scrim.** `BottomSheet` (and later dialogs) sit on `ModalLayer`: a `Modal` over the whole
+  screen with the `Scrim`. A scrim tap and the Android back button both call `onClose`; neither
+  confirms anything. The content moves up with the keyboard. The caller owns `visible`.
+- **Safe areas.** The layer draws edge to edge, so a part at the foot of the screen pads itself by
+  the bottom inset in its stylesheet: `StyleSheet.create((theme, rt) => ({ … rt.insets.bottom … }))`.
+  BottomSheet and FooterActionBar do; AppBar pads `rt.insets.top` with `safeTop`.
+- **Buttons at the foot** of a sheet, a dialog or a screen are an `ActionPair`: Cancel (secondary) on
+  the left, the action on the right, each half the row.
+- **AppBar as a header**: `<Stack screenOptions={{ header: (props) => <AppBarHeader {...props} /> }} />`.

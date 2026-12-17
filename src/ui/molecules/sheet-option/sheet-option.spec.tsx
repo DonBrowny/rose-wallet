@@ -1,0 +1,94 @@
+import { light } from '@/theme/light'
+import { typography } from '@/theme/scales'
+import { composeStories } from '@storybook/react'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import { Pencil } from 'lucide-react-native'
+import { StyleSheet } from 'react-native'
+import { SheetOption } from './sheet-option'
+import * as stories from './sheet-option.stories'
+
+const { Playground, AddExpense, States } = composeStories(stories)
+
+const { colors, radius } = light
+
+describe('SheetOption', () => {
+  it('is one button that TalkBack reads with its description', () => {
+    const onPress = jest.fn()
+    render(
+      <SheetOption
+        icon={Pencil}
+        title='Type it in'
+        description='Cash, splits, anything the bank misses'
+        onPress={onPress}
+      />
+    )
+
+    fireEvent.press(screen.getByRole('button', { name: 'Type it in, Cash, splits, anything the bank misses' }))
+
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  it('draws a 56 dp card on surface1 with a lineStrong edge', () => {
+    render(
+      <SheetOption
+        icon={Pencil}
+        title='Type it in'
+      />
+    )
+
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Type it in' }).props.style)).toMatchObject({
+      minHeight: 56,
+      padding: 14,
+      gap: 13,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.lineStrong,
+      backgroundColor: colors.surface1,
+    })
+  })
+
+  it('fills with statePressedBg when pressed', () => {
+    render(
+      <SheetOption
+        icon={Pencil}
+        title='Type it in'
+        showPressed
+      />
+    )
+
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Type it in' }).props.style)).toMatchObject({
+      backgroundColor: colors.statePressedBg,
+    })
+  })
+
+  it('sets the title in the title token and the description in meta, textMuted', () => {
+    render(
+      <SheetOption
+        icon={Pencil}
+        title='Type it in'
+        description='Cash'
+      />
+    )
+
+    expect(StyleSheet.flatten(screen.getByText('Type it in').props.style)).toMatchObject({
+      fontSize: typography.title.fontSize,
+      color: colors.textPrimary,
+    })
+    expect(StyleSheet.flatten(screen.getByText('Cash').props.style)).toMatchObject({
+      fontSize: typography.meta.fontSize,
+      color: colors.textMuted,
+    })
+  })
+
+  it('renders the stories', () => {
+    render(<Playground />)
+    fireEvent.press(screen.getByRole('button'))
+    expect(screen.getByText('Type it in · 1')).toBeTruthy()
+
+    render(<AddExpense />)
+    expect(screen.getByText('Scan messages')).toBeTruthy()
+
+    render(<States />)
+    expect(screen.getByText('Import a statement')).toBeTruthy()
+  })
+})
