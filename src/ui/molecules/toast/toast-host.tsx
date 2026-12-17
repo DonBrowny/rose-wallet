@@ -72,8 +72,9 @@ function useScreenReaderEnabled(): boolean {
 
 /**
  * Where toasts appear: one at a time, at the foot of the screen, 20 from the sides and 16 above the
- * navigation bar or the footer the toast names. Mount one, last, over the whole screen (the app root
- * has one). TalkBack reads each toast politely when it appears.
+ * navigation bar or the footer the toast names. Mount one, last, over the whole screen and outside
+ * SheetHost, which hides the screens from TalkBack while a sheet is open (the app root does not have
+ * one yet: the first screen to show a toast mounts it). TalkBack reads each toast politely when it appears.
  *
  * A toast hides after 4 s, or 8 s with an action, or longer when the phone's "Time to take action"
  * accessibility setting asks for it. It stays while a finger is on it. With TalkBack on, a toast with

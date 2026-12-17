@@ -5,6 +5,8 @@ import { BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput } from '@
 import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { BackHandler, StyleSheet, Text } from 'react-native'
+import { KeyboardEvents } from 'react-native-keyboard-controller'
+import { UnistylesRuntime } from 'react-native-unistyles'
 import { BottomSheet, type BottomSheetProps } from './bottom-sheet'
 import * as stories from './bottom-sheet.stories'
 
@@ -39,6 +41,13 @@ function swipeDown() {
   act(() => {
     ;(screen.UNSAFE_getByType(BottomSheetModal).instance as BottomSheetModal).dismiss()
   })
+}
+
+// The keyboard events BottomSheet listens to (react-native-keyboard-controller's Jest mock catches the listeners).
+function keyboard(event: 'keyboardWillShow' | 'keyboardWillHide') {
+  const calls = jest.mocked(KeyboardEvents.addListener).mock.calls.filter(([name]) => name === event)
+  const listener = calls[calls.length - 1][1] as () => void
+  act(() => listener())
 }
 
 function renderSheet(props: Partial<BottomSheetProps> = {}, body = <Text>Body</Text>) {
@@ -103,6 +112,35 @@ describe('BottomSheet', () => {
     expect(backListeners).toHaveLength(0)
   })
 
+  it('does not dismiss a sheet it never presented, so the sheet still opens later', () => {
+    // The library marks a sheet dismissed before it was ever presented as dismissing, and then
+    // never shows it: on the device the sheet did not open.
+    const dismiss = jest.spyOn(BottomSheetModal.prototype, 'dismiss')
+    const { onClose, rerender } = renderSheet({ visible: false })
+    expect(dismiss).not.toHaveBeenCalled()
+
+    rerender(
+      <BottomSheet
+        visible
+        onClose={onClose}
+      >
+        <Text>Body</Text>
+      </BottomSheet>
+    )
+    expect(screen.getByText('Body')).toBeTruthy()
+
+    rerender(
+      <BottomSheet
+        visible={false}
+        onClose={onClose}
+      >
+        <Text>Body</Text>
+      </BottomSheet>
+    )
+    expect(dismiss).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Body')).toBeNull()
+  })
+
   it('does not call onClose when the caller closes it', () => {
     const { onClose, rerender } = renderSheet()
 
@@ -128,7 +166,10 @@ describe('BottomSheet', () => {
       enablePanDownToClose: true,
       keyboardBehavior: 'interactive',
       keyboardBlurBehavior: 'restore',
+      // No "Bottom Sheet, adjustable" stop for TalkBack: it reads the sheet's own elements.
       accessible: false,
+      accessibilityLabel: null,
+      accessibilityRole: null,
     })
   })
 
@@ -153,6 +194,25 @@ describe('BottomSheet', () => {
       // The bottom inset is 0 in Jest.
       paddingBottom: 20,
     })
+  })
+
+  it('drops the bottom inset from its foot while the keyboard is up, which covers the navigation bar', () => {
+    const runtime = (UnistylesRuntime as unknown as { miniRuntime: { insets: { bottom: number } } }).miniRuntime
+    runtime.insets.bottom = 24
+    const paddingBottom = () => StyleSheet.flatten(screen.getByTestId('sheet').props.style).paddingBottom
+
+    try {
+      renderSheet()
+      expect(paddingBottom()).toBe(44)
+
+      keyboard('keyboardWillShow')
+      expect(paddingBottom()).toBe(20)
+
+      keyboard('keyboardWillHide')
+      expect(paddingBottom()).toBe(44)
+    } finally {
+      runtime.insets.bottom = 0
+    }
   })
 
   it('scrolls its content when scrollable', () => {

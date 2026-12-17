@@ -188,15 +188,20 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
 - **BottomSheet** is built on `@gorhom/bottom-sheet` (`BottomSheetModal`). It slides up, closes on a
   swipe down, a scrim tap and the Android back button, and stays above the keyboard. A `TextField`
   inside it types into the sheet's own input (`BottomSheetTextInput`), which is what moves the sheet.
-  `scrollable` lets a tall body scroll. It needs the `BottomSheetModalProvider` at the app root (and
-  Storybook's, in the gallery). Specs use the library's Jest mock, extended in `jest-setup.js`.
+  `scrollable` lets a tall body scroll. It needs `SheetHost` (the library's `BottomSheetModalProvider`
+  with a `BehindSheets` inside) at the app root, or Storybook's provider in the gallery. A sheet is
+  drawn in the provider, not in a window of its own, so while one is open `BehindSheets` hides the
+  screens from TalkBack; the BottomSheet stories wrap themselves in one. Mount `ToastHost` outside
+  `SheetHost`, or TalkBack cannot reach a toast shown over an open sheet. Specs use the library's Jest
+  mock, extended in `jest-setup.js`.
 - **Dialogs** sit on `ModalLayer`: a `Modal` over the whole screen with the `Scrim`. A scrim tap and
   the Android back button both call `onClose`; neither confirms anything. The caller owns `visible`.
 - **Toasts**: `showToast({ message, action })` with one `ToastHost` mounted over the screen. One at a
   time, 4 s (8 s with an action), inverted. `useToastInset()` is how far the FAB moves up meanwhile.
 - **Safe areas.** Sheets and modals draw edge to edge, so a part at the foot of the screen pads itself
   by the bottom inset in its stylesheet: `StyleSheet.create((theme, rt) => ({ … rt.insets.bottom … }))`.
-  BottomSheet and FooterActionBar do; AppBar pads `rt.insets.top` with `safeTop`.
+  BottomSheet and FooterActionBar do (BottomSheet drops it while the keyboard is up); AppBar pads
+  `rt.insets.top` with `safeTop`.
 - **Buttons at the foot** of a sheet, a dialog or a screen are an `ActionPair`: Cancel (secondary) on
   the left, the action on the right, each half the row.
 - **AppBar as a header**: `<Stack screenOptions={{ header: (props) => <AppBarHeader {...props} /> }} />`.

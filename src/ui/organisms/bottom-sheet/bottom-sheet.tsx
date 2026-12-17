@@ -8,11 +8,13 @@ import {
   type BottomSheetBackdropProps,
   type BottomSheetBackgroundProps,
 } from '@gorhom/bottom-sheet'
-import { useCallback, useEffect, useRef, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BackHandler, View } from 'react-native'
+import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { UnistylesRuntime } from 'react-native-unistyles'
 import { styles } from './bottom-sheet.styles'
+import { useHideBehindSheet } from './sheet-host'
 
 export interface BottomSheetProps {
   /** Shows the sheet. The caller owns this state and sets it to false in onClose. */
@@ -59,15 +61,24 @@ export function BottomSheet({
   const sheetRef = useRef<BottomSheetModal>(null)
   // Whether the caller wants the sheet shown. A dismiss it did not ask for (a swipe down) calls onClose.
   const isWanted = useRef(visible)
+  // Whether the sheet was presented and has not been dismissed yet.
+  const isPresented = useRef(false)
 
   useEffect(() => {
     isWanted.current = visible
     if (visible) {
+      isPresented.current = true
       sheetRef.current?.present()
-    } else {
+    } else if (isPresented.current) {
+      // Only a presented sheet is dismissed: the library marks a sheet dismissed before it was ever
+      // presented as dismissing, and then never shows it.
       sheetRef.current?.dismiss()
     }
   }, [visible])
+
+  // TalkBack cannot reach the screen behind an open sheet.
+  useHideBehindSheet(visible)
+  const isKeyboardShown = useIsKeyboardShown()
 
   // The library does not listen for the Android back button: close the sheet on it while it is open.
   useEffect(() => {
@@ -80,6 +91,7 @@ export function BottomSheet({
   }, [visible, onClose])
 
   const handleDismiss = useCallback(() => {
+    isPresented.current = false
     if (isWanted.current) onClose()
   }, [onClose])
 
@@ -109,7 +121,7 @@ export function BottomSheet({
     <View
       testID={testID}
       accessibilityViewIsModal
-      style={styles.sheet}
+      style={styles.sheet(isKeyboardShown)}
     >
       {label ? (
         <Text
@@ -155,8 +167,11 @@ export function BottomSheet({
       // With a focused BottomSheetTextInput, the sheet moves up by the keyboard's height.
       keyboardBehavior='interactive'
       keyboardBlurBehavior='restore'
-      // TalkBack reads the sheet's own elements, not one "Bottom Sheet" element.
+      // TalkBack reads the sheet's own elements, not one "Bottom Sheet" element, and the panel
+      // around them is not an "adjustable" stop of its own.
       accessible={false}
+      accessibilityLabel={null}
+      accessibilityRole={null}
     >
       {scrollable ? (
         <BottomSheetScrollView keyboardShouldPersistTaps='handled'>{content}</BottomSheetScrollView>
@@ -165,6 +180,23 @@ export function BottomSheet({
       )}
     </BottomSheetModal>
   )
+}
+
+// Whether the keyboard is up or on its way up. Read at the start of its animation, so the sheet's
+// foot loses the bottom inset as it rises: the keyboard covers the navigation bar.
+function useIsKeyboardShown(): boolean {
+  const [isShown, setIsShown] = useState(() => KeyboardController.isVisible())
+
+  useEffect(() => {
+    const show = KeyboardEvents.addListener('keyboardWillShow', () => setIsShown(true))
+    const hide = KeyboardEvents.addListener('keyboardWillHide', () => setIsShown(false))
+    return () => {
+      show.remove()
+      hide.remove()
+    }
+  }, [])
+
+  return isShown
 }
 
 interface SheetBackdropProps extends BottomSheetBackdropProps {

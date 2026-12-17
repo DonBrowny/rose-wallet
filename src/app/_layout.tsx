@@ -1,9 +1,9 @@
 import { EditExpenseModal } from '@/components/edit-expense-modal/edit-expense-modal'
 import { ErrorBoundary } from '@/components/error-boundary'
-import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { getDrizzleDb } from '@/services/database/db'
 import { appMigrations, runMigrations } from '@/services/migrations'
 import { DB_NAME } from '@/types/constants'
+import { SheetHost } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TourGuideOverlay, TourGuideProvider } from '@wrack/react-native-tour-guide'
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator'
@@ -94,8 +94,9 @@ export default function Root() {
                 useSuspense
               >
                 <TourGuideProvider>
-                  {/* BottomSheet (src/ui) presents its sheets here: above the screens, under the tour. */}
-                  <BottomSheetModalProvider>
+                  {/* BottomSheet (src/ui) presents its sheets here: above the screens, under the tour. While
+                      a sheet is open, TalkBack cannot reach the screens. */}
+                  <SheetHost>
                     <Stack screenOptions={{ headerShown: false }}>
                       <Stack.Screen
                         name='index'
@@ -114,7 +115,7 @@ export default function Root() {
                         options={{ headerShown: false }}
                       />
                     </Stack>
-                  </BottomSheetModalProvider>
+                  </SheetHost>
                   <StatusBar
                     style={barStyle}
                     backgroundColor={background}

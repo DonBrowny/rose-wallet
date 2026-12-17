@@ -30,11 +30,12 @@ export const styles = StyleSheet.create((theme, rt) => ({
     borderRadius: theme.radius.chip,
     backgroundColor: theme.colors.lineStrong,
   },
-  sheet: {
+  // The sheet runs under the navigation bar, so its foot is padded by the bottom inset. Above the
+  // keyboard it is not: the keyboard covers the navigation bar.
+  sheet: (isKeyboardShown: boolean) => ({
     paddingHorizontal: theme.spacing.lg,
-    // The sheet runs under the navigation bar, so its foot is padded by the bottom inset.
-    paddingBottom: PADDING_BOTTOM + rt.insets.bottom,
-  },
+    paddingBottom: PADDING_BOTTOM + (isKeyboardShown ? 0 : rt.insets.bottom),
+  }),
   label: {
     marginBottom: LABEL_GAP,
   },

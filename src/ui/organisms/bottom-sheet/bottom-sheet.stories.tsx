@@ -10,6 +10,7 @@ import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { BottomSheet, type BottomSheetProps } from './bottom-sheet'
+import { BehindSheets } from './sheet-host'
 
 const meta = {
   title: 'Organisms/BottomSheet',
@@ -26,6 +27,15 @@ const meta = {
     actions: { control: false },
     scrollable: { control: false },
   },
+  // The sheets present in Storybook's own BottomSheetModalProvider, over the whole gallery. This hides
+  // the story behind an open sheet from TalkBack, as SheetHost hides the screens in the app.
+  decorators: [
+    (Story) => (
+      <BehindSheets>
+        <Story />
+      </BehindSheets>
+    ),
+  ],
 } satisfies Meta<typeof BottomSheet>
 
 export default meta
