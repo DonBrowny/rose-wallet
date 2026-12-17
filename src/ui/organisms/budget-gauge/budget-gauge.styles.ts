@@ -49,6 +49,22 @@ export function tickLine(fraction: number): { from: Point; to: Point } {
   }
 }
 
+// The "On pace" label's corner nearest the arc's centre sits on this circle.
+const TICK_LABEL_RADIUS = GAUGE.radius + GAUGE.tickInset + TICK_LABEL_GAP
+
+/**
+ * Whether the "On pace" label, `labelWidth` wide, stays inside a gauge `gaugeWidth` wide with the tick
+ * at `fraction` (both in dp). Near the ends of the arc the label sits beside the tick, outside the
+ * arc, and on a narrow gauge it would be cut off by the screen's edge, so the gauge hides it there.
+ */
+export function tickLabelFits(fraction: number, gaugeWidth: number, labelWidth: number): boolean {
+  if (gaugeWidth <= 0 || labelWidth <= 0) return false
+  const anchor = arcPoint(fraction, TICK_LABEL_RADIUS)
+  const angle = Math.PI * (1 - fraction)
+  const left = (anchor.x / VIEW_WIDTH) * gaugeWidth + labelWidth * (-0.5 + 0.5 * Math.cos(angle))
+  return left >= 0 && left + labelWidth <= gaugeWidth
+}
+
 /** How far along its dash the fill starts, so that `fraction` of the arc is drawn. */
 export function fillOffset(fraction: number): number {
   return ARC_LENGTH * (1 - fraction)
@@ -75,8 +91,13 @@ export function gaugeColorProps(theme: AppTheme) {
 export type GaugeColors = ReturnType<typeof gaugeColorProps>['colors']
 
 export const styles = StyleSheet.create((theme) => ({
+  // The drawing and the text inside the arc lie over each other, side by side in a row with the text
+  // pulled back by the full width. A row is as high as its higher child, so the gauge is as high as
+  // the drawing (with ₹0 and the budget under its ends) or as the text, whichever is higher.
   container: {
     alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     paddingTop: TOP_PADDING,
   },
   // The box of the drawing: as wide as the gauge, in the view box's proportions.
@@ -86,15 +107,33 @@ export const styles = StyleSheet.create((theme) => ({
   },
   // The "On pace" label beyond the outer end of the tick. Its corner nearest the arc's centre sits on
   // that point: centred above the tick at the top of the arc, beside it near the ends.
-  tickLabel: (fraction: number) => {
-    const anchor = arcPoint(fraction, GAUGE.radius + GAUGE.tickInset + TICK_LABEL_GAP)
+  // It is placed from the nearer side of the gauge, so it always has the wider part of the gauge to lay
+  // out in: placed from the left on the right half, a label is squeezed to the room left of the edge
+  // and cut to "ON".
+  // Until it is measured, and where it does not fit (tickLabelFits), it is laid out but not shown.
+  tickLabel: (fraction: number, fits: boolean) => {
+    const anchor = arcPoint(fraction, TICK_LABEL_RADIUS)
     const angle = Math.PI * (1 - fraction)
+    const x = (anchor.x / VIEW_WIDTH) * 100
+    const top = `${(anchor.y / VIEW_HEIGHT) * 100}%` as const
+    const translateY = `${-50 - 50 * Math.sin(angle)}%` as const
+
+    if (x <= 50) {
+      return {
+        position: 'absolute',
+        opacity: fits ? 1 : 0,
+        left: `${x}%`,
+        top,
+        transform: [{ translateX: `${-50 + 50 * Math.cos(angle)}%` }, { translateY }],
+      }
+    }
 
     return {
       position: 'absolute',
-      left: `${(anchor.x / VIEW_WIDTH) * 100}%`,
-      top: `${(anchor.y / VIEW_HEIGHT) * 100}%`,
-      transform: [{ translateX: `${-50 + 50 * Math.cos(angle)}%` }, { translateY: `${-50 - 50 * Math.sin(angle)}%` }],
+      opacity: fits ? 1 : 0,
+      right: `${100 - x}%`,
+      top,
+      transform: [{ translateX: `${50 + 50 * Math.cos(angle)}%` }, { translateY }],
     }
   },
   // ₹0 and the budget, under the two ends of the arc.
@@ -106,10 +145,11 @@ export const styles = StyleSheet.create((theme) => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  // The text inside the arc. It is laid out after the drawing and pulled back up over it (a margin in
-  // per cent is a share of the width), so a narrow gauge grows to fit the text instead of clipping it.
+  // The text inside the arc, over the drawing (see container). A narrow gauge grows to fit the text
+  // instead of clipping it; a wide one keeps ₹0 and the budget inside its box.
   center: {
-    marginTop: `${-(VIEW_HEIGHT / VIEW_WIDTH) * 100}%`,
+    width: '100%',
+    marginLeft: '-100%',
     paddingTop: CENTER_TOP - TOP_PADDING,
     alignItems: 'center',
   },

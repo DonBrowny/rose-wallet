@@ -3,7 +3,7 @@ import { light } from '@/theme/light'
 import type { PaceState } from '@/theme/pace'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { Pencil } from 'lucide-react-native'
 import { StyleSheet } from 'react-native'
 import { Circle, Line, Path, Stop } from 'react-native-svg'
@@ -15,6 +15,8 @@ import {
   TICK_WIDTH,
   arcPoint,
   fillOffset,
+  styles,
+  tickLabelFits,
   tickLine,
 } from './budget-gauge.styles'
 import * as stories from './budget-gauge.stories'
@@ -218,6 +220,60 @@ describe('BudgetGauge', () => {
     expect(side.x).toBeLessThan(-90)
   })
 
+  // Placed from the left near the right end, the label only had the room left of the edge and was
+  // cut to "ON" on the device.
+  it('places the tick label from the nearer side of the gauge', () => {
+    function labelPlace(day: number) {
+      renderGauge({ spent: 0, budget: 60000, day, daysInMonth: 31 })
+      const style = StyleSheet.flatten(screen.getByTestId('gauge-tick-label').props.style)
+      screen.unmount()
+      return style
+    }
+
+    const left = labelPlace(4)
+    const right = labelPlace(27)
+
+    expect(left.left).toBeDefined()
+    expect(left.right).toBeUndefined()
+    expect(right.left).toBeUndefined()
+    expect(parseFloat(right.right)).toBeLessThan(10)
+    // To the right of the tick, clear of the arc.
+    expect(parseFloat(right.transform[0].translateX)).toBeGreaterThan(90)
+  })
+
+  // On the device a 51 dp label was cut off at day 4 and day 27 of 31 on a 353 dp gauge (393 dp screen).
+  it.each([
+    [4 / 31, 353, false],
+    [5 / 31, 353, false],
+    [8 / 31, 353, true],
+    [18 / 31, 353, true],
+    [24 / 31, 367, true],
+    [26 / 31, 353, false],
+    [27 / 31, 412, false],
+  ])('at %f of the month on a %d dp gauge fits a 51 dp label: %s', (fraction, width, fits) => {
+    expect(tickLabelFits(fraction, width, 51)).toBe(fits)
+  })
+
+  it('shows the tick label only once it is measured and fits', () => {
+    renderGauge(MONTHS.under)
+    const label = () => StyleSheet.flatten(screen.getByTestId('gauge-tick-label').props.style)
+
+    expect(label().opacity).toBe(0)
+
+    act(() => {
+      fireEvent(screen.getByTestId('gauge-tick-label').parent!.parent!, 'layout', {
+        nativeEvent: { layout: { width: 353, height: 202 } },
+      })
+    })
+    act(() => {
+      fireEvent(screen.getByTestId('gauge-tick-label'), 'layout', {
+        nativeEvent: { layout: { width: 51, height: 16 } },
+      })
+    })
+
+    expect(label().opacity).toBe(1)
+  })
+
   it.each(states)('shows the %s pill with the wording of the designs', (state) => {
     renderGauge(MONTHS[state])
 
@@ -300,6 +356,23 @@ describe('BudgetGauge', () => {
       accessibilityRole: 'button',
       accessibilityActions: [{ name: 'activate' }],
     })
+  })
+
+  // On the device TalkBack also stopped on the budget line alone ("of ₹60,000 budget").
+  it('keeps the budget line out of TalkBack, which reads the gauge as one button', () => {
+    renderGauge({ ...MONTHS.under, onEditBudget: jest.fn() })
+
+    expect(screen.getByTestId('gauge-edit').props).toMatchObject({
+      accessible: false,
+      importantForAccessibility: 'no',
+    })
+  })
+
+  // On the device the ends hung below a gauge wider than about 350 dp, where the next block would cover them.
+  it('is as high as the drawing or the text inside it, whichever is higher', () => {
+    expect(styles.container).toMatchObject({ flexDirection: 'row', alignItems: 'flex-start' })
+    expect(styles.dial).toMatchObject({ width: '100%' })
+    expect(styles.center).toMatchObject({ width: '100%', marginLeft: '-100%' })
   })
 
   it('fills a fraction of the arc by pushing the dash back', () => {

@@ -14,8 +14,8 @@ import { PacePill } from '@/ui/atoms/pace-pill/pace-pill'
 import { Text } from '@/ui/atoms/text/text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { Pencil } from 'lucide-react-native'
-import { useId } from 'react'
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native'
+import { useId, useState } from 'react'
+import { Pressable, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg'
 import { withUnistyles } from 'react-native-unistyles'
 import {
@@ -31,6 +31,7 @@ import {
   fillOffset,
   gaugeColorProps,
   styles,
+  tickLabelFits,
   tickLine,
   type GaugeColors,
 } from './budget-gauge.styles'
@@ -56,6 +57,9 @@ export interface BudgetGaugeProps {
  * reads the whole gauge as one sentence.
  */
 export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, testID, style }: BudgetGaugeProps) {
+  // The "On pace" label is measured before it shows: it is hidden where it would stick out of the gauge.
+  const [dialWidth, setDialWidth] = useState(0)
+  const [labelWidth, setLabelWidth] = useState(0)
   const input = { spent, budget, day, daysInMonth }
   const state = paceState(input)
   if (state === null || typeof budget !== 'number') return null
@@ -76,7 +80,10 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
       onAccessibilityAction={onEditBudget ? () => onEditBudget() : undefined}
       style={[styles.container, style]}
     >
-      <View style={styles.dial}>
+      <View
+        style={styles.dial}
+        onLayout={(event) => setDialWidth(layoutWidth(event))}
+      >
         <ThemedDial
           state={state}
           fill={spentFraction(input)}
@@ -85,7 +92,8 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
         {state !== 'fresh' && state !== 'over' && tickLabelVisible(paceFraction(input)) ? (
           <View
             testID={testID ? `${testID}-tick-label` : undefined}
-            style={styles.tickLabel(paceFraction(input))}
+            style={styles.tickLabel(paceFraction(input), tickLabelFits(paceFraction(input), dialWidth, labelWidth))}
+            onLayout={(event) => setLabelWidth(layoutWidth(event))}
           >
             <Text
               variant='label'
@@ -139,6 +147,9 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
           <Pressable
             testID={testID ? `${testID}-edit` : undefined}
             onPress={onEditBudget}
+            // TalkBack stops on the gauge as a whole, which does the same: not on this line as well.
+            accessible={false}
+            importantForAccessibility='no'
             hitSlop={EDIT_HIT_SLOP}
             style={styles.budget}
           >
@@ -274,6 +285,10 @@ function Dial({ state, fill, pace, colors }: DialProps) {
 // The drawing takes its colours as props: withUnistyles maps them from the theme and repaints on a
 // theme change.
 const ThemedDial = withUnistyles(Dial, gaugeColorProps)
+
+function layoutWidth(event: LayoutChangeEvent): number {
+  return event.nativeEvent.layout.width
+}
 
 /** "₹60,000": whole rupees, Indian grouping. */
 function rupees(value: number): string {
