@@ -59,7 +59,12 @@ export function ExpenseRow({
         slot={slot}
         size={EXPENSE_ROW_TILE[density]}
       />
-      <View style={styles.text}>
+      {/* The row speaks for its text. SourceMark is its own TalkBack item, which would be a second stop. */}
+      <View
+        importantForAccessibility='no-hide-descendants'
+        accessibilityElementsHidden
+        style={styles.text}
+      >
         <Text
           weight='medium'
           numberOfLines={1}

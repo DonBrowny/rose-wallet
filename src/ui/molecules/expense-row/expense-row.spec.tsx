@@ -118,6 +118,22 @@ describe('ExpenseRow', () => {
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['a button', jest.fn()],
+    ['not pressable', undefined],
+  ])('has no TalkBack item inside it when %s: the source mark does not speak twice', (_, onPress) => {
+    render(
+      <ExpenseRow
+        {...base}
+        onPress={onPress}
+      />
+    )
+
+    expect(screen.queryByLabelText('Read from SMS, Today · 8:40 AM')).toBeNull()
+    expect(screen.getByLabelText('Read from SMS, Today · 8:40 AM', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByLabelText('Uber, ₹265, Read from SMS, Today · 8:40 AM')).toBeTruthy()
+  })
+
   it('is not a button without onPress', () => {
     render(<ExpenseRow {...base} />)
 
