@@ -185,11 +185,17 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
 
 ## Sheets, dialogs and screen bars
 
-- **On the Scrim.** `BottomSheet` (and later dialogs) sit on `ModalLayer`: a `Modal` over the whole
-  screen with the `Scrim`. A scrim tap and the Android back button both call `onClose`; neither
-  confirms anything. The content moves up with the keyboard. The caller owns `visible`.
-- **Safe areas.** The layer draws edge to edge, so a part at the foot of the screen pads itself by
-  the bottom inset in its stylesheet: `StyleSheet.create((theme, rt) => ({ … rt.insets.bottom … }))`.
+- **BottomSheet** is built on `@gorhom/bottom-sheet` (`BottomSheetModal`). It slides up, closes on a
+  swipe down, a scrim tap and the Android back button, and stays above the keyboard. A `TextField`
+  inside it types into the sheet's own input (`BottomSheetTextInput`), which is what moves the sheet.
+  `scrollable` lets a tall body scroll. It needs the `BottomSheetModalProvider` at the app root (and
+  Storybook's, in the gallery). Specs use the library's Jest mock, extended in `jest-setup.js`.
+- **Dialogs** sit on `ModalLayer`: a `Modal` over the whole screen with the `Scrim`. A scrim tap and
+  the Android back button both call `onClose`; neither confirms anything. The caller owns `visible`.
+- **Toasts**: `showToast({ message, action })` with one `ToastHost` mounted over the screen. One at a
+  time, 4 s (8 s with an action), inverted. `useToastInset()` is how far the FAB moves up meanwhile.
+- **Safe areas.** Sheets and modals draw edge to edge, so a part at the foot of the screen pads itself
+  by the bottom inset in its stylesheet: `StyleSheet.create((theme, rt) => ({ … rt.insets.bottom … }))`.
   BottomSheet and FooterActionBar do; AppBar pads `rt.insets.top` with `safeTop`.
 - **Buttons at the foot** of a sheet, a dialog or a screen are an `ActionPair`: Cancel (secondary) on
   the left, the action on the right, each half the row.
