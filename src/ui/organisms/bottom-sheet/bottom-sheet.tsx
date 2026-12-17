@@ -105,7 +105,41 @@ export function BottomSheet({
     [testID]
   )
 
-  const Body = scrollable ? BottomSheetScrollView : BottomSheetView
+  const content = (
+    <View
+      testID={testID}
+      accessibilityViewIsModal
+      style={styles.sheet}
+    >
+      {label ? (
+        <Text
+          variant='label'
+          tone='subtle'
+          accessibilityRole='header'
+          style={styles.label}
+        >
+          {label}
+        </Text>
+      ) : null}
+      {title ? (
+        <View style={styles.title}>
+          <Text
+            variant='headingSm'
+            accessibilityRole='header'
+          >
+            {title}
+          </Text>
+        </View>
+      ) : null}
+      {children}
+      {actions ? (
+        <ActionPair
+          {...actions}
+          style={styles.actions}
+        />
+      ) : null}
+    </View>
+  )
 
   return (
     <BottomSheetModal
@@ -124,41 +158,11 @@ export function BottomSheet({
       // TalkBack reads the sheet's own elements, not one "Bottom Sheet" element.
       accessible={false}
     >
-      <Body keyboardShouldPersistTaps='handled'>
-        <View
-          testID={testID}
-          accessibilityViewIsModal
-          style={styles.sheet}
-        >
-          {label ? (
-            <Text
-              variant='label'
-              tone='subtle'
-              accessibilityRole='header'
-              style={styles.label}
-            >
-              {label}
-            </Text>
-          ) : null}
-          {title ? (
-            <View style={styles.title}>
-              <Text
-                variant='headingSm'
-                accessibilityRole='header'
-              >
-                {title}
-              </Text>
-            </View>
-          ) : null}
-          {children}
-          {actions ? (
-            <ActionPair
-              {...actions}
-              style={styles.actions}
-            />
-          ) : null}
-        </View>
-      </Body>
+      {scrollable ? (
+        <BottomSheetScrollView keyboardShouldPersistTaps='handled'>{content}</BottomSheetScrollView>
+      ) : (
+        <BottomSheetView>{content}</BottomSheetView>
+      )}
     </BottomSheetModal>
   )
 }
