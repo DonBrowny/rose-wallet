@@ -1,0 +1,176 @@
+import CommunitySlider from '@react-native-community/slider'
+import { light } from '@/theme/light'
+import { composeStories } from '@storybook/react'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { Slider, type SliderProps } from './slider'
+import * as stories from './slider.stories'
+
+const { Playground, Values, Disabled } = composeStories(stories)
+
+const theme = light
+
+const budget: SliderProps = {
+  value: 60000,
+  onValueChange: () => {},
+  minimumValue: 10000,
+  maximumValue: 200000,
+  step: 2500,
+  accessibilityLabel: 'Monthly budget',
+  formatValue: (value) => `₹${value.toLocaleString('en-IN')}`,
+}
+
+// The community slider (Android's SeekBar) inside the adjustable wrapper, with the theme's colours.
+function nativeSlider() {
+  return screen.UNSAFE_getByType(CommunitySlider)
+}
+
+describe('Slider', () => {
+  it('colours the fill and thumb brand, and the empty track gaugeTrack', () => {
+    render(<Slider {...budget} />)
+
+    expect(nativeSlider().props).toMatchObject({
+      minimumTrackTintColor: theme.colors.brand,
+      maximumTrackTintColor: theme.colors.gaugeTrack,
+      thumbTintColor: theme.colors.brand,
+    })
+  })
+
+  it('takes the disabled colours when disabled', () => {
+    render(
+      <Slider
+        {...budget}
+        disabled
+      />
+    )
+
+    expect(nativeSlider().props).toMatchObject({
+      minimumTrackTintColor: theme.colors.actionDisabledFg,
+      thumbTintColor: theme.colors.actionDisabledFg,
+      disabled: true,
+    })
+  })
+
+  it('passes the value, range and step to the native slider', () => {
+    render(<Slider {...budget} />)
+
+    expect(nativeSlider().props).toMatchObject({ value: 60000, minimumValue: 10000, maximumValue: 200000, step: 2500 })
+  })
+
+  it('reports a value change from the native slider', () => {
+    const onValueChange = jest.fn()
+    const onSlidingComplete = jest.fn()
+    render(
+      <Slider
+        {...budget}
+        onValueChange={onValueChange}
+        onSlidingComplete={onSlidingComplete}
+      />
+    )
+
+    act(() => nativeSlider().props.onValueChange(62500))
+    act(() => nativeSlider().props.onSlidingComplete(62500))
+
+    expect(onValueChange).toHaveBeenCalledWith(62500)
+    expect(onSlidingComplete).toHaveBeenCalledWith(62500)
+  })
+
+  describe('TalkBack', () => {
+    it('is one adjustable element with a label and a formatted value', () => {
+      render(<Slider {...budget} />)
+
+      const slider = screen.getByRole('adjustable', { name: 'Monthly budget' })
+      expect(slider.props.accessibilityValue).toEqual({ min: 10000, max: 200000, now: 60000, text: '₹60,000' })
+      expect(slider.props.accessibilityActions).toEqual([{ name: 'increment' }, { name: 'decrement' }])
+    })
+
+    it('moves one step up and down', () => {
+      const onValueChange = jest.fn()
+      const onSlidingComplete = jest.fn()
+      render(
+        <Slider
+          {...budget}
+          onValueChange={onValueChange}
+          onSlidingComplete={onSlidingComplete}
+        />
+      )
+      const slider = screen.getByRole('adjustable')
+
+      fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+      expect(onValueChange).toHaveBeenLastCalledWith(62500)
+      expect(onSlidingComplete).toHaveBeenLastCalledWith(62500)
+
+      fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } })
+      expect(onValueChange).toHaveBeenLastCalledWith(57500)
+    })
+
+    it('stops at the ends of the range', () => {
+      const onValueChange = jest.fn()
+      render(
+        <Slider
+          {...budget}
+          value={200000}
+          onValueChange={onValueChange}
+        />
+      )
+
+      fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+
+      expect(onValueChange).not.toHaveBeenCalled()
+    })
+
+    it('moves a twentieth of the range when there is no step', () => {
+      const onValueChange = jest.fn()
+      render(
+        <Slider
+          {...budget}
+          minimumValue={0}
+          maximumValue={100}
+          value={50}
+          step={0}
+          onValueChange={onValueChange}
+        />
+      )
+
+      fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+
+      expect(onValueChange).toHaveBeenCalledWith(55)
+    })
+
+    it('does not move when disabled, and says it is disabled', () => {
+      const onValueChange = jest.fn()
+      render(
+        <Slider
+          {...budget}
+          disabled
+          onValueChange={onValueChange}
+        />
+      )
+      const slider = screen.getByRole('adjustable')
+
+      fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+
+      expect(onValueChange).not.toHaveBeenCalled()
+      expect(slider.props.accessibilityState).toEqual({ disabled: true })
+    })
+  })
+
+  describe('stories', () => {
+    it.each([
+      ['Playground', Playground],
+      ['Values', Values],
+      ['Disabled', Disabled],
+    ])('renders %s', (_, Story) => {
+      render(<Story />)
+
+      expect(screen.toJSON()).toBeTruthy()
+    })
+
+    it('updates the shown value when the slider moves', () => {
+      render(<Playground />)
+
+      fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+
+      expect(screen.getByText('₹62,500')).toBeTruthy()
+    })
+  })
+})

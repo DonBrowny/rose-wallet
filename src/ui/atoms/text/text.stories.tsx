@@ -48,6 +48,7 @@ const samples: Record<TypeToken, string> = {
   meta: 'Today · 9:12 AM',
   label: 'Top categories',
   mono: 'HDFC Bank: Rs.480.00 debited from a/c XX4412',
+  keypad: '1 2 3 · 0',
 }
 
 const paragraph =

@@ -82,7 +82,7 @@ The Jest setup registers the themes, and the first (light) is active.
 ```
 
 - `variant`: a token of the type scale in `src/theme/scales.ts` (`amountXl`, `amountLg`, `headingXl`,
-  `headingLg`, `headingMd`, `headingSm`, `title`, `body`, `caption`, `meta`, `label`, `mono`). Default `body`.
+  `headingLg`, `headingMd`, `headingSm`, `title`, `body`, `caption`, `meta`, `label`, `mono`, `keypad`). Default `body`.
 - `weight`: `regular` (the theme's body weight: 300 in Dark, 400 elsewhere), `medium` (500), `semibold` (600).
   Defaults to the token's own weight. The display fonts have no regular, so display text is at least 500.
 - `tone`: `primary` (default), `secondary`, `muted`, `subtle`, `brand` (`brandLink`), `positive`,
@@ -107,6 +107,11 @@ lay it out from a wrapping `View`. Margins work.
 
 **Nesting.** A `Text` inside a `Text` is a span: it takes its own variant, weight and tone, with no
 padding or frame. Nest only `Text` from `src/ui`, not React Native's.
+
+**Text inputs.** A `TextInput` is not a `Text`. It takes its font from Text's own stylesheet,
+`styles.text(variant, weight, tone, paragraph, tabular)` in `text.styles.ts`, followed by its own style
+(see TextField). Colours a component takes as props (placeholder, cursor, a slider's tints) come from
+`withUnistyles(Component, (theme) => props)`, with the mapping in the styles file.
 
 ## Icon
 
