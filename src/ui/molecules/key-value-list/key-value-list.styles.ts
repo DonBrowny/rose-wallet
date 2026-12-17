@@ -16,7 +16,11 @@ export const styles = StyleSheet.create((theme) => ({
   key: {
     flexShrink: 0,
   },
+  // The rest of the row, not the width of the text: a box sized to the text can be rounded a pixel
+  // short of it on Android, and the last word then wraps onto a line that is cut off.
   value: {
+    flexGrow: 1,
     flexShrink: 1,
+    flexBasis: 0,
   },
 }))

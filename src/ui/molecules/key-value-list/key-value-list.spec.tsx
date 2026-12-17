@@ -39,8 +39,17 @@ describe('KeyValueList', () => {
       fontSize: typography.body.fontSize,
       color: light.colors.textSecondary,
       textAlign: 'right',
-      flexShrink: 1,
     })
+  })
+
+  it('gives the value the rest of the row, so a value that fits is never wrapped', () => {
+    render(<KeyValueList items={items} />)
+
+    // Sized to its text, the value's box can be rounded a pixel short of the text on Android
+    // (seen at 360 dp in dark), which wraps the last word onto a line the row does not show.
+    expect(
+      StyleSheet.flatten(screen.getByText('Food & dining', { includeHiddenElements: true }).props.style)
+    ).toMatchObject({ flexGrow: 1, flexShrink: 1, flexBasis: 0 })
   })
 
   it('sits in a surface1 card with a lineDefault edge', () => {
