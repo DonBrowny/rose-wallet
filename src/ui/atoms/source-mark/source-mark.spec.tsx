@@ -1,0 +1,67 @@
+import { SOURCES, type SourceKey } from '@/theme/expense-tokens'
+import { light } from '@/theme/light'
+import { typography } from '@/theme/scales'
+import { composeStories } from '@storybook/react'
+import { render, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { SourceMark } from './source-mark'
+import * as stories from './source-mark.stories'
+
+const { Playground, Sources, WithDate } = composeStories(stories)
+
+const sources: SourceKey[] = ['sms', 'manual', 'statement']
+
+describe('SourceMark', () => {
+  it.each(sources)('draws the %s icon and name', (source) => {
+    render(
+      <SourceMark
+        testID='mark'
+        source={source}
+      />
+    )
+
+    expect(screen.getByText(SOURCES[source].label)).toBeTruthy()
+    expect(screen.UNSAFE_getByType(SOURCES[source].icon)).toBeTruthy()
+  })
+
+  it('draws a 12 dp icon in iconSubtle and the label in meta, textSubtle', () => {
+    render(
+      <SourceMark
+        testID='mark'
+        source='sms'
+      />
+    )
+
+    const icon = screen.getAllByTestId('mark-icon', { includeHiddenElements: true })[0]
+    expect(icon.props.stroke).toBe(light.colors.iconSubtle)
+    expect(icon.props.width).toBe(12)
+    expect(StyleSheet.flatten(screen.getByText('Read from SMS').props.style)).toMatchObject({
+      fontSize: typography.meta.fontSize,
+      color: light.colors.textSubtle,
+    })
+  })
+
+  it('draws a label of its own and reads the source before it', () => {
+    render(
+      <SourceMark
+        testID='mark'
+        source='statement'
+        label='14 Aug'
+      />
+    )
+
+    expect(screen.getByText('14 Aug')).toBeTruthy()
+    expect(screen.queryByText('Bank statement')).toBeNull()
+    expect(screen.getByLabelText('Bank statement, 14 Aug')).toBeTruthy()
+  })
+
+  it.each([
+    ['Playground', Playground],
+    ['Sources', Sources],
+    ['WithDate', WithDate],
+  ])('renders the %s story', (_, Story) => {
+    render(<Story />)
+
+    expect(screen.toJSON()).toBeTruthy()
+  })
+})
