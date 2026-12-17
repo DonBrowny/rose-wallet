@@ -50,5 +50,9 @@ export const typography = {
 
 export type TypeToken = keyof typeof typography
 
+// The line heights above are for a single line. Text that runs over several lines (a paragraph) is
+// drawn with a line height of 1.55 times its font size: a 13 px caption is about 20 high.
+export const paragraphLineHeight = 1.55
+
 // Layout numbers taken from the markup may still be used in a component's style file.
 export const spacing = { xxs: 4, xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 32 } as const

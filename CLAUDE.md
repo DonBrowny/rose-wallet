@@ -155,15 +155,18 @@ File-based routing using Expo Router with the following structure:
 
 - **Components**: Located in `src/components/` with co-located test files
   - Follow pattern: `component-name/component-name.tsx` and `component-name/component-name.spec.tsx`
+- **Redesign components**: `src/ui/{atoms,molecules,organisms}`, built from the design handoff. Conventions, style rules and how to use `Text`, `Icon` and `Surface` are in `src/ui/README.md`. Old screens keep using `src/components/ui` and `theme.legacy` until they are rebuilt.
 
 ### Component gallery (Storybook)
 
 On-device Storybook, for looking at a component in every state and every theme. Dev builds only.
 
 - **Open it**: run the app (`pnpm android`), then `pnpm gallery`. This deep-links to the dev-only route `/gallery`.
-- **Stories**: a story sits next to its component, `component-name/component-name.stories.tsx`. Only stories under `src/components` are picked up.
+- **Stories**: a story sits next to its component, `component-name/component-name.stories.tsx`. Stories under `src/ui` and `src/components` are picked up (`stories` in `.rnstorybook/main.ts`). Story titles follow the design boards: `Atoms/Button`, `Molecules/ExpenseRow`, `Organisms/...`. Each variant and state gets a story.
 - **Themes**: the bar above each story switches between the registered themes (`themeNames` in `src/unistyles.ts`).
-- **Tests**: a spec can render a story with `composeStories` from `@storybook/react` (example: `src/components/ui/spike-button/spike-button.spec.tsx`).
+- **Tests**: a spec can render a story with `composeStories` from `@storybook/react` (example: `src/ui/atoms/text/text.spec.tsx`).
+- **Story layout**: `src/gallery/story-layout.tsx` has `StoryScroll`, `StorySection` and `StoryRow` for stories that show many variants at once.
+- **Adding a stories folder**: after changing `stories` in `.rnstorybook/main.ts`, run `npx sb-rn-get-stories --config-path .rnstorybook` (or start Metro) to regenerate `storybook.requires.ts`, and commit it.
 - **Files**: Storybook config is in `.rnstorybook/` (Metro generates `storybook.requires.ts`; do not edit it). Gallery UI is in `src/gallery/`. Code that renders UI must live under `src/`, or the Unistyles Babel plugin does not process it.
 - **Release builds**: Metro cannot see the gallery files in a release build (block list in `metro.config.js`), so the bundle has no `/gallery` route and no Storybook code. Never import `.rnstorybook`, `src/gallery` or a `*.stories.tsx` file from app code: a release build fails if you do.
 
