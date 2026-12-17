@@ -5,19 +5,36 @@ import { StyleSheet } from 'react-native-unistyles'
 // so the slider is Android's own SeekBar, coloured from the theme. 44 high: the touch target.
 export const SLIDER_HEIGHT = 44
 
-export const styles = StyleSheet.create({
+// Android's SeekBar draws its track 2 high and keeps the thumb's centre 16 from each end. The track
+// drawn behind it uses the same numbers, so the native fill lies exactly on it.
+export const TRACK_HEIGHT = 2
+export const TRACK_INSET = 16
+
+export const styles = StyleSheet.create((theme) => ({
   container: {
     alignSelf: 'stretch',
+    justifyContent: 'center',
+  },
+  // Android draws the empty part of its own track at about 30% opacity, which hides a pale track
+  // colour. So the empty track is drawn here at full strength, and the SeekBar's own is drawn in
+  // the same colour on top of it.
+  track: {
+    position: 'absolute',
+    left: TRACK_INSET,
+    right: TRACK_INSET,
+    height: TRACK_HEIGHT,
+    backgroundColor: theme.colors.gaugeTrack,
   },
   slider: {
     height: SLIDER_HEIGHT,
   },
-})
+}))
 
 /**
  * The slider takes its colours as props, not styles: the fill and thumb in brand, the empty track in
- * gaugeTrack. Disabled, the fill and thumb take the disabled foreground. Slider passes this to
- * withUnistyles, so the colours follow the theme like a style does.
+ * gaugeTrack (the same colour as the track drawn behind it). Disabled, the fill and thumb take the
+ * disabled foreground. Slider passes this to withUnistyles, so the colours follow the theme like a
+ * style does.
  */
 export function sliderColorProps(theme: AppTheme, disabled: boolean) {
   const fill = disabled ? theme.colors.actionDisabledFg : theme.colors.brand

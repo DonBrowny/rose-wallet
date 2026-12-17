@@ -2,7 +2,9 @@ import CommunitySlider from '@react-native-community/slider'
 import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { StyleSheet, View } from 'react-native'
 import { Slider, type SliderProps } from './slider'
+import { TRACK_HEIGHT, TRACK_INSET } from './slider.styles'
 import * as stories from './slider.stories'
 
 const { Playground, Values, Disabled } = composeStories(stories)
@@ -24,6 +26,19 @@ function nativeSlider() {
   return screen.UNSAFE_getByType(CommunitySlider)
 }
 
+// The View that stops touches to the native slider when disabled.
+function touchGuard() {
+  return screen.UNSAFE_getAllByType(View).find((view) => view.props.pointerEvents !== undefined)
+}
+
+// The empty track the slider draws behind the native one.
+function drawnTrack() {
+  return screen
+    .UNSAFE_getAllByType(View)
+    .map((view) => StyleSheet.flatten(view.props.style))
+    .find((style) => style?.position === 'absolute' && style.height === TRACK_HEIGHT)
+}
+
 describe('Slider', () => {
   it('colours the fill and thumb brand, and the empty track gaugeTrack', () => {
     render(<Slider {...budget} />)
@@ -35,7 +50,17 @@ describe('Slider', () => {
     })
   })
 
-  it('takes the disabled colours when disabled', () => {
+  it('draws the empty track itself, at full strength, under the native track', () => {
+    render(<Slider {...budget} />)
+
+    expect(drawnTrack()).toMatchObject({
+      left: TRACK_INSET,
+      right: TRACK_INSET,
+      backgroundColor: theme.colors.gaugeTrack,
+    })
+  })
+
+  it('takes the disabled colours when disabled, and stops touches around the native slider', () => {
     render(
       <Slider
         {...budget}
@@ -46,8 +71,16 @@ describe('Slider', () => {
     expect(nativeSlider().props).toMatchObject({
       minimumTrackTintColor: theme.colors.actionDisabledFg,
       thumbTintColor: theme.colors.actionDisabledFg,
-      disabled: true,
     })
+    // Android's own disabled SeekBar hides the fill, so the native slider is never disabled.
+    expect(nativeSlider().props.disabled).toBeUndefined()
+    expect(touchGuard()?.props.pointerEvents).toBe('none')
+  })
+
+  it('takes touches when enabled', () => {
+    render(<Slider {...budget} />)
+
+    expect(touchGuard()?.props.pointerEvents).toBe('auto')
   })
 
   it('passes the value, range and step to the native slider', () => {

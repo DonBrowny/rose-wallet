@@ -76,17 +76,22 @@ export function Slider({
       onAccessibilityAction={handleAccessibilityAction}
       style={[styles.container, style]}
     >
-      <NativeSlider
-        importantForAccessibility='no-hide-descendants'
-        value={value}
-        onValueChange={onValueChange}
-        onSlidingComplete={onSlidingComplete}
-        minimumValue={minimumValue}
-        maximumValue={maximumValue}
-        step={step}
-        disabled={disabled}
-        style={styles.slider}
-      />
+      <View style={styles.track} />
+      {/* Disabled, the SeekBar stays enabled and the View around it stops the touches: Android's
+          disabled SeekBar hides the fill and draws a hollow thumb, so the slider draws its own
+          disabled look. The SeekBar ignores pointerEvents set on itself. */}
+      <View pointerEvents={disabled ? 'none' : 'auto'}>
+        <NativeSlider
+          importantForAccessibility='no-hide-descendants'
+          value={value}
+          onValueChange={onValueChange}
+          onSlidingComplete={onSlidingComplete}
+          minimumValue={minimumValue}
+          maximumValue={maximumValue}
+          step={step}
+          style={styles.slider}
+        />
+      </View>
     </View>
   )
 }
