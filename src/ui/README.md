@@ -196,7 +196,7 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
   the hidden button that opened the sheet. Mount `ToastHost` outside
   `SheetHost`, or TalkBack cannot reach a toast shown over an open sheet. Specs use the library's Jest
   mock, extended in `jest-setup.js`.
-- **Dialogs** sit on `ModalLayer`: a `Modal` over the whole screen with the `Scrim`. A scrim tap and
+- **Dialogs** (`ConfirmDialog`) sit on `ModalLayer`: a `Modal` over the whole screen with the `Scrim`. A scrim tap and
   the Android back button both call `onClose`; neither confirms anything. The caller owns `visible`.
 - **Toasts**: `showToast({ message, action })` with one `ToastHost` mounted over the screen. One at a
   time, 4 s (8 s with an action), inverted. `useToastInset()` is how far the FAB moves up meanwhile.
@@ -211,3 +211,8 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
   are wider than the row, both end in "…". At 360 dp and font scale 1.0 a sheet or footer row has
   242 dp for both labels together (a dialog row 194 dp), after the buttons' padding and the gap.
 - **AppBar as a header**: `<Stack screenOptions={{ header: (props) => <AppBarHeader {...props} /> }} />`.
+- **ConfirmDialog** asks before an action that cannot be taken back. Pass `destructive` when the action
+  destroys something: the confirm button becomes the solid `destructive` Button. Label the confirm
+  button with a verb ("Skip tour", not "OK"). Only the confirm button calls `onConfirm`.
+- **Loading.** `SkeletonBlock`s go in a `SkeletonGroup` with a label ("Loading your month"): TalkBack
+  skips the blocks and announces the label once.
