@@ -1,22 +1,23 @@
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
-import { render, screen } from '@testing-library/react-native'
-import { Inbox } from 'lucide-react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { CircleCheck, Inbox, TriangleAlert } from 'lucide-react-native'
 import { StyleSheet } from 'react-native'
 import { Toast } from './toast'
+import { hideToast } from './toast-host'
 import * as stories from './toast.stories'
 
-const { Playground, Tones, Variants } = composeStories(stories)
+const { Playground, Tones, Variants, Host } = composeStories(stories)
 
-const { colors, radius } = light
+const { colors, radius, elevation } = light
 
 function toastStyle() {
   return StyleSheet.flatten(screen.getByTestId('toast').props.style)
 }
 
 describe('Toast', () => {
-  it('draws info on surfaceSelected with a brandEdge border and brandOnSelected text', () => {
+  it('is drawn inverted, like the Coachmark: textPrimary ground, bgScreen text, elevation.dialog', () => {
     render(
       <Toast
         testID='toast'
@@ -29,51 +30,32 @@ describe('Toast', () => {
       paddingHorizontal: 15,
       gap: 10,
       borderRadius: radius.md,
-      borderWidth: 1,
-      backgroundColor: colors.surfaceSelected,
-      borderColor: colors.brandEdge,
+      backgroundColor: colors.textPrimary,
+      boxShadow: elevation.dialog.boxShadow,
     })
     expect(StyleSheet.flatten(screen.getByText('5 expenses imported from statement').props.style)).toMatchObject({
       fontSize: typography.caption.fontSize,
-      color: colors.brandOnSelected,
+      color: colors.bgScreen,
     })
   })
 
-  it('draws warning on warningFill with a warningEdge border, warningText and a warningIcon icon', () => {
+  it('picks a check for info and a triangle for warning, both in bgScreen', () => {
+    render(
+      <Toast
+        testID='toast'
+        message='Imported'
+      />
+    )
+    expect(screen.getByTestId('toast').findByType(CircleCheck).props.color).toBe(colors.bgScreen)
+
     render(
       <Toast
         testID='toast'
         tone='warning'
-        message='This takes you over today’s safe amount'
+        message='Over today’s safe amount'
       />
     )
-
-    expect(toastStyle()).toMatchObject({
-      backgroundColor: colors.warningFill,
-      borderColor: colors.warningEdge,
-    })
-    expect(StyleSheet.flatten(screen.getByText('This takes you over today’s safe amount').props.style)).toMatchObject({
-      color: colors.warningText,
-    })
-    const icons = screen
-      .getByTestId('toast')
-      .findAll((node: { props: { size?: number; color?: string } }) => node.props.size === 17)
-    expect(icons.some((node: { props: { color?: string } }) => node.props.color === colors.warningIcon)).toBe(true)
-  })
-
-  it('is read by TalkBack as one polite live message', () => {
-    render(
-      <Toast
-        testID='toast'
-        message='5 expenses imported from statement'
-      />
-    )
-
-    expect(screen.getByTestId('toast').props).toMatchObject({
-      accessible: true,
-      accessibilityLabel: '5 expenses imported from statement',
-      accessibilityLiveRegion: 'polite',
-    })
+    expect(screen.getByTestId('toast').findByType(TriangleAlert).props.color).toBe(colors.bgScreen)
   })
 
   it('takes an icon of its own', () => {
@@ -88,7 +70,46 @@ describe('Toast', () => {
     expect(screen.getByTestId('toast').findByType(Inbox)).toBeTruthy()
   })
 
-  it('renders the stories', () => {
+  it('reads the message as one element', () => {
+    render(<Toast message='5 expenses imported from statement' />)
+
+    expect(screen.getByLabelText('5 expenses imported from statement').props.accessible).toBe(true)
+  })
+
+  it('draws an action as a button in bgScreen, filled bgScreen with textPrimary text when pressed', () => {
+    const onUndo = jest.fn()
+    render(
+      <Toast
+        message='Expense deleted'
+        action={{ label: 'Undo', onPress: onUndo }}
+      />
+    )
+
+    const button = screen.getByRole('button', { name: 'Undo' })
+    expect(StyleSheet.flatten(screen.getByText('Undo').props.style)).toMatchObject({ color: colors.bgScreen })
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({ minHeight: 44, borderRadius: radius.sm })
+
+    fireEvent.press(button)
+    expect(onUndo).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers TalkBack a Dismiss action when it can be dismissed', () => {
+    const onDismiss = jest.fn()
+    render(
+      <Toast
+        message='Imported'
+        onDismiss={onDismiss}
+      />
+    )
+
+    const message = screen.getByLabelText('Imported')
+    expect(message.props.accessibilityActions).toEqual([{ name: 'dismiss', label: 'Dismiss' }])
+
+    fireEvent(message, 'accessibilityAction', { nativeEvent: { actionName: 'dismiss' } })
+    expect(onDismiss).toHaveBeenCalledTimes(1)
+  })
+
+  it('renders the stories', async () => {
     render(<Playground />)
     expect(screen.getByText('5 expenses imported from statement')).toBeTruthy()
 
@@ -97,5 +118,12 @@ describe('Toast', () => {
 
     render(<Variants />)
     expect(screen.getByText('3 messages read on this phone')).toBeTruthy()
+
+    render(<Host />)
+    // The host reads whether TalkBack is on, a promise.
+    await act(async () => {})
+    fireEvent.press(screen.getByRole('button', { name: 'Show one with Undo (8 s)' }))
+    expect(screen.getByText('Expense deleted')).toBeTruthy()
+    await act(async () => hideToast())
   })
 })
