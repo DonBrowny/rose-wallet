@@ -1,15 +1,22 @@
 import { queryAllByHostType } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render as renderTree, screen } from '@testing-library/react-native'
+import type { ReactElement } from 'react'
 import { StyleSheet } from 'react-native'
-import { State } from 'react-native-gesture-handler'
+import { GestureHandlerRootView, State } from 'react-native-gesture-handler'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 import { Slider, type SliderProps } from './slider'
 import { THUMB_INSET, THUMB_SIZE, TRACK_HEIGHT } from './slider.styles'
 import * as stories from './slider.stories'
 
 const { Playground, Values, Disabled } = composeStories(stories)
+
+// Gesture Handler 3's GestureDetector throws, in Jest too, unless GestureHandlerRootView is around it. In the app
+// the root layout has one; here each rendered tree gets its own.
+function render(element: ReactElement) {
+  return renderTree(element, { wrapper: GestureHandlerRootView })
+}
 
 const theme = light
 

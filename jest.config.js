@@ -1,6 +1,13 @@
 module.exports = {
   preset: 'jest-expo',
-  setupFiles: ['react-native-unistyles/mocks', './src/unistyles.ts', './jest-setup.js'],
+  resolver: '<rootDir>/jest-resolver.js',
+  setupFiles: [
+    'react-native-unistyles/mocks',
+    // Gesture Handler's own mocks of its native module and native components.
+    'react-native-gesture-handler/jestSetup.js',
+    './src/unistyles.ts',
+    './jest-setup.js',
+  ],
   testMatch: ['**/?(*.)+(spec|test).ts?(x)'],
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
@@ -15,7 +22,7 @@ module.exports = {
   ],
   moduleFileExtensions: ['js', 'ts', 'tsx'],
   transformIgnorePatterns: [
-    `node_modules/(?!(?:.pnpm/)?((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|@sentry/.*|native-base|react-native-svg|@storybook/.*|storybook))`,
+    `node_modules/(?!(?:.pnpm/)?((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|@sentry/.*|native-base|standard-navigation|@shopify/flash-list|react-native-svg|@storybook/.*|storybook))`,
   ],
   // coverageReporters: ['json-summary', ['text', { file: 'coverage.txt' }]],
   // reporters: [

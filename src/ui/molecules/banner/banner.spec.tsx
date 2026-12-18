@@ -172,6 +172,8 @@ describe('Banner', () => {
       color: processColor(light.colors[edge]),
       borderless: false,
       rippleRadius: undefined,
+      // React Native 0.88 sends the ripple's alpha too: null when android_ripple gives none.
+      alpha: null,
     })
     // The frame around the Pressable has the corners and clips the ripple to them.
     expect(style('banner')).toMatchObject({ borderRadius: light.radius.md, overflow: 'hidden' })
