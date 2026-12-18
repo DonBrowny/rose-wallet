@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render } from '@testing-library/react-native'
+import { act, render } from '@testing-library/react-native'
 import React from 'react'
 import { HomeScreen } from './home-screen'
 
@@ -25,6 +25,12 @@ async function renderWithProviders(ui: React.ReactElement) {
 }
 
 describe('HomeScreen', () => {
+  // TanStack Query hands its updates to React on a timer. Let them land inside act before the screen
+  // is unmounted, or React warns that they were not wrapped in act.
+  afterEach(async () => {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+  })
+
   it('renders header', async () => {
     const { getByText } = await renderWithProviders(<HomeScreen />)
     expect(getByText('Welcome back!')).toBeTruthy()
