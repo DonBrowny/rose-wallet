@@ -65,6 +65,8 @@ const config: ExpoConfig = {
       },
     ],
     'expo-sqlite',
+    'expo-image',
+    'expo-status-bar',
   ],
   experiments: {
     typedRoutes: true,
