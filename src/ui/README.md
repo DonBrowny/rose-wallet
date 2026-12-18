@@ -191,7 +191,9 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
   `scrollable` lets a tall body scroll. It needs `SheetHost` (the library's `BottomSheetModalProvider`
   with a `BehindSheets` inside) at the app root, or Storybook's provider in the gallery. A sheet is
   drawn in the provider, not in a window of its own, so while one is open `BehindSheets` hides the
-  screens from TalkBack; the BottomSheet stories wrap themselves in one. Mount `ToastHost` outside
+  screens from TalkBack; the BottomSheet stories wrap themselves in one. When the sheet is up,
+  TalkBack's focus moves to its label (or its title without one), because nothing else moves it off
+  the hidden button that opened the sheet. Mount `ToastHost` outside
   `SheetHost`, or TalkBack cannot reach a toast shown over an open sheet. Specs use the library's Jest
   mock, extended in `jest-setup.js`.
 - **Dialogs** sit on `ModalLayer`: a `Modal` over the whole screen with the `Scrim`. A scrim tap and

@@ -9,7 +9,7 @@ import {
   type BottomSheetBackgroundProps,
 } from '@gorhom/bottom-sheet'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { BackHandler, View } from 'react-native'
+import { AccessibilityInfo, BackHandler, View, type Text as RNText } from 'react-native'
 import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { UnistylesRuntime } from 'react-native-unistyles'
@@ -63,11 +63,15 @@ export function BottomSheet({
   const isWanted = useRef(visible)
   // Whether the sheet was presented and has not been dismissed yet.
   const isPresented = useRef(false)
+  // The sheet's first heading, and whether TalkBack's focus still has to move to it.
+  const headingRef = useRef<RNText>(null)
+  const isFocusPending = useRef(false)
 
   useEffect(() => {
     isWanted.current = visible
     if (visible) {
       isPresented.current = true
+      isFocusPending.current = true
       sheetRef.current?.present()
     } else if (isPresented.current) {
       // Only a presented sheet is dismissed: the library marks a sheet dismissed before it was ever
@@ -89,6 +93,14 @@ export function BottomSheet({
     })
     return () => subscription.remove()
   }, [visible, onClose])
+
+  // A gorhom sheet is not a window of its own, so TalkBack's focus stays where it was (on the button
+  // that opened it, now hidden). Once the sheet has slid up, move it to the sheet's first heading.
+  const handleChange = useCallback((index: number) => {
+    if (index < 0 || !isFocusPending.current) return
+    isFocusPending.current = false
+    if (headingRef.current) AccessibilityInfo.sendAccessibilityEvent(headingRef.current, 'focus')
+  }, [])
 
   const handleDismiss = useCallback(() => {
     isPresented.current = false
@@ -125,6 +137,7 @@ export function BottomSheet({
     >
       {label ? (
         <Text
+          ref={headingRef}
           variant='label'
           tone='subtle'
           accessibilityRole='header'
@@ -136,6 +149,7 @@ export function BottomSheet({
       {title ? (
         <View style={styles.title}>
           <Text
+            ref={label ? undefined : headingRef}
             variant='headingSm'
             accessibilityRole='header'
           >
@@ -156,6 +170,7 @@ export function BottomSheet({
   return (
     <BottomSheetModal
       ref={sheetRef}
+      onChange={handleChange}
       onDismiss={handleDismiss}
       backdropComponent={renderBackdrop}
       handleComponent={renderHandle}

@@ -4,7 +4,7 @@ import { TextField } from '@/ui/atoms/text-field/text-field'
 import { BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet'
 import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { BackHandler, StyleSheet, Text } from 'react-native'
+import { AccessibilityInfo, BackHandler, StyleSheet, Text } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 import { UnistylesRuntime } from 'react-native-unistyles'
 import { BottomSheet, type BottomSheetProps } from './bottom-sheet'
@@ -73,6 +73,70 @@ describe('BottomSheet', () => {
     expect(screen.getByText('Move to a category')).toBeTruthy()
     expect(screen.getByText('Body')).toBeTruthy()
     expect(screen.getAllByRole('header')).toHaveLength(2)
+  })
+
+  // A gorhom sheet is not a window of its own: TalkBack's focus would stay on the hidden button that
+  // opened it. Once the sheet is up (onChange to index 0), focus moves to its first heading.
+  describe('TalkBack focus', () => {
+    // The words of a native Text (Jest's mock keeps its props), through Text's context provider.
+    function wordsOf(node: unknown): string {
+      if (typeof node === 'string') return node
+      if (Array.isArray(node)) return node.map(wordsOf).join('')
+      const children = (node as { props?: { children?: unknown } } | null)?.props?.children
+      return children === undefined ? '' : wordsOf(children)
+    }
+
+    // The texts whose native views were sent a focus event, in order.
+    function focusedTexts() {
+      return jest
+        .mocked(AccessibilityInfo.sendAccessibilityEvent)
+        .mock.calls.filter(([, type]) => type === 'focus')
+        .map(([target]) => wordsOf(target))
+    }
+
+    beforeEach(() => {
+      jest
+        .spyOn(AccessibilityInfo, 'sendAccessibilityEvent')
+        .mockImplementation(() => {})
+        .mockClear()
+    })
+
+    it('moves to the label once the sheet is up', () => {
+      renderSheet({ label: 'August budget', title: 'Move to a category' })
+
+      expect(focusedTexts()).toEqual(['August budget'])
+    })
+
+    it('moves to the title when there is no label', () => {
+      renderSheet({ title: 'Move to a category' })
+
+      expect(focusedTexts()).toEqual(['Move to a category'])
+    })
+
+    it('moves once per opening, not on each later snap (the keyboard moves the sheet)', () => {
+      renderSheet({ label: 'August budget' })
+      act(() => screen.UNSAFE_getByType(BottomSheetModal).props.onChange(0, 0, 0))
+
+      expect(focusedTexts()).toEqual(['August budget'])
+    })
+
+    it('moves again when the sheet opens again', () => {
+      const { rerender, onClose } = renderSheet({ label: 'August budget' })
+      const sheet = (visible: boolean) => (
+        <BottomSheet
+          testID='sheet'
+          visible={visible}
+          onClose={onClose}
+          label='August budget'
+        >
+          <Text>Body</Text>
+        </BottomSheet>
+      )
+      rerender(sheet(false))
+      rerender(sheet(true))
+
+      expect(focusedTexts()).toEqual(['August budget', 'August budget'])
+    })
   })
 
   it('shows nothing when not visible', () => {
