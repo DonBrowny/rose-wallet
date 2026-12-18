@@ -19,8 +19,9 @@ export interface ActionPairProps {
 }
 
 /**
- * One or two buttons side by side, each taking an equal share of the row: the actions at the foot of
- * a bottom sheet, a dialog and a footer action bar.
+ * One or two buttons side by side: the actions at the foot of a bottom sheet, a dialog and a footer
+ * action bar. The action takes 1.3 of the row for the secondary's 1 (screen 06); alone, it takes the
+ * whole row. Labels stay on one line, so keep them short.
  */
 export function ActionPair({ primary, secondary, style, testID }: ActionPairProps) {
   return (
@@ -32,13 +33,13 @@ export function ActionPair({ primary, secondary, style, testID }: ActionPairProp
         <Button
           {...secondary}
           kind={secondary.kind ?? 'secondary'}
-          style={styles.button}
+          style={styles.secondary}
         />
       ) : null}
       <Button
         {...primary}
         kind={primary.kind ?? 'primary'}
-        style={styles.button}
+        style={styles.primary}
       />
     </View>
   )

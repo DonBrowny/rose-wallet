@@ -3,9 +3,10 @@ import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { ActionPair } from './action-pair'
+import { PRIMARY_SHARE, SECONDARY_SHARE } from './action-pair.styles'
 import * as stories from './action-pair.stories'
 
-const { Playground, Pairs } = composeStories(stories)
+const { Playground, Pairs, ScreenLabels } = composeStories(stories)
 
 const { colors } = light
 
@@ -14,7 +15,7 @@ function buttonStyle(name: string) {
 }
 
 describe('ActionPair', () => {
-  it('draws Cancel as secondary on the left and the action as primary on the right, sharing the row', () => {
+  it('draws Cancel as secondary on the left and the action as primary on the right', () => {
     render(
       <ActionPair
         secondary={{ label: 'Cancel' }}
@@ -25,8 +26,34 @@ describe('ActionPair', () => {
     const [left, right] = screen.getAllByRole('button')
     expect(left).toBe(screen.getByRole('button', { name: 'Cancel' }))
     expect(right).toBe(screen.getByRole('button', { name: 'Save budget' }))
-    expect(buttonStyle('Cancel')).toMatchObject({ flex: 1, backgroundColor: colors.actionSecondaryBg })
-    expect(buttonStyle('Save budget')).toMatchObject({ flex: 1, backgroundColor: colors.actionPrimaryBg })
+    expect(buttonStyle('Cancel')).toMatchObject({ backgroundColor: colors.actionSecondaryBg })
+    expect(buttonStyle('Save budget')).toMatchObject({ backgroundColor: colors.actionPrimaryBg })
+  })
+
+  it("gives the action 1.3 of the row for the secondary button's 1, as screen 06 draws it", () => {
+    render(
+      <ActionPair
+        secondary={{ label: 'Cancel' }}
+        primary={{ label: 'Move to Groceries' }}
+      />
+    )
+
+    expect(PRIMARY_SHARE).toBe(1.3)
+    expect(SECONDARY_SHARE).toBe(1)
+    expect(buttonStyle('Cancel')).toMatchObject({ flex: SECONDARY_SHARE })
+    expect(buttonStyle('Move to Groceries')).toMatchObject({ flex: PRIMARY_SHARE })
+  })
+
+  it('keeps the split when the secondary button takes another kind', () => {
+    render(
+      <ActionPair
+        secondary={{ label: 'Stop using', kind: 'danger' }}
+        primary={{ label: 'Done' }}
+      />
+    )
+
+    expect(buttonStyle('Stop using')).toMatchObject({ flex: SECONDARY_SHARE })
+    expect(buttonStyle('Done')).toMatchObject({ flex: PRIMARY_SHARE })
   })
 
   it('takes the kind of each button', () => {
@@ -44,7 +71,8 @@ describe('ActionPair', () => {
     render(<ActionPair primary={{ label: 'Save and import' }} />)
 
     expect(screen.getAllByRole('button')).toHaveLength(1)
-    expect(buttonStyle('Save and import')).toMatchObject({ flex: 1 })
+    // A grow factor alone in the row: the button fills it.
+    expect(buttonStyle('Save and import').flex).toBeGreaterThan(0)
   })
 
   it('calls each button its own onPress', () => {
@@ -71,5 +99,13 @@ describe('ActionPair', () => {
 
     render(<Pairs />)
     expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy()
+  })
+
+  it('shows the longest labels the screens use, with the long action beside Cancel', () => {
+    render(<ScreenLabels />)
+
+    expect(buttonStyle('Move to Groceries')).toMatchObject({ flex: PRIMARY_SHARE })
+    expect(screen.getByRole('button', { name: 'Choose another file' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Undo import' })).toBeTruthy()
   })
 })
