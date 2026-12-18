@@ -3,7 +3,7 @@ import { light } from '@/theme/light'
 import type { PaceState } from '@/theme/pace'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { Pencil } from 'lucide-react-native'
 import { StyleSheet } from 'react-native'
 import { Circle, Line, Path, Stop } from 'react-native-svg'
@@ -11,9 +11,11 @@ import { BudgetGauge, gaugeSentence, paceLabel, type BudgetGaugeProps } from './
 import {
   ARC_LENGTH,
   ARC_PATH,
+  ENDS_GAP,
   OVER_DOT_RADIUS,
   TICK_WIDTH,
   arcPoint,
+  endsCollide,
   fillOffset,
   styles,
   tickLabelFits,
@@ -21,14 +23,15 @@ import {
 } from './budget-gauge.styles'
 import * as stories from './budget-gauge.stories'
 
-const { Playground, States, Fresh, Under, On, Ahead, Over, EditBudget, Widths, Tick, NoBudget } =
+const { Playground, States, Fresh, Under, On, Ahead, Over, EditBudget, Widths, LongPill, Tick, NoBudget } =
   composeStories(stories)
 
 const colors = light.colors
 
-// The months of 21-Hero-states and 25-Home-over: a ₹60,000 budget on day 18 of 31.
+// The months of 21-Hero-states and 25-Home-over: a ₹60,000 budget on day 18 of 31. The fresh month is
+// 23-Home-empty's: day 1 of 30.
 const MONTHS: Record<PaceState, BudgetGaugeProps> = {
-  fresh: { spent: 0, budget: 60000, day: 1, daysInMonth: 31 },
+  fresh: { spent: 0, budget: 60000, day: 1, daysInMonth: 30 },
   under: { spent: 28900, budget: 60000, day: 18, daysInMonth: 31 },
   on: { spent: 34900, budget: 60000, day: 18, daysInMonth: 31 },
   ahead: { spent: 42800, budget: 60000, day: 18, daysInMonth: 31 },
@@ -282,8 +285,14 @@ describe('BudgetGauge', () => {
     expect(paceLabel(MONTHS[state], state)).toBe(PILLS[state])
   })
 
-  it('counts the days to go in a fresh month', () => {
-    expect(paceLabel({ spent: 0, budget: 60000, day: 3, daysInMonth: 31 }, 'fresh')).toBe('Fresh month · 28 days to go')
+  // User decision (2026-12-18): today counts, as on 23-Home-empty.
+  it('counts the days to go in a fresh month, today included', () => {
+    expect(paceLabel({ spent: 0, budget: 60000, day: 1, daysInMonth: 30 }, 'fresh')).toBe('Fresh month · 30 days to go')
+    expect(paceLabel({ spent: 0, budget: 60000, day: 3, daysInMonth: 31 }, 'fresh')).toBe('Fresh month · 29 days to go')
+  })
+
+  it('says "1 day to go" on the last day, never 0', () => {
+    expect(paceLabel({ spent: 0, budget: 60000, day: 28, daysInMonth: 28 }, 'fresh')).toBe('Fresh month · 1 day to go')
   })
 
   it('shows the amount, the budget and both ends of the arc', () => {
@@ -375,6 +384,85 @@ describe('BudgetGauge', () => {
     expect(styles.center).toMatchObject({ width: '100%', marginLeft: '-100%' })
   })
 
+  describe('₹0 and the budget beside the pill', () => {
+    // Measured on the Pixel 4a: a 320 dp gauge (360 dp screen) is 183 high; the fresh pill with
+    // "Fresh month · 30 days to go" is 201 wide and comes down to y 165; "₹1,20,000" is 57 wide.
+    const narrow = { width: 320, height: 183 }
+    const freshPill = { x: 59.5, y: 165, width: 201, height: 25 }
+    const ends = { height: 13, startWidth: 15, endWidth: 57 }
+
+    it('find the pill in their way on a narrow gauge with a long pill and a six-digit budget', () => {
+      expect(endsCollide(narrow, freshPill, ends)).toBe(true)
+    })
+
+    it('keep their place with a five-digit budget', () => {
+      expect(endsCollide(narrow, freshPill, { ...ends, endWidth: 45 })).toBe(false)
+    })
+
+    it('keep their place where the pill is shorter', () => {
+      expect(endsCollide(narrow, { ...freshPill, x: 96, width: 128 }, ends)).toBe(false)
+    })
+
+    it('keep their place where the pill is above their row (a gauge wider than the text)', () => {
+      // 393 dp screen: a 353 dp gauge, 202 high; the pill ends above the row of the ends.
+      expect(endsCollide({ width: 353, height: 202 }, { ...freshPill, x: 76, y: 160, height: 25 }, ends)).toBe(false)
+      expect(endsCollide({ width: 372, height: 213 }, { ...freshPill, x: 85.5, y: 160 }, ends)).toBe(false)
+    })
+
+    it(`keep ${ENDS_GAP} dp from the pill`, () => {
+      const endLeft = narrow.width - 2 - ends.endWidth
+      const touching = { ...freshPill, x: endLeft - ENDS_GAP - freshPill.width }
+
+      expect(endsCollide(narrow, touching, ends)).toBe(false)
+      expect(endsCollide(narrow, { ...touching, x: touching.x + 1 }, ends)).toBe(true)
+    })
+
+    it('keep their place until everything is measured', () => {
+      expect(endsCollide({ width: 0, height: 0 }, freshPill, ends)).toBe(false)
+      expect(endsCollide(narrow, { x: 0, y: 0, width: 0, height: 0 }, ends)).toBe(false)
+      expect(endsCollide(narrow, freshPill, { height: 0, startWidth: 0, endWidth: 0 })).toBe(false)
+    })
+
+    function measure(pill: typeof freshPill) {
+      act(() => {
+        fireEvent(screen.getByTestId('gauge-dial'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, ...narrow } } })
+        fireEvent(screen.getByTestId('gauge-pill-frame'), 'layout', { nativeEvent: { layout: pill } })
+        fireEvent(screen.getByTestId('gauge-ends'), 'layout', { nativeEvent: { layout: { height: ends.height } } })
+        fireEvent(screen.getByText('₹0', { includeHiddenElements: true }), 'layout', {
+          nativeEvent: { layout: { width: ends.startWidth } },
+        })
+        fireEvent(screen.getByText('₹1,20,000', { includeHiddenElements: true }), 'layout', {
+          nativeEvent: { layout: { width: ends.endWidth } },
+        })
+      })
+    }
+
+    it('drop below the pill where they would run into it', () => {
+      renderGauge({ spent: 0, budget: 120000, day: 1, daysInMonth: 30 })
+
+      expect(within(screen.getByTestId('gauge-dial')).queryByTestId('gauge-ends')).not.toBeNull()
+
+      measure(freshPill)
+
+      // Out of the drawing, into the text column after the pill, across the gauge.
+      expect(within(screen.getByTestId('gauge-dial')).queryByTestId('gauge-ends')).toBeNull()
+      const style = StyleSheet.flatten(screen.getByTestId('gauge-ends').props.style)
+      expect(style).toMatchObject({ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between' })
+      expect(style.position).toBeUndefined()
+    })
+
+    it('stay under the ends of the arc where the pill is clear of them', () => {
+      renderGauge({ spent: 0, budget: 120000, day: 1, daysInMonth: 30 })
+
+      measure({ ...freshPill, y: 140 })
+
+      expect(StyleSheet.flatten(screen.getByTestId('gauge-ends').props.style)).toMatchObject({
+        position: 'absolute',
+        bottom: 2,
+      })
+    })
+  })
+
   it('fills a fraction of the arc by pushing the dash back', () => {
     expect(fillOffset(0)).toBeCloseTo(ARC_LENGTH)
     expect(fillOffset(1)).toBe(0)
@@ -390,6 +478,7 @@ describe('BudgetGauge', () => {
     ['Over', Over],
     ['EditBudget', EditBudget],
     ['Widths', Widths],
+    ['LongPill', LongPill],
     ['Tick', Tick],
     ['NoBudget', NoBudget],
   ])('renders the %s story', (_, Story) => {

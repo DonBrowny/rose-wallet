@@ -1,5 +1,6 @@
 import { GAUGE } from '@/theme/expense-tokens'
 import {
+  daysLeft,
   paceFraction,
   paceGap,
   paceState,
@@ -28,11 +29,13 @@ import {
   VIEW_HEIGHT,
   VIEW_WIDTH,
   arcPoint,
+  endsCollide,
   fillOffset,
   gaugeColorProps,
   styles,
   tickLabelFits,
   tickLine,
+  type Box,
   type GaugeColors,
 } from './budget-gauge.styles'
 
@@ -58,8 +61,14 @@ export interface BudgetGaugeProps {
  */
 export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, testID, style }: BudgetGaugeProps) {
   // The "On pace" label is measured before it shows: it is hidden where it would stick out of the gauge.
-  const [dialWidth, setDialWidth] = useState(0)
+  const [dial, setDial] = useState({ width: 0, height: 0 })
   const [labelWidth, setLabelWidth] = useState(0)
+  // ₹0 and the budget sit under the ends of the arc, unless they would run into the pill there (a
+  // narrow screen, a long pill, a large budget): then they drop below the pill. Measured, not guessed.
+  const [pill, setPill] = useState<Box>({ x: 0, y: 0, width: 0, height: 0 })
+  const [endsHeight, setEndsHeight] = useState(0)
+  const [startWidth, setStartWidth] = useState(0)
+  const [endWidth, setEndWidth] = useState(0)
   const input = { spent, budget, day, daysInMonth }
   const state = paceState(input)
   if (state === null || typeof budget !== 'number') return null
@@ -67,6 +76,32 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
   const pace = paceLabel(input, state)
   const budgetLabel = `of ${rupees(budget)} budget`
   const isOver = state === 'over'
+  const endsBelow = endsCollide(dial, pill, { height: endsHeight, startWidth, endWidth })
+
+  const ends = (
+    <View
+      testID={testID ? `${testID}-ends` : undefined}
+      style={endsBelow ? styles.endsBelow : styles.ends}
+      onLayout={(event) => setEndsHeight(event.nativeEvent.layout.height)}
+    >
+      <Text
+        variant='label'
+        tone='subtle'
+        tabular
+        onLayout={(event) => setStartWidth(layoutWidth(event))}
+      >
+        {rupees(0)}
+      </Text>
+      <Text
+        variant='label'
+        tone='subtle'
+        tabular
+        onLayout={(event) => setEndWidth(layoutWidth(event))}
+      >
+        {rupees(budget)}
+      </Text>
+    </View>
+  )
 
   return (
     <View
@@ -81,8 +116,9 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
       style={[styles.container, style]}
     >
       <View
+        testID={testID ? `${testID}-dial` : undefined}
         style={styles.dial}
-        onLayout={(event) => setDialWidth(layoutWidth(event))}
+        onLayout={(event) => setDial(sizeOf(event))}
       >
         <ThemedDial
           state={state}
@@ -92,7 +128,7 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
         {state !== 'fresh' && state !== 'over' && tickLabelVisible(paceFraction(input)) ? (
           <View
             testID={testID ? `${testID}-tick-label` : undefined}
-            style={styles.tickLabel(paceFraction(input), tickLabelFits(paceFraction(input), dialWidth, labelWidth))}
+            style={styles.tickLabel(paceFraction(input), tickLabelFits(paceFraction(input), dial.width, labelWidth))}
             onLayout={(event) => setLabelWidth(layoutWidth(event))}
           >
             <Text
@@ -104,22 +140,7 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
             </Text>
           </View>
         ) : null}
-        <View style={styles.ends}>
-          <Text
-            variant='label'
-            tone='subtle'
-            tabular
-          >
-            {rupees(0)}
-          </Text>
-          <Text
-            variant='label'
-            tone='subtle'
-            tabular
-          >
-            {rupees(budget)}
-          </Text>
-        </View>
+        {endsBelow ? null : ends}
       </View>
       <View style={styles.center}>
         <Text
@@ -176,13 +197,18 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
             </Text>
           </View>
         )}
-        <View style={styles.pill}>
+        <View
+          testID={testID ? `${testID}-pill-frame` : undefined}
+          style={styles.pill}
+          onLayout={(event) => setPill(event.nativeEvent.layout)}
+        >
           <PacePill
             testID={testID ? `${testID}-pill` : undefined}
             state={state}
             label={pace}
           />
         </View>
+        {endsBelow ? ends : null}
       </View>
     </View>
   )
@@ -290,6 +316,11 @@ function layoutWidth(event: LayoutChangeEvent): number {
   return event.nativeEvent.layout.width
 }
 
+function sizeOf(event: LayoutChangeEvent): { width: number; height: number } {
+  const { width, height } = event.nativeEvent.layout
+  return { width, height }
+}
+
 /** "₹60,000": whole rupees, Indian grouping. */
 function rupees(value: number): string {
   return formatCurrency(Math.round(value))
@@ -302,14 +333,15 @@ function amount(value: number): string {
 
 /**
  * What the pace pill says in each state, in the wording of the screens: "₹5,939 under pace",
- * "On pace for the month", "₹3,581 ahead of pace", "₹4,300 over budget", "Fresh month · 28 days to go".
+ * "On pace for the month", "₹3,581 ahead of pace", "₹4,300 over budget", "Fresh month · 30 days to go".
  */
 export function paceLabel(input: PaceInput, state: PaceState): string {
   const gap = Math.abs(paceGap(input) ?? 0)
 
   switch (state) {
     case 'fresh': {
-      const left = Math.max(0, input.daysInMonth - input.day)
+      // Today counts: "30 days to go" on day 1 of 30, "1 day to go" on the last day.
+      const left = daysLeft(input)
       return `Fresh month · ${left} ${left === 1 ? 'day' : 'days'} to go`
     }
     case 'under':

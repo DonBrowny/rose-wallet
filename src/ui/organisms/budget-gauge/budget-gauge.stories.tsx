@@ -28,9 +28,9 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 // The months of design-handoff/html/screens/21-Hero-states.html and 25-Home-over.html: a ₹60,000
-// budget, day 18 of 31 (day 1 for the fresh month).
+// budget, day 18 of 31. The fresh month is 23-Home-empty's: day 1 of September (30 days).
 const MONTHS: Record<PaceState, BudgetGaugeProps> = {
-  fresh: { spent: 0, budget: 60000, day: 1, daysInMonth: 31 },
+  fresh: { spent: 0, budget: 60000, day: 1, daysInMonth: 30 },
   under: { spent: 28900, budget: 60000, day: 18, daysInMonth: 31 },
   on: { spent: 34900, budget: 60000, day: 18, daysInMonth: 31 },
   ahead: { spent: 42800, budget: 60000, day: 18, daysInMonth: 31 },
@@ -74,9 +74,13 @@ export const EditBudget: Story = {
   args: { ...MONTHS.ahead, spent: 38420, onEditBudget: () => {} },
 }
 
+// The longest pill with a six-digit budget: on a 360 dp screen the ends would run into the pill.
+const LONG_PILL: BudgetGaugeProps = { spent: 0, budget: 120000, day: 1, daysInMonth: 30 }
+
 /**
- * The gauge on a 360, 393 (Pixel 4a) and 412 dp wide screen, inside the home screen's 20 dp margins.
- * Scroll sideways for the widest.
+ * The gauge on a 360, 393 (Pixel 4a) and 412 dp wide screen, inside the home screen's 20 dp margins:
+ * the ahead month, then a fresh month with a ₹1,20,000 budget. At 360 dp the second drops ₹0 and the
+ * budget below its pill, where they would run into it. Scroll sideways for the widest.
  */
 export const Widths: Story = {
   render: () => (
@@ -89,6 +93,7 @@ export const Widths: Story = {
           <ScrollView horizontal>
             <View style={storyStyles.screen(screen)}>
               <BudgetGauge {...MONTHS.ahead} />
+              <BudgetGauge {...LONG_PILL} />
             </View>
           </ScrollView>
         </StorySection>
@@ -96,6 +101,9 @@ export const Widths: Story = {
     </StoryScroll>
   ),
 }
+
+/** A fresh month with a ₹1,20,000 budget, at the width of the screen: the longest pill. */
+export const LongPill: Story = { args: LONG_PILL }
 
 /**
  * The tick moves with the day. Its label shows from 10 % to 90 % of the month, and only where it fits
@@ -148,5 +156,6 @@ const storyStyles = StyleSheet.create((theme) => ({
   screen: (width: number) => ({
     width,
     paddingHorizontal: theme.spacing.lg,
+    gap: theme.spacing.lg,
   }),
 }))

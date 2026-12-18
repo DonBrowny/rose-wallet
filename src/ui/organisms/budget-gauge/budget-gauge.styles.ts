@@ -65,6 +65,46 @@ export function tickLabelFits(fraction: number, gaugeWidth: number, labelWidth: 
   return left >= 0 && left + labelWidth <= gaugeWidth
 }
 
+export interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface EndsSize {
+  /** The height of the row of ₹0 and the budget. */
+  height: number
+  /** The width of "₹0". */
+  startWidth: number
+  /** The width of the budget, such as "₹1,20,000". */
+  endWidth: number
+}
+
+// ₹0 and the budget sit 2 dp inside the drawing's box (02-Onboarding and 04-Home: left, right and
+// bottom 2px).
+const ENDS_INSET = 2
+
+/** The least room kept between the pill and ₹0 or the budget beside it. */
+export const ENDS_GAP = 8
+
+/**
+ * Whether ₹0 and the budget, under the ends of the arc, would run into the pace pill. On a narrow
+ * gauge the text inside the arc is taller than the drawing, so the pill comes down to the ends' row;
+ * a long pill ("Fresh month · 30 days to go") and a large budget ("₹1,20,000") then overlap. Then the
+ * gauge drops the ends below the pill. `dial` is the drawing's box, `pill` the pill's box in the same
+ * frame (the text inside the arc lies over the drawing), all in dp. Until all are measured, no.
+ */
+export function endsCollide(dial: { width: number; height: number }, pill: Box, ends: EndsSize): boolean {
+  if (dial.width <= 0 || dial.height <= 0 || pill.width <= 0 || pill.height <= 0 || ends.height <= 0) return false
+  const top = dial.height - ENDS_INSET - ends.height
+  const bottom = dial.height - ENDS_INSET
+  if (pill.y >= bottom || pill.y + pill.height <= top) return false
+  const startRight = ENDS_INSET + ends.startWidth + ENDS_GAP
+  const endLeft = dial.width - ENDS_INSET - ends.endWidth - ENDS_GAP
+  return pill.x < startRight || pill.x + pill.width > endLeft
+}
+
 /** How far along its dash the fill starts, so that `fraction` of the arc is drawn. */
 export function fillOffset(fraction: number): number {
   return ARC_LENGTH * (1 - fraction)
@@ -139,11 +179,20 @@ export const styles = StyleSheet.create((theme) => ({
   // ₹0 and the budget, under the two ends of the arc.
   ends: {
     position: 'absolute',
-    left: 2,
-    right: 2,
-    bottom: 2,
+    left: ENDS_INSET,
+    right: ENDS_INSET,
+    bottom: ENDS_INSET,
     flexDirection: 'row',
     justifyContent: 'space-between',
+  },
+  // Where they would run into the pill (endsCollide): the same row, below the pill, across the gauge.
+  endsBelow: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: theme.spacing.xs,
+    paddingHorizontal: ENDS_INSET,
+    paddingBottom: ENDS_INSET,
   },
   // The text inside the arc, over the drawing (see container). A narrow gauge grows to fit the text
   // instead of clipping it; a wide one keeps ₹0 and the budget inside its box.
