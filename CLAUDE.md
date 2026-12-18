@@ -237,8 +237,9 @@ Use absolute imports: `import { getDrizzleDb } from '@/services/database/db'`
 
 ## Testing
 
-- Framework: Jest with jest-expo preset
-- Setup files: `jest-setup.js`, `src/unistyles.ts`, `react-native-unistyles/mocks`
+- Framework: Jest 30 with jest-expo preset
+- Setup files: `react-native-unistyles/mocks`, `react-native-gesture-handler/jestSetup.js`, `src/unistyles.ts`, `jest-setup.js` (which also mocks Worklets). `jest-resolver.js` puts Reanimated's resolver on top of React Native's, so Reanimated runs its web implementation.
+- A spec that renders a `GestureDetector` (the Slider, BudgetInput) renders it inside `GestureHandlerRootView`, as the root layout does: Gesture Handler 3 throws without it, in Jest too.
 - Test pattern: `**/?(*.)+(spec|test).ts?(x)`
 - Testing Library 14: `render`, `rerender`, `unmount`, `renderHook`, `fireEvent` and `act` return promises; await them. The tree has host elements only (View, Text, TextInput, Modal…), no composite components: query by role, text or testID. Where nothing else finds an element, `src/test-utils/host-queries.ts` finds a host type, or a Lucide icon by its drawing.
 - Run single test file:
