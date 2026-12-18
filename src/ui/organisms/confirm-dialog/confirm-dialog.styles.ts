@@ -17,7 +17,7 @@ export function dialogIconColor(destructive: boolean): ColorToken {
 }
 
 export const styles = StyleSheet.create((theme) => ({
-  // elevation.dialog: a soft shadow in Light, with a lineDefault outline in the dark themes.
+  // elevation.dialog: a soft shadow in Light; a lineDefault border (and in Dark a shadow) in the dark themes.
   card: {
     paddingTop: PADDING_TOP,
     paddingHorizontal: theme.spacing.lg,

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding — monthly budget</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+input.rw-slider{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0}input.rw-slider::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--brand) 0 var(--fill),var(--slider-track) var(--fill) 100%)}input.rw-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;border:0;background:var(--brand)}input.rw-slider::-moz-range-track{height:4px;border-radius:2px;background:var(--slider-track)}input.rw-slider::-moz-range-progress{height:4px;border-radius:2px;background:var(--brand)}input.rw-slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:0;background:var(--brand)}
+body{margin:0;background:transparent;font-family:'Inter',system-ui,sans-serif}
+a{color:inherit}
+::-webkit-scrollbar{width:0;height:0}
+*{scrollbar-width:none}
+</style>
+</helmet>
+<div style="width:412px;height:892px;position:relative;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-body);font-weight:var(--body-weight);/* theme tokens set here */">
+<div style="display: contents">
+<div style="width: 412px; height: 892px; border-radius: 18px; overflow: hidden; background: var(--bg-screen); border: 8px solid rgba(116, 119, 117, 0.5); box-shadow: rgba(0, 0, 0, 0.25) 0px 30px 80px; display: flex; flex-direction: column; box-sizing: border-box">
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0px 16px; position: relative; font-family: var(--font-body)">
+<div style="width: 128px; display: flex; align-items: center; gap: 8px">
+<span style="font-size: 14px; font-weight: 400; letter-spacing: 0.25px; line-height: 20px; color: var(--text-primary)">9:30</span>
+</div>
+<div style="position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 100px; background: rgb(46, 46, 46)">
+</div>
+<div style="display: flex; align-items: center">
+<div style="display: flex; padding-right: 2px">
+<svg width="16" height="16" viewBox="0 0 16 16" style="margin-right: -2px">
+<path d="M8 13.3L.67 5.97a10.37 10.37 0 0114.66 0L8 13.3z" style="fill: var(--text-primary)">
+</path>
+</svg>
+<svg width="16" height="16" viewBox="0 0 16 16" style="margin-right: -2px">
+<path d="M14.67 14.67V1.33L1.33 14.67h13.34z" style="fill: var(--text-primary)">
+</path>
+</svg>
+</div>
+<svg width="16" height="16" viewBox="0 0 16 16">
+<rect x="3.75" y="2" width="8.5" height="13" rx="1.5" style="fill: var(--text-primary)">
+</rect>
+<rect x="5.5" y="0.9" width="5" height="2" rx="0.5" style="fill: var(--text-primary)">
+</rect>
+</svg>
+</div>
+</div>
+<div style="flex: 1 1 0%; overflow: auto">
+<div style="height: 100%; position: relative; background: var(--bg-screen); color: var(--text-primary); display: flex; flex-direction: column; overflow: hidden; font-family: var(--font-body)">
+<div style="flex: 1 1 0%; display: flex; flex-direction: column; padding: 26px 24px 22px; overflow: auto">
+<div style="display: flex; gap: 6px; margin-bottom: 30px">
+<div style="height: 2px; flex: 1 1 0%; border-radius: 2px; background: var(--brand)">
+</div>
+<div style="height: 2px; flex: 1 1 0%; border-radius: 2px; background: var(--brand)">
+</div>
+<div style="height: 2px; flex: 1 1 0%; border-radius: 2px; background: var(--gauge-track)">
+</div>
+</div>
+<div style="flex: 1 1 0%; display: flex; flex-direction: column">
+<div style="font-size: 11px; letter-spacing: 0.11em; text-transform: uppercase; color: var(--text-subtle); margin-bottom: 10px">Step 1 of 2</div>
+<div style="font-size: 29px; line-height: 1.12; letter-spacing: -0.022em; font-weight: 500; margin-bottom: 8px; font-family: var(--font-display)">What can you spend<br>this month?</div>
+<div style="font-size: 13.5px; line-height: 1.55; color: var(--text-muted); max-width: 290px">One number is enough to start. Per-category limits can come later, once Rose Wallet knows your habits.</div>
+<div style="margin: 34px 0px 8px; display: flex; align-items: baseline; gap: 4px">
+<span style="font-size: 30px; color: var(--text-subtle); font-weight: 400; font-family: var(--font-display)">₹</span>
+<span style="font-size: 56px; line-height: 1; letter-spacing: -0.035em; font-weight: 500; font-variant-numeric: tabular-nums; font-family: var(--font-display)">
+<span>60,000</span>
+</span>
+</div>
+<div style="font-size: 12.5px; color: var(--text-subtle); margin-bottom: 22px">≈ ₹<span>1,935</span> a day across 31 days</div>
+<input type="range" min="10000" max="200000" step="2500" value="60000" class="rw-slider" aria-label="Monthly budget" style="--fill: 26.3%; margin-bottom: 18px">
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button style="display: flex; align-items: center; background-color: transparent; font-family: var(--font-body); font-weight: 400; letter-spacing: 0.25px; text-align: center; cursor: pointer; font-size: 12.5px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-muted)" type="button">
+<span>₹40,000</span>
+</button>
+<button style="display: flex; align-items: center; background-color: var(--surface-selected); font-family: var(--font-body); font-weight: 400; letter-spacing: 0.25px; text-align: center; cursor: pointer; font-size: 12.5px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--brand-edge); background: var(--surface-selected); color: var(--brand-on-selected)" type="button">
+<span>₹60,000</span>
+</button>
+<button style="display: flex; align-items: center; background-color: transparent; font-family: var(--font-body); font-weight: 400; letter-spacing: 0.25px; text-align: center; cursor: pointer; font-size: 12.5px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-muted)" type="button">
+<span>₹85,000</span>
+</button>
+<button style="display: flex; align-items: center; background-color: transparent; font-family: var(--font-body); font-weight: 400; letter-spacing: 0.25px; text-align: center; cursor: pointer; font-size: 12.5px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-muted)" type="button">
+<span>₹1,20,000</span>
+</button>
+</div>
+<div style="flex: 1 1 0%">
+</div>
+<div style="display: flex; gap: 10px">
+<a style="display: flex; align-items: center; justify-content: center; gap: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--action-secondary-border); border-right-width: 1px; border-right-style: solid; border-right-color: var(--action-secondary-border); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--action-secondary-border); border-left-width: 1px; border-left-style: solid; border-left-color: var(--action-secondary-border); background-color: var(--action-secondary-bg); color: var(--action-secondary-fg); font-family: var(--font-body); font-size: 14px; font-weight: 500; line-height: 16.8px; cursor: pointer; text-align: center; height: 50px; padding: 0px 18px; border-radius: var(--r-button); text-decoration: none; box-sizing: border-box" href="Main.dc.html" aria-label="Back">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 17px; height: 17px">
+<path d="…icon:c0494c">
+</path>
+</svg>
+</a>
+<a style="display: flex; align-items: center; justify-content: center; gap: 6px; padding-top: 5.6px; padding-right: 10.08px; padding-bottom: 5.6px; padding-left: 10.08px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--action-primary-bg); border-right-width: 1px; border-right-style: solid; border-right-color: var(--action-primary-bg); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--action-primary-bg); border-left-width: 1px; border-left-style: solid; border-left-color: var(--action-primary-bg); background-color: var(--action-primary-bg); color: var(--action-primary-fg); font-family: var(--font-body); font-weight: 500; line-height: 18px; cursor: pointer; text-align: center; flex: 1 1 0%; height: 50px; font-size: 15px; border-radius: var(--r-button); text-decoration: none; box-sizing: border-box" href="Onboarding-categories.dc.html">Continue</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="height: 24px; display: flex; align-items: center; justify-content: center">
+<div style="width: 108px; height: 4px; border-radius: 2px; background: var(--text-primary); opacity: 0.4">
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;Light&quot;, &quot;Dark&quot;, &quot;Extra dark&quot;], &quot;default&quot;: &quot;Light&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Theme&quot;}, &quot;$preview&quot;: {&quot;width&quot;: 412, &quot;height&quot;: 892}}">
+const __THEMES = {/* token values: see unistyles/theme.ts */};
+class Component extends DCLogic {
+  renderVals() {
+    const t = __THEMES[this.props.theme ?? 'Light'] || __THEMES['Light'];
+    return { t };
+  }
+}
+</script>
+</body>
+</html>

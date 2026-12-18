@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Statement templates — delete</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:transparent;font-family:'Inter',system-ui,sans-serif}
+a{color:inherit}
+::-webkit-scrollbar{width:0;height:0}
+*{scrollbar-width:none}
+</style>
+</helmet>
+<div style="width:412px;height:892px;position:relative;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-body);font-weight:var(--body-weight);/* theme tokens set here */">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="gaugegrad" x1="0" y1="1" x2="1" y2="0">
+<stop offset="0%" style="stop-color: var(--gauge-start)">
+</stop>
+<stop offset="55%" style="stop-color: var(--gauge-mid)">
+</stop>
+<stop offset="100%" style="stop-color: var(--warning)">
+</stop>
+</linearGradient>
+</defs>
+</svg>
+<div style="display: contents">
+<div style="width: 412px; height: 892px; border-radius: 18px; overflow: hidden; background: var(--bg-screen); border: 8px solid rgba(116, 119, 117, 0.5); box-shadow: rgba(0, 0, 0, 0.25) 0px 30px 80px; display: flex; flex-direction: column; box-sizing: border-box">
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0px 16px; position: relative; font-family: var(--font-body)">
+<div style="width: 128px; display: flex; align-items: center; gap: 8px">
+<span style="font-size: 14px; font-weight: 400; letter-spacing: 0.25px; line-height: 20px; color: var(--text-primary)">9:30</span>
+</div>
+<div style="position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 100px; background: rgb(46, 46, 46)">
+</div>
+<div style="display: flex; align-items: center">
+<div style="display: flex; padding-right: 2px">
+<svg width="16" height="16" viewBox="0 0 16 16" style="margin-right: -2px">
+<path d="M8 13.3L.67 5.97a10.37 10.37 0 0114.66 0L8 13.3z" style="fill: var(--text-primary)">
+</path>
+</svg>
+<svg width="16" height="16" viewBox="0 0 16 16" style="margin-right: -2px">
+<path d="M14.67 14.67V1.33L1.33 14.67h13.34z" style="fill: var(--text-primary)">
+</path>
+</svg>
+</div>
+<svg width="16" height="16" viewBox="0 0 16 16">
+<rect x="3.75" y="2" width="8.5" height="13" rx="1.5" style="fill: var(--text-primary)">
+</rect>
+<rect x="5.5" y="0.9" width="5" height="2" rx="0.5" style="fill: var(--text-primary)">
+</rect>
+</svg>
+</div>
+</div>
+<div style="flex: 1 1 0%; overflow: auto">
+<div style="height:100%;position:relative;background:var(--bg-screen);color:var(--text-primary);display:flex;flex-direction:column;overflow:hidden;font-family:var(--font-body)">
+<div style="flex:1 1 0%;overflow:auto;padding-bottom:28px">
+<div style="display:flex;align-items:center;gap:2px;padding:6px 20px 0;min-height:48px">
+<a href="Settings.dc.html" aria-label="Back" style="display:grid;place-items:center;width:44px;height:44px;margin-left:-12px;color:var(--text-primary);text-decoration:none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px;color:currentColor;">
+<path d="…icon:c0494c">
+</path>
+</svg>
+</a>
+<span style="font-size:15px;font-weight:500;flex:1">Statement templates</span>
+</div>
+<div style="padding:16px 20px 0;display:flex;flex-direction:column;gap:12px">
+<p style="margin:0;font-size:13px;line-height:1.55;color:var(--text-muted)">A template tells Rose how a bank lays out its statement. Make one from any statement Rose doesn’t recognise.</p>
+<div style="display:flex">
+<a href="Statement-templates-pick.dc.html" style="background:var(--action-primary-bg);color:var(--action-primary-fg);border:1px solid var(--action-primary-bg);display:flex;align-items:center;justify-content:center;gap:7px;height:48px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:16px;height:16px;color:currentColor;">
+<path d="…icon:5a87d1">
+</path>
+</svg>New template</a>
+</div>
+</div>
+<div style="display:flex;align-items:baseline;justify-content:space-between;padding:22px 20px 10px">
+<span style="font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--text-subtle)">Your templates</span>
+</div>
+<div style="padding:0 20px;display:flex;flex-direction:column;gap:10px">
+<div style="padding:14px;border-radius:var(--r-md);background:var(--surface-1);border:1px solid var(--line-default)">
+<div style="font-size:14px;font-weight:600">HDFC savings account mine</div>
+<div style="font-size:12px;color:var(--text-subtle);margin-top:2px">HDFC</div>
+<div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--brand-link);margin-top:6px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:12px;height:12px;color:currentColor;">
+<path d="…icon:db4de5">
+</path>
+</svg>Replaces the built-in HDFC savings account</div>
+<div style="display:flex;gap:8px;margin-top:12px">
+<a href="Statement-templates-pick.dc.html" style="background:var(--action-secondary-bg);color:var(--action-secondary-fg);border:1px solid var(--action-secondary-border);display:flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;font-size:13px">Edit</a>
+<a href="Statement-templates-delete.dc.html" style="background:var(--action-secondary-bg);color:var(--danger-text);border:1px solid var(--danger-edge);display:flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;font-size:13px">Delete</a>
+</div>
+</div>
+<div style="padding:14px;border-radius:var(--r-md);background:var(--surface-1);border:1px solid var(--line-default)">
+<div style="font-size:14px;font-weight:600">Union Bank savings</div>
+<div style="font-size:12px;color:var(--text-subtle);margin-top:2px">Union Bank</div>
+<div style="display:flex;gap:8px;margin-top:12px">
+<a href="Statement-templates-pick.dc.html" style="background:var(--action-secondary-bg);color:var(--action-secondary-fg);border:1px solid var(--action-secondary-border);display:flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;font-size:13px">Edit</a>
+<a href="Statement-templates-delete.dc.html" style="background:var(--action-secondary-bg);color:var(--danger-text);border:1px solid var(--danger-edge);display:flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;font-size:13px">Delete</a>
+</div>
+</div>
+</div>
+<div style="display:flex;align-items:baseline;justify-content:space-between;padding:22px 20px 6px">
+<span style="font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--text-subtle)">Built in</span>
+</div>
+<p style="margin:0 20px 10px;font-size:12px;line-height:1.5;color:var(--text-subtle)">Editing a built-in template saves your own copy, which Rose uses instead.</p>
+<div style="margin:0 20px;border-radius:var(--r-md);background:var(--surface-1);border:1px solid var(--line-default);overflow:hidden">
+<a href="Statement-templates-pick.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:56px;box-sizing:border-box;color:var(--text-primary);text-decoration:none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:16px;height:16px;color:var(--icon-subtle);">
+<path d="…icon:b34f69">
+</path>
+</svg>
+<div style="flex:1;min-width:0">
+<div style="font-size:13.5px;font-weight:500;color:var(--text-muted)">HDFC savings account</div>
+<div style="font-size:11.5px;color:var(--text-subtle);margin-top:2px">HDFC</div>
+</div>
+<span style="font-size:11.5px;color:var(--text-subtle);white-space:nowrap">Replaced by your copy</span>
+</a>
+<a href="Statement-templates-pick.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:56px;box-sizing:border-box;border-top:1px solid var(--line-subtle);color:var(--text-primary);text-decoration:none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:16px;height:16px;color:var(--icon-subtle);">
+<path d="…icon:b34f69">
+</path>
+</svg>
+<div style="flex:1;min-width:0">
+<div style="font-size:13.5px;font-weight:500;">SBI savings account</div>
+<div style="font-size:11.5px;color:var(--text-subtle);margin-top:2px">SBI</div>
+</div>
+<span style="font-size:12.5px;font-weight:500;color:var(--brand-link);white-space:nowrap">Edit a copy</span>
+</a>
+<a href="Statement-templates-pick.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:56px;box-sizing:border-box;border-top:1px solid var(--line-subtle);color:var(--text-primary);text-decoration:none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:16px;height:16px;color:var(--icon-subtle);">
+<path d="…icon:b34f69">
+</path>
+</svg>
+<div style="flex:1;min-width:0">
+<div style="font-size:13.5px;font-weight:500;">ICICI credit card</div>
+<div style="font-size:11.5px;color:var(--text-subtle);margin-top:2px">ICICI</div>
+</div>
+<span style="font-size:12.5px;font-weight:500;color:var(--brand-link);white-space:nowrap">Edit a copy</span>
+</a>
+<a href="Statement-templates-pick.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:56px;box-sizing:border-box;border-top:1px solid var(--line-subtle);color:var(--text-primary);text-decoration:none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:16px;height:16px;color:var(--icon-subtle);">
+<path d="…icon:b34f69">
+</path>
+</svg>
+<div style="flex:1;min-width:0">
+<div style="font-size:13.5px;font-weight:500;">Axis savings account</div>
+<div style="font-size:11.5px;color:var(--text-subtle);margin-top:2px">Axis</div>
+</div>
+<span style="font-size:12.5px;font-weight:500;color:var(--brand-link);white-space:nowrap">Edit a copy</span>
+</a>
+</div>
+</div>
+<div style="position:absolute;inset:0;z-index:10;background:var(--overlay-scrim);display:flex;align-items:center;justify-content:center;padding:0 24px">
+<div role="dialog" aria-modal="true" aria-label="Delete this template?" style="width:100%;padding:22px 20px 18px;border-radius:var(--r-lg);background:var(--surface-2);box-shadow:0 20px 50px rgba(0,0,0,.28)">
+<div style="width:40px;height:40px;border-radius:12px;background:var(--danger-fill);display:grid;place-items:center;margin-bottom:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px;color:var(--danger-icon);">
+<path d="…icon:d92a16">
+</path>
+</svg>
+</div>
+<div style="font-family:var(--font-display);font-size:20px;font-weight:500;letter-spacing:-.01em">Delete this template?</div>
+<p style="margin:8px 0 0;font-size:13.5px;line-height:1.55;color:var(--text-muted)">Rose goes back to the built-in HDFC savings account for statements from this bank. Expenses already imported stay.</p>
+<div style="display:flex;gap:10px;margin-top:20px">
+<a href="Statement-templates.dc.html" style="background:var(--action-secondary-bg);color:var(--action-secondary-fg);border:1px solid var(--action-secondary-border);display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;">Cancel</a>
+<a href="Statement-templates.dc.html" style="background:var(--action-danger-bg);color:var(--action-danger-fg);border:1px solid var(--action-danger-bg);display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;">Delete</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="height: 24px; display: flex; align-items: center; justify-content: center">
+<div style="width: 108px; height: 4px; border-radius: 2px; background: var(--text-primary); opacity: 0.4">
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;Light&quot;, &quot;Dark&quot;, &quot;Extra dark&quot;], &quot;default&quot;: &quot;Light&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Theme&quot;}, &quot;$preview&quot;: {&quot;width&quot;: 412, &quot;height&quot;: 892}}">
+const __THEMES = {/* token values: see unistyles/theme.ts */};
+class Component extends DCLogic {
+  renderVals() {
+    const name = this.props.theme ?? 'Light';
+    const t = __THEMES[name] || __THEMES['Light'];
+    return { t, name };
+  }
+}
+</script>
+</body>
+</html>

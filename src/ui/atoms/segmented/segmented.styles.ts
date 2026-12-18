@@ -18,13 +18,14 @@ export const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.lineDefault,
     backgroundColor: theme.colors.surfaceInset,
   },
-  // Not selected, an option has no fill of its own: the well shows through. A tap selects it at once,
-  // so there is no pressed look.
+  // Selected, an option is filled like a primary button, as 13 and 14 draw it (and the contrast answer:
+  // a selected view switch is actionPrimaryBg, at least 4:1 against the screen). Not selected, it has no
+  // fill of its own: the well shows through. A tap selects it at once, so there is no pressed look.
   option: (selected: boolean) => ({
     paddingVertical: 5,
     paddingHorizontal: 8,
     borderRadius: theme.radius.sm,
-    backgroundColor: selected ? theme.colors.surfaceSelected : undefined,
+    backgroundColor: selected ? theme.colors.actionPrimaryBg : undefined,
     alignItems: 'center',
     justifyContent: 'center',
   }),

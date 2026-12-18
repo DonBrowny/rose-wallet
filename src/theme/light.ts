@@ -4,7 +4,7 @@ import { spacing, typography } from './scales'
 // Token values come from design-handoff/unistyles/theme.ts and the theme boards. Change a token
 // in all three theme files together: dark.ts and extra-dark.ts must keep this file's shape.
 
-// Card hairlines. elevation.card and elevation.dialog draw their 1 px ring in it too.
+// Card hairlines. elevation.card draws its 1 px ring in it, and elevation.dialog its outline.
 const lineDefault = '#cac0b0'
 
 export const light = {
@@ -97,8 +97,8 @@ export const light = {
     card: { boxShadow: `0 1px 2px rgba(35,78,75,.06),0 0 0 1px ${lineDefault}` },
     pressed: { boxShadow: 'inset 0 1px 2px rgba(35,78,75,.12)' },
     selected: { boxShadow: '0 0 0 2px #7fa9a3' },
-    // Under a dialog or a toast.
-    dialog: { boxShadow: '0 20px 50px rgba(35,78,75,.28)' },
+    // Under a dialog or a toast. The dark themes outline it with a border; Light has none.
+    dialog: { boxShadow: '0 20px 50px rgba(35,78,75,.28)', borderWidth: 0, borderColor: 'transparent' },
     fab: { boxShadow: '0 8px 20px rgba(35,78,75,.25)' },
   },
   typography,

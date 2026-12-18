@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tour — message formats</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:transparent;font-family:'Inter',system-ui,sans-serif}
+a{color:inherit}
+::-webkit-scrollbar{width:0;height:0}
+*{scrollbar-width:none}
+</style>
+</helmet>
+<div style="width:412px;height:892px;position:relative;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-body);font-weight:var(--body-weight);/* theme tokens set here */">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="gaugegrad" x1="0" y1="1" x2="1" y2="0">
+<stop offset="0%" style="stop-color: var(--gauge-start)">
+</stop>
+<stop offset="55%" style="stop-color: var(--gauge-mid)">
+</stop>
+<stop offset="100%" style="stop-color: var(--warning)">
+</stop>
+</linearGradient>
+</defs>
+</svg>
+<div style="display: contents">
+<div style="width: 412px; height: 892px; border-radius: 18px; overflow: hidden; background: var(--bg-screen); border: 8px solid rgba(116, 119, 117, 0.5); box-shadow: rgba(0, 0, 0, 0.25) 0px 30px 80px; display: flex; flex-direction: column; box-sizing: border-box">
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0px 16px; position: relative; font-family: var(--font-body)">
+<div style="width: 128px; display: flex; align-items: center; gap: 8px">
+<span style="font-size: 14px; font-weight: 400; letter-spacing: 0.25px; line-height: 20px; color: var(--text-primary)">9:30</span>
+</div>
+<div style="position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 100px; background: rgb(46, 46, 46)">
+</div>
+<div style="display: flex; align-items: center">
+<div style="display: flex; padding-right: 2px">
+<svg width="16" height="16" viewBox="0 0 16 16" style="margin-right: -2px">
+<path d="M8 13.3L.67 5.97a10.37 10.37 0 0114.66 0L8 13.3z" style="fill: var(--text-primary)">
+</path>
+</svg>
+<svg width="16" height="16" viewBox="0 0 16 16" style="margin-right: -2px">
+<path d="M14.67 14.67V1.33L1.33 14.67h13.34z" style="fill: var(--text-primary)">
+</path>
+</svg>
+</div>
+<svg width="16" height="16" viewBox="0 0 16 16">
+<rect x="3.75" y="2" width="8.5" height="13" rx="1.5" style="fill: var(--text-primary)">
+</rect>
+<rect x="5.5" y="0.9" width="5" height="2" rx="0.5" style="fill: var(--text-primary)">
+</rect>
+</svg>
+</div>
+</div>
+<div style="flex: 1 1 0%; overflow: auto">
+<div style="height:100%;position:relative;background:var(--bg-screen);color:var(--text-primary);display:flex;flex-direction:column;overflow:hidden;font-family:var(--font-body)">
+<div style="flex:1 1 0%;overflow:auto;padding-bottom:28px">
+<div style="display:flex;align-items:center;gap:2px;padding:6px 20px 0;min-height:48px">
+<a href="Home-getting-started.dc.html" aria-label="Back" style="display:grid;place-items:center;width:44px;height:44px;margin-left:-12px;color:var(--text-primary);text-decoration:none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px;color:currentColor;">
+<path d="…icon:c0494c">
+</path>
+</svg>
+</a>
+<span style="font-size:15px;font-weight:500;flex:1">Message formats</span>
+</div>
+<div style="padding:16px 20px 0;display:flex;flex-direction:column;gap:14px">
+<div style="position:relative;z-index:11;padding:14px;border-radius:var(--r-md);background:var(--surface-1);border:1px solid var(--line-default);box-shadow:0 0 0 4px var(--bg-screen),0 0 0 6px var(--brand)">
+<div style="display:flex;align-items:center;gap:10px">
+<div style="width:32px;height:32px;border-radius:var(--r-tile);background:var(--surface-selected);display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:16px;height:16px;color:var(--brand-link);">
+<path d="…icon:1e8430">
+</path>
+</svg>
+</div>
+<span style="flex:1;font-size:14px;font-weight:500">UPI payment</span>
+<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 8px;border-radius:999px;border:1px solid var(--brand-edge);background:var(--surface-selected);color:var(--brand-on-selected);font-size:11.5px;font-weight:500;white-space:nowrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px;color:currentColor;">
+<path d="…icon:a0e16f">
+</path>
+</svg>Needs review</span>
+</div>
+<div style="margin-top:10px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-inset);font-size:12px;line-height:1.6;font-family:ui-monospace,Menlo,monospace;color:var(--text-muted)">Rs.‹AMT› debited from a/c **1234 on 13-12-26 to VPA ‹MERCHANT› UPI Ref 987654321098</div>
+<div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-subtle);margin-top:10px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px;color:var(--icon-subtle);">
+<path d="…icon:f4b193">
+</path>
+</svg>84 messages · 20 May – 14 Dec</div>
+</div>
+<div style="position:relative;z-index:11">
+<div role="dialog" aria-label="Tip: About message formats" style="position:relative;padding:14px 14px 12px 16px;border-radius:var(--r-lg);background:var(--text-primary);color:var(--bg-screen);box-shadow:0 14px 34px rgba(0,0,0,.3)">
+<div aria-hidden="true" style="position:absolute;top:-7px;left:60px;width:14px;height:14px;background:var(--text-primary);transform:rotate(45deg);border-radius:2px">
+</div>
+<div style="font-size:14px;font-weight:600">About message formats</div>
+<div style="font-size:12.5px;line-height:1.55;margin-top:5px;opacity:.86">Each card groups bank SMS that share one layout. Teach Rose to read one, and every message like it is read the same way.</div>
+<div style="display:flex;align-items:center;gap:6px;margin-top:10px">
+<span style="font-size:12px;opacity:.75;font-variant-numeric:tabular-nums;flex:1">1/2</span>
+<a href="Home.dc.html" style="display:grid;place-items:center;height:40px;padding:0 12px;font-size:13px;font-weight:500;color:var(--bg-screen);opacity:.85;text-decoration:none">Skip</a>
+<a href="Tour-add.dc.html" style="display:grid;place-items:center;height:40px;padding:0 18px;border-radius:var(--r-button);background:var(--bg-screen);color:var(--text-primary);font-size:13px;font-weight:600;text-decoration:none">Next</a>
+</div>
+</div>
+</div>
+<div style="padding:14px;border-radius:var(--r-md);background:var(--surface-1);border:1px solid var(--line-default);">
+<div style="display:flex;align-items:center;gap:10px">
+<div style="width:32px;height:32px;border-radius:var(--r-tile);background:var(--surface-selected);display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:16px;height:16px;color:var(--brand-link);">
+<path d="…icon:1e8430">
+</path>
+</svg>
+</div>
+<span style="flex:1;font-size:14px;font-weight:500">Card spend</span>
+<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 8px;border-radius:999px;border:1px solid var(--brand-edge);background:var(--surface-selected);color:var(--brand-on-selected);font-size:11.5px;font-weight:500;white-space:nowrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px;color:currentColor;">
+<path d="…icon:a0e16f">
+</path>
+</svg>Needs review</span>
+</div>
+<div style="margin-top:10px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-inset);font-size:12px;line-height:1.6;font-family:ui-monospace,Menlo,monospace;color:var(--text-muted)">Rs.‹AMT› spent on ICICI Bank Card XX9876 at ‹MERCHANT›. Avl Limit Rs ‹BAL›</div>
+<div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-subtle);margin-top:10px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px;color:var(--icon-subtle);">
+<path d="…icon:f4b193">
+</path>
+</svg>41 messages · 2 Jun – 14 Dec</div>
+</div>
+</div>
+</div>
+<div style="position:absolute;inset:0;z-index:10;background:var(--overlay-scrim)">
+</div>
+</div>
+</div>
+<div style="height: 24px; display: flex; align-items: center; justify-content: center">
+<div style="width: 108px; height: 4px; border-radius: 2px; background: var(--text-primary); opacity: 0.4">
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;Light&quot;, &quot;Dark&quot;, &quot;Extra dark&quot;], &quot;default&quot;: &quot;Light&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Theme&quot;}, &quot;$preview&quot;: {&quot;width&quot;: 412, &quot;height&quot;: 892}}">
+const __THEMES = {/* token values: see unistyles/theme.ts */};
+class Component extends DCLogic {
+  renderVals() {
+    const name = this.props.theme ?? 'Light';
+    const t = __THEMES[name] || __THEMES['Light'];
+    return { t, name };
+  }
+}
+</script>
+</body>
+</html>

@@ -23,7 +23,7 @@ export interface SegmentedProps<T extends string> {
   testID?: string
 }
 
-/** Icon options in an inset well; the selected one sits on surfaceSelected. */
+/** Icon options in an inset well; the selected one is filled like a primary button (13, 14). */
 export function Segmented<T extends string>({
   options,
   value,
@@ -56,7 +56,7 @@ export function Segmented<T extends string>({
           >
             <Icon
               icon={option.icon}
-              color={selected ? 'brandOnSelected' : 'textSubtle'}
+              color={selected ? 'actionPrimaryFg' : 'textSubtle'}
               size={SEGMENT_ICON_SIZE}
             />
           </Pressable>

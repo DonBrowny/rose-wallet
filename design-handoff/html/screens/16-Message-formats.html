@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Message formats</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:transparent;font-family:'Inter',system-ui,sans-serif}
+a{color:inherit}
+::-webkit-scrollbar{width:0;height:0}
+*{scrollbar-width:none}
+</style>
+</helmet>
+<div style="width:412px;height:892px;position:relative;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-body);font-weight:var(--body-weight);/* theme tokens set here */">
+<div style="display: contents">
+<div style="width: 412px; height: 892px; border-radius: 18px; overflow: hidden; background: var(--bg-screen); border: 8px solid rgba(116, 119, 117, 0.5); box-shadow: rgba(0, 0, 0, 0.25) 0px 30px 80px; display: flex; flex-direction: column; box-sizing: border-box">
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0px 16px; position: relative; font-family: var(--font-body)">
+<div style="width: 128px; display: flex; align-items: center; gap: 8px">
+<span style="font-size: 14px; font-weight: 400; letter-spacing: 0.25px; line-height: 20px; color: var(--text-primary)">9:30</span>
+</div>
+<div style="position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 100px; background: rgb(46, 46, 46)">
+</div>
+<div style="display: flex; align-items: center">
+<div style="display: flex; padding-right: 2px">
+<svg width="16" height="16" viewBox="0 0 16 16" style="margin-right: -2px">
+<path d="M8 13.3L.67 5.97a10.37 10.37 0 0114.66 0L8 13.3z" style="fill: var(--text-primary)">
+</path>
+</svg>
+<svg width="16" height="16" viewBox="0 0 16 16" style="margin-right: -2px">
+<path d="M14.67 14.67V1.33L1.33 14.67h13.34z" style="fill: var(--text-primary)">
+</path>
+</svg>
+</div>
+<svg width="16" height="16" viewBox="0 0 16 16">
+<rect x="3.75" y="2" width="8.5" height="13" rx="1.5" style="fill: var(--text-primary)">
+</rect>
+<rect x="5.5" y="0.9" width="5" height="2" rx="0.5" style="fill: var(--text-primary)">
+</rect>
+</svg>
+</div>
+</div>
+<div style="flex: 1 1 0%; overflow: auto">
+<div style="height: 100%; position: relative; background: var(--bg-screen); color: var(--text-primary); display: flex; flex-direction: column; overflow: hidden; font-family: var(--font-body)">
+<div style="flex: 1 1 0%; overflow: auto; padding-bottom: 28px">
+<div style="display: flex; align-items: center; gap: 14px; padding: 16px 20px 0px">
+<a style="cursor: pointer; background: transparent; border: 0px; color: var(--text-primary); padding: 0px; display: block; align-items: normal; justify-content: normal; text-align: center; font-family: var(--font-body); font-size: 13.3333px; font-weight: 400; line-height: normal; text-decoration: none; box-sizing: border-box" href="Home.dc.html" aria-label="Back">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 20px; height: 20px">
+<path d="…icon:c0494c">
+</path>
+</svg>
+</a>
+<span style="font-size: 15px; font-weight: 500">Message formats</span>
+<div style="flex: 1 1 0%">
+</div>
+<button aria-label="Rescan messages" style="cursor: pointer; background: transparent; border: 0px; color: var(--text-subtle); padding: 0px; display: grid; place-items: center" type="button">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 18px; height: 18px">
+<path d="…icon:db4de5">
+</path>
+</svg>
+</button>
+</div>
+<div style="padding: 16px 20px 0px">
+<div style="padding: 13px 14px; border-radius: var(--r-md); background: var(--surface-inset); border: 1px solid var(--line-default)">
+<div style="font-size: 12px; line-height: 1.6; color: var(--text-muted)">
+<span style="color: var(--text-secondary)">1,284 messages</span> grouped into <span style="color: var(--text-secondary)">
+<span>7</span> formats</span>. Confirm a format once and every future message in it is read the same way.</div>
+<div style="display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 11.5px; color: var(--brand-link)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 13px; height: 13px">
+<path d="…icon:e8ce19">
+</path>
+</svg>
+<span>Last scanned 18 Aug, 6:02 AM</span>
+</div>
+</div>
+</div>
+<div style="padding: 14px 20px 0px; display: flex; gap: 7px; flex-wrap: wrap">
+<button style="cursor: pointer; font-family: var(--font-body); font-size: 12px; padding: 7px 12px; min-height: 34px; border-radius: 999px; border: 1px solid var(--brand-edge); background: var(--surface-selected); color: var(--brand-on-selected)" type="button">
+<span>All 7</span>
+</button>
+<button style="cursor: pointer; font-family: var(--font-body); font-size: 12px; padding: 7px 12px; min-height: 34px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-muted)" type="button">
+<span>Needs review 3</span>
+</button>
+<button style="cursor: pointer; font-family: var(--font-body); font-size: 12px; padding: 7px 12px; min-height: 34px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-muted)" type="button">
+<span>In use 3</span>
+</button>
+<button style="cursor: pointer; font-family: var(--font-body); font-size: 12px; padding: 7px 12px; min-height: 34px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-muted)" type="button">
+<span>Ignored 1</span>
+</button>
+</div>
+<div style="padding: 14px 20px 0px; display: flex; flex-direction: column; gap: 11px">
+<a style="cursor: pointer; width: 100%; font-family: var(--font-body); text-align: left; color: var(--text-primary); padding: 0px; border-radius: var(--r-md); border: 1px solid var(--line-strong); background: var(--surface-1); overflow: hidden; display: block; align-items: normal; justify-content: normal; font-size: 13.3333px; font-weight: 400; line-height: normal; text-decoration: none; box-sizing: border-box" href="Format-detail.dc.html">
+<div style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 15px 0px">
+<div style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: var(--r-md); display: grid; place-items: center; background: var(--surface-2)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 16px; height: 16px; color: var(--brand-link)">
+<path d="…icon:1e8430">
+</path>
+</svg>
+</div>
+<div style="flex: 1 1 0%; min-width: 0px">
+<div style="font-size: 14px; font-weight: 500; padding-top: 7px">
+<span>HDFC Bank</span>
+</div>
+</div>
+<div style="display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--brand-edge); background: var(--surface-selected); font-size: 10.5px; color: var(--brand-on-selected)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 11px; height: 11px">
+<path d="…icon:a611e1">
+</path>
+</svg>
+<span>Needs review</span>
+</div>
+</div>
+<div style="margin: 12px 15px 0px; padding: 10px 11px; border-radius: var(--r-md); background: var(--surface-inset); font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.95; color: var(--text-subtle)">
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>HDFC Bank: Rs.480.00 debited from a/c XX4412 on 18-08-26 to BLUE TOKAI. Ref 55210934. Not you? Call 18002586161</span>
+</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 11px 15px 14px; font-size: 11.5px; color: var(--text-subtle)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 13px; height: 13px; color: var(--icon-subtle)">
+<path d="…icon:b5a702">
+</path>
+</svg>
+<span>84 messages</span> · <span>20 May – 18 Aug</span>
+</div>
+</a>
+<a style="cursor: pointer; width: 100%; font-family: var(--font-body); text-align: left; color: var(--text-primary); padding: 0px; border-radius: var(--r-md); border: 1px solid var(--line-default); background: var(--surface-1); overflow: hidden; display: block; align-items: normal; justify-content: normal; font-size: 13.3333px; font-weight: 400; line-height: normal; text-decoration: none; box-sizing: border-box" href="Format-derived.dc.html">
+<div style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 15px 0px">
+<div style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: var(--r-md); display: grid; place-items: center; background: var(--surface-2)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 16px; height: 16px; color: var(--brand-link)">
+<path d="…icon:8341ca">
+</path>
+</svg>
+</div>
+<div style="flex: 1 1 0%; min-width: 0px">
+<div style="font-size: 14px; font-weight: 500; padding-top: 7px">
+<span>HDFC Bank</span>
+</div>
+</div>
+<div style="display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--brand-edge); background: transparent; font-size: 10.5px; color: var(--brand-link)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 11px; height: 11px">
+<path d="…icon:95cc22">
+</path>
+</svg>
+<span>In use</span>
+</div>
+</div>
+<div style="margin: 12px 15px 0px; padding: 10px 11px; border-radius: var(--r-md); background: var(--surface-inset); font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.95; color: var(--text-subtle)">
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>HDFC Bank: Rs </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: var(--surface-selected); color: var(--brand-on-selected); box-shadow: var(--brand-edge) 0px 0px 0px 1px inset">
+<span>Amount</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>spent on Card </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: transparent; color: var(--text-subtle); box-shadow: var(--line-strong) 0px 0px 0px 1px inset">
+<span>any value</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>at </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: var(--surface-selected); color: var(--brand-on-selected); box-shadow: var(--brand-edge) 0px 0px 0px 1px inset">
+<span>Merchant</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>on </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: transparent; color: var(--text-subtle); box-shadow: var(--line-strong) 0px 0px 0px 1px inset">
+<span>any value</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>Avl bal Rs </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: transparent; color: var(--text-subtle); box-shadow: var(--line-strong) 0px 0px 0px 1px inset">
+<span>any value</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 11px 15px 14px; font-size: 11.5px; color: var(--text-subtle)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 13px; height: 13px; color: var(--icon-subtle)">
+<path d="…icon:b5a702">
+</path>
+</svg>
+<span>37 messages</span> · <span>22 May – 17 Aug</span>
+</div>
+</a>
+<a style="cursor: pointer; width: 100%; font-family: var(--font-body); text-align: left; color: var(--text-primary); padding: 0px; border-radius: var(--r-md); border: 1px solid var(--line-strong); background: var(--surface-1); overflow: hidden; display: block; align-items: normal; justify-content: normal; font-size: 13.3333px; font-weight: 400; line-height: normal; text-decoration: none; box-sizing: border-box" href="Format-detail.dc.html">
+<div style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 15px 0px">
+<div style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: var(--r-md); display: grid; place-items: center; background: var(--surface-2)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 16px; height: 16px; color: var(--brand-link)">
+<path d="…icon:1cafe1">
+</path>
+</svg>
+</div>
+<div style="flex: 1 1 0%; min-width: 0px">
+<div style="font-size: 14px; font-weight: 500; padding-top: 7px">
+<span>HDFC Bank</span>
+</div>
+</div>
+<div style="display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--brand-edge); background: var(--surface-selected); font-size: 10.5px; color: var(--brand-on-selected)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 11px; height: 11px">
+<path d="…icon:a611e1">
+</path>
+</svg>
+<span>Needs review</span>
+</div>
+</div>
+<div style="margin: 12px 15px 0px; padding: 10px 11px; border-radius: var(--r-md); background: var(--surface-inset); font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.95; color: var(--text-subtle)">
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>Cash withdrawal of Rs.5,000.00 at ATM KORAMANGALA 8TH BLK on 11-08-26 from a/c XX4412. Txn 90124411</span>
+</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 11px 15px 14px; font-size: 11.5px; color: var(--text-subtle)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 13px; height: 13px; color: var(--icon-subtle)">
+<path d="…icon:b5a702">
+</path>
+</svg>
+<span>6 messages</span> · <span>3 Jun – 11 Aug</span>
+</div>
+</a>
+<a style="cursor: pointer; width: 100%; font-family: var(--font-body); text-align: left; color: var(--text-primary); padding: 0px; border-radius: var(--r-md); border: 1px solid var(--line-strong); background: var(--surface-1); overflow: hidden; display: block; align-items: normal; justify-content: normal; font-size: 13.3333px; font-weight: 400; line-height: normal; text-decoration: none; box-sizing: border-box" href="Format-detail.dc.html">
+<div style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 15px 0px">
+<div style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: var(--r-md); display: grid; place-items: center; background: var(--surface-2)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 16px; height: 16px; color: var(--brand-link)">
+<path d="…icon:14472c">
+</path>
+</svg>
+</div>
+<div style="flex: 1 1 0%; min-width: 0px">
+<div style="font-size: 14px; font-weight: 500; padding-top: 7px">
+<span>Paytm Payments Bank</span>
+</div>
+</div>
+<div style="display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--brand-edge); background: var(--surface-selected); font-size: 10.5px; color: var(--brand-on-selected)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 11px; height: 11px">
+<path d="…icon:a611e1">
+</path>
+</svg>
+<span>Needs review</span>
+</div>
+</div>
+<div style="margin: 12px 15px 0px; padding: 10px 11px; border-radius: var(--r-md); background: var(--surface-inset); font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.95; color: var(--text-subtle)">
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>Paytm: Rs.642.00 paid to Swiggy Instamart from Paytm Wallet on 18/08/2026. Order ID OD8891244</span>
+</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 11px 15px 14px; font-size: 11.5px; color: var(--text-subtle)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 13px; height: 13px; color: var(--icon-subtle)">
+<path d="…icon:b5a702">
+</path>
+</svg>
+<span>14 messages</span> · <span>2 Jun – 18 Aug</span>
+</div>
+</a>
+<a style="cursor: pointer; width: 100%; font-family: var(--font-body); text-align: left; color: var(--text-primary); padding: 0px; border-radius: var(--r-md); border: 1px solid var(--line-default); background: var(--surface-1); overflow: hidden; display: block; align-items: normal; justify-content: normal; font-size: 13.3333px; font-weight: 400; line-height: normal; text-decoration: none; box-sizing: border-box" href="Format-derived.dc.html">
+<div style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 15px 0px">
+<div style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: var(--r-md); display: grid; place-items: center; background: var(--surface-2)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 16px; height: 16px; color: var(--brand-link)">
+<path d="…icon:5e77a0">
+</path>
+</svg>
+</div>
+<div style="flex: 1 1 0%; min-width: 0px">
+<div style="font-size: 14px; font-weight: 500; padding-top: 7px">
+<span>Axis Bank</span>
+</div>
+</div>
+<div style="display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--brand-edge); background: transparent; font-size: 10.5px; color: var(--brand-link)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 11px; height: 11px">
+<path d="…icon:95cc22">
+</path>
+</svg>
+<span>In use</span>
+</div>
+</div>
+<div style="margin: 12px 15px 0px; padding: 10px 11px; border-radius: var(--r-md); background: var(--surface-inset); font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.95; color: var(--text-subtle)">
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>Axis Bank: Rs </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: var(--surface-selected); color: var(--brand-on-selected); box-shadow: var(--brand-edge) 0px 0px 0px 1px inset">
+<span>Amount</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>transferred from A/c </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: transparent; color: var(--text-subtle); box-shadow: var(--line-strong) 0px 0px 0px 1px inset">
+<span>any value</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>to </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: var(--surface-selected); color: var(--brand-on-selected); box-shadow: var(--brand-edge) 0px 0px 0px 1px inset">
+<span>Merchant</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>on </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: transparent; color: var(--text-subtle); box-shadow: var(--line-strong) 0px 0px 0px 1px inset">
+<span>any value</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>Ref no </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: var(--surface-selected); color: var(--brand-link); box-shadow: var(--brand-edge) 0px 0px 0px 1px inset">
+<span>Transaction ID</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 11px 15px 14px; font-size: 11.5px; color: var(--text-subtle)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 13px; height: 13px; color: var(--icon-subtle)">
+<path d="…icon:b5a702">
+</path>
+</svg>
+<span>11 messages</span> · <span>1 Jun – 5 Aug</span>
+</div>
+</a>
+<a style="cursor: pointer; width: 100%; font-family: var(--font-body); text-align: left; color: var(--text-primary); padding: 0px; border-radius: var(--r-md); border: 1px solid var(--line-default); background: var(--surface-1); overflow: hidden; display: block; align-items: normal; justify-content: normal; font-size: 13.3333px; font-weight: 400; line-height: normal; text-decoration: none; box-sizing: border-box" href="Format-derived.dc.html">
+<div style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 15px 0px">
+<div style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: var(--r-md); display: grid; place-items: center; background: var(--surface-2)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 16px; height: 16px; color: var(--brand-link)">
+<path d="…icon:c24056">
+</path>
+</svg>
+</div>
+<div style="flex: 1 1 0%; min-width: 0px">
+<div style="font-size: 14px; font-weight: 500; padding-top: 7px">
+<span>ICICI Bank</span>
+</div>
+</div>
+<div style="display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line-default); background: transparent; font-size: 10.5px; color: var(--text-subtle)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 11px; height: 11px">
+<path d="…icon:7b8d3f">
+</path>
+</svg>
+<span>Ignored</span>
+</div>
+</div>
+<div style="margin: 12px 15px 0px; padding: 10px 11px; border-radius: var(--r-md); background: var(--surface-inset); font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.95; color: var(--text-subtle)">
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>ICICI Bank: Acct XX7781 credited with Rs </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: transparent; color: var(--text-subtle); box-shadow: var(--line-strong) 0px 0px 0px 1px inset">
+<span>any value</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>on </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: transparent; color: var(--text-subtle); box-shadow: var(--line-strong) 0px 0px 0px 1px inset">
+<span>any value</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>Info: </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: transparent; color: var(--text-subtle); box-shadow: var(--line-strong) 0px 0px 0px 1px inset">
+<span>any value</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>Avl Bal Rs </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: transparent; color: var(--text-subtle); box-shadow: var(--line-strong) 0px 0px 0px 1px inset">
+<span>any value</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 11px 15px 14px; font-size: 11.5px; color: var(--text-subtle)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 13px; height: 13px; color: var(--icon-subtle)">
+<path d="…icon:b5a702">
+</path>
+</svg>
+<span>22 messages</span> · <span>19 May – 16 Aug</span>
+</div>
+</a>
+<a style="cursor: pointer; width: 100%; font-family: var(--font-body); text-align: left; color: var(--text-primary); padding: 0px; border-radius: var(--r-md); border: 1px solid var(--line-default); background: var(--surface-1); overflow: hidden; display: block; align-items: normal; justify-content: normal; font-size: 13.3333px; font-weight: 400; line-height: normal; text-decoration: none; box-sizing: border-box" href="Format-derived.dc.html">
+<div style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 15px 0px">
+<div style="width: 34px; height: 34px; flex: 0 0 auto; border-radius: var(--r-md); display: grid; place-items: center; background: var(--surface-2)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 16px; height: 16px; color: var(--brand-link)">
+<path d="…icon:19656c">
+</path>
+</svg>
+</div>
+<div style="flex: 1 1 0%; min-width: 0px">
+<div style="font-size: 14px; font-weight: 500; padding-top: 7px">
+<span>Airtel</span>
+</div>
+</div>
+<div style="display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--brand-edge); background: transparent; font-size: 10.5px; color: var(--brand-link)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 11px; height: 11px">
+<path d="…icon:95cc22">
+</path>
+</svg>
+<span>In use</span>
+</div>
+</div>
+<div style="margin: 12px 15px 0px; padding: 10px 11px; border-radius: var(--r-md); background: var(--surface-inset); font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.95; color: var(--text-subtle)">
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>Airtel: Payment of </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: var(--surface-selected); color: var(--brand-on-selected); box-shadow: var(--brand-edge) 0px 0px 0px 1px inset">
+<span>Amount</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>received for </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: var(--surface-selected); color: var(--brand-on-selected); box-shadow: var(--brand-edge) 0px 0px 0px 1px inset">
+<span>Merchant</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>8041XXXX. Ref </span>
+</span>
+<span style="border-radius: 4px; padding: 2px 7px; background: var(--surface-selected); color: var(--brand-link); box-shadow: var(--brand-edge) 0px 0px 0px 1px inset">
+<span>Transaction ID</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>
+</span>
+</span>
+<span style="border-radius: 4px; padding: 0px; background: transparent; color: var(--text-subtle); box-shadow: none">
+<span>Thank you. </span>
+</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 11px 15px 14px; font-size: 11.5px; color: var(--text-subtle)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 13px; height: 13px; color: var(--icon-subtle)">
+<path d="…icon:b5a702">
+</path>
+</svg>
+<span>5 messages</span> · <span>1 Jun – 16 Aug</span>
+</div>
+</a>
+</div>
+</div>
+</div>
+</div>
+<div style="height: 24px; display: flex; align-items: center; justify-content: center">
+<div style="width: 108px; height: 4px; border-radius: 2px; background: var(--text-primary); opacity: 0.4">
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;Light&quot;, &quot;Dark&quot;, &quot;Extra dark&quot;], &quot;default&quot;: &quot;Light&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Theme&quot;}, &quot;$preview&quot;: {&quot;width&quot;: 412, &quot;height&quot;: 892}}">
+const __THEMES = {/* token values: see unistyles/theme.ts */};
+class Component extends DCLogic {
+  renderVals() {
+    const t = __THEMES[this.props.theme ?? 'Light'] || __THEMES['Light'];
+    return { t };
+  }
+}
+</script>
+</body>
+</html>

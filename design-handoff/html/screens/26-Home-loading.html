@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home — loading</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:transparent;font-family:'Inter',system-ui,sans-serif}
+a{color:inherit}
+::-webkit-scrollbar{width:0;height:0}
+*{scrollbar-width:none}
+</style>
+</helmet>
+<div style="width:412px;height:892px;position:relative;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-body);font-weight:var(--body-weight);/* theme tokens set here */">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="gaugegrad" x1="0" y1="1" x2="1" y2="0">
+<stop offset="0%" style="stop-color: var(--gauge-start)">
+</stop>
+<stop offset="55%" style="stop-color: var(--gauge-mid)">
+</stop>
+<stop offset="100%" style="stop-color: var(--warning)">
+</stop>
+</linearGradient>
+</defs>
+</svg>
+<div style="display: contents">
+<div style="width: 412px; height: 892px; border-radius: 18px; overflow: hidden; background: var(--bg-screen); border: 8px solid rgba(116, 119, 117, 0.5); box-shadow: rgba(0, 0, 0, 0.25) 0px 30px 80px; display: flex; flex-direction: column; box-sizing: border-box">
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0px 16px; position: relative; font-family: var(--font-body)">
+<div style="width: 128px; display: flex; align-items: center; gap: 8px">
+<span style="font-size: 14px; font-weight: 400; letter-spacing: 0.25px; line-height: 20px; color: var(--text-primary)">9:30</span>
+</div>
+<div style="position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 100px; background: rgb(46, 46, 46)">
+</div>
+<div style="display: flex; align-items: center">
+<div style="display: flex; padding-right: 2px">
+<svg width="16" height="16" viewBox="0 0 16 16" style="margin-right: -2px">
+<path d="M8 13.3L.67 5.97a10.37 10.37 0 0114.66 0L8 13.3z" style="fill: var(--text-primary)">
+</path>
+</svg>
+<svg width="16" height="16" viewBox="0 0 16 16" style="margin-right: -2px">
+<path d="M14.67 14.67V1.33L1.33 14.67h13.34z" style="fill: var(--text-primary)">
+</path>
+</svg>
+</div>
+<svg width="16" height="16" viewBox="0 0 16 16">
+<rect x="3.75" y="2" width="8.5" height="13" rx="1.5" style="fill: var(--text-primary)">
+</rect>
+<rect x="5.5" y="0.9" width="5" height="2" rx="0.5" style="fill: var(--text-primary)">
+</rect>
+</svg>
+</div>
+</div>
+<div style="flex: 1 1 0%; overflow: auto">
+<div style="height:100%;position:relative;background:var(--bg-screen);color:var(--text-primary);display:flex;flex-direction:column;overflow:hidden;font-family:var(--font-body)">
+<div style="flex:1 1 0%;overflow:auto;padding-bottom:104px">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px 0 20px">
+<div style="display:flex;align-items:center;gap:8px">
+<div style="width:8px;height:8px;border-radius:2px;background:var(--brand)">
+</div>
+<span style="font-size:13.5px;font-weight:500;letter-spacing:-.01em">August 2026</span>
+</div>
+<div style="display:flex">
+<a href="History.dc.html" aria-label="History" style="display:grid;place-items:center;width:44px;height:44px;color:var(--text-subtle);text-decoration:none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:19px;height:19px;color:currentColor;">
+<path d="…icon:e8ce19">
+</path>
+</svg>
+</a>
+<a href="Settings.dc.html" aria-label="Settings" style="display:grid;place-items:center;width:44px;height:44px;color:var(--text-subtle);text-decoration:none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:19px;height:19px;color:currentColor;">
+<path d="…icon:cb2bba">
+</path>
+</svg>
+</a>
+</div>
+</div>
+<div aria-busy="true" aria-label="Loading your month">
+<div style="padding:14px 20px 0">
+<svg viewBox="0 0 300 172" style="width:100%;display:block" aria-hidden="true">
+<path d="M24 150 A126 126 0 0 1 276 150" fill="none" stroke-width="13" stroke-linecap="round" style="stroke:var(--skeleton)">
+</path>
+</svg>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:-104px">
+<div style="width:70px;height:9px;border-radius:6px;background:var(--skeleton);">
+</div>
+<div style="width:150px;height:40px;border-radius:8px;background:var(--skeleton);">
+</div>
+<div style="width:110px;height:10px;border-radius:6px;background:var(--skeleton);">
+</div>
+<div style="width:130px;height:24px;border-radius:999px;background:var(--skeleton);margin-top:4px">
+</div>
+</div>
+<div style="padding:30px 20px 0">
+<div style="width:100%;height:64px;border-radius:var(--r-md);background:var(--skeleton);">
+</div>
+</div>
+<div style="padding:26px 20px 13px">
+<div style="width:110px;height:9px;border-radius:6px;background:var(--skeleton);">
+</div>
+</div>
+<div style="display:flex;gap:9px;padding:0 20px">
+<div style="width:25%;height:84px;border-radius:var(--r-md);background:var(--skeleton);">
+</div>
+<div style="width:25%;height:84px;border-radius:var(--r-md);background:var(--skeleton);">
+</div>
+<div style="width:25%;height:84px;border-radius:var(--r-md);background:var(--skeleton);">
+</div>
+<div style="width:25%;height:84px;border-radius:var(--r-md);background:var(--skeleton);">
+</div>
+</div>
+<div style="padding:26px 20px 8px">
+<div style="width:70px;height:9px;border-radius:6px;background:var(--skeleton);">
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 20px">
+<div style="width:36px;height:36px;border-radius:var(--r-tile);background:var(--skeleton);flex:none">
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:7px">
+<div style="width:55%;height:11px;border-radius:6px;background:var(--skeleton);">
+</div>
+<div style="width:35%;height:9px;border-radius:6px;background:var(--skeleton);">
+</div>
+</div>
+<div style="width:48px;height:12px;border-radius:6px;background:var(--skeleton);">
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 20px">
+<div style="width:36px;height:36px;border-radius:var(--r-tile);background:var(--skeleton);flex:none">
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:7px">
+<div style="width:55%;height:11px;border-radius:6px;background:var(--skeleton);">
+</div>
+<div style="width:35%;height:9px;border-radius:6px;background:var(--skeleton);">
+</div>
+</div>
+<div style="width:48px;height:12px;border-radius:6px;background:var(--skeleton);">
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 20px">
+<div style="width:36px;height:36px;border-radius:var(--r-tile);background:var(--skeleton);flex:none">
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:7px">
+<div style="width:55%;height:11px;border-radius:6px;background:var(--skeleton);">
+</div>
+<div style="width:35%;height:9px;border-radius:6px;background:var(--skeleton);">
+</div>
+</div>
+<div style="width:48px;height:12px;border-radius:6px;background:var(--skeleton);">
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="height: 24px; display: flex; align-items: center; justify-content: center">
+<div style="width: 108px; height: 4px; border-radius: 2px; background: var(--text-primary); opacity: 0.4">
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;Light&quot;, &quot;Dark&quot;, &quot;Extra dark&quot;], &quot;default&quot;: &quot;Light&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Theme&quot;}, &quot;$preview&quot;: {&quot;width&quot;: 412, &quot;height&quot;: 892}}">
+const __THEMES = {/* token values: see unistyles/theme.ts */};
+class Component extends DCLogic {
+  renderVals() {
+    const name = this.props.theme ?? 'Light';
+    const t = __THEMES[name] || __THEMES['Light'];
+    return { t, name };
+  }
+}
+</script>
+</body>
+</html>

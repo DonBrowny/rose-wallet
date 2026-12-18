@@ -67,10 +67,24 @@ describe('themes', () => {
     expect(ring).toBe(theme.colors.lineDefault)
   })
 
-  it('outlines a dialog in lineDefault in the dark themes, where a shadow alone does not show', () => {
-    expect(light.elevation.dialog.boxShadow).toBe('0 20px 50px rgba(35,78,75,.28)')
-    expect(dark.elevation.dialog.boxShadow).toBe(`0 20px 50px rgba(0,0,0,.5),0 0 0 1px ${dark.colors.lineDefault}`)
-    expect(extraDark.elevation.dialog.boxShadow).toBe(`0 0 0 1px ${extraDark.colors.lineDefault}`)
+  // The outline is a border, not a `0 0 0 1px` shadow ring: React Native draws no boxShadow below
+  // Android 9 (API 28), and minSdk is 24, so a ring would leave the dialog unedged there (#98).
+  it('outlines a dialog with a lineDefault border in the dark themes, where a shadow alone does not show', () => {
+    expect(light.elevation.dialog).toEqual({
+      boxShadow: '0 20px 50px rgba(35,78,75,.28)',
+      borderWidth: 0,
+      borderColor: 'transparent',
+    })
+    expect(dark.elevation.dialog).toEqual({
+      boxShadow: '0 20px 50px rgba(0,0,0,.5)',
+      borderWidth: 1,
+      borderColor: dark.colors.lineDefault,
+    })
+    expect(extraDark.elevation.dialog).toEqual({
+      boxShadow: 'none',
+      borderWidth: 1,
+      borderColor: extraDark.colors.lineDefault,
+    })
   })
 
   it.each(Object.entries(themes))('%s names only fonts that app.config.ts embeds', (_, theme) => {
