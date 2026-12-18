@@ -6,6 +6,10 @@ import {
   type LocalSqliteDb,
   applyMigrations,
 } from '@/test-utils/local-sqlite-db'
+import { withFlippedTag } from '@/test-utils/secure-text'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { encryptText, encryptTextWithSecret, generateSecret, setEncryptionSecret } from '@/utils/crypto/secure-text'
+import { storage } from '@/utils/mmkv/storage'
 import { eq } from 'drizzle-orm'
 import {
   deleteTransaction,
@@ -17,11 +21,16 @@ import {
   insertTransaction,
 } from './transactions-repository'
 
-jest.mock('@/utils/crypto/secure-text', () => ({ decryptText: (enc: string) => `plain(${enc})` }))
+// Real AES-GCM: the library's own Jest mock is Node's crypto, which 1.x follows.
+jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
 
 // Synthetic rows only. Months are 0-based, as in getMonthRange.
 const MARCH = 2
 const MULTI_SOURCE_MIGRATION = 6
+const SECRET = 'a3f1c2e4b5d60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90'
+const SMS_SENDER = 'VM-TESTBK'
+const SMS_BODY = 'Rs.100.00 debited from A/c XX1234 at Corner Dairy'
+const NARRATION = 'UPI/612345678901/Corner Dairy'
 
 function seconds(date: Date): number {
   return Math.floor(date.getTime() / 1000)
@@ -31,7 +40,12 @@ describe('transactions repository', () => {
   let dbFile: string
   let local: LocalSqliteDb
 
+  beforeEach(() => {
+    setEncryptionSecret(SECRET)
+  })
+
   afterEach(() => {
+    storage.remove(MMKV_KEYS.APP.SMS_SECRET)
     local.client.close()
     removeDbFile(dbFile)
   })
@@ -117,7 +131,7 @@ describe('transactions repository', () => {
       await db.insert(merchants).values({ id: 1, name: 'Corner Dairy' })
       const [sms] = await db
         .insert(smsMessages)
-        .values({ sender: 'enc-sender', body: 'enc-body', dateTime: new Date(2026, 2, 3, 8, 0) })
+        .values({ sender: encryptText(SMS_SENDER), body: encryptText(SMS_BODY), dateTime: new Date(2026, 2, 3, 8, 0) })
         .returning({ id: smsMessages.id })
       smsId = sms.id
     })
@@ -175,22 +189,53 @@ describe('transactions repository', () => {
       const fromStatement = await addRow({
         source: 'statement',
         occurredAt: new Date(2026, 2, 10),
-        description: 'enc-narration',
+        description: encryptText(NARRATION),
         smsId,
       })
 
       expect(await fetchExpenseById(db, fromSms)).toMatchObject({
         source: 'sms',
-        smsSender: 'plain(enc-sender)',
-        smsBody: 'plain(enc-body)',
+        smsSender: SMS_SENDER,
+        smsBody: SMS_BODY,
         narration: undefined,
         occurredAt: new Date(2026, 2, 3, 8, 0),
       })
       expect(await fetchExpenseById(db, fromStatement)).toMatchObject({
         source: 'statement',
-        narration: 'plain(enc-narration)',
+        narration: NARRATION,
         occurredAt: new Date(2026, 2, 10),
       })
+    })
+
+    it('loads an expense whose SMS cannot be decrypted, without the SMS text', async () => {
+      await db
+        .update(smsMessages)
+        .set({
+          sender: encryptTextWithSecret(SMS_SENDER, generateSecret()),
+          body: withFlippedTag(encryptText(SMS_BODY)),
+        })
+        .where(eq(smsMessages.id, smsId))
+      const fromSms = await addRow({ amount: 120, smsId, sourceId: smsId, occurredAt: new Date(2026, 2, 3, 8, 0) })
+
+      const expense = await fetchExpenseById(db, fromSms)
+
+      expect(expense).toMatchObject({ id: fromSms, amount: 120, merchantName: 'Corner Dairy', source: 'sms' })
+      expect(expense?.smsSender).toBeUndefined()
+      expect(expense?.smsBody).toBeUndefined()
+    })
+
+    it('loads a statement expense whose narration cannot be decrypted, without the narration', async () => {
+      const fromStatement = await addRow({
+        amount: 250,
+        source: 'statement',
+        occurredAt: new Date(2026, 2, 10),
+        description: withFlippedTag(encryptText(NARRATION)),
+      })
+
+      const expense = await fetchExpenseById(db, fromStatement)
+
+      expect(expense).toMatchObject({ id: fromStatement, amount: 250, categoryName: 'Groceries', source: 'statement' })
+      expect(expense?.narration).toBeUndefined()
     })
 
     it('finds the date of the earliest counted expense', async () => {

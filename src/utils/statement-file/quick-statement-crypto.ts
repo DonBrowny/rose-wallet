@@ -14,15 +14,9 @@ const HASH_NAMES: Record<StatementHashAlgorithm, string> = {
   SHA512: 'sha512',
 }
 
-// quick-crypto takes ArrayBuffers without converting them
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
-}
-
-function toBytes(data: ArrayBuffer | ArrayBufferView | string): Uint8Array {
-  if (typeof data === 'string') throw new Error('quickStatementCrypto: expected bytes, got text')
-  if (data instanceof ArrayBuffer) return new Uint8Array(data)
-  return new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice()
+// quick-crypto returns its own Buffer; callers get a plain Uint8Array
+function toBytes(data: Uint8Array): Uint8Array {
+  return new Uint8Array(data)
 }
 
 function aesCbcName(key: Uint8Array): 'aes-128-cbc' | 'aes-192-cbc' | 'aes-256-cbc' {
@@ -33,7 +27,7 @@ function aesCbcName(key: Uint8Array): 'aes-128-cbc' | 'aes-192-cbc' | 'aes-256-c
 }
 
 function hash(algorithm: StatementHashAlgorithm, data: Uint8Array): Uint8Array {
-  return toBytes(crypto.createHash(HASH_NAMES[algorithm]).update(toArrayBuffer(data)).digest())
+  return toBytes(crypto.createHash(HASH_NAMES[algorithm]).update(data).digest())
 }
 
 // The password hash runs 100,000 spins. Calling quick-crypto once per spin blocked the JS

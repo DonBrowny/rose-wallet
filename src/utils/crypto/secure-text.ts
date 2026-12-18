@@ -7,7 +7,7 @@ const IV_LENGTH = 12
 export const LEGACY_SECRET = 'rose-wallet-aes-secret'
 
 function deriveKey(secret: string) {
-  return crypto.createHash('sha256').update(secret).digest() as unknown as Buffer
+  return crypto.createHash('sha256').update(secret).digest()
 }
 
 export function generateSecret() {
@@ -40,26 +40,46 @@ export function decryptTextWithSecret(enc: string, secret: string): string {
   }
   const key = deriveKey(secret)
   const iv = Buffer.from(ivHex, 'hex')
-  const tag = Buffer.from(tagHex, 'hex')
   const ct = Buffer.from(ctHex, 'hex')
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv)
-  decipher.setAuthTag(tag)
+  // setAuthTag is typed for quick-crypto's own Buffer
+  decipher.setAuthTag(crypto.Buffer.from(tagHex, 'hex'))
   const dec = Buffer.concat([decipher.update(ct), decipher.final()])
   return dec.toString('utf8')
 }
 
-export function encryptText(plain: string) {
+/**
+ * The plain text, or null when `enc` cannot be read with `secret`: a malformed value, or one
+ * the cipher rejects (wrong secret, or a tag that does not match).
+ */
+export function tryDecryptTextWithSecret(enc: string, secret: string): string | null {
+  try {
+    return decryptTextWithSecret(enc, secret)
+  } catch {
+    return null
+  }
+}
+
+function requireEncryptionSecret(): string {
   const secret = getEncryptionSecret()
   if (!secret) {
     throw new Error('Encryption secret not configured. Run migration first.')
   }
-  return encryptTextWithSecret(plain, secret)
+  return secret
+}
+
+export function encryptText(plain: string) {
+  return encryptTextWithSecret(plain, requireEncryptionSecret())
 }
 
 export function decryptText(enc: string) {
-  const secret = getEncryptionSecret()
-  if (!secret) {
-    throw new Error('Encryption secret not configured. Run migration first.')
-  }
-  return decryptTextWithSecret(enc, secret)
+  return decryptTextWithSecret(enc, requireEncryptionSecret())
+}
+
+/**
+ * decryptText for a stored value that may be unreadable: null for that value, so one bad row
+ * does not fail a whole list. A missing secret is a set-up error and still throws.
+ */
+export function tryDecryptText(enc: string): string | null {
+  return tryDecryptTextWithSecret(enc, requireEncryptionSecret())
 }

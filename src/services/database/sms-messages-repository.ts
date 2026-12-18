@@ -1,5 +1,5 @@
 import { SMS_MATCH_STATUS, smsMessages, type SmsMatchStatus } from '@/db/schema'
-import { decryptText, encryptText } from '@/utils/crypto/secure-text'
+import { encryptText, tryDecryptText } from '@/utils/crypto/secure-text'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { eq, inArray } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
@@ -40,17 +40,32 @@ export async function enqueueUnmatchedSms(inputs: SmsInput[]): Promise<void> {
   await db.insert(smsMessages).values(rows).onConflictDoNothing({ target: smsMessages.smsHash })
 }
 
-/** The residual queue: SMS awaiting a pattern or user confirmation, decrypted. */
+/**
+ * The residual queue: SMS awaiting a pattern or user confirmation, decrypted. A row whose
+ * sender or body cannot be decrypted is left out (and left as it is in the database).
+ */
 export async function getUnmatchedSms(): Promise<QueuedSms[]> {
   const db = getDrizzleDb()
   const rows = await db.select().from(smsMessages).where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.Unmatched))
 
-  return rows.map((row) => ({
-    id: row.id,
-    sender: decryptText(row.sender),
-    body: decryptText(row.body),
-    date: row.dateTime.getTime(),
-  }))
+  const queue: QueuedSms[] = []
+  const unreadableIds: number[] = []
+  for (const row of rows) {
+    const sender = tryDecryptText(row.sender)
+    const body = tryDecryptText(row.body)
+    if (sender === null || body === null) {
+      unreadableIds.push(row.id)
+      continue
+    }
+    queue.push({ id: row.id, sender, body, date: row.dateTime.getTime() })
+  }
+
+  if (unreadableIds.length > 0) {
+    console.warn(
+      `sms-queue: left out ${unreadableIds.length} SMS that could not be decrypted (ids ${unreadableIds.join(', ')})`
+    )
+  }
+  return queue
 }
 
 export async function updateSmsMatchStatusByIds(ids: number[], status: SmsMatchStatus): Promise<void> {
