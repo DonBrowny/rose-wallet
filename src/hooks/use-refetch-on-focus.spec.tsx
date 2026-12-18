@@ -1,6 +1,5 @@
 import { act, screen, waitFor } from '@testing-library/react-native'
 import { router, Stack, type Href } from 'expo-router'
-// expo-router 6 types its act as React's (sync); at run time it is Testing Library's, which returns a promise.
 import { renderRouter } from 'expo-router/testing-library'
 import { Text } from 'react-native'
 import { useRefetchOnFocus } from './use-refetch-on-focus'

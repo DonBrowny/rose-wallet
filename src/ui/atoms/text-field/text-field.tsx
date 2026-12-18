@@ -3,7 +3,15 @@ import { Text } from '@/ui/atoms/text/text'
 import { styles as textStyles } from '@/ui/atoms/text/text.styles'
 import { BottomSheetTextInput, useBottomSheetInternal } from '@gorhom/bottom-sheet'
 import { CircleAlert, type LucideIcon } from 'lucide-react-native'
-import { useRef, useState } from 'react'
+import {
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentRef,
+  type ForwardRefExoticComponent,
+  type MemoExoticComponent,
+  type RefAttributes,
+} from 'react'
 import {
   Pressable,
   TextInput,
@@ -20,8 +28,16 @@ import { inputColorProps, styles, type TextFieldState } from './text-field.style
 // A TextInput takes its placeholder, cursor and selection colours as props. withUnistyles maps them
 // from the theme, and updates them when the theme changes.
 const ThemedTextInput = withUnistyles(TextInput, inputColorProps)
+// @gorhom/bottom-sheet 5.2.14 declares the ref of BottomSheetTextInput as Gesture Handler's `TextInput`, which React
+// Native 0.88's types make the component, not an instance (gorhom/react-native-bottom-sheet#2816). At run time the
+// ref is the React Native TextInput inside the sheet's input, so it is typed as that here. Nothing else changes.
+const SheetTextInput = BottomSheetTextInput as MemoExoticComponent<
+  ForwardRefExoticComponent<
+    Omit<ComponentProps<typeof BottomSheetTextInput>, 'ref'> & RefAttributes<ComponentRef<typeof TextInput>>
+  >
+>
 // Inside a BottomSheet the field types into the sheet's own input, so the sheet moves up with the keyboard.
-const ThemedSheetTextInput = withUnistyles(BottomSheetTextInput, inputColorProps)
+const ThemedSheetTextInput = withUnistyles(SheetTextInput, inputColorProps)
 
 export interface TextFieldProps extends Omit<
   TextInputProps,
