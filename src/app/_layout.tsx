@@ -14,7 +14,6 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
-import { useUnistyles } from 'react-native-unistyles'
 import migrations from '../drizzle/migrations'
 
 const db = getDrizzleDb()
@@ -31,8 +30,6 @@ const queryClient = new QueryClient({
 })
 
 export default function Root() {
-  const { theme } = useUnistyles()
-  const background = theme.legacy.colors.background
   const barStyle = 'dark'
   const { success, error } = useMigrations(db, migrations)
   const [appMigrationsComplete, setAppMigrationsComplete] = useState(false)
@@ -116,11 +113,7 @@ export default function Root() {
                       />
                     </Stack>
                   </SheetHost>
-                  <StatusBar
-                    style={barStyle}
-                    backgroundColor={background}
-                    translucent
-                  />
+                  <StatusBar style={barStyle} />
                   <TourGuideOverlay />
                   <EditExpenseModal />
                 </TourGuideProvider>

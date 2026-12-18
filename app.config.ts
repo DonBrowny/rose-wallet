@@ -9,7 +9,6 @@ const config: ExpoConfig = {
   icon: './src/assets/images/icon.png',
   scheme: 'rosewallet',
   userInterfaceStyle: 'automatic',
-  newArchEnabled: true,
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'com.rosewallet.app',
