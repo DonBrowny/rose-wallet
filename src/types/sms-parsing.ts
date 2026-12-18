@@ -19,8 +19,10 @@ export interface ReviewTxn extends ExtractedTxn {
 }
 
 /** A discovered pattern awaiting user review. Field names match the patterns table. */
-export interface PatternDraft
-  extends Pick<NewPattern, 'name' | 'groupingPattern' | 'extractionPattern' | 'type' | 'sender'> {
+export interface PatternDraft extends Pick<
+  NewPattern,
+  'name' | 'groupingPattern' | 'extractionPattern' | 'type' | 'sender'
+> {
   occurrences: number
   sampleSmsIds: number[]
 }

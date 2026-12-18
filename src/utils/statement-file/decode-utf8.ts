@@ -10,7 +10,7 @@ export function decodeUtf8(bytes: Uint8Array): string | null {
 
   const codeUnits: number[] = []
   let text = ''
-  for (let i = start; i < bytes.length; ) {
+  for (let i = start; i < bytes.length;) {
     const first = bytes[i]
     let codePoint: number
     let length: number

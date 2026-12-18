@@ -118,17 +118,15 @@ export async function planStatementImport(
 ): Promise<StatementImportPlan> {
   const account = input.meta?.accountNumber?.trim() || null
   const bank = input.template.bank || null
-  const rows = input.rows.map(
-    (row): IngestRow => ({
-      amount: row.amount,
-      type: row.type,
-      occurredAt: localDateFromCalendarDate(row.date),
-      narration: row.narration,
-      ref: row.ref,
-      account,
-      bank,
-    })
-  )
+  const rows = input.rows.map((row): IngestRow => ({
+    amount: row.amount,
+    type: row.type,
+    occurredAt: localDateFromCalendarDate(row.date),
+    narration: row.narration,
+    ref: row.ref,
+    account,
+    bank,
+  }))
 
   const ingest = await planIngest(db, { source: TRANSACTION_SOURCE.Statement, rows }, options)
   return {

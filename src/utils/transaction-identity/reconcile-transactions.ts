@@ -306,7 +306,7 @@ function pairGroup(group: readonly Candidate[], existing: readonly ExistingTrans
 
   // Move to the tie-break order without losing a pair or adding cost. Each step lowers the
   // paired incoming positions, else the paired existing positions, else the crossings, so it ends.
-  for (let changed = true; changed; ) {
+  for (let changed = true; changed;) {
     changed = false
     for (let right = 0; right < rights.length; right += 1) {
       const holder = owner[right]

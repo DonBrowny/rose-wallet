@@ -8,7 +8,8 @@ jest.mock('expo-router', () => ({ useRouter: jest.fn() }))
 describe('HeaderBackButton', () => {
   it('renders the back icon with testID', () => {
     const { getAllByTestId } = render(<HeaderBackButton />)
-    expect(getAllByTestId('header-back-icon')).toBeTruthy()
+    // The icon is decorative: Lucide marks it aria-hidden.
+    expect(getAllByTestId('header-back-icon', { includeHiddenElements: true })).toBeTruthy()
   })
 
   it('calls router.back by default, falls back to replace on error', () => {

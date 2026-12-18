@@ -19,11 +19,10 @@ export interface ExpenseMonthStats {
   count: number
 }
 
-export interface InsertTransactionInput
-  extends Pick<
-    NewTransaction,
-    'amount' | 'currency' | 'type' | 'description' | 'source' | 'sourceId' | 'bank' | 'account' | 'refNumber'
-  > {
+export interface InsertTransactionInput extends Pick<
+  NewTransaction,
+  'amount' | 'currency' | 'type' | 'description' | 'source' | 'sourceId' | 'bank' | 'account' | 'refNumber'
+> {
   occurredAt: Date
   smsId?: number | null
   categoryId: number

@@ -23,8 +23,10 @@ const ThemedTextInput = withUnistyles(TextInput, inputColorProps)
 // Inside a BottomSheet the field types into the sheet's own input, so the sheet moves up with the keyboard.
 const ThemedSheetTextInput = withUnistyles(BottomSheetTextInput, inputColorProps)
 
-export interface TextFieldProps
-  extends Omit<TextInputProps, 'style' | 'editable' | 'placeholderTextColor' | 'cursorColor' | 'selectionColor'> {
+export interface TextFieldProps extends Omit<
+  TextInputProps,
+  'style' | 'editable' | 'placeholderTextColor' | 'cursorColor' | 'selectionColor'
+> {
   /** Shown above the field, in the label style. Also read by TalkBack as the field's name. */
   label?: string
   /** A line of help below the field. An error takes its place. */

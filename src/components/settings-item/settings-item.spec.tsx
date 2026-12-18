@@ -21,7 +21,8 @@ describe('SettingsItem', () => {
         subHeader='B'
       />
     )
-    const chevrons = getAllByTestId('chevron-right')
+    // The chevron is decorative: Lucide marks it aria-hidden.
+    const chevrons = getAllByTestId('chevron-right', { includeHiddenElements: true })
     expect(chevrons.length).toBeGreaterThanOrEqual(1)
   })
 })
