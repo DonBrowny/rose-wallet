@@ -11,6 +11,9 @@ const { Playground, Destructive, Plain, OverSheet } = composeStories(stories)
 
 const { colors, radius, elevation } = light
 
+// An element of the rendered tree.
+type Element = ReturnType<typeof screen.getByText>
+
 const TITLE = 'Delete expense?'
 const MESSAGE = 'Delete this expense of ₹560 from SUNRISE DAIRY? It comes off your totals straight away.'
 
@@ -62,7 +65,7 @@ describe('ConfirmDialog', () => {
     const { onClose, onConfirm } = renderDialog()
 
     fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
-    fireEvent.press(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.press(screen.getByTestId('dialog-layer-scrim', { includeHiddenElements: true }))
     fireEvent(screen.UNSAFE_getByType(Modal), 'requestClose')
 
     expect(onClose).toHaveBeenCalledTimes(3)
@@ -156,6 +159,23 @@ describe('ConfirmDialog', () => {
     expect(send).toHaveBeenCalledTimes(1)
     expect(send).toHaveBeenCalledWith(expect.anything(), 'focus')
     send.mockRestore()
+  })
+
+  // On the device TalkBack starts on the first element of the dialog's window. That was the scrim
+  // ("Close"), so TalkBack read "Close, button" instead of the question.
+  it('gives TalkBack the header first: the scrim is hidden, and only the header and the two buttons remain', () => {
+    renderDialog()
+
+    // The elements TalkBack can reach, in tree order.
+    const elements = screen.UNSAFE_root.findAll(
+      (node: Element) =>
+        typeof node.type === 'string' && (node.props.accessible === true || !!node.props.accessibilityRole)
+    )
+    expect(elements.map((node: Element) => node.props.accessibilityRole)).toEqual(['header', 'button', 'button'])
+    expect(elements[0].props.accessibilityLabel).toBe(`${TITLE}. ${MESSAGE}`)
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy()
   })
 
   it('renders the stories, and opens and closes them', () => {

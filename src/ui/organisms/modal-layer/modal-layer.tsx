@@ -8,12 +8,10 @@ export interface ModalLayerProps {
   visible: boolean
   /** Called on a scrim tap and on the Android back button. Neither confirms anything. */
   onClose: () => void
-  /** What a scrim tap does, read by TalkBack. Defaults to "Close". */
-  closeLabel?: string
   /** Called once the layer is on screen: the place to move TalkBack's focus. */
   onShow?: () => void
   children: ReactNode
-  /** The Modal. The view that lays out the content gets `${testID}-content`. */
+  /** The Modal. The view that lays out the content gets `${testID}-content`, the Scrim `${testID}-scrim`. */
   testID?: string
 }
 
@@ -21,10 +19,13 @@ export interface ModalLayerProps {
  * The layer under every dialog: a Modal over the whole screen, the Scrim, and the content centred
  * above it, 24 from the sides. A scrim tap and the Android back button call onClose.
  *
+ * The scrim is hidden from TalkBack: the dialog on it has its own way out (Cancel, and Back), and
+ * as the first element of the Modal's window it would take TalkBack's focus when the layer opens.
+ *
  * The Modal draws under the status and navigation bars (edge to edge), so the content is kept clear
  * of both. BottomSheet does not use this layer: it is built on @gorhom/bottom-sheet.
  */
-export function ModalLayer({ visible, onClose, closeLabel, onShow, children, testID }: ModalLayerProps) {
+export function ModalLayer({ visible, onClose, onShow, children, testID }: ModalLayerProps) {
   return (
     <Modal
       testID={testID}
@@ -38,8 +39,9 @@ export function ModalLayer({ visible, onClose, closeLabel, onShow, children, tes
     >
       <View style={styles.root}>
         <Scrim
+          testID={testID ? `${testID}-scrim` : undefined}
           onPress={onClose}
-          accessibilityLabel={closeLabel}
+          hiddenFromTalkBack
         />
         <View
           testID={testID ? `${testID}-content` : undefined}

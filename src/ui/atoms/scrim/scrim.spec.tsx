@@ -48,6 +48,23 @@ describe('Scrim', () => {
     expect(screen.getByRole('button', { name: 'Close the budget sheet' })).toBeTruthy()
   })
 
+  it('keeps the tap but leaves TalkBack alone when hiddenFromTalkBack is set', () => {
+    const onPress = jest.fn()
+    render(
+      <Scrim
+        testID='scrim'
+        onPress={onPress}
+        hiddenFromTalkBack
+      />
+    )
+
+    expect(screen.queryByRole('button')).toBeNull()
+    const scrim = screen.getByTestId('scrim', { includeHiddenElements: true })
+    expect(scrim.props.importantForAccessibility).toBe('no-hide-descendants')
+    fireEvent.press(scrim)
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
   it('renders the story, and counts taps on the dismissable scrim', () => {
     render(<Default />)
 

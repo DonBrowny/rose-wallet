@@ -173,6 +173,8 @@ A bar, tile or mark that only repeats what text beside it says is hidden from Ta
   between the cells of a strip. Hidden from TalkBack.
 - `<Scrim onPress={close} />`: `overlay.scrim` over its whole parent, behind a sheet or dialog. It takes
   every touch. With `onPress` it is a button labelled "Close" (change it with `accessibilityLabel`).
+  `hiddenFromTalkBack` keeps the tap but hides it from TalkBack, for a layer with its own way out
+  (ModalLayer: a dialog has Cancel and Back).
 
 ## Drawings (SVG)
 
@@ -197,7 +199,9 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
   `SheetHost`, or TalkBack cannot reach a toast shown over an open sheet. Specs use the library's Jest
   mock, extended in `jest-setup.js`.
 - **Dialogs** (`ConfirmDialog`) sit on `ModalLayer`: a `Modal` over the whole screen with the `Scrim`. A scrim tap and
-  the Android back button both call `onClose`; neither confirms anything. The caller owns `visible`.
+  the Android back button both call `onClose`; neither confirms anything. The caller owns `visible`. The layer's
+  scrim is hidden from TalkBack (`hiddenFromTalkBack`), so TalkBack starts on the dialog's title, not on the scrim;
+  a TalkBack user closes the dialog with Cancel or Back.
 - **Toasts**: `showToast({ message, action })` with one `ToastHost` mounted over the screen. One at a
   time, 4 s (8 s with an action), inverted. `useToastInset()` is how far the FAB moves up meanwhile.
 - **Safe areas.** Sheets and modals draw edge to edge, so a part at the foot of the screen pads itself
