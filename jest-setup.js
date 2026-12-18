@@ -67,6 +67,7 @@ jest.mock('react-native-keyboard-controller', () => require('react-native-keyboa
 
 // Mock react-native-quick-crypto to avoid native module errors in tests
 jest.mock('react-native-quick-crypto', () => ({
+  Buffer,
   randomBytes: jest.fn((size) => Buffer.alloc(size)),
   createHash: jest.fn(() => ({
     update: jest.fn().mockReturnThis(),

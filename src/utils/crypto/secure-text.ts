@@ -40,10 +40,10 @@ export function decryptTextWithSecret(enc: string, secret: string): string {
   }
   const key = deriveKey(secret)
   const iv = Buffer.from(ivHex, 'hex')
-  const tag = Buffer.from(tagHex, 'hex')
   const ct = Buffer.from(ctHex, 'hex')
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv)
-  decipher.setAuthTag(tag)
+  // setAuthTag is typed for quick-crypto's own Buffer
+  decipher.setAuthTag(crypto.Buffer.from(tagHex, 'hex'))
   const dec = Buffer.concat([decipher.update(ct), decipher.final()])
   return dec.toString('utf8')
 }
