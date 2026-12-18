@@ -3,7 +3,7 @@ import { Text } from '@/ui/atoms/text/text'
 import { ActionPair } from '@/ui/molecules/action-pair/action-pair'
 import { ModalLayer } from '@/ui/organisms/modal-layer/modal-layer'
 import { Info, Trash2, type LucideIcon } from 'lucide-react-native'
-import { useRef } from 'react'
+import { useRef, type ComponentRef } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
 import { DIALOG_ICON_SIZE, dialogIconColor, styles } from './confirm-dialog.styles'
 
@@ -54,7 +54,7 @@ export function ConfirmDialog({
   icon,
   testID,
 }: ConfirmDialogProps) {
-  const heading = useRef<View>(null)
+  const heading = useRef<ComponentRef<typeof View>>(null)
 
   function focusHeading() {
     if (heading.current) AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus')

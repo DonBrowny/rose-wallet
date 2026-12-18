@@ -1,7 +1,7 @@
 import { TabBarButton } from '@/components/tab-bar-button/tab-bar-button'
 import { Fab } from '@/components/ui/fab/fab'
 import { useTabBarVisibility } from '@/hooks/use-tab-bar-visibility'
-import { type BottomTabNavigationOptions } from '@react-navigation/bottom-tabs'
+import type { TabScreenOptions } from '@/types/navigation'
 import { Tabs } from 'expo-router'
 import { BarChart3, Home, Settings } from 'lucide-react-native'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
@@ -43,7 +43,7 @@ export default function TabsLayout() {
     animateTabBar(shouldHideTabBar)
   }, [shouldHideTabBar, animateTabBar])
 
-  const screenOptions: BottomTabNavigationOptions = useMemo(
+  const screenOptions: TabScreenOptions = useMemo(
     () => ({
       tabBarStyle: {
         position: 'absolute' as const,
