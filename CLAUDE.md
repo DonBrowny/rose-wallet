@@ -170,6 +170,15 @@ On-device Storybook, for looking at a component in every state and every theme. 
 - **Files**: Storybook config is in `.rnstorybook/` (Metro generates `storybook.requires.ts`; do not edit it). Gallery UI is in `src/gallery/`. Code that renders UI must live under `src/`, or the Unistyles Babel plugin does not process it.
 - **Release builds**: Metro cannot see the gallery files in a release build (block list in `metro.config.js`), so the bundle has no `/gallery` route and no Storybook code. Never import `.rnstorybook`, `src/gallery` or a `*.stories.tsx` file from app code: a release build fails if you do.
 
+#### Testing stories on a device
+
+Use these instead of tapping through the story list. The dev build must already run on Metro: `npx expo start --dev-client --port <port>`, `adb reverse tcp:<port> tcp:<port>`, then launch the app and wait for the bundle. Every command takes `-s <serial>` (default: `ANDROID_SERIAL`, else the only device online) and `--port <port>` (default 8081). It checks Metro and the app, and sets up `adb reverse` for the port.
+
+- **Deep link**: `rosewallet://gallery?story=<storyId>&theme=<light|dark|extraDark>` opens a story in a theme, story list closed. Both params are optional. A link sent while the gallery is open switches story and theme. An unknown story or theme shows a red notice (`gallery-link-problem`). `pnpm gallery:stories [prefix]` lists story IDs.
+- **One story**: `pnpm gallery:open organisms-budgetinput--page dark`.
+- **Screenshots**: `pnpm gallery:shots organisms-budgetinput [outDir]` takes `<storyId>-<theme>.png` for each matching story (comma-separated ID prefixes, or `all`) in each theme (`--themes light,dark` to choose). One Maestro run. `outDir` defaults to a new folder in the OS temp folder and may not be in the repository. The flow is `.maestro/open-story.yaml`. To run it alone: `MAESTRO_CLI_NO_ANALYTICS=1 maestro test -e STORY=<storyId> -e THEME=dark .maestro/open-story.yaml`. Always run Maestro with `MAESTRO_CLI_NO_ANALYTICS=1`; the scripts set it.
+- **Test IDs**: `gallery-theme-<name>` (theme buttons), `gallery-canvas`, and `gallery-story:<storyId>:<theme>` on the story once it has rendered in that theme. Wait for that last one, not for `gallery-canvas`: right after a link, the canvas may still show the previous story.
+
 ### Native Module (rose-sms-reader)
 
 Custom Expo module in `modules/rose-sms-reader/`:

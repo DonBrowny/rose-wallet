@@ -41,4 +41,7 @@ export const styles = StyleSheet.create((theme) => ({
     padding: 16,
     backgroundColor: theme.colors.bgScreen,
   },
+  story: {
+    flex: 1,
+  },
 }))
