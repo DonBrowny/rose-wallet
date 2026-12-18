@@ -21,8 +21,8 @@ module.exports = {
     '!**/cli/**',
   ],
   moduleFileExtensions: ['js', 'ts', 'tsx'],
-  // immer 10's `exports` sends the `react-native` condition to its ES module build, which use-store-immer.spec.ts
-  // loads through zustand's immer middleware.
+  // immer's `exports` sends the `react-native` condition to its ES module build (10 and 11 alike), which
+  // use-store-immer.spec.ts loads through zustand's immer middleware.
   transformIgnorePatterns: [
     `node_modules/(?!(?:.pnpm/)?((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|@sentry/.*|native-base|standard-navigation|@shopify/flash-list|react-native-svg|@storybook/.*|storybook|immer))`,
   ],

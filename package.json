@@ -56,7 +56,7 @@
     "expo-sqlite": "~58.0.19",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
-    "immer": "^10.1.3",
+    "immer": "^11.2.15",
     "lottie-react-native": "7.5.2",
     "lucide-react-native": "^1.94.0",
     "react": "19.3.0",
