@@ -139,6 +139,17 @@ describe('BottomSheet', () => {
     })
   })
 
+  // The full-screen scrim comes before the sheet's own elements. Shown to TalkBack, it sometimes took
+  // the focus when the sheet opened, and got it back after a dialog over the sheet closed (Pixel 9).
+  it('hides the scrim from TalkBack, so its focus stays in the sheet', () => {
+    renderSheet({ label: 'August budget' })
+
+    const scrim = screen.getByTestId('sheet-scrim', { includeHiddenElements: true })
+    expect(scrim.props.importantForAccessibility).toBe('no-hide-descendants')
+    expect(scrim.props.accessible).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+  })
+
   it('shows nothing when not visible', () => {
     renderSheet({ visible: false })
 
@@ -148,7 +159,7 @@ describe('BottomSheet', () => {
   it('closes on a scrim tap, on the Android back button and on a swipe down', () => {
     const { onClose } = renderSheet()
 
-    fireEvent.press(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.press(screen.getByTestId('sheet-scrim', { includeHiddenElements: true }))
     pressBack()
     swipeDown()
 
@@ -325,7 +336,7 @@ describe('BottomSheet', () => {
   it('has no action pair unless given one', () => {
     renderSheet()
 
-    expect(screen.getAllByRole('button')).toHaveLength(1) // the scrim
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 
   it('renders the stories, and opens and closes them', () => {

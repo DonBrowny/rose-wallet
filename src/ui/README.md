@@ -173,6 +173,8 @@ A bar, tile or mark that only repeats what text beside it says is hidden from Ta
   between the cells of a strip. Hidden from TalkBack.
 - `<Scrim onPress={close} />`: `overlay.scrim` over its whole parent, behind a sheet or dialog. It takes
   every touch. With `onPress` it is a button labelled "Close" (change it with `accessibilityLabel`).
+  `hiddenFromTalkBack` keeps the tap but hides it from TalkBack, for a layer with its own way out
+  (ModalLayer: a dialog has Cancel and Back).
 
 ## Drawings (SVG)
 
@@ -193,11 +195,16 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
   drawn in the provider, not in a window of its own, so while one is open `BehindSheets` hides the
   screens from TalkBack; the BottomSheet stories wrap themselves in one. When the sheet is up,
   TalkBack's focus moves to its label (or its title without one), because nothing else moves it off
-  the hidden button that opened the sheet. Mount `ToastHost` outside
+  the hidden button that opened the sheet. The sheet's scrim is hidden from TalkBack, as a dialog's
+  is (`hiddenFromTalkBack`): it still closes the sheet on a tap, and a TalkBack user closes it with
+  Back or Cancel. Shown to TalkBack, the full-screen scrim came before the label and sometimes took
+  the focus when the sheet opened, and got it back after a dialog over the sheet closed. Mount `ToastHost` outside
   `SheetHost`, or TalkBack cannot reach a toast shown over an open sheet. Specs use the library's Jest
   mock, extended in `jest-setup.js`.
-- **Dialogs** sit on `ModalLayer`: a `Modal` over the whole screen with the `Scrim`. A scrim tap and
-  the Android back button both call `onClose`; neither confirms anything. The caller owns `visible`.
+- **Dialogs** (`ConfirmDialog`) sit on `ModalLayer`: a `Modal` over the whole screen with the `Scrim`. A scrim tap and
+  the Android back button both call `onClose`; neither confirms anything. The caller owns `visible`. The layer's
+  scrim is hidden from TalkBack (`hiddenFromTalkBack`), so TalkBack starts on the dialog's title, not on the scrim;
+  a TalkBack user closes the dialog with Cancel or Back.
 - **Toasts**: `showToast({ message, action })` with one `ToastHost` mounted over the screen. One at a
   time, 4 s (8 s with an action), inverted. `useToastInset()` is how far the FAB moves up meanwhile.
 - **Safe areas.** Sheets and modals draw edge to edge, so a part at the foot of the screen pads itself
@@ -211,3 +218,8 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
   are wider than the row, both end in "…". At 360 dp and font scale 1.0 a sheet or footer row has
   242 dp for both labels together (a dialog row 194 dp), after the buttons' padding and the gap.
 - **AppBar as a header**: `<Stack screenOptions={{ header: (props) => <AppBarHeader {...props} /> }} />`.
+- **ConfirmDialog** asks before an action that cannot be taken back. Pass `destructive` when the action
+  destroys something: the confirm button becomes the solid `destructive` Button. Label the confirm
+  button with a verb ("Skip tour", not "OK"). Only the confirm button calls `onConfirm`.
+- **Loading.** `SkeletonBlock`s go in a `SkeletonGroup` with a label ("Loading your month"): TalkBack
+  skips the blocks and announces the label once.
