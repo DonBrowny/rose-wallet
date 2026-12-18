@@ -54,7 +54,7 @@ describe('CategoryTile', () => {
   )
 
   it('wraps a slot past the last one round to the first', async () => {
-    expect(await renderTile({ slot: 10 }).tile.backgroundColor).toBe(light.categories[0].tint)
+    expect((await renderTile({ slot: 10 })).tile.backgroundColor).toBe(light.categories[0].tint)
   })
 
   it('is hidden from TalkBack without a label', async () => {

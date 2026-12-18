@@ -41,7 +41,7 @@ describe('ChartBar', () => {
   })
 
   it('draws a negative height as nothing', async () => {
-    expect(await renderBar('under', -4).height).toBe(0)
+    expect((await renderBar('under', -4)).height).toBe(0)
   })
 
   it('is hidden from TalkBack without a label', async () => {

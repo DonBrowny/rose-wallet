@@ -100,7 +100,7 @@ describe('ImportStatementScreen', () => {
     expect(actions.pickFile).toHaveBeenLastCalledWith({ template: { templateId: null } })
 
     mockParams = { template: 'hdfc-savings' }
-    rerender(
+    await rerender(
       <QueryClientProvider client={new QueryClient()}>
         <ImportStatementScreen />
       </QueryClientProvider>
@@ -160,7 +160,7 @@ describe('ImportStatementScreen', () => {
     const { getByText, unmount } = await renderScreen()
     await fireEvent.press(getByText('Choose another file'))
     expect(actions.pickFile).toHaveBeenCalledWith({ template: undefined })
-    unmount()
+    await unmount()
 
     mockParams = { template: 'new' }
     useStatementImportStore.setState({
@@ -270,7 +270,7 @@ describe('ImportStatementScreen', () => {
     useStatementImportStore.setState({ step: { kind: 'summary', changed: false }, plan: PLAN })
     const { unmount } = await renderScreen()
 
-    unmount()
+    await unmount()
 
     expect(useStatementImportStore.getState()).toMatchObject({ step: { kind: 'pick', notice: null }, plan: null })
   })

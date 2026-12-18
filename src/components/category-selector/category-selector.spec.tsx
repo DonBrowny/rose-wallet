@@ -1,5 +1,5 @@
 import { MAX_CATEGORIES } from '@/constants/categories'
-import { act, fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
 import { CategorySelector } from './category-selector'
 
@@ -75,9 +75,7 @@ describe('CategorySelector', () => {
     )
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, 'Custom Category')
-    })
+    await fireEvent.changeText(input, 'Custom Category')
     await fireEvent(input, 'submitEditing')
 
     expect(getByText('Custom Category')).toBeTruthy()
@@ -94,9 +92,7 @@ describe('CategorySelector', () => {
     )
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, 'New Category')
-    })
+    await fireEvent.changeText(input, 'New Category')
     await fireEvent(input, 'submitEditing')
 
     expect(mockOnSelectionChange).toHaveBeenCalledWith(['Food', 'New Category'])
@@ -113,9 +109,7 @@ describe('CategorySelector', () => {
     )
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, 'New Category')
-    })
+    await fireEvent.changeText(input, 'New Category')
     await fireEvent(input, 'submitEditing')
 
     // Category should be added to the list but not selected
@@ -133,9 +127,7 @@ describe('CategorySelector', () => {
     )
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, 'Food')
-    })
+    await fireEvent.changeText(input, 'Food')
     await fireEvent(input, 'submitEditing')
 
     expect(mockOnSelectionChange).not.toHaveBeenCalled()
@@ -151,9 +143,7 @@ describe('CategorySelector', () => {
     )
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, '  Trimmed Category  ')
-    })
+    await fireEvent.changeText(input, '  Trimmed Category  ')
     await fireEvent(input, 'submitEditing')
 
     expect(getByText('Trimmed Category')).toBeTruthy()
@@ -170,9 +160,7 @@ describe('CategorySelector', () => {
     )
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, '   ')
-    })
+    await fireEvent.changeText(input, '   ')
     await fireEvent(input, 'submitEditing')
 
     expect(mockOnSelectionChange).not.toHaveBeenCalled()
@@ -188,9 +176,7 @@ describe('CategorySelector', () => {
     )
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, 'New Category')
-    })
+    await fireEvent.changeText(input, 'New Category')
     await fireEvent(input, 'submitEditing')
 
     expect(input.props.value).toBe('')
@@ -206,9 +192,7 @@ describe('CategorySelector', () => {
     )
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, 'Button Added')
-    })
+    await fireEvent.changeText(input, 'Button Added')
     await fireEvent.press(getByLabelText('Add custom category'))
 
     expect(getByText('Button Added')).toBeTruthy()

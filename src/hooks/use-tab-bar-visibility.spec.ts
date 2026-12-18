@@ -6,12 +6,12 @@ jest.mock('expo-router', () => ({ usePathname: jest.fn() }))
 
 describe('useTabBarVisibility', () => {
   it('hides tab bar for all hidden routes', async () => {
-    hiddenRoutes.forEach((route) => {
+    for (const route of hiddenRoutes) {
       ;(usePathname as unknown as jest.Mock).mockReturnValue(route)
       const { result, unmount } = await renderHook(() => useTabBarVisibility())
       expect(result.current).toEqual({ shouldHideTabBar: true })
       await unmount()
-    })
+    }
   })
 
   it('hides tab bar for hidden routes', async () => {

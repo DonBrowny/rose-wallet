@@ -1,5 +1,5 @@
 import { MAX_CATEGORIES } from '@/constants/categories'
-import { act, fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
 import { EditQuickCategories } from './edit-quick-categories'
 
@@ -105,9 +105,7 @@ describe('EditQuickCategories', () => {
 
     // Try to add a custom category - it should be added but NOT auto-selected
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, 'Entertainment')
-    })
+    await fireEvent.changeText(input, 'Entertainment')
     await fireEvent(input, 'submitEditing')
 
     // Should still be 4 selected (new category added but not selected)
@@ -170,9 +168,7 @@ describe('EditQuickCategories', () => {
     )
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, 'Custom Category')
-    })
+    await fireEvent.changeText(input, 'Custom Category')
     await fireEvent(input, 'submitEditing')
 
     expect(getByText('Custom Category')).toBeTruthy()
@@ -190,9 +186,7 @@ describe('EditQuickCategories', () => {
     )
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, 'Food')
-    })
+    await fireEvent.changeText(input, 'Food')
     await fireEvent(input, 'submitEditing')
 
     // Should still only have 1 selected

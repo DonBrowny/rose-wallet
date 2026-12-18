@@ -1,5 +1,5 @@
 import * as categoriesRepository from '@/services/database/categories-repository'
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import React, { createRef } from 'react'
 import { OnboardingCategories, OnboardingCategoriesRef } from './onboarding-categories'
 
@@ -68,9 +68,7 @@ describe('OnboardingCategories', () => {
     const { getByText, getByPlaceholderText } = await render(<OnboardingCategories />)
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, 'My Custom')
-    })
+    await fireEvent.changeText(input, 'My Custom')
     await fireEvent(input, 'submitEditing')
 
     expect(getByText('My Custom')).toBeTruthy()
@@ -81,9 +79,7 @@ describe('OnboardingCategories', () => {
     const { getByPlaceholderText, queryAllByText } = await render(<OnboardingCategories />)
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, 'Food')
-    })
+    await fireEvent.changeText(input, 'Food')
     await fireEvent(input, 'submitEditing')
 
     // Should only have one "Food" chip
@@ -128,9 +124,7 @@ describe('OnboardingCategories', () => {
     const { getByPlaceholderText } = await render(<OnboardingCategories />)
 
     const input = getByPlaceholderText('Add custom category')
-    await act(() => {
-      await fireEvent.changeText(input, 'My Custom')
-    })
+    await fireEvent.changeText(input, 'My Custom')
     await fireEvent(input, 'submitEditing')
 
     expect(input.props.value).toBe('')

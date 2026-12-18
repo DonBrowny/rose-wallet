@@ -29,7 +29,7 @@ function layout(width: number) {
 async function measurePresets(rowWidth: number, widths: Record<number, number> = CHIP_WIDTHS, testID = 'budget') {
   await fireEvent(screen.getByTestId(`${testID}-presets`, { includeHiddenElements: true }), 'layout', layout(rowWidth))
   for (const [preset, width] of Object.entries(widths)) {
-    measureChip(Number(preset), width, testID)
+    await measureChip(Number(preset), width, testID)
   }
 }
 
@@ -54,7 +54,7 @@ async function renderInput(props: Partial<BudgetInputProps> = {}, rowWidth: numb
   )
   if (rowWidth != null) {
     const presets = props.presets ?? BUDGET_PRESETS
-    measurePresets(rowWidth, Object.fromEntries(presets.map((preset) => [preset, CHIP_WIDTHS[preset] ?? 80])))
+    await measurePresets(rowWidth, Object.fromEntries(presets.map((preset) => [preset, CHIP_WIDTHS[preset] ?? 80])))
   }
   return { onValueChange }
 }

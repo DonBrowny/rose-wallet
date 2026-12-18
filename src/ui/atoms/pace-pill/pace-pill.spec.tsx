@@ -48,11 +48,11 @@ describe('PacePill', () => {
     ['ahead', light.colors.warningFill],
     ['over', light.colors.dangerFill],
   ] as const)('fills %s with its status colour', async (state, fill) => {
-    expect(await renderPill(state).pill.backgroundColor).toBe(fill)
+    expect((await renderPill(state)).pill.backgroundColor).toBe(fill)
   })
 
   it('leaves on unfilled', async () => {
-    expect(await renderPill('on').pill.backgroundColor).toBeUndefined()
+    expect((await renderPill('on')).pill.backgroundColor).toBeUndefined()
   })
 
   // User decision (2026-12-18): the fresh pill of 23-Home-empty, with a fill and brighter text.

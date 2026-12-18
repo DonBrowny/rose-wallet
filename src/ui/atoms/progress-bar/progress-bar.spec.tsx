@@ -32,15 +32,15 @@ describe('ProgressBar', () => {
   })
 
   it('draws the 2 dp bar', async () => {
-    expect(await renderBar({ value: 0.5, height: 2 }).track.height).toBe(2)
+    expect((await renderBar({ value: 0.5, height: 2 })).track.height).toBe(2)
   })
 
   it('fills in the colour of a category slot', async () => {
-    expect(await renderBar({ value: 0.5, slot: 2 }).fill.backgroundColor).toBe(light.categories[2].icon)
+    expect((await renderBar({ value: 0.5, slot: 2 })).fill.backgroundColor).toBe(light.categories[2].icon)
   })
 
   it('fills with danger when over budget', async () => {
-    expect(await renderBar({ value: 1.12, over: true }).fill).toMatchObject({
+    expect((await renderBar({ value: 1.12, over: true })).fill).toMatchObject({
       width: '100%',
       backgroundColor: colors.danger,
     })
