@@ -3,8 +3,8 @@ import type { Preview } from '@storybook/react-native'
 
 const preview: Preview = {
   decorators: [
-    (Story) => (
-      <ThemeSwitch>
+    (Story, context) => (
+      <ThemeSwitch storyId={context.id}>
         <Story />
       </ThemeSwitch>
     ),

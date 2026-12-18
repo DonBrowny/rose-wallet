@@ -2,14 +2,27 @@ import { themeNames } from '@/unistyles'
 import { ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { UnistylesRuntime, useUnistyles } from 'react-native-unistyles'
+import { storyRenderedTestId } from './gallery-link'
 import { styles } from './theme-switch.styles'
 
+export type GalleryThemeName = (typeof themeNames)[number]
+
+/** Switches the whole app to a theme. The theme buttons and a deep link's `theme` both go through here. */
+export function setGalleryTheme(name: GalleryThemeName) {
+  if (UnistylesRuntime.themeName !== name) {
+    UnistylesRuntime.setTheme(name)
+  }
+}
+
 interface ThemeSwitchProps {
+  storyId: string
   children: ReactNode
 }
 
 // Wraps every story: one button for each registered theme, then the story on that theme's background.
-export function ThemeSwitch({ children }: ThemeSwitchProps) {
+// Test IDs, for Maestro: `gallery-theme-<name>` on each button, `gallery-canvas` on the canvas, and
+// `gallery-story:<storyId>:<theme>` (see `storyRenderedTestId`) on the story inside it.
+export function ThemeSwitch({ storyId, children }: ThemeSwitchProps) {
   const { rt } = useUnistyles()
 
   return (
@@ -24,10 +37,11 @@ export function ThemeSwitch({ children }: ThemeSwitchProps) {
           return (
             <Pressable
               key={name}
+              testID={`gallery-theme-${name}`}
               accessibilityRole='radio'
               accessibilityState={{ selected: isSelected }}
               accessibilityLabel={`${name} theme`}
-              onPress={() => UnistylesRuntime.setTheme(name)}
+              onPress={() => setGalleryTheme(name)}
               style={styles.option(isSelected)}
             >
               <Text style={styles.optionLabel(isSelected)}>{name}</Text>
@@ -39,9 +53,15 @@ export function ThemeSwitch({ children }: ThemeSwitchProps) {
           (a pressed look drawn with testOnly_pressed) would otherwise keep the old theme's colours. */}
       <View
         key={rt.themeName}
+        testID='gallery-canvas'
         style={styles.canvas}
       >
-        {children}
+        <View
+          testID={storyRenderedTestId(storyId, rt.themeName ?? '')}
+          style={styles.story}
+        >
+          {children}
+        </View>
       </View>
     </View>
   )

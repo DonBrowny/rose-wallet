@@ -1,0 +1,20 @@
+# Opens one gallery story in one theme and takes a screenshot named <STORY>-<THEME>.
+# Needs the dev build running on Metro (see "Component gallery" in CLAUDE.md).
+#
+#   MAESTRO_CLI_NO_ANALYTICS=1 maestro test -e STORY=atoms-button--kinds -e THEME=dark .maestro/open-story.yaml
+#
+# `pnpm gallery:shots` runs it for many stories and themes in one Maestro session.
+appId: com.rosewallet.app
+name: Open a gallery story
+# STORY (a story ID) and THEME (light, dark or extraDark) come from `-e` or from runFlow's env.
+---
+- openLink: 'rosewallet://gallery?story=${STORY}&theme=${THEME}'
+# The canvas carries this ID once this story has rendered in this theme (see src/gallery/gallery-link.ts).
+# Waiting for it, not for any canvas, skips the story that was on screen before the link.
+- extendedWaitUntil:
+    visible:
+      id: 'gallery-story:${STORY}:${THEME}'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: '${STORY}-${THEME}'

@@ -1,9 +1,15 @@
-import { useEffect } from 'react'
+import { themeNames } from '@/unistyles'
+import { useEffect, useMemo, useState } from 'react'
+import { Pressable, Text } from 'react-native'
 import { UnistylesRuntime } from 'react-native-unistyles'
-import StorybookUIRoot from '../../.rnstorybook'
+import StorybookUIRoot, { createStorybookUI, storyExists } from '../../.rnstorybook'
+import { styles } from './gallery.styles'
+import { readGalleryLink, selectionForLink, type GalleryLinkParams, type GallerySelection } from './gallery-link'
+import { setGalleryTheme } from './theme-switch'
 
 // The component gallery: on-device Storybook. Only the dev-only route `/gallery` loads this file.
-export function Gallery() {
+// `story` and `theme` come from a deep link: `rosewallet://gallery?story=<storyId>&theme=<themeName>`.
+export function Gallery({ story, theme }: GalleryLinkParams) {
   useEffect(() => {
     const appThemeName = UnistylesRuntime.themeName
 
@@ -15,5 +21,54 @@ export function Gallery() {
     }
   }, [])
 
-  return <StorybookUIRoot />
+  const link = readGalleryLink({ story, theme }, { themeNames, storyExists })
+
+  // The last link that selected something. A link with only unknown values keeps the story that is open.
+  const [selection, setSelection] = useState<GallerySelection | undefined>(() => selectionForLink(link))
+  const nextSelection = selectionForLink(link)
+  if (nextSelection && nextSelection.key !== selection?.key) {
+    setSelection(nextSelection)
+  }
+
+  const selectionKey = selection?.key
+  const initialStoryId = selection?.initialStoryId
+  // A new component for each link, so Storybook mounts again on the linked story with its sheets closed.
+  const StorybookUI = useMemo(
+    () => (selectionKey === undefined ? StorybookUIRoot : createStorybookUI(initialStoryId)),
+    [selectionKey, initialStoryId]
+  )
+
+  const linkTheme = link.theme
+  useEffect(() => {
+    if (linkTheme) {
+      setGalleryTheme(linkTheme)
+    }
+  }, [linkTheme, selectionKey])
+
+  const problems = link.problems.join('\n')
+  const [dismissedProblems, setDismissedProblems] = useState<string>()
+  useEffect(() => {
+    if (problems) {
+      console.warn(`Gallery link: ${problems}`)
+    }
+  }, [problems])
+
+  return (
+    <>
+      <StorybookUI />
+      {problems && problems !== dismissedProblems ? (
+        <Pressable
+          testID='gallery-link-problem'
+          accessibilityRole='alert'
+          accessibilityHint='Tap to dismiss'
+          onPress={() => setDismissedProblems(problems)}
+          style={styles.problem}
+        >
+          <Text style={styles.problemTitle}>This gallery link was not followed in full</Text>
+          <Text style={styles.problemText}>{problems}</Text>
+          <Text style={styles.problemHint}>Tap to dismiss</Text>
+        </Pressable>
+      ) : null}
+    </>
+  )
 }
