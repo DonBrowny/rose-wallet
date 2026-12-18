@@ -73,6 +73,17 @@ describe('BudgetInput', () => {
     })
   })
 
+  // User decision (2026-12-18): the sheet's presets are larger than onboarding's, as 06 and 02 draw them.
+  it.each([
+    ['page', 31, 13],
+    ['sheet', 38, 14],
+  ] as const)('draws the %s presets %i high with %i at the sides', (layout, height, padding) => {
+    renderInput({ layout })
+    const chip = StyleSheet.flatten(screen.getByTestId('budget-preset-40000').props.style)
+
+    expect(chip).toMatchObject({ minHeight: height, paddingStart: padding, paddingEnd: padding })
+  })
+
   it('selects the preset equal to the amount', () => {
     renderInput()
 

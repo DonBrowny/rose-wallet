@@ -1,4 +1,5 @@
 import type { TypeToken } from '@/theme/scales'
+import type { ChipSize } from '@/ui/atoms/chip/chip.styles'
 import type { TextTone } from '@/ui/atoms/text/text.styles'
 import { StyleSheet } from 'react-native-unistyles'
 
@@ -13,13 +14,15 @@ interface BudgetInputMetrics {
   currency: TypeToken
   amount: TypeToken
   hintTone: TextTone
+  /** The preset chips: 31 high on onboarding (02), 38 on the sheet (06). */
+  chip: ChipSize
 }
 
 // Sizes from the markup, rounded to the type scale: page draws ₹ at 30 and the amount at 56, sheet
 // draws ₹ at 24 and the amount at 46. The line under the amount is 12.5 in both.
 export const BUDGET_INPUT_METRICS: Record<BudgetInputLayout, BudgetInputMetrics> = {
-  page: { currency: 'headingLg', amount: 'amountXl', hintTone: 'subtle' },
-  sheet: { currency: 'headingMd', amount: 'amountLg', hintTone: 'muted' },
+  page: { currency: 'headingLg', amount: 'amountXl', hintTone: 'subtle', chip: 'sm' },
+  sheet: { currency: 'headingMd', amount: 'amountLg', hintTone: 'muted', chip: 'm' },
 }
 
 // The markup draws the slider 28 high; ours is 44, so the whole height takes touches. The margins

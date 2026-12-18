@@ -102,6 +102,7 @@ export function BudgetInput({
             key={preset}
             testID={testID ? `${testID}-preset-${preset}` : undefined}
             label={rupees(preset)}
+            size={metrics.chip}
             tabular
             selected={preset === value}
             onPress={() => onValueChange(preset)}

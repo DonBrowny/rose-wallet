@@ -2,10 +2,11 @@ import type { TypeToken } from '@/theme/scales'
 import { StyleSheet } from 'react-native-unistyles'
 
 /**
- * l (44 high) is the onboarding category picker, m (38) the board's chip and the budget presets, s (30)
- * the filters and the category picker under the review card.
+ * l (44 high) is the onboarding category picker, m (38) the board's chip and the budget sheet's
+ * presets, sm (31) onboarding's budget presets, s (30) the filters and the category picker under the
+ * review card.
  */
-export type ChipSize = 'l' | 'm' | 's'
+export type ChipSize = 'l' | 'm' | 'sm' | 's'
 
 /** choice: a chip the user selects. add: the dashed "Add your own" chip, which is never selected. */
 export type ChipKind = 'choice' | 'add'
@@ -24,11 +25,13 @@ interface ChipMetrics {
 }
 
 // From design-handoff/html: l from screens/03-Onboarding-categories (13.5 px text), m from the Atoms
-// board and screens/06-Home-budget-sheet (12.5 to 13 px), s from screens/13-SMS-review and the board's
-// filters (12 px).
+// board and screens/06-Home-budget-sheet (12.5 to 13 px; 8/14 padding, at least 38 high), sm from
+// screens/02-Onboarding-budget (12.5 px; 7/13 padding, no height set, so about 31 high), s from
+// screens/13-SMS-review and the board's filters (12 px).
 export const CHIP_METRICS: Record<ChipSize, ChipMetrics> = {
   l: { height: 44, paddingHorizontal: 15, paddingStartWithIcon: 12, gap: 8, iconSize: 17, text: 'body' },
   m: { height: 38, paddingHorizontal: 14, paddingStartWithIcon: 14, gap: 7, iconSize: 15, text: 'caption' },
+  sm: { height: 31, paddingHorizontal: 13, paddingStartWithIcon: 13, gap: 6, iconSize: 14, text: 'caption' },
   s: { height: 30, paddingHorizontal: 11, paddingStartWithIcon: 11, gap: 6, iconSize: 13, text: 'meta' },
 }
 
