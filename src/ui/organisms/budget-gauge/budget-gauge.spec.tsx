@@ -1,3 +1,4 @@
+import { getAllByHostType, getIcon, queryAllByHostType, queryIcon } from '@/test-utils/host-queries'
 import { GAUGE } from '@/theme/expense-tokens'
 import { light } from '@/theme/light'
 import type { PaceState } from '@/theme/pace'
@@ -6,7 +7,6 @@ import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { Pencil } from 'lucide-react-native'
 import { StyleSheet } from 'react-native'
-import { Circle, Line, Path, Stop } from 'react-native-svg'
 import { BudgetGauge, gaugeSentence, paceLabel, type BudgetGaugeProps } from './budget-gauge'
 import {
   ARC_LENGTH,
@@ -23,6 +23,18 @@ import {
   tickLine,
 } from './budget-gauge.styles'
 import * as stories from './budget-gauge.stories'
+
+// Testing Library sees only host elements, and react-native-svg's carry the props in its native form
+// (colours as numbers, a gradient's stops folded into one array). Here each SVG element is a host
+// element of its own name that keeps the props the gauge gives it.
+jest.mock('react-native-svg', () => {
+  const { createElement, forwardRef } = jest.requireActual<typeof import('react')>('react')
+  const names = ['Svg', 'Circle', 'Defs', 'G', 'Line', 'LinearGradient', 'Path', 'Rect', 'Stop']
+  const elements = Object.fromEntries(
+    names.map((name) => [name, forwardRef<unknown, object>((props, ref) => createElement(name, { ...props, ref }))])
+  )
+  return { ...jest.requireActual<object>('react-native-svg'), ...elements, default: elements.Svg, __esModule: true }
+})
 
 const { Playground, States, Fresh, Under, On, Ahead, Over, EditBudget, Widths, LongPill, Tick, NoBudget } =
   composeStories(stories)
@@ -59,12 +71,12 @@ async function renderGauge(props: BudgetGaugeProps) {
   )
 }
 
-function svgPart<T>(type: T, testID: string) {
-  return screen.UNSAFE_queryAllByType(type as never).find((part) => part.props.testID === testID) ?? null
+function svgPart(type: string, testID: string) {
+  return queryAllByHostType(type).find((part) => part.props.testID === testID) ?? null
 }
 
 function endStopColor() {
-  const stops = screen.UNSAFE_getAllByType(Stop)
+  const stops = getAllByHostType('Stop')
   return stops[stops.length - 1].props.stopColor
 }
 
@@ -95,7 +107,7 @@ describe('BudgetGauge', () => {
   it('draws the whole arc as the track: gaugeTrack, 13 wide with round ends', async () => {
     await renderGauge(MONTHS.under)
 
-    expect(svgPart(Path, 'gauge-track')?.props).toMatchObject({
+    expect(svgPart('Path', 'gauge-track')?.props).toMatchObject({
       d: ARC_PATH,
       stroke: colors.gaugeTrack,
       strokeWidth: GAUGE.strokeWidth,
@@ -109,7 +121,7 @@ describe('BudgetGauge', () => {
     ['ahead', 113.5],
   ] as const)('fills %s as far as the spending goes (dash offset %d, as drawn)', async (state, offset) => {
     await renderGauge(MONTHS[state])
-    const fill = svgPart(Path, 'gauge-fill')
+    const fill = svgPart('Path', 'gauge-fill')
 
     expect(fill?.props.strokeDasharray).toEqual([ARC_LENGTH, ARC_LENGTH])
     expect(fill?.props.strokeDashoffset).toBeCloseTo(offset, 0)
@@ -118,7 +130,7 @@ describe('BudgetGauge', () => {
 
   it('fills from gaugeStart through gaugeMid at 55 %', async () => {
     await renderGauge(MONTHS.under)
-    const stops = screen.UNSAFE_getAllByType(Stop).map((stop) => [stop.props.offset, stop.props.stopColor])
+    const stops = getAllByHostType('Stop').map((stop) => [stop.props.offset, stop.props.stopColor])
 
     expect(stops.slice(0, 2)).toEqual([
       ['0%', colors.gaugeStart],
@@ -140,15 +152,15 @@ describe('BudgetGauge', () => {
   it('draws nothing of the fill when nothing is spent', async () => {
     await renderGauge(MONTHS.fresh)
 
-    expect(svgPart(Path, 'gauge-fill')).toBeNull()
+    expect(svgPart('Path', 'gauge-fill')).toBeNull()
   })
 
   it('draws the whole arc in danger over budget, with a dot at its end', async () => {
     await renderGauge(MONTHS.over)
     const end = arcPoint(1)
 
-    expect(svgPart(Path, 'gauge-fill')?.props).toMatchObject({ stroke: colors.danger, strokeDashoffset: 0 })
-    expect(svgPart(Circle, 'gauge-over-dot')?.props).toMatchObject({
+    expect(svgPart('Path', 'gauge-fill')?.props).toMatchObject({ stroke: colors.danger, strokeDashoffset: 0 })
+    expect(svgPart('Circle', 'gauge-over-dot')?.props).toMatchObject({
       cx: end.x,
       cy: end.y,
       r: OVER_DOT_RADIUS,
@@ -160,12 +172,12 @@ describe('BudgetGauge', () => {
   it.each(['fresh', 'under', 'on', 'ahead'] as const)('draws no dot in %s', async (state) => {
     await renderGauge(MONTHS[state])
 
-    expect(svgPart(Circle, 'gauge-over-dot')).toBeNull()
+    expect(svgPart('Circle', 'gauge-over-dot')).toBeNull()
   })
 
   it('draws the tick where the month says spending should be, as drawn on day 18 of 31', async () => {
     await renderGauge(MONTHS.under)
-    const tick = svgPart(Line, 'gauge-tick')?.props
+    const tick = svgPart('Line', 'gauge-tick')?.props
 
     expect(tick?.x1).toBeCloseTo(177.8, 1)
     expect(tick?.y1).toBeCloseTo(42.5, 1)
@@ -188,7 +200,7 @@ describe('BudgetGauge', () => {
   it('draws no tick in a fresh month', async () => {
     await renderGauge(MONTHS.fresh)
 
-    expect(svgPart(Line, 'gauge-tick')).toBeNull()
+    expect(svgPart('Line', 'gauge-tick')).toBeNull()
     expect(screen.queryByTestId('gauge-tick-label')).toBeNull()
   })
 
@@ -202,7 +214,7 @@ describe('BudgetGauge', () => {
   it('draws the tick over budget but not its label (25-Home-over)', async () => {
     await renderGauge(MONTHS.over)
 
-    expect(svgPart(Line, 'gauge-tick')).not.toBeNull()
+    expect(svgPart('Line', 'gauge-tick')).not.toBeNull()
     expect(screen.queryByTestId('gauge-tick-label')).toBeNull()
   })
 
@@ -225,7 +237,7 @@ describe('BudgetGauge', () => {
   })
 
   it('sets the tick label above the tick at the top of the arc, and beside it near the ends', async () => {
-    function labelShift(props: BudgetGaugeProps) {
+    async function labelShift(props: BudgetGaugeProps) {
       await renderGauge(props)
       const [x, y] = StyleSheet.flatten(screen.getByTestId('gauge-tick-label').props.style).transform
       await screen.unmount()
@@ -245,7 +257,7 @@ describe('BudgetGauge', () => {
   // Placed from the left near the right end, the label only had the room left of the edge and was
   // cut to "ON" on the device.
   it('places the tick label from the nearer side of the gauge', async () => {
-    function labelPlace(day: number) {
+    async function labelPlace(day: number) {
       await renderGauge({ spent: 0, budget: 60000, day, daysInMonth: 31 })
       const style = StyleSheet.flatten(screen.getByTestId('gauge-tick-label').props.style)
       await screen.unmount()
@@ -282,15 +294,11 @@ describe('BudgetGauge', () => {
 
     expect(label().opacity).toBe(0)
 
-    await act(() => {
-      await fireEvent(screen.getByTestId('gauge-tick-label').parent!.parent!, 'layout', {
-        nativeEvent: { layout: { width: 353, height: 202 } },
-      })
+    await fireEvent(screen.getByTestId('gauge-dial'), 'layout', {
+      nativeEvent: { layout: { width: 353, height: 202 } },
     })
-    await act(() => {
-      await fireEvent(screen.getByTestId('gauge-tick-label'), 'layout', {
-        nativeEvent: { layout: { width: 51, height: 16 } },
-      })
+    await fireEvent(screen.getByTestId('gauge-tick-label'), 'layout', {
+      nativeEvent: { layout: { width: 51, height: 16 } },
     })
 
     expect(label().opacity).toBe(1)
@@ -380,7 +388,7 @@ describe('BudgetGauge', () => {
   it('has no pencil and no button when the budget cannot be changed from it', async () => {
     await renderGauge(MONTHS.under)
 
-    expect(screen.UNSAFE_queryByType(Pencil)).toBeNull()
+    expect(queryIcon(Pencil)).toBeNull()
     expect(screen.queryByTestId('gauge-edit')).toBeNull()
     expect(screen.getByTestId('gauge').props.accessibilityRole).toBeUndefined()
   })
@@ -389,7 +397,7 @@ describe('BudgetGauge', () => {
     const onEditBudget = jest.fn()
     await renderGauge({ ...MONTHS.under, onEditBudget })
 
-    expect(screen.UNSAFE_getByType(Pencil)).toBeTruthy()
+    expect(getIcon(Pencil)).toBeTruthy()
     await fireEvent.press(screen.getByTestId('gauge-edit'))
     await fireEvent(screen.getByTestId('gauge'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } })
 
@@ -457,7 +465,7 @@ describe('BudgetGauge', () => {
     })
 
     async function measure(pill: typeof freshPill, budget = '₹1,20,000', endWidth = ends.endWidth) {
-      await act(() => {
+      await act(async () => {
         await fireEvent(screen.getByTestId('gauge-dial'), 'layout', {
           nativeEvent: { layout: { x: 0, y: 0, ...narrow } },
         })
@@ -559,7 +567,7 @@ describe('BudgetGauge', () => {
     it('stay hidden until the drawing, the pill and both labels are all measured', async () => {
       await renderGauge({ spent: 0, budget: 120000, day: 1, daysInMonth: 30 })
 
-      await act(() => {
+      await act(async () => {
         await fireEvent(screen.getByTestId('gauge-dial'), 'layout', {
           nativeEvent: { layout: { x: 0, y: 0, ...narrow } },
         })
@@ -576,10 +584,8 @@ describe('BudgetGauge', () => {
 
       expect(endsStyle().opacity).toBe(0)
 
-      await act(() => {
-        await fireEvent(screen.getByText('₹1,20,000', { includeHiddenElements: true }), 'layout', {
-          nativeEvent: { layout: { width: ends.endWidth } },
-        })
+      await fireEvent(screen.getByText('₹1,20,000', { includeHiddenElements: true }), 'layout', {
+        nativeEvent: { layout: { width: ends.endWidth } },
       })
 
       expect(endsStyle().opacity).toBe(1)
@@ -618,14 +624,10 @@ describe('BudgetGauge', () => {
         ['gauge-ends', { height: ends.height }],
       ]
       for (const [testID, layout] of events) {
-        await act(() => {
-          await fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout } })
-        })
+        await fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout } })
         opacities.push(endsStyle().opacity)
       }
-      await act(() => {
-        await fireEvent(screen.getByText('₹70,000'), 'layout', { nativeEvent: { layout: { width: 45 } } })
-      })
+      await fireEvent(screen.getByText('₹70,000'), 'layout', { nativeEvent: { layout: { width: 45 } } })
       opacities.push(endsStyle().opacity)
 
       expect(opacities).toEqual([1, 1, 1, 1])
@@ -645,9 +647,7 @@ describe('BudgetGauge', () => {
           budget={120000}
         />
       )
-      await act(() => {
-        await fireEvent(screen.getByText('₹1,20,000'), 'layout', { nativeEvent: { layout: { width: ends.endWidth } } })
-      })
+      await fireEvent(screen.getByText('₹1,20,000'), 'layout', { nativeEvent: { layout: { width: ends.endWidth } } })
 
       expect(endsUnderArc()).toBe(false)
       expect(endsStyle()).toMatchObject({ alignSelf: 'stretch' })
@@ -659,10 +659,8 @@ describe('BudgetGauge', () => {
       await measure(freshPill)
       expect(endsUnderArc()).toBe(false)
 
-      await act(() => {
-        await fireEvent(screen.getByTestId('gauge-pill-frame'), 'layout', {
-          nativeEvent: { layout: { ...freshPill, x: 96, width: 128 } },
-        })
+      await fireEvent(screen.getByTestId('gauge-pill-frame'), 'layout', {
+        nativeEvent: { layout: { ...freshPill, x: 96, width: 128 } },
       })
 
       expect(endsUnderArc()).toBe(true)
