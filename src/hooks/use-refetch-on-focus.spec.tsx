@@ -1,7 +1,13 @@
-import { router, Stack } from 'expo-router'
+import { router, Stack, type Href } from 'expo-router'
 import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library'
 import { Text } from 'react-native'
 import { useRefetchOnFocus } from './use-refetch-on-focus'
+
+// `details` and `other` exist only in this spec's router. Once Metro has written the app's typed routes
+// (.expo/types), they are not among them, so the path is not checked against that list.
+function push(path: string) {
+  act(() => router.push(path as Href))
+}
 
 // A real stack, so that pushing a screen on top blurs `details` and going back focuses it again.
 async function openDetails(refetch: () => void) {
@@ -19,7 +25,7 @@ async function openDetails(refetch: () => void) {
     },
     { initialUrl: '/' }
   )
-  act(() => router.push('/details'))
+  push('/details')
   await screen.findByText('details')
 }
 
@@ -36,14 +42,14 @@ describe('useRefetchOnFocus', () => {
     const refetch = jest.fn()
     await openDetails(refetch)
 
-    act(() => router.push('/other'))
+    push('/other')
     await screen.findByText('other')
     expect(refetch).not.toHaveBeenCalled()
 
     act(() => router.back())
     await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1))
 
-    act(() => router.push('/other'))
+    push('/other')
     await screen.findByText('other')
     act(() => router.back())
     await waitFor(() => expect(refetch).toHaveBeenCalledTimes(2))
