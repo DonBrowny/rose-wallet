@@ -36,8 +36,6 @@
     "@expo/metro-runtime": "~58.0.19",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@lucide/lab": "^0.24.0",
-    "@react-navigation/bottom-tabs": "^7.3.10",
-    "@react-navigation/native": "^7.1.6",
     "@shopify/flash-list": "2.3.3",
     "@tanstack/react-query": "^5.108.8",
     "@wrack/react-native-tour-guide": "^0.1.3",
