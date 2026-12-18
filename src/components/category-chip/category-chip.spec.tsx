@@ -11,8 +11,8 @@ describe('CategoryChip', () => {
     mockOnPress.mockClear()
   })
 
-  it('renders the label text', () => {
-    const { getByText } = render(
+  it('renders the label text', async () => {
+    const { getByText } = await render(
       <CategoryChip
         label='Food'
         isSelected={false}
@@ -22,20 +22,20 @@ describe('CategoryChip', () => {
     expect(getByText('Food')).toBeTruthy()
   })
 
-  it('calls onPress when pressed', () => {
-    const { getByText } = render(
+  it('calls onPress when pressed', async () => {
+    const { getByText } = await render(
       <CategoryChip
         label='Food'
         isSelected={false}
         onPress={mockOnPress}
       />
     )
-    fireEvent.press(getByText('Food'))
+    await fireEvent.press(getByText('Food'))
     expect(mockOnPress).toHaveBeenCalledTimes(1)
   })
 
-  it('does not call onPress when disabled', () => {
-    const { getByText } = render(
+  it('does not call onPress when disabled', async () => {
+    const { getByText } = await render(
       <CategoryChip
         label='Food'
         isSelected={false}
@@ -43,12 +43,12 @@ describe('CategoryChip', () => {
         disabled
       />
     )
-    fireEvent.press(getByText('Food'))
+    await fireEvent.press(getByText('Food'))
     expect(mockOnPress).not.toHaveBeenCalled()
   })
 
-  it('has correct accessibility state when selected', () => {
-    const { getByRole } = render(
+  it('has correct accessibility state when selected', async () => {
+    const { getByRole } = await render(
       <CategoryChip
         label='Food'
         isSelected={true}
@@ -59,8 +59,8 @@ describe('CategoryChip', () => {
     expect(button.props.accessibilityState).toEqual({ selected: true, disabled: false })
   })
 
-  it('has correct accessibility state when disabled', () => {
-    const { getByRole } = render(
+  it('has correct accessibility state when disabled', async () => {
+    const { getByRole } = await render(
       <CategoryChip
         label='Food'
         isSelected={false}
@@ -72,8 +72,8 @@ describe('CategoryChip', () => {
     expect(button.props.accessibilityState).toEqual({ selected: false, disabled: true })
   })
 
-  it('renders the label in surface white when selected', () => {
-    const { getByText } = render(
+  it('renders the label in surface white when selected', async () => {
+    const { getByText } = await render(
       <CategoryChip
         label='Food'
         isSelected={true}
@@ -83,8 +83,8 @@ describe('CategoryChip', () => {
     expect(StyleSheet.flatten(getByText('Food').props.style).color).toBe(palette.ink[7])
   })
 
-  it('renders the label in primary purple when not selected', () => {
-    const { getByText } = render(
+  it('renders the label in primary purple when not selected', async () => {
+    const { getByText } = await render(
       <CategoryChip
         label='Food'
         isSelected={false}

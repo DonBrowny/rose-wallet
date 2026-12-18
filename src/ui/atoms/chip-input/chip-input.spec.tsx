@@ -16,8 +16,8 @@ function confirmButton() {
 }
 
 describe('ChipInput', () => {
-  it('draws a 44 high chip-shaped field: a 1.5 px brand edge on surface2', () => {
-    render(
+  it('draws a 44 high chip-shaped field: a 1.5 px brand edge on surface2', async () => {
+    await render(
       <ChipInput
         testID='field'
         value=''
@@ -35,8 +35,8 @@ describe('ChipInput', () => {
     })
   })
 
-  it('types in the body style, with the placeholder in textSubtle', () => {
-    render(
+  it('types in the body style, with the placeholder in textSubtle', async () => {
+    await render(
       <ChipInput
         value=''
         onChangeText={jest.fn()}
@@ -52,9 +52,9 @@ describe('ChipInput', () => {
     expect(input.props.placeholderTextColor).toBe(theme.colors.textSubtle)
   })
 
-  it('passes typed text to onChangeText', () => {
+  it('passes typed text to onChangeText', async () => {
     const onChangeText = jest.fn()
-    render(
+    await render(
       <ChipInput
         value=''
         onChangeText={onChangeText}
@@ -62,14 +62,14 @@ describe('ChipInput', () => {
       />
     )
 
-    fireEvent.changeText(screen.getByLabelText('Category name'), 'Pets')
+    await fireEvent.changeText(screen.getByLabelText('Category name'), 'Pets')
 
     expect(onChangeText).toHaveBeenCalledWith('Pets')
   })
 
-  it('disables the confirm button while there is no name', () => {
+  it('disables the confirm button while there is no name', async () => {
     const onConfirm = jest.fn()
-    render(
+    await render(
       <ChipInput
         value='   '
         onChangeText={jest.fn()}
@@ -80,15 +80,15 @@ describe('ChipInput', () => {
     expect(confirmButton()).toBeDisabled()
     expect(StyleSheet.flatten(confirmButton().props.style).backgroundColor).toBe(theme.colors.actionDisabledBg)
 
-    fireEvent.press(confirmButton())
-    fireEvent(screen.getByLabelText('Category name'), 'submitEditing')
+    await fireEvent.press(confirmButton())
+    await fireEvent(screen.getByLabelText('Category name'), 'submitEditing')
 
     expect(onConfirm).not.toHaveBeenCalled()
   })
 
-  it('confirms the trimmed name with the confirm button, which is primary', () => {
+  it('confirms the trimmed name with the confirm button, which is primary', async () => {
     const onConfirm = jest.fn()
-    render(
+    await render(
       <ChipInput
         value='  Pets '
         onChangeText={jest.fn()}
@@ -99,14 +99,14 @@ describe('ChipInput', () => {
     expect(confirmButton()).toBeEnabled()
     expect(StyleSheet.flatten(confirmButton().props.style).backgroundColor).toBe(theme.colors.actionPrimaryBg)
 
-    fireEvent.press(confirmButton())
+    await fireEvent.press(confirmButton())
 
     expect(onConfirm).toHaveBeenCalledWith('Pets')
   })
 
-  it("confirms from the keyboard's done key", () => {
+  it("confirms from the keyboard's done key", async () => {
     const onConfirm = jest.fn()
-    render(
+    await render(
       <ChipInput
         value='Pets'
         onChangeText={jest.fn()}
@@ -114,13 +114,13 @@ describe('ChipInput', () => {
       />
     )
 
-    fireEvent(screen.getByLabelText('Category name'), 'submitEditing')
+    await fireEvent(screen.getByLabelText('Category name'), 'submitEditing')
 
     expect(onConfirm).toHaveBeenCalledWith('Pets')
   })
 
-  it('gives the 36 dp confirm button a 44 dp touch target', () => {
-    render(
+  it('gives the 36 dp confirm button a 44 dp touch target', async () => {
+    await render(
       <ChipInput
         value='Pets'
         onChangeText={jest.fn()}
@@ -132,8 +132,8 @@ describe('ChipInput', () => {
     expect(CONFIRM_SIZE + 2 * CONFIRM_HIT_SLOP).toBeGreaterThanOrEqual(44)
   })
 
-  it('counts the characters against maxLength', () => {
-    render(
+  it('counts the characters against maxLength', async () => {
+    await render(
       <ChipInput
         value='Grocery'
         onChangeText={jest.fn()}
@@ -146,8 +146,8 @@ describe('ChipInput', () => {
     expect(screen.getByLabelText('Category name').props.maxLength).toBe(20)
   })
 
-  it('takes its own placeholder and confirm label', () => {
-    render(
+  it('takes its own placeholder and confirm label', async () => {
+    await render(
       <ChipInput
         value='Dairy'
         onChangeText={jest.fn()}
@@ -161,11 +161,11 @@ describe('ChipInput', () => {
     expect(screen.getByRole('button', { name: 'Add category' })).toBeTruthy()
   })
 
-  it('adds a chip and clears the field on confirm in the Confirm story', () => {
-    render(<Confirm />)
+  it('adds a chip and clears the field on confirm in the Confirm story', async () => {
+    await render(<Confirm />)
 
-    fireEvent.changeText(screen.getByLabelText('Category name'), ' Dairy ')
-    fireEvent.press(confirmButton())
+    await fireEvent.changeText(screen.getByLabelText('Category name'), ' Dairy ')
+    await fireEvent.press(confirmButton())
 
     expect(screen.getByRole('button', { name: 'Dairy' })).toBeSelected()
     expect(screen.getByLabelText('Category name').props.value).toBe('')
@@ -177,8 +177,8 @@ describe('ChipInput', () => {
     ['Empty', Empty],
     ['Typing', Typing],
     ['Confirm', Confirm],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

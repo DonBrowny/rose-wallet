@@ -14,13 +14,13 @@ const ITEM: MerchantReviewItem = {
   mergedInto: null,
 }
 
-function renderCard(item: MerchantReviewItem = ITEM) {
+async function renderCard(item: MerchantReviewItem = ITEM) {
   const handlers = {
     onCategorize: jest.fn().mockResolvedValue(undefined),
     onMerge: jest.fn().mockResolvedValue(undefined),
     onRename: jest.fn().mockResolvedValue(undefined),
   }
-  const utils = render(
+  const utils = await render(
     <MerchantReviewCard
       item={item}
       categories={['Food', 'Groceries']}
@@ -31,44 +31,44 @@ function renderCard(item: MerchantReviewItem = ITEM) {
 }
 
 describe('MerchantReviewCard', () => {
-  it('shows the merchant with its count and total', () => {
-    const { getByText } = renderCard()
+  it('shows the merchant with its count and total', async () => {
+    const { getByText } = await renderCard()
 
     expect(getByText('Sunrise Dairy')).toBeTruthy()
     expect(getByText(/3 transactions/)).toBeTruthy()
   })
 
   it('sets a category from a chip or a typed one', async () => {
-    const { getByText, getByTestId, onCategorize } = renderCard()
+    const { getByText, getByTestId, onCategorize } = await renderCard()
 
-    await act(async () => fireEvent.press(getByText('Groceries')))
+    await act(async () => await fireEvent.press(getByText('Groceries')))
     expect(onCategorize).toHaveBeenCalledWith('Groceries')
 
-    fireEvent.changeText(getByTestId('custom-category-input'), ' Milk ')
-    await act(async () => fireEvent(getByTestId('custom-category-input'), 'submitEditing'))
+    await fireEvent.changeText(getByTestId('custom-category-input'), ' Milk ')
+    await act(async () => await fireEvent(getByTestId('custom-category-input'), 'submitEditing'))
     expect(onCategorize).toHaveBeenCalledWith('Milk')
   })
 
   it('offers the merge suggestion', async () => {
-    const { getByText, onMerge } = renderCard()
+    const { getByText, onMerge } = await renderCard()
 
     expect(getByText('Sunrise Dairy Farms')).toBeTruthy()
-    await act(async () => fireEvent.press(getByText('Merge')))
+    await act(async () => await fireEvent.press(getByText('Merge')))
     expect(onMerge).toHaveBeenCalledWith({ merchantId: 2, name: 'Sunrise Dairy Farms' })
   })
 
   it('renames the merchant', async () => {
-    const { getByLabelText, getByTestId, onRename } = renderCard()
+    const { getByLabelText, getByTestId, onRename } = await renderCard()
 
-    fireEvent.press(getByLabelText('Rename'))
-    fireEvent.changeText(getByTestId('merchant-name-input'), 'Sunrise Milk')
-    await act(async () => fireEvent.press(getByLabelText('Save name')))
+    await fireEvent.press(getByLabelText('Rename'))
+    await fireEvent.changeText(getByTestId('merchant-name-input'), 'Sunrise Milk')
+    await act(async () => await fireEvent.press(getByLabelText('Save name')))
 
     expect(onRename).toHaveBeenCalledWith('Sunrise Milk')
   })
 
   it('shows the category set, a merge done, and an action that failed', async () => {
-    const { getByText, getByRole, onCategorize } = renderCard({
+    const { getByText, getByRole, onCategorize } = await renderCard({
       ...ITEM,
       name: 'Sunrise Dairy Farms',
       categoryName: 'Dairy',
@@ -81,7 +81,7 @@ describe('MerchantReviewCard', () => {
     expect(getByRole('button', { name: 'Dairy', selected: true })).toBeTruthy()
 
     onCategorize.mockRejectedValueOnce(new Error('Database is locked'))
-    fireEvent.press(getByText('Food'))
+    await fireEvent.press(getByText('Food'))
     await waitFor(() => expect(getByText('Database is locked')).toBeTruthy())
   })
 })

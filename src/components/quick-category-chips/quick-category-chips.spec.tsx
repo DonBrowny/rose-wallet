@@ -20,8 +20,8 @@ describe('QuickCategoryChips', () => {
     mockOnEditPress.mockClear()
   })
 
-  it('renders all category chips', () => {
-    const { getByText } = render(
+  it('renders all category chips', async () => {
+    const { getByText } = await render(
       <QuickCategoryChips
         categories={mockCategories}
         selectedCategory=''
@@ -36,8 +36,8 @@ describe('QuickCategoryChips', () => {
     expect(getByText('Entertainment')).toBeTruthy()
   })
 
-  it('calls onSelectCategory when a chip is pressed', () => {
-    const { getByText } = render(
+  it('calls onSelectCategory when a chip is pressed', async () => {
+    const { getByText } = await render(
       <QuickCategoryChips
         categories={mockCategories}
         selectedCategory=''
@@ -46,12 +46,12 @@ describe('QuickCategoryChips', () => {
       />
     )
 
-    fireEvent.press(getByText('Food'))
+    await fireEvent.press(getByText('Food'))
     expect(mockOnSelectCategory).toHaveBeenCalledWith('Food')
   })
 
-  it('calls onEditPress when edit button is pressed', () => {
-    const { getByLabelText } = render(
+  it('calls onEditPress when edit button is pressed', async () => {
+    const { getByLabelText } = await render(
       <QuickCategoryChips
         categories={mockCategories}
         selectedCategory=''
@@ -60,12 +60,12 @@ describe('QuickCategoryChips', () => {
       />
     )
 
-    fireEvent.press(getByLabelText('Edit quick categories'))
+    await fireEvent.press(getByLabelText('Edit quick categories'))
     expect(mockOnEditPress).toHaveBeenCalledTimes(1)
   })
 
-  it('returns null when loading', () => {
-    const { queryByText } = render(
+  it('returns null when loading', async () => {
+    const { queryByText } = await render(
       <QuickCategoryChips
         categories={mockCategories}
         selectedCategory=''
@@ -78,8 +78,8 @@ describe('QuickCategoryChips', () => {
     expect(queryByText('Food')).toBeNull()
   })
 
-  it('shows default categories when categories array is empty', () => {
-    const { getByText } = render(
+  it('shows default categories when categories array is empty', async () => {
+    const { getByText } = await render(
       <QuickCategoryChips
         categories={[]}
         selectedCategory=''
@@ -93,8 +93,8 @@ describe('QuickCategoryChips', () => {
     })
   })
 
-  it('selects category matching selectedCategory prop', () => {
-    const { getByText } = render(
+  it('selects category matching selectedCategory prop', async () => {
+    const { getByText } = await render(
       <QuickCategoryChips
         categories={mockCategories}
         selectedCategory='Food'

@@ -14,8 +14,8 @@ describe('BudgetInfoRows', () => {
     jest.clearAllMocks()
   })
 
-  it('renders labels and formatted values', () => {
-    const { getByText } = render(
+  it('renders labels and formatted values', async () => {
+    const { getByText } = await render(
       <BudgetInfoRows
         spentFormatted='₹1,000'
         budgetFormatted='₹5,000'
@@ -28,11 +28,11 @@ describe('BudgetInfoRows', () => {
     expect(getByText('₹5,000')).toBeTruthy()
   })
 
-  it('navigates to expense history when Monthly Expense row is pressed', () => {
+  it('navigates to expense history when Monthly Expense row is pressed', async () => {
     const push = jest.fn()
     ;(useRouter as unknown as jest.Mock).mockReturnValue({ push })
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <BudgetInfoRows
         spentFormatted='₹1,000'
         budgetFormatted='₹5,000'
@@ -40,15 +40,15 @@ describe('BudgetInfoRows', () => {
       />
     )
 
-    fireEvent.press(getByText('Monthly Expense'))
+    await fireEvent.press(getByText('Monthly Expense'))
     expect(push).toHaveBeenCalledWith('/expense-history')
   })
 
-  it('opens the budget edit modal when Monthly Budget row is pressed', () => {
+  it('opens the budget edit modal when Monthly Budget row is pressed', async () => {
     const push = jest.fn()
     ;(useRouter as unknown as jest.Mock).mockReturnValue({ push })
 
-    const { getByText, queryByText } = render(
+    const { getByText, queryByText } = await render(
       <BudgetInfoRows
         spentFormatted='₹1,000'
         budgetFormatted='₹5,000'
@@ -58,7 +58,7 @@ describe('BudgetInfoRows', () => {
 
     expect(queryByText('Edit Monthly Budget')).toBeNull()
 
-    fireEvent.press(getByText('Monthly Budget'))
+    await fireEvent.press(getByText('Monthly Budget'))
 
     expect(getByText('Edit Monthly Budget')).toBeTruthy()
   })

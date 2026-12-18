@@ -9,8 +9,8 @@ import * as stories from './group-header.stories'
 const { Playground, OverRows, LongText } = composeStories(stories)
 
 describe('GroupHeader', () => {
-  it('is one header for TalkBack: the day and its total', () => {
-    render(
+  it('is one header for TalkBack: the day and its total', async () => {
+    await render(
       <GroupHeader
         title='Today'
         total='₹745'
@@ -20,8 +20,8 @@ describe('GroupHeader', () => {
     expect(screen.getByRole('header', { name: 'Today, ₹745' })).toBeTruthy()
   })
 
-  it('draws the day in the label token and the total in meta, both textSubtle, the total tabular', () => {
-    render(
+  it('draws the day in the label token and the total in meta, both textSubtle, the total tabular', async () => {
+    await render(
       <GroupHeader
         title='Yesterday'
         total='₹2,260'
@@ -42,8 +42,8 @@ describe('GroupHeader', () => {
     })
   })
 
-  it('lines the two up on their baseline, 4 above the first row', () => {
-    render(
+  it('lines the two up on their baseline, 4 above the first row', async () => {
+    await render(
       <GroupHeader
         testID='header'
         title='Today'
@@ -62,8 +62,8 @@ describe('GroupHeader', () => {
     ['Playground', Playground],
     ['OverRows', OverRows],
     ['LongText', LongText],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

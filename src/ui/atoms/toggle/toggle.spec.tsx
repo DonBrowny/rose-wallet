@@ -23,8 +23,8 @@ function thumbStyle() {
 }
 
 describe('Toggle', () => {
-  it('draws on as a brand track with a bgScreen thumb at the end', () => {
-    render(
+  it('draws on as a brand track with a bgScreen thumb at the end', async () => {
+    await render(
       <Toggle
         value
         onValueChange={() => {}}
@@ -43,8 +43,8 @@ describe('Toggle', () => {
     expect(thumbStyle()).toMatchObject({ width: 18, height: 18, backgroundColor: theme.colors.bgScreen })
   })
 
-  it('draws off as an inset track with a lineStrong edge and an iconSubtle thumb at the start', () => {
-    render(
+  it('draws off as an inset track with a lineStrong edge and an iconSubtle thumb at the start', async () => {
+    await render(
       <Toggle
         value={false}
         onValueChange={() => {}}
@@ -60,9 +60,9 @@ describe('Toggle', () => {
     expect(thumbStyle().backgroundColor).toBe(theme.colors.iconSubtle)
   })
 
-  it('reports the new value on a tap', () => {
+  it('reports the new value on a tap', async () => {
     const onValueChange = jest.fn()
-    render(
+    await render(
       <Toggle
         value={false}
         onValueChange={onValueChange}
@@ -70,13 +70,13 @@ describe('Toggle', () => {
       />
     )
 
-    fireEvent.press(toggle())
+    await fireEvent.press(toggle())
     expect(onValueChange).toHaveBeenLastCalledWith(true)
   })
 
-  it('reports off when tapped on', () => {
+  it('reports off when tapped on', async () => {
     const onValueChange = jest.fn()
-    render(
+    await render(
       <Toggle
         value
         onValueChange={onValueChange}
@@ -84,12 +84,12 @@ describe('Toggle', () => {
       />
     )
 
-    fireEvent.press(toggle())
+    await fireEvent.press(toggle())
     expect(onValueChange).toHaveBeenLastCalledWith(false)
   })
 
-  it('is a switch to TalkBack, with its label and checked state', () => {
-    render(
+  it('is a switch to TalkBack, with its label and checked state', async () => {
+    await render(
       <Toggle
         value
         onValueChange={() => {}}
@@ -101,8 +101,8 @@ describe('Toggle', () => {
     expect(element.props.accessibilityState).toEqual({ checked: true, disabled: false })
   })
 
-  it('has a 44 high touch target', () => {
-    render(
+  it('has a 44 high touch target', async () => {
+    await render(
       <Toggle
         value
         onValueChange={() => {}}
@@ -113,9 +113,9 @@ describe('Toggle', () => {
     expect(26 + top + bottom).toBe(44)
   })
 
-  it('ignores taps when disabled, and draws the disabled colours', () => {
+  it('ignores taps when disabled, and draws the disabled colours', async () => {
     const onValueChange = jest.fn()
-    render(
+    await render(
       <Toggle
         value
         disabled
@@ -123,7 +123,7 @@ describe('Toggle', () => {
       />
     )
 
-    fireEvent.press(toggle())
+    await fireEvent.press(toggle())
 
     expect(onValueChange).not.toHaveBeenCalled()
     expect(toggle().props.accessibilityState).toEqual({ checked: true, disabled: true })
@@ -140,16 +140,16 @@ describe('Toggle', () => {
       ['OnAndOff', OnAndOff],
       ['Disabled', Disabled],
       ['InARow', InARow],
-    ])('renders %s', (_, Story) => {
-      render(<Story />)
+    ])('renders %s', async (_, Story) => {
+      await render(<Story />)
 
       expect(screen.toJSON()).toBeTruthy()
     })
 
-    it('switches when tapped', () => {
-      render(<Playground />)
+    it('switches when tapped', async () => {
+      await render(<Playground />)
 
-      fireEvent.press(toggle())
+      await fireEvent.press(toggle())
 
       expect(toggle().props.accessibilityState.checked).toBe(false)
     })

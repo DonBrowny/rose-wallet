@@ -19,8 +19,8 @@ const RECORD: StatementImport = {
 }
 
 describe('StatementImportHistoryItem', () => {
-  it('shows what the import was and what it added', () => {
-    const { getByText } = render(
+  it('shows what the import was and what it added', async () => {
+    const { getByText } = await render(
       <StatementImportHistoryItem
         record={RECORD}
         isUndoing={false}
@@ -34,9 +34,9 @@ describe('StatementImportHistoryItem', () => {
     expect(getByText('12 added, 30 already in Rose · imported 2 Apr 2026')).toBeTruthy()
   })
 
-  it('undoes the import', () => {
+  it('undoes the import', async () => {
     const onUndo = jest.fn()
-    const { getByText } = render(
+    const { getByText } = await render(
       <StatementImportHistoryItem
         record={{ ...RECORD, account: null }}
         isUndoing={false}
@@ -45,7 +45,7 @@ describe('StatementImportHistoryItem', () => {
     )
 
     expect(getByText('Example Savings')).toBeTruthy()
-    fireEvent.press(getByText('Undo import'))
+    await fireEvent.press(getByText('Undo import'))
     expect(onUndo).toHaveBeenCalled()
   })
 })

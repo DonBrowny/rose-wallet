@@ -15,8 +15,8 @@ function buttonStyle(name: string) {
 }
 
 describe('ActionPair', () => {
-  it('draws Cancel as secondary on the left and the action as primary on the right', () => {
-    render(
+  it('draws Cancel as secondary on the left and the action as primary on the right', async () => {
+    await render(
       <ActionPair
         secondary={{ label: 'Cancel' }}
         primary={{ label: 'Save budget' }}
@@ -34,8 +34,8 @@ describe('ActionPair', () => {
   // long label gets room on either side (screens 06, 17, 38, 40 and 41 split the row differently).
   const fit = { flexGrow: FIT_GROW, flexShrink: FIT_SHRINK, flexBasis: 'auto' }
 
-  it("starts each button at its label's width and shares the rest of the row equally", () => {
-    render(
+  it("starts each button at its label's width and shares the rest of the row equally", async () => {
+    await render(
       <ActionPair
         secondary={{ label: 'Cancel' }}
         primary={{ label: 'Move to Groceries' }}
@@ -51,8 +51,8 @@ describe('ActionPair', () => {
     expect(buttonStyle('Move to Groceries').flex).toBeUndefined()
   })
 
-  it('gives a long secondary label the same room as a long action (screens 40, 41)', () => {
-    render(
+  it('gives a long secondary label the same room as a long action (screens 40, 41)', async () => {
+    await render(
       <ActionPair
         secondary={{ label: 'Choose another file' }}
         primary={{ label: 'Next' }}
@@ -63,8 +63,8 @@ describe('ActionPair', () => {
     expect(buttonStyle('Next')).toMatchObject(fit)
   })
 
-  it('keeps the fit when the secondary button takes another kind', () => {
-    render(
+  it('keeps the fit when the secondary button takes another kind', async () => {
+    await render(
       <ActionPair
         secondary={{ label: 'Stop using', kind: 'danger' }}
         primary={{ label: 'Done' }}
@@ -75,8 +75,8 @@ describe('ActionPair', () => {
     expect(buttonStyle('Done')).toMatchObject(fit)
   })
 
-  it('keeps each label on one line, so a label that is too long ends in "…" and never wraps', () => {
-    render(
+  it('keeps each label on one line, so a label that is too long ends in "…" and never wraps', async () => {
+    await render(
       <ActionPair
         secondary={{ label: 'Not an expense' }}
         primary={{ label: 'Next example' }}
@@ -87,8 +87,8 @@ describe('ActionPair', () => {
     expect(screen.getByText('Next example').props.numberOfLines).toBe(1)
   })
 
-  it('takes the kind of each button', () => {
-    render(
+  it('takes the kind of each button', async () => {
+    await render(
       <ActionPair
         secondary={{ label: 'Cancel' }}
         primary={{ label: 'Delete', kind: 'destructive' }}
@@ -98,42 +98,42 @@ describe('ActionPair', () => {
     expect(buttonStyle('Delete')).toMatchObject({ backgroundColor: colors.actionDangerBg })
   })
 
-  it('draws one button across the row when there is no secondary action', () => {
-    render(<ActionPair primary={{ label: 'Save and import' }} />)
+  it('draws one button across the row when there is no secondary action', async () => {
+    await render(<ActionPair primary={{ label: 'Save and import' }} />)
 
     expect(screen.getAllByRole('button')).toHaveLength(1)
     // A grow factor alone in the row: the button fills it.
     expect(buttonStyle('Save and import').flexGrow).toBeGreaterThan(0)
   })
 
-  it('calls each button its own onPress', () => {
+  it('calls each button its own onPress', async () => {
     const onCancel = jest.fn()
     const onSave = jest.fn()
-    render(
+    await render(
       <ActionPair
         secondary={{ label: 'Cancel', onPress: onCancel }}
         primary={{ label: 'Save budget', onPress: onSave }}
       />
     )
 
-    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
-    fireEvent.press(screen.getByRole('button', { name: 'Save budget' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Save budget' }))
 
     expect(onCancel).toHaveBeenCalledTimes(1)
     expect(onSave).toHaveBeenCalledTimes(1)
   })
 
-  it('renders the stories', () => {
-    render(<Playground />)
-    fireEvent.press(screen.getByRole('button', { name: 'Save budget' }))
+  it('renders the stories', async () => {
+    await render(<Playground />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Save budget' }))
     expect(screen.getByText('Save budget · 1')).toBeTruthy()
 
-    render(<Pairs />)
+    await render(<Pairs />)
     expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy()
   })
 
-  it('shows the longest labels the screens use, every pair with the same fit', () => {
-    render(<ScreenLabels />)
+  it('shows the longest labels the screens use, every pair with the same fit', async () => {
+    await render(<ScreenLabels />)
 
     expect(buttonStyle('Move to Groceries')).toMatchObject(fit)
     expect(buttonStyle('See December 2026')).toMatchObject(fit)

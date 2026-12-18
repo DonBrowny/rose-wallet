@@ -18,23 +18,23 @@ export const header: NonNullable<StackOptions['header']> = (props) => <AppBarHea
 
 describe('AppBar', () => {
   describe('sub-screen', () => {
-    it('has a Back button that TalkBack reads as Back, and the title as a header', () => {
+    it('has a Back button that TalkBack reads as Back, and the title as a header', async () => {
       const onBack = jest.fn()
-      render(
+      await render(
         <AppBar
           title='Settings'
           onBack={onBack}
         />
       )
 
-      fireEvent.press(screen.getByRole('button', { name: 'Back' }))
+      await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
 
       expect(onBack).toHaveBeenCalledTimes(1)
       expect(screen.getByRole('header', { name: 'Settings' })).toBeTruthy()
     })
 
-    it('sets the title in the title token, on one line', () => {
-      render(<AppBar title='Settings' />)
+    it('sets the title in the title token, on one line', async () => {
+      await render(<AppBar title='Settings' />)
 
       const title = screen.getByText('Settings')
       expect(title.props.numberOfLines).toBe(1)
@@ -44,14 +44,14 @@ describe('AppBar', () => {
       })
     })
 
-    it('has no Back button without onBack', () => {
-      render(<AppBar title='Settings' />)
+    it('has no Back button without onBack', async () => {
+      await render(<AppBar title='Settings' />)
 
       expect(screen.queryByRole('button')).toBeNull()
     })
 
-    it('lays out as the screens draw it: padding 6 20 0, at least 48 high, Back pulled 12 into the padding', () => {
-      render(
+    it('lays out as the screens draw it: padding 6 20 0, at least 48 high, Back pulled 12 into the padding', async () => {
+      await render(
         <AppBar
           testID='bar'
           title='Settings'
@@ -71,8 +71,8 @@ describe('AppBar', () => {
       })
     })
 
-    it('shows the right slot', () => {
-      render(
+    it('shows the right slot', async () => {
+      await render(
         <AppBar
           title='Review detected spends'
           right={<AppBar title='Right slot' />}
@@ -84,10 +84,10 @@ describe('AppBar', () => {
   })
 
   describe('home', () => {
-    it('shows the month as a header, with History and Settings buttons that TalkBack reads', () => {
+    it('shows the month as a header, with History and Settings buttons that TalkBack reads', async () => {
       const onHistory = jest.fn()
       const onSettings = jest.fn()
-      render(
+      await render(
         <AppBar
           form='home'
           month='August 2026'
@@ -96,16 +96,16 @@ describe('AppBar', () => {
         />
       )
 
-      fireEvent.press(screen.getByRole('button', { name: 'History' }))
-      fireEvent.press(screen.getByRole('button', { name: 'Settings' }))
+      await fireEvent.press(screen.getByRole('button', { name: 'History' }))
+      await fireEvent.press(screen.getByRole('button', { name: 'Settings' }))
 
       expect(onHistory).toHaveBeenCalledTimes(1)
       expect(onSettings).toHaveBeenCalledTimes(1)
       expect(screen.getByRole('header', { name: 'August 2026' })).toBeTruthy()
     })
 
-    it('draws History and Settings in textSubtle at 19 dp', () => {
-      render(
+    it('draws History and Settings in textSubtle at 19 dp', async () => {
+      await render(
         <AppBar
           form='home'
           month='August 2026'
@@ -115,18 +115,18 @@ describe('AppBar', () => {
       )
 
       const history = screen.getByRole('button', { name: 'History' })
-      const glyphs = history.findAll(
-        (node: { props: { size?: number; color?: string } }) =>
-          node.props.size === 19 && node.props.color === colors.textSubtle
+      // A Lucide icon draws an Svg as wide and high as its size, in a stroke of its colour.
+      const glyphs = history.queryAll(
+        (node) => node.props.width === 19 && node.props.height === 19 && node.props.stroke === colors.textSubtle
       )
       expect(glyphs.length).toBeGreaterThan(0)
     })
   })
 
   describe('AppBarHeader', () => {
-    it('takes the title from the options and goes back when there is a screen to go back to', () => {
+    it('takes the title from the options and goes back when there is a screen to go back to', async () => {
       const goBack = jest.fn()
-      render(
+      await render(
         <AppBarHeader
           navigation={{ goBack }}
           route={{ name: 'settings' }}
@@ -135,14 +135,14 @@ describe('AppBar', () => {
         />
       )
 
-      fireEvent.press(screen.getByRole('button', { name: 'Back' }))
+      await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
 
       expect(goBack).toHaveBeenCalledTimes(1)
       expect(screen.getByRole('header', { name: 'Settings' })).toBeTruthy()
     })
 
-    it('falls back to the route name, has no Back on the first screen, and fills the right slot', () => {
-      render(
+    it('falls back to the route name, has no Back on the first screen, and fills the right slot', async () => {
+      await render(
         <AppBarHeader
           navigation={{ goBack: jest.fn() }}
           route={{ name: 'patterns' }}
@@ -156,22 +156,22 @@ describe('AppBar', () => {
     })
   })
 
-  it('renders the stories', () => {
-    render(<Playground />)
-    fireEvent.press(screen.getByRole('button', { name: 'Back' }))
+  it('renders the stories', async () => {
+    await render(<Playground />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
     expect(screen.getByText('Last tapped: Back')).toBeTruthy()
 
-    render(<SubScreen />)
-    fireEvent.press(screen.getByRole('button', { name: 'Delete expense' }))
+    await render(<SubScreen />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete expense' }))
     expect(screen.getByText('Last tapped: Delete expense')).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'List view' })).toBeTruthy()
 
-    render(<Home />)
-    fireEvent.press(screen.getByRole('button', { name: 'Settings' }))
+    await render(<Home />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Settings' }))
     expect(screen.getByText('Last tapped: Settings')).toBeTruthy()
 
-    render(<AsHeader />)
-    fireEvent.press(screen.getByRole('button', { name: 'Back' }))
+    await render(<AsHeader />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
     expect(screen.getByText('Last tapped: Back')).toBeTruthy()
   })
 })

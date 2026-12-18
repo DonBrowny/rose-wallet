@@ -10,8 +10,8 @@ describe('ChecklistItem', () => {
   })
 
   describe('pending status', () => {
-    it('renders title and progress', () => {
-      const { getByText } = render(
+    it('renders title and progress', async () => {
+      const { getByText } = await render(
         <ChecklistItem
           title='Review patterns'
           status='pending'
@@ -24,8 +24,8 @@ describe('ChecklistItem', () => {
       expect(getByText('0/2 reviewed')).toBeTruthy()
     })
 
-    it('renders Start button', () => {
-      const { getByText } = render(
+    it('renders Start button', async () => {
+      const { getByText } = await render(
         <ChecklistItem
           title='Review patterns'
           status='pending'
@@ -36,8 +36,8 @@ describe('ChecklistItem', () => {
       expect(getByText('Start')).toBeTruthy()
     })
 
-    it('calls onPress when button is pressed', () => {
-      const { getByText } = render(
+    it('calls onPress when button is pressed', async () => {
+      const { getByText } = await render(
         <ChecklistItem
           title='Review patterns'
           status='pending'
@@ -45,14 +45,14 @@ describe('ChecklistItem', () => {
         />
       )
 
-      fireEvent.press(getByText('Start'))
+      await fireEvent.press(getByText('Start'))
       expect(mockOnPress).toHaveBeenCalledTimes(1)
     })
   })
 
   describe('completed status', () => {
-    it('renders Done button', () => {
-      const { getByText } = render(
+    it('renders Done button', async () => {
+      const { getByText } = await render(
         <ChecklistItem
           title='Review patterns'
           status='completed'
@@ -63,8 +63,8 @@ describe('ChecklistItem', () => {
       expect(getByText('Done')).toBeTruthy()
     })
 
-    it('does not render progress when completed', () => {
-      const { queryByText } = render(
+    it('does not render progress when completed', async () => {
+      const { queryByText } = await render(
         <ChecklistItem
           title='Review patterns'
           status='completed'
@@ -78,8 +78,8 @@ describe('ChecklistItem', () => {
   })
 
   describe('locked status', () => {
-    it('renders Locked button', () => {
-      const { getByText } = render(
+    it('renders Locked button', async () => {
+      const { getByText } = await render(
         <ChecklistItem
           title='Add expenses'
           status='locked'
@@ -91,8 +91,8 @@ describe('ChecklistItem', () => {
       expect(getByText('Locked')).toBeTruthy()
     })
 
-    it('renders progress text when locked', () => {
-      const { getByText } = render(
+    it('renders progress text when locked', async () => {
+      const { getByText } = await render(
         <ChecklistItem
           title='Add expenses'
           status='locked'

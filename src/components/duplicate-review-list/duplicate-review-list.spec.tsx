@@ -39,8 +39,8 @@ const PAIRS: ReviewPair[] = [
 ]
 
 describe('DuplicateReviewList', () => {
-  it('shows both sides of each pair', () => {
-    const { getByTestId } = render(
+  it('shows both sides of each pair', async () => {
+    const { getByTestId } = await render(
       <DuplicateReviewList
         pairs={PAIRS}
         separate={[]}
@@ -61,9 +61,9 @@ describe('DuplicateReviewList', () => {
     expect(second.getByText('No date')).toBeTruthy()
   })
 
-  it('marks a pair as different or the same', () => {
+  it('marks a pair as different or the same', async () => {
     const onChange = jest.fn()
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <DuplicateReviewList
         pairs={PAIRS}
         separate={[5]}
@@ -72,15 +72,15 @@ describe('DuplicateReviewList', () => {
       />
     )
 
-    fireEvent.press(within(getByTestId('review-pair-3')).getByText('Different'))
+    await fireEvent.press(within(getByTestId('review-pair-3')).getByText('Different'))
     expect(onChange).toHaveBeenCalledWith(3, true)
-    fireEvent.press(within(getByTestId('review-pair-5')).getByText('Same transaction'))
+    await fireEvent.press(within(getByTestId('review-pair-5')).getByText('Same transaction'))
     expect(onChange).toHaveBeenCalledWith(5, false)
   })
 
-  it('confirms all in one tap, and says how many will be added', () => {
+  it('confirms all in one tap, and says how many will be added', async () => {
     const onConfirm = jest.fn()
-    const all = render(
+    const all = await render(
       <DuplicateReviewList
         pairs={PAIRS}
         separate={[]}
@@ -88,10 +88,10 @@ describe('DuplicateReviewList', () => {
         onConfirm={onConfirm}
       />
     )
-    fireEvent.press(all.getByText('Confirm all and import'))
+    await fireEvent.press(all.getByText('Confirm all and import'))
     expect(onConfirm).toHaveBeenCalled()
 
-    const some = render(
+    const some = await render(
       <DuplicateReviewList
         pairs={PAIRS}
         separate={[5]}

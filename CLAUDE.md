@@ -240,6 +240,7 @@ Use absolute imports: `import { getDrizzleDb } from '@/services/database/db'`
 - Framework: Jest with jest-expo preset
 - Setup files: `jest-setup.js`, `src/unistyles.ts`, `react-native-unistyles/mocks`
 - Test pattern: `**/?(*.)+(spec|test).ts?(x)`
+- Testing Library 14: `render`, `rerender`, `unmount`, `renderHook`, `fireEvent` and `act` return promises; await them. The tree has host elements only (View, Text, TextInput, Modal…), no composite components: query by role, text or testID. Where nothing else finds an element, `src/test-utils/host-queries.ts` finds a host type, or a Lucide icon by its drawing.
 - Run single test file:
   ```bash
   pnpm test -- path/to/file.spec.ts

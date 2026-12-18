@@ -20,9 +20,9 @@ function iconStroke() {
 }
 
 describe('IconButton', () => {
-  it('is a button named by its accessibility label, and calls onPress', () => {
+  it('is a button named by its accessibility label, and calls onPress', async () => {
     const onPress = jest.fn()
-    render(
+    await render(
       <IconButton
         icon={ArrowLeft}
         accessibilityLabel='Back'
@@ -30,14 +30,14 @@ describe('IconButton', () => {
       />
     )
 
-    fireEvent.press(screen.getByRole('button', { name: 'Back' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
 
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  it('does not call onPress when disabled, and draws the icon in the disabled colour', () => {
+  it('does not call onPress when disabled, and draws the icon in the disabled colour', async () => {
     const onPress = jest.fn()
-    render(
+    await render(
       <IconButton
         testID='back'
         icon={ArrowLeft}
@@ -48,15 +48,15 @@ describe('IconButton', () => {
     )
 
     const button = screen.getByRole('button', { name: 'Back' })
-    fireEvent.press(button)
+    await fireEvent.press(button)
 
     expect(onPress).not.toHaveBeenCalled()
     expect(button.props.accessibilityState).toMatchObject({ disabled: true })
     expect(iconStroke()).toBe(colors.actionDisabledFg)
   })
 
-  it('is 44 × 44 with radius.button and no fill, and draws a 20 dp icon in textPrimary', () => {
-    render(
+  it('is 44 × 44 with radius.button and no fill, and draws a 20 dp icon in textPrimary', async () => {
+    await render(
       <IconButton
         testID='back'
         icon={ArrowLeft}
@@ -72,8 +72,8 @@ describe('IconButton', () => {
     expect(icon.props.width).toBe(20)
   })
 
-  it('takes an icon colour by token name', () => {
-    render(
+  it('takes an icon colour by token name', async () => {
+    await render(
       <IconButton
         testID='back'
         icon={ArrowLeft}
@@ -85,8 +85,8 @@ describe('IconButton', () => {
     expect(iconStroke()).toBe(colors.textSubtle)
   })
 
-  it('fills statePressedBg when pressed', () => {
-    render(
+  it('fills statePressedBg when pressed', async () => {
+    await render(
       <IconButton
         icon={ArrowLeft}
         accessibilityLabel='Back'
@@ -97,8 +97,8 @@ describe('IconButton', () => {
     expect(buttonStyle('Back').backgroundColor).toBe(colors.statePressedBg)
   })
 
-  it('fills actionPrimaryBg when selected, with the icon in actionPrimaryFg, and says so to TalkBack', () => {
-    render(
+  it('fills actionPrimaryBg when selected, with the icon in actionPrimaryFg, and says so to TalkBack', async () => {
+    await render(
       <IconButton
         testID='back'
         icon={ArrowLeft}
@@ -112,8 +112,8 @@ describe('IconButton', () => {
     expect(screen.getByRole('button', { name: 'Back' }).props.accessibilityState).toMatchObject({ selected: true })
   })
 
-  it('takes the disabled fill and icon when disabled and selected, so it reads as disabled', () => {
-    render(
+  it('takes the disabled fill and icon when disabled and selected, so it reads as disabled', async () => {
+    await render(
       <IconButton
         testID='back'
         icon={ArrowLeft}
@@ -127,10 +127,10 @@ describe('IconButton', () => {
     expect(iconStroke()).toBe(colors.actionDisabledFg)
   })
 
-  it('switches the selected view in the Selected story', () => {
-    render(<Selected />)
+  it('switches the selected view in the Selected story', async () => {
+    await render(<Selected />)
 
-    fireEvent.press(screen.getByRole('button', { name: 'List view' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'List view' }))
 
     expect(screen.getByRole('button', { name: 'List view' }).props.accessibilityState.selected).toBe(true)
     expect(screen.getByRole('button', { name: 'Card view' }).props.accessibilityState.selected).toBe(false)
@@ -141,8 +141,8 @@ describe('IconButton', () => {
     ['States', States],
     ['Colors', Colors],
     ['AppBar', AppBar],
-  ])('renders the %s story, with a label on every button', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story, with a label on every button', async (_, Story) => {
+    await render(<Story />)
 
     const buttons = screen.getAllByRole('button')
     expect(buttons.length).toBeGreaterThan(0)

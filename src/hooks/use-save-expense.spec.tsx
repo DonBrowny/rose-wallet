@@ -45,7 +45,7 @@ describe('useSaveExpense', () => {
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )
-    const { result } = renderHook(() => useSaveExpense(), { wrapper })
+    const { result } = await renderHook(() => useSaveExpense(), { wrapper })
 
     result.current.mutate({
       transaction: transactions[1],

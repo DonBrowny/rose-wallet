@@ -33,18 +33,18 @@ describe('StatementImportsScreen', () => {
     mockImports = []
   })
 
-  it('says when there are no imports', () => {
-    const { getByText } = render(<StatementImportsScreen />)
+  it('says when there are no imports', async () => {
+    const { getByText } = await render(<StatementImportsScreen />)
 
     expect(getByText('No statements imported yet.')).toBeTruthy()
   })
 
-  it('undoes an import after asking', () => {
+  it('undoes an import after asking', async () => {
     mockImports = [RECORD]
     const alert = jest.spyOn(Alert, 'alert')
-    const { getByText } = render(<StatementImportsScreen />)
+    const { getByText } = await render(<StatementImportsScreen />)
 
-    fireEvent.press(getByText('Undo import'))
+    await fireEvent.press(getByText('Undo import'))
     expect(alert).toHaveBeenCalledWith(
       'Undo this import?',
       expect.stringContaining('removes the 12 transactions'),

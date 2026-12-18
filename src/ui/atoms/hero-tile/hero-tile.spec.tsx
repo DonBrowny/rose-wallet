@@ -11,8 +11,8 @@ const { Playground, Board, Tones } = composeStories(stories)
 
 const colors = light.colors
 
-function renderTile(props: Partial<{ tone: HeroTileTone; size: HeroTileSize; accessibilityLabel: string }> = {}) {
-  render(
+async function renderTile(props: Partial<{ tone: HeroTileTone; size: HeroTileSize; accessibilityLabel: string }> = {}) {
+  await render(
     <HeroTile
       testID='hero'
       icon={Lock}
@@ -26,8 +26,8 @@ function renderTile(props: Partial<{ tone: HeroTileTone; size: HeroTileSize; acc
 }
 
 describe('HeroTile', () => {
-  it('is a 52 dp brand tile with a brandEdge border and a 26 dp icon by default', () => {
-    const { tile, icon } = renderTile()
+  it('is a 52 dp brand tile with a brandEdge border and a 26 dp icon by default', async () => {
+    const { tile, icon } = await renderTile()
 
     expect(tile).toMatchObject({
       width: 52,
@@ -45,21 +45,21 @@ describe('HeroTile', () => {
     ['neutral', colors.surfaceInset, colors.textMuted],
     ['positive', colors.positiveFill, colors.positive],
     ['warning', colors.warningFill, colors.warningIcon],
-  ] as const)('draws %s on its fill with no border', (tone, fill, iconColor) => {
-    const { tile, icon } = renderTile({ tone, size: 56 })
+  ] as const)('draws %s on its fill with no border', async (tone, fill, iconColor) => {
+    const { tile, icon } = await renderTile({ tone, size: 56 })
 
     expect(tile).toMatchObject({ width: 56, height: 56, borderWidth: 0, backgroundColor: fill })
     expect(icon.props.stroke).toBe(iconColor)
   })
 
-  it('is hidden from TalkBack without a label', () => {
-    renderTile()
+  it('is hidden from TalkBack without a label', async () => {
+    await renderTile()
 
     expect(screen.queryByTestId('hero')).toBeNull()
   })
 
-  it('is an image with a label when given one', () => {
-    renderTile({ accessibilityLabel: 'Import finished' })
+  it('is an image with a label when given one', async () => {
+    await renderTile({ accessibilityLabel: 'Import finished' })
 
     expect(screen.getByRole('image', { name: 'Import finished' })).toBeTruthy()
   })
@@ -68,8 +68,8 @@ describe('HeroTile', () => {
     ['Playground', Playground],
     ['Board', Board],
     ['Tones', Tones],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

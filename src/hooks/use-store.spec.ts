@@ -11,9 +11,9 @@ jest.mock('@/services/sms-parsing/pattern-approval-service', () => ({
 }))
 
 describe('useAppStore', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     // Reset store before each test
-    act(() => {
+    await act(() => {
       useAppStore.setState({
         patternReview: { transactions: [], name: '', currentIndex: 0 },
         isSaving: false,
@@ -22,8 +22,8 @@ describe('useAppStore', () => {
     })
   })
 
-  it('initializes and updates pattern review state', () => {
-    act(() => {
+  it('initializes and updates pattern review state', async () => {
+    await act(() => {
       useAppStore.getState().setPatternReview(sampleTxns, 'NAME')
     })
     const s = useAppStore.getState()
@@ -32,8 +32,8 @@ describe('useAppStore', () => {
     expect(s.patternReview.currentIndex).toBe(0)
   })
 
-  it('navigates next/prev/reset through review items', () => {
-    act(() => {
+  it('navigates next/prev/reset through review items', async () => {
+    await act(() => {
       useAppStore.getState().setPatternReview(sampleTxns, 'N')
       reviewNext()
       reviewNext()
@@ -43,8 +43,8 @@ describe('useAppStore', () => {
     expect(useAppStore.getState().patternReview.currentIndex).toBe(0)
   })
 
-  it('updates a specific transaction via patch', () => {
-    act(() => {
+  it('updates a specific transaction via patch', async () => {
+    await act(() => {
       useAppStore.getState().setPatternReview(sampleTxns, 'N')
       reviewUpdateItem(1, { merchantRaw: 'ZZ' })
     })
@@ -52,7 +52,7 @@ describe('useAppStore', () => {
   })
 
   it('finalizeReview persists and updates template', async () => {
-    act(() => {
+    await act(() => {
       useAppStore.getState().setPatternReview(sampleTxns, 'N')
     })
     await act(async () => {

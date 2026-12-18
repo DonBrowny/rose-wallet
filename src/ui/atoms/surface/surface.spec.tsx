@@ -14,8 +14,8 @@ function styleOf(testID: string) {
 }
 
 describe('Surface', () => {
-  it('draws a card: surface1, a 1 px lineDefault border, md corners, clipped', () => {
-    render(<Surface testID='card' />)
+  it('draws a card: surface1, a 1 px lineDefault border, md corners, clipped', async () => {
+    await render(<Surface testID='card' />)
 
     expect(styleOf('card')).toMatchObject({
       backgroundColor: theme.colors.surface1,
@@ -27,8 +27,8 @@ describe('Surface', () => {
     })
   })
 
-  it('uses the border only, not the card elevation as well', () => {
-    render(<Surface testID='card' />)
+  it('uses the border only, not the card elevation as well', async () => {
+    await render(<Surface testID='card' />)
 
     expect(styleOf('card').boxShadow).toBeUndefined()
   })
@@ -38,8 +38,8 @@ describe('Surface', () => {
     ['selected', theme.colors.surfaceSelected, theme.colors.brandEdge],
     ['warning', theme.colors.warningFill, theme.colors.warningEdge],
     ['danger', theme.colors.dangerFill, theme.colors.dangerEdge],
-  ] as const)('fills the %s tone and edges it with its token', (tone, backgroundColor, borderColor) => {
-    render(
+  ] as const)('fills the %s tone and edges it with its token', async (tone, backgroundColor, borderColor) => {
+    await render(
       <Surface
         testID='card'
         tone={tone}
@@ -49,8 +49,8 @@ describe('Surface', () => {
     expect(styleOf('card')).toMatchObject({ backgroundColor, borderColor })
   })
 
-  it('draws a dashed lineStrong edge, keeping the tone fill', () => {
-    render(
+  it('draws a dashed lineStrong edge, keeping the tone fill', async () => {
+    await render(
       <Surface
         testID='card'
         tone='inset'
@@ -65,8 +65,8 @@ describe('Surface', () => {
     })
   })
 
-  it('takes the lg radius and a layout style', () => {
-    render(
+  it('takes the lg radius and a layout style', async () => {
+    await render(
       <Surface
         testID='card'
         radius='lg'
@@ -82,8 +82,8 @@ describe('Surface', () => {
     ['Tones', Tones],
     ['Dashed', Dashed],
     ['Radius', Radius],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

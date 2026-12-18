@@ -1,3 +1,4 @@
+import { getIcon } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
@@ -16,8 +17,8 @@ function keyStyle(name: string) {
 }
 
 describe('KeypadKey', () => {
-  it('draws a 52 high key with md corners and no fill', () => {
-    render(
+  it('draws a 52 high key with md corners and no fill', async () => {
+    await render(
       <KeypadKey
         label='7'
         onPress={() => {}}
@@ -28,8 +29,8 @@ describe('KeypadKey', () => {
     expect(keyStyle('7').backgroundColor).toBeUndefined()
   })
 
-  it('writes the digit in the keypad token, in textPrimary', () => {
-    render(
+  it('writes the digit in the keypad token, in textPrimary', async () => {
+    await render(
       <KeypadKey
         label='7'
         onPress={() => {}}
@@ -43,8 +44,8 @@ describe('KeypadKey', () => {
     })
   })
 
-  it('fills surfaceSelected while pressed', () => {
-    render(
+  it('fills surfaceSelected while pressed', async () => {
+    await render(
       <KeypadKey
         label='8'
         testOnly_pressed
@@ -55,24 +56,24 @@ describe('KeypadKey', () => {
     expect(keyStyle('8').backgroundColor).toBe(theme.colors.surfaceSelected)
   })
 
-  it('reports a press', () => {
+  it('reports a press', async () => {
     const onPress = jest.fn()
-    render(
+    await render(
       <KeypadKey
         label='7'
         onPress={onPress}
       />
     )
 
-    fireEvent.press(screen.getByRole('button', { name: '7' }))
+    await fireEvent.press(screen.getByRole('button', { name: '7' }))
 
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  it('draws the delete key as an icon labelled Delete, with a long press', () => {
+  it('draws the delete key as an icon labelled Delete, with a long press', async () => {
     const onPress = jest.fn()
     const onLongPress = jest.fn()
-    render(
+    await render(
       <KeypadKey
         kind='delete'
         onPress={onPress}
@@ -81,17 +82,17 @@ describe('KeypadKey', () => {
     )
 
     const key = screen.getByRole('button', { name: 'Delete' })
-    expect(screen.UNSAFE_getByType(Delete).props.color).toBe(theme.colors.textPrimary)
+    expect(getIcon(Delete).props.stroke).toBe(theme.colors.textPrimary)
 
-    fireEvent.press(key)
-    fireEvent(key, 'longPress')
+    await fireEvent.press(key)
+    await fireEvent(key, 'longPress')
 
     expect(onPress).toHaveBeenCalledTimes(1)
     expect(onLongPress).toHaveBeenCalledTimes(1)
   })
 
-  it('reads an accessibilityLabel in place of the label', () => {
-    render(
+  it('reads an accessibilityLabel in place of the label', async () => {
+    await render(
       <KeypadKey
         label='·'
         accessibilityLabel='Decimal point'
@@ -102,9 +103,9 @@ describe('KeypadKey', () => {
     expect(screen.getByRole('button', { name: 'Decimal point' })).toBeTruthy()
   })
 
-  it('ignores presses when disabled, and draws the disabled foreground', () => {
+  it('ignores presses when disabled, and draws the disabled foreground', async () => {
     const onPress = jest.fn()
-    render(
+    await render(
       <KeypadKey
         label='7'
         disabled
@@ -112,7 +113,7 @@ describe('KeypadKey', () => {
       />
     )
 
-    fireEvent.press(screen.getByRole('button', { name: '7' }))
+    await fireEvent.press(screen.getByRole('button', { name: '7' }))
 
     expect(onPress).not.toHaveBeenCalled()
     expect(StyleSheet.flatten(screen.getByText('7').props.style).color).toBe(theme.colors.actionDisabledFg)
@@ -124,24 +125,24 @@ describe('KeypadKey', () => {
       ['States', States],
       ['Disabled', Disabled],
       ['Keypad', Keypad],
-    ])('renders %s', (_, Story) => {
-      render(<Story />)
+    ])('renders %s', async (_, Story) => {
+      await render(<Story />)
 
       expect(screen.toJSON()).toBeTruthy()
     })
 
-    it('types and deletes an amount on the keypad', () => {
-      render(<Keypad />)
+    it('types and deletes an amount on the keypad', async () => {
+      await render(<Keypad />)
 
-      fireEvent.press(screen.getByRole('button', { name: '4' }))
-      fireEvent.press(screen.getByRole('button', { name: '8' }))
-      fireEvent.press(screen.getByRole('button', { name: '0' }))
+      await fireEvent.press(screen.getByRole('button', { name: '4' }))
+      await fireEvent.press(screen.getByRole('button', { name: '8' }))
+      await fireEvent.press(screen.getByRole('button', { name: '0' }))
       expect(screen.getByText('₹480')).toBeTruthy()
 
-      fireEvent.press(screen.getByRole('button', { name: 'Delete' }))
+      await fireEvent.press(screen.getByRole('button', { name: 'Delete' }))
       expect(screen.getByText('₹48')).toBeTruthy()
 
-      fireEvent(screen.getByRole('button', { name: 'Delete' }), 'longPress')
+      await fireEvent(screen.getByRole('button', { name: 'Delete' }), 'longPress')
       expect(screen.getByText('₹0')).toBeTruthy()
     })
   })

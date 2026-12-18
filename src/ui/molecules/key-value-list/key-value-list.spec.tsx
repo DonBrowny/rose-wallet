@@ -1,6 +1,6 @@
+import { queryAllByHostType } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
-import { Divider } from '@/ui/atoms/divider/divider'
 import { composeStories } from '@storybook/react'
 import { render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
@@ -16,16 +16,16 @@ const items = [
 ]
 
 describe('KeyValueList', () => {
-  it('reads each row as one item', () => {
-    render(<KeyValueList items={items} />)
+  it('reads each row as one item', async () => {
+    await render(<KeyValueList items={items} />)
 
     expect(screen.getByLabelText('Category, Food & dining')).toBeTruthy()
     expect(screen.getByLabelText('Source, Read from SMS')).toBeTruthy()
     expect(screen.getByLabelText('Account, HDFC · XX4412')).toBeTruthy()
   })
 
-  it('draws the key as a caption in textSubtle and the value in body, textSecondary, on the right', () => {
-    render(<KeyValueList items={items} />)
+  it('draws the key as a caption in textSubtle and the value in body, textSecondary, on the right', async () => {
+    await render(<KeyValueList items={items} />)
 
     expect(StyleSheet.flatten(screen.getByText('Category', { includeHiddenElements: true }).props.style)).toMatchObject(
       {
@@ -42,8 +42,8 @@ describe('KeyValueList', () => {
     })
   })
 
-  it('gives the value the rest of the row, so a value that fits is never wrapped', () => {
-    render(<KeyValueList items={items} />)
+  it('gives the value the rest of the row, so a value that fits is never wrapped', async () => {
+    await render(<KeyValueList items={items} />)
 
     // Sized to its text, the value's box can be rounded a pixel short of the text on Android
     // (seen at 360 dp in dark), which wraps the last word onto a line the row does not show.
@@ -52,8 +52,8 @@ describe('KeyValueList', () => {
     ).toMatchObject({ flexGrow: 1, flexShrink: 1, flexBasis: 0 })
   })
 
-  it('sits in a surface1 card with a lineDefault edge', () => {
-    render(
+  it('sits in a surface1 card with a lineDefault edge', async () => {
+    await render(
       <KeyValueList
         testID='list'
         items={items}
@@ -67,15 +67,19 @@ describe('KeyValueList', () => {
     })
   })
 
-  it('draws a rule between rows, not after the last', () => {
-    render(<KeyValueList items={items} />)
+  it('draws a rule between rows, not after the last', async () => {
+    await render(<KeyValueList items={items} />)
 
-    const rules = screen.UNSAFE_getAllByType(Divider)
+    // A Divider is a View drawn as a 1 px lineSubtle rule.
+    const rules = queryAllByHostType('View').filter((view) => {
+      const style = StyleSheet.flatten(view.props.style)
+      return style?.height === 1 && style.backgroundColor === light.colors.lineSubtle
+    })
     expect(rules).toHaveLength(items.length - 1)
   })
 
-  it('pads each row 13 by 15', () => {
-    render(
+  it('pads each row 13 by 15', async () => {
+    await render(
       <KeyValueList
         testID='list'
         items={items}
@@ -91,8 +95,8 @@ describe('KeyValueList', () => {
   it.each([
     ['Playground', Playground],
     ['Lengths', Lengths],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })
