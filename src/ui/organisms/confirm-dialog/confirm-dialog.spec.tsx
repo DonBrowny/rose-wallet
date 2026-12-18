@@ -1,18 +1,16 @@
+import { getByHostType, getIcon } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { paragraphLineHeight, typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { Info, Trash2, Undo2 } from 'lucide-react-native'
-import { AccessibilityInfo, Modal, StyleSheet } from 'react-native'
+import { AccessibilityInfo, StyleSheet } from 'react-native'
 import { ConfirmDialog, type ConfirmDialogProps } from './confirm-dialog'
 import * as stories from './confirm-dialog.stories'
 
 const { Playground, Destructive, Plain, OverSheet } = composeStories(stories)
 
 const { colors, radius, elevation } = light
-
-// An element of the rendered tree.
-type Element = ReturnType<typeof screen.getByText>
 
 const TITLE = 'Delete expense?'
 const MESSAGE = 'Delete this expense of ₹560 from SUNRISE DAIRY? It comes off your totals straight away.'
@@ -66,7 +64,7 @@ describe('ConfirmDialog', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
     await fireEvent.press(screen.getByTestId('dialog-layer-scrim', { includeHiddenElements: true }))
-    await fireEvent(screen.UNSAFE_getByType(Modal), 'requestClose')
+    await fireEvent(getByHostType('Modal'), 'requestClose')
 
     expect(onClose).toHaveBeenCalledTimes(3)
     expect(onConfirm).not.toHaveBeenCalled()
@@ -113,7 +111,7 @@ describe('ConfirmDialog', () => {
     expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Cancel' }).props.style)).toMatchObject({
       backgroundColor: colors.actionSecondaryBg,
     })
-    expect(screen.getByTestId('dialog').findByType(Trash2).props.color).toBe(colors.dangerIcon)
+    expect(getIcon(Trash2, screen.getByTestId('dialog')).props.stroke).toBe(colors.dangerIcon)
     expect(StyleSheet.flatten(screen.getByTestId('dialog-tile').props.style)).toMatchObject({
       width: 40,
       height: 40,
@@ -128,7 +126,7 @@ describe('ConfirmDialog', () => {
     expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Skip tour' }).props.style)).toMatchObject({
       backgroundColor: colors.actionPrimaryBg,
     })
-    expect(screen.getByTestId('dialog').findByType(Info).props.color).toBe(colors.brandLink)
+    expect(getIcon(Info, screen.getByTestId('dialog')).props.stroke).toBe(colors.brandLink)
     expect(StyleSheet.flatten(screen.getByTestId('dialog-tile').props.style)).toMatchObject({
       backgroundColor: colors.surfaceSelected,
     })
@@ -144,7 +142,7 @@ describe('ConfirmDialog', () => {
   it('takes an icon and a Cancel label of its own', async () => {
     await renderDialog({ icon: Undo2, cancelLabel: 'Keep it' })
 
-    expect(screen.getByTestId('dialog').findByType(Undo2)).toBeTruthy()
+    expect(getIcon(Undo2, screen.getByTestId('dialog'))).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Keep it' })).toBeTruthy()
   })
 
@@ -153,7 +151,7 @@ describe('ConfirmDialog', () => {
     await renderDialog()
 
     const heading = screen.getByRole('header', { name: `${TITLE}. ${MESSAGE}` })
-    await fireEvent(screen.UNSAFE_getByType(Modal), 'show')
+    await fireEvent(getByHostType('Modal'), 'show')
 
     expect(heading.props.accessible).toBe(true)
     expect(send).toHaveBeenCalledTimes(1)
@@ -167,11 +165,10 @@ describe('ConfirmDialog', () => {
     await renderDialog()
 
     // The elements TalkBack can reach, in tree order.
-    const elements = screen.UNSAFE_root.findAll(
-      (node: Element) =>
-        typeof node.type === 'string' && (node.props.accessible === true || !!node.props.accessibilityRole)
+    const elements = screen.container.queryAll(
+      (node) => node.props.accessible === true || !!node.props.accessibilityRole
     )
-    expect(elements.map((node: Element) => node.props.accessibilityRole)).toEqual(['header', 'button', 'button'])
+    expect(elements.map((node) => node.props.accessibilityRole)).toEqual(['header', 'button', 'button'])
     expect(elements[0].props.accessibilityLabel).toBe(`${TITLE}. ${MESSAGE}`)
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
@@ -200,7 +197,7 @@ describe('ConfirmDialog', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Open the expense sheet' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Delete expense' }))
 
-    await fireEvent(screen.UNSAFE_getByType(Modal), 'requestClose')
+    await fireEvent(getByHostType('Modal'), 'requestClose')
     // The caption is behind the open sheet, so it is among the hidden elements.
     expect(
       screen.getByText('Last: dialog closed (Cancel, scrim or Back); the sheet stays', { includeHiddenElements: true })

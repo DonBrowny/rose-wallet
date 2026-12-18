@@ -1,3 +1,4 @@
+import { getByHostType } from '@/test-utils/host-queries'
 import { fireEvent, render } from '@testing-library/react-native'
 import { SuccessState } from './success-state'
 
@@ -60,13 +61,13 @@ describe('SuccessState', () => {
   })
 
   it('passes onAnimationFinish to LottieView', async () => {
-    const { UNSAFE_getByType } = await render(
+    await render(
       <SuccessState
         title='All Done!'
         onAnimationFinish={mockOnAnimationFinish}
       />
     )
-    const lottieView = UNSAFE_getByType('LottieView' as any)
+    const lottieView = getByHostType('LottieView')
     expect(lottieView.props.onAnimationFinish).toBe(mockOnAnimationFinish)
   })
 })

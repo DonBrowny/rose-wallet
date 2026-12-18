@@ -1,6 +1,6 @@
 import type { StatementTemplateList } from '@/services/statement-import/statement-templates'
 import type { StatementTemplate } from '@/utils/statement/types'
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, within } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import React from 'react'
 import { Alert } from 'react-native'
@@ -57,7 +57,7 @@ describe('StatementTemplatesScreen', () => {
     })
 
     const own = getByTestId('user-template-4')
-    await fireEvent.press(own.findByProps({ children: 'Edit' }))
+    await fireEvent.press(within(own).getByText('Edit'))
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(shared)/import-statement', params: { template: '4' } })
 
     await fireEvent.press(getByText('Edit a copy'))
@@ -71,7 +71,7 @@ describe('StatementTemplatesScreen', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
     const { getByTestId } = await render(<StatementTemplatesScreen />)
 
-    await fireEvent.press(getByTestId('user-template-4').findByProps({ children: 'Delete' }))
+    await fireEvent.press(within(getByTestId('user-template-4')).getByText('Delete'))
 
     const [title, message, buttons] = alert.mock.calls[0]
     expect(title).toBe('Delete this template?')

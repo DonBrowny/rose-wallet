@@ -1,3 +1,4 @@
+import { getIcon } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
@@ -89,7 +90,7 @@ describe('EmptyState', () => {
     })
     expect(buttonStyle.width).toBeUndefined()
     expect(buttonStyle.flex).toBeUndefined()
-    expect(screen.UNSAFE_getByType(RotateCw)).toBeTruthy()
+    expect(getIcon(RotateCw)).toBeTruthy()
 
     await fireEvent.press(button)
 

@@ -1,6 +1,6 @@
+import { queryAllByHostType } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
-import { Divider } from '@/ui/atoms/divider/divider'
 import { composeStories } from '@storybook/react'
 import { render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
@@ -70,7 +70,11 @@ describe('KeyValueList', () => {
   it('draws a rule between rows, not after the last', async () => {
     await render(<KeyValueList items={items} />)
 
-    const rules = screen.UNSAFE_getAllByType(Divider)
+    // A Divider is a View drawn as a 1 px lineSubtle rule.
+    const rules = queryAllByHostType('View').filter((view) => {
+      const style = StyleSheet.flatten(view.props.style)
+      return style?.height === 1 && style.backgroundColor === light.colors.lineSubtle
+    })
     expect(rules).toHaveLength(items.length - 1)
   })
 

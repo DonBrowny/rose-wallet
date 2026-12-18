@@ -1,3 +1,4 @@
+import { getIcon } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
 import { render, screen } from '@testing-library/react-native'
@@ -29,7 +30,7 @@ describe('StatusPill', () => {
     })
     expect(StyleSheet.flatten(screen.getByText(label).props.style).color).toBe(content)
     expect(screen.getAllByTestId('pill-icon', { includeHiddenElements: true })[0].props.stroke).toBe(content)
-    expect(screen.UNSAFE_getByType(STATUS_ICONS[status])).toBeTruthy()
+    expect(getIcon(STATUS_ICONS[status])).toBeTruthy()
   })
 
   it('takes other wording', async () => {

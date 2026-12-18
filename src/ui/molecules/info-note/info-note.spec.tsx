@@ -1,3 +1,4 @@
+import { getIcon } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { paragraphLineHeight, typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
@@ -31,9 +32,9 @@ describe('InfoNote', () => {
       />
     )
 
-    const icon = screen.UNSAFE_getByType(Info)
-    expect(icon.props.size).toBe(INFO_NOTE_ICON_SIZE)
-    expect(icon.props.color).toBe(light.colors.brandLink)
+    const icon = getIcon(Info)
+    expect(icon.props).toMatchObject({ width: INFO_NOTE_ICON_SIZE, height: INFO_NOTE_ICON_SIZE })
+    expect(icon.props.stroke).toBe(light.colors.brandLink)
   })
 
   it('ends with a link in brandLink that calls onLinkPress', async () => {

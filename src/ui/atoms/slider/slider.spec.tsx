@@ -1,7 +1,8 @@
+import { queryAllByHostType } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { State } from 'react-native-gesture-handler'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 import { Slider, type SliderProps } from './slider'
@@ -48,8 +49,7 @@ function drag(...xs: number[]) {
 }
 
 function stylesWith(match: (style: Record<string, unknown>) => boolean) {
-  return screen
-    .UNSAFE_getAllByType(View)
+  return queryAllByHostType('View')
     .filter((view) => {
       const style = StyleSheet.flatten(view.props.style) as Record<string, unknown> | undefined
       return style ? match(style) : false

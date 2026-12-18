@@ -1,3 +1,4 @@
+import { getIcon } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
@@ -81,7 +82,7 @@ describe('KeypadKey', () => {
     )
 
     const key = screen.getByRole('button', { name: 'Delete' })
-    expect(screen.UNSAFE_getByType(Delete).props.color).toBe(theme.colors.textPrimary)
+    expect(getIcon(Delete).props.stroke).toBe(theme.colors.textPrimary)
 
     await fireEvent.press(key)
     await fireEvent(key, 'longPress')

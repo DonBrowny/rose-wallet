@@ -1,3 +1,4 @@
+import { getIcon } from '@/test-utils/host-queries'
 import { PACE_ICON, paceColors } from '@/theme/expense-tokens'
 import { light } from '@/theme/light'
 import type { PaceState } from '@/theme/pace'
@@ -80,7 +81,7 @@ describe('PacePill', () => {
   it.each(states)('draws the icon the pace tokens give %s', async (state) => {
     await renderPill(state)
 
-    expect(screen.UNSAFE_getByType(PACE_ICON[state])).toBeTruthy()
+    expect(getIcon(PACE_ICON[state])).toBeTruthy()
   })
 
   it.each([

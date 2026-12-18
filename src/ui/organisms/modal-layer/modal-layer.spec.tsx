@@ -1,7 +1,8 @@
+import { getByHostType } from '@/test-utils/host-queries'
+import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { Modal, StyleSheet, Text } from 'react-native'
-import { Scrim } from '@/ui/atoms/scrim/scrim'
+import { StyleSheet, Text } from 'react-native'
 import { ModalLayer } from './modal-layer'
 import * as stories from './modal-layer.stories'
 
@@ -18,7 +19,12 @@ async function renderLayer(props: Partial<Parameters<typeof ModalLayer>[0]> = {}
       <Text>Dialog content</Text>
     </ModalLayer>
   )
-  return { onClose, modal: screen.UNSAFE_getByType(Modal) }
+  return { onClose }
+}
+
+// React Native's Jest mock draws the Modal only while it is visible.
+function modal() {
+  return getByHostType('Modal')
 }
 
 describe('ModalLayer', () => {
@@ -55,17 +61,17 @@ describe('ModalLayer', () => {
   })
 
   it('closes on the Android back button', async () => {
-    const { onClose, modal } = await renderLayer()
+    const { onClose } = await renderLayer()
 
-    await fireEvent(modal, 'requestClose')
+    await fireEvent(modal(), 'requestClose')
 
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('is a transparent, edge-to-edge Modal that fades in', async () => {
-    const { modal } = await renderLayer()
+    await renderLayer()
 
-    expect(modal.props).toMatchObject({
+    expect(modal().props).toMatchObject({
       transparent: true,
       animationType: 'fade',
       statusBarTranslucent: true,
@@ -75,9 +81,9 @@ describe('ModalLayer', () => {
 
   it('passes onShow to the Modal', async () => {
     const onShow = jest.fn()
-    const { modal } = await renderLayer({ onShow })
+    await renderLayer({ onShow })
 
-    await fireEvent(modal, 'show')
+    await fireEvent(modal(), 'show')
 
     expect(onShow).toHaveBeenCalledTimes(1)
   })
@@ -95,7 +101,12 @@ describe('ModalLayer', () => {
   it('renders the stories, and opens and closes the demo', async () => {
     await render(<Playground />)
     await fireEvent.press(screen.getByRole('button', { name: 'Open the layer' }))
-    await fireEvent.press(screen.UNSAFE_getByType(Scrim))
+    // The Scrim is the view drawn in overlayScrim (the story gives the layer no testID).
+    const scrims = screen.container.queryAll(
+      (node) => StyleSheet.flatten(node.props.style)?.backgroundColor === light.colors.overlayScrim
+    )
+    expect(scrims).toHaveLength(1)
+    await fireEvent.press(scrims[0])
     expect(screen.getByText('Closed 1 times')).toBeTruthy()
   })
 })

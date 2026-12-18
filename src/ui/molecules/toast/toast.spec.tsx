@@ -1,3 +1,4 @@
+import { getIcon } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
@@ -46,7 +47,7 @@ describe('Toast', () => {
         message='Imported'
       />
     )
-    expect(screen.getByTestId('toast').findByType(CircleCheck).props.color).toBe(colors.bgScreen)
+    expect(getIcon(CircleCheck, screen.getByTestId('toast')).props.stroke).toBe(colors.bgScreen)
 
     await render(
       <Toast
@@ -55,7 +56,7 @@ describe('Toast', () => {
         message='Over today’s safe amount'
       />
     )
-    expect(screen.getByTestId('toast').findByType(TriangleAlert).props.color).toBe(colors.bgScreen)
+    expect(getIcon(TriangleAlert, screen.getByTestId('toast')).props.stroke).toBe(colors.bgScreen)
   })
 
   it('takes an icon of its own', async () => {
@@ -67,7 +68,7 @@ describe('Toast', () => {
       />
     )
 
-    expect(screen.getByTestId('toast').findByType(Inbox)).toBeTruthy()
+    expect(getIcon(Inbox, screen.getByTestId('toast'))).toBeTruthy()
   })
 
   it('reads the message as one element', async () => {

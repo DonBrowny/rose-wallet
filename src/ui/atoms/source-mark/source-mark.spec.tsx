@@ -1,3 +1,4 @@
+import { getIcon } from '@/test-utils/host-queries'
 import { SOURCES, type SourceKey } from '@/theme/expense-tokens'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
@@ -21,7 +22,7 @@ describe('SourceMark', () => {
     )
 
     expect(screen.getByText(SOURCES[source].label)).toBeTruthy()
-    expect(screen.UNSAFE_getByType(SOURCES[source].icon)).toBeTruthy()
+    expect(getIcon(SOURCES[source].icon)).toBeTruthy()
   })
 
   it('draws a 12 dp icon in iconSubtle and the label in meta, textSubtle', async () => {

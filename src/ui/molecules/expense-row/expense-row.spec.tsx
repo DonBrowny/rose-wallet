@@ -1,3 +1,4 @@
+import { getIcon } from '@/test-utils/host-queries'
 import { CATEGORIES, slotColors, SOURCES } from '@/theme/expense-tokens'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
@@ -29,7 +30,7 @@ describe('ExpenseRow', () => {
 
     expect(screen.getByText('Uber', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.getByText('Today · 8:40 AM', { includeHiddenElements: true })).toBeTruthy()
-    expect(screen.UNSAFE_getByType(SOURCES.sms.icon)).toBeTruthy()
+    expect(getIcon(SOURCES.sms.icon)).toBeTruthy()
     expect(screen.getByText('₹265', { includeHiddenElements: true })).toBeTruthy()
   })
 

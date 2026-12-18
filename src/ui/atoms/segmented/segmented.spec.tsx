@@ -1,3 +1,4 @@
+import { getIcon } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
@@ -57,8 +58,8 @@ describe('Segmented', () => {
       borderRadius: theme.radius.sm,
     })
     expect(styleOf('List view').backgroundColor).toBeUndefined()
-    expect(screen.UNSAFE_getByType(GalleryVerticalEnd).props.color).toBe(theme.colors.actionPrimaryFg)
-    expect(screen.UNSAFE_getByType(List).props.color).toBe(theme.colors.textSubtle)
+    expect(getIcon(GalleryVerticalEnd).props.stroke).toBe(theme.colors.actionPrimaryFg)
+    expect(getIcon(List).props.stroke).toBe(theme.colors.textSubtle)
   })
 
   it('reports the tapped option', async () => {

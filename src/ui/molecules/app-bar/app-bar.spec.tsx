@@ -115,9 +115,9 @@ describe('AppBar', () => {
       )
 
       const history = screen.getByRole('button', { name: 'History' })
-      const glyphs = history.findAll(
-        (node: { props: { size?: number; color?: string } }) =>
-          node.props.size === 19 && node.props.color === colors.textSubtle
+      // A Lucide icon draws an Svg as wide and high as its size, in a stroke of its colour.
+      const glyphs = history.queryAll(
+        (node) => node.props.width === 19 && node.props.height === 19 && node.props.stroke === colors.textSubtle
       )
       expect(glyphs.length).toBeGreaterThan(0)
     })

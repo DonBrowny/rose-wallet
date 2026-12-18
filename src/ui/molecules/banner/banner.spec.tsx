@@ -1,3 +1,4 @@
+import { queryIcon } from '@/test-utils/host-queries'
 import { dark } from '@/theme/dark'
 import { extraDark } from '@/theme/extra-dark'
 import { light } from '@/theme/light'
@@ -5,7 +6,7 @@ import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { ChevronRight, CircleAlert, MessageSquareText } from 'lucide-react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, processColor, StyleSheet } from 'react-native'
 import { Banner } from './banner'
 import * as stories from './banner.stories'
 import { bannerRippleProps, type BannerTone } from './banner.styles'
@@ -16,11 +17,31 @@ function style(testID: string) {
   return StyleSheet.flatten(screen.getByTestId(testID, { includeHiddenElements: true }).props.style)
 }
 
-// The Pressable that takes the touch: the elements that get a ripple config.
+// The specs run as iOS, where a Pressable drops its ripple config. On Android it draws the ripple as the
+// native background of its view.
+function onAndroid() {
+  jest.replaceProperty(Platform, 'OS', 'android')
+}
+
+// The Pressable that takes the touch, on Android: the views that draw a ripple.
 function ripplePressables() {
-  return screen.UNSAFE_root.findAll(
-    (node: { props: Record<string, unknown> }) => node.props.android_ripple !== undefined
-  )
+  return screen.container.queryAll((node) => node.props.nativeBackgroundAndroid !== undefined)
+}
+
+// A finger down on a Pressable: the responder grant that starts its pressed state.
+async function pressIn(element: ReturnType<typeof screen.getByRole>) {
+  await fireEvent(element, 'responderGrant', {
+    persist: () => {},
+    nativeEvent: {
+      timestamp: Date.now(),
+      touches: [],
+      changedTouches: [],
+      pageX: 0,
+      pageY: 0,
+      locationX: 0,
+      locationY: 0,
+    },
+  })
 }
 
 function textStyle(text: string) {
@@ -28,6 +49,10 @@ function textStyle(text: string) {
 }
 
 describe('Banner', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
   it('draws info on surfaceSelected with a brandEdge border, a brandLink icon and chevron', async () => {
     await render(
       <Banner
@@ -89,7 +114,7 @@ describe('Banner', () => {
       fontFamily: light.fonts.body[600],
       color: light.colors.dangerText,
     })
-    expect(screen.UNSAFE_queryByType(ChevronRight)).toBeNull()
+    expect(queryIcon(ChevronRight)).toBeNull()
   })
 
   it('is one button for TalkBack that reads the title, text and action', async () => {
@@ -123,7 +148,7 @@ describe('Banner', () => {
 
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByText('Review', { includeHiddenElements: true })).toBeNull()
-    expect(screen.UNSAFE_queryByType(ChevronRight)).toBeNull()
+    expect(queryIcon(ChevronRight)).toBeNull()
     expect(screen.getByLabelText('3 messages read on-device')).toBeTruthy()
   })
 
@@ -131,6 +156,7 @@ describe('Banner', () => {
     ['info', 'brandEdge'],
     ['danger', 'dangerEdge'],
   ])('%s: pressed, it shows the Android ripple in %s, clipped to the corners', async (tone, edge) => {
+    onAndroid()
     await render(
       <Banner
         testID='banner'
@@ -141,9 +167,11 @@ describe('Banner', () => {
       />
     )
 
-    expect(ripplePressables()[0].props.android_ripple).toEqual({
-      color: light.colors[edge],
+    expect(ripplePressables()[0].props.nativeBackgroundAndroid).toEqual({
+      type: 'RippleAndroid',
+      color: processColor(light.colors[edge]),
       borderless: false,
+      rippleRadius: undefined,
     })
     // The frame around the Pressable has the corners and clips the ripple to them.
     expect(style('banner')).toMatchObject({ borderRadius: light.radius.md, overflow: 'hidden' })
@@ -170,8 +198,10 @@ describe('Banner', () => {
     )
 
     // The Pressable's style is not a function of the pressed state, so pressing changes no style.
-    const pressableStyle = ripplePressables()[0].props.style
-    expect(typeof pressableStyle).not.toBe('function')
+    const unpressedStyle = screen.getByRole('button').props.style
+    await pressIn(screen.getByRole('button'))
+    const pressableStyle = screen.getByRole('button').props.style
+    expect(pressableStyle).toEqual(unpressedStyle)
     expect(StyleSheet.flatten(pressableStyle).opacity).toBeUndefined()
     expect(StyleSheet.flatten(pressableStyle).backgroundColor).toBeUndefined()
     expect(style('banner').opacity).toBeUndefined()
@@ -179,6 +209,7 @@ describe('Banner', () => {
   })
 
   it('has no ripple without onPress', async () => {
+    onAndroid()
     await render(
       <Banner
         icon={MessageSquareText}

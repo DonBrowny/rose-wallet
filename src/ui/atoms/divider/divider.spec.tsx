@@ -8,8 +8,7 @@ import * as stories from './divider.stories'
 const { Horizontal, Vertical } = composeStories(stories)
 
 function rootStyle() {
-  const root = screen.toJSON() as { props: { style: never } }
-  return StyleSheet.flatten(root.props.style)
+  return StyleSheet.flatten(screen.root?.props.style)
 }
 
 describe('Divider', () => {
@@ -28,9 +27,7 @@ describe('Divider', () => {
   it('is hidden from TalkBack', async () => {
     await render(<Divider />)
 
-    expect((screen.toJSON() as { props: { importantForAccessibility: string } }).props.importantForAccessibility).toBe(
-      'no'
-    )
+    expect(screen.root?.props.importantForAccessibility).toBe('no')
   })
 
   it.each([

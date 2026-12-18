@@ -1,3 +1,4 @@
+import { getIcon, queryIcon } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
@@ -50,7 +51,7 @@ describe('SettingsRow', () => {
 
     expect(iconStroke('row-icon')).toBe(light.colors.brandLink)
     expect(iconStroke('row-chevron')).toBe(light.colors.iconSubtle)
-    expect(screen.UNSAFE_getByType(ChevronRight)).toBeTruthy()
+    expect(getIcon(ChevronRight)).toBeTruthy()
     expect(
       StyleSheet.flatten(screen.getByText('Monthly budget', { includeHiddenElements: true }).props.style)
     ).toMatchObject({
@@ -128,7 +129,7 @@ describe('SettingsRow', () => {
     expect(
       StyleSheet.flatten(screen.getByText('Delete every expense', { includeHiddenElements: true }).props.style).color
     ).toBe(light.colors.textSubtle)
-    expect(screen.UNSAFE_queryByType(ChevronRight)).toBeNull()
+    expect(queryIcon(ChevronRight)).toBeNull()
   })
 
   it('fills with statePressedBg when pressed', async () => {

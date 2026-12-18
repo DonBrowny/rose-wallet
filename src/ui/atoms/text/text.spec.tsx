@@ -180,17 +180,17 @@ describe('Text', () => {
       expect(StyleSheet.flatten(text.props.style)).toMatchObject({ paddingVertical: 8 })
       expect(StyleSheet.flatten(text.props.style).marginVertical).toBeUndefined()
 
-      const frame = screen.toJSON() as { type: string; props: { pointerEvents?: string; style: unknown } }
-      expect(frame.type).toBe('View')
-      expect(frame.props.pointerEvents).toBe('none')
-      expect(StyleSheet.flatten(frame.props.style as never)).toMatchObject({ marginVertical: -8 })
+      const frame = screen.root
+      expect(frame?.type).toBe('View')
+      expect(frame?.props.pointerEvents).toBe('none')
+      expect(StyleSheet.flatten(frame?.props.style)).toMatchObject({ marginVertical: -8 })
     })
 
     it('does not pad body text', async () => {
       await render(<Text variant='title'>Title</Text>)
 
       expect(StyleSheet.flatten(screen.getByText('Title').props.style).paddingVertical).toBeUndefined()
-      expect((screen.toJSON() as { type: string }).type).toBe('Text')
+      expect(screen.root?.type).toBe('Text')
     })
 
     it('keeps pressable display text tappable, padding included', async () => {
@@ -205,7 +205,7 @@ describe('Text', () => {
       )
 
       expect(styleOf('See all')).toMatchObject({ paddingVertical: 8, marginVertical: -8 })
-      expect((screen.toJSON() as { type: string }).type).toBe('Text')
+      expect(screen.root?.type).toBe('Text')
 
       await fireEvent.press(screen.getByText('See all'))
       expect(onPress).toHaveBeenCalledTimes(1)
