@@ -15,7 +15,8 @@ export interface TextProps extends RNTextProps {
   /** For text that runs over several lines: the line height becomes 1.55 times the font size. */
   paragraph?: boolean
   align?: TextAlign
-  /** The native Text, to move TalkBack's focus to it (React 19 passes ref as a prop). */
+  /** The native Text (the text itself, inside the frame for display text): to move TalkBack's focus to it or
+   * to measure it. React 19 passes ref as a prop. */
   ref?: Ref<RNText>
 }
 

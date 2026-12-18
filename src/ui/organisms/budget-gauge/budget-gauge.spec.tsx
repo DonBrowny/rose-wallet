@@ -68,6 +68,24 @@ function endStopColor() {
   return stops[stops.length - 1].props.stopColor
 }
 
+// Jest's View and Text share one mock `measure`, which never answers. With the New Architecture,
+// `measure` answers at once in a layout effect: this makes it answer at once with the box given for
+// the view's testID, and returns a function that stops it.
+const nativeMethods = jest.requireActual('react-native/jest/MockNativeMethods').default as {
+  measure: jest.Mock
+}
+
+function answerMeasureAtOnce(boxes: Record<string, { x?: number; y?: number; width: number; height: number }>) {
+  nativeMethods.measure.mockImplementation(function (
+    this: { props: { testID?: string } },
+    callback: (...box: number[]) => void
+  ) {
+    const box = boxes[this.props.testID ?? '']
+    if (box != null) callback(box.x ?? 0, box.y ?? 0, box.width, box.height, 0, 0)
+  })
+  return () => nativeMethods.measure.mockReset()
+}
+
 describe('BudgetGauge', () => {
   it('draws the arc of the design: radius 126 round (150, 150), 395.8 long', () => {
     expect(ARC_PATH).toBe('M24 150 A126 126 0 0 1 276 150')
@@ -278,6 +296,20 @@ describe('BudgetGauge', () => {
     expect(label().opacity).toBe(1)
   })
 
+  it('shows the tick label on the first render where measure answers at once', () => {
+    const stop = answerMeasureAtOnce({
+      'gauge-dial': { width: 353, height: 202 },
+      'gauge-tick-label': { width: 51, height: 16 },
+    })
+    try {
+      renderGauge(MONTHS.under)
+
+      expect(StyleSheet.flatten(screen.getByTestId('gauge-tick-label').props.style).opacity).toBe(1)
+    } finally {
+      stop()
+    }
+  })
+
   it.each(states)('shows the %s pill with the wording of the designs', (state) => {
     renderGauge(MONTHS[state])
 
@@ -439,6 +471,30 @@ describe('BudgetGauge', () => {
         })
       })
     }
+
+    // On the device, ₹0 and the budget were hidden for one frame on every mount (a cold open, a theme
+    // switch) until onLayout arrived. Measured in a layout effect, they show at once in their place.
+    it.each([
+      ['below the pill, where they would run into it', freshPill, false],
+      ['under the arc, where the pill is clear of them', { ...freshPill, x: 96, width: 128 }, true],
+    ])('show on the first render where measure answers at once: %s', (_, pill, underArc) => {
+      const stop = answerMeasureAtOnce({
+        'gauge-dial': narrow,
+        'gauge-pill-frame': pill,
+        'gauge-ends': { width: narrow.width - 4, height: ends.height },
+        'gauge-ends-start': { width: ends.startWidth, height: ends.height },
+        'gauge-ends-end': { width: ends.endWidth, height: ends.height },
+      })
+      try {
+        renderGauge({ spent: 0, budget: 120000, day: 1, daysInMonth: 30 })
+
+        expect(endsUnderArc()).toBe(underArc)
+        expect(endsStyle().opacity ?? 1).toBe(1)
+        expect(screen.getByTestId('gauge-ends').props.importantForAccessibility).toBeUndefined()
+      } finally {
+        stop()
+      }
+    })
 
     function endsStyle() {
       return StyleSheet.flatten(screen.getByTestId('gauge-ends', { includeHiddenElements: true }).props.style)

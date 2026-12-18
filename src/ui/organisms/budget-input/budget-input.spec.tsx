@@ -69,6 +69,29 @@ function rowCounts(testID = 'budget') {
   }
 }
 
+// Jest's View and Text share one mock `measure`, which never answers. With the New Architecture,
+// `measure` answers at once in a layout effect: this makes it answer at once with the width given for
+// the view's testID, and returns a function that stops it.
+const nativeMethods = jest.requireActual('react-native/jest/MockNativeMethods').default as { measure: jest.Mock }
+
+function answerMeasureAtOnce(widths: Record<string, number>) {
+  nativeMethods.measure.mockImplementation(function (
+    this: { props: { testID?: string } },
+    callback: (...box: number[]) => void
+  ) {
+    const width = widths[this.props.testID ?? '']
+    if (width != null) callback(0, 0, width, 38, 0, 0)
+  })
+  return () => nativeMethods.measure.mockReset()
+}
+
+function measuredAtOnce(rowWidth: number) {
+  return Object.fromEntries([
+    ['budget-presets', rowWidth],
+    ...Object.entries(CHIP_WIDTHS).map(([preset, width]) => [`budget-presets-measure-${preset}`, width]),
+  ])
+}
+
 function presetsBox() {
   return screen.getByTestId('budget-presets', { includeHiddenElements: true })
 }
@@ -262,6 +285,25 @@ describe('BudgetInput', () => {
       expect(StyleSheet.flatten(presetsBox().props.style).opacity).toBe(1)
       expect(presetsBox().props.importantForAccessibility).toBeUndefined()
       expect(presetsBox().props.pointerEvents).toBeUndefined()
+    })
+
+    // On the device, the presets were hidden for one frame on every mount (a cold open, a theme switch)
+    // until onLayout arrived. Measured in a layout effect, they show at once in their layout.
+    it.each([
+      [WIDE, [4]],
+      [NARROW, [2, 2]],
+    ])('shows the presets on the first render where measure answers at once (%i dp)', (width, rows) => {
+      const stop = answerMeasureAtOnce(measuredAtOnce(width))
+      try {
+        renderInput({}, null)
+
+        expect(StyleSheet.flatten(presetsBox().props.style).opacity).toBe(1)
+        expect(presetsBox().props.importantForAccessibility).toBeUndefined()
+        expect(presetsBox().props.pointerEvents).toBeUndefined()
+        expect(rowCounts()).toEqual(rows)
+      } finally {
+        stop()
+      }
     })
 
     it('shows one row at the chips own widths when they fit', () => {

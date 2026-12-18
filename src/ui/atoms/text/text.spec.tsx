@@ -2,7 +2,7 @@ import { light } from '@/theme/light'
 import { typography, type TypeToken } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, Text as RNText } from 'react-native'
 import { Text } from './text'
 import * as stories from './text.stories'
 
@@ -97,6 +97,21 @@ describe('Text', () => {
     render(<Text tone={tone}>Toned</Text>)
 
     expect(styleOf('Toned').color).toBe(color)
+  })
+
+  it.each<TypeToken>(['label', 'amountLg'])('passes a ref to the text itself, for %s', (variant) => {
+    const ref = { current: null as RNText | null }
+    render(
+      <Text
+        ref={ref}
+        variant={variant}
+      >
+        ₹1,20,000
+      </Text>
+    )
+
+    expect(ref.current).not.toBeNull()
+    expect(typeof ref.current?.measure).toBe('function')
   })
 
   it('upper-cases the label token', () => {

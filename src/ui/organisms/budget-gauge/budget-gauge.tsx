@@ -14,9 +14,17 @@ import { Icon } from '@/ui/atoms/icon/icon'
 import { PacePill } from '@/ui/atoms/pace-pill/pace-pill'
 import { Text } from '@/ui/atoms/text/text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
+import { measureNow } from '@/utils/layout/measure-now'
 import { Pencil } from 'lucide-react-native'
-import { useId, useState } from 'react'
-import { Pressable, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import {
+  Pressable,
+  View,
+  type Text as RNText,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg'
 import { withUnistyles } from 'react-native-unistyles'
 import {
@@ -70,8 +78,28 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
   const [endsHeight, setEndsHeight] = useState(0)
   const [startWidth, setStartWidth] = useState(0)
   const [endWidth, setEndWidth] = useState(0)
+  const dialRef = useRef<View>(null)
+  const tickLabelRef = useRef<View>(null)
+  const pillRef = useRef<View>(null)
+  const endsRef = useRef<View>(null)
+  const startRef = useRef<RNText>(null)
+  const endRef = useRef<RNText>(null)
   const input = { spent, budget, day, daysInMonth }
   const state = paceState(input)
+  const drawn = state !== null && typeof budget === 'number'
+
+  // Measured before the first frame is drawn, so ₹0, the budget and "On pace" show at once in their
+  // place instead of being hidden for a frame until onLayout. onLayout then follows later changes.
+  useLayoutEffect(() => {
+    if (!drawn) return
+    measureNow(dialRef.current, ({ width, height }) => setDial({ width, height }))
+    measureNow(tickLabelRef.current, ({ width }) => setLabelWidth(width))
+    measureNow(pillRef.current, ({ x, y, width, height }) => setPill({ x, y, width, height }))
+    measureNow(endsRef.current, ({ height }) => setEndsHeight(height))
+    measureNow(startRef.current, ({ width }) => setStartWidth(width))
+    measureNow(endRef.current, ({ width }) => setEndWidth(width))
+  }, [drawn])
+
   if (state === null || typeof budget !== 'number') return null
 
   const pace = paceLabel(input, state)
@@ -82,6 +110,7 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
 
   const ends = (
     <View
+      ref={endsRef}
       testID={testID ? `${testID}-ends` : undefined}
       style={endsBelow ? styles.endsBelow : styles.ends(place === 'arc')}
       // Not shown yet, so not read either. The gauge's sentence says the budget anyway.
@@ -89,6 +118,8 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
       onLayout={(event) => setEndsHeight(event.nativeEvent.layout.height)}
     >
       <Text
+        ref={startRef}
+        testID={testID ? `${testID}-ends-start` : undefined}
         variant='label'
         tone='subtle'
         tabular
@@ -97,6 +128,8 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
         {rupees(0)}
       </Text>
       <Text
+        ref={endRef}
+        testID={testID ? `${testID}-ends-end` : undefined}
         variant='label'
         tone='subtle'
         tabular
@@ -120,6 +153,7 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
       style={[styles.container, style]}
     >
       <View
+        ref={dialRef}
         testID={testID ? `${testID}-dial` : undefined}
         style={styles.dial}
         onLayout={(event) => setDial(sizeOf(event))}
@@ -131,6 +165,7 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
         />
         {state !== 'fresh' && state !== 'over' && tickLabelVisible(paceFraction(input)) ? (
           <View
+            ref={tickLabelRef}
             testID={testID ? `${testID}-tick-label` : undefined}
             style={styles.tickLabel(paceFraction(input), tickLabelFits(paceFraction(input), dial.width, labelWidth))}
             onLayout={(event) => setLabelWidth(layoutWidth(event))}
@@ -202,6 +237,7 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
           </View>
         )}
         <View
+          ref={pillRef}
           testID={testID ? `${testID}-pill-frame` : undefined}
           style={styles.pill}
           onLayout={(event) => setPill(event.nativeEvent.layout)}

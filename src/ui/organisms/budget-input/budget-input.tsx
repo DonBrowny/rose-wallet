@@ -2,7 +2,8 @@ import { Chip } from '@/ui/atoms/chip/chip'
 import { Slider } from '@/ui/atoms/slider/slider'
 import { Text } from '@/ui/atoms/text/text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
-import { useState } from 'react'
+import { measureNow } from '@/utils/layout/measure-now'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
 import {
   BUDGET_INPUT_METRICS,
@@ -69,10 +70,21 @@ export function BudgetInput({
     presets.map((preset) => chipWidths[preset])
   )
   const shown = place !== 'unmeasured'
+  const presetsRef = useRef<View>(null)
+  const measureRefs = useRef(new Map<number, View>())
+
+  // Measured before the first frame is drawn, so the presets show at once in the right layout instead
+  // of being hidden for a frame until onLayout. onLayout then follows later changes (theme fonts, width).
+  useLayoutEffect(() => {
+    measureNow(presetsRef.current, (box) => setRowWidth(box.width))
+    measureRefs.current.forEach((view, preset) =>
+      measureNow(view, (box) => setChipWidths((current) => withWidth(current, preset, box.width)))
+    )
+  }, [])
 
   function measureChip(preset: number, event: LayoutChangeEvent) {
     const { width } = event.nativeEvent.layout
-    setChipWidths((current) => (current[preset] === width ? current : { ...current, [preset]: width }))
+    setChipWidths((current) => withWidth(current, preset, width))
   }
 
   function presetChip(preset: number, stretch: boolean) {
@@ -134,6 +146,7 @@ export function BudgetInput({
         style={styles.slider(layout)}
       />
       <View
+        ref={presetsRef}
         testID={testID ? `${testID}-presets` : undefined}
         style={styles.presets(shown)}
         // Not shown yet, so neither read nor tapped.
@@ -187,6 +200,10 @@ export function BudgetInput({
           {presets.map((preset) => (
             <View
               key={preset}
+              ref={(view) => {
+                if (view) measureRefs.current.set(preset, view)
+                else measureRefs.current.delete(preset)
+              }}
               testID={testID ? `${testID}-presets-measure-${preset}` : undefined}
               style={styles.presetMeasureItem}
               onLayout={(event) => measureChip(preset, event)}
@@ -202,6 +219,11 @@ export function BudgetInput({
       </View>
     </View>
   )
+}
+
+/** The chips' widths with one chip's width set: the same object when it is unchanged. */
+function withWidth(widths: Record<number, number>, preset: number, width: number): Record<number, number> {
+  return widths[preset] === width ? widths : { ...widths, [preset]: width }
 }
 
 /** "₹60,000": whole rupees, Indian grouping. */
