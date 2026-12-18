@@ -1,7 +1,8 @@
+import { queryAllByHostType } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { TextField } from '@/ui/atoms/text-field/text-field'
-import { BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet'
+import { BottomSheetModal, type BottomSheetModalProps } from '@gorhom/bottom-sheet'
 import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo, BackHandler, StyleSheet, Text } from 'react-native'
@@ -36,10 +37,21 @@ async function pressBack() {
   })
 }
 
-// The library's modal (Jest mock in jest-setup.js): dismiss() is what a swipe down ends in.
+// The library's modal (Jest mock in jest-setup.js), the one mounted: a component with props and the modal's methods.
+type MountedModal = BottomSheetModal & { props: BottomSheetModalProps }
+
+function sheetModal() {
+  const modals = jest
+    .requireMock<{ mountedBottomSheetModals: () => MountedModal[] }>('@gorhom/bottom-sheet')
+    .mountedBottomSheetModals()
+  expect(modals).toHaveLength(1)
+  return modals[0]
+}
+
+// dismiss() is what a swipe down ends in.
 async function swipeDown() {
   await act(() => {
-    ;(screen.UNSAFE_getByType(BottomSheetModal).instance as BottomSheetModal).dismiss()
+    sheetModal().dismiss()
   })
 }
 
@@ -115,7 +127,7 @@ describe('BottomSheet', () => {
 
     it('moves once per opening, not on each later snap (the keyboard moves the sheet)', async () => {
       await renderSheet({ label: 'August budget' })
-      await act(() => screen.UNSAFE_getByType(BottomSheetModal).props.onChange(0, 0, 0))
+      await act(() => sheetModal().props.onChange!(0, 0, 0))
 
       expect(focusedTexts()).toEqual(['August budget'])
     })
@@ -132,8 +144,8 @@ describe('BottomSheet', () => {
           <Text>Body</Text>
         </BottomSheet>
       )
-      rerender(sheet(false))
-      rerender(sheet(true))
+      await rerender(sheet(false))
+      await rerender(sheet(true))
 
       expect(focusedTexts()).toEqual(['August budget', 'August budget'])
     })
@@ -170,7 +182,7 @@ describe('BottomSheet', () => {
     const { onClose, rerender } = await renderSheet({ visible: false })
     expect(backListeners).toHaveLength(0)
 
-    rerender(
+    await rerender(
       <BottomSheet
         visible
         onClose={onClose}
@@ -178,7 +190,7 @@ describe('BottomSheet', () => {
     )
     expect(backListeners).toHaveLength(1)
 
-    rerender(
+    await rerender(
       <BottomSheet
         visible={false}
         onClose={onClose}
@@ -194,7 +206,7 @@ describe('BottomSheet', () => {
     const { onClose, rerender } = await renderSheet({ visible: false })
     expect(dismiss).not.toHaveBeenCalled()
 
-    rerender(
+    await rerender(
       <BottomSheet
         visible
         onClose={onClose}
@@ -204,7 +216,7 @@ describe('BottomSheet', () => {
     )
     expect(screen.getByText('Body')).toBeTruthy()
 
-    rerender(
+    await rerender(
       <BottomSheet
         visible={false}
         onClose={onClose}
@@ -219,7 +231,7 @@ describe('BottomSheet', () => {
   it('does not call onClose when the caller closes it', async () => {
     const { onClose, rerender } = await renderSheet()
 
-    rerender(
+    await rerender(
       <BottomSheet
         testID='sheet'
         visible={false}
@@ -236,7 +248,7 @@ describe('BottomSheet', () => {
   it('is a BottomSheetModal that sizes to its content, closes on a swipe and keeps above the keyboard', async () => {
     await renderSheet()
 
-    expect(screen.UNSAFE_getByType(BottomSheetModal).props).toMatchObject({
+    expect(sheetModal().props).toMatchObject({
       enableDynamicSizing: true,
       enablePanDownToClose: true,
       keyboardBehavior: 'interactive',
@@ -251,7 +263,9 @@ describe('BottomSheet', () => {
   it('draws the panel in surface2 with radius.xl top corners, and the grabber as its handle', async () => {
     await renderSheet()
 
-    expect(StyleSheet.flatten(screen.getByTestId('sheet-background').props.style)).toMatchObject({
+    expect(
+      StyleSheet.flatten(screen.getByTestId('sheet-background', { includeHiddenElements: true }).props.style)
+    ).toMatchObject({
       backgroundColor: colors.surface2,
       borderTopLeftRadius: radius.xl,
       borderTopRightRadius: radius.xl,
@@ -293,13 +307,15 @@ describe('BottomSheet', () => {
   it('scrolls its content when scrollable', async () => {
     await renderSheet({ scrollable: true })
 
-    expect(screen.UNSAFE_getAllByType(BottomSheetScrollView)).toHaveLength(1)
+    // The library's Jest mock draws BottomSheetScrollView as React Native's ScrollView.
+    expect(queryAllByHostType('RCTScrollView')).toHaveLength(1)
   })
 
   it('gives a TextField the sheet’s own input, so the sheet moves up with the keyboard', async () => {
     await renderSheet({}, <TextField label='Monthly budget' />)
 
-    expect(screen.UNSAFE_getAllByType(BottomSheetTextInput)).toHaveLength(1)
+    // The Jest mock of BottomSheetTextInput (jest-setup.js) marks its TextInput.
+    expect(queryAllByHostType('TextInput').filter((node) => node.props.testOnly_bottomSheetTextInput)).toHaveLength(1)
   })
 
   it('sets the label in the label token, textSubtle, and the title in headingSm', async () => {

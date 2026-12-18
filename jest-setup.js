@@ -125,6 +125,10 @@ jest.mock('zustand/middleware/immer', () => ({
 // library, and BottomSheetTextInput is a TextInput named after the library's. Each
 // BottomSheetModalProvider has its own hostName, read with useBottomSheetModalInternal(true), which
 // is null outside a provider.
+// Testing Library sees only host elements, so two things are added for specs: mountedBottomSheetModals()
+// (read with jest.requireMock) lists the mounted BottomSheetModals, to read their props or call
+// dismiss(); and BottomSheetTextInput passes testOnly_bottomSheetTextInput to its TextInput, which
+// tells it from a plain one.
 jest.mock('@gorhom/bottom-sheet', () => {
   const React = require('react')
   const { TextInput } = require('react-native')
@@ -137,8 +141,18 @@ jest.mock('@gorhom/bottom-sheet', () => {
   const variables = { animatedIndex: sharedValue, animatedPosition: sharedValue }
   const internal = { animatedKeyboardState: sharedValue, textInputNodesRef: { current: new Set() } }
 
+  const mountedModals = new Set()
+
   class BottomSheetModal extends React.Component {
     state = { presented: false }
+
+    componentDidMount() {
+      mountedModals.add(this)
+    }
+
+    componentWillUnmount() {
+      mountedModals.delete(this)
+    }
 
     // Once shown, the sheet reports that it reached its first snap point, as onChange does in the
     // library when the slide up ends.
@@ -180,7 +194,9 @@ jest.mock('@gorhom/bottom-sheet', () => {
     }
   }
 
-  const BottomSheetTextInput = React.forwardRef((props, ref) => React.createElement(TextInput, { ...props, ref }))
+  const BottomSheetTextInput = React.forwardRef((props, ref) =>
+    React.createElement(TextInput, { ...props, testOnly_bottomSheetTextInput: true, ref })
+  )
   BottomSheetTextInput.displayName = 'BottomSheetTextInput'
 
   function useBottomSheetInternal(unsafe) {
@@ -210,5 +226,6 @@ jest.mock('@gorhom/bottom-sheet', () => {
     BottomSheetTextInput,
     useBottomSheetInternal,
     useBottomSheetModalInternal,
+    mountedBottomSheetModals: () => [...mountedModals],
   }
 })

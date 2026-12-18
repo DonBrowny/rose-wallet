@@ -1,11 +1,11 @@
+import { getByHostType, getIcon, queryAllByHostType } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
-import { BottomSheetTextInput } from '@gorhom/bottom-sheet'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { LockKeyhole } from 'lucide-react-native'
 import { useState } from 'react'
-import { StyleSheet, TextInput } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { TextField, type TextFieldProps } from './text-field'
 import * as stories from './text-field.stories'
 
@@ -14,12 +14,17 @@ const { Playground, States, Focused, ErrorMessage, Disabled, LeadingIcon, Hint }
 const theme = light
 
 function input() {
-  return screen.UNSAFE_getByType(TextInput)
+  return getByHostType('TextInput')
 }
 
 // The field's frame: the parent of the input, or of the icon and the input.
 function frameStyle() {
-  return StyleSheet.flatten(input().parent!.parent!.props.style)
+  return StyleSheet.flatten(input().parent!.props.style)
+}
+
+// The sheet's own inputs: the Jest mock of BottomSheetTextInput (jest-setup.js) marks its TextInput.
+function sheetInputs() {
+  return queryAllByHostType('TextInput').filter((node) => node.props.testOnly_bottomSheetTextInput)
 }
 
 function Controlled(props: Omit<TextFieldProps, 'value' | 'onChangeText'>) {
@@ -217,7 +222,7 @@ describe('TextField', () => {
   it('types into a plain TextInput outside a BottomSheet (the sheet’s own input inside one)', async () => {
     await render(<TextField label='Merchant' />)
 
-    expect(screen.UNSAFE_queryAllByType(BottomSheetTextInput)).toHaveLength(0)
+    expect(sheetInputs()).toHaveLength(0)
     expect(input()).toBeTruthy()
   })
 
@@ -242,7 +247,7 @@ describe('TextField', () => {
       />
     )
 
-    expect(screen.UNSAFE_getByType(LockKeyhole).props.color).toBe(theme.colors.iconSubtle)
+    expect(getIcon(LockKeyhole).props.stroke).toBe(theme.colors.iconSubtle)
   })
 
   it('cannot be edited when disabled, and draws the disabled colours', async () => {
