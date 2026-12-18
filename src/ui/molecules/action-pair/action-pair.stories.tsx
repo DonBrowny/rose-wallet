@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { ActionPair, type ActionPairButton } from './action-pair'
+import { ActionPair, type ActionPairButton, type ActionPairSplit } from './action-pair'
 
 const meta = {
   title: 'Molecules/ActionPair',
@@ -73,6 +73,7 @@ interface ScreenPair {
   screens: string
   secondary?: ActionPairButton
   primary: ActionPairButton
+  split?: ActionPairSplit
 }
 
 const sheetAndFooterPairs: ScreenPair[] = [
@@ -82,7 +83,7 @@ const sheetAndFooterPairs: ScreenPair[] = [
   { screens: '38', secondary: { label: 'Done' }, primary: { label: 'See December 2026' } },
   { screens: '47, 48', secondary: { label: 'Back' }, primary: { label: 'Save and import' } },
   { screens: '17', secondary: { label: 'Not an expense' }, primary: { label: 'Next example' } },
-  { screens: '40, 41', secondary: { label: 'Choose another file' }, primary: { label: 'Next' } },
+  { screens: '40, 41', secondary: { label: 'Choose another file' }, primary: { label: 'Next' }, split: 'even' },
   { screens: '36', primary: { label: 'Import, adding 1 as new' } },
 ]
 
@@ -98,7 +99,7 @@ const dialogPairs: ScreenPair[] = [
 export const ScreenLabels: Story = {
   render: () => (
     <StoryScroll>
-      {sheetAndFooterPairs.map(({ screens, secondary, primary }) => (
+      {sheetAndFooterPairs.map(({ screens, secondary, primary, split }) => (
         <StorySection
           key={screens}
           title={`sheet or footer (${screens})`}
@@ -107,6 +108,7 @@ export const ScreenLabels: Story = {
             <ActionPair
               secondary={secondary}
               primary={primary}
+              split={split}
             />
           </View>
         </StorySection>

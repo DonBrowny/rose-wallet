@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
 import { styles } from './footer-action-bar.styles'
 
-export interface FooterActionBarProps extends Pick<ActionPairProps, 'primary' | 'secondary'> {
+export interface FooterActionBarProps extends Pick<ActionPairProps, 'primary' | 'secondary' | 'split'> {
   /** A line or a control above the buttons, 10 above them. */
   children?: ReactNode
   /** Layout only. */
@@ -16,7 +16,7 @@ export interface FooterActionBarProps extends Pick<ActionPairProps, 'primary' | 
  * of the navigation bar. Put it after the screen's scrolling content, in a column that fills the
  * screen, so it stays at the bottom while the content scrolls.
  */
-export function FooterActionBar({ primary, secondary, children, style, testID }: FooterActionBarProps) {
+export function FooterActionBar({ primary, secondary, split, children, style, testID }: FooterActionBarProps) {
   return (
     <View
       testID={testID}
@@ -26,6 +26,7 @@ export function FooterActionBar({ primary, secondary, children, style, testID }:
       <ActionPair
         primary={primary}
         secondary={secondary}
+        split={split}
       />
     </View>
   )

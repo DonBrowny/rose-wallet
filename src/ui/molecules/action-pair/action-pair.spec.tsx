@@ -38,10 +38,23 @@ describe('ActionPair', () => {
       />
     )
 
-    expect(PRIMARY_SHARE).toBe(1.3)
+    expect(PRIMARY_SHARE.weighted).toBe(1.3)
     expect(SECONDARY_SHARE).toBe(1)
     expect(buttonStyle('Cancel')).toMatchObject({ flex: SECONDARY_SHARE })
-    expect(buttonStyle('Move to Groceries')).toMatchObject({ flex: PRIMARY_SHARE })
+    expect(buttonStyle('Move to Groceries')).toMatchObject({ flex: PRIMARY_SHARE.weighted })
+  })
+
+  it("splits the row evenly with split='even', for a long secondary label (screens 40, 41)", () => {
+    render(
+      <ActionPair
+        split='even'
+        secondary={{ label: 'Choose another file' }}
+        primary={{ label: 'Next' }}
+      />
+    )
+
+    expect(buttonStyle('Choose another file')).toMatchObject({ flex: 1 })
+    expect(buttonStyle('Next')).toMatchObject({ flex: 1 })
   })
 
   it('keeps the split when the secondary button takes another kind', () => {
@@ -53,7 +66,7 @@ describe('ActionPair', () => {
     )
 
     expect(buttonStyle('Stop using')).toMatchObject({ flex: SECONDARY_SHARE })
-    expect(buttonStyle('Done')).toMatchObject({ flex: PRIMARY_SHARE })
+    expect(buttonStyle('Done')).toMatchObject({ flex: PRIMARY_SHARE.weighted })
   })
 
   it('takes the kind of each button', () => {
@@ -104,8 +117,8 @@ describe('ActionPair', () => {
   it('shows the longest labels the screens use, with the long action beside Cancel', () => {
     render(<ScreenLabels />)
 
-    expect(buttonStyle('Move to Groceries')).toMatchObject({ flex: PRIMARY_SHARE })
-    expect(screen.getByRole('button', { name: 'Choose another file' })).toBeTruthy()
+    expect(buttonStyle('Move to Groceries')).toMatchObject({ flex: PRIMARY_SHARE.weighted })
+    expect(buttonStyle('Choose another file')).toMatchObject({ flex: 1 })
     expect(screen.getByRole('button', { name: 'Undo import' })).toBeTruthy()
   })
 })

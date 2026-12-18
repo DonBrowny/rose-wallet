@@ -28,7 +28,7 @@ export interface BottomSheetProps {
   /** The body: SheetOptions in a column 8 apart, or any content. */
   children?: ReactNode
   /** The action pair at the foot, usually Cancel and one primary action. */
-  actions?: Pick<ActionPairProps, 'primary' | 'secondary'>
+  actions?: Pick<ActionPairProps, 'primary' | 'secondary' | 'split'>
   /**
    * For a body that can be taller than the screen: the sheet stops below the status bar and its
    * content (label, title, body and actions) scrolls.
