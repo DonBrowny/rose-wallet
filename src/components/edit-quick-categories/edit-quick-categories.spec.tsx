@@ -13,8 +13,8 @@ describe('EditQuickCategories', () => {
     mockOnSave.mockClear()
   })
 
-  it('renders when visible', () => {
-    const { getByTestId } = render(
+  it('renders when visible', async () => {
+    const { getByTestId } = await render(
       <EditQuickCategories
         isVisible={true}
         onClose={mockOnClose}
@@ -26,8 +26,8 @@ describe('EditQuickCategories', () => {
     expect(getByTestId('edit-quick-categories')).toBeTruthy()
   })
 
-  it('renders current categories as chips', () => {
-    const { getByText } = render(
+  it('renders current categories as chips', async () => {
+    const { getByText } = await render(
       <EditQuickCategories
         isVisible={true}
         onClose={mockOnClose}
@@ -41,9 +41,9 @@ describe('EditQuickCategories', () => {
     })
   })
 
-  it('shows current categories as selected', () => {
+  it('shows current categories as selected', async () => {
     const currentCategories = ['Food', 'Transportation']
-    const { getByText } = render(
+    const { getByText } = await render(
       <EditQuickCategories
         isVisible={true}
         onClose={mockOnClose}
@@ -55,9 +55,9 @@ describe('EditQuickCategories', () => {
     expect(getByText(`${currentCategories.length} of ${MAX_CATEGORIES} selected`)).toBeTruthy()
   })
 
-  it('allows selecting a category', () => {
+  it('allows selecting a category', async () => {
     const currentCategories = ['Food', 'Transportation']
-    const { getByText } = render(
+    const { getByText } = await render(
       <EditQuickCategories
         isVisible={true}
         onClose={mockOnClose}
@@ -67,16 +67,16 @@ describe('EditQuickCategories', () => {
     )
 
     // Deselect one first to have room to select
-    fireEvent.press(getByText('Food'))
+    await fireEvent.press(getByText('Food'))
     expect(getByText(`1 of ${MAX_CATEGORIES} selected`)).toBeTruthy()
 
     // Select it back
-    fireEvent.press(getByText('Food'))
+    await fireEvent.press(getByText('Food'))
     expect(getByText(`2 of ${MAX_CATEGORIES} selected`)).toBeTruthy()
   })
 
-  it('allows deselecting a category', () => {
-    const { getByText } = render(
+  it('allows deselecting a category', async () => {
+    const { getByText } = await render(
       <EditQuickCategories
         isVisible={true}
         onClose={mockOnClose}
@@ -85,13 +85,13 @@ describe('EditQuickCategories', () => {
       />
     )
 
-    fireEvent.press(getByText('Food'))
+    await fireEvent.press(getByText('Food'))
     expect(getByText(`0 of ${MAX_CATEGORIES} selected`)).toBeTruthy()
   })
 
-  it('prevents selecting more than MAX_CATEGORIES', () => {
+  it('prevents selecting more than MAX_CATEGORIES', async () => {
     const currentCategories = ['Food', 'Transportation', 'Groceries', 'Utilities']
-    const { getByText, getByPlaceholderText } = render(
+    const { getByText, getByPlaceholderText } = await render(
       <EditQuickCategories
         isVisible={true}
         onClose={mockOnClose}
@@ -105,19 +105,19 @@ describe('EditQuickCategories', () => {
 
     // Try to add a custom category - it should be added but NOT auto-selected
     const input = getByPlaceholderText('Add custom category')
-    act(() => {
-      fireEvent.changeText(input, 'Entertainment')
+    await act(() => {
+      await fireEvent.changeText(input, 'Entertainment')
     })
-    fireEvent(input, 'submitEditing')
+    await fireEvent(input, 'submitEditing')
 
     // Should still be 4 selected (new category added but not selected)
     expect(getByText('Entertainment')).toBeTruthy()
     expect(getByText(`4 of ${MAX_CATEGORIES} selected`)).toBeTruthy()
   })
 
-  it('calls onSave with selected categories when Save is pressed', () => {
+  it('calls onSave with selected categories when Save is pressed', async () => {
     const currentCategories = ['Food', 'Transportation', 'Groceries', 'Utilities']
-    const { getByText } = render(
+    const { getByText } = await render(
       <EditQuickCategories
         isVisible={true}
         onClose={mockOnClose}
@@ -126,13 +126,13 @@ describe('EditQuickCategories', () => {
       />
     )
 
-    fireEvent.press(getByText('Save'))
+    await fireEvent.press(getByText('Save'))
     expect(mockOnSave).toHaveBeenCalledWith(currentCategories)
     expect(mockOnClose).toHaveBeenCalled()
   })
 
-  it('does not call onSave when less than MAX_CATEGORIES selected', () => {
-    const { getByText } = render(
+  it('does not call onSave when less than MAX_CATEGORIES selected', async () => {
+    const { getByText } = await render(
       <EditQuickCategories
         isVisible={true}
         onClose={mockOnClose}
@@ -141,12 +141,12 @@ describe('EditQuickCategories', () => {
       />
     )
 
-    fireEvent.press(getByText('Save'))
+    await fireEvent.press(getByText('Save'))
     expect(mockOnSave).not.toHaveBeenCalled()
   })
 
-  it('calls onClose when Cancel is pressed', () => {
-    const { getByText } = render(
+  it('calls onClose when Cancel is pressed', async () => {
+    const { getByText } = await render(
       <EditQuickCategories
         isVisible={true}
         onClose={mockOnClose}
@@ -155,12 +155,12 @@ describe('EditQuickCategories', () => {
       />
     )
 
-    fireEvent.press(getByText('Cancel'))
+    await fireEvent.press(getByText('Cancel'))
     expect(mockOnClose).toHaveBeenCalled()
   })
 
-  it('allows adding a custom category', () => {
-    const { getByText, getByPlaceholderText } = render(
+  it('allows adding a custom category', async () => {
+    const { getByText, getByPlaceholderText } = await render(
       <EditQuickCategories
         isVisible={true}
         onClose={mockOnClose}
@@ -170,17 +170,17 @@ describe('EditQuickCategories', () => {
     )
 
     const input = getByPlaceholderText('Add custom category')
-    act(() => {
-      fireEvent.changeText(input, 'Custom Category')
+    await act(() => {
+      await fireEvent.changeText(input, 'Custom Category')
     })
-    fireEvent(input, 'submitEditing')
+    await fireEvent(input, 'submitEditing')
 
     expect(getByText('Custom Category')).toBeTruthy()
     expect(getByText(`1 of ${MAX_CATEGORIES} selected`)).toBeTruthy()
   })
 
-  it('does not add duplicate custom category', () => {
-    const { getByText, getByPlaceholderText } = render(
+  it('does not add duplicate custom category', async () => {
+    const { getByText, getByPlaceholderText } = await render(
       <EditQuickCategories
         isVisible={true}
         onClose={mockOnClose}
@@ -190,10 +190,10 @@ describe('EditQuickCategories', () => {
     )
 
     const input = getByPlaceholderText('Add custom category')
-    act(() => {
-      fireEvent.changeText(input, 'Food')
+    await act(() => {
+      await fireEvent.changeText(input, 'Food')
     })
-    fireEvent(input, 'submitEditing')
+    await fireEvent(input, 'submitEditing')
 
     // Should still only have 1 selected
     expect(getByText(`1 of ${MAX_CATEGORIES} selected`)).toBeTruthy()

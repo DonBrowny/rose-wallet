@@ -17,8 +17,8 @@ function styleOf(text: string) {
 }
 
 describe('Text', () => {
-  it('draws body text by default, in the theme body font and the primary text colour', () => {
-    render(<Text>Blue Tokai Coffee</Text>)
+  it('draws body text by default, in the theme body font and the primary text colour', async () => {
+    await render(<Text>Blue Tokai Coffee</Text>)
 
     expect(styleOf('Blue Tokai Coffee')).toMatchObject({
       fontFamily: 'Inter_400Regular',
@@ -28,8 +28,8 @@ describe('Text', () => {
     })
   })
 
-  it.each(Object.keys(typography) as TypeToken[])('draws %s at its size, line height and spacing', (variant) => {
-    render(<Text variant={variant}>Sample</Text>)
+  it.each(Object.keys(typography) as TypeToken[])('draws %s at its size, line height and spacing', async (variant) => {
+    await render(<Text variant={variant}>Sample</Text>)
 
     const token = typography[variant]
     expect(styleOf('Sample')).toMatchObject({
@@ -39,8 +39,8 @@ describe('Text', () => {
     })
   })
 
-  it('draws each token in its font slot and its own weight', () => {
-    render(
+  it('draws each token in its font slot and its own weight', async () => {
+    await render(
       <>
         <Text variant='headingMd'>Display</Text>
         <Text variant='title'>Title</Text>
@@ -55,8 +55,8 @@ describe('Text', () => {
     expect(styleOf('Mono').fontFamily).toBe(theme.fonts.mono)
   })
 
-  it('maps weight to the embedded font of that weight', () => {
-    render(
+  it('maps weight to the embedded font of that weight', async () => {
+    await render(
       <>
         <Text weight='regular'>Regular</Text>
         <Text weight='medium'>Medium</Text>
@@ -93,15 +93,15 @@ describe('Text', () => {
     ['positive', theme.colors.positiveText],
     ['warning', theme.colors.warningText],
     ['danger', theme.colors.dangerText],
-  ] as const)('colours the %s tone with its token', (tone, color) => {
-    render(<Text tone={tone}>Toned</Text>)
+  ] as const)('colours the %s tone with its token', async (tone, color) => {
+    await render(<Text tone={tone}>Toned</Text>)
 
     expect(styleOf('Toned').color).toBe(color)
   })
 
-  it.each<TypeToken>(['label', 'amountLg'])('passes a ref to the text itself, for %s', (variant) => {
+  it.each<TypeToken>(['label', 'amountLg'])('passes a ref to the text itself, for %s', async (variant) => {
     const ref = { current: null as RNText | null }
-    render(
+    await render(
       <Text
         ref={ref}
         variant={variant}
@@ -114,14 +114,14 @@ describe('Text', () => {
     expect(typeof ref.current?.measure).toBe('function')
   })
 
-  it('upper-cases the label token', () => {
-    render(<Text variant='label'>Top categories</Text>)
+  it('upper-cases the label token', async () => {
+    await render(<Text variant='label'>Top categories</Text>)
 
     expect(styleOf('Top categories').textTransform).toBe('uppercase')
   })
 
-  it('sets a paragraph line height of 1.55 times the font size', () => {
-    render(
+  it('sets a paragraph line height of 1.55 times the font size', async () => {
+    await render(
       <Text
         variant='caption'
         paragraph
@@ -134,8 +134,8 @@ describe('Text', () => {
     expect(styleOf('Several lines').lineHeight).toBe(20)
   })
 
-  it('uses tabular digits on amounts, and elsewhere only when asked', () => {
-    render(
+  it('uses tabular digits on amounts, and elsewhere only when asked', async () => {
+    await render(
       <>
         <Text variant='amountXl'>₹38,420</Text>
         <Text variant='headingSm'>₹2,140</Text>
@@ -153,8 +153,8 @@ describe('Text', () => {
     expect(styleOf('₹480').fontVariant).toEqual(['tabular-nums'])
   })
 
-  it('applies align and a caller style after its own', () => {
-    render(
+  it('applies align and a caller style after its own', async () => {
+    await render(
       <Text
         align='center'
         style={{ marginTop: 4 }}
@@ -166,15 +166,15 @@ describe('Text', () => {
     expect(styleOf('Centred')).toMatchObject({ textAlign: 'center', marginTop: 4 })
   })
 
-  it('lets a component colour its text from its own stylesheet', () => {
-    render(<Text style={{ color: theme.colors.actionPrimaryFg }}>Save expense</Text>)
+  it('lets a component colour its text from its own stylesheet', async () => {
+    await render(<Text style={{ color: theme.colors.actionPrimaryFg }}>Save expense</Text>)
 
     expect(styleOf('Save expense').color).toBe(theme.colors.actionPrimaryFg)
   })
 
   describe('display text on Android', () => {
-    it('gives display text room against clipping, in a frame that gives the room back and ignores touches', () => {
-      render(<Text variant='amountLg'>₹38,420</Text>)
+    it('gives display text room against clipping, in a frame that gives the room back and ignores touches', async () => {
+      await render(<Text variant='amountLg'>₹38,420</Text>)
 
       const text = screen.getByText('₹38,420')
       expect(StyleSheet.flatten(text.props.style)).toMatchObject({ paddingVertical: 8 })
@@ -186,16 +186,16 @@ describe('Text', () => {
       expect(StyleSheet.flatten(frame.props.style as never)).toMatchObject({ marginVertical: -8 })
     })
 
-    it('does not pad body text', () => {
-      render(<Text variant='title'>Title</Text>)
+    it('does not pad body text', async () => {
+      await render(<Text variant='title'>Title</Text>)
 
       expect(StyleSheet.flatten(screen.getByText('Title').props.style).paddingVertical).toBeUndefined()
       expect((screen.toJSON() as { type: string }).type).toBe('Text')
     })
 
-    it('keeps pressable display text tappable, padding included', () => {
+    it('keeps pressable display text tappable, padding included', async () => {
       const onPress = jest.fn()
-      render(
+      await render(
         <Text
           variant='headingMd'
           onPress={onPress}
@@ -207,12 +207,12 @@ describe('Text', () => {
       expect(styleOf('See all')).toMatchObject({ paddingVertical: 8, marginVertical: -8 })
       expect((screen.toJSON() as { type: string }).type).toBe('Text')
 
-      fireEvent.press(screen.getByText('See all'))
+      await fireEvent.press(screen.getByText('See all'))
       expect(onPress).toHaveBeenCalledTimes(1)
     })
 
-    it('treats a Text inside a Text as a span, without padding or frame', () => {
-      render(
+    it('treats a Text inside a Text as a span, without padding or frame', async () => {
+      await render(
         <Text variant='amountLg'>
           <Text
             variant='headingMd'
@@ -241,14 +241,14 @@ describe('Text', () => {
       ['DisplayClipping', DisplayClipping],
       ['Nested', Nested],
       ['Playground', Playground],
-    ])('renders %s', (_, Story) => {
-      render(<Story />)
+    ])('renders %s', async (_, Story) => {
+      await render(<Story />)
 
       expect(screen.toJSON()).toBeTruthy()
     })
 
-    it('shows every display token in the clipping story', () => {
-      render(<DisplayClipping />)
+    it('shows every display token in the clipping story', async () => {
+      await render(<DisplayClipping />)
 
       const displayTokens = (Object.keys(typography) as TypeToken[]).filter(
         (token) => typography[token].font === 'display'
@@ -257,10 +257,10 @@ describe('Text', () => {
       expect(screen.getAllByText('Ågjpqy,')).toHaveLength(displayTokens.length)
     })
 
-    it('counts taps on the targets beside the padded text', () => {
-      render(<TapThrough />)
+    it('counts taps on the targets beside the padded text', async () => {
+      await render(<TapThrough />)
 
-      fireEvent.press(screen.getByText('Above the heading · 0 taps'))
+      await fireEvent.press(screen.getByText('Above the heading · 0 taps'))
 
       expect(screen.getByText('Above the heading · 1 taps')).toBeTruthy()
     })

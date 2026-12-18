@@ -3,8 +3,8 @@ import React from 'react'
 import { SettingsItem } from './settings-item'
 
 describe('SettingsItem', () => {
-  it('renders header and subHeader text', () => {
-    const { getByText } = render(
+  it('renders header and subHeader text', async () => {
+    const { getByText } = await render(
       <SettingsItem
         header='Title'
         subHeader='Subtitle'
@@ -14,8 +14,8 @@ describe('SettingsItem', () => {
     expect(getByText('Subtitle')).toBeTruthy()
   })
 
-  it('renders the chevron icon with testID', () => {
-    const { getAllByTestId } = render(
+  it('renders the chevron icon with testID', async () => {
+    const { getAllByTestId } = await render(
       <SettingsItem
         header='A'
         subHeader='B'

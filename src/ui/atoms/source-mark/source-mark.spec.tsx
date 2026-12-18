@@ -12,8 +12,8 @@ const { Playground, Sources, WithDate } = composeStories(stories)
 const sources: SourceKey[] = ['sms', 'manual', 'statement']
 
 describe('SourceMark', () => {
-  it.each(sources)('draws the %s icon and name', (source) => {
-    render(
+  it.each(sources)('draws the %s icon and name', async (source) => {
+    await render(
       <SourceMark
         testID='mark'
         source={source}
@@ -24,8 +24,8 @@ describe('SourceMark', () => {
     expect(screen.UNSAFE_getByType(SOURCES[source].icon)).toBeTruthy()
   })
 
-  it('draws a 12 dp icon in iconSubtle and the label in meta, textSubtle', () => {
-    render(
+  it('draws a 12 dp icon in iconSubtle and the label in meta, textSubtle', async () => {
+    await render(
       <SourceMark
         testID='mark'
         source='sms'
@@ -41,8 +41,8 @@ describe('SourceMark', () => {
     })
   })
 
-  it('draws a label of its own and reads the source before it', () => {
-    render(
+  it('draws a label of its own and reads the source before it', async () => {
+    await render(
       <SourceMark
         testID='mark'
         source='statement'
@@ -59,8 +59,8 @@ describe('SourceMark', () => {
     ['Playground', Playground],
     ['Sources', Sources],
     ['WithDate', WithDate],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

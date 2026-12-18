@@ -17,8 +17,8 @@ function blockStyle() {
 }
 
 describe('SkeletonBlock', () => {
-  it('is a block in the skeleton colour, full width with an sm corner by default', () => {
-    render(
+  it('is a block in the skeleton colour, full width with an sm corner by default', async () => {
+    await render(
       <SkeletonBlock
         testID='block'
         height={11}
@@ -38,8 +38,8 @@ describe('SkeletonBlock', () => {
     ['md', radius.md],
     ['tile', radius.tile],
     ['chip', radius.chip],
-  ])('takes the %s corner of the theme', (name, value) => {
-    render(
+  ])('takes the %s corner of the theme', async (name, value) => {
+    await render(
       <SkeletonBlock
         testID='block'
         width={36}
@@ -59,8 +59,8 @@ describe('SkeletonBlock', () => {
     }
   })
 
-  it('is hidden from TalkBack', () => {
-    render(
+  it('is hidden from TalkBack', async () => {
+    await render(
       <SkeletonBlock
         testID='block'
         height={11}
@@ -76,8 +76,8 @@ describe('SkeletonBlock', () => {
 })
 
 describe('SkeletonGroup', () => {
-  it('is one busy element that TalkBack reads by its label', () => {
-    render(
+  it('is one busy element that TalkBack reads by its label', async () => {
+    await render(
       <SkeletonGroup
         testID='group'
         accessibilityLabel='Loading your month'
@@ -94,7 +94,7 @@ describe('SkeletonGroup', () => {
     })
   })
 
-  it('announces the loading state once, however many blocks it holds and however often it renders', () => {
+  it('announces the loading state once, however many blocks it holds and however often it renders', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
     const group = (
       <SkeletonGroup accessibilityLabel='Loading your imports'>
@@ -104,16 +104,16 @@ describe('SkeletonGroup', () => {
       </SkeletonGroup>
     )
 
-    const { rerender } = render(group)
-    rerender(group)
+    const { rerender } = await render(group)
+    await rerender(group)
 
     // Only this group's label counts: an earlier test's group may announce late.
     expect(announce.mock.calls.filter(([text]) => text === 'Loading your imports')).toHaveLength(1)
     announce.mockRestore()
   })
 
-  it('says "Loading" when given no label', () => {
-    render(
+  it('says "Loading" when given no label', async () => {
+    await render(
       <SkeletonGroup testID='group'>
         <SkeletonBlock height={11} />
       </SkeletonGroup>
@@ -124,12 +124,12 @@ describe('SkeletonGroup', () => {
 })
 
 describe('SkeletonBlock stories', () => {
-  it('render', () => {
-    render(<Playground testID='block' />)
+  it('render', async () => {
+    await render(<Playground testID='block' />)
     expect(blockStyle()).toMatchObject({ width: 150, height: 40 })
 
-    render(<Radii />)
-    render(<HomeLoading />)
+    await render(<Radii />)
+    await render(<HomeLoading />)
     expect(screen.getByLabelText('Loading your month')).toBeTruthy()
   })
 })

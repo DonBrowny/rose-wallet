@@ -44,7 +44,7 @@ describe('useRejectExpense', () => {
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )
-    const { result } = renderHook(() => useRejectExpense(), { wrapper })
+    const { result } = await renderHook(() => useRejectExpense(), { wrapper })
 
     result.current.mutate(transactions[1])
 
@@ -68,7 +68,7 @@ describe('useRejectExpense', () => {
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )
-    const { result } = renderHook(() => useRejectExpense(), { wrapper })
+    const { result } = await renderHook(() => useRejectExpense(), { wrapper })
 
     result.current.mutate(transactions[0])
 

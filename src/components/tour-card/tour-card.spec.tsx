@@ -15,34 +15,34 @@ describe('TourCard', () => {
     jest.clearAllMocks()
   })
 
-  it('renders title and description', () => {
-    const { getByText } = render(<TourCard {...defaultProps} />)
+  it('renders title and description', async () => {
+    const { getByText } = await render(<TourCard {...defaultProps} />)
 
     expect(getByText('Test Tour')).toBeTruthy()
     expect(getByText('Test description')).toBeTruthy()
   })
 
-  it('renders button with correct title', () => {
-    const { getByText } = render(<TourCard {...defaultProps} />)
+  it('renders button with correct title', async () => {
+    const { getByText } = await render(<TourCard {...defaultProps} />)
 
     expect(getByText('Start')).toBeTruthy()
   })
 
-  it('calls onPress when button is pressed', () => {
+  it('calls onPress when button is pressed', async () => {
     const mockOnPress = jest.fn()
-    const { getByText } = render(
+    const { getByText } = await render(
       <TourCard
         {...defaultProps}
         onPress={mockOnPress}
       />
     )
 
-    fireEvent.press(getByText('Start'))
+    await fireEvent.press(getByText('Start'))
     expect(mockOnPress).toHaveBeenCalledTimes(1)
   })
 
-  it('renders hint when provided', () => {
-    const { getByText } = render(
+  it('renders hint when provided', async () => {
+    const { getByText } = await render(
       <TourCard
         {...defaultProps}
         hint='This is a hint'
@@ -52,14 +52,14 @@ describe('TourCard', () => {
     expect(getByText('This is a hint')).toBeTruthy()
   })
 
-  it('does not render hint when not provided', () => {
-    const { queryByText } = render(<TourCard {...defaultProps} />)
+  it('does not render hint when not provided', async () => {
+    const { queryByText } = await render(<TourCard {...defaultProps} />)
 
     expect(queryByText('This is a hint')).toBeNull()
   })
 
-  it('renders StatusPill with correct status', () => {
-    const { getByText } = render(
+  it('renders StatusPill with correct status', async () => {
+    const { getByText } = await render(
       <TourCard
         {...defaultProps}
         status='completed'
@@ -69,8 +69,8 @@ describe('TourCard', () => {
     expect(getByText('Completed')).toBeTruthy()
   })
 
-  it('renders with locked status', () => {
-    const { getByText } = render(
+  it('renders with locked status', async () => {
+    const { getByText } = await render(
       <TourCard
         {...defaultProps}
         status='locked'
@@ -81,8 +81,8 @@ describe('TourCard', () => {
     expect(getByText('Locked')).toBeTruthy()
   })
 
-  it('renders with different button titles based on completion', () => {
-    const { getByText, rerender } = render(
+  it('renders with different button titles based on completion', async () => {
+    const { getByText, rerender } = await render(
       <TourCard
         {...defaultProps}
         status='pending'
@@ -92,7 +92,7 @@ describe('TourCard', () => {
 
     expect(getByText('Start tour')).toBeTruthy()
 
-    rerender(
+    await rerender(
       <TourCard
         {...defaultProps}
         status='completed'

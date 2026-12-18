@@ -3,9 +3,9 @@ import React from 'react'
 import { StatementPasswordForm } from './statement-password-form'
 
 describe('StatementPasswordForm', () => {
-  it('submits the password typed', () => {
+  it('submits the password typed', async () => {
     const onSubmit = jest.fn()
-    const { getByTestId, getByText } = render(
+    const { getByTestId, getByText } = await render(
       <StatementPasswordForm
         fileName='statement.xlsx'
         wrongPassword={false}
@@ -14,16 +14,16 @@ describe('StatementPasswordForm', () => {
       />
     )
 
-    fireEvent.press(getByText('Open'))
+    await fireEvent.press(getByText('Open'))
     expect(onSubmit).not.toHaveBeenCalled()
 
-    fireEvent.changeText(getByTestId('statement-password'), 'secret')
-    fireEvent.press(getByText('Open'))
+    await fireEvent.changeText(getByTestId('statement-password'), 'secret')
+    await fireEvent.press(getByText('Open'))
     expect(onSubmit).toHaveBeenCalledWith('secret')
   })
 
-  it('says when the password was wrong', () => {
-    const { getByText } = render(
+  it('says when the password was wrong', async () => {
+    const { getByText } = await render(
       <StatementPasswordForm
         fileName='statement.xlsx'
         wrongPassword
@@ -35,9 +35,9 @@ describe('StatementPasswordForm', () => {
     expect(getByText('That password is not correct.')).toBeTruthy()
   })
 
-  it('cancels', () => {
+  it('cancels', async () => {
     const onCancel = jest.fn()
-    const { getByText } = render(
+    const { getByText } = await render(
       <StatementPasswordForm
         fileName='statement.xlsx'
         wrongPassword={false}
@@ -46,7 +46,7 @@ describe('StatementPasswordForm', () => {
       />
     )
 
-    fireEvent.press(getByText('Cancel'))
+    await fireEvent.press(getByText('Cancel'))
     expect(onCancel).toHaveBeenCalled()
   })
 })

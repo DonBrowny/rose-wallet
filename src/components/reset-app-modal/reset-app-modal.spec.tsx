@@ -20,8 +20,8 @@ describe('ResetAppModal', () => {
     jest.clearAllMocks()
   })
 
-  it('renders the modal when visible', () => {
-    const { getByText } = render(
+  it('renders the modal when visible', async () => {
+    const { getByText } = await render(
       <ResetAppModal
         isVisible={true}
         onCancel={mockOnCancel}
@@ -32,8 +32,8 @@ describe('ResetAppModal', () => {
     expect(getByText(/This will delete all your data/)).toBeTruthy()
   })
 
-  it('renders Cancel and Reset buttons', () => {
-    const { getByText } = render(
+  it('renders Cancel and Reset buttons', async () => {
+    const { getByText } = await render(
       <ResetAppModal
         isVisible={true}
         onCancel={mockOnCancel}
@@ -44,53 +44,53 @@ describe('ResetAppModal', () => {
     expect(getByText('Reset')).toBeTruthy()
   })
 
-  it('calls onCancel when Cancel button is pressed', () => {
-    const { getByText } = render(
+  it('calls onCancel when Cancel button is pressed', async () => {
+    const { getByText } = await render(
       <ResetAppModal
         isVisible={true}
         onCancel={mockOnCancel}
       />
     )
 
-    fireEvent.press(getByText('Cancel'))
+    await fireEvent.press(getByText('Cancel'))
 
     expect(mockOnCancel).toHaveBeenCalledTimes(1)
   })
 
-  it('calls resetApp and reloadAppAsync when Reset button is pressed', () => {
-    const { getByText } = render(
+  it('calls resetApp and reloadAppAsync when Reset button is pressed', async () => {
+    const { getByText } = await render(
       <ResetAppModal
         isVisible={true}
         onCancel={mockOnCancel}
       />
     )
 
-    fireEvent.press(getByText('Reset'))
+    await fireEvent.press(getByText('Reset'))
 
     expect(mockResetApp).toHaveBeenCalledTimes(1)
     expect(mockReloadAppAsync).toHaveBeenCalledWith('Reset app data')
   })
 
-  it('disables Cancel button while resetting', () => {
-    const { getByText } = render(
+  it('disables Cancel button while resetting', async () => {
+    const { getByText } = await render(
       <ResetAppModal
         isVisible={true}
         onCancel={mockOnCancel}
       />
     )
 
-    fireEvent.press(getByText('Reset'))
+    await fireEvent.press(getByText('Reset'))
 
     // After pressing reset, cancel should be disabled
     const cancelButton = getByText('Cancel')
-    fireEvent.press(cancelButton)
+    await fireEvent.press(cancelButton)
 
     // onCancel should only have been called 0 times since button is disabled
     expect(mockOnCancel).not.toHaveBeenCalled()
   })
 
-  it('shows warning text about data deletion', () => {
-    const { getByText } = render(
+  it('shows warning text about data deletion', async () => {
+    const { getByText } = await render(
       <ResetAppModal
         isVisible={true}
         onCancel={mockOnCancel}

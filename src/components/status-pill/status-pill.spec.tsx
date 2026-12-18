@@ -5,38 +5,41 @@ import { StyleSheet } from 'react-native'
 import { PillStatus, StatusPill } from './status-pill'
 
 describe('StatusPill', () => {
-  it('renders Completed label for completed status', () => {
-    const { getByText } = render(<StatusPill status='completed' />)
+  it('renders Completed label for completed status', async () => {
+    const { getByText } = await render(<StatusPill status='completed' />)
 
     expect(getByText('Completed')).toBeTruthy()
   })
 
-  it('renders Not started label for pending status', () => {
-    const { getByText } = render(<StatusPill status='pending' />)
+  it('renders Not started label for pending status', async () => {
+    const { getByText } = await render(<StatusPill status='pending' />)
 
     expect(getByText('Not started')).toBeTruthy()
   })
 
-  it('renders Locked label for locked status', () => {
-    const { getByText } = render(<StatusPill status='locked' />)
+  it('renders Locked label for locked status', async () => {
+    const { getByText } = await render(<StatusPill status='locked' />)
 
     expect(getByText('Locked')).toBeTruthy()
   })
 
-  it('renders Rejected label for rejected status', () => {
-    const { getByText } = render(<StatusPill status='rejected' />)
+  it('renders Rejected label for rejected status', async () => {
+    const { getByText } = await render(<StatusPill status='rejected' />)
 
     expect(getByText('Rejected')).toBeTruthy()
   })
 
-  it.each<PillStatus>(['completed', 'pending', 'locked', 'rejected'])('renders correctly for %s status', (status) => {
-    const { toJSON } = render(<StatusPill status={status} />)
+  it.each<PillStatus>(['completed', 'pending', 'locked', 'rejected'])(
+    'renders correctly for %s status',
+    async (status) => {
+      const { toJSON } = await render(<StatusPill status={status} />)
 
-    expect(toJSON()).toBeTruthy()
-  })
+      expect(toJSON()).toBeTruthy()
+    }
+  )
 
-  it('renders the label in the theme background white', () => {
-    const { getByText } = render(<StatusPill status='completed' />)
+  it('renders the label in the theme background white', async () => {
+    const { getByText } = await render(<StatusPill status='completed' />)
 
     expect(StyleSheet.flatten(getByText('Completed').props.style).color).toBe(palette.ink[7])
   })

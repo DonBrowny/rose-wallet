@@ -3,20 +3,20 @@ import React from 'react'
 import { OnboardingPrivacy } from './onboarding-privacy'
 
 describe('OnboardingPrivacy', () => {
-  it('renders static content', () => {
-    const { getByText } = render(<OnboardingPrivacy />)
+  it('renders static content', async () => {
+    const { getByText } = await render(<OnboardingPrivacy />)
     expect(getByText('Privacy & Data Security')).toBeTruthy()
   })
 
-  it('opens and closes the SMS info overlay', () => {
-    const { getByText, queryByText } = render(<OnboardingPrivacy />)
+  it('opens and closes the SMS info overlay', async () => {
+    const { getByText, queryByText } = await render(<OnboardingPrivacy />)
 
     expect(queryByText('Why we need SMS access')).toBeNull()
 
-    fireEvent.press(getByText('know why we read your SMS?'))
+    await fireEvent.press(getByText('know why we read your SMS?'))
     expect(getByText('Why we need SMS access')).toBeTruthy()
 
-    fireEvent.press(getByText('Got it'))
+    await fireEvent.press(getByText('Got it'))
     expect(queryByText('Why we need SMS access')).toBeNull()
   })
 })

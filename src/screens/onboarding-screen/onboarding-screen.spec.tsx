@@ -38,39 +38,39 @@ jest.spyOn(routerModule, 'useRouter').mockReturnValue({ replace: replaceMock } a
 
 describe('OnboardingScreen', () => {
   it('renders first step and advances with Get Started', async () => {
-    const { getByText } = render(<OnboardingScreen />)
+    const { getByText } = await render(<OnboardingScreen />)
     expect(getByText('Hi, I am Rose')).toBeTruthy()
 
     // Advance from step 0 using Get Started
     await act(async () => {
-      fireEvent.press(getByText('Get Started'))
+      await fireEvent.press(getByText('Get Started'))
     })
     // Now privacy step
     expect(getByText('Privacy & Data Security')).toBeTruthy()
   })
 
   it('requests permission on privacy step Next', async () => {
-    const { getByText } = render(<OnboardingScreen />)
+    const { getByText } = await render(<OnboardingScreen />)
     await act(async () => {
-      fireEvent.press(getByText('Get Started'))
+      await fireEvent.press(getByText('Get Started'))
     })
     await act(async () => {
-      fireEvent.press(getByText('Next'))
+      await fireEvent.press(getByText('Next'))
     })
     await waitFor(() => expect(smsPermission.SMSPermissionService.requestPermissionWithExplanation).toHaveBeenCalled())
   })
 
   it('completes all steps and finishes onboarding', async () => {
-    const { getByText, getByLabelText } = render(<OnboardingScreen />)
+    const { getByText, getByLabelText } = await render(<OnboardingScreen />)
 
     // Step 0 -> Step 1 (Privacy)
     await act(async () => {
-      fireEvent.press(getByText('Get Started'))
+      await fireEvent.press(getByText('Get Started'))
     })
 
     // Step 1 -> Step 2 (Categories)
     await act(async () => {
-      fireEvent.press(getByText('Next'))
+      await fireEvent.press(getByText('Next'))
     })
 
     // Now on step 2: categories selection
@@ -78,21 +78,21 @@ describe('OnboardingScreen', () => {
 
     // Select 4 categories
     await act(async () => {
-      fireEvent.press(getByText('Transportation'))
+      await fireEvent.press(getByText('Transportation'))
     })
     await act(async () => {
-      fireEvent.press(getByText('Food'))
+      await fireEvent.press(getByText('Food'))
     })
     await act(async () => {
-      fireEvent.press(getByText('Groceries'))
+      await fireEvent.press(getByText('Groceries'))
     })
     await act(async () => {
-      fireEvent.press(getByText('Utilities'))
+      await fireEvent.press(getByText('Utilities'))
     })
 
     // Step 2 -> Step 3 (Budget)
     await act(async () => {
-      fireEvent.press(getByText('Next'))
+      await fireEvent.press(getByText('Next'))
     })
 
     // Wait for categories to be saved and step to advance
@@ -102,11 +102,11 @@ describe('OnboardingScreen', () => {
 
     const input = getByLabelText('Monthly Budget')
     await act(async () => {
-      fireEvent.changeText(input, '4500')
+      await fireEvent.changeText(input, '4500')
     })
 
     await act(async () => {
-      fireEvent.press(getByText('Finish'))
+      await fireEvent.press(getByText('Finish'))
     })
 
     expect(storage.set).toHaveBeenCalledWith(MMKV_KEYS.APP.ONBOARDING_COMPLETED, true)

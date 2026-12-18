@@ -6,8 +6,8 @@ function Inset() {
   return <Text>{`inset ${useToastInset()}`}</Text>
 }
 
-function renderHost() {
-  render(
+async function renderHost() {
+  await render(
     <>
       <ToastHost />
       <Inset />
@@ -28,8 +28,8 @@ async function show(...args: Parameters<typeof showToast>) {
   return id
 }
 
-function advance(ms: number) {
-  act(() => {
+async function advance(ms: number) {
+  await act(() => {
     jest.advanceTimersByTime(ms)
   })
 }
@@ -39,103 +39,103 @@ describe('ToastHost', () => {
     jest.useFakeTimers()
   })
 
-  afterEach(() => {
-    act(() => hideToast())
+  afterEach(async () => {
+    await act(() => hideToast())
     jest.useRealTimers()
     jest.restoreAllMocks()
   })
 
   it('shows nothing until a toast is shown', async () => {
-    renderHost()
+    await renderHost()
     await settle()
 
     expect(screen.queryByTestId('toast')).toBeNull()
   })
 
   it('hides a toast after 4 s', async () => {
-    renderHost()
+    await renderHost()
     await show({ message: '5 expenses imported' })
 
-    advance(TOAST_DURATION - 1)
+    await advance(TOAST_DURATION - 1)
     expect(screen.getByText('5 expenses imported')).toBeTruthy()
 
-    advance(1)
+    await advance(1)
     expect(screen.queryByText('5 expenses imported')).toBeNull()
   })
 
   it('keeps a toast with an action for 8 s, and hides it when the action is used', async () => {
     const onUndo = jest.fn()
-    renderHost()
+    await renderHost()
     await show({ message: 'Expense deleted', action: { label: 'Undo', onPress: onUndo } })
 
-    advance(TOAST_DURATION)
+    await advance(TOAST_DURATION)
     expect(screen.getByText('Expense deleted')).toBeTruthy()
-    advance(TOAST_ACTION_DURATION - TOAST_DURATION)
+    await advance(TOAST_ACTION_DURATION - TOAST_DURATION)
     expect(screen.queryByText('Expense deleted')).toBeNull()
 
     await show({ message: 'Expense deleted', action: { label: 'Undo', onPress: onUndo } })
-    fireEvent.press(screen.getByRole('button', { name: 'Undo' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }))
     expect(onUndo).toHaveBeenCalledTimes(1)
     expect(screen.queryByText('Expense deleted')).toBeNull()
   })
 
   it('shows one toast at a time: a new one replaces the old, with its own time', async () => {
-    renderHost()
+    await renderHost()
     await show({ message: 'First' })
-    advance(3000)
+    await advance(3000)
     await show({ message: 'Second' })
 
     expect(screen.queryByText('First')).toBeNull()
-    advance(3000)
+    await advance(3000)
     expect(screen.getByText('Second')).toBeTruthy()
-    advance(1000)
+    await advance(1000)
     expect(screen.queryByText('Second')).toBeNull()
   })
 
   it('stays while a finger is on it, and starts its time again when the finger lifts', async () => {
-    renderHost()
+    await renderHost()
     await show({ message: 'Held' })
     const holder = screen.getByTestId('toast-holder')
 
-    fireEvent(holder, 'touchStart')
+    await fireEvent(holder, 'touchStart')
     await settle()
-    advance(TOAST_DURATION * 3)
+    await advance(TOAST_DURATION * 3)
     expect(screen.getByText('Held')).toBeTruthy()
 
-    fireEvent(holder, 'touchEnd')
+    await fireEvent(holder, 'touchEnd')
     await settle()
-    advance(TOAST_DURATION)
+    await advance(TOAST_DURATION)
     expect(screen.queryByText('Held')).toBeNull()
   })
 
   it('takes the longer time Android recommends for the person', async () => {
     jest.spyOn(AccessibilityInfo, 'getRecommendedTimeoutMillis').mockResolvedValue(10000)
-    renderHost()
+    await renderHost()
     await show({ message: 'Slow' })
 
-    advance(TOAST_DURATION)
+    await advance(TOAST_DURATION)
     expect(screen.getByText('Slow')).toBeTruthy()
-    advance(10000 - TOAST_DURATION)
+    await advance(10000 - TOAST_DURATION)
     expect(screen.queryByText('Slow')).toBeNull()
   })
 
   it('with TalkBack on, keeps a toast with an action until it is dismissed', async () => {
     jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true)
-    renderHost()
+    await renderHost()
     await settle()
     await show({ message: 'Expense deleted', action: { label: 'Undo', onPress: () => {} } })
 
-    advance(TOAST_ACTION_DURATION * 4)
+    await advance(TOAST_ACTION_DURATION * 4)
     expect(screen.getByText('Expense deleted')).toBeTruthy()
 
-    fireEvent(screen.getByLabelText('Expense deleted'), 'accessibilityAction', {
+    await fireEvent(screen.getByLabelText('Expense deleted'), 'accessibilityAction', {
       nativeEvent: { actionName: 'dismiss' },
     })
     expect(screen.queryByText('Expense deleted')).toBeNull()
   })
 
   it('sits in a polite live region, 20 from the sides and 16 above the navigation bar or the footer', async () => {
-    renderHost()
+    await renderHost()
     await show({ message: 'Placed' })
     const host = screen.getByTestId('toast-host')
 
@@ -153,23 +153,23 @@ describe('ToastHost', () => {
   })
 
   it('tells the screen how far to move the FAB up while a toast shows', async () => {
-    renderHost()
+    await renderHost()
     await show({ message: 'Measured' })
     expect(screen.getByText('inset 0')).toBeTruthy()
 
-    fireEvent(screen.getByTestId('toast-holder'), 'layout', { nativeEvent: { layout: { height: 46 } } })
+    await fireEvent(screen.getByTestId('toast-holder'), 'layout', { nativeEvent: { layout: { height: 46 } } })
     expect(screen.getByText('inset 62')).toBeTruthy()
 
-    act(() => hideToast())
+    await act(() => hideToast())
     expect(screen.getByText('inset 0')).toBeTruthy()
   })
 
   it('hides only the toast it is asked to', async () => {
-    renderHost()
+    await renderHost()
     const first = await show({ message: 'First' })
     await show({ message: 'Second' })
 
-    act(() => hideToast(first))
+    await act(() => hideToast(first))
     expect(screen.getByText('Second')).toBeTruthy()
   })
 })

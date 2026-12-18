@@ -18,24 +18,24 @@ const queryClient = new QueryClient({
   },
 })
 
-function renderWithClient(ui: React.ReactElement) {
-  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
+async function renderWithClient(ui: React.ReactElement) {
+  return await render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
 }
 
 describe('SettingsScreen', () => {
-  it('renders settings items and navigates on press', () => {
-    const { getByText } = renderWithClient(<SettingsScreen />)
-    fireEvent.press(getByText('SMS Patterns'))
+  it('renders settings items and navigates on press', async () => {
+    const { getByText } = await renderWithClient(<SettingsScreen />)
+    await fireEvent.press(getByText('SMS Patterns'))
     expect(router.navigate as unknown as jest.Mock).toHaveBeenCalled()
   })
-  it('opens the statement import', () => {
-    const { getByText } = renderWithClient(<SettingsScreen />)
-    fireEvent.press(getByText('Import Statement'))
+  it('opens the statement import', async () => {
+    const { getByText } = await renderWithClient(<SettingsScreen />)
+    await fireEvent.press(getByText('Import Statement'))
     expect(router.navigate as unknown as jest.Mock).toHaveBeenCalledWith('/(shared)/import-statement')
   })
-  it('renders About items and navigates on press', () => {
-    const { getByText } = renderWithClient(<SettingsScreen />)
-    fireEvent.press(getByText('About'))
+  it('renders About items and navigates on press', async () => {
+    const { getByText } = await renderWithClient(<SettingsScreen />)
+    await fireEvent.press(getByText('About'))
     expect(router.navigate as unknown as jest.Mock).toHaveBeenCalledWith('/(tabs)/settings/about')
   })
 })

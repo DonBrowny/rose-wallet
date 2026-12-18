@@ -37,8 +37,8 @@ describe('StatementTemplatesScreen', () => {
     }
   })
 
-  it("lists the user's templates and the defaults, with the copy that replaces a default", () => {
-    const { getByText, getByTestId } = render(<StatementTemplatesScreen />)
+  it("lists the user's templates and the defaults, with the copy that replaces a default", async () => {
+    const { getByText, getByTestId } = await render(<StatementTemplatesScreen />)
 
     expect(getByText('Example Bank · replaces the built-in Example savings')).toBeTruthy()
     expect(getByText('Other Bank')).toBeTruthy()
@@ -47,31 +47,31 @@ describe('StatementTemplatesScreen', () => {
     expect(getByTestId('default-template-example-savings')).not.toHaveTextContent(/Edit a copy/)
   })
 
-  it('opens the builder for a new template, an own template, or a copy of a default', () => {
-    const { getByText, getByTestId } = render(<StatementTemplatesScreen />)
+  it('opens the builder for a new template, an own template, or a copy of a default', async () => {
+    const { getByText, getByTestId } = await render(<StatementTemplatesScreen />)
 
-    fireEvent.press(getByText('New template'))
+    await fireEvent.press(getByText('New template'))
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/(shared)/import-statement',
       params: { template: 'new' },
     })
 
     const own = getByTestId('user-template-4')
-    fireEvent.press(own.findByProps({ children: 'Edit' }))
+    await fireEvent.press(own.findByProps({ children: 'Edit' }))
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(shared)/import-statement', params: { template: '4' } })
 
-    fireEvent.press(getByText('Edit a copy'))
+    await fireEvent.press(getByText('Edit a copy'))
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/(shared)/import-statement',
       params: { template: 'example-card' },
     })
   })
 
-  it('deletes a template after the user confirms', () => {
+  it('deletes a template after the user confirms', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
-    const { getByTestId } = render(<StatementTemplatesScreen />)
+    const { getByTestId } = await render(<StatementTemplatesScreen />)
 
-    fireEvent.press(getByTestId('user-template-4').findByProps({ children: 'Delete' }))
+    await fireEvent.press(getByTestId('user-template-4').findByProps({ children: 'Delete' }))
 
     const [title, message, buttons] = alert.mock.calls[0]
     expect(title).toBe('Delete this template?')
@@ -80,9 +80,9 @@ describe('StatementTemplatesScreen', () => {
     expect(mockMutate).toHaveBeenCalledWith(4, expect.anything())
   })
 
-  it('says when the user has no templates of their own', () => {
+  it('says when the user has no templates of their own', async () => {
     mockList = { user: [], defaults: [{ template: CARD, replacedBy: null }] }
-    const { getByText } = render(<StatementTemplatesScreen />)
+    const { getByText } = await render(<StatementTemplatesScreen />)
 
     expect(getByText('None yet.')).toBeTruthy()
   })

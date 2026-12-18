@@ -3,8 +3,8 @@ import { Text } from 'react-native'
 import { IconButton } from './icon-button'
 
 describe('IconButton', () => {
-  it('renders children correctly', () => {
-    const { getByText } = render(
+  it('renders children correctly', async () => {
+    const { getByText } = await render(
       <IconButton>
         <Text>Test Child</Text>
       </IconButton>
@@ -12,20 +12,20 @@ describe('IconButton', () => {
     expect(getByText('Test Child')).toBeTruthy()
   })
 
-  it('calls onPress when pressed', () => {
+  it('calls onPress when pressed', async () => {
     const onPress = jest.fn()
-    const { getByText } = render(
+    const { getByText } = await render(
       <IconButton onPress={onPress}>
         <Text>Press Me</Text>
       </IconButton>
     )
-    fireEvent.press(getByText('Press Me'))
+    await fireEvent.press(getByText('Press Me'))
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  it('does not call onPress when disabled', () => {
+  it('does not call onPress when disabled', async () => {
     const onPress = jest.fn()
-    const { getByText } = render(
+    const { getByText } = await render(
       <IconButton
         onPress={onPress}
         disabled
@@ -33,12 +33,12 @@ describe('IconButton', () => {
         <Text>Disabled Button</Text>
       </IconButton>
     )
-    fireEvent.press(getByText('Disabled Button'))
+    await fireEvent.press(getByText('Disabled Button'))
     expect(onPress).not.toHaveBeenCalled()
   })
 
-  it('passes testID to pressable', () => {
-    const { getByTestId } = render(
+  it('passes testID to pressable', async () => {
+    const { getByTestId } = await render(
       <IconButton testID='icon-btn'>
         <Text>Test</Text>
       </IconButton>
@@ -46,9 +46,9 @@ describe('IconButton', () => {
     expect(getByTestId('icon-btn')).toBeTruthy()
   })
 
-  it('applies custom style prop', () => {
+  it('applies custom style prop', async () => {
     const customStyle = { marginTop: 10 }
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <IconButton
         testID='styled-btn'
         style={customStyle}

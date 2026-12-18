@@ -12,9 +12,9 @@ const { Playground, AddExpense, States } = composeStories(stories)
 const { colors, radius } = light
 
 describe('SheetOption', () => {
-  it('is one button that TalkBack reads with its description', () => {
+  it('is one button that TalkBack reads with its description', async () => {
     const onPress = jest.fn()
-    render(
+    await render(
       <SheetOption
         icon={Pencil}
         title='Type it in'
@@ -23,13 +23,13 @@ describe('SheetOption', () => {
       />
     )
 
-    fireEvent.press(screen.getByRole('button', { name: 'Type it in, Cash, splits, anything the bank misses' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Type it in, Cash, splits, anything the bank misses' }))
 
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps the title on one line and lets the description wrap to a second on a narrow phone', () => {
-    render(
+  it('keeps the title on one line and lets the description wrap to a second on a narrow phone', async () => {
+    await render(
       <SheetOption
         icon={Pencil}
         title='Type it in'
@@ -41,8 +41,8 @@ describe('SheetOption', () => {
     expect(screen.getByText('Cash, splits, anything the bank misses').props.numberOfLines).toBe(2)
   })
 
-  it('draws a 56 dp card on surface1 with a lineStrong edge', () => {
-    render(
+  it('draws a 56 dp card on surface1 with a lineStrong edge', async () => {
+    await render(
       <SheetOption
         icon={Pencil}
         title='Type it in'
@@ -60,8 +60,8 @@ describe('SheetOption', () => {
     })
   })
 
-  it('fills with statePressedBg when pressed', () => {
-    render(
+  it('fills with statePressedBg when pressed', async () => {
+    await render(
       <SheetOption
         icon={Pencil}
         title='Type it in'
@@ -74,8 +74,8 @@ describe('SheetOption', () => {
     })
   })
 
-  it('sets the title in the title token and the description in meta, textMuted', () => {
-    render(
+  it('sets the title in the title token and the description in meta, textMuted', async () => {
+    await render(
       <SheetOption
         icon={Pencil}
         title='Type it in'
@@ -93,15 +93,15 @@ describe('SheetOption', () => {
     })
   })
 
-  it('renders the stories', () => {
-    render(<Playground />)
-    fireEvent.press(screen.getByRole('button'))
+  it('renders the stories', async () => {
+    await render(<Playground />)
+    await fireEvent.press(screen.getByRole('button'))
     expect(screen.getByText('Type it in · 1')).toBeTruthy()
 
-    render(<AddExpense />)
+    await render(<AddExpense />)
     expect(screen.getByText('Scan messages')).toBeTruthy()
 
-    render(<States />)
+    await render(<States />)
     expect(screen.getByText('Import a statement')).toBeTruthy()
   })
 })

@@ -17,8 +17,8 @@ function toastStyle() {
 }
 
 describe('Toast', () => {
-  it('is drawn inverted, like the Coachmark: textPrimary ground, bgScreen text, elevation.dialog', () => {
-    render(
+  it('is drawn inverted, like the Coachmark: textPrimary ground, bgScreen text, elevation.dialog', async () => {
+    await render(
       <Toast
         testID='toast'
         message='5 expenses imported from statement'
@@ -39,8 +39,8 @@ describe('Toast', () => {
     })
   })
 
-  it('picks a check for info and a triangle for warning, both in bgScreen', () => {
-    render(
+  it('picks a check for info and a triangle for warning, both in bgScreen', async () => {
+    await render(
       <Toast
         testID='toast'
         message='Imported'
@@ -48,7 +48,7 @@ describe('Toast', () => {
     )
     expect(screen.getByTestId('toast').findByType(CircleCheck).props.color).toBe(colors.bgScreen)
 
-    render(
+    await render(
       <Toast
         testID='toast'
         tone='warning'
@@ -58,8 +58,8 @@ describe('Toast', () => {
     expect(screen.getByTestId('toast').findByType(TriangleAlert).props.color).toBe(colors.bgScreen)
   })
 
-  it('takes an icon of its own', () => {
-    render(
+  it('takes an icon of its own', async () => {
+    await render(
       <Toast
         testID='toast'
         icon={Inbox}
@@ -70,15 +70,15 @@ describe('Toast', () => {
     expect(screen.getByTestId('toast').findByType(Inbox)).toBeTruthy()
   })
 
-  it('reads the message as one element', () => {
-    render(<Toast message='5 expenses imported from statement' />)
+  it('reads the message as one element', async () => {
+    await render(<Toast message='5 expenses imported from statement' />)
 
     expect(screen.getByLabelText('5 expenses imported from statement').props.accessible).toBe(true)
   })
 
-  it('draws an action as a button in bgScreen, filled bgScreen with textPrimary text when pressed', () => {
+  it('draws an action as a button in bgScreen, filled bgScreen with textPrimary text when pressed', async () => {
     const onUndo = jest.fn()
-    render(
+    await render(
       <Toast
         message='Expense deleted'
         action={{ label: 'Undo', onPress: onUndo }}
@@ -89,13 +89,13 @@ describe('Toast', () => {
     expect(StyleSheet.flatten(screen.getByText('Undo').props.style)).toMatchObject({ color: colors.bgScreen })
     expect(StyleSheet.flatten(button.props.style)).toMatchObject({ minHeight: 44, borderRadius: radius.sm })
 
-    fireEvent.press(button)
+    await fireEvent.press(button)
     expect(onUndo).toHaveBeenCalledTimes(1)
   })
 
-  it('offers TalkBack a Dismiss action when it can be dismissed', () => {
+  it('offers TalkBack a Dismiss action when it can be dismissed', async () => {
     const onDismiss = jest.fn()
-    render(
+    await render(
       <Toast
         message='Imported'
         onDismiss={onDismiss}
@@ -105,24 +105,24 @@ describe('Toast', () => {
     const message = screen.getByLabelText('Imported')
     expect(message.props.accessibilityActions).toEqual([{ name: 'dismiss', label: 'Dismiss' }])
 
-    fireEvent(message, 'accessibilityAction', { nativeEvent: { actionName: 'dismiss' } })
+    await fireEvent(message, 'accessibilityAction', { nativeEvent: { actionName: 'dismiss' } })
     expect(onDismiss).toHaveBeenCalledTimes(1)
   })
 
   it('renders the stories', async () => {
-    render(<Playground />)
+    await render(<Playground />)
     expect(screen.getByText('5 expenses imported from statement')).toBeTruthy()
 
-    render(<Tones />)
+    await render(<Tones />)
     expect(screen.getByText('This takes you over today’s safe amount')).toBeTruthy()
 
-    render(<Variants />)
+    await render(<Variants />)
     expect(screen.getByText('3 messages read on this phone')).toBeTruthy()
 
-    render(<Host />)
+    await render(<Host />)
     // The host reads whether TalkBack is on, a promise.
     await act(async () => {})
-    fireEvent.press(screen.getByRole('button', { name: 'Show one with Undo (8 s)' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Show one with Undo (8 s)' }))
     expect(screen.getByText('Expense deleted')).toBeTruthy()
     await act(async () => hideToast())
   })

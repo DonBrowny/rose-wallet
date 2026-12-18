@@ -24,32 +24,32 @@ describe('DeleteExpenseContent', () => {
     jest.clearAllMocks()
   })
 
-  it('renders delete confirmation message with expense details', () => {
-    const { getByText } = render(<DeleteExpenseContent {...defaultProps} />)
+  it('renders delete confirmation message with expense details', async () => {
+    const { getByText } = await render(<DeleteExpenseContent {...defaultProps} />)
 
     expect(getByText('Delete Expense?')).toBeTruthy()
     expect(getByText(/Are you sure you want to delete this expense/)).toBeTruthy()
     expect(getByText(/Amazon/)).toBeTruthy()
   })
 
-  it('calls onCancel when Cancel button is pressed', () => {
-    const { getByText } = render(<DeleteExpenseContent {...defaultProps} />)
+  it('calls onCancel when Cancel button is pressed', async () => {
+    const { getByText } = await render(<DeleteExpenseContent {...defaultProps} />)
 
-    fireEvent.press(getByText('Cancel'))
+    await fireEvent.press(getByText('Cancel'))
 
     expect(defaultProps.onCancel).toHaveBeenCalledTimes(1)
   })
 
-  it('calls onConfirm when Delete button is pressed', () => {
-    const { getByText } = render(<DeleteExpenseContent {...defaultProps} />)
+  it('calls onConfirm when Delete button is pressed', async () => {
+    const { getByText } = await render(<DeleteExpenseContent {...defaultProps} />)
 
-    fireEvent.press(getByText('Delete'))
+    await fireEvent.press(getByText('Delete'))
 
     expect(defaultProps.onConfirm).toHaveBeenCalledTimes(1)
   })
 
-  it('disables Cancel button when isDeleting is true', () => {
-    const { getByText } = render(
+  it('disables Cancel button when isDeleting is true', async () => {
+    const { getByText } = await render(
       <DeleteExpenseContent
         {...defaultProps}
         isDeleting={true}

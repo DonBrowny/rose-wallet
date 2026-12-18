@@ -20,21 +20,21 @@ afterEach(() => {
   queryClient.clear()
 })
 
-function renderWithProviders(ui: React.ReactElement) {
-  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
+async function renderWithProviders(ui: React.ReactElement) {
+  return await render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
 }
 
 describe('HomeScreen', () => {
-  it('renders header', () => {
-    const { getByText } = renderWithProviders(<HomeScreen />)
+  it('renders header', async () => {
+    const { getByText } = await renderWithProviders(<HomeScreen />)
     expect(getByText('Welcome back!')).toBeTruthy()
   })
-  it('renders budget overview card', () => {
-    const { getByText } = renderWithProviders(<HomeScreen />)
+  it('renders budget overview card', async () => {
+    const { getByText } = await renderWithProviders(<HomeScreen />)
     expect(getByText('Budget Overview')).toBeTruthy()
   })
-  it('renders recent expenses section', () => {
-    const { getByText } = renderWithProviders(<HomeScreen />)
+  it('renders recent expenses section', async () => {
+    const { getByText } = await renderWithProviders(<HomeScreen />)
     expect(getByText('Recent Expenses')).toBeTruthy()
   })
 })

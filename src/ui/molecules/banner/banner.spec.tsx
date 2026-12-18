@@ -28,8 +28,8 @@ function textStyle(text: string) {
 }
 
 describe('Banner', () => {
-  it('draws info on surfaceSelected with a brandEdge border, a brandLink icon and chevron', () => {
-    render(
+  it('draws info on surfaceSelected with a brandEdge border, a brandLink icon and chevron', async () => {
+    await render(
       <Banner
         testID='banner'
         icon={MessageSquareText}
@@ -62,8 +62,8 @@ describe('Banner', () => {
     })
   })
 
-  it('draws danger on dangerFill with every text in dangerText and the action at the end', () => {
-    render(
+  it('draws danger on dangerFill with every text in dangerText and the action at the end', async () => {
+    await render(
       <Banner
         testID='banner'
         tone='danger'
@@ -92,9 +92,9 @@ describe('Banner', () => {
     expect(screen.UNSAFE_queryByType(ChevronRight)).toBeNull()
   })
 
-  it('is one button for TalkBack that reads the title, text and action', () => {
+  it('is one button for TalkBack that reads the title, text and action', async () => {
     const onPress = jest.fn()
-    render(
+    await render(
       <Banner
         tone='danger'
         icon={CircleAlert}
@@ -105,15 +105,15 @@ describe('Banner', () => {
       />
     )
 
-    fireEvent.press(
+    await fireEvent.press(
       screen.getByRole('button', { name: 'August’s budget is used up, ₹4,300 over, with 13 days left, Adjust' })
     )
 
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  it('is not a button and has no chevron or action without onPress', () => {
-    render(
+  it('is not a button and has no chevron or action without onPress', async () => {
+    await render(
       <Banner
         icon={MessageSquareText}
         title='3 messages read on-device'
@@ -130,8 +130,8 @@ describe('Banner', () => {
   it.each<[BannerTone, keyof typeof light.colors]>([
     ['info', 'brandEdge'],
     ['danger', 'dangerEdge'],
-  ])('%s: pressed, it shows the Android ripple in %s, clipped to the corners', (tone, edge) => {
-    render(
+  ])('%s: pressed, it shows the Android ripple in %s, clipped to the corners', async (tone, edge) => {
+    await render(
       <Banner
         testID='banner'
         tone={tone}
@@ -158,8 +158,8 @@ describe('Banner', () => {
     expect(bannerRippleProps('danger')(theme).android_ripple.color).toBe(theme.colors.dangerEdge)
   })
 
-  it('keeps its fill and does not fade when pressed', () => {
-    render(
+  it('keeps its fill and does not fade when pressed', async () => {
+    await render(
       <Banner
         testID='banner'
         tone='danger'
@@ -178,8 +178,8 @@ describe('Banner', () => {
     expect(style('banner').backgroundColor).toBe(light.colors.dangerFill)
   })
 
-  it('has no ripple without onPress', () => {
-    render(
+  it('has no ripple without onPress', async () => {
+    await render(
       <Banner
         icon={MessageSquareText}
         title='3 messages read on-device'
@@ -195,8 +195,8 @@ describe('Banner', () => {
     ['Tones', Tones],
     ['Ends', Ends],
     ['Pressed', Pressed],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

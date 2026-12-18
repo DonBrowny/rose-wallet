@@ -17,8 +17,8 @@ describe('TabBarButton', () => {
     jest.clearAllMocks()
   })
 
-  it('renders children', () => {
-    const { getByText } = render(
+  it('renders children', async () => {
+    const { getByText } = await render(
       <TabBarButton
         accessibilityState={{ selected: false }}
         onPress={jest.fn()}
@@ -29,8 +29,8 @@ describe('TabBarButton', () => {
     expect(getByText('Child')).toBeTruthy()
   })
 
-  it('triggers active scale animation on focus change', () => {
-    render(
+  it('triggers active scale animation on focus change', async () => {
+    await render(
       <TabBarButton
         accessibilityState={{ selected: true }}
         onPress={jest.fn()}
@@ -42,8 +42,8 @@ describe('TabBarButton', () => {
     expect(hasFocusAnim).toBe(true)
   })
 
-  it('animates scale on press in and out', () => {
-    const { getByTestId } = render(
+  it('animates scale on press in and out', async () => {
+    const { getByTestId } = await render(
       <TabBarButton
         accessibilityState={{ selected: false }}
         onPress={jest.fn()}
@@ -53,16 +53,16 @@ describe('TabBarButton', () => {
       </TabBarButton>
     )
 
-    fireEvent(getByTestId('tab-btn'), 'pressIn')
+    await fireEvent(getByTestId('tab-btn'), 'pressIn')
     expect(springSpy.mock.calls.some(([, cfg]) => cfg?.toValue === 0.95)).toBe(true)
 
-    fireEvent(getByTestId('tab-btn'), 'pressOut')
+    await fireEvent(getByTestId('tab-btn'), 'pressOut')
     expect(springSpy.mock.calls.some(([, cfg]) => cfg?.toValue === 1)).toBe(true)
   })
 
-  it('forwards ref to underlying Pressable', () => {
+  it('forwards ref to underlying Pressable', async () => {
     const ref = React.createRef<any>()
-    render(
+    await render(
       <TabBarButton
         accessibilityState={{ selected: false }}
         onPress={jest.fn()}

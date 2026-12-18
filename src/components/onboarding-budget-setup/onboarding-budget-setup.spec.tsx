@@ -7,24 +7,24 @@ jest.mock('@/contexts/budget-context', () => ({
 }))
 
 describe('OnboardingBudgetSetup', () => {
-  it('renders with default budget and validates input', () => {
-    const { getByLabelText } = render(<OnboardingBudgetSetup />)
+  it('renders with default budget and validates input', async () => {
+    const { getByLabelText } = await render(<OnboardingBudgetSetup />)
     const input = getByLabelText('Monthly Budget')
     expect(input.props.value).toBe('2000')
   })
 
-  it('calls onSaved when saving valid budget', () => {
+  it('calls onSaved when saving valid budget', async () => {
     const onSaved = jest.fn()
     const ref = React.createRef<OnboardingBudgetSetupRef>()
-    const { getByLabelText } = render(
+    const { getByLabelText } = await render(
       <OnboardingBudgetSetup
         ref={ref}
         onSaved={onSaved}
       />
     )
     const input = getByLabelText('Monthly Budget')
-    fireEvent.changeText(input, '3500')
-    act(() => {
+    await fireEvent.changeText(input, '3500')
+    await act(() => {
       ref.current?.save()
     })
     expect(onSaved).toHaveBeenCalledWith(3500)

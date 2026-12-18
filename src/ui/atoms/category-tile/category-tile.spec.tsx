@@ -11,8 +11,8 @@ const { Playground, Palette, Sizes } = composeStories(stories)
 
 const keys = Object.keys(CATEGORIES) as CategoryKey[]
 
-function renderTile(props: Partial<{ slot: number; size: CategoryTileSize; accessibilityLabel: string }> = {}) {
-  render(
+async function renderTile(props: Partial<{ slot: number; size: CategoryTileSize; accessibilityLabel: string }> = {}) {
+  await render(
     <CategoryTile
       testID='tile'
       icon={CATEGORIES.food.icon}
@@ -28,40 +28,43 @@ function renderTile(props: Partial<{ slot: number; size: CategoryTileSize; acces
 }
 
 describe('CategoryTile', () => {
-  it.each(keys)('draws %s in the colour pair of its slot', (key) => {
+  it.each(keys)('draws %s in the colour pair of its slot', async (key) => {
     const { slot } = CATEGORIES[key]
-    const { tile, icon } = renderTile({ slot })
+    const { tile, icon } = await renderTile({ slot })
 
     expect(tile.backgroundColor).toBe(light.categories[slot].tint)
     expect(icon.props.stroke).toBe(light.categories[slot].icon)
   })
 
-  it('is 36 dp with the tile corner by default', () => {
-    const { tile, icon } = renderTile()
+  it('is 36 dp with the tile corner by default', async () => {
+    const { tile, icon } = await renderTile()
 
     expect(tile).toMatchObject({ width: 36, height: 36, borderRadius: light.radius.tile })
     expect(icon.props.width).toBe(17)
   })
 
-  it.each([34, 36, 38, 42, 46] as const)('draws the %s dp tile with the icon size the screens give it', (size) => {
-    const { tile, icon } = renderTile({ size })
+  it.each([34, 36, 38, 42, 46] as const)(
+    'draws the %s dp tile with the icon size the screens give it',
+    async (size) => {
+      const { tile, icon } = await renderTile({ size })
 
-    expect(tile).toMatchObject({ width: size, height: size })
-    expect(icon.props.width).toBe(CATEGORY_TILE_ICON_SIZE[size])
+      expect(tile).toMatchObject({ width: size, height: size })
+      expect(icon.props.width).toBe(CATEGORY_TILE_ICON_SIZE[size])
+    }
+  )
+
+  it('wraps a slot past the last one round to the first', async () => {
+    expect(await renderTile({ slot: 10 }).tile.backgroundColor).toBe(light.categories[0].tint)
   })
 
-  it('wraps a slot past the last one round to the first', () => {
-    expect(renderTile({ slot: 10 }).tile.backgroundColor).toBe(light.categories[0].tint)
-  })
-
-  it('is hidden from TalkBack without a label', () => {
-    renderTile()
+  it('is hidden from TalkBack without a label', async () => {
+    await renderTile()
 
     expect(screen.queryByTestId('tile')).toBeNull()
   })
 
-  it('is an image with a label when given one', () => {
-    renderTile({ accessibilityLabel: 'Food & dining' })
+  it('is an image with a label when given one', async () => {
+    await renderTile({ accessibilityLabel: 'Food & dining' })
 
     expect(screen.getByRole('image', { name: 'Food & dining' })).toBeTruthy()
   })
@@ -70,14 +73,14 @@ describe('CategoryTile', () => {
     ['Playground', Playground],
     ['Palette', Palette],
     ['Sizes', Sizes],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })
 
-  it('shows all ten colour pairs in the Palette story', () => {
-    render(<Palette />)
+  it('shows all ten colour pairs in the Palette story', async () => {
+    await render(<Palette />)
 
     for (const key of keys) {
       expect(screen.getByText(CATEGORIES[key].label)).toBeTruthy()

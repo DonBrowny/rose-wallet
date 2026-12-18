@@ -7,9 +7,9 @@ jest.mock('@/contexts/budget-context', () => ({
 }))
 
 describe('BudgetEditModal', () => {
-  it('renders overlay when visible with title and input', () => {
+  it('renders overlay when visible with title and input', async () => {
     const onCancel = jest.fn()
-    const { getByTestId, getByText } = render(
+    const { getByTestId, getByText } = await render(
       <BudgetEditModal
         isVisible={true}
         onCancel={onCancel}
@@ -19,31 +19,31 @@ describe('BudgetEditModal', () => {
     expect(getByTestId('budget-input').props.value).toBe('1000')
   })
 
-  it('updates input value and saves with valid positive number', () => {
+  it('updates input value and saves with valid positive number', async () => {
     const onCancel = jest.fn()
-    const { getByTestId, getByText } = render(
+    const { getByTestId, getByText } = await render(
       <BudgetEditModal
         isVisible={true}
         onCancel={onCancel}
       />
     )
     const input = getByTestId('budget-input')
-    fireEvent.changeText(input, '2500')
-    fireEvent.press(getByText('Save Budget'))
+    await fireEvent.changeText(input, '2500')
+    await fireEvent.press(getByText('Save Budget'))
     expect(onCancel).toHaveBeenCalled()
   })
 
-  it('resets value and calls onCancel on Cancel press', () => {
+  it('resets value and calls onCancel on Cancel press', async () => {
     const onCancel = jest.fn()
-    const { getByTestId, getByText } = render(
+    const { getByTestId, getByText } = await render(
       <BudgetEditModal
         isVisible={true}
         onCancel={onCancel}
       />
     )
     const input = getByTestId('budget-input')
-    fireEvent.changeText(input, '0')
-    fireEvent.press(getByText('Cancel'))
+    await fireEvent.changeText(input, '0')
+    await fireEvent.press(getByText('Cancel'))
     expect(onCancel).toHaveBeenCalled()
   })
 })

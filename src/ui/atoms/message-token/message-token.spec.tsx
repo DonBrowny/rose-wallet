@@ -80,8 +80,8 @@ describe('messageItems', () => {
 })
 
 describe('MessageToken', () => {
-  function renderMessage(well?: boolean) {
-    render(
+  async function renderMessage(well?: boolean) {
+    await render(
       <MessageToken
         testID='sms'
         parts={tagMessage(BODY, { amount: '480.00', merchant: 'BLUE TOKAI' })}
@@ -90,14 +90,14 @@ describe('MessageToken', () => {
     )
   }
 
-  it('reads the whole message for TalkBack as one', () => {
-    renderMessage()
+  it('reads the whole message for TalkBack as one', async () => {
+    await renderMessage()
 
     expect(screen.getByLabelText(BODY)).toBeTruthy()
   })
 
-  it('draws the message in a surfaceInset well by default', () => {
-    renderMessage()
+  it('draws the message in a surfaceInset well by default', async () => {
+    await renderMessage()
 
     expect(styleOf(screen.getByTestId('sms'))).toMatchObject({
       flexWrap: 'wrap',
@@ -106,14 +106,14 @@ describe('MessageToken', () => {
     })
   })
 
-  it('draws no well when told not to', () => {
-    renderMessage(false)
+  it('draws no well when told not to', async () => {
+    await renderMessage(false)
 
     expect(styleOf(screen.getByTestId('sms')).backgroundColor).toBeUndefined()
   })
 
-  it('draws the words in mono, textSubtle', () => {
-    renderMessage()
+  it('draws the words in mono, textSubtle', async () => {
+    await renderMessage()
 
     expect(styleOf(screen.getByText('debited'))).toMatchObject({
       fontFamily: light.fonts.mono,
@@ -125,8 +125,8 @@ describe('MessageToken', () => {
   it.each([
     ['amount', '480.00'],
     ['merchant', 'BLUE TOKAI'],
-  ])('highlights the %s on surfaceSelected in brandOnSelected', (tag, text) => {
-    renderMessage()
+  ])('highlights the %s on surfaceSelected in brandOnSelected', async (tag, text) => {
+    await renderMessage()
 
     expect(styleOf(screen.getByTestId(`sms-${tag}`))).toMatchObject({
       backgroundColor: colors.surfaceSelected,
@@ -141,8 +141,8 @@ describe('MessageToken', () => {
   it.each([
     ['Playground', Playground],
     ['Messages', Messages],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

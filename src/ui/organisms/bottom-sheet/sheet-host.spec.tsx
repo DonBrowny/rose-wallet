@@ -27,8 +27,8 @@ function behindSheets() {
 }
 
 describe('SheetHost', () => {
-  it('shows its screens to TalkBack while no sheet is open', () => {
-    render(
+  it('shows its screens to TalkBack while no sheet is open', async () => {
+    await render(
       <SheetHost>
         <Screen visible={false} />
       </SheetHost>
@@ -38,8 +38,8 @@ describe('SheetHost', () => {
     expect(screen.getByText('Behind the sheet')).toBeTruthy()
   })
 
-  it('hides its screens from TalkBack while a sheet is open, and shows them again when it closes', () => {
-    const { rerender } = render(
+  it('hides its screens from TalkBack while a sheet is open, and shows them again when it closes', async () => {
+    const { rerender } = await render(
       <SheetHost>
         <Screen visible />
       </SheetHost>
@@ -49,7 +49,7 @@ describe('SheetHost', () => {
     expect(behindSheets().props.accessibilityElementsHidden).toBe(true)
     expect(screen.queryByText('Behind the sheet')).toBeNull()
 
-    rerender(
+    await rerender(
       <SheetHost>
         <Screen visible={false} />
       </SheetHost>
@@ -58,8 +58,8 @@ describe('SheetHost', () => {
     expect(screen.getByText('Behind the sheet')).toBeTruthy()
   })
 
-  it('keeps its view, so Android gets the setting', () => {
-    render(
+  it('keeps its view, so Android gets the setting', async () => {
+    await render(
       <SheetHost>
         <Screen visible={false} />
       </SheetHost>
@@ -68,10 +68,10 @@ describe('SheetHost', () => {
     expect(behindSheets().props.collapsable).toBe(false)
   })
 
-  it('does not hide its screens for a sheet that presents in another provider', () => {
+  it('does not hide its screens for a sheet that presents in another provider', async () => {
     // As in the gallery: Storybook's own provider sits inside the app's SheetHost, and its sheets
     // do not cover the app's screens.
-    render(
+    await render(
       <SheetHost>
         <BottomSheetModalProvider>
           <Screen visible />
@@ -84,8 +84,8 @@ describe('SheetHost', () => {
 })
 
 describe('BehindSheets', () => {
-  it('hides what it wraps while a sheet of its provider is open', () => {
-    render(
+  it('hides what it wraps while a sheet of its provider is open', async () => {
+    await render(
       <BottomSheetModalProvider>
         <BehindSheets>
           <Screen visible />
@@ -96,8 +96,8 @@ describe('BehindSheets', () => {
     expect(behindSheets().props.importantForAccessibility).toBe('no-hide-descendants')
   })
 
-  it('does nothing outside a provider, where no sheet can present', () => {
-    render(
+  it('does nothing outside a provider, where no sheet can present', async () => {
+    await render(
       <BehindSheets>
         <Screen visible />
       </BehindSheets>
@@ -106,16 +106,16 @@ describe('BehindSheets', () => {
     expect(behindSheets().props.importantForAccessibility).toBe('auto')
   })
 
-  it('wraps the BottomSheet stories, so the story behind an open sheet is hidden too', () => {
+  it('wraps the BottomSheet stories, so the story behind an open sheet is hidden too', async () => {
     // In the gallery, Storybook's provider is above the story.
-    render(
+    await render(
       <BottomSheetModalProvider>
         <Playground />
       </BottomSheetModalProvider>
     )
     expect(behindSheets().props.importantForAccessibility).toBe('auto')
 
-    fireEvent.press(screen.getByRole('button', { name: 'Open the sheet' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Open the sheet' }))
     expect(behindSheets().props.importantForAccessibility).toBe('no-hide-descendants')
   })
 })

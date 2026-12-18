@@ -3,9 +3,9 @@ import React from 'react'
 import { StatementTemplateChoice } from './statement-template-choice'
 
 describe('StatementTemplateChoice', () => {
-  it('lists the templates and passes on the one chosen', () => {
+  it('lists the templates and passes on the one chosen', async () => {
     const onChoose = jest.fn()
-    const { getByText } = render(
+    const { getByText } = await render(
       <StatementTemplateChoice
         templates={[
           { id: 'example-savings', name: 'Example Savings', bank: 'Example Bank' },
@@ -17,7 +17,7 @@ describe('StatementTemplateChoice', () => {
 
     expect(getByText('Example Bank')).toBeTruthy()
     expect(getByText('Your template')).toBeTruthy()
-    fireEvent.press(getByText('My card'))
+    await fireEvent.press(getByText('My card'))
     expect(onChoose).toHaveBeenCalledWith('7')
   })
 })

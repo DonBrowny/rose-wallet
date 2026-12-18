@@ -11,8 +11,8 @@ import { EMPTY_STATE_BUTTON_MIN_WIDTH, EMPTY_STATE_TEXT_MAX_WIDTH } from './empt
 const { Playground, Empty, ErrorState, TextOnly, ButtonWidths } = composeStories(stories)
 
 describe('EmptyState', () => {
-  it('draws a 56 dp neutral tile, the title as a header in headingMd and the text in body, textMuted', () => {
-    render(
+  it('draws a 56 dp neutral tile, the title as a header in headingMd and the text in body, textMuted', async () => {
+    await render(
       <EmptyState
         testID='state'
         icon={History}
@@ -40,8 +40,8 @@ describe('EmptyState', () => {
     })
   })
 
-  it('gives the title, text and footnote the panel width, not the width of their words', () => {
-    render(
+  it('gives the title, text and footnote the panel width, not the width of their words', async () => {
+    await render(
       <EmptyState
         testID='state'
         icon={CircleAlert}
@@ -66,9 +66,9 @@ describe('EmptyState', () => {
     expect(EMPTY_STATE_TEXT_MAX_WIDTH).toBe(300)
   })
 
-  it('has one primary button, as wide as its label but at least 200, centred, that calls onAction', () => {
+  it('has one primary button, as wide as its label but at least 200, centred, that calls onAction', async () => {
     const onAction = jest.fn()
-    render(
+    await render(
       <EmptyState
         testID='state'
         icon={CircleAlert}
@@ -91,13 +91,13 @@ describe('EmptyState', () => {
     expect(buttonStyle.flex).toBeUndefined()
     expect(screen.UNSAFE_getByType(RotateCw)).toBeTruthy()
 
-    fireEvent.press(button)
+    await fireEvent.press(button)
 
     expect(onAction).toHaveBeenCalledTimes(1)
   })
 
-  it('has no button without onAction', () => {
-    render(
+  it('has no button without onAction', async () => {
+    await render(
       <EmptyState
         icon={History}
         title='No imports yet'
@@ -108,8 +108,8 @@ describe('EmptyState', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('draws a footnote under the button in mono, textSubtle', () => {
-    render(
+  it('draws a footnote under the button in mono, textSubtle', async () => {
+    await render(
       <EmptyState
         icon={CircleAlert}
         title='Something went wrong'
@@ -131,8 +131,8 @@ describe('EmptyState', () => {
     ['ErrorState', ErrorState],
     ['TextOnly', TextOnly],
     ['ButtonWidths', ButtonWidths],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

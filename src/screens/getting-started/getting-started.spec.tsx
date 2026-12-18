@@ -41,8 +41,8 @@ describe('GettingStartedScreen', () => {
     })
   })
 
-  it('renders the getting started screen with two checklist items', () => {
-    const { getByText } = render(<GettingStartedScreen />)
+  it('renders the getting started screen with two checklist items', async () => {
+    const { getByText } = await render(<GettingStartedScreen />)
 
     expect(getByText('Getting Started')).toBeTruthy()
     expect(getByText('Complete these to master your finances.')).toBeTruthy()
@@ -50,13 +50,13 @@ describe('GettingStartedScreen', () => {
     expect(getByText('Add 2 expenses')).toBeTruthy()
   })
 
-  it('shows pattern progress when patterns are not completed', () => {
-    const { getByText } = render(<GettingStartedScreen />)
+  it('shows pattern progress when patterns are not completed', async () => {
+    const { getByText } = await render(<GettingStartedScreen />)
 
     expect(getByText('0/2 reviewed')).toBeTruthy()
   })
 
-  it('shows Done when pattern tour is completed', () => {
+  it('shows Done when pattern tour is completed', async () => {
     mockUseGettingStarted.mockReturnValue({
       allTasksCompleted: false,
       patternStatus: 'completed',
@@ -65,20 +65,20 @@ describe('GettingStartedScreen', () => {
       expenseProgress: '0/2 added',
     })
 
-    const { getAllByText, queryByText } = render(<GettingStartedScreen />)
+    const { getAllByText, queryByText } = await render(<GettingStartedScreen />)
 
     expect(getAllByText('Done').length).toBeGreaterThanOrEqual(1)
     expect(queryByText('0/2 reviewed')).toBeNull()
   })
 
-  it('shows expense tour as locked when pattern tour is not completed', () => {
-    const { getByText } = render(<GettingStartedScreen />)
+  it('shows expense tour as locked when pattern tour is not completed', async () => {
+    const { getByText } = await render(<GettingStartedScreen />)
 
     expect(getByText('Locked')).toBeTruthy()
     expect(getByText('Complete patterns first')).toBeTruthy()
   })
 
-  it('unlocks expense tour when pattern tour is completed', () => {
+  it('unlocks expense tour when pattern tour is completed', async () => {
     mockUseGettingStarted.mockReturnValue({
       allTasksCompleted: false,
       patternStatus: 'completed',
@@ -87,22 +87,22 @@ describe('GettingStartedScreen', () => {
       expenseProgress: '0/2 added',
     })
 
-    const { queryByText, getByText } = render(<GettingStartedScreen />)
+    const { queryByText, getByText } = await render(<GettingStartedScreen />)
 
     expect(queryByText('Locked')).toBeNull()
     expect(getByText('0/2 added')).toBeTruthy()
   })
 
-  it('navigates to patterns screen when Start button is pressed', () => {
-    const { getAllByText } = render(<GettingStartedScreen />)
+  it('navigates to patterns screen when Start button is pressed', async () => {
+    const { getAllByText } = await render(<GettingStartedScreen />)
 
     const startButtons = getAllByText('Start')
-    fireEvent.press(startButtons[0])
+    await fireEvent.press(startButtons[0])
 
     expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/patterns')
   })
 
-  it('navigates to add-expense screen when expense Start button is pressed', () => {
+  it('navigates to add-expense screen when expense Start button is pressed', async () => {
     mockUseGettingStarted.mockReturnValue({
       allTasksCompleted: false,
       patternStatus: 'completed',
@@ -111,24 +111,24 @@ describe('GettingStartedScreen', () => {
       expenseProgress: '0/2 added',
     })
 
-    const { getAllByText } = render(<GettingStartedScreen />)
+    const { getAllByText } = await render(<GettingStartedScreen />)
 
     const startButtons = getAllByText('Start')
-    fireEvent.press(startButtons[0])
+    await fireEvent.press(startButtons[0])
 
     expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/add-expense')
   })
 
-  it('saves to storage and navigates to tabs when Skip tour is pressed', () => {
-    const { getByText } = render(<GettingStartedScreen />)
+  it('saves to storage and navigates to tabs when Skip tour is pressed', async () => {
+    const { getByText } = await render(<GettingStartedScreen />)
 
-    fireEvent.press(getByText('Skip tour'))
+    await fireEvent.press(getByText('Skip tour'))
 
     expect(mockStorage.set).toHaveBeenCalledWith('app.getting_started_seen', true)
     expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)')
   })
 
-  it('shows congratulations screen when all tasks are completed', () => {
+  it('shows congratulations screen when all tasks are completed', async () => {
     mockUseGettingStarted.mockReturnValue({
       allTasksCompleted: true,
       patternStatus: 'completed',
@@ -137,7 +137,7 @@ describe('GettingStartedScreen', () => {
       expenseProgress: undefined,
     })
 
-    const { getByText } = render(<GettingStartedScreen />)
+    const { getByText } = await render(<GettingStartedScreen />)
 
     expect(getByText('All done!')).toBeTruthy()
     expect(getByText('You are ready to start tracking your finances.')).toBeTruthy()

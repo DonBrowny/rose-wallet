@@ -24,8 +24,8 @@ function styleOf(name: string) {
 }
 
 describe('Segmented', () => {
-  it('draws an inset well with a lineDefault edge', () => {
-    render(
+  it('draws an inset well with a lineDefault edge', async () => {
+    await render(
       <Segmented
         testID='views'
         options={options}
@@ -43,8 +43,8 @@ describe('Segmented', () => {
     })
   })
 
-  it('fills the selected option with actionPrimaryBg and an actionPrimaryFg icon', () => {
-    render(
+  it('fills the selected option with actionPrimaryBg and an actionPrimaryFg icon', async () => {
+    await render(
       <Segmented
         options={options}
         value='card'
@@ -61,9 +61,9 @@ describe('Segmented', () => {
     expect(screen.UNSAFE_getByType(List).props.color).toBe(theme.colors.textSubtle)
   })
 
-  it('reports the tapped option', () => {
+  it('reports the tapped option', async () => {
     const onChange = jest.fn()
-    render(
+    await render(
       <Segmented
         options={options}
         value='card'
@@ -71,14 +71,14 @@ describe('Segmented', () => {
       />
     )
 
-    fireEvent.press(option('List view'))
+    await fireEvent.press(option('List view'))
 
     expect(onChange).toHaveBeenCalledWith('list')
   })
 
-  it('does not report a tap on the selected option', () => {
+  it('does not report a tap on the selected option', async () => {
     const onChange = jest.fn()
-    render(
+    await render(
       <Segmented
         options={options}
         value='card'
@@ -86,13 +86,13 @@ describe('Segmented', () => {
       />
     )
 
-    fireEvent.press(option('Card view'))
+    await fireEvent.press(option('Card view'))
 
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('is a radio group to TalkBack, each option labelled and checked when selected', () => {
-    render(
+  it('is a radio group to TalkBack, each option labelled and checked when selected', async () => {
+    await render(
       <Segmented
         options={options}
         value='list'
@@ -111,16 +111,16 @@ describe('Segmented', () => {
     it.each([
       ['Playground', Playground],
       ['Selected', Selected],
-    ])('renders %s', (_, Story) => {
-      render(<Story />)
+    ])('renders %s', async (_, Story) => {
+      await render(<Story />)
 
       expect(screen.toJSON()).toBeTruthy()
     })
 
-    it('changes the selected option when tapped', () => {
-      render(<Playground />)
+    it('changes the selected option when tapped', async () => {
+      await render(<Playground />)
 
-      fireEvent.press(option('List view'))
+      await fireEvent.press(option('List view'))
 
       expect(option('List view').props.accessibilityState).toEqual({ checked: true })
     })

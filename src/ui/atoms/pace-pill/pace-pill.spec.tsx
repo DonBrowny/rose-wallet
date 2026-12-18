@@ -14,8 +14,8 @@ const { Playground, States, Fresh, Under, On, Ahead, Over } = composeStories(sto
 const theme = light
 const states: PaceState[] = ['fresh', 'under', 'on', 'ahead', 'over']
 
-function renderPill(state: PaceState) {
-  render(
+async function renderPill(state: PaceState) {
+  await render(
     <PacePill
       testID='pill'
       state={state}
@@ -30,9 +30,9 @@ function renderPill(state: PaceState) {
 }
 
 describe('PacePill', () => {
-  it.each(states)('draws %s in the pace colours of the theme', (state) => {
+  it.each(states)('draws %s in the pace colours of the theme', async (state) => {
     const pace = paceColors(theme, state)
-    const { pill, label, icon } = renderPill(state)
+    const { pill, label, icon } = await renderPill(state)
 
     expect(pill).toMatchObject({
       borderColor: pace.border,
@@ -47,17 +47,17 @@ describe('PacePill', () => {
     ['under', light.colors.positiveFill],
     ['ahead', light.colors.warningFill],
     ['over', light.colors.dangerFill],
-  ] as const)('fills %s with its status colour', (state, fill) => {
-    expect(renderPill(state).pill.backgroundColor).toBe(fill)
+  ] as const)('fills %s with its status colour', async (state, fill) => {
+    expect(await renderPill(state).pill.backgroundColor).toBe(fill)
   })
 
-  it('leaves on unfilled', () => {
-    expect(renderPill('on').pill.backgroundColor).toBeUndefined()
+  it('leaves on unfilled', async () => {
+    expect(await renderPill('on').pill.backgroundColor).toBeUndefined()
   })
 
   // User decision (2026-12-18): the fresh pill of 23-Home-empty, with a fill and brighter text.
-  it('fills fresh with surface1 and writes it in textMuted at 500', () => {
-    const { pill, label, icon } = renderPill('fresh')
+  it('fills fresh with surface1 and writes it in textMuted at 500', async () => {
+    const { pill, label, icon } = await renderPill('fresh')
 
     expect(pill.backgroundColor).toBe(light.colors.surface1)
     expect(pill.borderColor).toBe(light.colors.lineDefault)
@@ -71,14 +71,14 @@ describe('PacePill', () => {
     expect(PACE_WEIGHT[state]).toBe(weight === 500 ? 'medium' : 'regular')
   })
 
-  it('draws the label in the meta token with tabular digits', () => {
-    const { label } = renderPill('under')
+  it('draws the label in the meta token with tabular digits', async () => {
+    const { label } = await renderPill('under')
 
     expect(label).toMatchObject({ fontSize: typography.meta.fontSize, fontVariant: ['tabular-nums'] })
   })
 
-  it.each(states)('draws the icon the pace tokens give %s', (state) => {
-    renderPill(state)
+  it.each(states)('draws the icon the pace tokens give %s', async (state) => {
+    await renderPill(state)
 
     expect(screen.UNSAFE_getByType(PACE_ICON[state])).toBeTruthy()
   })
@@ -91,8 +91,8 @@ describe('PacePill', () => {
     ['On', On],
     ['Ahead', Ahead],
     ['Over', Over],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

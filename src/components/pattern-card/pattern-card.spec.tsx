@@ -3,10 +3,10 @@ import React from 'react'
 import { PatternCard } from './pattern-card'
 
 describe('PatternCard', () => {
-  it('renders template and approved status', () => {
+  it('renders template and approved status', async () => {
     const onReview = jest.fn()
     const onReject = jest.fn()
-    const { getByText } = render(
+    const { getByText } = await render(
       <PatternCard
         template='Paid ₹100 at STORE'
         status='approved'
@@ -20,10 +20,10 @@ describe('PatternCard', () => {
     expect(getByText('Reject')).toBeTruthy()
   })
 
-  it('renders action needed status when not approved', () => {
+  it('renders action needed status when not approved', async () => {
     const onReview = jest.fn()
     const onReject = jest.fn()
-    const { getByText } = render(
+    const { getByText } = await render(
       <PatternCard
         template='Txn template'
         status='needs-review'
@@ -34,10 +34,10 @@ describe('PatternCard', () => {
     expect(getByText('Action Needed')).toBeTruthy()
   })
 
-  it('calls onReview when "Review Pattern" is pressed', () => {
+  it('calls onReview when "Review Pattern" is pressed', async () => {
     const onReview = jest.fn()
     const onReject = jest.fn()
-    const { getByText } = render(
+    const { getByText } = await render(
       <PatternCard
         template='Template'
         status='approved'
@@ -45,14 +45,14 @@ describe('PatternCard', () => {
         onReject={onReject}
       />
     )
-    fireEvent.press(getByText('Review Pattern'))
+    await fireEvent.press(getByText('Review Pattern'))
     expect(onReview).toHaveBeenCalledTimes(1)
   })
 
-  it('calls onReject when "Reject" is pressed', () => {
+  it('calls onReject when "Reject" is pressed', async () => {
     const onReview = jest.fn()
     const onReject = jest.fn()
-    const { getByText } = render(
+    const { getByText } = await render(
       <PatternCard
         template='Template'
         status='needs-review'
@@ -60,14 +60,14 @@ describe('PatternCard', () => {
         onReject={onReject}
       />
     )
-    fireEvent.press(getByText('Reject'))
+    await fireEvent.press(getByText('Reject'))
     expect(onReject).toHaveBeenCalledTimes(1)
   })
 
-  it('renders rejected status', () => {
+  it('renders rejected status', async () => {
     const onReview = jest.fn()
     const onReject = jest.fn()
-    const { getByText } = render(
+    const { getByText } = await render(
       <PatternCard
         template='Rejected template'
         status='rejected'

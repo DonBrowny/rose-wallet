@@ -35,8 +35,8 @@ function Controlled(props: Omit<TextFieldProps, 'value' | 'onChangeText'>) {
 }
 
 describe('TextField', () => {
-  it('draws a 48 high field: surface2, a 1 px lineStrong edge, md corners, 14 padding', () => {
-    render(
+  it('draws a 48 high field: surface2, a 1 px lineStrong edge, md corners, 14 padding', async () => {
+    await render(
       <TextField
         label='Merchant'
         value=''
@@ -53,8 +53,8 @@ describe('TextField', () => {
     })
   })
 
-  it('writes the input in the body style, in textPrimary, with a textSubtle placeholder', () => {
-    render(
+  it('writes the input in the body style, in textPrimary, with a textSubtle placeholder', async () => {
+    await render(
       <TextField
         value=''
         placeholder='e.g. Blue Tokai'
@@ -72,8 +72,8 @@ describe('TextField', () => {
     expect(field.props.cursorColor).toBe(theme.colors.brand)
   })
 
-  it('shows the label above the field and gives it to TalkBack as the field name', () => {
-    render(
+  it('shows the label above the field and gives it to TalkBack as the field name', async () => {
+    await render(
       <TextField
         label='Merchant'
         value=''
@@ -85,9 +85,9 @@ describe('TextField', () => {
   })
 
   describe('typing', () => {
-    it('reports each change and shows what is typed', () => {
+    it('reports each change and shows what is typed', async () => {
       const onChangeText = jest.fn()
-      render(
+      await render(
         <TextField
           label='Merchant'
           value=''
@@ -95,21 +95,21 @@ describe('TextField', () => {
         />
       )
 
-      fireEvent.changeText(input(), 'Blue Tokai')
+      await fireEvent.changeText(input(), 'Blue Tokai')
 
       expect(onChangeText).toHaveBeenCalledWith('Blue Tokai')
     })
 
-    it('keeps the typed value in a controlled field', () => {
-      render(<Controlled label='Note' />)
+    it('keeps the typed value in a controlled field', async () => {
+      await render(<Controlled label='Note' />)
 
-      fireEvent.changeText(input(), 'Split with Anjali')
+      await fireEvent.changeText(input(), 'Split with Anjali')
 
       expect(screen.getByDisplayValue('Split with Anjali')).toBeTruthy()
     })
 
-    it('passes input props through', () => {
-      render(
+    it('passes input props through', async () => {
+      await render(
         <TextField
           value=''
           secureTextEntry
@@ -122,10 +122,10 @@ describe('TextField', () => {
   })
 
   describe('focus', () => {
-    it('turns the edge brand and 2 px while focused, keeping the text in place', () => {
+    it('turns the edge brand and 2 px while focused, keeping the text in place', async () => {
       const onFocus = jest.fn()
       const onBlur = jest.fn()
-      render(
+      await render(
         <TextField
           value=''
           onFocus={onFocus}
@@ -133,11 +133,11 @@ describe('TextField', () => {
         />
       )
 
-      fireEvent(input(), 'focus')
+      await fireEvent(input(), 'focus')
       expect(frameStyle()).toMatchObject({ borderColor: theme.colors.brand, borderWidth: 2, paddingHorizontal: 13 })
       expect(onFocus).toHaveBeenCalledTimes(1)
 
-      fireEvent(input(), 'blur')
+      await fireEvent(input(), 'blur')
       expect(frameStyle()).toMatchObject({
         borderColor: theme.colors.lineStrong,
         borderWidth: 1,
@@ -146,8 +146,8 @@ describe('TextField', () => {
       expect(onBlur).toHaveBeenCalledTimes(1)
     })
 
-    it('draws the focused edge without focus for stories', () => {
-      render(
+    it('draws the focused edge without focus for stories', async () => {
+      await render(
         <TextField
           value=''
           testOnly_focused
@@ -159,8 +159,8 @@ describe('TextField', () => {
   })
 
   describe('error', () => {
-    it('turns the edge danger and shows the message below in dangerText', () => {
-      render(
+    it('turns the edge danger and shows the message below in dangerText', async () => {
+      await render(
         <TextField
           label='Password'
           value='hunter22'
@@ -173,21 +173,21 @@ describe('TextField', () => {
       expect(StyleSheet.flatten(message.props.style).color).toBe(theme.colors.dangerText)
     })
 
-    it('stays danger while focused', () => {
-      render(
+    it('stays danger while focused', async () => {
+      await render(
         <TextField
           value=''
           error='Required'
         />
       )
 
-      fireEvent(input(), 'focus')
+      await fireEvent(input(), 'focus')
 
       expect(frameStyle().borderColor).toBe(theme.colors.danger)
     })
 
-    it('shows the error in place of the hint, and gives it to TalkBack', () => {
-      render(
+    it('shows the error in place of the hint, and gives it to TalkBack', async () => {
+      await render(
         <TextField
           value=''
           hint='Often your customer ID'
@@ -199,30 +199,30 @@ describe('TextField', () => {
       expect(input().props.accessibilityHint).toBe('That password is not correct.')
     })
 
-    it('goes back to the resting edge when the error is cleared', () => {
-      const { rerender } = render(
+    it('goes back to the resting edge when the error is cleared', async () => {
+      const { rerender } = await render(
         <TextField
           value=''
           error='Required'
         />
       )
 
-      rerender(<TextField value='Blue Tokai' />)
+      await rerender(<TextField value='Blue Tokai' />)
 
       expect(frameStyle()).toMatchObject({ borderColor: theme.colors.lineStrong, borderWidth: 1 })
       expect(screen.queryByText('Required')).toBeNull()
     })
   })
 
-  it('types into a plain TextInput outside a BottomSheet (the sheet’s own input inside one)', () => {
-    render(<TextField label='Merchant' />)
+  it('types into a plain TextInput outside a BottomSheet (the sheet’s own input inside one)', async () => {
+    await render(<TextField label='Merchant' />)
 
     expect(screen.UNSAFE_queryAllByType(BottomSheetTextInput)).toHaveLength(0)
     expect(input()).toBeTruthy()
   })
 
-  it('shows a hint below the field in textSubtle', () => {
-    render(
+  it('shows a hint below the field in textSubtle', async () => {
+    await render(
       <TextField
         value=''
         hint='Often your customer ID'
@@ -234,8 +234,8 @@ describe('TextField', () => {
     expect(input().props.accessibilityHint).toBe('Often your customer ID')
   })
 
-  it('draws a leading icon in iconSubtle', () => {
-    render(
+  it('draws a leading icon in iconSubtle', async () => {
+    await render(
       <TextField
         value=''
         leadingIcon={LockKeyhole}
@@ -245,8 +245,8 @@ describe('TextField', () => {
     expect(screen.UNSAFE_getByType(LockKeyhole).props.color).toBe(theme.colors.iconSubtle)
   })
 
-  it('cannot be edited when disabled, and draws the disabled colours', () => {
-    render(
+  it('cannot be edited when disabled, and draws the disabled colours', async () => {
+    await render(
       <TextField
         value='Blue Tokai'
         disabled
@@ -274,16 +274,16 @@ describe('TextField', () => {
       ['Disabled', Disabled],
       ['LeadingIcon', LeadingIcon],
       ['Hint', Hint],
-    ])('renders %s', (_, Story) => {
-      render(<Story />)
+    ])('renders %s', async (_, Story) => {
+      await render(<Story />)
 
       expect(screen.toJSON()).toBeTruthy()
     })
 
-    it('can be typed into', () => {
-      render(<Playground />)
+    it('can be typed into', async () => {
+      await render(<Playground />)
 
-      fireEvent.changeText(input(), 'Blue Tokai')
+      await fireEvent.changeText(input(), 'Blue Tokai')
 
       expect(screen.getByDisplayValue('Blue Tokai')).toBeTruthy()
     })

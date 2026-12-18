@@ -14,8 +14,8 @@ describe('StatusPill', () => {
     ['needsReview', 'Needs review', theme.colors.brandOnSelected, theme.colors.brandEdge, theme.colors.surfaceSelected],
     ['inUse', 'In use', theme.colors.brandLink, theme.colors.brandEdge, undefined],
     ['ignored', 'Ignored', theme.colors.textSubtle, theme.colors.lineDefault, undefined],
-  ] as const)('draws %s as "%s" in its colours', (status, label, content, borderColor, backgroundColor) => {
-    render(
+  ] as const)('draws %s as "%s" in its colours', async (status, label, content, borderColor, backgroundColor) => {
+    await render(
       <StatusPill
         testID='pill'
         status={status}
@@ -32,8 +32,8 @@ describe('StatusPill', () => {
     expect(screen.UNSAFE_getByType(STATUS_ICONS[status])).toBeTruthy()
   })
 
-  it('takes other wording', () => {
-    render(
+  it('takes other wording', async () => {
+    await render(
       <StatusPill
         status='needsReview'
         label='Review'
@@ -49,8 +49,8 @@ describe('StatusPill', () => {
     ['NeedsReview', NeedsReview],
     ['InUse', InUse],
     ['Ignored', Ignored],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

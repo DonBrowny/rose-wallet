@@ -11,8 +11,8 @@ import { INFO_NOTE_ICON_SIZE } from './info-note.styles'
 const { Playground, Variants } = composeStories(stories)
 
 describe('InfoNote', () => {
-  it('draws the text in meta, textMuted, as a paragraph', () => {
-    render(<InfoNote text='Six months of history, held on this phone.' />)
+  it('draws the text in meta, textMuted, as a paragraph', async () => {
+    await render(<InfoNote text='Six months of history, held on this phone.' />)
 
     expect(
       StyleSheet.flatten(screen.getByText('Six months of history, held on this phone.').props.style)
@@ -23,8 +23,8 @@ describe('InfoNote', () => {
     })
   })
 
-  it('draws a 15 dp icon in brandLink when given one', () => {
-    render(
+  it('draws a 15 dp icon in brandLink when given one', async () => {
+    await render(
       <InfoNote
         icon={Info}
         text='Held on this phone.'
@@ -36,9 +36,9 @@ describe('InfoNote', () => {
     expect(icon.props.color).toBe(light.colors.brandLink)
   })
 
-  it('ends with a link in brandLink that calls onLinkPress', () => {
+  it('ends with a link in brandLink that calls onLinkPress', async () => {
     const onLinkPress = jest.fn()
-    render(
+    await render(
       <InfoNote
         testID='note'
         text='Six months of history, held on this phone.'
@@ -54,13 +54,13 @@ describe('InfoNote', () => {
       fontFamily: light.fonts.body[500],
     })
 
-    fireEvent.press(link)
+    await fireEvent.press(link)
 
     expect(onLinkPress).toHaveBeenCalledTimes(1)
   })
 
-  it('has no link without onLinkPress', () => {
-    render(
+  it('has no link without onLinkPress', async () => {
+    await render(
       <InfoNote
         testID='note'
         text='Held on this phone.'
@@ -74,8 +74,8 @@ describe('InfoNote', () => {
   it.each([
     ['default', light.colors.surface1],
     ['inset', light.colors.surfaceInset],
-  ] as const)('sits in a %s card', (tone, backgroundColor) => {
-    render(
+  ] as const)('sits in a %s card', async (tone, backgroundColor) => {
+    await render(
       <InfoNote
         testID='note'
         tone={tone}
@@ -94,8 +94,8 @@ describe('InfoNote', () => {
   it.each([
     ['Playground', Playground],
     ['Variants', Variants],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })
