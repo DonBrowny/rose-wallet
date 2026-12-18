@@ -170,7 +170,7 @@ The app is being redesigned in two phases: Phase 1 built the themes, the `src/ui
 - **The screens win.** Where a board (`design-handoff/design-system`), `design-handoff/unistyles/` or the handoff's per-theme sizes disagree with the screens (`design-handoff/html/screens`), build what the screens show and write the difference on the ticket. Take sizes from `design-handoff/html`, looks from the PNGs.
 - **Navigation in the new screens**: no tab bar; Home is the hub. Android Back does what the on-screen Back does, everywhere.
 - **Copy**: "Rose" (not Rosie); "message formats" (not patterns); statements are Excel or CSV (never PDF); message text is stored encrypted on the phone.
-- **Design reference**: `design-handoff/` (`DESIGN_SPEC.md`, `WORDING_CHANGES.md`, `screens/<theme>/NN-*.png`, `design-system/<theme>/*.png`, and the markup in `html/`). Design questions and the design agent's answers are in `design-request/`. Both folders are kept on the development machine and are not in the repository; a ticket names the reference files it needs.
+- **Design reference**: `design-handoff/` (`DESIGN_SPEC.md`, `WORDING_CHANGES.md`, `screens/<theme>/NN-*.png`, `design-system/<theme>/*.png`, and the markup in `html/`). The markup (`html/`) and the text files are committed; the screen and board images (`*.png`) are not (`.gitignore`), so they exist only on the development machine, and a ticket names the images it needs. `html/` has exact sizes and token names for every screen and board, under the same names as the images. Design questions and the design agent's answers are in `design-request/`, also local only.
 
 ### Component gallery (Storybook)
 

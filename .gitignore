@@ -75,3 +75,6 @@ coverage/
 *.tsbuildinfo
 
 app-example
+
+# Design handoff: the markup and text files are committed, the screen and board images are not (#98).
+design-handoff/**/*.png

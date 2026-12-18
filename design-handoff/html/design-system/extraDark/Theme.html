@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Theme — Extra dark</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#000000;font-family:'Inter',system-ui,sans-serif;font-weight:400;color:#ffffff}
+a{color:#8f94f5}a:hover{color:#c4c7fa}
+</style>
+</helmet>
+<div style="width:1280px;min-height:2720px;box-sizing:border-box;padding:56px;display:flex;flex-direction:column;gap:40px;background:#000000">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8d969e">Extra dark · 01</div>
+<h1 style="margin:0;font-family:Inter Tight,Inter,sans-serif;font-size:44px;line-height:1.1;letter-spacing:-.02em;font-weight:500;color:#ffffff">Theme</h1>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#b8b9bb;max-width:760px">Same token names, same slots, same order as the other theme sections — only the values change.</p>
+</div>
+<div style="background:#0a0a0a;border-radius:20px;box-shadow:0 0 0 1px #414344;padding:24px;display:flex;flex-direction:column;gap:26px;">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:Inter Tight,Inter,sans-serif;font-size:21px;font-weight:500;letter-spacing:-.01em;color:#ffffff">Colour</h2>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#b8b9bb;max-width:780px">True black canvas, near-black surfaces and one brand blue, for OLED screens and night use. Every theme fills the same 57 tokens, so screens built on these names switch theme without changes. All text meets WCAG AA 4.5:1; icons meet 3:1.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">Surfaces &amp; lines</div>
+<div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:16px">
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#000000;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">bg.<wbr>canvas</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#000000</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Behind the phone</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#0a0a0a;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">bg.<wbr>screen</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#0a0a0a</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">App screen</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#16181a;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">surface.<wbr>1</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#16181a</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Cards, strips, tiles</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#1f2226;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">surface.<wbr>2</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#1f2226</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Raised, sheets</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#111315;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">surface.<wbr>inset</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#111315</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Wells, message text</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#1a1d4d;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">surface.<wbr>selected</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#1a1d4d</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Selected fills, icon tiles</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#414344;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">line.<wbr>default</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#414344</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Hairlines</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#575a5c;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">line.<wbr>strong</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#575a5c</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Inputs, strong edges</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">Text &amp; icons</div>
+<div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:16px">
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#ffffff;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">text.<wbr>primary</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#ffffff</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Amounts, titles</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#e2e2e7;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">text.<wbr>secondary</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#e2e2e7</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Values in lists</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#b8b9bb;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">text.<wbr>muted</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#b8b9bb</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Supporting copy</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#8d969e;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">text.<wbr>subtle</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#8d969e</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Meta, labels</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#6e7175;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">icon.<wbr>subtle</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#6e7175</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Chevrons, icons (3:1)</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">Brand &amp; actions</div>
+<div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:16px">
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#494fdf;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">brand</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#494fdf</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Brand colour</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#8f94f5;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">brand.<wbr>link</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#8f94f5</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Links, icons</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#c4c7fa;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">brand.<wbr>on-selected</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#c4c7fa</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Text on selected</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#2c3190;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">brand.<wbr>edge</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#2c3190</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Selected edges</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#ffffff;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">action.<wbr>primary.<wbr>bg</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#ffffff</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Primary button</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#000000;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">action.<wbr>primary.<wbr>fg</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#000000</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Primary label</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#16181a;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">action.<wbr>secondary.<wbr>border</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#16181a</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Secondary edge</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#494fdf;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">action.<wbr>featured.<wbr>bg</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#494fdf</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Featured button</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">Status</div>
+<div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:16px">
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#00a87e;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">positive</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#00a87e</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Under pace</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#03241c;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">positive.<wbr>fill</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#03241c</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Positive fill</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#ec7e00;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">warning</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#ec7e00</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Over pace</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#2a1a05;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">warning.<wbr>fill</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#2a1a05</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Over-pace fill</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#ffd8a8;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">warning.<wbr>text</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#ffd8a8</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Over-pace text</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#e23b4a;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">danger</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#e23b4a</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Over budget</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#2e0d11;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">danger.<wbr>fill</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#2e0d11</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Over-budget fill</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+<div style="height:56px;border-radius:12px;background:#ffc2c8;box-shadow:0 0 0 1px #414344 inset">
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">danger.<wbr>text</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#ffc2c8</div>
+<div style="font-size:11px;color:#8d969e;line-height:1.45">Over-budget text</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">Categories</div>
+<div style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px">
+<div style="display:flex;flex-direction:column;gap:7px;align-items:flex-start;min-width:0">
+<div style="width:44px;height:44px;border-radius:12px;background:#3a1119;display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#ff8a9e" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:626b70">
+</path>
+</svg>
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">category.1</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#ff8a9e</div>
+<div style="font-size:11px;color:#8d969e">Food &amp; dining</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;align-items:flex-start;min-width:0">
+<div style="width:44px;height:44px;border-radius:12px;background:#06291f;display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#3fd4a8" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:330543">
+</path>
+</svg>
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">category.2</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#3fd4a8</div>
+<div style="font-size:11px;color:#8d969e">Groceries</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;align-items:flex-start;min-width:0">
+<div style="width:44px;height:44px;border-radius:12px;background:#0b2340;display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#5aa8ff" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:0ff69d">
+</path>
+</svg>
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">category.3</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#5aa8ff</div>
+<div style="font-size:11px;color:#8d969e">Transport</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;align-items:flex-start;min-width:0">
+<div style="width:44px;height:44px;border-radius:12px;background:#2e2606;display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#f2c94c" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:19656c">
+</path>
+</svg>
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">category.4</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#f2c94c</div>
+<div style="font-size:11px;color:#8d969e">Bills</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;align-items:flex-start;min-width:0">
+<div style="width:44px;height:44px;border-radius:12px;background:#1a1d4d;display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#8f94f5" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:dee988">
+</path>
+</svg>
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">category.5</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#8f94f5</div>
+<div style="font-size:11px;color:#8d969e">Shopping</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;align-items:flex-start;min-width:0">
+<div style="width:44px;height:44px;border-radius:12px;background:#142a0b;display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#7fd36b" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:8b977e">
+</path>
+</svg>
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">category.6</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#7fd36b</div>
+<div style="font-size:11px;color:#8d969e">Health</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;align-items:flex-start;min-width:0">
+<div style="width:44px;height:44px;border-radius:12px;background:#2b1f1b;display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#c9a196" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:1c1ce4">
+</path>
+</svg>
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">category.7</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#c9a196</div>
+<div style="font-size:11px;color:#8d969e">Entertainment</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;align-items:flex-start;min-width:0">
+<div style="width:44px;height:44px;border-radius:12px;background:#1f2226;display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#c9c9cd" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:a626af">
+</path>
+</svg>
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">category.8</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#c9c9cd</div>
+<div style="font-size:11px;color:#8d969e">Rent &amp; home</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;align-items:flex-start;min-width:0">
+<div style="width:44px;height:44px;border-radius:12px;background:#3a1529;display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#f5a3c7" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:9c83ee">
+</path>
+</svg>
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">category.9</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#f5a3c7</div>
+<div style="font-size:11px;color:#8d969e">Gifts</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:7px;align-items:flex-start;min-width:0">
+<div style="width:44px;height:44px;border-radius:12px;background:#062b36;display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#4fc3e8" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:249406">
+</path>
+</svg>
+</div>
+<div style="font-size:12px;font-weight:600;color:#ffffff">category.10</div>
+<div style="font-size:11px;color:#b8b9bb;font-family:ui-monospace,Menlo,monospace">#4fc3e8</div>
+<div style="font-size:11px;color:#8d969e">Learning</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">Gauge</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="height:36px;border-radius:999px;background:linear-gradient(90deg,#3a40c4,#494fdf 55%,#8f94f5)">
+</div>
+<div style="font-size:12px;font-weight:600">gauge / on-track</div>
+<div style="font-size:11px;color:#8d969e">At or under pace</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="height:36px;border-radius:999px;background:linear-gradient(90deg,#3a40c4,#494fdf 55%,#ec7e00)">
+</div>
+<div style="font-size:12px;font-weight:600">gauge / over-pace</div>
+<div style="font-size:11px;color:#8d969e">Tip takes the warning colour past the pace tick</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="height:36px;border-radius:999px;background:linear-gradient(90deg,#3a40c4,#494fdf 55%,#e23b4a)">
+</div>
+<div style="font-size:12px;font-weight:600">gauge / over-budget</div>
+<div style="font-size:11px;color:#8d969e">Full arc ends in danger</div>
+</div>
+</div>
+</div>
+</div>
+<div style="background:#0a0a0a;border-radius:20px;box-shadow:0 0 0 1px #414344;padding:24px;display:flex;flex-direction:column;gap:16px;">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:Inter Tight,Inter,sans-serif;font-size:21px;font-weight:500;letter-spacing:-.01em;color:#ffffff">Type</h2>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#b8b9bb;max-width:780px">Display: Inter Tight. Body: Inter. The same 11 type slots in every theme.</p>
+</div>
+<div style="display:flex;flex-direction:column">
+<div style="display:grid;grid-template-columns:170px 280px minmax(0,1fr);gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid #373a3d">
+<div style="font-size:12.5px;font-weight:600">type.display/amount</div>
+<div style="font-size:11.5px;color:#8d969e;font-family:ui-monospace,Menlo,monospace">Inter Tight 48 / 500 / −0.48px</div>
+<div style="font-family:Inter Tight,Inter,sans-serif;font-size:48px;font-weight:500;letter-spacing:-.48px;line-height:1.3;color:#ffffff;font-variant-numeric:tabular-nums;min-width:0">₹38,420</div>
+</div>
+<div style="display:grid;grid-template-columns:170px 280px minmax(0,1fr);gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid #373a3d">
+<div style="font-size:12.5px;font-weight:600">type.heading/xl</div>
+<div style="font-size:11.5px;color:#8d969e;font-family:ui-monospace,Menlo,monospace">Inter Tight 32 / 500</div>
+<div style="font-family:Inter Tight,Inter,sans-serif;font-size:32px;font-weight:500;letter-spacing:-.32px;line-height:1.3;color:#ffffff;font-variant-numeric:tabular-nums;min-width:0">Nothing leaves this phone.</div>
+</div>
+<div style="display:grid;grid-template-columns:170px 280px minmax(0,1fr);gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid #373a3d">
+<div style="font-size:12.5px;font-weight:600">type.heading/l</div>
+<div style="font-size:11.5px;color:#8d969e;font-family:ui-monospace,Menlo,monospace">Inter Tight 24 / 500</div>
+<div style="font-family:Inter Tight,Inter,sans-serif;font-size:24px;font-weight:500;letter-spacing:0;line-height:1.3;color:#ffffff;font-variant-numeric:tabular-nums;min-width:0">What can you spend this month?</div>
+</div>
+<div style="display:grid;grid-template-columns:170px 280px minmax(0,1fr);gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid #373a3d">
+<div style="font-size:12.5px;font-weight:600">type.heading/m</div>
+<div style="font-size:11.5px;color:#8d969e;font-family:ui-monospace,Menlo,monospace">Inter Tight 20 / 500</div>
+<div style="font-family:Inter Tight,Inter,sans-serif;font-size:20px;font-weight:500;letter-spacing:0;line-height:1.3;color:#ffffff;font-variant-numeric:tabular-nums;min-width:0">Tap the merchant</div>
+</div>
+<div style="display:grid;grid-template-columns:170px 280px minmax(0,1fr);gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid #373a3d">
+<div style="font-size:12.5px;font-weight:600">type.title</div>
+<div style="font-size:11.5px;color:#8d969e;font-family:ui-monospace,Menlo,monospace">Inter 16 / 600</div>
+<div style="font-size:16px;font-weight:600;letter-spacing:.16px;line-height:1.3;color:#ffffff;font-variant-numeric:tabular-nums;min-width:0">Review detected spends</div>
+</div>
+<div style="display:grid;grid-template-columns:170px 280px minmax(0,1fr);gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid #373a3d">
+<div style="font-size:12.5px;font-weight:600">type.body</div>
+<div style="font-size:11.5px;color:#8d969e;font-family:ui-monospace,Menlo,monospace">Inter 16 / 400 / 1.5</div>
+<div style="font-size:16px;font-weight:400;letter-spacing:.24px;line-height:1.3;color:#b8b9bb;font-variant-numeric:tabular-nums;min-width:0">Messages are read on this phone. Their text is stored encrypted and never leaves it.</div>
+</div>
+<div style="display:grid;grid-template-columns:170px 280px minmax(0,1fr);gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid #373a3d">
+<div style="font-size:12.5px;font-weight:600">type.body/strong</div>
+<div style="font-size:11.5px;color:#8d969e;font-family:ui-monospace,Menlo,monospace">Inter 14 / 500</div>
+<div style="font-size:14px;font-weight:500;letter-spacing:0;line-height:1.3;color:#ffffff;font-variant-numeric:tabular-nums;min-width:0">Blue Tokai Coffee</div>
+</div>
+<div style="display:grid;grid-template-columns:170px 280px minmax(0,1fr);gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid #373a3d">
+<div style="font-size:12.5px;font-weight:600">type.caption</div>
+<div style="font-size:11.5px;color:#8d969e;font-family:ui-monospace,Menlo,monospace">Inter 13 / 400</div>
+<div style="font-size:13px;font-weight:400;letter-spacing:0;line-height:1.3;color:#b8b9bb;font-variant-numeric:tabular-nums;min-width:0">of ₹60,000 budget</div>
+</div>
+<div style="display:grid;grid-template-columns:170px 280px minmax(0,1fr);gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid #373a3d">
+<div style="font-size:12.5px;font-weight:600">type.meta</div>
+<div style="font-size:11.5px;color:#8d969e;font-family:ui-monospace,Menlo,monospace">Inter 12 / 400</div>
+<div style="font-size:12px;font-weight:400;letter-spacing:0;line-height:1.3;color:#8d969e;font-variant-numeric:tabular-nums;min-width:0">Today · 9:12 AM</div>
+</div>
+<div style="display:grid;grid-template-columns:170px 280px minmax(0,1fr);gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid #373a3d">
+<div style="font-size:12.5px;font-weight:600">type.label</div>
+<div style="font-size:11.5px;color:#8d969e;font-family:ui-monospace,Menlo,monospace">Inter 12 / 600 / +0.06em caps</div>
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;line-height:1.3;color:#8d969e;text-transform:uppercase;font-variant-numeric:tabular-nums;min-width:0">Top categories</div>
+</div>
+<div style="display:grid;grid-template-columns:170px 280px minmax(0,1fr);gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid #373a3d">
+<div style="font-size:12.5px;font-weight:600">type.mono</div>
+<div style="font-size:11.5px;color:#8d969e;font-family:ui-monospace,Menlo,monospace">ui-monospace 12 / 1.55</div>
+<div style="font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:400;letter-spacing:0;line-height:1.3;color:#8d969e;font-variant-numeric:tabular-nums;min-width:0">HDFC Bank: Rs.480.00 debited from a/c XX4412</div>
+</div>
+</div>
+</div>
+<div style="background:#0a0a0a;border-radius:20px;box-shadow:0 0 0 1px #414344;padding:24px;display:flex;flex-direction:column;gap:18px;">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:Inter Tight,Inter,sans-serif;font-size:21px;font-weight:500;letter-spacing:-.01em;color:#ffffff">Space, radius, elevation</h2>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#b8b9bb;max-width:780px">No shadows: depth comes from stepping surfaces from black to #16181a.</p>
+</div>
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">Spacing</div>
+<div style="display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:4px;height:4px;background:#1a1d4d;box-shadow:0 0 0 1px #2c3190 inset;border-radius:2px">
+</div>
+<div style="font-size:11px;color:#b8b9bb">4</div>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:6px;height:6px;background:#1a1d4d;box-shadow:0 0 0 1px #2c3190 inset;border-radius:2px">
+</div>
+<div style="font-size:11px;color:#b8b9bb">6</div>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:8px;height:8px;background:#1a1d4d;box-shadow:0 0 0 1px #2c3190 inset;border-radius:2px">
+</div>
+<div style="font-size:11px;color:#b8b9bb">8</div>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:14px;height:14px;background:#1a1d4d;box-shadow:0 0 0 1px #2c3190 inset;border-radius:2px">
+</div>
+<div style="font-size:11px;color:#b8b9bb">14</div>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:16px;height:16px;background:#1a1d4d;box-shadow:0 0 0 1px #2c3190 inset;border-radius:2px">
+</div>
+<div style="font-size:11px;color:#b8b9bb">16</div>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:24px;height:24px;background:#1a1d4d;box-shadow:0 0 0 1px #2c3190 inset;border-radius:2px">
+</div>
+<div style="font-size:11px;color:#b8b9bb">24</div>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:32px;height:32px;background:#1a1d4d;box-shadow:0 0 0 1px #2c3190 inset;border-radius:2px">
+</div>
+<div style="font-size:11px;color:#b8b9bb">32</div>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:48px;height:48px;background:#1a1d4d;box-shadow:0 0 0 1px #2c3190 inset;border-radius:2px">
+</div>
+<div style="font-size:11px;color:#b8b9bb">48</div>
+</div>
+</div>
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">Radius</div>
+<div style="display:flex;gap:24px;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<div style="width:72px;height:52px;background:#1f2226;box-shadow:0 0 0 1px #575a5c inset;border-radius:8px">
+</div>
+<div style="font-size:12px;font-weight:600">radius.sm</div>
+<div style="font-size:10.5px;color:#8d969e">8 · Tokens</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<div style="width:72px;height:52px;background:#1f2226;box-shadow:0 0 0 1px #575a5c inset;border-radius:12px">
+</div>
+<div style="font-size:12px;font-weight:600">radius.md</div>
+<div style="font-size:10.5px;color:#8d969e">12 · Inputs</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<div style="width:72px;height:52px;background:#1f2226;box-shadow:0 0 0 1px #575a5c inset;border-radius:12px">
+</div>
+<div style="font-size:12px;font-weight:600">radius.tile</div>
+<div style="font-size:10.5px;color:#8d969e">12 · Tiles</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<div style="width:72px;height:52px;background:#1f2226;box-shadow:0 0 0 1px #575a5c inset;border-radius:999px">
+</div>
+<div style="font-size:12px;font-weight:600">radius.button</div>
+<div style="font-size:10.5px;color:#8d969e">pill · Buttons</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<div style="width:72px;height:52px;background:#1f2226;box-shadow:0 0 0 1px #575a5c inset;border-radius:999px">
+</div>
+<div style="font-size:12px;font-weight:600">radius.chip</div>
+<div style="font-size:10.5px;color:#8d969e">pill · Chips</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<div style="width:72px;height:52px;background:#1f2226;box-shadow:0 0 0 1px #575a5c inset;border-radius:20px">
+</div>
+<div style="font-size:12px;font-weight:600">radius.lg</div>
+<div style="font-size:10.5px;color:#8d969e">20 · Cards</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<div style="width:72px;height:52px;background:#1f2226;box-shadow:0 0 0 1px #575a5c inset;border-radius:28px">
+</div>
+<div style="font-size:12px;font-weight:600">radius.xl</div>
+<div style="font-size:10.5px;color:#8d969e">28 · Sheets</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<div style="width:72px;height:52px;background:#1f2226;box-shadow:0 0 0 1px #575a5c inset;border-radius:999px">
+</div>
+<div style="font-size:12px;font-weight:600">radius.fab</div>
+<div style="font-size:10.5px;color:#8d969e">pill · FAB</div>
+</div>
+</div>
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">Elevation</div>
+<div style="display:flex;gap:24px;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<div style="width:120px;height:60px;border-radius:20px;background:#0a0a0a;box-shadow:0 0 0 1px #414344">
+</div>
+<div style="font-size:11px;color:#b8b9bb">elevation.card</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<div style="width:120px;height:60px;border-radius:20px;background:#16181a;box-shadow:none">
+</div>
+<div style="font-size:11px;color:#b8b9bb">elevation.pressed</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<div style="width:120px;height:60px;border-radius:20px;background:#16181a;box-shadow:0 0 0 1px #3a40c4">
+</div>
+<div style="font-size:11px;color:#b8b9bb">elevation.selected</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<div style="width:60px;height:60px;border-radius:999px;background:#ffffff;box-shadow:none">
+</div>
+<div style="font-size:11px;color:#b8b9bb">elevation.fab</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:2720}}">
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

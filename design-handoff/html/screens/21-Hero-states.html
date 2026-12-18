@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hero states</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:transparent;font-family:'Inter',system-ui,sans-serif}
+a{color:inherit}
+::-webkit-scrollbar{width:0;height:0}
+*{scrollbar-width:none}
+</style>
+</helmet>
+<div style="width:1220px;height:1193px;position:relative;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-body);font-weight:var(--body-weight);/* theme tokens set here */">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="gaugegrad" x1="0" y1="1" x2="1" y2="0">
+<stop offset="0%" style="stop-color: var(--gauge-start)">
+</stop>
+<stop offset="55%" style="stop-color: var(--gauge-mid)">
+</stop>
+<stop offset="100%" style="stop-color: var(--gauge-end)">
+</stop>
+</linearGradient>
+<linearGradient id="gaugewarn" x1="0" y1="1" x2="1" y2="0">
+<stop offset="0%" style="stop-color: var(--gauge-start)">
+</stop>
+<stop offset="55%" style="stop-color: var(--gauge-mid)">
+</stop>
+<stop offset="100%" style="stop-color: var(--warning)">
+</stop>
+</linearGradient>
+</defs>
+</svg>
+<div style="padding: 40px">
+<div style="width: 100%; max-width: 1140px; display: flex; flex-direction: column; gap: 18px">
+<div>
+<div style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-subtle); margin-bottom: 8px">Hero states</div>
+<div style="font-size: 13px; line-height: 1.6; color: var(--text-muted); max-width: 560px">The same meter under four month conditions. The arc is spend against budget; the hairline tick is where the month says you should be. Pace only earns a filled pill when you are genuinely ahead — otherwise it recedes.</div>
+</div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px">
+<div style="border-radius: var(--r-lg); background: var(--bg-screen); box-shadow: var(--line-default) 0px 0px 0px 1px; overflow: hidden">
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding: 13px 16px 0px">
+<span style="font-size: 12.5px; font-weight: 500; color: var(--text-secondary)">
+<span>Under pace</span>
+</span>
+<span style="font-size: 11px; color: var(--text-subtle)">
+<span>Day 18 of 31</span>
+</span>
+</div>
+<div style="padding: 6px 16px 0px">
+<div style="position: relative">
+<svg viewBox="0 0 300 172" style="width: 100%; display: block; overflow: visible">
+<path d="M24 150 A126 126 0 0 1 276 150" fill="none" stroke-width="13" stroke-linecap="round" style="stroke: var(--gauge-track)">
+</path>
+<path d="M24 150 A126 126 0 0 1 276 150" fill="none" stroke="url(#gaugegrad)" stroke-width="13" stroke-linecap="round" stroke-dasharray="395.8" stroke-dashoffset="205.2">
+</path>
+<line x1="177.8" y1="42.5" x2="185.3" y2="13.5" stroke-width="1.5" stroke-linecap="round" opacity="0.75" style="stroke: var(--text-primary)">
+</line>
+<text x="188.1" y="12.0" fill="#75798c" font-size="9" letter-spacing="0.9" font-family="Inter, system-ui" text-anchor="middle" opacity="1">ON PACE</text>
+</svg>
+<div style="position: absolute; left: 0px; right: 0px; top: 78px; display: flex; flex-direction: column; align-items: center">
+<div style="font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-subtle)">Spent so far</div>
+<div style="display: flex; align-items: baseline; gap: 4px; margin-top: 7px">
+<span style="font-size: 20px; color: var(--text-subtle); font-family: var(--font-display)">₹</span>
+<span style="font-size: 44px; line-height: 0.95; letter-spacing: -0.04em; font-weight: 500; font-variant-numeric: tabular-nums; font-family: var(--font-display)">
+<span>28,900</span>
+</span>
+</div>
+<div style="font-size: 12.5px; color: var(--text-muted); padding-top: 5px">of ₹<span>60,000</span> budget</div>
+<div style="display: inline-flex; align-items: center; gap: 6px; margin-top: 11px; padding: 5px 11px 5px 8px; border-radius: 999px; border: 1px solid var(--positive-edge); background: var(--positive-fill); font-size: 11.5px; font-weight: 400; color: var(--positive-text)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 13px; height: 13px; color: var(--icon-subtle)">
+<path d="…icon:c03928">
+</path>
+</svg>
+<span>₹5,939 under pace</span>
+</div>
+</div>
+<div style="position: absolute; left: 2px; right: 2px; bottom: 2px; display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: 0.05em; color: var(--text-subtle)">
+<span>₹0</span>
+<span>₹<span>60,000</span>
+</span>
+</div>
+</div>
+</div>
+<div style="padding: 8px 16px 16px">
+<div style="display: flex; align-items: stretch; border-radius: var(--r-md); background: var(--surface-1); box-shadow: var(--line-default) 0px 0px 0px 1px; overflow: hidden">
+<div style="flex: 1.15 1 0%; padding: 12px 14px">
+<div style="font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brand-link); margin-bottom: 6px">Safe to spend / day</div>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 22px; line-height: 1; letter-spacing: -0.028em; font-weight: 500; color: var(--brand-on-selected); font-variant-numeric: tabular-nums; font-family: var(--font-display)">₹<span>2,392</span>
+</span>
+<span style="font-size: 11px; color: var(--text-subtle); white-space: nowrap">
+<span>13</span> days left</span>
+</div>
+</div>
+<div style="width: 1px; background: var(--gauge-track)">
+</div>
+<div style="flex: 1 1 0%; padding: 12px 14px">
+<div style="font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-subtle); margin-bottom: 6px">Today</div>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 22px; line-height: 1; letter-spacing: -0.028em; font-weight: 500; font-variant-numeric: tabular-nums; font-family: var(--font-display)">₹<span>310</span>
+</span>
+<span style="font-size: 11px; color: var(--text-subtle)">
+<span>within daily</span>
+</span>
+</div>
+</div>
+</div>
+<div style="font-size: 11.5px; line-height: 1.55; color: var(--text-subtle); margin-top: 11px">
+<span>Restrained month. The pill stays quiet — nothing to act on, so nothing shouts.</span>
+</div>
+</div>
+</div>
+<div style="border-radius: var(--r-lg); background: var(--bg-screen); box-shadow: var(--line-default) 0px 0px 0px 1px; overflow: hidden">
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding: 13px 16px 0px">
+<span style="font-size: 12.5px; font-weight: 500; color: var(--text-secondary)">
+<span>On pace</span>
+</span>
+<span style="font-size: 11px; color: var(--text-subtle)">
+<span>Day 18 of 31</span>
+</span>
+</div>
+<div style="padding: 6px 16px 0px">
+<div style="position: relative">
+<svg viewBox="0 0 300 172" style="width: 100%; display: block; overflow: visible">
+<path d="M24 150 A126 126 0 0 1 276 150" fill="none" stroke-width="13" stroke-linecap="round" style="stroke: var(--gauge-track)">
+</path>
+<path d="M24 150 A126 126 0 0 1 276 150" fill="none" stroke="url(#gaugegrad)" stroke-width="13" stroke-linecap="round" stroke-dasharray="395.8" stroke-dashoffset="165.6">
+</path>
+<line x1="177.8" y1="42.5" x2="185.3" y2="13.5" stroke-width="1.5" stroke-linecap="round" opacity="0.75" style="stroke: var(--text-primary)">
+</line>
+<text x="188.1" y="12.0" fill="#75798c" font-size="9" letter-spacing="0.9" font-family="Inter, system-ui" text-anchor="middle" opacity="1">ON PACE</text>
+</svg>
+<div style="position: absolute; left: 0px; right: 0px; top: 78px; display: flex; flex-direction: column; align-items: center">
+<div style="font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-subtle)">Spent so far</div>
+<div style="display: flex; align-items: baseline; gap: 4px; margin-top: 7px">
+<span style="font-size: 20px; color: var(--text-subtle); font-family: var(--font-display)">₹</span>
+<span style="font-size: 44px; line-height: 0.95; letter-spacing: -0.04em; font-weight: 500; font-variant-numeric: tabular-nums; font-family: var(--font-display)">
+<span>34,900</span>
+</span>
+</div>
+<div style="font-size: 12.5px; color: var(--text-muted); padding-top: 5px">of ₹<span>60,000</span> budget</div>
+<div style="display: inline-flex; align-items: center; gap: 6px; margin-top: 11px; padding: 5px 11px 5px 8px; border-radius: 999px; border: 1px solid var(--line-default); background: transparent; font-size: 11.5px; font-weight: 400; color: var(--text-muted)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 13px; height: 13px; color: var(--icon-subtle)">
+<path d="…icon:055adb">
+</path>
+</svg>
+<span>On pace for the month</span>
+</div>
+</div>
+<div style="position: absolute; left: 2px; right: 2px; bottom: 2px; display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: 0.05em; color: var(--text-subtle)">
+<span>₹0</span>
+<span>₹<span>60,000</span>
+</span>
+</div>
+</div>
+</div>
+<div style="padding: 8px 16px 16px">
+<div style="display: flex; align-items: stretch; border-radius: var(--r-md); background: var(--surface-1); box-shadow: var(--line-default) 0px 0px 0px 1px; overflow: hidden">
+<div style="flex: 1.15 1 0%; padding: 12px 14px">
+<div style="font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brand-link); margin-bottom: 6px">Safe to spend / day</div>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 22px; line-height: 1; letter-spacing: -0.028em; font-weight: 500; color: var(--brand-on-selected); font-variant-numeric: tabular-nums; font-family: var(--font-display)">₹<span>1,931</span>
+</span>
+<span style="font-size: 11px; color: var(--text-subtle); white-space: nowrap">
+<span>13</span> days left</span>
+</div>
+</div>
+<div style="width: 1px; background: var(--gauge-track)">
+</div>
+<div style="flex: 1 1 0%; padding: 12px 14px">
+<div style="font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-subtle); margin-bottom: 6px">Today</div>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 22px; line-height: 1; letter-spacing: -0.028em; font-weight: 500; font-variant-numeric: tabular-nums; font-family: var(--font-display)">₹<span>1,520</span>
+</span>
+<span style="font-size: 11px; color: var(--text-subtle)">
+<span>within daily</span>
+</span>
+</div>
+</div>
+</div>
+<div style="font-size: 11.5px; line-height: 1.55; color: var(--text-subtle); margin-top: 11px">
+<span>Arc tip sits on the tick. Copy switches to a plain "on pace" with a check.</span>
+</div>
+</div>
+</div>
+<div style="border-radius: var(--r-lg); background: var(--bg-screen); box-shadow: var(--line-default) 0px 0px 0px 1px; overflow: hidden">
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding: 13px 16px 0px">
+<span style="font-size: 12.5px; font-weight: 500; color: var(--text-secondary)">
+<span>Ahead of pace</span>
+</span>
+<span style="font-size: 11px; color: var(--text-subtle)">
+<span>Day 18 of 31</span>
+</span>
+</div>
+<div style="padding: 6px 16px 0px">
+<div style="position: relative">
+<svg viewBox="0 0 300 172" style="width: 100%; display: block; overflow: visible">
+<path d="M24 150 A126 126 0 0 1 276 150" fill="none" stroke-width="13" stroke-linecap="round" style="stroke: var(--gauge-track)">
+</path>
+<path d="M24 150 A126 126 0 0 1 276 150" fill="none" stroke="url(#gaugewarn)" stroke-width="13" stroke-linecap="round" stroke-dasharray="395.8" stroke-dashoffset="113.5">
+</path>
+<line x1="177.8" y1="42.5" x2="185.3" y2="13.5" stroke-width="1.5" stroke-linecap="round" opacity="0.75" style="stroke: var(--text-primary)">
+</line>
+<text x="188.1" y="12.0" fill="#75798c" font-size="9" letter-spacing="0.9" font-family="Inter, system-ui" text-anchor="middle" opacity="1">ON PACE</text>
+</svg>
+<div style="position: absolute; left: 0px; right: 0px; top: 78px; display: flex; flex-direction: column; align-items: center">
+<div style="font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-subtle)">Spent so far</div>
+<div style="display: flex; align-items: baseline; gap: 4px; margin-top: 7px">
+<span style="font-size: 20px; color: var(--text-subtle); font-family: var(--font-display)">₹</span>
+<span style="font-size: 44px; line-height: 0.95; letter-spacing: -0.04em; font-weight: 500; font-variant-numeric: tabular-nums; font-family: var(--font-display)">
+<span>42,800</span>
+</span>
+</div>
+<div style="font-size: 12.5px; color: var(--text-muted); padding-top: 5px">of ₹<span>60,000</span> budget</div>
+<div style="display: inline-flex; align-items: center; gap: 6px; margin-top: 11px; padding: 5px 11px 5px 8px; border-radius: 999px; border: 1px solid var(--warning-edge); background: var(--warning-fill); font-size: 11.5px; font-weight: 500; color: var(--warning-text)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 13px; height: 13px; color: var(--brand-link)">
+<path d="…icon:1e89a7">
+</path>
+</svg>
+<span>₹7,961 ahead of pace</span>
+</div>
+</div>
+<div style="position: absolute; left: 2px; right: 2px; bottom: 2px; display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: 0.05em; color: var(--text-subtle)">
+<span>₹0</span>
+<span>₹<span>60,000</span>
+</span>
+</div>
+</div>
+</div>
+<div style="padding: 8px 16px 16px">
+<div style="display: flex; align-items: stretch; border-radius: var(--r-md); background: var(--surface-1); box-shadow: var(--line-default) 0px 0px 0px 1px; overflow: hidden">
+<div style="flex: 1.15 1 0%; padding: 12px 14px">
+<div style="font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brand-link); margin-bottom: 6px">Safe to spend / day</div>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 22px; line-height: 1; letter-spacing: -0.028em; font-weight: 500; color: var(--brand-on-selected); font-variant-numeric: tabular-nums; font-family: var(--font-display)">₹<span>1,323</span>
+</span>
+<span style="font-size: 11px; color: var(--text-subtle); white-space: nowrap">
+<span>13</span> days left</span>
+</div>
+</div>
+<div style="width: 1px; background: var(--gauge-track)">
+</div>
+<div style="flex: 1 1 0%; padding: 12px 14px">
+<div style="font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-subtle); margin-bottom: 6px">Today</div>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 22px; line-height: 1; letter-spacing: -0.028em; font-weight: 500; font-variant-numeric: tabular-nums; font-family: var(--font-display)">₹<span>2,240</span>
+</span>
+<span style="font-size: 11px; color: var(--warning-text)">
+<span>over daily</span>
+</span>
+</div>
+</div>
+</div>
+<div style="font-size: 11.5px; line-height: 1.55; color: var(--text-subtle); margin-top: 11px">
+<span>Arc has passed the tick. The only filled pill in the set, plus a lower safe-per-day.</span>
+</div>
+</div>
+</div>
+<div style="border-radius: var(--r-lg); background: var(--bg-screen); box-shadow: var(--line-default) 0px 0px 0px 1px; overflow: hidden">
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding: 13px 16px 0px">
+<span style="font-size: 12.5px; font-weight: 500; color: var(--text-secondary)">
+<span>Start of month</span>
+</span>
+<span style="font-size: 11px; color: var(--text-subtle)">
+<span>Day 1 of 31</span>
+</span>
+</div>
+<div style="padding: 6px 16px 0px">
+<div style="position: relative">
+<svg viewBox="0 0 300 172" style="width: 100%; display: block; overflow: visible">
+<path d="M24 150 A126 126 0 0 1 276 150" fill="none" stroke-width="13" stroke-linecap="round" style="stroke: var(--gauge-track)">
+</path>
+<path d="M24 150 A126 126 0 0 1 276 150" fill="none" stroke="url(#gaugegrad)" stroke-width="13" stroke-linecap="round" stroke-dasharray="395.8" stroke-dashoffset="395.8">
+</path>
+<line x1="39.6" y1="138.8" x2="9.7" y2="135.7" stroke-width="1.5" stroke-linecap="round" opacity="0.75" style="stroke: var(--text-primary)">
+</line>
+<text x="16.0" y="134.8" fill="#75798c" font-size="9" letter-spacing="0.9" font-family="Inter, system-ui" text-anchor="start" opacity="0">ON PACE</text>
+</svg>
+<div style="position: absolute; left: 0px; right: 0px; top: 78px; display: flex; flex-direction: column; align-items: center">
+<div style="font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-subtle)">Spent so far</div>
+<div style="display: flex; align-items: baseline; gap: 4px; margin-top: 7px">
+<span style="font-size: 20px; color: var(--text-subtle); font-family: var(--font-display)">₹</span>
+<span style="font-size: 44px; line-height: 0.95; letter-spacing: -0.04em; font-weight: 500; font-variant-numeric: tabular-nums; font-family: var(--font-display)">
+<span>0</span>
+</span>
+</div>
+<div style="font-size: 12.5px; color: var(--text-muted); padding-top: 5px">of ₹<span>60,000</span> budget</div>
+<div style="display: inline-flex; align-items: center; gap: 6px; margin-top: 11px; padding: 5px 11px 5px 8px; border-radius: 999px; border: 1px solid var(--line-default); background: transparent; font-size: 11.5px; font-weight: 400; color: var(--text-muted)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display: inline-block; flex: none; vertical-align: -0.125em; width: 13px; height: 13px; color: var(--icon-subtle)">
+<path d="…icon:43f519">
+</path>
+</svg>
+<span>Month just started</span>
+</div>
+</div>
+<div style="position: absolute; left: 2px; right: 2px; bottom: 2px; display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: 0.05em; color: var(--text-subtle)">
+<span>₹0</span>
+<span>₹<span>60,000</span>
+</span>
+</div>
+</div>
+</div>
+<div style="padding: 8px 16px 16px">
+<div style="display: flex; align-items: stretch; border-radius: var(--r-md); background: var(--surface-1); box-shadow: var(--line-default) 0px 0px 0px 1px; overflow: hidden">
+<div style="flex: 1.15 1 0%; padding: 12px 14px">
+<div style="font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brand-link); margin-bottom: 6px">Safe to spend / day</div>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 22px; line-height: 1; letter-spacing: -0.028em; font-weight: 500; color: var(--brand-on-selected); font-variant-numeric: tabular-nums; font-family: var(--font-display)">₹<span>2,000</span>
+</span>
+<span style="font-size: 11px; color: var(--text-subtle); white-space: nowrap">
+<span>30</span> days left</span>
+</div>
+</div>
+<div style="width: 1px; background: var(--gauge-track)">
+</div>
+<div style="flex: 1 1 0%; padding: 12px 14px">
+<div style="font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-subtle); margin-bottom: 6px">Today</div>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 22px; line-height: 1; letter-spacing: -0.028em; font-weight: 500; font-variant-numeric: tabular-nums; font-family: var(--font-display)">₹<span>0</span>
+</span>
+<span style="font-size: 11px; color: var(--text-subtle)">
+<span>nothing yet</span>
+</span>
+</div>
+</div>
+</div>
+<div style="font-size: 11.5px; line-height: 1.55; color: var(--text-subtle); margin-top: 11px">
+<span>Empty arc, full budget. No pace verdict to give — the daily figure is the only number that matters today.</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;Light&quot;, &quot;Dark&quot;, &quot;Extra dark&quot;], &quot;default&quot;: &quot;Light&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Theme&quot;}, &quot;$preview&quot;: {&quot;width&quot;: 1220, &quot;height&quot;: 1193}}">
+const __THEMES = {/* token values: see unistyles/theme.ts */};
+class Component extends DCLogic {
+  renderVals() {
+    const t = __THEMES[this.props.theme ?? 'Light'] || __THEMES['Light'];
+    return { t };
+  }
+}
+</script>
+</body>
+</html>

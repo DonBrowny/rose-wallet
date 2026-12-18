@@ -1,0 +1,9 @@
+## Design system (Rose Wallet)
+- Themes live in `unistyles/theme.ts` (light = default, dark, extraDark) and share one shape. Never hard-code a hex, font,
+  radius or shadow in a component; add a token to all three themes instead.
+- Status colours: positive = under pace, warning = over pace / over daily, danger = over budget, errors and destructive actions.
+  Category colours are decoration only. Solid destructive buttons use `actionDangerBg` / `actionDangerFg`, only in confirm dialogs.
+- One filled primary button per screen. Text ≥ 4.5:1 contrast; `iconSubtle` is for icons only. Touch targets ≥ 44 dp.
+- No tab bar: Home is the hub. Android back = on-screen Back everywhere.
+- Copy: “Rose” (not Rosie), “message formats” (not patterns), statements are Excel or CSV (never PDF), message text is stored encrypted on the phone.
+- Components: `src/ui/atoms|molecules|organisms`. Spec and reference images: `design-handoff/`.

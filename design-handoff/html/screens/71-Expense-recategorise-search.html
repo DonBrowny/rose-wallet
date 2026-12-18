@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recategorise — search or create</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:transparent;font-family:'Inter',system-ui,sans-serif}
+a{color:inherit}
+::-webkit-scrollbar{width:0;height:0}
+*{scrollbar-width:none}
+</style>
+</helmet>
+<div style="width:412px;height:892px;position:relative;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-body);font-weight:var(--body-weight);/* theme tokens set here */">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="gaugegrad" x1="0" y1="1" x2="1" y2="0">
+<stop offset="0%" style="stop-color: var(--gauge-start)">
+</stop>
+<stop offset="55%" style="stop-color: var(--gauge-mid)">
+</stop>
+<stop offset="100%" style="stop-color: var(--warning)">
+</stop>
+</linearGradient>
+</defs>
+</svg>
+<div style="display: contents">
+<div style="width: 412px; height: 892px; border-radius: 18px; overflow: hidden; background: var(--bg-screen); border: 8px solid rgba(116, 119, 117, 0.5); box-shadow: rgba(0, 0, 0, 0.25) 0px 30px 80px; display: flex; flex-direction: column; box-sizing: border-box">
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0px 16px; position: relative; font-family: var(--font-body)">
+<div style="width: 128px; display: flex; align-items: center; gap: 8px">
+<span style="font-size: 14px; font-weight: 400; letter-spacing: 0.25px; line-height: 20px; color: var(--text-primary)">9:30</span>
+</div>
+<div style="position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 100px; background: rgb(46, 46, 46)">
+</div>
+<div style="display: flex; align-items: center">
+<div style="display: flex; padding-right: 2px">
+<svg width="16" height="16" viewBox="0 0 16 16" style="margin-right: -2px">
+<path d="M8 13.3L.67 5.97a10.37 10.37 0 0114.66 0L8 13.3z" style="fill: var(--text-primary)">
+</path>
+</svg>
+<svg width="16" height="16" viewBox="0 0 16 16" style="margin-right: -2px">
+<path d="M14.67 14.67V1.33L1.33 14.67h13.34z" style="fill: var(--text-primary)">
+</path>
+</svg>
+</div>
+<svg width="16" height="16" viewBox="0 0 16 16">
+<rect x="3.75" y="2" width="8.5" height="13" rx="1.5" style="fill: var(--text-primary)">
+</rect>
+<rect x="5.5" y="0.9" width="5" height="2" rx="0.5" style="fill: var(--text-primary)">
+</rect>
+</svg>
+</div>
+</div>
+<div style="flex: 1 1 0%; overflow: auto">
+<div style="height:100%;position:relative;background:var(--bg-screen);color:var(--text-primary);display:flex;flex-direction:column;overflow:hidden;font-family:var(--font-body)">
+<div style="flex:1 1 0%;overflow:auto;padding-bottom:28px">
+<div style="display:flex;justify-content:space-between;padding:6px 8px 0 8px">
+<a href="Home.dc.html" aria-label="Back" style="display:grid;place-items:center;width:44px;height:44px;color:var(--text-primary);text-decoration:none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px;color:currentColor;">
+<path d="…icon:c0494c">
+</path>
+</svg>
+</a>
+<a href="Expense-delete.dc.html" aria-label="Delete expense" style="display:grid;place-items:center;width:44px;height:44px;color:var(--text-primary);text-decoration:none;color:var(--icon-subtle)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:19px;height:19px;color:currentColor;">
+<path d="…icon:d92a16">
+</path>
+</svg>
+</a>
+</div>
+<div style="padding:14px 20px 0">
+<div style="width:46px;height:46px;border-radius:var(--r-md);display:grid;place-items:center;background:var(--cat-8-tint);margin-bottom:18px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:21px;height:21px;color:var(--cat-8);">
+<path d="…icon:19656c">
+</path>
+</svg>
+</div>
+<div style="display:flex;align-items:baseline;gap:4px">
+<span style="font-size:24px;color:var(--text-subtle);font-family:var(--font-display)">₹</span>
+<span style="font-family:var(--font-display);font-size:52px;line-height:1;font-weight:500;letter-spacing:-.03em">560</span>
+</div>
+<div style="font-size:19px;font-weight:500;margin-top:10px">SUNRISE DAIRY</div>
+<div style="font-size:13px;color:var(--text-muted);margin-top:3px">Mon, 14 Dec 2026 · 9:21 AM</div>
+</div>
+<div style="padding:22px 20px 0">
+<div style="border-radius:var(--r-md);background:var(--surface-1);border:1px solid var(--line-default);overflow:hidden">
+<div style="display:flex;justify-content:space-between;gap:16px;padding:11px 14px;">
+<span style="font-size:12.5px;color:var(--text-subtle)">Category</span>
+<span style="font-size:13px;color:var(--text-secondary);text-align:right">Other</span>
+</div>
+<div style="display:flex;justify-content:space-between;gap:16px;padding:11px 14px;border-top:1px solid var(--line-subtle);">
+<span style="font-size:12.5px;color:var(--text-subtle)">Source</span>
+<span style="font-size:13px;color:var(--text-secondary);text-align:right">Read from SMS</span>
+</div>
+<div style="display:flex;justify-content:space-between;gap:16px;padding:11px 14px;border-top:1px solid var(--line-subtle);">
+<span style="font-size:12.5px;color:var(--text-subtle)">Account</span>
+<span style="font-size:13px;color:var(--text-secondary);text-align:right">ICICI · XX9876</span>
+</div>
+<div style="display:flex;justify-content:space-between;gap:16px;padding:11px 14px;border-top:1px solid var(--line-subtle);">
+<span style="font-size:12.5px;color:var(--text-subtle)">Share of December</span>
+<span style="font-size:13px;color:var(--text-secondary);text-align:right">0.9%</span>
+</div>
+</div>
+<div style="margin-top:14px;padding:14px;border-radius:var(--r-md);border:1px dashed var(--line-strong);background:var(--surface-inset)">
+<div style="display:flex;align-items:center;gap:7px;margin-bottom:9px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:14px;height:14px;color:var(--brand-link);">
+<path d="…icon:f4b193">
+</path>
+</svg>
+<span style="font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--text-subtle)">Parsed from this message</span>
+</div>
+<div style="font-size:12.5px;line-height:1.6;color:var(--text-muted);font-family:ui-monospace,Menlo,monospace">Rs.560.00 spent on ICICI Bank Card XX9876 at SUNRISE DAIRY. Avl Limit Rs 50,000.00</div>
+<div style="font-size:11px;color:var(--text-subtle);margin-top:10px">Kept encrypted on this phone</div>
+</div>
+<div style="display:flex;gap:10px;margin:22px 0 0">
+<a href="Expense-recategorise.dc.html" style="background:var(--action-secondary-bg);color:var(--action-secondary-fg);border:1px solid var(--action-secondary-border);display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;">Recategorise</a>
+<a href="Expense-edit.dc.html" style="background:var(--action-primary-bg);color:var(--action-primary-fg);border:1px solid var(--action-primary-bg);display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;">Edit</a>
+</div>
+</div>
+</div>
+<div style="position:absolute;inset:0;z-index:10;background:var(--overlay-scrim);display:flex;flex-direction:column;justify-content:flex-end">
+<div role="dialog" aria-modal="true" style="background:var(--surface-2);border-radius:var(--r-xl) var(--r-xl) 0 0;padding:10px 20px 20px">
+<div style="width:36px;height:4px;border-radius:2px;background:var(--line-strong);margin:0 auto 16px">
+</div>
+<div style="font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--text-subtle);margin-bottom:12px">Recategorise · SUNRISE DAIRY</div>
+<div style="font-family:var(--font-display);font-size:19px;font-weight:500;margin-bottom:14px">Move to a category</div>
+<div style="display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:var(--r-md);border:1.5px solid var(--brand);background:var(--surface-2)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:17px;height:17px;color:var(--icon-subtle);">
+<path d="…icon:ed1d9c">
+</path>
+</svg>
+<span style="flex:1;font-size:14px">Pet care<span style="display:inline-block;width:1.5px;height:17px;background:var(--brand);vertical-align:-3px">
+</span>
+</span>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:17px;height:17px;color:var(--icon-subtle);">
+<path d="…icon:be7f4c">
+</path>
+</svg>
+</div>
+<div style="margin-top:10px;border-radius:var(--r-md);background:var(--surface-1);border:1px solid var(--line-default);overflow:hidden">
+<button type="button" style="display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;min-height:52px;border:0;background:transparent;font-family:var(--font-body);color:var(--brand-link);text-align:left;cursor:pointer">
+<span style="width:30px;height:30px;border-radius:9px;border:1.5px dashed var(--brand-edge);display:grid;place-items:center;flex:none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:15px;height:15px;color:var(--brand-link);">
+<path d="…icon:5a87d1">
+</path>
+</svg>
+</span>
+<div style="flex:1;min-width:0">
+<div style="font-size:13.5px;font-weight:600">Create “Pet care”</div>
+<div style="font-size:11px;color:var(--text-subtle);margin-top:2px">New category · gets a letter and a free colour</div>
+</div>
+</button>
+<div style="padding:8px 12px 2px;border-top:1px solid var(--line-subtle);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-subtle)">Close matches</div>
+<button type="button" style="display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;min-height:52px;border:0;background:transparent;font-family:var(--font-body);color:var(--text-primary);text-align:left;cursor:pointer">
+<span aria-hidden="true" style="width:30px;height:30px;border-radius:9px;background:var(--cat-7-tint);color:var(--cat-7);display:grid;place-items:center;flex:none;font-family:var(--font-display);font-size:14px;font-weight:600;line-height:1">P</span>
+<div style="flex:1;min-width:0">
+<div style="font-size:13.5px;font-weight:500">Pets</div>
+<div style="font-size:11px;color:var(--text-subtle);margin-top:2px">Your category · 1 expense</div>
+</div>
+</button>
+<button type="button" style="display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;min-height:52px;border:0;border-top:1px solid var(--line-subtle);background:transparent;font-family:var(--font-body);color:var(--text-primary);text-align:left;cursor:pointer">
+<span aria-hidden="true" style="width:30px;height:30px;border-radius:9px;background:var(--cat-5-tint);color:var(--cat-5);display:grid;place-items:center;flex:none;font-family:var(--font-display);font-size:14px;font-weight:600;line-height:1">P</span>
+<div style="flex:1;min-width:0">
+<div style="font-size:13.5px;font-weight:500">Personal care</div>
+<div style="font-size:11px;color:var(--text-subtle);margin-top:2px">Your category · 12 expenses</div>
+</div>
+</button>
+</div>
+<div style="font-size:11px;color:var(--text-subtle);margin-top:10px">With more than 12 categories, the grid becomes this search. Recent ones show before you type.</div>
+<div style="display:flex;gap:10px;margin-top:16px">
+<a href="Expense-detail-sms.dc.html" style="background:var(--action-secondary-bg);color:var(--action-secondary-fg);border:1px solid var(--action-secondary-border);display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;">Cancel</a>
+<a href="Expense-detail-sms.dc.html" style="background:var(--action-primary-bg);color:var(--action-primary-fg);border:1px solid var(--action-primary-bg);display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;">Create and move</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="height: 24px; display: flex; align-items: center; justify-content: center">
+<div style="width: 108px; height: 4px; border-radius: 2px; background: var(--text-primary); opacity: 0.4">
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;Light&quot;, &quot;Dark&quot;, &quot;Extra dark&quot;], &quot;default&quot;: &quot;Light&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Theme&quot;}, &quot;$preview&quot;: {&quot;width&quot;: 412, &quot;height&quot;: 892}}">
+const __THEMES = {/* token values: see unistyles/theme.ts */};
+class Component extends DCLogic {
+  renderVals() {
+    const name = this.props.theme ?? 'Light';
+    const t = __THEMES[name] || __THEMES['Light'];
+    return { t, name };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design notes</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:transparent;font-family:'Inter',system-ui,sans-serif}
+a{color:inherit}
+::-webkit-scrollbar{width:0;height:0}
+*{scrollbar-width:none}
+</style>
+</helmet>
+<div style="width:338px;height:978px;position:relative;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-body);font-weight:var(--body-weight);/* theme tokens set here */">
+<div style="padding: 24px">
+<div style="width: 290px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 22px; padding-top: 0px">
+<div>
+<div style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-subtle); margin-bottom: 8px">Rose Wallet · Android</div>
+<div style="font-size: 26px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 500; font-family: var(--font-display)">Rose Wallet — offline expense tracker</div>
+</div>
+<div style="height: 1px; background: var(--surface-selected)">
+</div>
+<div style="font-size: 12.5px; line-height: 1.65; color: var(--text-muted)">
+<div style="color: var(--text-secondary); font-weight: 500; margin-bottom: 6px">Home hierarchy</div>
+      Spent-to-date sits inside a half-circle meter, so the number and its share of the budget are one object rather than a figure with a chart bolted under it. A tick on the arc marks where the month says you should be — the arc passing it <em>is</em> the overspend signal. Safe-per-day and today's total share a single strip below.
+    </div>
+<div style="font-size: 12.5px; line-height: 1.65; color: var(--text-muted)">
+<div style="color: var(--text-secondary); font-weight: 500; margin-bottom: 6px">Beyond the brief</div>
+      Three additions worth your call: a <span style="color: var(--brand-on-selected)">pace line</span> (are you ahead or behind, not just how much is left), a <span style="color: var(--brand-on-selected)">review queue</span> for SMS-detected spends so parsing never silently guesses, and <span style="color: var(--brand-on-selected)">source marks</span> on every row so a user can tell an auto-read from a typed entry.
+    </div>
+<div style="font-size: 12.5px; line-height: 1.65; color: var(--text-muted)">
+<div style="color: var(--text-secondary); font-weight: 500; margin-bottom: 6px">SMS surfacing</div>
+      Three treatments are wired up — switch them in Tweaks: a queue banner at the top of home, a needs-a-category card in the flow, or silent auto-add marked only by the row icon.
+    </div>
+<div style="height: 1px; background: var(--surface-selected)">
+</div>
+<div>
+<div style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-subtle); margin-bottom: 10px">Jump to screen</div>
+<div style="display: flex; flex-wrap: wrap; gap: 7px">
+<a style="display: flex; align-items: center; justify-content: center; gap: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--action-secondary-border); border-right-width: 1px; border-right-style: solid; border-right-color: var(--action-secondary-border); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--action-secondary-border); border-left-width: 1px; border-left-style: solid; border-left-color: var(--action-secondary-border); border-radius: var(--r-button); background-color: var(--action-secondary-bg); color: var(--action-secondary-fg); font-family: var(--font-body); font-weight: 500; line-height: 14.4px; cursor: pointer; text-align: center; font-size: 12px; padding: 5px 10px; text-decoration: none; box-sizing: border-box" href="Main.dc.html">Onboarding</a>
+<a style="display: flex; align-items: center; justify-content: center; gap: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--action-secondary-border); border-right-width: 1px; border-right-style: solid; border-right-color: var(--action-secondary-border); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--action-secondary-border); border-left-width: 1px; border-left-style: solid; border-left-color: var(--action-secondary-border); border-radius: var(--r-button); background-color: var(--action-secondary-bg); color: var(--action-secondary-fg); font-family: var(--font-body); font-weight: 500; line-height: 14.4px; cursor: pointer; text-align: center; font-size: 12px; padding: 5px 10px; text-decoration: none; box-sizing: border-box" href="Home.dc.html">Home</a>
+<a style="display: flex; align-items: center; justify-content: center; gap: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--action-secondary-border); border-right-width: 1px; border-right-style: solid; border-right-color: var(--action-secondary-border); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--action-secondary-border); border-left-width: 1px; border-left-style: solid; border-left-color: var(--action-secondary-border); border-radius: var(--r-button); background-color: var(--action-secondary-bg); color: var(--action-secondary-fg); font-family: var(--font-body); font-weight: 500; line-height: 14.4px; cursor: pointer; text-align: center; font-size: 12px; padding: 5px 10px; text-decoration: none; box-sizing: border-box" href="All-expenses.dc.html">All expenses</a>
+<a style="display: flex; align-items: center; justify-content: center; gap: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--action-secondary-border); border-right-width: 1px; border-right-style: solid; border-right-color: var(--action-secondary-border); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--action-secondary-border); border-left-width: 1px; border-left-style: solid; border-left-color: var(--action-secondary-border); border-radius: var(--r-button); background-color: var(--action-secondary-bg); color: var(--action-secondary-fg); font-family: var(--font-body); font-weight: 500; line-height: 14.4px; cursor: pointer; text-align: center; font-size: 12px; padding: 5px 10px; text-decoration: none; box-sizing: border-box" href="Categories.dc.html">Categories</a>
+<a style="display: flex; align-items: center; justify-content: center; gap: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--action-secondary-border); border-right-width: 1px; border-right-style: solid; border-right-color: var(--action-secondary-border); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--action-secondary-border); border-left-width: 1px; border-left-style: solid; border-left-color: var(--action-secondary-border); border-radius: var(--r-button); background-color: var(--action-secondary-bg); color: var(--action-secondary-fg); font-family: var(--font-body); font-weight: 500; line-height: 14.4px; cursor: pointer; text-align: center; font-size: 12px; padding: 5px 10px; text-decoration: none; box-sizing: border-box" href="Manual-entry.dc.html">Add manually</a>
+<a style="display: flex; align-items: center; justify-content: center; gap: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--action-secondary-border); border-right-width: 1px; border-right-style: solid; border-right-color: var(--action-secondary-border); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--action-secondary-border); border-left-width: 1px; border-left-style: solid; border-left-color: var(--action-secondary-border); border-radius: var(--r-button); background-color: var(--action-secondary-bg); color: var(--action-secondary-fg); font-family: var(--font-body); font-weight: 500; line-height: 14.4px; cursor: pointer; text-align: center; font-size: 12px; padding: 5px 10px; text-decoration: none; box-sizing: border-box" href="SMS-review.dc.html">SMS review</a>
+<a style="display: flex; align-items: center; justify-content: center; gap: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--action-secondary-border); border-right-width: 1px; border-right-style: solid; border-right-color: var(--action-secondary-border); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--action-secondary-border); border-left-width: 1px; border-left-style: solid; border-left-color: var(--action-secondary-border); border-radius: var(--r-button); background-color: var(--action-secondary-bg); color: var(--action-secondary-fg); font-family: var(--font-body); font-weight: 500; line-height: 14.4px; cursor: pointer; text-align: center; font-size: 12px; padding: 5px 10px; text-decoration: none; box-sizing: border-box" href="Message-formats.dc.html">Message formats</a>
+<a style="display: flex; align-items: center; justify-content: center; gap: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--action-secondary-border); border-right-width: 1px; border-right-style: solid; border-right-color: var(--action-secondary-border); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--action-secondary-border); border-left-width: 1px; border-left-style: solid; border-left-color: var(--action-secondary-border); border-radius: var(--r-button); background-color: var(--action-secondary-bg); color: var(--action-secondary-fg); font-family: var(--font-body); font-weight: 500; line-height: 14.4px; cursor: pointer; text-align: center; font-size: 12px; padding: 5px 10px; text-decoration: none; box-sizing: border-box" href="Format-detail.dc.html">Format detail</a>
+<a style="display: flex; align-items: center; justify-content: center; gap: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--action-secondary-border); border-right-width: 1px; border-right-style: solid; border-right-color: var(--action-secondary-border); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--action-secondary-border); border-left-width: 1px; border-left-style: solid; border-left-color: var(--action-secondary-border); border-radius: var(--r-button); background-color: var(--action-secondary-bg); color: var(--action-secondary-fg); font-family: var(--font-body); font-weight: 500; line-height: 14.4px; cursor: pointer; text-align: center; font-size: 12px; padding: 5px 10px; text-decoration: none; box-sizing: border-box" href="Import.dc.html">Import statement</a>
+<a style="display: flex; align-items: center; justify-content: center; gap: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--action-secondary-border); border-right-width: 1px; border-right-style: solid; border-right-color: var(--action-secondary-border); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--action-secondary-border); border-left-width: 1px; border-left-style: solid; border-left-color: var(--action-secondary-border); border-radius: var(--r-button); background-color: var(--action-secondary-bg); color: var(--action-secondary-fg); font-family: var(--font-body); font-weight: 500; line-height: 14.4px; cursor: pointer; text-align: center; font-size: 12px; padding: 5px 10px; text-decoration: none; box-sizing: border-box" href="Expense-detail.dc.html">Expense detail</a>
+</div>
+</div>
+<div style="font-size: 11.5px; line-height: 1.6; color: var(--text-subtle)">Everything is live — tap the FAB, run the SMS review, save a manual entry and watch the home totals move.</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;Light&quot;, &quot;Dark&quot;, &quot;Extra dark&quot;], &quot;default&quot;: &quot;Light&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Theme&quot;}, &quot;$preview&quot;: {&quot;width&quot;: 338, &quot;height&quot;: 978}}">
+const __THEMES = {/* token values: see unistyles/theme.ts */};
+class Component extends DCLogic {
+  renderVals() {
+    const t = __THEMES[this.props.theme ?? 'Light'] || __THEMES['Light'];
+    return { t };
+  }
+}
+</script>
+</body>
+</html>

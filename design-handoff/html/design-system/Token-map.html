@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Token map — theme switcher</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f6f1e7;font-family:'Inter',system-ui,sans-serif;color:#14211f}
+a{color:#1f5f59}a:hover{color:#143230}
+</style>
+</helmet>
+<div style="width:1280px;min-height:3700px;box-sizing:border-box;padding:56px;display:flex;flex-direction:column;gap:32px;background:#f6f1e7">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#57605e">Theme switcher</div>
+<h1 style="margin:0;font-size:40px;line-height:1.1;letter-spacing:-.02em;font-weight:600;color:#14211f">Token map</h1>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#4c5856;max-width:820px">Every token used by the three theme sections, with its value in each theme. Screens reference only these names, so switching theme means swapping one column for another — nothing else changes.</p>
+</div>
+<div style="background:#fffdf8;border-radius:16px;box-shadow:0 0 0 1px #ddd3c1;padding:8px 24px 24px">
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#57605e">Token</div>
+<div style="font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#57605e">Extra dark</div>
+<div style="font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#57605e">Dark</div>
+<div style="font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#57605e">Light</div>
+</div>
+<div style="display:flex;flex-direction:column">
+<div style="font-size:15px;font-weight:600;color:#14211f;padding:18px 0 6px">Surfaces &amp; lines</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">bg.canvas</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#000000;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#000000</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#000814;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#000814</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ebe3d3;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ebe3d3</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">bg.screen</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#0a0a0a;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#0a0a0a</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#010d1e;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#010d1e</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#f6f1e7;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#f6f1e7</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">surface.1</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#16181a;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#16181a</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#001533;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#001533</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#fffdf8;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#fffdf8</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">surface.2</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1f2226;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1f2226</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#0a1f3d;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#0a1f3d</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">surface.inset</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#111315;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#111315</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#000f24;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#000f24</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#efe8da;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#efe8da</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">surface.selected</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1a1d4d;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1a1d4d</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#00215e;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#00215e</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#dcebe8;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#dcebe8</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">line.subtle</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#373a3d;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#373a3d</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#263953;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#263953</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#d9d1c3;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#d9d1c3</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">line.default</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#414344;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#414344</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#304255;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#304255</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#cac0b0;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#cac0b0</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">line.strong</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#575a5c;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#575a5c</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#425a75;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#425a75</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#a99d88;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#a99d88</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column">
+<div style="font-size:15px;font-weight:600;color:#14211f;padding:18px 0 6px">Text &amp; icons</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">text.primary</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#14211f;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#14211f</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">text.secondary</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#e2e2e7;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#e2e2e7</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#e6e7e8;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#e6e7e8</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#2e3d3b;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#2e3d3b</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">text.muted</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#b8b9bb;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#b8b9bb</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ccced0;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ccced0</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#4c5856;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#4c5856</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">text.subtle</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#8d969e;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#8d969e</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#999ca1;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#999ca1</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#57605e;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#57605e</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">icon.subtle</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#6e7175;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#6e7175</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#7d8aa0;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#7d8aa0</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#857f73;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#857f73</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column">
+<div style="font-size:15px;font-weight:600;color:#14211f;padding:18px 0 6px">Brand</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">brand</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#494fdf;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#494fdf</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1c6cff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1c6cff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#234e4b;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#234e4b</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">brand.hover</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#4f55f1;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#4f55f1</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#0f5ef2;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#0f5ef2</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1b3f3c;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1b3f3c</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">brand.pressed</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#3a40c4;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#3a40c4</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1557d6;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1557d6</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#143230;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#143230</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">brand.link</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#8f94f5;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#8f94f5</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#6fa2ff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#6fa2ff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1f5f59;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1f5f59</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">brand.on-selected</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#c4c7fa;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#c4c7fa</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#b9d1ff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#b9d1ff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#163a37;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#163a37</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">brand.soft</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#e4e5fc;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#e4e5fc</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#e3edff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#e3edff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#eaf3f1;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#eaf3f1</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">brand.edge</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#2c3190;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#2c3190</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#0b3a96;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#0b3a96</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#7fa9a3;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#7fa9a3</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">brand.hover-bg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#121433;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#121433</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#001a4a;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#001a4a</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#e6f0ee;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#e6f0ee</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column">
+<div style="font-size:15px;font-weight:600;color:#14211f;padding:18px 0 6px">Actions</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.primary.bg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1c6cff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1c6cff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#234e4b;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#234e4b</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.primary.fg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#000000;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#000000</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#f6f1e7;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#f6f1e7</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.primary.hover</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#e2e2e7;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#e2e2e7</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#0f5ef2;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#0f5ef2</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1b3f3c;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1b3f3c</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.primary.pressed</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#c9c9cd;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#c9c9cd</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1557d6;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1557d6</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#143230;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#143230</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.secondary.bg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#16181a;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#16181a</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:repeating-linear-gradient(45deg,#ddd3c1 0 4px,#fffdf8 4px 8px);box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">transparent</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#fffdf8;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#fffdf8</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.secondary.fg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#234e4b;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#234e4b</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.secondary.border</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#16181a;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#16181a</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#a99d88;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#a99d88</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.secondary.hover</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1f2226;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1f2226</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#0a1f3d;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#0a1f3d</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#f2ece0;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#f2ece0</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.secondary.pressed</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#2a2c2e;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#2a2c2e</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#11263b;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#11263b</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#e8e0d0;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#e8e0d0</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.featured.bg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#494fdf;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#494fdf</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ec6745;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ec6745</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.featured.fg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#000814;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#000814</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#14211f;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#14211f</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.disabled.bg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#323539;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#323539</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#21344f;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#21344f</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#dcd5c7;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#dcd5c7</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.disabled.fg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#6e7175;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#6e7175</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#7d8aa0;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#7d8aa0</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#8c8475;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#8c8475</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.danger.bg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#d0303f;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#d0303f</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#d92d20;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#d92d20</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#b42318;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#b42318</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">action.danger.fg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffffff</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column">
+<div style="font-size:15px;font-weight:600;color:#14211f;padding:18px 0 6px">Status</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">slider.track</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#696c6e;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#696c6e</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#556b84;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#556b84</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#958a78;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#958a78</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column">
+<div style="font-size:15px;font-weight:600;color:#14211f;padding:18px 0 6px">Status</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">state.pressed.bg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#2e315c;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#2e315c</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#123169;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#123169</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#cbd8d6;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#cbd8d6</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column">
+<div style="font-size:15px;font-weight:600;color:#14211f;padding:18px 0 6px">Status</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">skeleton</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#313334;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#313334</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#243143;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#243143</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#e0d9cc;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#e0d9cc</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column">
+<div style="font-size:15px;font-weight:600;color:#14211f;padding:18px 0 6px">Status</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">positive</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#00a87e;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#00a87e</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#00cc4b;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#00cc4b</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#4a8a2c;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#4a8a2c</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">positive.fill</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#03241c;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#03241c</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#00250f;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#00250f</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#e6f1dc;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#e6f1dc</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">positive.edge</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#0b4a3a;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#0b4a3a</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#00602a;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#00602a</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#a9c98f;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#a9c98f</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">positive.text</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#7ee0c3;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#7ee0c3</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#8dffb5;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#8dffb5</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#2f5f17;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#2f5f17</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">warning</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ec7e00;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ec7e00</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ff8833;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ff8833</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ec6745;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ec6745</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">warning.fill</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#2a1a05;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#2a1a05</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#2b1405;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#2b1405</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#feecdc;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#feecdc</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">warning.edge</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#6b3a00;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#6b3a00</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#6b3410;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#6b3410</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#f2b48c;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#f2b48c</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">warning.text</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffd8a8;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffd8a8</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffd9b8;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffd9b8</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#86380f;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#86380f</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">warning.icon</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffa53d;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffa53d</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffa366;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffa366</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#c84a29;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#c84a29</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">danger</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#e23b4a;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#e23b4a</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ff4433;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ff4433</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#b42318;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#b42318</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">danger.fill</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#2e0d11;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#2e0d11</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#2e0a06;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#2e0a06</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#f9dcde;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#f9dcde</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">danger.edge</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#7a1e28;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#7a1e28</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#7a2016;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#7a2016</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#e09aa1;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#e09aa1</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">danger.text</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffc2c8;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffc2c8</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ffc4bd;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ffc4bd</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#8a1a10;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#8a1a10</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">danger.icon</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ff6b78;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ff6b78</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ff6a5c;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ff6a5c</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#b42318;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#b42318</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">danger.on-bg</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ff8f99;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ff8f99</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#ff8f85;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#ff8f85</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#a3201a;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#a3201a</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column">
+<div style="font-size:15px;font-weight:600;color:#14211f;padding:18px 0 6px">Gauge &amp; overlay</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">gauge.track</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1f2226;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1f2226</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#0a1f3d;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#0a1f3d</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#e7dfd0;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#e7dfd0</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">gauge.start</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#3a40c4;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#3a40c4</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1557d6;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1557d6</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#234e4b;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#234e4b</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">gauge.mid</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#494fdf;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#494fdf</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#1c6cff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1c6cff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#3f7a73;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#3f7a73</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">gauge.end</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#8f94f5;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#8f94f5</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#6fa2ff;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#6fa2ff</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:#7fb5ac;box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#7fb5ac</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">overlay.scrim</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:rgba(0,0,0,.72);box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">rgba(0,0,0,.72)</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:rgba(0,8,20,.74);box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">rgba(0,8,20,.74)</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;background:rgba(20,33,31,.42);box-shadow:0 0 0 1px rgba(0,0,0,.12) inset">
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">rgba(20,33,31,.42)</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column">
+<div style="font-size:15px;font-weight:600;color:#14211f;padding:18px 0 6px">Categories (icon / tint)</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">category.1</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#3a1119;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#ff8a9e">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#ff8a9e / #3a1119</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#3a0a28;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#ff5cbb">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#ff5cbb / #3a0a28</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#fbe5dc;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#a24826">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#a24826 / #fbe5dc</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">category.2</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#06291f;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#3fd4a8">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#3fd4a8 / #06291f</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#1c2410;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#a8c45a">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#a8c45a / #1c2410</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#e6efd9;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#477026">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#477026 / #e6efd9</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">category.3</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#0b2340;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#5aa8ff">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#5aa8ff / #0b2340</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#00243a;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#33bdff">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#33bdff / #00243a</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#dcecf3;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#2b6a8a">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#2b6a8a / #dcecf3</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">category.4</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#2e2606;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#f2c94c">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#f2c94c / #2e2606</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#0f2035;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#8fa3bf">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#8fa3bf / #0f2035</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#f1e8cf;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#76632a">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#76632a / #f1e8cf</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">category.5</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#1a1d4d;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#8f94f5">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#8f94f5 / #1a1d4d</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#24103a;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#b86cf0">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#b86cf0 / #24103a</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#efe2f3;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#7a4b8c">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#7a4b8c / #efe2f3</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">category.6</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#142a0b;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#7fd36b">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#7fd36b / #142a0b</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#34121a;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#ef8496">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#ef8496 / #34121a</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#f6dde4;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#9b3b55">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#9b3b55 / #f6dde4</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">category.7</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#2b1f1b;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#c9a196">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#c9a196 / #2b1f1b</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#332900;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#ffd633">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#ffd633 / #332900</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#f6ecc8;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#7d6410">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#7d6410 / #f6ecc8</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">category.8</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#1f2226;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#c9c9cd">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#c9c9cd / #1f2226</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#11263b;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#ccced0">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#ccced0 / #11263b</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#ebe6dc;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#55625f">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#55625f / #ebe6dc</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">category.9</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#3a1529;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#f5a3c7">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#f5a3c7 / #3a1529</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#3a0a28;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#ff8ad0">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#ff8ad0 / #3a0a28</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#f7dff0;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#a63b73">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#a63b73 / #f7dff0</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">category.10</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#062b36;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#4fc3e8">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#4fc3e8 / #062b36</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#003314;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#33d675">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#33d675 / #003314</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px">
+<span style="width:22px;height:22px;border-radius:6px;background:#dcefec;display:grid;place-items:center">
+<span style="width:10px;height:10px;border-radius:3px;background:#2f6f6a">
+</span>
+</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">#2f6f6a / #dcefec</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column">
+<div style="font-size:15px;font-weight:600;color:#14211f;padding:18px 0 6px">Shape &amp; type</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">radius.sm</div>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">8</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">8</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">6</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">radius.md</div>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">12</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">12</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">10</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">radius.lg</div>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">20</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">24</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">16</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">radius.xl</div>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">28</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">40</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">24</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">radius.button</div>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">pill</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">16</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">12</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">radius.chip</div>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">pill</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">20</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">pill</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">radius.tile</div>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">12</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">12</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">12</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">radius.fab</div>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">pill</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">16</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#14211f">18</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">type.display/amount</div>
+<span style="font-size:11.5px;color:#14211f">Inter Tight 48 / 500 / −0.48px</span>
+<span style="font-size:11.5px;color:#14211f">Space Grotesk 38 / 500 / −0.76px</span>
+<span style="font-size:11.5px;color:#14211f">Fraunces 44 / 500 / −0.02em</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">type.heading/xl</div>
+<span style="font-size:11.5px;color:#14211f">Inter Tight 32 / 500</span>
+<span style="font-size:11.5px;color:#14211f">Space Grotesk 32 / 500</span>
+<span style="font-size:11.5px;color:#14211f">Fraunces 32 / 500</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">type.heading/l</div>
+<span style="font-size:11.5px;color:#14211f">Inter Tight 24 / 500</span>
+<span style="font-size:11.5px;color:#14211f">Space Grotesk 24 / 500 / −0.24px</span>
+<span style="font-size:11.5px;color:#14211f">Fraunces 24 / 500</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">type.heading/m</div>
+<span style="font-size:11.5px;color:#14211f">Inter Tight 20 / 500</span>
+<span style="font-size:11.5px;color:#14211f">Space Grotesk 20 / 500</span>
+<span style="font-size:11.5px;color:#14211f">Fraunces 20 / 600</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">type.title</div>
+<span style="font-size:11.5px;color:#14211f">Inter 16 / 600</span>
+<span style="font-size:11.5px;color:#14211f">Inter 16 / 500</span>
+<span style="font-size:11.5px;color:#14211f">Inter 16 / 600</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">type.body</div>
+<span style="font-size:11.5px;color:#14211f">Inter 16 / 400 / 1.5</span>
+<span style="font-size:11.5px;color:#14211f">Inter 300 16 / 1.4</span>
+<span style="font-size:11.5px;color:#14211f">Inter 15 / 400 / 1.55</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">type.body/strong</div>
+<span style="font-size:11.5px;color:#14211f">Inter 14 / 500</span>
+<span style="font-size:11.5px;color:#14211f">Inter 14 / 500</span>
+<span style="font-size:11.5px;color:#14211f">Inter 14 / 500</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">type.caption</div>
+<span style="font-size:11.5px;color:#14211f">Inter 13 / 400</span>
+<span style="font-size:11.5px;color:#14211f">Inter 300 13</span>
+<span style="font-size:11.5px;color:#14211f">Inter 13 / 400</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">type.meta</div>
+<span style="font-size:11.5px;color:#14211f">Inter 12 / 400</span>
+<span style="font-size:11.5px;color:#14211f">Inter 12 / 1.2</span>
+<span style="font-size:11.5px;color:#14211f">Inter 12 / 400</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">type.label</div>
+<span style="font-size:11.5px;color:#14211f">Inter 12 / 600 / +0.06em caps</span>
+<span style="font-size:11.5px;color:#14211f">Inter 600 12 / +0.04em caps</span>
+<span style="font-size:11.5px;color:#14211f">Inter 11.5 / 600 / +0.08em caps</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">type.mono</div>
+<span style="font-size:11.5px;color:#14211f">ui-monospace 12 / 1.55</span>
+<span style="font-size:11.5px;color:#14211f">ui-monospace 12 / 1.55</span>
+<span style="font-size:11.5px;color:#14211f">ui-monospace 12 / 1.55</span>
+</div>
+<div style="display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid #ddd3c1">
+<div style="font-size:12.5px;font-weight:600;color:#14211f;font-family:ui-monospace,Menlo,monospace">font.display / body</div>
+<span style="font-size:11.5px;color:#14211f">Inter Tight / Inter 400</span>
+<span style="font-size:11.5px;color:#14211f">Space Grotesk / Inter 300</span>
+<span style="font-size:11.5px;color:#14211f">Fraunces / Inter 400</span>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:4000}}">
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

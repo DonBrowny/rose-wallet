@@ -16,3 +16,4 @@ pnpm-lock.yaml
 *.env
 *.env.*
 *.spec.tsx.snap
+/design-handoff

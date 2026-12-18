@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Atoms — Extra dark</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#000000;font-family:'Inter',system-ui,sans-serif;font-weight:400;color:#ffffff}
+a{color:#8f94f5}a:hover{color:#c4c7fa}
+</style>
+</helmet>
+<div style="width:1280px;min-height:2700px;box-sizing:border-box;padding:56px;display:flex;flex-direction:column;gap:40px;background:#000000">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8d969e">Extra dark · 02</div>
+<h1 style="margin:0;font-family:Inter Tight,Inter,sans-serif;font-size:44px;line-height:1.1;letter-spacing:-.02em;font-weight:500;color:#ffffff">Atoms</h1>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#b8b9bb;max-width:760px">Buttons, chips, tags, pills, inputs and marks — the same rows in every theme, drawn only from the Theme tokens.</p>
+</div>
+<div style="background:#0a0a0a;border-radius:20px;box-shadow:0 0 0 1px #414344;padding:24px;display:flex;flex-direction:column;gap:18px;">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:Inter Tight,Inter,sans-serif;font-size:21px;font-weight:500;letter-spacing:-.01em;color:#ffffff">Buttons</h2>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#b8b9bb;max-width:780px">Primary, secondary and ghost in four states; warning and danger for status actions; featured for the one highlighted action. Identical slots in every theme.</p>
+</div>
+<div style="display:grid;grid-template-columns:130px repeat(4,minmax(0,1fr));gap:14px;align-items:center">
+<div>
+</div>
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">default</div>
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">hover</div>
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">pressed</div>
+<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">disabled</div>
+</div>
+<div style="display:grid;grid-template-columns:130px repeat(4,minmax(0,1fr));gap:14px;align-items:center">
+<div style="font-size:12.5px;font-weight:600">Primary</div>
+<div>
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#ffffff;color:#000000;border:1px solid #ffffff">Save expense</button>
+</div>
+<div>
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#e2e2e7;color:#000000;border:1px solid #e2e2e7">Save expense</button>
+</div>
+<div>
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#c9c9cd;color:#000000;border:1px solid #c9c9cd">Save expense</button>
+</div>
+<div>
+<button type="button" disabled="" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#323539;color:#6e7175;border:1px solid #373a3d;cursor:not-allowed">Save expense</button>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px repeat(4,minmax(0,1fr));gap:14px;align-items:center">
+<div style="font-size:12.5px;font-weight:600">Secondary</div>
+<div>
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#16181a;color:#ffffff;border:1px solid #16181a">Recategorise</button>
+</div>
+<div>
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#1f2226;color:#ffffff;border:1px solid #16181a">Recategorise</button>
+</div>
+<div>
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#2a2c2e;color:#ffffff;border:1px solid #16181a">Recategorise</button>
+</div>
+<div>
+<button type="button" disabled="" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:transparent;color:#6e7175;border:1px solid #414344;cursor:not-allowed">Recategorise</button>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px repeat(4,minmax(0,1fr));gap:14px;align-items:center">
+<div style="font-size:12.5px;font-weight:600">Ghost</div>
+<div>
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:transparent;color:#8f94f5;border:1px solid transparent;padding:0 12px">See all 34</button>
+</div>
+<div>
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#121433;color:#8f94f5;border:1px solid transparent;padding:0 12px">See all 34</button>
+</div>
+<div>
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#1a1d4d;color:#c4c7fa;border:1px solid transparent;padding:0 12px">See all 34</button>
+</div>
+<div>
+<button type="button" disabled="" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:transparent;color:#6e7175;border:1px solid transparent;padding:0 12px;cursor:not-allowed">See all 34</button>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Status</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#2a1a05;color:#ffd8a8;border:1px solid #6b3a00">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:16px;height:16px">
+<path d="…icon:0f7ce8">
+</path>
+</svg>Slow down</button>
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#2e0d11;color:#ffc2c8;border:1px solid #7a1e28">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:16px;height:16px">
+<path d="…icon:6b4b98">
+</path>
+</svg>Review overspend</button>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Featured</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#494fdf;color:#ffffff;border:1px solid #494fdf">Set a budget</button>
+<div style="font-size:11.5px;color:#8d969e;line-height:1.5">One highlighted action per flow.</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Pair</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="display:flex;gap:10px;width:380px">
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#16181a;color:#ffffff;border:1px solid #16181a;width:100%">Cancel</button>
+<button type="button" style="font-family:inherit;font-size:15px;font-weight:600;height:48px;padding:0 28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;background:#ffffff;color:#000000;border:1px solid #ffffff;width:100%">Save budget</button>
+</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Icon &amp; FAB</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<button type="button" aria-label="Back" style="width:44px;height:44px;border-radius:999px;border:0;background:transparent;color:#8d969e;display:grid;place-items:center;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:c0494c">
+</path>
+</svg>
+</button>
+<button type="button" aria-label="History" style="width:44px;height:44px;border-radius:999px;border:0;background:transparent;color:#8d969e;display:grid;place-items:center;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:e8ce19">
+</path>
+</svg>
+</button>
+<button type="button" aria-label="Settings" style="width:44px;height:44px;border-radius:999px;border:0;background:transparent;color:#8d969e;display:grid;place-items:center;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:706d21">
+</path>
+</svg>
+</button>
+<button type="button" aria-label="Card view" style="width:44px;height:44px;border-radius:999px;border:0;background:#1a1d4d;color:#c4c7fa;display:grid;place-items:center;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:b7c31f">
+</path>
+</svg>
+</button>
+<button type="button" aria-label="Add an expense" style="width:60px;height:60px;border-radius:999px;border:0;background:#ffffff;color:#000000;display:grid;place-items:center;box-shadow:none;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:25px;height:25px">
+<path d="…icon:5a87d1">
+</path>
+</svg>
+</button>
+</div>
+</div>
+</div>
+<div style="background:#0a0a0a;border-radius:20px;box-shadow:0 0 0 1px #414344;padding:24px;display:flex;flex-direction:column;gap:18px;">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:Inter Tight,Inter,sans-serif;font-size:21px;font-weight:500;letter-spacing:-.01em;color:#ffffff">Chips, tags, pills, badges</h2>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#b8b9bb;max-width:780px">Chips are choices you tap. Category tags label spending and never carry status. Pills report status: positive under pace, warning over pace, danger over budget. Tinted tags in each category colour.</p>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Category tags</div>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#3a1119;color:#ff8a9e;font-size:12.5px;font-weight:500">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#ff8a9e" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:626b70">
+</path>
+</svg>Groceries</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#06291f;color:#3fd4a8;font-size:12.5px;font-weight:500">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#3fd4a8" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:330543">
+</path>
+</svg>Income</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#0b2340;color:#5aa8ff;font-size:12.5px;font-weight:500">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#5aa8ff" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:0ff69d">
+</path>
+</svg>Home</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#2e2606;color:#f2c94c;font-size:12.5px;font-weight:500">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#f2c94c" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:19656c">
+</path>
+</svg>Gifts</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#1a1d4d;color:#8f94f5;font-size:12.5px;font-weight:500">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#8f94f5" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:dee988">
+</path>
+</svg>Nightlife</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#142a0b;color:#7fd36b;font-size:12.5px;font-weight:500">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#7fd36b" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:8b977e">
+</path>
+</svg>Savings</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#2b1f1b;color:#c9a196;font-size:12.5px;font-weight:500">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#c9a196" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:1c1ce4">
+</path>
+</svg>Travel</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#1f2226;color:#c9c9cd;font-size:12.5px;font-weight:500">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#c9c9cd" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:a626af">
+</path>
+</svg>Health</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#3a1529;color:#f5a3c7;font-size:12.5px;font-weight:500">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#f5a3c7" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:9c83ee">
+</path>
+</svg>Organic</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#062b36;color:#4fc3e8;font-size:12.5px;font-weight:500">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#4fc3e8" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:249406">
+</path>
+</svg>Bills</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Category chip</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<button type="button" aria-pressed="true" style="display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:13px;padding:9px 14px;min-height:38px;border-radius:999px;border:1px solid #2c3190;background:#1a1d4d;color:#c4c7fa;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:15px;height:15px">
+<path d="…icon:626b70">
+</path>
+</svg>Food &amp; dining</button>
+<button type="button" aria-pressed="false" style="display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:13px;padding:9px 14px;min-height:38px;border-radius:999px;border:1px solid #575a5c;background:transparent;color:#b8b9bb;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:15px;height:15px">
+<path d="…icon:0ff69d">
+</path>
+</svg>Transport</button>
+<button type="button" aria-pressed="false" style="display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:13px;padding:9px 14px;min-height:38px;border-radius:999px;border:1px solid #575a5c;background:transparent;color:#b8b9bb;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:15px;height:15px">
+<path d="…icon:330543">
+</path>
+</svg>Groceries</button>
+<button type="button" style="display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:13px;padding:9px 14px;min-height:38px;border-radius:999px;border:1px dashed #575a5c;background:transparent;color:#b8b9bb;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:15px;height:15px">
+<path d="…icon:5a87d1">
+</path>
+</svg>Add your own</button>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Filter / amount</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<button type="button" aria-pressed="true" style="display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:12px;padding:6px 11px;min-height:30px;border-radius:999px;border:1px solid #2c3190;background:#1a1d4d;color:#c4c7fa;cursor:pointer">All</button>
+<button type="button" aria-pressed="false" style="display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:12px;padding:6px 11px;min-height:30px;border-radius:999px;border:1px solid #575a5c;background:transparent;color:#b8b9bb;cursor:pointer">Needs review</button>
+<button type="button" aria-pressed="false" style="display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:12px;padding:6px 11px;min-height:30px;border-radius:999px;border:1px solid #575a5c;background:transparent;color:#b8b9bb;cursor:pointer">In use</button>
+<button type="button" aria-pressed="false" style="display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:12px;padding:6px 11px;min-height:30px;border-radius:999px;border:1px solid #575a5c;background:transparent;color:#b8b9bb;cursor:pointer">₹40,000</button>
+<button type="button" aria-pressed="true" style="display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:12px;padding:6px 11px;min-height:30px;border-radius:999px;border:1px solid #2c3190;background:#1a1d4d;color:#c4c7fa;cursor:pointer">₹60,000</button>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Pace pill</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 8px;border-radius:999px;border:1px solid #0b4a3a;background:#03241c;font-size:11.5px;color:#7ee0c3;font-weight:500;white-space:nowrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#7ee0c3" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:c03928">
+</path>
+</svg>₹5,939 under pace</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 8px;border-radius:999px;border:1px solid #414344;background:transparent;font-size:11.5px;color:#b8b9bb;font-weight:400;white-space:nowrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#8d969e" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:055adb">
+</path>
+</svg>On pace for the month</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 8px;border-radius:999px;border:1px solid #6b3a00;background:#2a1a05;font-size:11.5px;color:#ffd8a8;font-weight:500;white-space:nowrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#ffa53d" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:1a7509">
+</path>
+</svg>₹3,581 ahead of pace</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 8px;border-radius:999px;border:1px solid #7a1e28;background:#2e0d11;font-size:11.5px;color:#ffc2c8;font-weight:500;white-space:nowrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#ff6b78" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:6b4b98">
+</path>
+</svg>₹4,300 over budget</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Status pill</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 8px;border-radius:999px;border:1px solid #2c3190;background:#1a1d4d;font-size:11.5px;color:#c4c7fa;font-weight:400;white-space:nowrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#8f94f5" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:a611e1">
+</path>
+</svg>Needs review</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 8px;border-radius:999px;border:1px solid #2c3190;background:transparent;font-size:11.5px;color:#8f94f5;font-weight:400;white-space:nowrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#8f94f5" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:d91024">
+</path>
+</svg>In use</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 8px;border-radius:999px;border:1px solid #414344;background:transparent;font-size:11.5px;color:#b8b9bb;font-weight:400;white-space:nowrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#8d969e" aria-hidden="true" style="display:inline-block;flex:none;width:13px;height:13px">
+<path d="…icon:7b8d3f">
+</path>
+</svg>Ignored</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Badge</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<span style="display:inline-flex;padding:3px 8px;border-radius:999px;border:1px solid #2c3190;background:#1a1d4d;font-size:10.5px;color:#c4c7fa">3 to review</span>
+<span style="display:inline-flex;padding:3px 8px;border-radius:999px;border:1px solid #7a1e28;background:#2e0d11;font-size:10.5px;color:#ffc2c8">Over budget</span>
+<span style="display:inline-flex;padding:3px 8px;border-radius:999px;border:1px solid #575a5c;background:transparent;font-size:10.5px;color:#b8b9bb">Draft</span>
+</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start">
+<div style="background:#0a0a0a;border-radius:20px;box-shadow:0 0 0 1px #414344;padding:24px;display:flex;flex-direction:column;gap:18px;">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:Inter Tight,Inter,sans-serif;font-size:21px;font-weight:500;letter-spacing:-.01em;color:#ffffff">Inputs &amp; controls</h2>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Amount</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="display:flex;align-items:baseline;gap:4px">
+<span style="font-size:26px;color:#8d969e">₹</span>
+<span style="font-family:Inter Tight,Inter,sans-serif;font-size:52px;line-height:1;letter-spacing:-.03em;font-weight:500;font-variant-numeric:tabular-nums">2,140</span>
+</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Text field</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<label style="display:flex;flex-direction:column;gap:7px;width:260px">
+<span style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">Merchant</span>
+<input type="text" placeholder="e.g. Blue Tokai" value="" style="height:46px;box-sizing:border-box;padding:0 13px;border-radius:12px;border:1px solid #575a5c;background:#111315;color:#ffffff;font-family:inherit;font-size:14px;outline:none">
+</label>
+<label style="display:flex;flex-direction:column;gap:7px;width:260px">
+<span style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">Note</span>
+<input type="text" placeholder="Optional" value="Split with Anjali" style="height:46px;box-sizing:border-box;padding:0 13px;border-radius:12px;border:1px solid #575a5c;background:#111315;color:#ffffff;font-family:inherit;font-size:14px;outline:none">
+</label>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Slider</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<svg role="img" aria-label="Slider, enabled" width="300" height="28" viewBox="0 0 300 28">
+<rect x="0" y="12" width="300" height="4" rx="2" fill="#696c6e">
+</rect>
+<rect x="0" y="12" width="79" height="4" rx="2" fill="#494fdf">
+</rect>
+<circle cx="79" cy="14" r="10" fill="#494fdf">
+</circle>
+</svg>
+<svg role="img" aria-label="Slider, disabled" width="300" height="28" viewBox="0 0 300 28">
+<rect x="0" y="12" width="300" height="4" rx="2" fill="#414344">
+</rect>
+<rect x="0" y="12" width="79" height="4" rx="2" fill="#6e7175">
+</rect>
+<circle cx="79" cy="14" r="10" fill="#6e7175">
+</circle>
+</svg>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Toggle</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<button type="button" role="switch" aria-checked="true" aria-label="On" style="width:44px;height:26px;border-radius:999px;border:1px solid #494fdf;background:#494fdf;padding:0;display:flex;align-items:center;justify-content:flex-end;cursor:pointer">
+<span style="width:20px;height:20px;border-radius:50%;background:#ffffff;margin:0 2px;display:block">
+</span>
+</button>
+<button type="button" role="switch" aria-checked="false" aria-label="Off" style="width:44px;height:26px;border-radius:999px;border:1px solid #575a5c;background:#1f2226;padding:0;display:flex;align-items:center;justify-content:flex-start;cursor:pointer">
+<span style="width:20px;height:20px;border-radius:50%;background:#6e7175;margin:0 2px;display:block">
+</span>
+</button>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Segmented</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="display:inline-flex;gap:2px;padding:2px;border-radius:12px;background:#111315;border:1px solid #414344">
+<button type="button" aria-label="Card view" aria-pressed="true" style="border:0;border-radius:10px;padding:6px 9px;background:#ffffff;color:#000000;display:grid;place-items:center;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:15px;height:15px">
+<path d="…icon:b7c31f">
+</path>
+</svg>
+</button>
+<button type="button" aria-label="List view" aria-pressed="false" style="border:0;border-radius:10px;padding:6px 9px;background:transparent;color:#8d969e;display:grid;place-items:center;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:15px;height:15px">
+<path d="…icon:402da5">
+</path>
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+<div style="background:#0a0a0a;border-radius:20px;box-shadow:0 0 0 1px #414344;padding:24px;display:flex;flex-direction:column;gap:18px;">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:Inter Tight,Inter,sans-serif;font-size:21px;font-weight:500;letter-spacing:-.01em;color:#ffffff">Icon tiles, indicators, marks</h2>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#b8b9bb;max-width:780px">Phosphor icons at 13–25 px. Each category has its own colour pair (icon on tint), all 3:1 or better.</p>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Category tile</div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;align-items:center;gap:7px;width:72px">
+<div style="width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:#3a1119">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#ff8a9e" aria-hidden="true" style="display:inline-block;flex:none;width:17px;height:17px">
+<path d="…icon:626b70">
+</path>
+</svg>
+</div>
+<span style="font-size:10.5px;color:#8d969e;text-align:center">Food &amp; dining</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:7px;width:72px">
+<div style="width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:#06291f">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#3fd4a8" aria-hidden="true" style="display:inline-block;flex:none;width:17px;height:17px">
+<path d="…icon:330543">
+</path>
+</svg>
+</div>
+<span style="font-size:10.5px;color:#8d969e;text-align:center">Groceries</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:7px;width:72px">
+<div style="width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:#0b2340">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#5aa8ff" aria-hidden="true" style="display:inline-block;flex:none;width:17px;height:17px">
+<path d="…icon:0ff69d">
+</path>
+</svg>
+</div>
+<span style="font-size:10.5px;color:#8d969e;text-align:center">Transport</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:7px;width:72px">
+<div style="width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:#2e2606">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#f2c94c" aria-hidden="true" style="display:inline-block;flex:none;width:17px;height:17px">
+<path d="…icon:19656c">
+</path>
+</svg>
+</div>
+<span style="font-size:10.5px;color:#8d969e;text-align:center">Bills</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:7px;width:72px">
+<div style="width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:#1a1d4d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#8f94f5" aria-hidden="true" style="display:inline-block;flex:none;width:17px;height:17px">
+<path d="…icon:dee988">
+</path>
+</svg>
+</div>
+<span style="font-size:10.5px;color:#8d969e;text-align:center">Shopping</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:7px;width:72px">
+<div style="width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:#142a0b">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#7fd36b" aria-hidden="true" style="display:inline-block;flex:none;width:17px;height:17px">
+<path d="…icon:8b977e">
+</path>
+</svg>
+</div>
+<span style="font-size:10.5px;color:#8d969e;text-align:center">Health</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:7px;width:72px">
+<div style="width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:#2b1f1b">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#c9a196" aria-hidden="true" style="display:inline-block;flex:none;width:17px;height:17px">
+<path d="…icon:1c1ce4">
+</path>
+</svg>
+</div>
+<span style="font-size:10.5px;color:#8d969e;text-align:center">Entertainment</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:7px;width:72px">
+<div style="width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:#1f2226">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#c9c9cd" aria-hidden="true" style="display:inline-block;flex:none;width:17px;height:17px">
+<path d="…icon:a626af">
+</path>
+</svg>
+</div>
+<span style="font-size:10.5px;color:#8d969e;text-align:center">Rent &amp; home</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:7px;width:72px">
+<div style="width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:#3a1529">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#f5a3c7" aria-hidden="true" style="display:inline-block;flex:none;width:17px;height:17px">
+<path d="…icon:9c83ee">
+</path>
+</svg>
+</div>
+<span style="font-size:10.5px;color:#8d969e;text-align:center">Gifts</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:7px;width:72px">
+<div style="width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:#062b36">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#4fc3e8" aria-hidden="true" style="display:inline-block;flex:none;width:17px;height:17px">
+<path d="…icon:249406">
+</path>
+</svg>
+</div>
+<span style="font-size:10.5px;color:#8d969e;text-align:center">Learning</span>
+</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Progress</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="width:220px;display:flex;flex-direction:column;gap:6px">
+<div style="height:4px;border-radius:2px;background:#1f2226;overflow:hidden">
+<div style="height:4px;width:62%;background:#494fdf">
+</div>
+</div>
+<span style="font-size:11px;color:#8d969e">62% of budget</span>
+</div>
+<div style="width:220px;display:flex;flex-direction:column;gap:6px">
+<div style="height:4px;border-radius:2px;background:#1f2226;overflow:hidden">
+<div style="height:4px;width:100%;background:#e23b4a">
+</div>
+</div>
+<span style="font-size:11px;color:#ff8f99">Over by ₹1,240</span>
+</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Source mark</div>
+<div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
+<span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#8d969e">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#6e7175" aria-hidden="true" style="display:inline-block;flex:none;width:12px;height:12px">
+<path d="…icon:b5a702">
+</path>
+</svg>Read from SMS</span>
+<span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#8d969e">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#6e7175" aria-hidden="true" style="display:inline-block;flex:none;width:12px;height:12px">
+<path d="…icon:8602db">
+</path>
+</svg>Typed manually</span>
+<span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#8d969e">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#6e7175" aria-hidden="true" style="display:inline-block;flex:none;width:12px;height:12px">
+<path d="…icon:5c26fd">
+</path>
+</svg>Bank statement</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Step dots</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="display:flex;gap:6px;width:200px">
+<div style="height:3px;flex:1;border-radius:2px;background:#494fdf">
+</div>
+<div style="height:3px;flex:1;border-radius:2px;background:#494fdf">
+</div>
+<div style="height:3px;flex:1;border-radius:2px;background:#3a3d40">
+</div>
+<div style="height:3px;flex:1;border-radius:2px;background:#3a3d40">
+</div>
+</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Section label</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="display:flex;align-items:baseline;justify-content:space-between;width:330px">
+<span style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8d969e">Recent</span>
+<button type="button" style="font-family:inherit;font-size:12px;background:transparent;border:0;padding:2px 4px;color:#8f94f5;cursor:pointer">See all 34</button>
+</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Message token</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="padding:10px 11px;border-radius:12px;background:#111315;font-family:ui-monospace,Menlo,monospace;font-size:11px;line-height:1.95;color:#8d969e;max-width:420px">HDFC Bank: Rs.<span style="border-radius:4px;padding:1px 4px;background:#1a1d4d;color:#8f94f5;box-shadow:0 0 0 1px #8f94f555">480.00</span> debited from a/c XX4412 to <span style="border-radius:4px;padding:1px 4px;background:#0b2340;color:#5aa8ff;box-shadow:0 0 0 1px #5aa8ff55">BLUE TOKAI</span>. Ref 55210934</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Divider</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="width:330px;height:1px;background:#373a3d">
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="background:#0a0a0a;border-radius:20px;box-shadow:0 0 0 1px #414344;padding:24px;display:flex;flex-direction:column;gap:18px;">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:Inter Tight,Inter,sans-serif;font-size:21px;font-weight:500;letter-spacing:-.01em;color:#ffffff">More atoms (from the screen audit)</h2>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#b8b9bb;max-width:780px">Pieces the screens use that the first set didn’t have. Same slots in every theme.</p>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Scrim</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="position:relative;width:180px;height:96px;border-radius:12px;overflow:hidden;background:#0a0a0a;box-shadow:0 0 0 1px #414344">
+<div style="padding:10px 12px;font-size:11px;color:#b8b9bb">Screen behind</div>
+<div style="position:absolute;inset:0;background:rgba(0,0,0,.72)">
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:34px;background:#1f2226;border-radius:20px 20px 0 0">
+</div>
+</div>
+<div style="font-size:11.5px;color:#8d969e;line-height:1.5">overlay.scrim — behind every bottom sheet</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Chip input</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 13px;min-height:44px;box-sizing:border-box;border-radius:999px;border:1px solid #494fdf;background:#1a1d4d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#8f94f5" aria-hidden="true" style="display:inline-block;flex:none;width:16px;height:16px">
+<path d="…icon:6b0420">
+</path>
+</svg>
+<input aria-label="Category name" placeholder="Category name" style="width:118px;background:transparent;border:0;outline:none;color:#ffffff;font-family:inherit;font-size:13.5px">
+<button type="button" aria-label="Add category" style="width:32px;height:32px;border-radius:999px;border:0;background:#ffffff;color:#000000;display:grid;place-items:center;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:15px;height:15px">
+<path d="…icon:055adb">
+</path>
+</svg>
+</button>
+</div>
+<div style="font-size:11.5px;color:#8d969e;line-height:1.5">Inline “Add your own” category</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Share bar</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="display:flex;width:300px;height:8px;border-radius:4px;overflow:hidden;background:#1f2226">
+<div style="width:24%;background:#c9c9cd">
+</div>
+<div style="width:16%;background:#f2c94c">
+</div>
+<div style="width:14%;background:#3fd4a8">
+</div>
+<div style="width:12%;background:#ff8a9e">
+</div>
+<div style="width:11%;background:#5aa8ff">
+</div>
+<div style="width:8%;background:#8f94f5">
+</div>
+<div style="width:5%;background:#7fd36b">
+</div>
+</div>
+<div style="font-size:11.5px;color:#8d969e;line-height:1.5">Stacked category split, category colours</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Keypad key</div>
+<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+<button type="button" style="width:96px;height:52px;font-family:inherit;font-size:21px;color:#ffffff;background:transparent;border:0;border-radius:12px;cursor:pointer;display:grid;place-items:center">7</button>
+<button type="button" style="width:96px;height:52px;font-family:inherit;font-size:21px;color:#ffffff;background:#1a1d4d;border:0;border-radius:12px;cursor:pointer;display:grid;place-items:center">8</button>
+<button type="button" aria-label="Delete" style="width:96px;height:52px;font-family:inherit;font-size:21px;color:#ffffff;background:transparent;border:0;border-radius:12px;cursor:pointer;display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:20px;height:20px">
+<path d="…icon:389e01">
+</path>
+</svg>
+</button>
+<div style="font-size:11.5px;color:#8d969e;line-height:1.5">default · pressed · delete</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Text button</div>
+<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+<button type="button" style="font-family:inherit;background:transparent;border:0;padding:4px 2px;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:#8f94f5;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:14px;height:14px">
+<path d="…icon:71c544">
+</path>
+</svg>Undo</button>
+<button type="button" disabled="" style="font-family:inherit;background:transparent;border:0;padding:4px 2px;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:#6e7175;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:14px;height:14px">
+<path d="…icon:71c544">
+</path>
+</svg>Undo</button>
+<button type="button" style="font-family:inherit;background:transparent;border:0;padding:4px 2px;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:#8f94f5;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:14px;height:14px">
+<path d="…icon:db4de5">
+</path>
+</svg>Redo</button>
+<button type="button" style="font-family:inherit;background:transparent;border:0;padding:4px 2px;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:#ff8f99;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:14px;height:14px">
+<path d="…icon:d92a16">
+</path>
+</svg>Delete expense</button>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Swipe stamp</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<span style="padding:5px 11px;border-radius:999px;border:1px solid #494fdf;background:#1a1d4d;color:#c4c7fa;font-size:11.5px;font-weight:600;letter-spacing:.06em">ADD</span>
+<span style="padding:5px 11px;border-radius:999px;border:1px solid #575a5c;background:#16181a;color:#b8b9bb;font-size:11.5px;font-weight:600;letter-spacing:.06em">SKIP</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Hero tile</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="width:52px;height:52px;border-radius:20px;display:grid;place-items:center;background:#1a1d4d;box-shadow:0 0 0 1px #2c3190">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#8f94f5" aria-hidden="true" style="display:inline-block;flex:none;width:26px;height:26px">
+<path d="…icon:b34f69">
+</path>
+</svg>
+</div>
+<div style="width:46px;height:46px;flex:none;border-radius:12px;display:grid;place-items:center;background:#3a1119">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#ff8a9e" aria-hidden="true" style="display:inline-block;flex:none;width:21px;height:21px">
+<path d="…icon:626b70">
+</path>
+</svg>
+</div>
+<div style="font-size:11.5px;color:#8d969e;line-height:1.5">Onboarding hero · expense detail</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;align-items:center">
+<div style="font-size:12px;color:#b8b9bb">Chart bar</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div style="display:flex;align-items:flex-end;gap:14px;height:110px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+<div style="width:30px;height:70px;border-radius:5px 5px 3px 3px;background:#1a1d4d;border:1px solid #2c3190">
+</div>
+<span style="font-size:10.5px;color:#8d969e">Jun</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+<div style="width:30px;height:96px;border-radius:5px 5px 3px 3px;background:#2e0d11;border:1px solid #7a1e28">
+</div>
+<span style="font-size:10.5px;color:#8d969e">Jul</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+<div style="width:30px;height:58px;border-radius:5px 5px 3px 3px;background:#494fdf;border:1px solid #494fdf">
+</div>
+<span style="font-size:10.5px;color:#8d969e">Aug</span>
+</div>
+</div>
+<div style="font-size:11.5px;color:#8d969e;line-height:1.5">under budget · over budget · current month</div>
+</div>
+</div>
+</div>
+<!--new-components:start-->
+<div style="--bg-canvas:#000000;--bg-screen:#0a0a0a;--surface-1:#16181a;--surface-2:#1f2226;--surface-inset:#111315;--surface-selected:#1a1d4d;--line-subtle:#373a3d;--line-default:#414344;--line-strong:#575a5c;--text-primary:#ffffff;--text-secondary:#e2e2e7;--text-muted:#b8b9bb;--text-subtle:#8d969e;--icon-subtle:#6e7175;--brand:#494fdf;--brand-hover:#4f55f1;--brand-pressed:#3a40c4;--brand-link:#8f94f5;--brand-on-selected:#c4c7fa;--brand-soft:#e4e5fc;--brand-edge:#2c3190;--brand-hover-bg:#121433;--action-primary-bg:#ffffff;--action-primary-fg:#000000;--action-primary-hover:#e2e2e7;--action-primary-pressed:#c9c9cd;--action-secondary-bg:#16181a;--action-secondary-fg:#ffffff;--action-secondary-border:#16181a;--action-secondary-hover:#1f2226;--action-secondary-pressed:#2a2c2e;--action-featured-bg:#494fdf;--action-featured-fg:#ffffff;--action-disabled-bg:#323539;--action-disabled-fg:#6e7175;--action-danger-bg:#d0303f;--action-danger-fg:#ffffff;--slider-track:#696c6e;--state-pressed-bg:#2e315c;--skeleton:#313334;--positive:#00a87e;--positive-fill:#03241c;--positive-edge:#0b4a3a;--positive-text:#7ee0c3;--warning:#ec7e00;--warning-fill:#2a1a05;--warning-edge:#6b3a00;--warning-text:#ffd8a8;--warning-icon:#ffa53d;--danger:#e23b4a;--danger-fill:#2e0d11;--danger-edge:#7a1e28;--danger-text:#ffc2c8;--danger-icon:#ff6b78;--danger-on-bg:#ff8f99;--gauge-track:#1f2226;--gauge-start:#3a40c4;--gauge-mid:#494fdf;--gauge-end:#8f94f5;--overlay-scrim:rgba(0,0,0,.72);--cat-1:#ff8a9e;--cat-1-tint:#3a1119;--cat-2:#3fd4a8;--cat-2-tint:#06291f;--cat-3:#5aa8ff;--cat-3-tint:#0b2340;--cat-4:#f2c94c;--cat-4-tint:#2e2606;--cat-5:#8f94f5;--cat-5-tint:#1a1d4d;--cat-6:#7fd36b;--cat-6-tint:#142a0b;--cat-7:#c9a196;--cat-7-tint:#2b1f1b;--cat-8:#c9c9cd;--cat-8-tint:#1f2226;--cat-9:#f5a3c7;--cat-9-tint:#3a1529;--cat-10:#4fc3e8;--cat-10-tint:#062b36;--r-sm:8px;--r-md:12px;--r-lg:20px;--r-xl:28px;--r-button:999px;--r-chip:999px;--r-tile:12px;--r-fab:999px;--elev-card:0 0 0 1px #2a2c2e;--elev-pressed:none;--elev-selected:0 0 0 1px #3a40c4;--elev-fab:none;--font-display:Inter Tight, Inter, sans-serif;--font-body:Inter, system-ui, sans-serif;--body-weight:400;display:flex;flex-direction:column;gap:24px;font-family:var(--font-body);color:var(--text-primary)">
+<div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
+<h2 style="margin:0;font-family:var(--font-display);font-size:24px;font-weight:500">New for the added screens</h2>
+<p style="margin:0;font-size:13px;color:var(--text-muted)">Settings, Home states, statement import, templates, past imports, tour and expense editing. Same tokens, drawn in every theme.</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px;align-items:start">
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">Skeleton block</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">loading · no animation</span>
+</div>
+<div style="position:relative;padding:18px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div aria-hidden="true" style="display:flex;flex-direction:column;gap:12px">
+<div style="width:60%;height:12px;border-radius:6px;background:var(--skeleton);">
+</div>
+<div style="width:85%;height:40px;border-radius:8px;background:var(--skeleton);">
+</div>
+<div style="display:flex;align-items:center;gap:12px">
+<div style="width:36px;height:36px;border-radius:var(--r-tile);background:var(--skeleton);flex:none">
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:7px">
+<div style="width:70%;height:11px;border-radius:6px;background:var(--skeleton);">
+</div>
+<div style="width:40%;height:9px;border-radius:6px;background:var(--skeleton);">
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">Theme option</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">selected · default</span>
+</div>
+<div style="position:relative;padding:18px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div style="display:flex;gap:8px">
+<button type="button" aria-pressed="true" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 6px 9px;border-radius:var(--r-md);cursor:pointer;font-family:var(--font-body);color:var(--text-primary);background:var(--surface-selected);border:1px solid var(--brand-edge);box-shadow:var(--elev-selected)">
+<span aria-hidden="true" style="width:56px;height:38px;border-radius:8px;background:#f6f1e7;box-shadow:0 0 0 1px rgba(127,127,127,.35);display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:6px;box-sizing:border-box">
+<span style="height:6px;width:70%;border-radius:3px;background:#fffdf8">
+</span>
+<span style="height:8px;width:45%;border-radius:3px;background:#234e4b">
+</span>
+</span>
+<span style="font-size:12.5px;font-weight:500">Light</span>
+</button>
+<button type="button" aria-pressed="false" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 6px 9px;border-radius:var(--r-md);cursor:pointer;font-family:var(--font-body);color:var(--text-primary);background:var(--surface-2);border:1px solid var(--line-default);box-shadow:none">
+<span aria-hidden="true" style="width:56px;height:38px;border-radius:8px;background:#010d1e;box-shadow:0 0 0 1px rgba(127,127,127,.35);display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:6px;box-sizing:border-box">
+<span style="height:6px;width:70%;border-radius:3px;background:#001533">
+</span>
+<span style="height:8px;width:45%;border-radius:3px;background:#1c6cff">
+</span>
+</span>
+<span style="font-size:12.5px;font-weight:500">Dark</span>
+</button>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">Danger button</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">action.danger.bg · fg · 4.5:1+</span>
+</div>
+<div style="position:relative;padding:18px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div style="display:flex;gap:10px">
+<button type="button" style="background:var(--action-secondary-bg);color:var(--action-secondary-fg);border:1px solid var(--action-secondary-border);display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;">Cancel</button>
+<button type="button" style="background:var(--action-danger-bg);color:var(--action-danger-fg);border:1px solid var(--action-danger-bg);display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 16px;border-radius:var(--r-button);font-family:var(--font-body);font-size:14px;font-weight:500;text-decoration:none;box-sizing:border-box;cursor:pointer;flex:1 1 0%;">Reset</button>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">Danger row text</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">destructive list row</span>
+</div>
+<div style="position:relative;padding:14px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div style="margin:0;border-radius:var(--r-md);background:var(--surface-1);border:1px solid var(--line-default);overflow:hidden">
+<a href="#" style="display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:56px;box-sizing:border-box;color:var(--danger-text);text-decoration:none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:18px;height:18px;color:var(--danger-icon);">
+<path d="…icon:d92a16">
+</path>
+</svg>
+<div style="flex:1;min-width:0">
+<div style="font-size:13.5px;font-weight:500">Reset app</div>
+<div style="font-size:11.5px;color:var(--text-subtle);margin-top:2px">Delete every expense, format, category and setting</div>
+</div>
+</a>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">Step indicator</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">template builder only</span>
+</div>
+<div style="position:relative;padding:18px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div style="padding:0">
+<div style="display:flex;gap:6px;width:120px">
+<span style="flex:1;height:3px;border-radius:2px;background:var(--brand)">
+</span>
+<span style="flex:1;height:3px;border-radius:2px;background:var(--brand)">
+</span>
+<span style="flex:1;height:3px;border-radius:2px;background:var(--gauge-track)">
+</span>
+</div>
+<div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-subtle);margin-top:9px">Step 2 of 3 · Columns</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">Two-way choice</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">Same · Different</span>
+</div>
+<div style="position:relative;padding:18px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div role="radiogroup" style="display:flex;gap:4px;padding:3px;border-radius:var(--r-md);background:var(--surface-inset);border:1px solid var(--line-default)">
+<button type="button" role="radio" aria-checked="false" style="flex:1;height:44px;border:0;border-radius:calc(var(--r-md) - 3px);font-family:var(--font-body);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;color:var(--text-muted);font-weight:500">Same transaction</button>
+<button type="button" role="radio" aria-checked="true" style="flex:1;height:44px;border:0;border-radius:calc(var(--r-md) - 3px);font-family:var(--font-body);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--surface-selected);color:var(--brand-on-selected);box-shadow:inset 0 0 0 1.5px var(--brand-edge);font-weight:600">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:14px;height:14px;color:currentColor;">
+<path d="…icon:fb0ec8">
+</path>
+</svg>Different</button>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">Checklist item</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">done · to do</span>
+</div>
+<div style="position:relative;padding:14px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div style="padding:12px 14px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--line-default);box-shadow:0 6px 14px -10px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:8px">
+<div style="font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-subtle)">Rose needs</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:18px;height:18px;color:var(--positive);">
+<path d="…icon:95cc22">
+</path>
+</svg>
+<span style="font-size:12.5px;font-weight:500;white-space:nowrap">Date</span>
+<span style="font-size:11.5px;color:var(--text-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Posting Date</span>
+</div>
+<div style="display:flex;align-items:center;gap:9px;min-width:0">
+<span style="width:18px;height:18px;border-radius:50%;border:2px dashed var(--line-strong);box-sizing:border-box;flex:none">
+</span>
+<span style="font-size:12.5px;font-weight:500;white-space:nowrap">Money in and out</span>
+<span style="font-size:11.5px;color:var(--text-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">mark Credit, or one Amount</span>
+</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">Letter avatar</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">custom category · no icon yet</span>
+</div>
+<div style="position:relative;padding:18px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div style="display:flex;align-items:center;gap:14px">
+<span aria-hidden="true" style="width:46px;height:46px;border-radius:var(--r-md);background:var(--cat-7-tint);color:var(--cat-7);display:grid;place-items:center;flex:none;font-family:var(--font-display);font-size:22px;font-weight:600;line-height:1">P</span>
+<span aria-hidden="true" style="width:34px;height:34px;border-radius:var(--r-tile);background:var(--cat-7-tint);color:var(--cat-7);display:grid;place-items:center;flex:none;font-family:var(--font-display);font-size:16px;font-weight:600;line-height:1">P</span>
+<span aria-hidden="true" style="width:30px;height:30px;border-radius:9px;background:var(--cat-5-tint);color:var(--cat-5);display:grid;place-items:center;flex:none;font-family:var(--font-display);font-size:14px;font-weight:600;line-height:1">P</span>
+<span aria-hidden="true" style="width:20px;height:20px;border-radius:50%;background:var(--cat-3-tint);color:var(--cat-3);display:grid;place-items:center;flex:none;font-family:var(--font-display);font-size:11px;font-weight:600;line-height:1">D</span>
+<span style="font-size:11.5px;color:var(--text-subtle)">first letter · next free colour slot</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">New chip · New tile</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">add a category in place</span>
+</div>
+<div style="position:relative;padding:18px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div style="display:flex;align-items:center;gap:12px">
+<button type="button" style="display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px 0 10px;border-radius:999px;border:1px dashed var(--line-strong);background:transparent;color:var(--brand-link);font-family:var(--font-body);font-size:12.5px;font-weight:500;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:14px;height:14px;color:currentColor;">
+<path d="…icon:5a87d1">
+</path>
+</svg>New</button>
+<div style="width:84px">
+<button type="button" style="display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 4px 10px;min-height:72px;border:1.5px dashed var(--line-strong);border-radius:var(--r-md);background:transparent;font-family:var(--font-body);color:var(--brand-link);cursor:pointer">
+<span style="width:34px;height:34px;border-radius:var(--r-tile);display:grid;place-items:center">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:18px;height:18px;color:currentColor;">
+<path d="…icon:5a87d1">
+</path>
+</svg>
+</span>
+<span style="font-size:11.5px;font-weight:600">New</span>
+</button>
+</div>
+<button type="button" aria-pressed="true" style="display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 8px;border-radius:999px;font-family:var(--font-body);font-size:12.5px;cursor:pointer;background:var(--surface-selected);border:1px solid var(--brand-edge);color:var(--brand-on-selected)">
+<span aria-hidden="true" style="width:20px;height:20px;border-radius:50%;background:var(--cat-7-tint);color:var(--cat-7);display:grid;place-items:center;flex:none;font-family:var(--font-display);font-size:11px;font-weight:600;line-height:1">P</span>
+<span>Pets</span>
+</button>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">Add-category field</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">empty · typing (+ turns primary)</span>
+</div>
+<div style="position:relative;padding:14px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;gap:8px">
+<div style="flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:var(--r-md);border:1px solid var(--line-default);background:var(--surface-2);font-size:13px;color:var(--text-subtle)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:15px;height:15px;color:var(--icon-subtle);">
+<path d="…icon:ed1d9c">
+</path>
+</svg>Another category</div>
+<button type="button" aria-label="Add category" style="width:44px;height:44px;flex:none;border-radius:var(--r-md);border:1px solid var(--action-secondary-border);background:var(--action-secondary-bg);color:var(--action-secondary-fg);display:grid;place-items:center;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:18px;height:18px;color:currentColor;">
+<path d="…icon:5a87d1">
+</path>
+</svg>
+</button>
+</div>
+<div style="display:flex;gap:8px">
+<div style="flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:var(--r-md);border:1.5px solid var(--brand);background:var(--surface-2);font-size:13.5px;color:var(--text-primary)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:15px;height:15px;color:var(--icon-subtle);">
+<path d="…icon:6b0420">
+</path>
+</svg>
+<span style="flex:1">Stationery<span style="display:inline-block;width:1.5px;height:16px;background:var(--brand);vertical-align:-3px;margin-left:1px">
+</span>
+</span>
+</div>
+<button type="button" aria-label="Add category" style="width:44px;height:44px;flex:none;border-radius:var(--r-md);border:0;background:var(--action-primary-bg);color:var(--action-primary-fg);display:grid;place-items:center;cursor:pointer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:18px;height:18px;color:currentColor;">
+<path d="…icon:61f39c">
+</path>
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">Icon button states</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">pressed · selected = primary fill</span>
+</div>
+<div style="position:relative;padding:18px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div style="display:flex;gap:10px;justify-content:space-between">
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+<button type="button" aria-label="Card view, default" style="width:44px;height:44px;border:0;border-radius:12px;display:grid;place-items:center;background:transparent;color:var(--text-muted)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:19px;height:19px;color:currentColor;">
+<path d="…icon:b364df">
+</path>
+</svg>
+</button>
+<span style="font-size:10.5px;color:var(--text-subtle);text-align:center;white-space:nowrap">default</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+<button type="button" aria-label="Card view, pressed" style="width:44px;height:44px;border:0;border-radius:12px;display:grid;place-items:center;background:var(--state-pressed-bg);color:var(--text-primary)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:19px;height:19px;color:currentColor;">
+<path d="…icon:b364df">
+</path>
+</svg>
+</button>
+<span style="font-size:10.5px;color:var(--text-subtle);text-align:center;white-space:nowrap">pressed</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+<button type="button" aria-pressed="true" aria-label="Card view, selected" style="width:44px;height:44px;border:0;border-radius:12px;display:grid;place-items:center;background:var(--action-primary-bg);color:var(--action-primary-fg)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:19px;height:19px;color:currentColor;">
+<path d="…icon:b364df">
+</path>
+</svg>
+</button>
+<span style="font-size:10.5px;color:var(--text-subtle);text-align:center;white-space:nowrap">selected</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+<button type="button" disabled="" aria-label="Card view, disabled" style="width:44px;height:44px;border:0;border-radius:12px;display:grid;place-items:center;background:transparent;color:var(--action-disabled-fg)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:19px;height:19px;color:currentColor;">
+<path d="…icon:b364df">
+</path>
+</svg>
+</button>
+<span style="font-size:10.5px;color:var(--text-subtle);text-align:center;white-space:nowrap">disabled</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+<button type="button" disabled="" aria-pressed="true" aria-label="Card view, disabled + selected" style="width:44px;height:44px;border:0;border-radius:12px;display:grid;place-items:center;background:var(--action-disabled-bg);color:var(--action-disabled-fg)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="display:inline-block;flex:none;width:19px;height:19px;color:currentColor;">
+<path d="…icon:b364df">
+</path>
+</svg>
+</button>
+<span style="font-size:10.5px;color:var(--text-subtle);text-align:center;white-space:nowrap">disabled + selected</span>
+</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">Slider</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">track = slider.track (3:1) · disabled on line.default</span>
+</div>
+<div style="position:relative;padding:18px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div style="display:flex;flex-direction:column;gap:6px">
+<span style="font-size:10.5px;color:var(--text-subtle)">Enabled</span>
+<svg role="img" aria-label="Slider, enabled" viewBox="0 0 300 28" style="width:100%;display:block">
+<rect x="0" y="12" width="300" height="4" rx="2" style="fill:var(--slider-track)">
+</rect>
+<rect x="0" y="12" width="79" height="4" rx="2" style="fill:var(--brand)">
+</rect>
+<circle cx="79" cy="14" r="10" style="fill:var(--brand)">
+</circle>
+</svg>
+<span style="font-size:10.5px;color:var(--text-subtle);margin-top:6px">Disabled</span>
+<svg role="img" aria-label="Slider, disabled" viewBox="0 0 300 28" style="width:100%;display:block">
+<rect x="0" y="12" width="300" height="4" rx="2" style="fill:var(--line-default)">
+</rect>
+<rect x="0" y="12" width="79" height="4" rx="2" style="fill:var(--action-disabled-fg)">
+</rect>
+<circle cx="79" cy="14" r="10" style="fill:var(--action-disabled-fg)">
+</circle>
+</svg>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:span 1">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+<span style="font-size:12.5px;font-weight:600;color:var(--text-primary)">Line scale</span>
+<span style="font-size:11px;color:var(--text-subtle);text-align:right">dividers · edges · strong · slider track</span>
+</div>
+<div style="position:relative;padding:18px;border-radius:16px;background:var(--bg-screen);box-shadow:var(--line-default) 0 0 0 1px;overflow:hidden;color:var(--text-primary)">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:110px;font-size:11.5px;font-family:ui-monospace,Menlo,monospace;color:var(--text-muted)">line.subtle</span>
+<span style="flex:1;height:1px;background:var(--line-subtle)">
+</span>
+<span style="width:70px;font-size:10.5px;color:var(--text-subtle);text-align:right">dividers</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:110px;font-size:11.5px;font-family:ui-monospace,Menlo,monospace;color:var(--text-muted)">line.default</span>
+<span style="flex:1;height:1px;background:var(--line-default)">
+</span>
+<span style="width:70px;font-size:10.5px;color:var(--text-subtle);text-align:right">card edges</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:110px;font-size:11.5px;font-family:ui-monospace,Menlo,monospace;color:var(--text-muted)">line.strong</span>
+<span style="flex:1;height:1px;background:var(--line-strong)">
+</span>
+<span style="width:70px;font-size:10.5px;color:var(--text-subtle);text-align:right">chips, rings</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:110px;font-size:11.5px;font-family:ui-monospace,Menlo,monospace;color:var(--text-muted)">slider.track</span>
+<span style="flex:1;height:4px;background:var(--slider-track)">
+</span>
+<span style="width:70px;font-size:10.5px;color:var(--text-subtle);text-align:right">3:1+</span>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px;margin-top:14px;padding:12px;border-radius:12px;background:var(--surface-2)">
+<span style="font-size:10.5px;color:var(--text-subtle)">same, on a sheet (surface.2)</span>
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:110px;font-size:11.5px;font-family:ui-monospace,Menlo,monospace;color:var(--text-muted)">line.subtle</span>
+<span style="flex:1;height:1px;background:var(--line-subtle)">
+</span>
+<span style="width:70px;font-size:10.5px;color:var(--text-subtle);text-align:right">
+</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:110px;font-size:11.5px;font-family:ui-monospace,Menlo,monospace;color:var(--text-muted)">line.default</span>
+<span style="flex:1;height:1px;background:var(--line-default)">
+</span>
+<span style="width:70px;font-size:10.5px;color:var(--text-subtle);text-align:right">
+</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:110px;font-size:11.5px;font-family:ui-monospace,Menlo,monospace;color:var(--text-muted)">slider.track</span>
+<span style="flex:1;height:4px;background:var(--slider-track)">
+</span>
+<span style="width:70px;font-size:10.5px;color:var(--text-subtle);text-align:right">
+</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!--new-components:end-->
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:3860}}">
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
