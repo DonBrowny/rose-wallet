@@ -178,7 +178,8 @@ async function runShots(
     return 1
   }
 
-  // Maestro puts takeScreenshot files under its output folder or its working folder, depending on version.
+  // Maestro 2.14 saves them as <output>/<run time>/<flow name>/takeScreenshot/<name>.png, next to its own failure
+  // screenshots. Search the whole work folder by name, so a change of layout in another version still works.
   fs.mkdirSync(outDir, { recursive: true })
   const taken = new Map(listPngs(workDir).map((file) => [path.basename(file, '.png'), file]))
   const missing: string[] = []
