@@ -1,5 +1,5 @@
 import { formatCurrency } from '@/utils/formatter/format-currency'
-import { paceFraction, paceGap, paceState, safePerDay, spentFraction, tickLabelVisible } from './pace'
+import { daysLeft, paceFraction, paceGap, paceState, safePerDay, spentFraction, tickLabelVisible } from './pace'
 
 // The month the boards draw: a ₹60,000 budget in a 31-day month.
 const august = { budget: 60000, daysInMonth: 31 }
@@ -155,32 +155,58 @@ describe('paceFraction', () => {
   })
 })
 
+describe('daysLeft', () => {
+  // User decision (2026-12-18): today counts, as 23-Home-empty does ("30 days to go" on 1 September).
+  it('counts today: 30 on day 1 of a 30-day month', () => {
+    expect(daysLeft({ day: 1, daysInMonth: 30 })).toBe(30)
+  })
+
+  it('is 14 on day 18 of 31', () => {
+    expect(daysLeft({ day: 18, daysInMonth: 31 })).toBe(14)
+  })
+
+  it('is 1 on the last day, never 0', () => {
+    expect(daysLeft({ day: 31, daysInMonth: 31 })).toBe(1)
+    expect(daysLeft({ day: 28, daysInMonth: 28 })).toBe(1)
+  })
+
+  it('stays between 1 and the days in the month for a day out of range', () => {
+    expect(daysLeft({ day: 40, daysInMonth: 31 })).toBe(1)
+    expect(daysLeft({ day: 0, daysInMonth: 31 })).toBe(31)
+    expect(daysLeft({ day: 1, daysInMonth: 0 })).toBe(1)
+  })
+})
+
 describe('safePerDay', () => {
+  // The boards draw these on the day with 13 days left. Counting today, that is day 19 of 31.
   it.each([
-    { spent: 28900, daysLeft: 13, shown: '₹2,392' },
-    { spent: 34900, daysLeft: 13, shown: '₹1,931' },
-    { spent: 42800, daysLeft: 13, shown: '₹1,323' },
-    { spent: 38420, daysLeft: 13, shown: '₹1,660' },
-    { spent: 0, daysLeft: 30, shown: '₹2,000' },
-  ])('is $shown with ₹$spent spent and $daysLeft days left', ({ spent, daysLeft, shown }) => {
-    expect(rupees(safePerDay({ spent, budget: 60000, daysLeft })!)).toBe(shown)
+    { spent: 28900, day: 19, shown: '₹2,392' },
+    { spent: 34900, day: 19, shown: '₹1,931' },
+    { spent: 42800, day: 19, shown: '₹1,323' },
+    { spent: 38420, day: 19, shown: '₹1,660' },
+  ])('is $shown with ₹$spent spent on day $day of 31', ({ spent, day, shown }) => {
+    expect(rupees(safePerDay({ ...august, spent, day })!)).toBe(shown)
   })
 
-  it('gives today everything left with 0 days left', () => {
-    expect(safePerDay({ spent: 57000, budget: 60000, daysLeft: 0 })).toBe(3000)
+  it('is ₹2,000 on day 1 of a 30-day month, as 23-Home-empty shows ("30 days left")', () => {
+    expect(safePerDay({ spent: 0, budget: 60000, day: 1, daysInMonth: 30 })).toBe(2000)
   })
 
-  it('is the same with 1 day left as with 0', () => {
-    expect(safePerDay({ spent: 57000, budget: 60000, daysLeft: 1 })).toBe(3000)
+  it('divides by the days left, today included: 14 on day 18 of 31', () => {
+    expect(safePerDay({ ...august, spent: 38420, day: 18 })).toBeCloseTo(21580 / 14)
+  })
+
+  it('gives today everything left on the last day', () => {
+    expect(safePerDay({ ...august, spent: 57000, day: 31 })).toBe(3000)
   })
 
   it('is 0 once the budget is spent or gone', () => {
-    expect(safePerDay({ spent: 60000, budget: 60000, daysLeft: 5 })).toBe(0)
-    expect(safePerDay({ spent: 64300, budget: 60000, daysLeft: 5 })).toBe(0)
+    expect(safePerDay({ ...august, spent: 60000, day: 26 })).toBe(0)
+    expect(safePerDay({ ...august, spent: 64300, day: 26 })).toBe(0)
   })
 
   it.each([null, undefined, 0])('is null with no budget (%p)', (budget) => {
-    expect(safePerDay({ spent: 1000, budget, daysLeft: 13 })).toBeNull()
+    expect(safePerDay({ spent: 1000, budget, day: 18, daysInMonth: 31 })).toBeNull()
   })
 })
 

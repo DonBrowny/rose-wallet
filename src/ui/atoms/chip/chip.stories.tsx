@@ -20,7 +20,7 @@ const meta = {
   argTypes: {
     // A component cannot be picked in the controls panel.
     icon: { control: false },
-    size: { control: 'select', options: ['l', 'm', 's'] },
+    size: { control: 'select', options: ['l', 'm', 'sm', 's'] },
     kind: { control: 'select', options: ['choice', 'add'] },
   },
 } satisfies Meta<typeof Chip>
@@ -29,8 +29,13 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-const sizes: ChipSize[] = ['l', 'm', 's']
-const sizeNames: Record<ChipSize, string> = { l: 'l · 44 high', m: 'm · 38 high', s: 's · 30 high' }
+const sizes: ChipSize[] = ['l', 'm', 'sm', 's']
+const sizeNames: Record<ChipSize, string> = {
+  l: 'l · 44 high',
+  m: 'm · 38 high',
+  sm: 'sm · 31 high',
+  s: 's · 30 high',
+}
 const categoryKeys = Object.keys(CATEGORIES) as CategoryKey[]
 
 /** Change the props in the controls panel. */
@@ -103,17 +108,20 @@ export const Filter: Story = {
   ),
 }
 
-/** Budget presets. The digits are tabular. */
+/**
+ * Budget presets. The digits are tabular. m is the budget sheet's (06-Home-budget-sheet), sm
+ * onboarding's (02-Onboarding-budget).
+ */
 export const AmountPreset: Story = {
   render: () => (
     <StoryScroll>
-      {(['m', 's'] as const).map((size) => (
+      {(['m', 'sm', 's'] as const).map((size) => (
         <StorySection
           key={size}
           title={sizeNames[size]}
         >
           <StoryRow>
-            {['₹20,000', '₹40,000', '₹60,000'].map((amount) => (
+            {['₹40,000', '₹60,000', '₹85,000', '₹1,20,000'].map((amount) => (
               <Chip
                 key={amount}
                 size={size}

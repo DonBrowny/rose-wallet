@@ -177,6 +177,7 @@ describe('Chip', () => {
   it.each([
     ['l', 44, typography.body.fontSize],
     ['m', 38, typography.caption.fontSize],
+    ['sm', 31, typography.caption.fontSize],
     ['s', 30, typography.meta.fontSize],
   ] as const)('draws size %s %i high with its type token', (size, height, fontSize) => {
     render(
@@ -190,7 +191,7 @@ describe('Chip', () => {
     expect(labelStyle('Bills').fontSize).toBe(fontSize)
   })
 
-  it.each(['l', 'm', 's'] as ChipSize[])('takes taps over at least 44 dp in size %s', (size) => {
+  it.each(['l', 'm', 'sm', 's'] as ChipSize[])('takes taps over at least 44 dp in size %s', (size) => {
     render(
       <Chip
         size={size}
@@ -200,6 +201,31 @@ describe('Chip', () => {
 
     const { hitSlop } = screen.getByRole('button', { name: 'Bills' }).props
     expect(CHIP_METRICS[size].height + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET)
+  })
+
+  // 02-Onboarding-budget draws its presets with 7/13 padding and 06-Home-budget-sheet with 8/14.
+  it('pads sm 13 at the sides, as onboarding draws its budget presets, and m 14', () => {
+    render(
+      <>
+        <Chip
+          size='sm'
+          label='₹40,000'
+        />
+        <Chip
+          size='m'
+          label='₹60,000'
+        />
+      </>
+    )
+
+    expect(chipStyle('₹40,000')).toMatchObject({ minHeight: 31, paddingStart: 13, paddingEnd: 13 })
+    expect(chipStyle('₹60,000')).toMatchObject({ minHeight: 38, paddingStart: 14, paddingEnd: 14 })
+  })
+
+  it('stays m unless a size is given', () => {
+    render(<Chip label='Bills' />)
+
+    expect(chipStyle('Bills').minHeight).toBe(CHIP_METRICS.m.height)
   })
 
   it('draws amount presets with tabular digits', () => {

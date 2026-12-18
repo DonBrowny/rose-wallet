@@ -1,3 +1,4 @@
+import { daysLeft } from '@/theme/pace'
 import { formatLargeCurrency } from './format-large-currency'
 
 /**
@@ -21,8 +22,9 @@ export function calculateBudgetData(budget: number, spent: number): BudgetData {
 
   const now = new Date()
   const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-  const remainingDays = Math.max(0, lastDayOfMonth - now.getDate())
-  const dailyAllowance = remainingDays > 0 ? remainingBudget / remainingDays : 0
+  // Today counts, as in the new home's pace pill and safe-to-spend (daysLeft): 1 on the last day.
+  const remainingDays = daysLeft({ day: now.getDate(), daysInMonth: lastDayOfMonth })
+  const dailyAllowance = remainingBudget / remainingDays
 
   const budgetFormatted = formatLargeCurrency(budget)
   const spentFormatted = formatLargeCurrency(spent)

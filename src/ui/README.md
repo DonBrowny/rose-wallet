@@ -173,3 +173,12 @@ A bar, tile or mark that only repeats what text beside it says is hidden from Ta
   between the cells of a strip. Hidden from TalkBack.
 - `<Scrim onPress={close} />`: `overlay.scrim` over its whole parent, behind a sheet or dialog. It takes
   every touch. With `onPress` it is a button labelled "Close" (change it with `accessibilityLabel`).
+
+## Drawings (SVG)
+
+A drawing made with `react-native-svg` takes its colours as props (`stroke`, `fill`, `stopColor`). Put the
+drawing in a component that takes the colours as one prop, and wrap it once with
+`withUnistyles(Drawing, colorProps)`, where `colorProps(theme)` sits in the styles file. The colours then
+follow the theme, and the Jest mock passes the Light values, so a spec can check them. Do not wrap a `Stop`:
+a gradient reads its stops' props without rendering them. Strings over a drawing are `Text` in a `View`
+placed on top, not SVG `text`. See `organisms/budget-gauge`.

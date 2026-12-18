@@ -1,5 +1,6 @@
 import { TRANSACTION_SOURCES } from '@/db/schema'
 import { readFileSync } from 'fs'
+import { Sparkles } from 'lucide-react-native'
 import { join } from 'path'
 import { dark } from './dark'
 import {
@@ -54,6 +55,11 @@ describe('expense tokens', () => {
     }
   })
 
+  // 23-Home-empty draws a sparkle; the hero-state board's sunrise was not chosen.
+  it('marks a fresh month with the sparkle of 23-Home-empty', () => {
+    expect(PACE_ICON.fresh).toBe(Sparkles)
+  })
+
   it('keys the sources by values of transactions.source', () => {
     for (const key of Object.keys(SOURCES)) {
       expect(TRANSACTION_SOURCES).toContain(key)
@@ -83,12 +89,34 @@ describe('expense tokens', () => {
       }
     })
 
-    it('fills only the under, ahead and over pills', () => {
+    it('fills every pill but on', () => {
       expect(paceStates.filter((state) => paceColors(theme, state).fill !== undefined)).toEqual([
+        'fresh',
         'under',
         'ahead',
         'over',
       ])
+    })
+
+    // User decision (2026-12-18): the fresh pill of 23-Home-empty.
+    it('draws the fresh pill as 23-Home-empty does: surface1, lineDefault, textMuted at 500', () => {
+      expect(paceColors(theme, 'fresh')).toEqual({
+        text: theme.colors.textMuted,
+        icon: theme.colors.textMuted,
+        border: theme.colors.lineDefault,
+        fill: theme.colors.surface1,
+        weight: 500,
+      })
+    })
+
+    it('draws the on pill as 21-Hero-states does: no fill, textMuted, the check in iconSubtle', () => {
+      expect(paceColors(theme, 'on')).toEqual({
+        text: theme.colors.textMuted,
+        icon: theme.colors.iconSubtle,
+        border: theme.colors.lineDefault,
+        fill: undefined,
+        weight: 'body',
+      })
     })
 
     it('ends the arc in warning when ahead and danger when over', () => {
