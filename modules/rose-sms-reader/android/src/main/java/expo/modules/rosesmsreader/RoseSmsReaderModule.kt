@@ -174,7 +174,7 @@ class RoseSmsReaderModule : Module() {
 
         val startTimestamp = (options["startTimestamp"] as? Double)?.toLong()
         val endTimestamp = (options["endTimestamp"] as? Double)?.toLong()
-        val senderNumbers = options["senderNumbers"] as? List<String> ?: emptyList()
+        val senderNumbers = (options["senderNumbers"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()
         val includeRead = options["includeRead"] as? Boolean ?: true
 
         if (startTimestamp == null || endTimestamp == null) {
