@@ -2,7 +2,7 @@ import { legacy } from './legacy'
 import type { AppTheme } from './light'
 import { spacing, typography } from './scales'
 
-// Card hairlines. elevation.card and elevation.dialog draw their 1 px ring in it too.
+// Card hairlines. elevation.card draws its 1 px ring in it, and elevation.dialog its outline.
 const lineDefault = '#414344'
 
 export const extraDark = {
@@ -96,7 +96,8 @@ export const extraDark = {
     pressed: { boxShadow: 'none' },
     selected: { boxShadow: '0 0 0 1px #3a40c4' },
     // Under a dialog or a toast: a lineDefault outline only, as a shadow does not show on black.
-    dialog: { boxShadow: `0 0 0 1px ${lineDefault}` },
+    // The outline is a border, not a 1 px shadow ring: Android 7 and 8 draw no boxShadow at all (#98).
+    dialog: { boxShadow: 'none', borderWidth: 1, borderColor: lineDefault },
     fab: { boxShadow: 'none' },
   },
   typography,
