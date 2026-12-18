@@ -12,19 +12,12 @@ import {
 } from '@/theme/pace'
 import { Icon } from '@/ui/atoms/icon/icon'
 import { PacePill } from '@/ui/atoms/pace-pill/pace-pill'
-import { Text } from '@/ui/atoms/text/text'
+import { Text, type TextRef } from '@/ui/atoms/text/text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { measureNow } from '@/utils/layout/measure-now'
 import { Pencil } from 'lucide-react-native'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
-import {
-  Pressable,
-  View,
-  type Text as RNText,
-  type LayoutChangeEvent,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native'
+import { useId, useLayoutEffect, useRef, useState, type ComponentRef } from 'react'
+import { Pressable, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg'
 import { withUnistyles } from 'react-native-unistyles'
 import {
@@ -46,6 +39,8 @@ import {
   type Box,
   type GaugeColors,
 } from './budget-gauge.styles'
+
+type ViewRef = ComponentRef<typeof View>
 
 export interface BudgetGaugeProps {
   /** Spent so far this month, in rupees. */
@@ -78,12 +73,12 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
   const [endsHeight, setEndsHeight] = useState(0)
   const [startWidth, setStartWidth] = useState(0)
   const [endWidth, setEndWidth] = useState(0)
-  const dialRef = useRef<View>(null)
-  const tickLabelRef = useRef<View>(null)
-  const pillRef = useRef<View>(null)
-  const endsRef = useRef<View>(null)
-  const startRef = useRef<RNText>(null)
-  const endRef = useRef<RNText>(null)
+  const dialRef = useRef<ViewRef>(null)
+  const tickLabelRef = useRef<ViewRef>(null)
+  const pillRef = useRef<ViewRef>(null)
+  const endsRef = useRef<ViewRef>(null)
+  const startRef = useRef<TextRef>(null)
+  const endRef = useRef<TextRef>(null)
   const input = { spent, budget, day, daysInMonth }
   const state = paceState(input)
   const drawn = state !== null && typeof budget === 'number'

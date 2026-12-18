@@ -27,7 +27,7 @@ export function Input({
   const [focused, setFocused] = React.useState(false)
   const hasError = Boolean(errorMessage)
   const disabled = editable === false
-  const inputRef = React.useRef<TextInput>(null)
+  const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null)
 
   return (
     <View style={[styles.container, containerStyle ? containerStyle : undefined]}>

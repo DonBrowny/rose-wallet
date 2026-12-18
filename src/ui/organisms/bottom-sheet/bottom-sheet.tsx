@@ -1,5 +1,5 @@
 import { Scrim } from '@/ui/atoms/scrim/scrim'
-import { Text } from '@/ui/atoms/text/text'
+import { Text, type TextRef } from '@/ui/atoms/text/text'
 import { ActionPair, type ActionPairProps } from '@/ui/molecules/action-pair/action-pair'
 import {
   BottomSheetModal,
@@ -9,7 +9,7 @@ import {
   type BottomSheetBackgroundProps,
 } from '@gorhom/bottom-sheet'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { AccessibilityInfo, BackHandler, View, type Text as RNText } from 'react-native'
+import { AccessibilityInfo, BackHandler, View } from 'react-native'
 import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { UnistylesRuntime } from 'react-native-unistyles'
@@ -64,7 +64,7 @@ export function BottomSheet({
   // Whether the sheet was presented and has not been dismissed yet.
   const isPresented = useRef(false)
   // The sheet's first heading, and whether TalkBack's focus still has to move to it.
-  const headingRef = useRef<RNText>(null)
+  const headingRef = useRef<TextRef>(null)
   const isFocusPending = useRef(false)
 
   useEffect(() => {
