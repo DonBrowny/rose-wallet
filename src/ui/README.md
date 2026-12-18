@@ -42,11 +42,15 @@ Import a component by its full path: `import { Text } from '@/ui/atoms/text/text
 
 ## Style rules
 
-`style-rules.spec.ts` checks these on every file in `src/ui` except specs.
+`style-rules.spec.ts` checks these on every file in `src/ui` except specs. It runs in CI with the other
+tests, and it tests its own rules against planted lines. Comment lines are not checked.
 
 1. **Styles read the theme inside `StyleSheet.create`.** Never `useUnistyles()` to build a style.
    Icon is the one component that reads the theme in render, because a Lucide icon takes its colour as a prop.
-2. **No colour, font family, font weight, radius or shadow value.** Colours come from `theme.colors`
+   A file may import `useUnistyles` only when it is listed in `USE_UNISTYLES_ALLOWED` in the spec, with
+   the reason; a value that a prop takes usually belongs in `withUnistyles` instead (see Text inputs).
+2. **No colour, font family, font weight, radius or shadow value.** No hex, `rgb()` or named colour, and no
+   string that names a font (`'Inter_500Medium'`, `'Space Grotesk'`, `'monospace'`). Colours come from `theme.colors`
    (and `theme.categories`), fonts from `Text`, radii from `theme.radius`. If a value is missing, add a
    token to all three theme files (`src/theme/light.ts`, `dark.ts`, `extra-dark.ts`).
 3. **Layout numbers are allowed**: padding, gap, height, width from the markup in `design-handoff/html`.

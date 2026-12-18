@@ -149,13 +149,28 @@ File-based routing using Expo Router with the following structure:
 
 ### UI & Styling
 
-- **Styling**: React Native Unistyles (`src/unistyles.ts` and `src/theme/theme.ts`)
+- **Styling**: React Native Unistyles (`src/unistyles.ts` registers the themes in `src/theme/`)
   - Each component has a `.style.ts` or `.styles.ts` file with Unistyles
   - Theme colors, spacing, and fonts defined centrally
 
 - **Components**: Located in `src/components/` with co-located test files
   - Follow pattern: `component-name/component-name.tsx` and `component-name/component-name.spec.tsx`
 - **Redesign components**: `src/ui/{atoms,molecules,organisms}`, built from the design handoff. Conventions, style rules and how to use `Text`, `Icon` and `Surface` are in `src/ui/README.md`. Old screens keep using `src/components/ui` and `theme.legacy` until they are rebuilt.
+
+### Design system (redesign)
+
+The app is being redesigned in two phases: Phase 1 built the themes, the `src/ui` components and the gallery; Phase 2 rebuilds the screens with them. Until a screen is rebuilt it keeps its old look.
+
+- **Themes** are in `src/theme/`: `light.ts` (the default), `dark.ts`, `extra-dark.ts`, registered in that order in `src/unistyles.ts` as `light`, `dark`, `extraDark`. The three share one shape (`themes.spec.ts` checks it). The app runs in `light`; Dark and Extra dark are seen only in the gallery until the screens are done. `legacy.ts` holds the old theme, at `theme.legacy`, for the old screens.
+- **One type scale and one spacing scale** for all three themes, in `src/theme/scales.ts`. Font sizes are whole numbers: round a size the markup draws to the nearest token. Only `Text` (`src/ui/atoms/text`) turns a type token into a font. The themes differ in colours, fonts, radii and shadows, not in sizes.
+- **Product tokens** are in `src/theme/expense-tokens.ts` (categories, sources, pace colours, `slotColors`) and the pace model in `src/theme/pace.ts`. Neither holds a colour value.
+- **Never hard-code** a colour, font, radius or shadow in `src/ui`. If a value is missing, add a token to all three theme files. `src/ui/style-rules.spec.ts` enforces this in CI, and lists the few files allowed to call `useUnistyles()`, each with its reason.
+- **Status colours**: positive = under pace; warning = ahead of pace, or over the daily amount; danger = over budget, errors and destructive actions. Category colours are decoration only. The solid destructive button (`actionDangerBg` / `actionDangerFg`) is only for confirm dialogs.
+- **One filled primary button per screen.** Text has at least 4.5:1 contrast; `iconSubtle` is for icons only. Touch targets are at least 44 dp.
+- **The screens win.** Where a board (`design-handoff/design-system`), `design-handoff/unistyles/` or the handoff's per-theme sizes disagree with the screens (`design-handoff/html/screens`), build what the screens show and write the difference on the ticket. Take sizes from `design-handoff/html`, looks from the PNGs.
+- **Navigation in the new screens**: no tab bar; Home is the hub. Android Back does what the on-screen Back does, everywhere.
+- **Copy**: "Rose" (not Rosie); "message formats" (not patterns); statements are Excel or CSV (never PDF); message text is stored encrypted on the phone.
+- **Design reference**: `design-handoff/` (`DESIGN_SPEC.md`, `WORDING_CHANGES.md`, `screens/<theme>/NN-*.png`, `design-system/<theme>/*.png`, and the markup in `html/`). Design questions and the design agent's answers are in `design-request/`. Both folders are kept on the development machine and are not in the repository; a ticket names the reference files it needs.
 
 ### Component gallery (Storybook)
 
