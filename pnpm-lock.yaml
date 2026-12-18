@@ -12,8 +12,8 @@ importers:
         specifier: ^0.4.3
         version: 0.4.3
       '@expo-google-fonts/ibm-plex-mono':
-        specifier: ^0.4.0
-        version: 0.4.0
+        specifier: ^0.4.2
+        version: 0.4.2
       '@expo-google-fonts/inter':
         specifier: ^0.4.3
         version: 0.4.3
@@ -21,8 +21,8 @@ importers:
         specifier: ^0.4.2
         version: 0.4.2
       '@expo-google-fonts/manrope':
-        specifier: ^0.4.2
-        version: 0.4.2
+        specifier: ^0.4.3
+        version: 0.4.3
       '@expo-google-fonts/space-grotesk':
         specifier: ^0.4.1
         version: 0.4.1
@@ -1416,8 +1416,8 @@ packages:
   '@expo-google-fonts/fraunces@0.4.3':
     resolution: {integrity: sha512-YXJd/spJ+L898qggWEyH+1HVVeo4zrV8qMZLM0hnzFXUa5jTPTvjaeVEW6BD/dvhbvA21stc575j24pNOK2XCQ==}
 
-  '@expo-google-fonts/ibm-plex-mono@0.4.0':
-    resolution: {integrity: sha512-HMxi/geKG+kh/VQrarEHiESJciWPOaKEeBDpiPAN6tSwG6YG6O1eGdKhrv+UcHGgEtEZhSdmcL/Vjz+cZJ58kw==}
+  '@expo-google-fonts/ibm-plex-mono@0.4.2':
+    resolution: {integrity: sha512-Dlk7pBVjH13tNo2urBUcYpHnpGayEs8Uz06tKT3Gl+AenXzzbjtyzmx4PWi7HCJHsrIFvMWd79+W78NBbyrNKQ==}
 
   '@expo-google-fonts/inter-tight@0.4.2':
     resolution: {integrity: sha512-/b4YLh8v145nMfrtw0FF2EB8eRhw/SVt/LdhzN1+Faz/uSFvZkF7EtxfipV8iacDSb1PUqyssHd0tZjlzhhf2g==}
@@ -1425,8 +1425,8 @@ packages:
   '@expo-google-fonts/inter@0.4.3':
     resolution: {integrity: sha512-wXmsU0xo/mE4B6MblYXLa0QAXbSnkHXqqaX31sXVbI2ZH9A+dMX7zukR+a0UeU3s46GdUt9ehZtsqKsJoDoptw==}
 
-  '@expo-google-fonts/manrope@0.4.2':
-    resolution: {integrity: sha512-BZsKe8d9BJrVnIQIZcTS7/Kac0TbXnqs/+8EBSiQxrmK6GoCO6eTkmr50D1weIk/EoF20pTmAkpWICnovATr/g==}
+  '@expo-google-fonts/manrope@0.4.3':
+    resolution: {integrity: sha512-Jvu9AYoSfjum1maq5JT01OLj1xlr90/tmb+6beHRhL1bC/lYzXMrieH6PzACP7YcE03PT9/Ks9l0WphoLEV/wg==}
 
   '@expo-google-fonts/space-grotesk@0.4.1':
     resolution: {integrity: sha512-ZVQYw4Ok/pgcSJiufP8oRZE3AVxS9xtmKEUfsurbHkHNdMc/GA1gDXP9G4Cr7KL4KqSc0haexR2TuMigotCn4Q==}
@@ -8812,13 +8812,13 @@ snapshots:
 
   '@expo-google-fonts/fraunces@0.4.3': {}
 
-  '@expo-google-fonts/ibm-plex-mono@0.4.0': {}
+  '@expo-google-fonts/ibm-plex-mono@0.4.2': {}
 
   '@expo-google-fonts/inter-tight@0.4.2': {}
 
   '@expo-google-fonts/inter@0.4.3': {}
 
-  '@expo-google-fonts/manrope@0.4.2': {}
+  '@expo-google-fonts/manrope@0.4.3': {}
 
   '@expo-google-fonts/space-grotesk@0.4.1': {}
 
