@@ -1,0 +1,358 @@
+import { light } from '@/theme/light'
+import { typography } from '@/theme/scales'
+import { TextField } from '@/ui/atoms/text-field/text-field'
+import { BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet'
+import { composeStories } from '@storybook/react'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { AccessibilityInfo, BackHandler, StyleSheet, Text } from 'react-native'
+import { KeyboardEvents } from 'react-native-keyboard-controller'
+import { UnistylesRuntime } from 'react-native-unistyles'
+import { BottomSheet, type BottomSheetProps } from './bottom-sheet'
+import * as stories from './bottom-sheet.stories'
+
+const { Playground, AddExpense, WithKeyboard, WithTitle, Scrollable, Forms } = composeStories(stories)
+
+const { colors, radius } = light
+
+// The Android back button: calls the listeners from the last added, as React Native does, until one
+// returns true. The listeners are caught from BackHandler.addEventListener.
+let backListeners: (() => boolean | null | undefined)[] = []
+
+beforeEach(() => {
+  backListeners = []
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, listener) => {
+    backListeners.push(listener)
+    return { remove: () => (backListeners = backListeners.filter((other) => other !== listener)) }
+  })
+})
+
+afterEach(() => {
+  jest.restoreAllMocks()
+})
+
+function pressBack() {
+  act(() => {
+    ;[...backListeners].reverse().some((listener) => listener())
+  })
+}
+
+// The library's modal (Jest mock in jest-setup.js): dismiss() is what a swipe down ends in.
+function swipeDown() {
+  act(() => {
+    ;(screen.UNSAFE_getByType(BottomSheetModal).instance as BottomSheetModal).dismiss()
+  })
+}
+
+// The keyboard events BottomSheet listens to (react-native-keyboard-controller's Jest mock catches the listeners).
+function keyboard(event: 'keyboardWillShow' | 'keyboardWillHide') {
+  const calls = jest.mocked(KeyboardEvents.addListener).mock.calls.filter(([name]) => name === event)
+  const listener = calls[calls.length - 1][1] as () => void
+  act(() => listener())
+}
+
+function renderSheet(props: Partial<BottomSheetProps> = {}, body = <Text>Body</Text>) {
+  const onClose = jest.fn()
+  const view = render(
+    <BottomSheet
+      testID='sheet'
+      visible
+      onClose={onClose}
+      {...props}
+    >
+      {body}
+    </BottomSheet>
+  )
+  return { onClose, ...view }
+}
+
+describe('BottomSheet', () => {
+  it('shows its label, title and body when visible', () => {
+    renderSheet({ label: 'August budget', title: 'Move to a category' })
+
+    expect(screen.getByText('August budget')).toBeTruthy()
+    expect(screen.getByText('Move to a category')).toBeTruthy()
+    expect(screen.getByText('Body')).toBeTruthy()
+    expect(screen.getAllByRole('header')).toHaveLength(2)
+  })
+
+  // A gorhom sheet is not a window of its own: TalkBack's focus would stay on the hidden button that
+  // opened it. Once the sheet is up (onChange to index 0), focus moves to its first heading.
+  describe('TalkBack focus', () => {
+    // The words of a native Text (Jest's mock keeps its props), through Text's context provider.
+    function wordsOf(node: unknown): string {
+      if (typeof node === 'string') return node
+      if (Array.isArray(node)) return node.map(wordsOf).join('')
+      const children = (node as { props?: { children?: unknown } } | null)?.props?.children
+      return children === undefined ? '' : wordsOf(children)
+    }
+
+    // The texts whose native views were sent a focus event, in order.
+    function focusedTexts() {
+      return jest
+        .mocked(AccessibilityInfo.sendAccessibilityEvent)
+        .mock.calls.filter(([, type]) => type === 'focus')
+        .map(([target]) => wordsOf(target))
+    }
+
+    beforeEach(() => {
+      jest
+        .spyOn(AccessibilityInfo, 'sendAccessibilityEvent')
+        .mockImplementation(() => {})
+        .mockClear()
+    })
+
+    it('moves to the label once the sheet is up', () => {
+      renderSheet({ label: 'August budget', title: 'Move to a category' })
+
+      expect(focusedTexts()).toEqual(['August budget'])
+    })
+
+    it('moves to the title when there is no label', () => {
+      renderSheet({ title: 'Move to a category' })
+
+      expect(focusedTexts()).toEqual(['Move to a category'])
+    })
+
+    it('moves once per opening, not on each later snap (the keyboard moves the sheet)', () => {
+      renderSheet({ label: 'August budget' })
+      act(() => screen.UNSAFE_getByType(BottomSheetModal).props.onChange(0, 0, 0))
+
+      expect(focusedTexts()).toEqual(['August budget'])
+    })
+
+    it('moves again when the sheet opens again', () => {
+      const { rerender, onClose } = renderSheet({ label: 'August budget' })
+      const sheet = (visible: boolean) => (
+        <BottomSheet
+          testID='sheet'
+          visible={visible}
+          onClose={onClose}
+          label='August budget'
+        >
+          <Text>Body</Text>
+        </BottomSheet>
+      )
+      rerender(sheet(false))
+      rerender(sheet(true))
+
+      expect(focusedTexts()).toEqual(['August budget', 'August budget'])
+    })
+  })
+
+  it('shows nothing when not visible', () => {
+    renderSheet({ visible: false })
+
+    expect(screen.queryByText('Body')).toBeNull()
+  })
+
+  it('closes on a scrim tap, on the Android back button and on a swipe down', () => {
+    const { onClose } = renderSheet()
+
+    fireEvent.press(screen.getByRole('button', { name: 'Close' }))
+    pressBack()
+    swipeDown()
+
+    expect(onClose).toHaveBeenCalledTimes(3)
+  })
+
+  it('listens for the back button only while it is open', () => {
+    const { onClose, rerender } = renderSheet({ visible: false })
+    expect(backListeners).toHaveLength(0)
+
+    rerender(
+      <BottomSheet
+        visible
+        onClose={onClose}
+      />
+    )
+    expect(backListeners).toHaveLength(1)
+
+    rerender(
+      <BottomSheet
+        visible={false}
+        onClose={onClose}
+      />
+    )
+    expect(backListeners).toHaveLength(0)
+  })
+
+  it('does not dismiss a sheet it never presented, so the sheet still opens later', () => {
+    // The library marks a sheet dismissed before it was ever presented as dismissing, and then
+    // never shows it: on the device the sheet did not open.
+    const dismiss = jest.spyOn(BottomSheetModal.prototype, 'dismiss')
+    const { onClose, rerender } = renderSheet({ visible: false })
+    expect(dismiss).not.toHaveBeenCalled()
+
+    rerender(
+      <BottomSheet
+        visible
+        onClose={onClose}
+      >
+        <Text>Body</Text>
+      </BottomSheet>
+    )
+    expect(screen.getByText('Body')).toBeTruthy()
+
+    rerender(
+      <BottomSheet
+        visible={false}
+        onClose={onClose}
+      >
+        <Text>Body</Text>
+      </BottomSheet>
+    )
+    expect(dismiss).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Body')).toBeNull()
+  })
+
+  it('does not call onClose when the caller closes it', () => {
+    const { onClose, rerender } = renderSheet()
+
+    rerender(
+      <BottomSheet
+        testID='sheet'
+        visible={false}
+        onClose={onClose}
+      >
+        <Text>Body</Text>
+      </BottomSheet>
+    )
+
+    expect(screen.queryByText('Body')).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('is a BottomSheetModal that sizes to its content, closes on a swipe and keeps above the keyboard', () => {
+    renderSheet()
+
+    expect(screen.UNSAFE_getByType(BottomSheetModal).props).toMatchObject({
+      enableDynamicSizing: true,
+      enablePanDownToClose: true,
+      keyboardBehavior: 'interactive',
+      keyboardBlurBehavior: 'restore',
+      // No "Bottom Sheet, adjustable" stop for TalkBack: it reads the sheet's own elements.
+      accessible: false,
+      accessibilityLabel: null,
+      accessibilityRole: null,
+    })
+  })
+
+  it('draws the panel in surface2 with radius.xl top corners, and the grabber as its handle', () => {
+    renderSheet()
+
+    expect(StyleSheet.flatten(screen.getByTestId('sheet-background').props.style)).toMatchObject({
+      backgroundColor: colors.surface2,
+      borderTopLeftRadius: radius.xl,
+      borderTopRightRadius: radius.xl,
+    })
+    const handle = screen.getByTestId('sheet-handle', { includeHiddenElements: true })
+    expect(StyleSheet.flatten(handle.props.style)).toMatchObject({ paddingTop: 10, paddingBottom: 16 })
+    expect(handle.props.importantForAccessibility).toBe('no-hide-descendants')
+  })
+
+  it('pads its content 20 at the sides and 20 plus the bottom inset at the foot', () => {
+    renderSheet()
+
+    expect(StyleSheet.flatten(screen.getByTestId('sheet').props.style)).toMatchObject({
+      paddingHorizontal: 20,
+      // The bottom inset is 0 in Jest.
+      paddingBottom: 20,
+    })
+  })
+
+  it('drops the bottom inset from its foot while the keyboard is up, which covers the navigation bar', () => {
+    const runtime = (UnistylesRuntime as unknown as { miniRuntime: { insets: { bottom: number } } }).miniRuntime
+    runtime.insets.bottom = 24
+    const paddingBottom = () => StyleSheet.flatten(screen.getByTestId('sheet').props.style).paddingBottom
+
+    try {
+      renderSheet()
+      expect(paddingBottom()).toBe(44)
+
+      keyboard('keyboardWillShow')
+      expect(paddingBottom()).toBe(20)
+
+      keyboard('keyboardWillHide')
+      expect(paddingBottom()).toBe(44)
+    } finally {
+      runtime.insets.bottom = 0
+    }
+  })
+
+  it('scrolls its content when scrollable', () => {
+    renderSheet({ scrollable: true })
+
+    expect(screen.UNSAFE_getAllByType(BottomSheetScrollView)).toHaveLength(1)
+  })
+
+  it('gives a TextField the sheet’s own input, so the sheet moves up with the keyboard', () => {
+    renderSheet({}, <TextField label='Monthly budget' />)
+
+    expect(screen.UNSAFE_getAllByType(BottomSheetTextInput)).toHaveLength(1)
+  })
+
+  it('sets the label in the label token, textSubtle, and the title in headingSm', () => {
+    renderSheet({ label: 'Add an expense', title: 'Move to a category' })
+
+    expect(StyleSheet.flatten(screen.getByText('Add an expense').props.style)).toMatchObject({
+      fontSize: typography.label.fontSize,
+      color: colors.textSubtle,
+      marginBottom: 12,
+    })
+    expect(StyleSheet.flatten(screen.getByText('Move to a category').props.style)).toMatchObject({
+      fontSize: typography.headingSm.fontSize,
+    })
+  })
+
+  it('draws the action pair, and each button does its own thing', () => {
+    const onCancel = jest.fn()
+    const onSave = jest.fn()
+    const { onClose } = renderSheet({
+      actions: {
+        secondary: { label: 'Cancel', onPress: onCancel },
+        primary: { label: 'Save budget', onPress: onSave },
+      },
+    })
+
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.press(screen.getByRole('button', { name: 'Save budget' }))
+
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('has no action pair unless given one', () => {
+    renderSheet()
+
+    expect(screen.getAllByRole('button')).toHaveLength(1) // the scrim
+  })
+
+  it('renders the stories, and opens and closes them', () => {
+    render(<Playground />)
+    fireEvent.press(screen.getByRole('button', { name: 'Open the sheet' }))
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText('Last closed: Cancel')).toBeTruthy()
+
+    render(<AddExpense />)
+    fireEvent.press(screen.getByRole('button', { name: 'Add an expense' }))
+    fireEvent.press(screen.getByRole('button', { name: 'Scan messages, 3 new bank alerts waiting' }))
+    expect(screen.getByText('Last closed: an option')).toBeTruthy()
+
+    render(<WithKeyboard />)
+    fireEvent.press(screen.getByRole('button', { name: 'Edit the budget' }))
+    expect(screen.getByText('Monthly budget')).toBeTruthy()
+
+    render(<WithTitle />)
+    fireEvent.press(screen.getByRole('button', { name: 'Recategorise' }))
+    pressBack()
+    expect(screen.getByText('Last closed: swipe, scrim or Back')).toBeTruthy()
+
+    render(<Scrollable />)
+    fireEvent.press(screen.getByRole('button', { name: 'A long list' }))
+    expect(screen.getByText('Category 24')).toBeTruthy()
+
+    render(<Forms />)
+    expect(screen.getByRole('button', { name: 'Add an expense' })).toBeTruthy()
+  })
+})

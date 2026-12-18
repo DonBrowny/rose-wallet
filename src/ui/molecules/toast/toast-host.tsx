@@ -1,0 +1,156 @@
+import { useEffect, useState } from 'react'
+import { AccessibilityInfo, View, type LayoutChangeEvent } from 'react-native'
+import { create } from 'zustand'
+import { Toast, type ToastProps } from './toast'
+import { styles, TOAST_GAP_ABOVE } from './toast.styles'
+
+/** How long a toast stays: 4 s, or 8 s when it has an action such as Undo (design answer on #139). */
+export const TOAST_DURATION = 4000
+export const TOAST_ACTION_DURATION = 8000
+
+export interface ToastRequest extends Pick<ToastProps, 'message' | 'tone' | 'icon' | 'action'> {
+  /**
+   * The height of the lowest fixed element (a FooterActionBar) from the foot of the screen, so the
+   * toast sits 16 above it. Leave it out when there is none: the toast sits 16 above the navigation bar.
+   */
+  bottomOffset?: number
+}
+
+interface ShownToast extends ToastRequest {
+  id: number
+}
+
+interface ToastState {
+  toast: ShownToast | null
+  /** The toast's height while it shows. */
+  height: number
+}
+
+const useToastStore = create<ToastState>(() => ({ toast: null, height: 0 }))
+
+let lastId = 0
+
+/** Shows a toast in the ToastHost, in place of the one showing. Returns its id, for hideToast. */
+export function showToast(request: ToastRequest): number {
+  lastId += 1
+  useToastStore.setState({ toast: { ...request, id: lastId }, height: 0 })
+  return lastId
+}
+
+/** Hides the toast with this id, if it still shows; with no id, whatever toast shows. */
+export function hideToast(id?: number) {
+  useToastStore.setState((state) =>
+    state.toast && (id === undefined || state.toast.id === id) ? { toast: null, height: 0 } : state
+  )
+}
+
+/**
+ * How far something pinned to the foot of the screen (the FAB) moves up while a toast shows: the
+ * toast's height and the 16 above it. 0 when no toast shows.
+ */
+export function useToastInset(): number {
+  return useToastStore((state) => (state.toast && state.height > 0 ? state.height + TOAST_GAP_ABOVE : 0))
+}
+
+function useScreenReaderEnabled(): boolean {
+  const [isEnabled, setIsEnabled] = useState(false)
+
+  useEffect(() => {
+    let isMounted = true
+    AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
+      if (isMounted) setIsEnabled(enabled)
+    })
+    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setIsEnabled)
+    return () => {
+      isMounted = false
+      subscription.remove()
+    }
+  }, [])
+
+  return isEnabled
+}
+
+/**
+ * Where toasts appear: one at a time, at the foot of the screen, 20 from the sides and 16 above the
+ * navigation bar or the footer the toast names. Mount one, last, over the whole screen and outside
+ * SheetHost, which hides the screens from TalkBack while a sheet is open (the app root does not have
+ * one yet: the first screen to show a toast mounts it). TalkBack reads each toast politely when it appears.
+ *
+ * A toast hides after 4 s, or 8 s with an action, or longer when the phone's "Time to take action"
+ * accessibility setting asks for it. It stays while a finger is on it. With TalkBack on, a toast with
+ * an action stays until it is used, dismissed (TalkBack's Dismiss action) or replaced: React Native
+ * cannot tell when TalkBack's focus is on it, and 8 s is too short to reach it.
+ */
+export function ToastHost() {
+  const toast = useToastStore((state) => state.toast)
+  // The id of the toast a finger is on. Keyed by id, so a new toast is never held by an old touch.
+  const [heldId, setHeldId] = useState<number | null>(null)
+  const isHeld = toast !== null && heldId === toast.id
+  const isScreenReaderEnabled = useScreenReaderEnabled()
+
+  useEffect(() => {
+    if (!toast || isHeld) return
+    if (toast.action && isScreenReaderEnabled) return
+
+    const duration = toast.action ? TOAST_ACTION_DURATION : TOAST_DURATION
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let isCancelled = false
+
+    // Android lengthens the time for people who need longer to read or act. Elsewhere it gives back the time asked.
+    AccessibilityInfo.getRecommendedTimeoutMillis(duration).then((recommended) => {
+      if (isCancelled) return
+      const timeout = typeof recommended === 'number' && recommended > duration ? recommended : duration
+      timer = setTimeout(() => hideToast(toast.id), timeout)
+    })
+
+    return () => {
+      isCancelled = true
+      clearTimeout(timer)
+    }
+  }, [toast, isHeld, isScreenReaderEnabled])
+
+  function handleLayout(event: LayoutChangeEvent) {
+    const { height } = event.nativeEvent.layout
+    useToastStore.setState((state) => (state.height === height ? state : { height }))
+  }
+
+  return (
+    <View
+      testID='toast-host'
+      pointerEvents='box-none'
+      // The host stays mounted, so TalkBack reads a toast as a change to this region.
+      accessibilityLiveRegion='polite'
+      style={styles.host(toast?.bottomOffset ?? 0)}
+    >
+      {toast ? (
+        <View
+          key={toast.id}
+          testID='toast-holder'
+          onLayout={handleLayout}
+          onTouchStart={() => setHeldId(toast.id)}
+          onTouchEnd={() => setHeldId(null)}
+          onTouchCancel={() => setHeldId(null)}
+        >
+          <Toast
+            testID='toast'
+            message={toast.message}
+            tone={toast.tone}
+            icon={toast.icon}
+            action={
+              toast.action
+                ? {
+                    label: toast.action.label,
+                    onPress: () => {
+                      hideToast(toast.id)
+                      toast.action?.onPress()
+                    },
+                  }
+                : undefined
+            }
+            onDismiss={() => hideToast(toast.id)}
+          />
+        </View>
+      ) : null}
+    </View>
+  )
+}

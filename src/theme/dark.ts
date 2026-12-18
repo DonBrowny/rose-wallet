@@ -2,6 +2,9 @@ import { legacy } from './legacy'
 import type { AppTheme } from './light'
 import { spacing, typography } from './scales'
 
+// Card hairlines. elevation.card and elevation.dialog draw their 1 px ring in it too.
+const lineDefault = '#304255'
+
 export const dark = {
   name: 'Dark',
   mode: 'dark' as 'light' | 'dark',
@@ -14,7 +17,7 @@ export const dark = {
     skeleton: '#243143', // loading blocks (SkeletonBlock)
     surfaceSelected: '#00215e', // selected chips, icon tiles, info banners
     lineSubtle: '#263953', // row dividers
-    lineDefault: '#304255', // card hairlines
+    lineDefault, // card hairlines
     lineStrong: '#425a75', // inputs, strong edges, budget line
     textPrimary: '#ffffff', // amounts, titles, body
     textSecondary: '#e6e7e8', // values in lists
@@ -90,11 +93,12 @@ export const dark = {
   radius: { sm: 8, md: 12, lg: 24, xl: 40, button: 16, chip: 20, tile: 12, fab: 16 },
   elevation: {
     card: {
-      boxShadow:
-        'inset 4px 4px 8px rgba(255,255,255,.08),inset 4px 4px 16px -4px rgba(255,255,255,.16),inset -4px -4px 16px -4px rgba(0,0,0,.2),0 0 0 1px rgba(17,38,59,.6)',
+      boxShadow: `inset 4px 4px 8px rgba(255,255,255,.08),inset 4px 4px 16px -4px rgba(255,255,255,.16),inset -4px -4px 16px -4px rgba(0,0,0,.2),0 0 0 1px ${lineDefault}`,
     },
     pressed: { boxShadow: 'inset -4px -4px 16px -4px rgba(0,0,0,.2)' },
     selected: { boxShadow: 'inset 0 0 12px rgba(28,108,255,.08),inset 0 -4px 8px rgba(0,0,0,.32),0 0 0 1px #0b3a96' },
+    // Under a dialog or a toast: a shadow and a lineDefault outline.
+    dialog: { boxShadow: `0 20px 50px rgba(0,0,0,.5),0 0 0 1px ${lineDefault}` },
     fab: { boxShadow: 'none' },
   },
   typography,

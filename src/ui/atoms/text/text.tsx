@@ -1,5 +1,5 @@
 import type { TypeToken } from '@/theme/scales'
-import { createContext, useContext } from 'react'
+import { createContext, useContext, type Ref } from 'react'
 import { Text as RNText, View, type TextProps as RNTextProps } from 'react-native'
 import { defaultWeight, isDisplay, styles, type TextAlign, type TextTone, type TextWeight } from './text.styles'
 
@@ -15,6 +15,8 @@ export interface TextProps extends RNTextProps {
   /** For text that runs over several lines: the line height becomes 1.55 times the font size. */
   paragraph?: boolean
   align?: TextAlign
+  /** The native Text, to move TalkBack's focus to it (React 19 passes ref as a prop). */
+  ref?: Ref<RNText>
 }
 
 // True inside a Text: a nested Text is a span of its parent, not a box of its own.

@@ -4,6 +4,9 @@ import { spacing, typography } from './scales'
 // Token values come from design-handoff/unistyles/theme.ts and the theme boards. Change a token
 // in all three theme files together: dark.ts and extra-dark.ts must keep this file's shape.
 
+// Card hairlines. elevation.card and elevation.dialog draw their 1 px ring in it too.
+const lineDefault = '#cac0b0'
+
 export const light = {
   name: 'Light',
   mode: 'light' as 'light' | 'dark',
@@ -16,7 +19,7 @@ export const light = {
     skeleton: '#e0d9cc', // loading blocks (SkeletonBlock)
     surfaceSelected: '#dcebe8', // selected chips, icon tiles, info banners
     lineSubtle: '#d9d1c3', // row dividers
-    lineDefault: '#cac0b0', // card hairlines
+    lineDefault, // card hairlines
     lineStrong: '#a99d88', // inputs, strong edges, budget line
     textPrimary: '#14211f', // amounts, titles, body
     textSecondary: '#2e3d3b', // values in lists
@@ -91,9 +94,11 @@ export const light = {
   },
   radius: { sm: 6, md: 10, lg: 16, xl: 24, button: 12, chip: 999, tile: 12, fab: 18 },
   elevation: {
-    card: { boxShadow: '0 1px 2px rgba(35,78,75,.06),0 0 0 1px #ddd3c1' },
+    card: { boxShadow: `0 1px 2px rgba(35,78,75,.06),0 0 0 1px ${lineDefault}` },
     pressed: { boxShadow: 'inset 0 1px 2px rgba(35,78,75,.12)' },
     selected: { boxShadow: '0 0 0 2px #7fa9a3' },
+    // Under a dialog or a toast.
+    dialog: { boxShadow: '0 20px 50px rgba(35,78,75,.28)' },
     fab: { boxShadow: '0 8px 20px rgba(35,78,75,.25)' },
   },
   typography,

@@ -1,5 +1,6 @@
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
+import { BottomSheetTextInput } from '@gorhom/bottom-sheet'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { LockKeyhole } from 'lucide-react-native'
@@ -211,6 +212,13 @@ describe('TextField', () => {
       expect(frameStyle()).toMatchObject({ borderColor: theme.colors.lineStrong, borderWidth: 1 })
       expect(screen.queryByText('Required')).toBeNull()
     })
+  })
+
+  it('types into a plain TextInput outside a BottomSheet (the sheet’s own input inside one)', () => {
+    render(<TextField label='Merchant' />)
+
+    expect(screen.UNSAFE_queryAllByType(BottomSheetTextInput)).toHaveLength(0)
+    expect(input()).toBeTruthy()
   })
 
   it('shows a hint below the field in textSubtle', () => {

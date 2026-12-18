@@ -3,6 +3,7 @@ import { ErrorBoundary } from '@/components/error-boundary'
 import { getDrizzleDb } from '@/services/database/db'
 import { appMigrations, runMigrations } from '@/services/migrations'
 import { DB_NAME } from '@/types/constants'
+import { SheetHost } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TourGuideOverlay, TourGuideProvider } from '@wrack/react-native-tour-guide'
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator'
@@ -93,24 +94,28 @@ export default function Root() {
                 useSuspense
               >
                 <TourGuideProvider>
-                  <Stack screenOptions={{ headerShown: false }}>
-                    <Stack.Screen
-                      name='index'
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name='(tabs)'
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name='(shared)'
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name='onboarding'
-                      options={{ headerShown: false }}
-                    />
-                  </Stack>
+                  {/* BottomSheet (src/ui) presents its sheets here: above the screens, under the tour. While
+                      a sheet is open, TalkBack cannot reach the screens. */}
+                  <SheetHost>
+                    <Stack screenOptions={{ headerShown: false }}>
+                      <Stack.Screen
+                        name='index'
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name='(tabs)'
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name='(shared)'
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name='onboarding'
+                        options={{ headerShown: false }}
+                      />
+                    </Stack>
+                  </SheetHost>
                   <StatusBar
                     style={barStyle}
                     backgroundColor={background}

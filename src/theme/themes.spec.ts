@@ -59,6 +59,20 @@ describe('themes', () => {
     }
   })
 
+  // A card's ring was once left in an old line colour when lineDefault changed (#139).
+  it.each(Object.entries(themes))('%s draws the card ring in lineDefault', (_, theme) => {
+    // The ring is the last layer: `…,0 0 0 1px <colour>`.
+    const ring = theme.elevation.card.boxShadow.match(/(?:^|,)0 0 0 1px ([^,]+)$/)?.[1]
+
+    expect(ring).toBe(theme.colors.lineDefault)
+  })
+
+  it('outlines a dialog in lineDefault in the dark themes, where a shadow alone does not show', () => {
+    expect(light.elevation.dialog.boxShadow).toBe('0 20px 50px rgba(35,78,75,.28)')
+    expect(dark.elevation.dialog.boxShadow).toBe(`0 20px 50px rgba(0,0,0,.5),0 0 0 1px ${dark.colors.lineDefault}`)
+    expect(extraDark.elevation.dialog.boxShadow).toBe(`0 0 0 1px ${extraDark.colors.lineDefault}`)
+  })
+
   it.each(Object.entries(themes))('%s names only fonts that app.config.ts embeds', (_, theme) => {
     const { display, body, mono } = theme.fonts
     const names = [...Object.values(display), ...Object.values(body), mono]

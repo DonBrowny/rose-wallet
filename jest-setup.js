@@ -117,3 +117,98 @@ jest.mock('zustand/middleware/immer', () => ({
     )
   },
 }))
+
+// @gorhom/bottom-sheet: the library's own mock, with a BottomSheetModal that behaves like the real one
+// where specs need it. Its content shows only between present() and dismiss(); present() then calls
+// onChange(0); dismiss() calls onDismiss, as a swipe down or a dismiss does in the app; it draws the handle, background and
+// backdrop components it is given. useBottomSheetInternal(true) is null outside a sheet, as in the
+// library, and BottomSheetTextInput is a TextInput named after the library's. Each
+// BottomSheetModalProvider has its own hostName, read with useBottomSheetModalInternal(true), which
+// is null outside a provider.
+jest.mock('@gorhom/bottom-sheet', () => {
+  const React = require('react')
+  const { TextInput } = require('react-native')
+  const libraryMock = require('@gorhom/bottom-sheet/mock')
+
+  const SheetContext = React.createContext(null)
+  const ModalHostContext = React.createContext(null)
+  let lastHostId = 0
+  const sharedValue = { value: 0, get: () => 0, set: () => {} }
+  const variables = { animatedIndex: sharedValue, animatedPosition: sharedValue }
+  const internal = { animatedKeyboardState: sharedValue, textInputNodesRef: { current: new Set() } }
+
+  class BottomSheetModal extends React.Component {
+    state = { presented: false }
+
+    // Once shown, the sheet reports that it reached its first snap point, as onChange does in the
+    // library when the slide up ends.
+    present() {
+      this.setState({ presented: true }, () => this.props.onChange?.(0, 0, 0))
+    }
+
+    dismiss() {
+      if (!this.state.presented) return
+      this.setState({ presented: false })
+      this.props.onDismiss?.()
+    }
+
+    close() {
+      this.dismiss()
+    }
+
+    forceClose() {
+      this.dismiss()
+    }
+
+    snapToIndex() {}
+    snapToPosition() {}
+    expand() {}
+    collapse() {}
+
+    render() {
+      if (!this.state.presented) return null
+      const { backdropComponent, handleComponent, backgroundComponent, children } = this.props
+      const part = (Component) => (Component ? React.createElement(Component, { ...variables, style: {} }) : null)
+      return React.createElement(
+        SheetContext.Provider,
+        { value: internal },
+        part(backdropComponent),
+        part(backgroundComponent),
+        part(handleComponent),
+        children
+      )
+    }
+  }
+
+  const BottomSheetTextInput = React.forwardRef((props, ref) => React.createElement(TextInput, { ...props, ref }))
+  BottomSheetTextInput.displayName = 'BottomSheetTextInput'
+
+  function useBottomSheetInternal(unsafe) {
+    const context = React.useContext(SheetContext)
+    if (!context && unsafe !== true) throw new Error("'useBottomSheetInternal' cannot be used out of the BottomSheet!")
+    return context
+  }
+
+  function BottomSheetModalProvider({ children }) {
+    const [value] = React.useState(() => {
+      lastHostId += 1
+      return { hostName: `bottom-sheet-portal-${lastHostId}` }
+    })
+    return React.createElement(ModalHostContext.Provider, { value }, children)
+  }
+
+  function useBottomSheetModalInternal(unsafe) {
+    const context = React.useContext(ModalHostContext)
+    if (!context && unsafe !== true) throw new Error("'BottomSheetModalInternalContext' cannot be null!")
+    return context
+  }
+
+  return {
+    ...libraryMock,
+    BottomSheetModal,
+    BottomSheetModalProvider,
+    BottomSheetTextInput,
+    useBottomSheetInternal,
+    useBottomSheetModalInternal,
+  }
+})
