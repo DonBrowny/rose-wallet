@@ -150,6 +150,7 @@ File-based routing using Expo Router with the following structure:
 ### UI & Styling
 
 - **Styling**: React Native Unistyles (`src/unistyles.ts` registers the themes in `src/theme/`)
+  - Unistyles runs through its Metro integration (`withUnistylesConfig` in `metro.config.js`), not a Babel plugin. It processes every file Metro bundles, so UI code may live anywhere. Use the styles `styles.useVariants()` returns, and never spread a Unistyles style into an object: pass an array, or use a dynamic style.
   - Each component has a `.style.ts` or `.styles.ts` file with Unistyles
   - Theme colors, spacing, and fonts defined centrally
 
@@ -182,7 +183,7 @@ On-device Storybook, for looking at a component in every state and every theme. 
 - **Tests**: a spec can render a story with `composeStories` from `@storybook/react` (example: `src/ui/atoms/text/text.spec.tsx`).
 - **Story layout**: `src/gallery/story-layout.tsx` has `StoryScroll`, `StorySection` and `StoryRow` for stories that show many variants at once.
 - **Adding a stories folder**: after changing `stories` in `.rnstorybook/main.ts`, run `npx sb-rn-get-stories --config-path .rnstorybook` (or start Metro) to regenerate `storybook.requires.ts`, and commit it.
-- **Files**: Storybook config is in `.rnstorybook/` (Metro generates `storybook.requires.ts`; do not edit it). Gallery UI is in `src/gallery/`. Code that renders UI must live under `src/`, or the Unistyles Babel plugin does not process it.
+- **Files**: Storybook config is in `.rnstorybook/` (Metro generates `storybook.requires.ts`; do not edit it). Gallery UI is in `src/gallery/`.
 - **Release builds**: Metro cannot see the gallery files in a release build (block list in `metro.config.js`), so the bundle has no `/gallery` route and no Storybook code. Never import `.rnstorybook`, `src/gallery` or a `*.stories.tsx` file from app code: a release build fails if you do.
 
 #### Testing stories on a device
