@@ -1,14 +1,17 @@
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
-import { safePerDay } from '@/theme/pace'
+import { daysLeft, safePerDay } from '@/theme/pace'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
 import { BudgetInput, perDayHint, type BudgetInputProps } from './budget-input'
 
-// The budget sheet's line (06-Home-budget-sheet): what is left of the budget over the 13 days left,
-// with ₹38,420 spent.
+// The budget sheet's line (06-Home-budget-sheet): what is left of the budget over the days left,
+// with ₹38,420 spent. The sheet draws "the next 13 days"; today counts (daysLeft), so that is day 19 of 31.
+const SHEET_MONTH = { spent: 38420, day: 19, daysInMonth: 31 }
+
 function sheetHint(value: number): string {
-  const perDay = Math.round(safePerDay({ spent: 38420, budget: value, daysLeft: 13 }) ?? 0)
-  return `₹${perDay.toLocaleString('en-IN')} a day for the next 13 days`
+  const perDay = Math.round(safePerDay({ ...SHEET_MONTH, budget: value }) ?? 0)
+  const days = daysLeft(SHEET_MONTH)
+  return `₹${perDay.toLocaleString('en-IN')} a day for the next ${days} days`
 }
 
 interface LiveBudgetInputProps extends Omit<BudgetInputProps, 'hint' | 'onValueChange'> {

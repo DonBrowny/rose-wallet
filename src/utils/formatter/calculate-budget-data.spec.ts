@@ -11,10 +11,18 @@ describe('calculateBudgetData', () => {
     jest.clearAllMocks()
   })
 
-  it('calculates remainingDays within current month deterministically', () => {
+  it('counts the days left in the month, today included', () => {
     setSystemTimeTo('2025-01-10T12:00:00.000Z')
     const result = calculateBudgetData(3100, 0)
-    expect(result.remainingDays).toBe(21)
+    expect(result.remainingDays).toBe(22)
+  })
+
+  it('has 1 day left on the last day, with everything left for today', () => {
+    setSystemTimeTo('2025-04-30T12:00:00.000Z')
+    const result = calculateBudgetData(1000, 400)
+    expect(result.remainingDays).toBe(1)
+    expect(result.dailyAllowance).toBe(600)
+    expect(result.dailyAllowanceMessage).toBe('₹600 per day')
   })
 
   it('formats budget and spent using formatLargeCurrency', () => {
@@ -31,7 +39,7 @@ describe('calculateBudgetData', () => {
   })
 
   it('computes daily allowance and message when budget remains and days > 0', () => {
-    setSystemTimeTo('2025-03-10T00:00:00.000Z')
+    setSystemTimeTo('2025-03-11T00:00:00.000Z')
     const result = calculateBudgetData(2100, 0)
     expect(result.dailyAllowance).toBeCloseTo(100, 5)
     expect(result.dailyAllowanceMessage).toBe('₹100 per day')
@@ -40,7 +48,7 @@ describe('calculateBudgetData', () => {
   it('shows "No remaining budget" when daily allowance <= 0 but not over budget', () => {
     setSystemTimeTo('2025-04-30T12:00:00.000Z')
     const result = calculateBudgetData(1000, 1000)
-    expect(result.remainingDays).toBe(0)
+    expect(result.remainingDays).toBe(1)
     expect(result.dailyAllowance).toBe(0)
     expect(result.dailyAllowanceMessage).toBe('No remaining budget')
   })

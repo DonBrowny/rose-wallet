@@ -31,11 +31,6 @@ export interface DayInput {
 
 export interface PaceInput extends SpendInput, DayInput {}
 
-export interface SafePerDayInput extends SpendInput {
-  /** Days after today until the month ends: 13 on day 18 of 31, 0 on the last day. */
-  daysLeft: number
-}
-
 function usableBudget(budget: Budget): number | null {
   if (typeof budget !== 'number' || !Number.isFinite(budget) || budget <= 0) return null
   return budget
@@ -89,14 +84,23 @@ export function paceState(input: PaceInput): PaceState | null {
 }
 
 /**
- * What the month can still afford per remaining day: what is left of the budget over the days left.
- * Never below 0. With 0 days left (the last day) all that is left is for today. `null` when there
- * is no budget.
+ * The days left in the month, today included: 30 on day 1 of a 30-day month, 14 on day 18 of 31, 1 on
+ * the last day. Never 0 (user decision, 2026-12-18, as 23-Home-empty counts: "30 days to go" on
+ * 1 September). The pill's "N days to go", safePerDay and the old budget card all count with this.
  */
-export function safePerDay({ spent, budget, daysLeft }: SafePerDayInput): number | null {
-  const total = usableBudget(budget)
+export function daysLeft({ day, daysInMonth }: DayInput): number {
+  return Math.max(1, Math.min(daysInMonth, daysInMonth - day + 1))
+}
+
+/**
+ * What the month can still afford per day: what is left of the budget over the days left, today
+ * included (daysLeft). Never below 0. On the last day all that is left is for today. `null` when
+ * there is no budget.
+ */
+export function safePerDay(input: PaceInput): number | null {
+  const total = usableBudget(input.budget)
   if (total === null) return null
-  return Math.max(0, total - spent) / Math.max(1, daysLeft)
+  return Math.max(0, total - input.spent) / daysLeft(input)
 }
 
 /** Hide the tick label near the ends of the arc so it cannot clip. Visible from 0.1 to 0.9, edges included. */
