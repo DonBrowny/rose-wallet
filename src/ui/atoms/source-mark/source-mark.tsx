@@ -41,6 +41,7 @@ export function SourceMark({ source, label, testID, style }: SourceMarkProps) {
         variant='meta'
         tone='subtle'
         numberOfLines={1}
+        style={styles.label}
       >
         {text}
       </Text>

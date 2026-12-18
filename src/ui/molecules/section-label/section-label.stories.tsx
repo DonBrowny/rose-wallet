@@ -5,7 +5,7 @@ import { SectionLabel } from './section-label'
 function noop() {}
 
 const meta = {
-  title: 'Atoms/SectionLabel',
+  title: 'Molecules/SectionLabel',
   component: SectionLabel,
   args: {
     title: 'Recent',

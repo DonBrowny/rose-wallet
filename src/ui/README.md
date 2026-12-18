@@ -10,7 +10,9 @@ New code reads only the new theme keys (`theme.colors`, `theme.typography`, `the
 src/ui/
   atoms/        Button, Chip, TextField, Text, Icon, Surface, Divider, Scrim…
   molecules/    built from atoms, used on more than one screen (ExpenseRow…)
-  organisms/    larger pieces, built with their screen in Phase 2
+  organisms/    larger pieces (sections, sheets and dialogs) built from molecules and atoms;
+                single-screen organisms are built with their screen in Phase 2, shared ones in
+                Phase 1 (BottomSheet #95, BudgetGauge and BudgetInput #97, ConfirmDialog #103)
   style-rules.spec.ts
 ```
 
