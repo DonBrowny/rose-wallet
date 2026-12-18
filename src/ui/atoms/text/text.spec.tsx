@@ -2,8 +2,8 @@ import { light } from '@/theme/light'
 import { typography, type TypeToken } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { StyleSheet, Text as RNText } from 'react-native'
-import { Text } from './text'
+import { StyleSheet } from 'react-native'
+import { Text, type TextRef } from './text'
 import * as stories from './text.stories'
 
 const { TypeScale, Tones, Weights, Paragraph, TabularDigits, DisplayClipping, TapThrough, Nested, Playground } =
@@ -100,7 +100,7 @@ describe('Text', () => {
   })
 
   it.each<TypeToken>(['label', 'amountLg'])('passes a ref to the text itself, for %s', (variant) => {
-    const ref = { current: null as RNText | null }
+    const ref = { current: null as TextRef | null }
     render(
       <Text
         ref={ref}

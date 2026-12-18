@@ -1,4 +1,4 @@
-import { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs'
+import type { TabBarButtonProps } from '@/types/navigation'
 import React, { forwardRef, useEffect, useRef } from 'react'
 import { Animated, Pressable } from 'react-native'
 import { styles } from './tab-bar-button.styles'
@@ -9,7 +9,7 @@ const rippleConfig = {
   radius: 26,
 }
 
-export const TabBarButton = forwardRef<any, BottomTabBarButtonProps>((props, ref) => {
+export const TabBarButton = forwardRef<any, TabBarButtonProps>((props, ref) => {
   const { children, style, ...restProps } = props
   const { accessibilityState } = props
 
