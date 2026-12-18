@@ -1,5 +1,5 @@
 import { HeaderBackButton } from '@/components/header-back-button/header-back-button'
-import { NativeStackNavigationOptions } from '@react-navigation/native-stack'
+import type { StackScreenOptions } from '@/types/navigation'
 import React, { useMemo } from 'react'
 import { useHeaderOptions } from './use-header-options'
 
@@ -14,7 +14,7 @@ export function useScreenHeaderOptions({ title, headerShown, showBackButton = tr
   const baseHeaderOptions = useHeaderOptions(headerShown)
 
   const screenOptions = useMemo(
-    (): NativeStackNavigationOptions => ({
+    (): StackScreenOptions => ({
       ...baseHeaderOptions,
       headerTitle: title,
       headerLeft: showBackButton ? () => React.createElement(HeaderBackButton) : undefined,
