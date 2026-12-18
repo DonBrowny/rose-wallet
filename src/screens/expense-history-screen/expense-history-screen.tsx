@@ -9,7 +9,7 @@ import { GroupedExpenseItem } from '@/utils/expense/group-expenses-by-date'
 import { FlashList } from '@shopify/flash-list'
 import { Image } from 'expo-image'
 import { useLocalSearchParams } from 'expo-router'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { styles } from './expense-history-screen.styles'
@@ -65,11 +65,6 @@ export function ExpenseHistoryScreen() {
   }, [])
 
   const getItemType = useCallback((item: GroupedExpenseItem) => item.type, [])
-
-  const listContentStyle = useMemo(
-    () => ({ ...styles.listContent, paddingBottom: LIST_BOTTOM_PADDING + insets.bottom }),
-    [insets.bottom]
-  )
 
   const renderListHeader = useCallback(
     () => (
@@ -145,7 +140,7 @@ export function ExpenseHistoryScreen() {
         keyExtractor={keyExtractor}
         getItemType={getItemType}
         ListHeaderComponent={renderListHeader}
-        contentContainerStyle={listContentStyle}
+        contentContainerStyle={styles.listContent(LIST_BOTTOM_PADDING + insets.bottom)}
         showsVerticalScrollIndicator={false}
       />
     </View>
