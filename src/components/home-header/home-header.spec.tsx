@@ -18,15 +18,15 @@ describe('HomeHeader', () => {
     jest.clearAllMocks()
   })
 
-  it('renders greeting texts and wave emoji', () => {
-    const { getByText } = render(<HomeHeader />)
+  it('renders greeting texts and wave emoji', async () => {
+    const { getByText } = await render(<HomeHeader />)
     expect(getByText('Hey,')).toBeTruthy()
     expect(getByText('Welcome back!')).toBeTruthy()
     expect(getByText('👋')).toBeTruthy()
   })
 
-  it('starts wave animation sequence after 500ms', () => {
-    render(<HomeHeader />)
+  it('starts wave animation sequence after 500ms', async () => {
+    await render(<HomeHeader />)
     expect(timingSpy).not.toHaveBeenCalled()
 
     jest.advanceTimersByTime(500)

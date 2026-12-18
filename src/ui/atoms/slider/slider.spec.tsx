@@ -1,7 +1,8 @@
+import { queryAllByHostType } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { State } from 'react-native-gesture-handler'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 import { Slider, type SliderProps } from './slider'
@@ -26,8 +27,8 @@ const budget: SliderProps = {
 const WIDTH = 320
 const TRAVEL = WIDTH - 2 * THUMB_INSET
 
-function layOut() {
-  fireEvent(screen.getByRole('adjustable'), 'layout', {
+async function layOut() {
+  await fireEvent(screen.getByRole('adjustable'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: WIDTH, height: 44 } },
   })
 }
@@ -48,8 +49,7 @@ function drag(...xs: number[]) {
 }
 
 function stylesWith(match: (style: Record<string, unknown>) => boolean) {
-  return screen
-    .UNSAFE_getAllByType(View)
+  return queryAllByHostType('View')
     .filter((view) => {
       const style = StyleSheet.flatten(view.props.style) as Record<string, unknown> | undefined
       return style ? match(style) : false
@@ -58,8 +58,8 @@ function stylesWith(match: (style: Record<string, unknown>) => boolean) {
 }
 
 describe('Slider', () => {
-  it('draws a 4 dp track with round ends in sliderTrack, and the fill and a 20 dp thumb in brand', () => {
-    render(<Slider {...budget} />)
+  it('draws a 4 dp track with round ends in sliderTrack, and the fill and a 20 dp thumb in brand', async () => {
+    await render(<Slider {...budget} />)
 
     expect(stylesWith((style) => style.backgroundColor === theme.colors.sliderTrack)[0]).toMatchObject({
       height: TRACK_HEIGHT,
@@ -77,8 +77,8 @@ describe('Slider', () => {
     expect([TRACK_HEIGHT, THUMB_SIZE]).toEqual([4, 20])
   })
 
-  it('takes the disabled colours when disabled: the fill and thumb on a lineDefault track', () => {
-    render(
+  it('takes the disabled colours when disabled: the fill and thumb on a lineDefault track', async () => {
+    await render(
       <Slider
         {...budget}
         disabled
@@ -93,14 +93,14 @@ describe('Slider', () => {
   it('moves to a touch and follows a drag, snapping to the step', async () => {
     const onValueChange = jest.fn()
     const onSlidingComplete = jest.fn()
-    render(
+    await render(
       <Slider
         {...budget}
         onValueChange={onValueChange}
         onSlidingComplete={onSlidingComplete}
       />
     )
-    layOut()
+    await layOut()
 
     // Halfway is 1,05,000; three quarters is 1,52,500 (both on the 2,500 step).
     await act(async () => drag(xAt(0.5), xAt(0.75)))
@@ -112,13 +112,13 @@ describe('Slider', () => {
 
   it('stops at the ends of the track', async () => {
     const onValueChange = jest.fn()
-    render(
+    await render(
       <Slider
         {...budget}
         onValueChange={onValueChange}
       />
     )
-    layOut()
+    await layOut()
 
     await act(async () => drag(xAt(0.5), -50, WIDTH + 50))
 
@@ -127,13 +127,13 @@ describe('Slider', () => {
 
   it('ends where the finger lifts', async () => {
     const onSlidingComplete = jest.fn()
-    render(
+    await render(
       <Slider
         {...budget}
         onSlidingComplete={onSlidingComplete}
       />
     )
-    layOut()
+    await layOut()
 
     await act(async () =>
       fireGestureHandler(getByGestureTestId('slider-pan'), [
@@ -148,14 +148,14 @@ describe('Slider', () => {
 
   it('does not move when disabled', async () => {
     const onValueChange = jest.fn()
-    render(
+    await render(
       <Slider
         {...budget}
         disabled
         onValueChange={onValueChange}
       />
     )
-    layOut()
+    await layOut()
 
     await act(async () => drag(xAt(0.5), xAt(1)))
 
@@ -163,18 +163,18 @@ describe('Slider', () => {
   })
 
   describe('TalkBack', () => {
-    it('is one adjustable element with a label and a formatted value', () => {
-      render(<Slider {...budget} />)
+    it('is one adjustable element with a label and a formatted value', async () => {
+      await render(<Slider {...budget} />)
 
       const slider = screen.getByRole('adjustable', { name: 'Monthly budget' })
       expect(slider.props.accessibilityValue).toEqual({ min: 10000, max: 200000, now: 60000, text: '₹60,000' })
       expect(slider.props.accessibilityActions).toEqual([{ name: 'increment' }, { name: 'decrement' }])
     })
 
-    it('moves one step up and down', () => {
+    it('moves one step up and down', async () => {
       const onValueChange = jest.fn()
       const onSlidingComplete = jest.fn()
-      render(
+      await render(
         <Slider
           {...budget}
           onValueChange={onValueChange}
@@ -183,17 +183,17 @@ describe('Slider', () => {
       )
       const slider = screen.getByRole('adjustable')
 
-      fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+      await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
       expect(onValueChange).toHaveBeenLastCalledWith(62500)
       expect(onSlidingComplete).toHaveBeenLastCalledWith(62500)
 
-      fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } })
+      await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } })
       expect(onValueChange).toHaveBeenLastCalledWith(57500)
     })
 
-    it('stops at the ends of the range', () => {
+    it('stops at the ends of the range', async () => {
       const onValueChange = jest.fn()
-      render(
+      await render(
         <Slider
           {...budget}
           value={200000}
@@ -201,14 +201,16 @@ describe('Slider', () => {
         />
       )
 
-      fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+      await fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', {
+        nativeEvent: { actionName: 'increment' },
+      })
 
       expect(onValueChange).not.toHaveBeenCalled()
     })
 
-    it('moves a twentieth of the range when there is no step', () => {
+    it('moves a twentieth of the range when there is no step', async () => {
       const onValueChange = jest.fn()
-      render(
+      await render(
         <Slider
           {...budget}
           minimumValue={0}
@@ -219,14 +221,16 @@ describe('Slider', () => {
         />
       )
 
-      fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+      await fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', {
+        nativeEvent: { actionName: 'increment' },
+      })
 
       expect(onValueChange).toHaveBeenCalledWith(55)
     })
 
-    it('does not move when disabled, and says it is disabled', () => {
+    it('does not move when disabled, and says it is disabled', async () => {
       const onValueChange = jest.fn()
-      render(
+      await render(
         <Slider
           {...budget}
           disabled
@@ -235,7 +239,7 @@ describe('Slider', () => {
       )
       const slider = screen.getByRole('adjustable')
 
-      fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+      await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
 
       expect(onValueChange).not.toHaveBeenCalled()
       expect(slider.props.accessibilityState).toEqual({ disabled: true })
@@ -247,16 +251,18 @@ describe('Slider', () => {
       ['Playground', Playground],
       ['Values', Values],
       ['Disabled', Disabled],
-    ])('renders %s', (_, Story) => {
-      render(<Story />)
+    ])('renders %s', async (_, Story) => {
+      await render(<Story />)
 
       expect(screen.toJSON()).toBeTruthy()
     })
 
-    it('updates the shown value when the slider moves', () => {
-      render(<Playground />)
+    it('updates the shown value when the slider moves', async () => {
+      await render(<Playground />)
 
-      fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+      await fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', {
+        nativeEvent: { actionName: 'increment' },
+      })
 
       expect(screen.getByText('₹62,500')).toBeTruthy()
     })

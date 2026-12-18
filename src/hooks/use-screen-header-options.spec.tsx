@@ -6,14 +6,14 @@ jest.mock('./use-header-options', () => ({
 }))
 
 describe('useScreenHeaderOptions', () => {
-  it('returns title and headerLeft by default', () => {
-    const { result } = renderHook(() => useScreenHeaderOptions({ title: 'MyTitle' }))
+  it('returns title and headerLeft by default', async () => {
+    const { result } = await renderHook(() => useScreenHeaderOptions({ title: 'MyTitle' }))
     expect(result.current.headerTitle).toBe('MyTitle')
     expect(typeof result.current.headerLeft).toBe('function')
   })
 
-  it('disables headerLeft when showBackButton=false', () => {
-    const { result } = renderHook(() => useScreenHeaderOptions({ title: 'X', showBackButton: false }))
+  it('disables headerLeft when showBackButton=false', async () => {
+    const { result } = await renderHook(() => useScreenHeaderOptions({ title: 'X', showBackButton: false }))
     expect(result.current.headerLeft).toBeUndefined()
   })
 })

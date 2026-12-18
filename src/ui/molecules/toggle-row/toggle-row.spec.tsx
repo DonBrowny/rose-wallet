@@ -13,8 +13,8 @@ const label = 'Also use for all expenses from SUNRISE DAIRY'
 const description = '6 past expenses, and new ones as they arrive'
 
 describe('ToggleRow', () => {
-  it('is one switch for TalkBack, with its label, second line and state', () => {
-    render(
+  it('is one switch for TalkBack, with its label, second line and state', async () => {
+    await render(
       <ToggleRow
         label={label}
         description={description}
@@ -29,9 +29,9 @@ describe('ToggleRow', () => {
     expect(screen.getAllByRole('switch')).toHaveLength(1)
   })
 
-  it('switches on a tap anywhere on the row', () => {
+  it('switches on a tap anywhere on the row', async () => {
     const onValueChange = jest.fn()
-    render(
+    await render(
       <ToggleRow
         label={label}
         value={false}
@@ -39,14 +39,14 @@ describe('ToggleRow', () => {
       />
     )
 
-    fireEvent.press(screen.getByRole('switch'))
+    await fireEvent.press(screen.getByRole('switch'))
 
     expect(onValueChange).toHaveBeenCalledWith(true)
   })
 
-  it('does not switch when disabled', () => {
+  it('does not switch when disabled', async () => {
     const onValueChange = jest.fn()
-    render(
+    await render(
       <ToggleRow
         label={label}
         value
@@ -55,7 +55,7 @@ describe('ToggleRow', () => {
       />
     )
 
-    fireEvent.press(screen.getByRole('switch'))
+    await fireEvent.press(screen.getByRole('switch'))
 
     expect(onValueChange).not.toHaveBeenCalled()
     expect(StyleSheet.flatten(screen.getByText(label, { includeHiddenElements: true }).props.style).color).toBe(
@@ -63,8 +63,8 @@ describe('ToggleRow', () => {
     )
   })
 
-  it('draws the label in body medium and the second line in meta, textSubtle', () => {
-    render(
+  it('draws the label in body medium and the second line in meta, textSubtle', async () => {
+    await render(
       <ToggleRow
         label={label}
         description={description}
@@ -86,8 +86,8 @@ describe('ToggleRow', () => {
     })
   })
 
-  it('sits in a surface1 card at least 56 high by default, and drops the card when not framed', () => {
-    const { rerender } = render(
+  it('sits in a surface1 card at least 56 high by default, and drops the card when not framed', async () => {
+    const { rerender } = await render(
       <ToggleRow
         testID='row'
         label={label}
@@ -103,7 +103,7 @@ describe('ToggleRow', () => {
       borderRadius: light.radius.md,
     })
 
-    rerender(
+    await rerender(
       <ToggleRow
         testID='row'
         label={label}
@@ -119,8 +119,8 @@ describe('ToggleRow', () => {
     expect(plain.minHeight).toBe(44)
   })
 
-  it('shows the toggle in the row’s state', () => {
-    render(
+  it('shows the toggle in the row’s state', async () => {
+    await render(
       <ToggleRow
         testID='row'
         label={label}
@@ -134,8 +134,8 @@ describe('ToggleRow', () => {
     ).toBe(light.colors.brand)
   })
 
-  it('fills with statePressedBg when pressed', () => {
-    render(
+  it('fills with statePressedBg when pressed', async () => {
+    await render(
       <ToggleRow
         testID='row'
         label={label}
@@ -153,8 +153,8 @@ describe('ToggleRow', () => {
     ['OnOff', OnOff],
     ['States', States],
     ['Plain', Plain],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

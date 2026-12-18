@@ -25,8 +25,8 @@ function iconStroke(testID: string) {
 }
 
 describe('Chip', () => {
-  it('draws an unselected m chip: 38 high, a lineStrong edge, no fill, the label in textMuted', () => {
-    render(<Chip label='Transport' />)
+  it('draws an unselected m chip: 38 high, a lineStrong edge, no fill, the label in textMuted', async () => {
+    await render(<Chip label='Transport' />)
 
     expect(chipStyle('Transport')).toMatchObject({
       minHeight: 38,
@@ -42,8 +42,8 @@ describe('Chip', () => {
     })
   })
 
-  it('draws a selected chip in surfaceSelected with a brandEdge border and brandOnSelected text and icon', () => {
-    render(
+  it('draws a selected chip in surfaceSelected with a brandEdge border and brandOnSelected text and icon', async () => {
+    await render(
       <Chip
         testID='chip'
         label='Food & dining'
@@ -60,8 +60,8 @@ describe('Chip', () => {
     expect(iconStroke('chip-icon')).toBe(theme.colors.brandOnSelected)
   })
 
-  it('draws a category icon in the label colour, never in a category colour', () => {
-    render(
+  it('draws a category icon in the label colour, never in a category colour', async () => {
+    await render(
       <Chip
         testID='chip'
         label='Food & dining'
@@ -73,11 +73,11 @@ describe('Chip', () => {
     expect(theme.categories.map((slot) => slot.icon)).not.toContain(iconStroke('chip-icon'))
   })
 
-  it('tells TalkBack whether it is selected', () => {
-    const { rerender } = render(<Chip label='All' />)
+  it('tells TalkBack whether it is selected', async () => {
+    const { rerender } = await render(<Chip label='All' />)
     expect(screen.getByRole('button', { name: 'All' })).not.toBeSelected()
 
-    rerender(
+    await rerender(
       <Chip
         label='All'
         selected
@@ -86,51 +86,51 @@ describe('Chip', () => {
     expect(screen.getByRole('button', { name: 'All' })).toBeSelected()
   })
 
-  it('calls onPress on a tap', () => {
+  it('calls onPress on a tap', async () => {
     const onPress = jest.fn()
-    render(
+    await render(
       <Chip
         label='₹40,000'
         onPress={onPress}
       />
     )
 
-    fireEvent.press(screen.getByRole('button', { name: '₹40,000' }))
+    await fireEvent.press(screen.getByRole('button', { name: '₹40,000' }))
 
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  it('selects and unselects a category in the Selection story', () => {
-    render(<Selection />)
+  it('selects and unselects a category in the Selection story', async () => {
+    await render(<Selection />)
 
     const transport = () => screen.getByRole('button', { name: 'Transport' })
     expect(transport()).not.toBeSelected()
 
-    fireEvent.press(transport())
+    await fireEvent.press(transport())
     expect(transport()).toBeSelected()
     expect(StyleSheet.flatten(transport().props.style).backgroundColor).toBe(theme.colors.surfaceSelected)
 
-    fireEvent.press(transport())
+    await fireEvent.press(transport())
     expect(transport()).not.toBeSelected()
   })
 
-  it('disables the rest once four are picked in the Selection story', () => {
-    render(<Selection />)
+  it('disables the rest once four are picked in the Selection story', async () => {
+    await render(<Selection />)
 
-    fireEvent.press(screen.getByRole('button', { name: 'Transport' }))
-    fireEvent.press(screen.getByRole('button', { name: 'Bills' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Transport' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Bills' }))
 
     expect(screen.getByText('pick up to four · 4 of 4')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Shopping' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Bills' })).toBeEnabled()
 
-    fireEvent.press(screen.getByRole('button', { name: 'Shopping' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Shopping' }))
     expect(screen.getByRole('button', { name: 'Shopping' })).not.toBeSelected()
   })
 
-  it('fades a disabled chip and ignores taps', () => {
+  it('fades a disabled chip and ignores taps', async () => {
     const onPress = jest.fn()
-    render(
+    await render(
       <Chip
         label='Shopping'
         disabled
@@ -138,14 +138,14 @@ describe('Chip', () => {
       />
     )
 
-    fireEvent.press(screen.getByRole('button', { name: 'Shopping' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Shopping' }))
 
     expect(onPress).not.toHaveBeenCalled()
     expect(chipStyle('Shopping').opacity).toBeLessThan(1)
   })
 
-  it('fills an unselected chip with statePressedBg while pressed', () => {
-    render(
+  it('fills an unselected chip with statePressedBg while pressed', async () => {
+    await render(
       <Chip
         label='Transport'
         testOnly_pressed
@@ -155,8 +155,8 @@ describe('Chip', () => {
     expect(chipStyle('Transport').backgroundColor).toBe(theme.colors.statePressedBg)
   })
 
-  it('draws the add kind dashed with a plus, and never selected', () => {
-    render(
+  it('draws the add kind dashed with a plus, and never selected', async () => {
+    await render(
       <Chip
         testID='add'
         kind='add'
@@ -179,8 +179,8 @@ describe('Chip', () => {
     ['m', 38, typography.caption.fontSize],
     ['preset', 38, typography.meta.fontSize],
     ['s', 30, typography.meta.fontSize],
-  ] as const)('draws size %s %i high with its type token', (size, height, fontSize) => {
-    render(
+  ] as const)('draws size %s %i high with its type token', async (size, height, fontSize) => {
+    await render(
       <Chip
         size={size}
         label='Bills'
@@ -191,8 +191,8 @@ describe('Chip', () => {
     expect(labelStyle('Bills').fontSize).toBe(fontSize)
   })
 
-  it.each(['l', 'm', 'preset', 's'] as ChipSize[])('takes taps over at least 44 dp in size %s', (size) => {
-    render(
+  it.each(['l', 'm', 'preset', 's'] as ChipSize[])('takes taps over at least 44 dp in size %s', async (size) => {
+    await render(
       <Chip
         size={size}
         label='Bills'
@@ -205,8 +205,8 @@ describe('Chip', () => {
 
   // Design decision of 2026-12-18 (DESIGN-TODO item 9): the budget presets on 02 and 06 are 38 high,
   // 12 at the sides, in meta. m keeps 14 at the sides and caption.
-  it('pads preset 12 at the sides, 38 high, and m 14', () => {
-    render(
+  it('pads preset 12 at the sides, 38 high, and m 14', async () => {
+    await render(
       <>
         <Chip
           size='preset'
@@ -224,8 +224,8 @@ describe('Chip', () => {
     expect(chipStyle('₹60,000')).toMatchObject({ minHeight: 38, paddingStart: 14, paddingEnd: 14 })
   })
 
-  it('is as wide as its label unless stretched', () => {
-    render(
+  it('is as wide as its label unless stretched', async () => {
+    await render(
       <Chip
         size='preset'
         label='₹40,000'
@@ -235,8 +235,8 @@ describe('Chip', () => {
     expect(chipStyle('₹40,000')).toMatchObject({ alignSelf: 'flex-start', justifyContent: 'flex-start' })
   })
 
-  it('fills the width it is given, with the label in the middle, when stretched', () => {
-    render(
+  it('fills the width it is given, with the label in the middle, when stretched', async () => {
+    await render(
       <Chip
         size='preset'
         label='₹40,000'
@@ -247,14 +247,14 @@ describe('Chip', () => {
     expect(chipStyle('₹40,000')).toMatchObject({ alignSelf: 'stretch', justifyContent: 'center' })
   })
 
-  it('stays m unless a size is given', () => {
-    render(<Chip label='Bills' />)
+  it('stays m unless a size is given', async () => {
+    await render(<Chip label='Bills' />)
 
     expect(chipStyle('Bills').minHeight).toBe(CHIP_METRICS.m.height)
   })
 
-  it('draws amount presets with tabular digits', () => {
-    render(
+  it('draws amount presets with tabular digits', async () => {
+    await render(
       <Chip
         label='₹40,000'
         tabular
@@ -273,8 +273,8 @@ describe('Chip', () => {
     ['Pressed', Pressed],
     ['Disabled', Disabled],
     ['Selection', Selection],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

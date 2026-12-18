@@ -1,15 +1,16 @@
+import { getByHostType } from '@/test-utils/host-queries'
+import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { Modal, StyleSheet, Text } from 'react-native'
-import { Scrim } from '@/ui/atoms/scrim/scrim'
+import { StyleSheet, Text } from 'react-native'
 import { ModalLayer } from './modal-layer'
 import * as stories from './modal-layer.stories'
 
 const { Playground } = composeStories(stories)
 
-function renderLayer(props: Partial<Parameters<typeof ModalLayer>[0]> = {}) {
+async function renderLayer(props: Partial<Parameters<typeof ModalLayer>[0]> = {}) {
   const onClose = jest.fn()
-  render(
+  await render(
     <ModalLayer
       visible
       onClose={onClose}
@@ -18,12 +19,17 @@ function renderLayer(props: Partial<Parameters<typeof ModalLayer>[0]> = {}) {
       <Text>Dialog content</Text>
     </ModalLayer>
   )
-  return { onClose, modal: screen.UNSAFE_getByType(Modal) }
+  return { onClose }
+}
+
+// React Native's Jest mock draws the Modal only while it is visible.
+function modal() {
+  return getByHostType('Modal')
 }
 
 describe('ModalLayer', () => {
-  it('shows its content over a scrim when visible', () => {
-    renderLayer({ testID: 'layer' })
+  it('shows its content over a scrim when visible', async () => {
+    await renderLayer({ testID: 'layer' })
 
     expect(screen.getByText('Dialog content')).toBeTruthy()
     expect(screen.getByTestId('layer-scrim', { includeHiddenElements: true })).toBeTruthy()
@@ -31,8 +37,8 @@ describe('ModalLayer', () => {
 
   // The scrim is the first element of the Modal's window. Shown to TalkBack, it took the focus when
   // a dialog opened (seen on a Pixel 9), before the dialog's title.
-  it('hides the scrim from TalkBack, so its focus starts on the content', () => {
-    renderLayer({ testID: 'layer' })
+  it('hides the scrim from TalkBack, so its focus starts on the content', async () => {
+    await renderLayer({ testID: 'layer' })
 
     const scrim = screen.getByTestId('layer-scrim', { includeHiddenElements: true })
     expect(screen.queryByRole('button')).toBeNull()
@@ -40,32 +46,32 @@ describe('ModalLayer', () => {
     expect(scrim.props.accessible).toBe(false)
   })
 
-  it('shows nothing when not visible', () => {
-    renderLayer({ visible: false })
+  it('shows nothing when not visible', async () => {
+    await renderLayer({ visible: false })
 
     expect(screen.queryByText('Dialog content')).toBeNull()
   })
 
-  it('closes on a scrim tap', () => {
-    const { onClose } = renderLayer({ testID: 'layer' })
+  it('closes on a scrim tap', async () => {
+    const { onClose } = await renderLayer({ testID: 'layer' })
 
-    fireEvent.press(screen.getByTestId('layer-scrim', { includeHiddenElements: true }))
-
-    expect(onClose).toHaveBeenCalledTimes(1)
-  })
-
-  it('closes on the Android back button', () => {
-    const { onClose, modal } = renderLayer()
-
-    fireEvent(modal, 'requestClose')
+    await fireEvent.press(screen.getByTestId('layer-scrim', { includeHiddenElements: true }))
 
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('is a transparent, edge-to-edge Modal that fades in', () => {
-    const { modal } = renderLayer()
+  it('closes on the Android back button', async () => {
+    const { onClose } = await renderLayer()
 
-    expect(modal.props).toMatchObject({
+    await fireEvent(modal(), 'requestClose')
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('is a transparent, edge-to-edge Modal that fades in', async () => {
+    await renderLayer()
+
+    expect(modal().props).toMatchObject({
       transparent: true,
       animationType: 'fade',
       statusBarTranslucent: true,
@@ -73,17 +79,17 @@ describe('ModalLayer', () => {
     })
   })
 
-  it('passes onShow to the Modal', () => {
+  it('passes onShow to the Modal', async () => {
     const onShow = jest.fn()
-    const { modal } = renderLayer({ onShow })
+    await renderLayer({ onShow })
 
-    fireEvent(modal, 'show')
+    await fireEvent(modal(), 'show')
 
     expect(onShow).toHaveBeenCalledTimes(1)
   })
 
-  it('centres the content, 24 from the sides', () => {
-    renderLayer({ testID: 'layer' })
+  it('centres the content, 24 from the sides', async () => {
+    await renderLayer({ testID: 'layer' })
 
     expect(StyleSheet.flatten(screen.getByTestId('layer-content').props.style)).toMatchObject({
       flex: 1,
@@ -92,10 +98,15 @@ describe('ModalLayer', () => {
     })
   })
 
-  it('renders the stories, and opens and closes the demo', () => {
-    render(<Playground />)
-    fireEvent.press(screen.getByRole('button', { name: 'Open the layer' }))
-    fireEvent.press(screen.UNSAFE_getByType(Scrim))
+  it('renders the stories, and opens and closes the demo', async () => {
+    await render(<Playground />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Open the layer' }))
+    // The Scrim is the view drawn in overlayScrim (the story gives the layer no testID).
+    const scrims = screen.container.queryAll(
+      (node) => StyleSheet.flatten(node.props.style)?.backgroundColor === light.colors.overlayScrim
+    )
+    expect(scrims).toHaveLength(1)
+    await fireEvent.press(scrims[0])
     expect(screen.getByText('Closed 1 times')).toBeTruthy()
   })
 })

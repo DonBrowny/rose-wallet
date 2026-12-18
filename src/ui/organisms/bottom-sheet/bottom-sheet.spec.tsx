@@ -1,7 +1,8 @@
+import { queryAllByHostType } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { TextField } from '@/ui/atoms/text-field/text-field'
-import { BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet'
+import { BottomSheetModal, type BottomSheetModalProps } from '@gorhom/bottom-sheet'
 import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo, BackHandler, StyleSheet, Text } from 'react-native'
@@ -30,29 +31,40 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-function pressBack() {
-  act(() => {
+async function pressBack() {
+  await act(() => {
     ;[...backListeners].reverse().some((listener) => listener())
   })
 }
 
-// The library's modal (Jest mock in jest-setup.js): dismiss() is what a swipe down ends in.
-function swipeDown() {
-  act(() => {
-    ;(screen.UNSAFE_getByType(BottomSheetModal).instance as BottomSheetModal).dismiss()
+// The library's modal (Jest mock in jest-setup.js), the one mounted: a component with props and the modal's methods.
+type MountedModal = BottomSheetModal & { props: BottomSheetModalProps }
+
+function sheetModal() {
+  const modals = jest
+    .requireMock<{ mountedBottomSheetModals: () => MountedModal[] }>('@gorhom/bottom-sheet')
+    .mountedBottomSheetModals()
+  expect(modals).toHaveLength(1)
+  return modals[0]
+}
+
+// dismiss() is what a swipe down ends in.
+async function swipeDown() {
+  await act(() => {
+    sheetModal().dismiss()
   })
 }
 
 // The keyboard events BottomSheet listens to (react-native-keyboard-controller's Jest mock catches the listeners).
-function keyboard(event: 'keyboardWillShow' | 'keyboardWillHide') {
+async function keyboard(event: 'keyboardWillShow' | 'keyboardWillHide') {
   const calls = jest.mocked(KeyboardEvents.addListener).mock.calls.filter(([name]) => name === event)
   const listener = calls[calls.length - 1][1] as () => void
-  act(() => listener())
+  await act(() => listener())
 }
 
-function renderSheet(props: Partial<BottomSheetProps> = {}, body = <Text>Body</Text>) {
+async function renderSheet(props: Partial<BottomSheetProps> = {}, body = <Text>Body</Text>) {
   const onClose = jest.fn()
-  const view = render(
+  const view = await render(
     <BottomSheet
       testID='sheet'
       visible
@@ -66,8 +78,8 @@ function renderSheet(props: Partial<BottomSheetProps> = {}, body = <Text>Body</T
 }
 
 describe('BottomSheet', () => {
-  it('shows its label, title and body when visible', () => {
-    renderSheet({ label: 'August budget', title: 'Move to a category' })
+  it('shows its label, title and body when visible', async () => {
+    await renderSheet({ label: 'August budget', title: 'Move to a category' })
 
     expect(screen.getByText('August budget')).toBeTruthy()
     expect(screen.getByText('Move to a category')).toBeTruthy()
@@ -101,27 +113,27 @@ describe('BottomSheet', () => {
         .mockClear()
     })
 
-    it('moves to the label once the sheet is up', () => {
-      renderSheet({ label: 'August budget', title: 'Move to a category' })
+    it('moves to the label once the sheet is up', async () => {
+      await renderSheet({ label: 'August budget', title: 'Move to a category' })
 
       expect(focusedTexts()).toEqual(['August budget'])
     })
 
-    it('moves to the title when there is no label', () => {
-      renderSheet({ title: 'Move to a category' })
+    it('moves to the title when there is no label', async () => {
+      await renderSheet({ title: 'Move to a category' })
 
       expect(focusedTexts()).toEqual(['Move to a category'])
     })
 
-    it('moves once per opening, not on each later snap (the keyboard moves the sheet)', () => {
-      renderSheet({ label: 'August budget' })
-      act(() => screen.UNSAFE_getByType(BottomSheetModal).props.onChange(0, 0, 0))
+    it('moves once per opening, not on each later snap (the keyboard moves the sheet)', async () => {
+      await renderSheet({ label: 'August budget' })
+      await act(() => sheetModal().props.onChange!(0, 0, 0))
 
       expect(focusedTexts()).toEqual(['August budget'])
     })
 
-    it('moves again when the sheet opens again', () => {
-      const { rerender, onClose } = renderSheet({ label: 'August budget' })
+    it('moves again when the sheet opens again', async () => {
+      const { rerender, onClose } = await renderSheet({ label: 'August budget' })
       const sheet = (visible: boolean) => (
         <BottomSheet
           testID='sheet'
@@ -132,8 +144,8 @@ describe('BottomSheet', () => {
           <Text>Body</Text>
         </BottomSheet>
       )
-      rerender(sheet(false))
-      rerender(sheet(true))
+      await rerender(sheet(false))
+      await rerender(sheet(true))
 
       expect(focusedTexts()).toEqual(['August budget', 'August budget'])
     })
@@ -141,8 +153,8 @@ describe('BottomSheet', () => {
 
   // The full-screen scrim comes before the sheet's own elements. Shown to TalkBack, it sometimes took
   // the focus when the sheet opened, and got it back after a dialog over the sheet closed (Pixel 9).
-  it('hides the scrim from TalkBack, so its focus stays in the sheet', () => {
-    renderSheet({ label: 'August budget' })
+  it('hides the scrim from TalkBack, so its focus stays in the sheet', async () => {
+    await renderSheet({ label: 'August budget' })
 
     const scrim = screen.getByTestId('sheet-scrim', { includeHiddenElements: true })
     expect(scrim.props.importantForAccessibility).toBe('no-hide-descendants')
@@ -150,27 +162,27 @@ describe('BottomSheet', () => {
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
   })
 
-  it('shows nothing when not visible', () => {
-    renderSheet({ visible: false })
+  it('shows nothing when not visible', async () => {
+    await renderSheet({ visible: false })
 
     expect(screen.queryByText('Body')).toBeNull()
   })
 
-  it('closes on a scrim tap, on the Android back button and on a swipe down', () => {
-    const { onClose } = renderSheet()
+  it('closes on a scrim tap, on the Android back button and on a swipe down', async () => {
+    const { onClose } = await renderSheet()
 
-    fireEvent.press(screen.getByTestId('sheet-scrim', { includeHiddenElements: true }))
-    pressBack()
-    swipeDown()
+    await fireEvent.press(screen.getByTestId('sheet-scrim', { includeHiddenElements: true }))
+    await pressBack()
+    await swipeDown()
 
     expect(onClose).toHaveBeenCalledTimes(3)
   })
 
-  it('listens for the back button only while it is open', () => {
-    const { onClose, rerender } = renderSheet({ visible: false })
+  it('listens for the back button only while it is open', async () => {
+    const { onClose, rerender } = await renderSheet({ visible: false })
     expect(backListeners).toHaveLength(0)
 
-    rerender(
+    await rerender(
       <BottomSheet
         visible
         onClose={onClose}
@@ -178,7 +190,7 @@ describe('BottomSheet', () => {
     )
     expect(backListeners).toHaveLength(1)
 
-    rerender(
+    await rerender(
       <BottomSheet
         visible={false}
         onClose={onClose}
@@ -187,14 +199,14 @@ describe('BottomSheet', () => {
     expect(backListeners).toHaveLength(0)
   })
 
-  it('does not dismiss a sheet it never presented, so the sheet still opens later', () => {
+  it('does not dismiss a sheet it never presented, so the sheet still opens later', async () => {
     // The library marks a sheet dismissed before it was ever presented as dismissing, and then
     // never shows it: on the device the sheet did not open.
     const dismiss = jest.spyOn(BottomSheetModal.prototype, 'dismiss')
-    const { onClose, rerender } = renderSheet({ visible: false })
+    const { onClose, rerender } = await renderSheet({ visible: false })
     expect(dismiss).not.toHaveBeenCalled()
 
-    rerender(
+    await rerender(
       <BottomSheet
         visible
         onClose={onClose}
@@ -204,7 +216,7 @@ describe('BottomSheet', () => {
     )
     expect(screen.getByText('Body')).toBeTruthy()
 
-    rerender(
+    await rerender(
       <BottomSheet
         visible={false}
         onClose={onClose}
@@ -216,10 +228,10 @@ describe('BottomSheet', () => {
     expect(screen.queryByText('Body')).toBeNull()
   })
 
-  it('does not call onClose when the caller closes it', () => {
-    const { onClose, rerender } = renderSheet()
+  it('does not call onClose when the caller closes it', async () => {
+    const { onClose, rerender } = await renderSheet()
 
-    rerender(
+    await rerender(
       <BottomSheet
         testID='sheet'
         visible={false}
@@ -233,10 +245,10 @@ describe('BottomSheet', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('is a BottomSheetModal that sizes to its content, closes on a swipe and keeps above the keyboard', () => {
-    renderSheet()
+  it('is a BottomSheetModal that sizes to its content, closes on a swipe and keeps above the keyboard', async () => {
+    await renderSheet()
 
-    expect(screen.UNSAFE_getByType(BottomSheetModal).props).toMatchObject({
+    expect(sheetModal().props).toMatchObject({
       enableDynamicSizing: true,
       enablePanDownToClose: true,
       keyboardBehavior: 'interactive',
@@ -248,10 +260,12 @@ describe('BottomSheet', () => {
     })
   })
 
-  it('draws the panel in surface2 with radius.xl top corners, and the grabber as its handle', () => {
-    renderSheet()
+  it('draws the panel in surface2 with radius.xl top corners, and the grabber as its handle', async () => {
+    await renderSheet()
 
-    expect(StyleSheet.flatten(screen.getByTestId('sheet-background').props.style)).toMatchObject({
+    expect(
+      StyleSheet.flatten(screen.getByTestId('sheet-background', { includeHiddenElements: true }).props.style)
+    ).toMatchObject({
       backgroundColor: colors.surface2,
       borderTopLeftRadius: radius.xl,
       borderTopRightRadius: radius.xl,
@@ -261,8 +275,8 @@ describe('BottomSheet', () => {
     expect(handle.props.importantForAccessibility).toBe('no-hide-descendants')
   })
 
-  it('pads its content 20 at the sides and 20 plus the bottom inset at the foot', () => {
-    renderSheet()
+  it('pads its content 20 at the sides and 20 plus the bottom inset at the foot', async () => {
+    await renderSheet()
 
     expect(StyleSheet.flatten(screen.getByTestId('sheet').props.style)).toMatchObject({
       paddingHorizontal: 20,
@@ -271,39 +285,41 @@ describe('BottomSheet', () => {
     })
   })
 
-  it('drops the bottom inset from its foot while the keyboard is up, which covers the navigation bar', () => {
+  it('drops the bottom inset from its foot while the keyboard is up, which covers the navigation bar', async () => {
     const runtime = (UnistylesRuntime as unknown as { miniRuntime: { insets: { bottom: number } } }).miniRuntime
     runtime.insets.bottom = 24
     const paddingBottom = () => StyleSheet.flatten(screen.getByTestId('sheet').props.style).paddingBottom
 
     try {
-      renderSheet()
+      await renderSheet()
       expect(paddingBottom()).toBe(44)
 
-      keyboard('keyboardWillShow')
+      await keyboard('keyboardWillShow')
       expect(paddingBottom()).toBe(20)
 
-      keyboard('keyboardWillHide')
+      await keyboard('keyboardWillHide')
       expect(paddingBottom()).toBe(44)
     } finally {
       runtime.insets.bottom = 0
     }
   })
 
-  it('scrolls its content when scrollable', () => {
-    renderSheet({ scrollable: true })
+  it('scrolls its content when scrollable', async () => {
+    await renderSheet({ scrollable: true })
 
-    expect(screen.UNSAFE_getAllByType(BottomSheetScrollView)).toHaveLength(1)
+    // The library's Jest mock draws BottomSheetScrollView as React Native's ScrollView.
+    expect(queryAllByHostType('RCTScrollView')).toHaveLength(1)
   })
 
-  it('gives a TextField the sheet’s own input, so the sheet moves up with the keyboard', () => {
-    renderSheet({}, <TextField label='Monthly budget' />)
+  it('gives a TextField the sheet’s own input, so the sheet moves up with the keyboard', async () => {
+    await renderSheet({}, <TextField label='Monthly budget' />)
 
-    expect(screen.UNSAFE_getAllByType(BottomSheetTextInput)).toHaveLength(1)
+    // The Jest mock of BottomSheetTextInput (jest-setup.js) marks its TextInput.
+    expect(queryAllByHostType('TextInput').filter((node) => node.props.testOnly_bottomSheetTextInput)).toHaveLength(1)
   })
 
-  it('sets the label in the label token, textSubtle, and the title in headingSm', () => {
-    renderSheet({ label: 'Add an expense', title: 'Move to a category' })
+  it('sets the label in the label token, textSubtle, and the title in headingSm', async () => {
+    await renderSheet({ label: 'Add an expense', title: 'Move to a category' })
 
     expect(StyleSheet.flatten(screen.getByText('Add an expense').props.style)).toMatchObject({
       fontSize: typography.label.fontSize,
@@ -315,55 +331,55 @@ describe('BottomSheet', () => {
     })
   })
 
-  it('draws the action pair, and each button does its own thing', () => {
+  it('draws the action pair, and each button does its own thing', async () => {
     const onCancel = jest.fn()
     const onSave = jest.fn()
-    const { onClose } = renderSheet({
+    const { onClose } = await renderSheet({
       actions: {
         secondary: { label: 'Cancel', onPress: onCancel },
         primary: { label: 'Save budget', onPress: onSave },
       },
     })
 
-    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
-    fireEvent.press(screen.getByRole('button', { name: 'Save budget' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Save budget' }))
 
     expect(onCancel).toHaveBeenCalledTimes(1)
     expect(onSave).toHaveBeenCalledTimes(1)
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('has no action pair unless given one', () => {
-    renderSheet()
+  it('has no action pair unless given one', async () => {
+    await renderSheet()
 
     expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 
-  it('renders the stories, and opens and closes them', () => {
-    render(<Playground />)
-    fireEvent.press(screen.getByRole('button', { name: 'Open the sheet' }))
-    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
+  it('renders the stories, and opens and closes them', async () => {
+    await render(<Playground />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Open the sheet' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByText('Last closed: Cancel')).toBeTruthy()
 
-    render(<AddExpense />)
-    fireEvent.press(screen.getByRole('button', { name: 'Add an expense' }))
-    fireEvent.press(screen.getByRole('button', { name: 'Scan messages, 3 new bank alerts waiting' }))
+    await render(<AddExpense />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Add an expense' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Scan messages, 3 new bank alerts waiting' }))
     expect(screen.getByText('Last closed: an option')).toBeTruthy()
 
-    render(<WithKeyboard />)
-    fireEvent.press(screen.getByRole('button', { name: 'Edit the budget' }))
+    await render(<WithKeyboard />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit the budget' }))
     expect(screen.getByText('Monthly budget')).toBeTruthy()
 
-    render(<WithTitle />)
-    fireEvent.press(screen.getByRole('button', { name: 'Recategorise' }))
-    pressBack()
+    await render(<WithTitle />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Recategorise' }))
+    await pressBack()
     expect(screen.getByText('Last closed: swipe, scrim or Back')).toBeTruthy()
 
-    render(<Scrollable />)
-    fireEvent.press(screen.getByRole('button', { name: 'A long list' }))
+    await render(<Scrollable />)
+    await fireEvent.press(screen.getByRole('button', { name: 'A long list' }))
     expect(screen.getByText('Category 24')).toBeTruthy()
 
-    render(<Forms />)
+    await render(<Forms />)
     expect(screen.getByRole('button', { name: 'Add an expense' })).toBeTruthy()
   })
 })

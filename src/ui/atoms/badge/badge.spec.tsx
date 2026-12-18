@@ -11,8 +11,8 @@ const { Playground, Tones, Neutral, Selected, Positive, Warning, Danger } = comp
 const theme = light
 
 describe('Badge', () => {
-  it('draws a neutral badge by default: no fill, a lineStrong edge, textMuted text in meta', () => {
-    render(
+  it('draws a neutral badge by default: no fill, a lineStrong edge, textMuted text in meta', async () => {
+    await render(
       <Badge
         testID='badge'
         label='Draft'
@@ -35,18 +35,24 @@ describe('Badge', () => {
     ['positive', theme.colors.positiveFill, theme.colors.positiveEdge, theme.colors.positiveText],
     ['warning', theme.colors.warningFill, theme.colors.warningEdge, theme.colors.warningText],
     ['danger', theme.colors.dangerFill, theme.colors.dangerEdge, theme.colors.dangerText],
-  ] as const)('draws the %s tone in its fill, edge and text colours', (tone, backgroundColor, borderColor, color) => {
-    render(
-      <Badge
-        testID='badge'
-        tone={tone}
-        label='Label'
-      />
-    )
+  ] as const)(
+    'draws the %s tone in its fill, edge and text colours',
+    async (tone, backgroundColor, borderColor, color) => {
+      await render(
+        <Badge
+          testID='badge'
+          tone={tone}
+          label='Label'
+        />
+      )
 
-    expect(StyleSheet.flatten(screen.getByTestId('badge').props.style)).toMatchObject({ backgroundColor, borderColor })
-    expect(StyleSheet.flatten(screen.getByText('Label').props.style).color).toBe(color)
-  })
+      expect(StyleSheet.flatten(screen.getByTestId('badge').props.style)).toMatchObject({
+        backgroundColor,
+        borderColor,
+      })
+      expect(StyleSheet.flatten(screen.getByText('Label').props.style).color).toBe(color)
+    }
+  )
 
   it.each([
     ['Playground', Playground],
@@ -56,8 +62,8 @@ describe('Badge', () => {
     ['Positive', Positive],
     ['Warning', Warning],
     ['Danger', Danger],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

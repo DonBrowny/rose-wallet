@@ -20,8 +20,8 @@ describe('SmsReviewItem', () => {
     jest.clearAllMocks()
   })
 
-  it('renders bank name, date text, highlighted sms, and inputs', () => {
-    const { getByText, getByTestId } = render(<SmsReviewItem {...baseProps} />)
+  it('renders bank name, date text, highlighted sms, and inputs', async () => {
+    const { getByText, getByTestId } = await render(<SmsReviewItem {...baseProps} />)
 
     expect(getByText('Bank:')).toBeTruthy()
     expect(getByText('HDFC')).toBeTruthy()
@@ -35,11 +35,11 @@ describe('SmsReviewItem', () => {
     expect(getByTestId('merchant-input').props.value).toBe('STORE')
   })
 
-  it('calls change handlers when input values change', () => {
+  it('calls change handlers when input values change', async () => {
     const onChangeAmount = jest.fn()
     const onChangeMerchant = jest.fn()
 
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <SmsReviewItem
         {...baseProps}
         onChangeAmount={onChangeAmount}
@@ -47,8 +47,8 @@ describe('SmsReviewItem', () => {
       />
     )
 
-    fireEvent.changeText(getByTestId('amount-input'), '250')
-    fireEvent.changeText(getByTestId('merchant-input'), 'NEW STORE')
+    await fireEvent.changeText(getByTestId('amount-input'), '250')
+    await fireEvent.changeText(getByTestId('merchant-input'), 'NEW STORE')
 
     expect(onChangeAmount).toHaveBeenCalledWith('250')
     expect(onChangeMerchant).toHaveBeenCalledWith('NEW STORE')

@@ -1,3 +1,4 @@
+import { getIcon, queryIcon } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
@@ -19,9 +20,9 @@ function iconStroke(testID: string) {
 }
 
 describe('SettingsRow', () => {
-  it('is a button that reads the title, the subtitle and the badge', () => {
+  it('is a button that reads the title, the subtitle and the badge', async () => {
     const onPress = jest.fn()
-    render(
+    await render(
       <SettingsRow
         icon={Wallet}
         title='Message formats'
@@ -31,13 +32,15 @@ describe('SettingsRow', () => {
       />
     )
 
-    fireEvent.press(screen.getByRole('button', { name: 'Message formats, How each bank’s SMS is read, 3 to review' }))
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Message formats, How each bank’s SMS is read, 3 to review' })
+    )
 
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  it('draws the icon in brandLink, the title in body medium, the subtitle in meta textSubtle, and a chevron', () => {
-    render(
+  it('draws the icon in brandLink, the title in body medium, the subtitle in meta textSubtle, and a chevron', async () => {
+    await render(
       <SettingsRow
         testID='row'
         icon={Wallet}
@@ -48,7 +51,7 @@ describe('SettingsRow', () => {
 
     expect(iconStroke('row-icon')).toBe(light.colors.brandLink)
     expect(iconStroke('row-chevron')).toBe(light.colors.iconSubtle)
-    expect(screen.UNSAFE_getByType(ChevronRight)).toBeTruthy()
+    expect(getIcon(ChevronRight)).toBeTruthy()
     expect(
       StyleSheet.flatten(screen.getByText('Monthly budget', { includeHiddenElements: true }).props.style)
     ).toMatchObject({
@@ -64,8 +67,8 @@ describe('SettingsRow', () => {
     })
   })
 
-  it('has no edge of its own in a group card, at least 56 high', () => {
-    render(
+  it('has no edge of its own in a group card, at least 56 high', async () => {
+    await render(
       <SettingsRow
         testID='row'
         icon={Wallet}
@@ -77,8 +80,8 @@ describe('SettingsRow', () => {
     expect(rowStyle().backgroundColor).toBeUndefined()
   })
 
-  it('draws a lineSubtle hairline under it between rows', () => {
-    render(
+  it('draws a lineSubtle hairline under it between rows', async () => {
+    await render(
       <SettingsRow
         testID='row'
         icon={Wallet}
@@ -90,8 +93,8 @@ describe('SettingsRow', () => {
     expect(rowStyle()).toMatchObject({ borderBottomWidth: 1, borderBottomColor: light.colors.lineSubtle })
   })
 
-  it('draws its own surface1 card when framed', () => {
-    render(
+  it('draws its own surface1 card when framed', async () => {
+    await render(
       <SettingsRow
         testID='row'
         icon={Wallet}
@@ -108,8 +111,8 @@ describe('SettingsRow', () => {
     })
   })
 
-  it('draws the danger tone in dangerText and dangerIcon, without a chevron', () => {
-    render(
+  it('draws the danger tone in dangerText and dangerIcon, without a chevron', async () => {
+    await render(
       <SettingsRow
         testID='row'
         icon={RotateCcw}
@@ -126,11 +129,11 @@ describe('SettingsRow', () => {
     expect(
       StyleSheet.flatten(screen.getByText('Delete every expense', { includeHiddenElements: true }).props.style).color
     ).toBe(light.colors.textSubtle)
-    expect(screen.UNSAFE_queryByType(ChevronRight)).toBeNull()
+    expect(queryIcon(ChevronRight)).toBeNull()
   })
 
-  it('fills with statePressedBg when pressed', () => {
-    render(
+  it('fills with statePressedBg when pressed', async () => {
+    await render(
       <SettingsRow
         testID='row'
         icon={Wallet}
@@ -149,8 +152,8 @@ describe('SettingsRow', () => {
     ['Badges', Badges],
     ['Danger', Danger],
     ['States', States],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

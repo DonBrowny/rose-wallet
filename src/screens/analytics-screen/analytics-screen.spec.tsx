@@ -7,8 +7,8 @@ jest.mock('expo-image', () => ({
 }))
 
 describe('AnalyticsScreen', () => {
-  it('renders under construction content', () => {
-    const { getByText } = render(<AnalyticsScreen />)
+  it('renders under construction content', async () => {
+    const { getByText } = await render(<AnalyticsScreen />)
     expect(getByText('Under Construction')).toBeTruthy()
   })
 })

@@ -19,10 +19,10 @@ describe('MonthPicker', () => {
     jest.useRealTimers()
   })
 
-  it('shows only the current month when there are no expenses', () => {
+  it('shows only the current month when there are no expenses', async () => {
     mockEarliest.mockReturnValue({ data: null })
 
-    const { getByText, queryByText } = render(
+    const { getByText, queryByText } = await render(
       <MonthPicker
         selectedYear={2026}
         selectedMonth={11}
@@ -34,11 +34,11 @@ describe('MonthPicker', () => {
     expect(queryByText('Last Month')).toBeNull()
   })
 
-  it('starts at the month of the earliest expense', () => {
+  it('starts at the month of the earliest expense', async () => {
     mockEarliest.mockReturnValue({ data: new Date(2026, 9, 3) })
     const onMonthSelect = jest.fn()
 
-    const { getByText, queryByText } = render(
+    const { getByText, queryByText } = await render(
       <MonthPicker
         selectedYear={2026}
         selectedMonth={11}
@@ -46,15 +46,15 @@ describe('MonthPicker', () => {
       />
     )
 
-    fireEvent.press(getByText('Oct 26'))
+    await fireEvent.press(getByText('Oct 26'))
     expect(onMonthSelect).toHaveBeenCalledWith(2026, 9)
     expect(queryByText('Sep 26')).toBeNull()
   })
 
-  it('highlights an older selected month that a link opened', () => {
+  it('highlights an older selected month that a link opened', async () => {
     mockEarliest.mockReturnValue({ data: new Date(2026, 9, 3) })
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <MonthPicker
         selectedYear={2026}
         selectedMonth={9}
@@ -65,10 +65,10 @@ describe('MonthPicker', () => {
     expect(StyleSheet.flatten(getByText('Oct 26').props.style).color).toBe(palette.ink[7])
   })
 
-  it('still lists the selected month before the earliest expense has loaded', () => {
+  it('still lists the selected month before the earliest expense has loaded', async () => {
     mockEarliest.mockReturnValue({ data: undefined })
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <MonthPicker
         selectedYear={2026}
         selectedMonth={9}

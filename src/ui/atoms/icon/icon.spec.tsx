@@ -14,8 +14,8 @@ function strokeOf(testID: string) {
 }
 
 describe('Icon', () => {
-  it('draws a Lucide icon in textPrimary, 20 dp, with a 1.5 line by default', () => {
-    render(
+  it('draws a Lucide icon in textPrimary, 20 dp, with a 1.5 line by default', async () => {
+    await render(
       <Icon
         testID='icon'
         icon={Plus}
@@ -29,8 +29,8 @@ describe('Icon', () => {
     expect(svg.props.strokeWidth).toBe(1.5)
   })
 
-  it('colours the icon with a theme colour by name', () => {
-    render(
+  it('colours the icon with a theme colour by name', async () => {
+    await render(
       <Icon
         testID='icon'
         icon={Plus}
@@ -41,8 +41,8 @@ describe('Icon', () => {
     expect(strokeOf('icon')).toBe(light.colors.warningIcon)
   })
 
-  it('colours the icon with a function of the theme', () => {
-    render(
+  it('colours the icon with a function of the theme', async () => {
+    await render(
       <Icon
         testID='icon'
         icon={Plus}
@@ -53,8 +53,8 @@ describe('Icon', () => {
     expect(strokeOf('icon')).toBe(light.categories[0].icon)
   })
 
-  it('takes a size and a line width', () => {
-    render(
+  it('takes a size and a line width', async () => {
+    await render(
       <Icon
         testID='icon'
         icon={Plus}
@@ -68,8 +68,8 @@ describe('Icon', () => {
     expect(svg.props.strokeWidth).toBe(2)
   })
 
-  it('is hidden from TalkBack unless it has a label', () => {
-    render(
+  it('is hidden from TalkBack unless it has a label', async () => {
+    await render(
       <>
         <Icon
           testID='decorative'
@@ -92,8 +92,8 @@ describe('Icon', () => {
     ['Sizes', Sizes],
     ['Colors', Colors],
     ['CategoryColors', CategoryColors],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

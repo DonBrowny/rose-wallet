@@ -48,10 +48,10 @@ const PLAN = {
 
 const REPORT = { rowCount: 2, inserted: 1, separated: 0 } as StatementImportReport
 
-function renderScreen() {
+async function renderScreen() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const invalidate = jest.spyOn(queryClient, 'invalidateQueries')
-  const utils = render(
+  const utils = await render(
     <QueryClientProvider client={queryClient}>
       <ImportStatementScreen />
     </QueryClientProvider>
@@ -76,37 +76,37 @@ describe('ImportStatementScreen', () => {
     useStatementImportStore.setState(actions)
   })
 
-  it('picks a file, from the Excel and CSV types or from all files', () => {
-    const { getByText } = renderScreen()
+  it('picks a file, from the Excel and CSV types or from all files', async () => {
+    const { getByText } = await renderScreen()
 
-    fireEvent.press(getByText('Choose file'))
+    await fireEvent.press(getByText('Choose file'))
     expect(actions.pickFile).toHaveBeenCalledWith({ template: undefined })
-    fireEvent.press(getByText(/Browse all files/))
+    await fireEvent.press(getByText(/Browse all files/))
     expect(actions.pickFile).toHaveBeenCalledWith({ anyType: true, template: undefined })
-    fireEvent.press(getByText('Past imports'))
+    await fireEvent.press(getByText('Past imports'))
     expect(router.push).toHaveBeenCalledWith('/(shared)/statement-imports')
-    fireEvent.press(getByText('Statement templates'))
+    await fireEvent.press(getByText('Statement templates'))
     expect(router.replace).toHaveBeenCalledWith('/(shared)/statement-templates')
     expect(mockScreenOptions).not.toHaveBeenCalled()
   })
 
-  it('picks a file to build a template from, or to edit one', () => {
+  it('picks a file to build a template from, or to edit one', async () => {
     mockParams = { template: 'new' }
-    const { getByText, queryByText, rerender } = renderScreen()
+    const { getByText, queryByText, rerender } = await renderScreen()
 
     expect(mockScreenOptions).toHaveBeenLastCalledWith({ headerTitle: 'New Template' })
     expect(queryByText('Past imports')).toBeNull()
-    fireEvent.press(getByText('Choose file'))
+    await fireEvent.press(getByText('Choose file'))
     expect(actions.pickFile).toHaveBeenLastCalledWith({ template: { templateId: null } })
 
     mockParams = { template: 'hdfc-savings' }
-    rerender(
+    await rerender(
       <QueryClientProvider client={new QueryClient()}>
         <ImportStatementScreen />
       </QueryClientProvider>
     )
     expect(mockScreenOptions).toHaveBeenLastCalledWith({ headerTitle: 'Edit Template' })
-    fireEvent.press(getByText('Choose file'))
+    await fireEvent.press(getByText('Choose file'))
     expect(actions.pickFile).toHaveBeenLastCalledWith({ template: { templateId: 'hdfc-savings' } })
   })
 
@@ -116,15 +116,15 @@ describe('ImportStatementScreen', () => {
       sheetRows: iciciCreditCardRows,
       templateTarget: { base: null, rowId: null },
     })
-    const { getByText, getByTestId, getByPlaceholderText, invalidate } = renderScreen()
+    const { getByText, getByTestId, getByPlaceholderText, invalidate } = await renderScreen()
 
     expect(getByText(/doesn't know this statement's layout yet/)).toBeTruthy()
-    fireEvent.press(getByTestId('statement-row-3'))
-    fireEvent.press(getByText('Next'))
-    fireEvent.press(getByText('Next'))
-    fireEvent.changeText(getByPlaceholderText('e.g. Savings account'), 'Rewards card')
-    fireEvent.changeText(getByPlaceholderText('e.g. Example Bank'), 'Example Bank')
-    await act(async () => fireEvent.press(getByText('Save and import')))
+    await fireEvent.press(getByTestId('statement-row-3'))
+    await fireEvent.press(getByText('Next'))
+    await fireEvent.press(getByText('Next'))
+    await fireEvent.changeText(getByPlaceholderText('e.g. Savings account'), 'Rewards card')
+    await fireEvent.changeText(getByPlaceholderText('e.g. Example Bank'), 'Example Bank')
+    await act(async () => await fireEvent.press(getByText('Save and import')))
 
     expect(actions.saveTemplate).toHaveBeenCalledWith(expect.objectContaining({ name: 'Rewards card' }))
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['statement-templates'] })
@@ -139,28 +139,28 @@ describe('ImportStatementScreen', () => {
       sheetRows: iciciCreditCardRows,
       templateTarget: { base: null, rowId: null },
     })
-    const { getByText, getByTestId, getByPlaceholderText } = renderScreen()
+    const { getByText, getByTestId, getByPlaceholderText } = await renderScreen()
 
-    fireEvent.press(getByTestId('statement-row-3'))
-    fireEvent.press(getByText('Next'))
-    fireEvent.press(getByText('Next'))
-    fireEvent.changeText(getByPlaceholderText('e.g. Savings account'), 'Rewards card')
-    fireEvent.changeText(getByPlaceholderText('e.g. Example Bank'), 'Example Bank')
-    await act(async () => fireEvent.press(getByText('Save template')))
+    await fireEvent.press(getByTestId('statement-row-3'))
+    await fireEvent.press(getByText('Next'))
+    await fireEvent.press(getByText('Next'))
+    await fireEvent.changeText(getByPlaceholderText('e.g. Savings account'), 'Rewards card')
+    await fireEvent.changeText(getByPlaceholderText('e.g. Example Bank'), 'Example Bank')
+    await act(async () => await fireEvent.press(getByText('Save template')))
 
     expect(router.back).toHaveBeenCalled()
   })
 
-  it('cancels building a template by picking another file, or by leaving when editing', () => {
+  it('cancels building a template by picking another file, or by leaving when editing', async () => {
     useStatementImportStore.setState({
       step: { kind: 'build-template' },
       sheetRows: iciciCreditCardRows,
       templateTarget: { base: null, rowId: null },
     })
-    const { getByText, unmount } = renderScreen()
-    fireEvent.press(getByText('Choose another file'))
+    const { getByText, unmount } = await renderScreen()
+    await fireEvent.press(getByText('Choose another file'))
     expect(actions.pickFile).toHaveBeenCalledWith({ template: undefined })
-    unmount()
+    await unmount()
 
     mockParams = { template: 'new' }
     useStatementImportStore.setState({
@@ -169,26 +169,26 @@ describe('ImportStatementScreen', () => {
       sheetRows: iciciCreditCardRows,
       templateTarget: { base: null, rowId: null },
     })
-    const second = renderScreen()
-    fireEvent.press(second.getByText('Cancel'))
+    const second = await renderScreen()
+    await fireEvent.press(second.getByText('Cancel'))
     expect(router.back).toHaveBeenCalled()
   })
 
-  it('shows why the last file was not used', () => {
+  it('shows why the last file was not used', async () => {
     useStatementImportStore.setState({ step: { kind: 'pick', notice: 'notes.pdf is not an Excel or CSV file.' } })
 
-    const { getByText } = renderScreen()
+    const { getByText } = await renderScreen()
 
     expect(getByText('notes.pdf is not an Excel or CSV file.')).toBeTruthy()
   })
 
-  it('shows the reading state', () => {
+  it('shows the reading state', async () => {
     useStatementImportStore.setState({
       step: { kind: 'reading' },
       file: { uri: 'content://x', name: 'statement.xls' },
     })
 
-    const { getByText } = renderScreen()
+    const { getByText } = await renderScreen()
 
     expect(getByText('Reading statement')).toBeTruthy()
     expect(getByText('Opening statement.xls...')).toBeTruthy()
@@ -196,13 +196,13 @@ describe('ImportStatementScreen', () => {
 
   it('summarizes the plan, imports, and refreshes the expense lists', async () => {
     useStatementImportStore.setState({ step: { kind: 'summary', changed: false }, plan: PLAN })
-    const { getByText, getByTestId, invalidate } = renderScreen()
+    const { getByText, getByTestId, invalidate } = await renderScreen()
 
     expect(getByText('2 Mar – 31 Mar 2026')).toBeTruthy()
     expect(getByTestId('count-new')).toHaveTextContent('1')
     expect(getByTestId('count-existing')).toHaveTextContent('1')
 
-    await act(async () => fireEvent.press(getByText('Import')))
+    await act(async () => await fireEvent.press(getByText('Import')))
 
     expect(actions.continueFromSummary).toHaveBeenCalled()
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['expenses-by-month'] })
@@ -212,9 +212,9 @@ describe('ImportStatementScreen', () => {
   it('does not refresh when the import was not written', async () => {
     actions.continueFromSummary.mockResolvedValueOnce('stale')
     useStatementImportStore.setState({ step: { kind: 'summary', changed: false }, plan: PLAN })
-    const { getByText, invalidate } = renderScreen()
+    const { getByText, invalidate } = await renderScreen()
 
-    await act(async () => fireEvent.press(getByText('Import')))
+    await act(async () => await fireEvent.press(getByText('Import')))
 
     expect(invalidate).not.toHaveBeenCalled()
   })
@@ -235,21 +235,21 @@ describe('ImportStatementScreen', () => {
         },
       ],
     })
-    const { getByText, invalidate } = renderScreen()
+    const { getByText, invalidate } = await renderScreen()
 
-    await act(async () => fireEvent.press(getByText('Food')))
+    await act(async () => await fireEvent.press(getByText('Food')))
     expect(actions.categorize).toHaveBeenCalledWith(0, 'Food')
     expect(invalidate).toHaveBeenCalled()
 
-    fireEvent.press(getByText('Done'))
+    await fireEvent.press(getByText('Done'))
     expect(actions.finishMerchantReview).toHaveBeenCalled()
   })
 
-  it('links to the last month of the statement when done', () => {
+  it('links to the last month of the statement when done', async () => {
     useStatementImportStore.setState({ step: { kind: 'done' }, plan: PLAN, report: REPORT })
-    const { getByText } = renderScreen()
+    const { getByText } = await renderScreen()
 
-    fireEvent.press(getByText('See March 2026'))
+    await fireEvent.press(getByText('See March 2026'))
 
     expect(router.replace).toHaveBeenCalledWith({
       pathname: '/(shared)/expense-history',
@@ -257,20 +257,20 @@ describe('ImportStatementScreen', () => {
     })
   })
 
-  it('explains a file it cannot open, and offers another pick', () => {
+  it('explains a file it cannot open, and offers another pick', async () => {
     useStatementImportStore.setState({ step: { kind: 'unsupported-encryption' } })
-    const { getByText } = renderScreen()
+    const { getByText } = await renderScreen()
 
-    fireEvent.press(getByText('Choose another file'))
+    await fireEvent.press(getByText('Choose another file'))
 
     expect(actions.pickFile).toHaveBeenCalled()
   })
 
-  it('forgets the import when the screen closes', () => {
+  it('forgets the import when the screen closes', async () => {
     useStatementImportStore.setState({ step: { kind: 'summary', changed: false }, plan: PLAN })
-    const { unmount } = renderScreen()
+    const { unmount } = await renderScreen()
 
-    unmount()
+    await unmount()
 
     expect(useStatementImportStore.getState()).toMatchObject({ step: { kind: 'pick', notice: null }, plan: null })
   })

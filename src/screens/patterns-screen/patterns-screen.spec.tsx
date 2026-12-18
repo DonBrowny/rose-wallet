@@ -48,7 +48,7 @@ describe('PatternsScreen', () => {
     ;(useLivePatterns as unknown as jest.Mock).mockReturnValue({ data: [] })
     ;(useRouter as unknown as jest.Mock).mockReturnValue({ push: jest.fn() })
 
-    render(<PatternsScreen />)
+    await render(<PatternsScreen />)
 
     await waitFor(() => {
       expect(mockDiscover).toHaveBeenCalledWith(60)
@@ -63,7 +63,7 @@ describe('PatternsScreen', () => {
     ;(useLivePatterns as unknown as jest.Mock).mockReturnValue({ data: [] })
     ;(useRouter as unknown as jest.Mock).mockReturnValue({ push: jest.fn() })
 
-    const { findByText } = render(<PatternsScreen />)
+    const { findByText } = await render(<PatternsScreen />)
 
     expect(await findByText('No patterns yet')).toBeTruthy()
     expect(mockDiscover).toHaveBeenCalledWith(60)
@@ -76,7 +76,7 @@ describe('PatternsScreen', () => {
     ;(useLivePatterns as unknown as jest.Mock).mockReturnValue({ data: [] })
     ;(useRouter as unknown as jest.Mock).mockReturnValue({ push: jest.fn() })
 
-    const { findByText } = render(<PatternsScreen />)
+    const { findByText } = await render(<PatternsScreen />)
     expect(await findByText('Error Loading Patterns')).toBeTruthy()
     expect(await findByText('boom')).toBeTruthy()
   })
@@ -92,10 +92,10 @@ describe('PatternsScreen', () => {
     const push = jest.fn()
     ;(useRouter as unknown as jest.Mock).mockReturnValue({ push })
 
-    const { getAllByText } = render(<PatternsScreen />)
+    const { getAllByText } = await render(<PatternsScreen />)
     const reviewButtons = getAllByText('Review Pattern')
     expect(reviewButtons.length).toBeGreaterThan(0)
-    fireEvent.press(reviewButtons[0])
+    await fireEvent.press(reviewButtons[0])
     expect(push).toHaveBeenCalled()
 
     await waitFor(() => {

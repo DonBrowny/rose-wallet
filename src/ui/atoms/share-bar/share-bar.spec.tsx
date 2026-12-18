@@ -13,8 +13,8 @@ function styleOf(testID: string) {
 }
 
 describe('ShareBar', () => {
-  it('draws a 6 dp lineSubtle track with a part per category in its colour', () => {
-    render(
+  it('draws a 6 dp lineSubtle track with a part per category in its colour', async () => {
+    await render(
       <ShareBar
         testID='share'
         parts={[
@@ -33,8 +33,8 @@ describe('ShareBar', () => {
     expect(styleOf('share-part-1')).toMatchObject({ width: '25%', backgroundColor: light.categories[1].icon })
   })
 
-  it('draws the 8 dp bar', () => {
-    render(
+  it('draws the 8 dp bar', async () => {
+    await render(
       <ShareBar
         testID='share'
         parts={[]}
@@ -45,8 +45,8 @@ describe('ShareBar', () => {
     expect(styleOf('share').height).toBe(8)
   })
 
-  it('leaves out parts at zero', () => {
-    render(
+  it('leaves out parts at zero', async () => {
+    await render(
       <ShareBar
         testID='share'
         parts={[
@@ -98,9 +98,9 @@ describe('ShareBar', () => {
     })
   })
 
-  it('is hidden from TalkBack without a label, and an image with one', () => {
+  it('is hidden from TalkBack without a label, and an image with one', async () => {
     const parts = [{ slot: 0, value: 1 }]
-    render(
+    await render(
       <ShareBar
         testID='share'
         parts={parts}
@@ -108,7 +108,7 @@ describe('ShareBar', () => {
     )
     expect(screen.queryByTestId('share')).toBeNull()
 
-    render(
+    await render(
       <ShareBar
         parts={parts}
         accessibilityLabel='Spending by category'
@@ -120,8 +120,8 @@ describe('ShareBar', () => {
   it.each([
     ['Playground', Playground],
     ['Splits', Splits],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

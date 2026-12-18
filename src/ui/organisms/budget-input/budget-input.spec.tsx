@@ -26,24 +26,24 @@ function layout(width: number) {
 }
 
 /** Fires the layout events BudgetInput measures: the presets' box and each chip at its own width. */
-function measurePresets(rowWidth: number, widths: Record<number, number> = CHIP_WIDTHS, testID = 'budget') {
-  fireEvent(screen.getByTestId(`${testID}-presets`, { includeHiddenElements: true }), 'layout', layout(rowWidth))
+async function measurePresets(rowWidth: number, widths: Record<number, number> = CHIP_WIDTHS, testID = 'budget') {
+  await fireEvent(screen.getByTestId(`${testID}-presets`, { includeHiddenElements: true }), 'layout', layout(rowWidth))
   for (const [preset, width] of Object.entries(widths)) {
-    measureChip(Number(preset), width, testID)
+    await measureChip(Number(preset), width, testID)
   }
 }
 
-function measureChip(preset: number, width: number, testID = 'budget') {
-  fireEvent(
+async function measureChip(preset: number, width: number, testID = 'budget') {
+  await fireEvent(
     screen.getByTestId(`${testID}-presets-measure-${preset}`, { includeHiddenElements: true }),
     'layout',
     layout(width)
   )
 }
 
-function renderInput(props: Partial<BudgetInputProps> = {}, rowWidth: number | null = WIDE) {
+async function renderInput(props: Partial<BudgetInputProps> = {}, rowWidth: number | null = WIDE) {
   const onValueChange = jest.fn()
-  render(
+  await render(
     <BudgetInput
       testID='budget'
       value={60000}
@@ -54,7 +54,7 @@ function renderInput(props: Partial<BudgetInputProps> = {}, rowWidth: number | n
   )
   if (rowWidth != null) {
     const presets = props.presets ?? BUDGET_PRESETS
-    measurePresets(rowWidth, Object.fromEntries(presets.map((preset) => [preset, CHIP_WIDTHS[preset] ?? 80])))
+    await measurePresets(rowWidth, Object.fromEntries(presets.map((preset) => [preset, CHIP_WIDTHS[preset] ?? 80])))
   }
   return { onValueChange }
 }
@@ -105,8 +105,8 @@ function styleOf(text: string) {
 }
 
 describe('BudgetInput', () => {
-  it('shows the amount with Indian grouping, the line under it, and the presets', () => {
-    renderInput()
+  it('shows the amount with Indian grouping, the line under it, and the presets', async () => {
+    await renderInput()
 
     expect(screen.getByText('60,000', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.getByText('≈ ₹1,935 a day across 31 days')).toBeTruthy()
@@ -116,14 +116,14 @@ describe('BudgetInput', () => {
     expect(screen.getByRole('button', { name: '₹1,20,000' })).toBeTruthy()
   })
 
-  it('reads the amount to TalkBack as one', () => {
-    renderInput({ value: 72500 })
+  it('reads the amount to TalkBack as one', async () => {
+    await renderInput({ value: 72500 })
 
     expect(screen.getByLabelText('₹72,500').props.accessible).toBe(true)
   })
 
-  it('draws the page layout in amountXl with the rupee sign in headingLg, and the line in textSubtle', () => {
-    renderInput()
+  it('draws the page layout in amountXl with the rupee sign in headingLg, and the line in textSubtle', async () => {
+    await renderInput()
 
     expect(styleOf('60,000')).toMatchObject({ fontSize: typography.amountXl.fontSize, color: colors.textPrimary })
     expect(styleOf('₹')).toMatchObject({ fontSize: typography.headingLg.fontSize, color: colors.textSubtle })
@@ -134,8 +134,8 @@ describe('BudgetInput', () => {
     })
   })
 
-  it('draws the sheet layout in amountLg with the rupee sign in headingMd, and the line in textMuted', () => {
-    renderInput({ layout: 'sheet', hint: '₹1,660 a day for the next 13 days' })
+  it('draws the sheet layout in amountLg with the rupee sign in headingMd, and the line in textMuted', async () => {
+    await renderInput({ layout: 'sheet', hint: '₹1,660 a day for the next 13 days' })
 
     expect(styleOf('60,000').fontSize).toBe(typography.amountLg.fontSize)
     expect(styleOf('₹').fontSize).toBe(typography.headingMd.fontSize)
@@ -148,23 +148,23 @@ describe('BudgetInput', () => {
 
   // Design decision of 2026-12-18 (DESIGN-TODO item 9): the same presets on 02 and 06, 38 high, 12 at
   // the sides, in meta.
-  it.each(['page', 'sheet'] as const)('draws the %s presets 38 high, 12 at the sides, in meta', (layout) => {
-    renderInput({ layout })
+  it.each(['page', 'sheet'] as const)('draws the %s presets 38 high, 12 at the sides, in meta', async (layout) => {
+    await renderInput({ layout })
 
     expect(chipStyle(40000)).toMatchObject({ minHeight: 38, paddingStart: 12, paddingEnd: 12 })
     const label = within(screen.getByTestId('budget-preset-40000')).getByText('₹40,000')
     expect(StyleSheet.flatten(label.props.style).fontSize).toBe(typography.meta.fontSize)
   })
 
-  it('selects the preset equal to the amount', () => {
-    renderInput()
+  it('selects the preset equal to the amount', async () => {
+    await renderInput()
 
     expect(screen.getByRole('button', { name: '₹60,000' }).props.accessibilityState.selected).toBe(true)
     expect(screen.getByRole('button', { name: '₹40,000' }).props.accessibilityState.selected).toBe(false)
   })
 
-  it('selects no preset when the amount is between two', () => {
-    renderInput({ value: 72500 })
+  it('selects no preset when the amount is between two', async () => {
+    await renderInput({ value: 72500 })
 
     expect(screen.getAllByRole('button').map((chip) => chip.props.accessibilityState.selected)).toEqual([
       false,
@@ -174,22 +174,22 @@ describe('BudgetInput', () => {
     ])
   })
 
-  it('sets the amount of a tapped preset', () => {
-    const { onValueChange } = renderInput()
+  it('sets the amount of a tapped preset', async () => {
+    const { onValueChange } = await renderInput()
 
-    fireEvent.press(screen.getByRole('button', { name: '₹85,000' }))
+    await fireEvent.press(screen.getByRole('button', { name: '₹85,000' }))
 
     expect(onValueChange).toHaveBeenCalledWith(85000)
   })
 
-  it('takes presets of its own', () => {
-    renderInput({ presets: [25000, 50000] })
+  it('takes presets of its own', async () => {
+    await renderInput({ presets: [25000, 50000] })
 
     expect(screen.getAllByRole('button').map((chip) => chip.props.accessibilityLabel)).toEqual(['₹25,000', '₹50,000'])
   })
 
-  it('has a budget slider from ₹10,000 to ₹2,00,000 in steps of ₹2,500 that TalkBack reads in rupees', () => {
-    renderInput()
+  it('has a budget slider from ₹10,000 to ₹2,00,000 in steps of ₹2,500 that TalkBack reads in rupees', async () => {
+    await renderInput()
     const slider = screen.getByRole('adjustable')
 
     expect(slider.props.accessibilityLabel).toBe('Monthly budget')
@@ -201,19 +201,19 @@ describe('BudgetInput', () => {
     })
   })
 
-  it('moves the amount with the slider, a step at a time', () => {
-    const { onValueChange } = renderInput()
+  it('moves the amount with the slider, a step at a time', async () => {
+    const { onValueChange } = await renderInput()
     const slider = screen.getByRole('adjustable')
 
-    fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+    await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
 
     expect(onValueChange).toHaveBeenCalledWith(62500)
   })
 
   it('sets the amount where the slider is dragged to', async () => {
-    const { onValueChange } = renderInput()
+    const { onValueChange } = await renderInput()
     // 320 wide: the thumb's centre travels 300, from 10 to 310.
-    fireEvent(screen.getByRole('adjustable'), 'layout', {
+    await fireEvent(screen.getByRole('adjustable'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 44 } },
     })
 
@@ -228,8 +228,8 @@ describe('BudgetInput', () => {
     expect(onValueChange).toHaveBeenLastCalledWith(105000)
   })
 
-  it('gives the slider the margins the screens draw round a 28 high slider', () => {
-    renderInput()
+  it('gives the slider the margins the screens draw round a 28 high slider', async () => {
+    await renderInput()
 
     expect(StyleSheet.flatten(screen.getByRole('adjustable').props.style).marginBottom).toBe(10)
   })
@@ -250,38 +250,38 @@ describe('BudgetInput', () => {
     ['Ends', Ends],
     ['Narrow', Narrow],
     ['OneRow', OneRow],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })
 
-  it('updates the story as a preset is tapped', () => {
-    render(<Page />)
-    measurePresets(WIDE, CHIP_WIDTHS, 'budget-input')
+  it('updates the story as a preset is tapped', async () => {
+    await render(<Page />)
+    await measurePresets(WIDE, CHIP_WIDTHS, 'budget-input')
 
-    fireEvent.press(screen.getByRole('button', { name: '₹85,000' }))
+    await fireEvent.press(screen.getByRole('button', { name: '₹85,000' }))
 
     expect(screen.getByText('85,000', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.getByText('≈ ₹2,742 a day across 31 days')).toBeTruthy()
   })
 
   describe('preset layout', () => {
-    it('is hidden, unread and untouchable until the box and every chip are measured', () => {
-      renderInput({}, null)
+    it('is hidden, unread and untouchable until the box and every chip are measured', async () => {
+      await renderInput({}, null)
 
       expect(StyleSheet.flatten(presetsBox().props.style).opacity).toBe(0)
       expect(presetsBox().props.importantForAccessibility).toBe('no-hide-descendants')
       expect(presetsBox().props.pointerEvents).toBe('none')
       expect(screen.queryAllByRole('button')).toHaveLength(0)
 
-      fireEvent(presetsBox(), 'layout', layout(WIDE))
-      measureChip(40000, 80)
-      measureChip(60000, 80)
-      measureChip(85000, 80)
+      await fireEvent(presetsBox(), 'layout', layout(WIDE))
+      await measureChip(40000, 80)
+      await measureChip(60000, 80)
+      await measureChip(85000, 80)
       expect(StyleSheet.flatten(presetsBox().props.style).opacity).toBe(0)
 
-      measureChip(120000, 92)
+      await measureChip(120000, 92)
       expect(StyleSheet.flatten(presetsBox().props.style).opacity).toBe(1)
       expect(presetsBox().props.importantForAccessibility).toBeUndefined()
       expect(presetsBox().props.pointerEvents).toBeUndefined()
@@ -292,10 +292,10 @@ describe('BudgetInput', () => {
     it.each([
       [WIDE, [4]],
       [NARROW, [2, 2]],
-    ])('shows the presets on the first render where measure answers at once (%i dp)', (width, rows) => {
+    ])('shows the presets on the first render where measure answers at once (%i dp)', async (width, rows) => {
       const stop = answerMeasureAtOnce(measuredAtOnce(width))
       try {
-        renderInput({}, null)
+        await renderInput({}, null)
 
         expect(StyleSheet.flatten(presetsBox().props.style).opacity).toBe(1)
         expect(presetsBox().props.importantForAccessibility).toBeUndefined()
@@ -306,22 +306,22 @@ describe('BudgetInput', () => {
       }
     })
 
-    it('shows one row at the chips own widths when they fit', () => {
-      renderInput({}, WIDE)
+    it('shows one row at the chips own widths when they fit', async () => {
+      await renderInput({}, WIDE)
 
       expect(rowCounts()).toEqual([4])
       expect(chipStyle(120000)).toMatchObject({ alignSelf: 'flex-start' })
       expect(StyleSheet.flatten(screen.getByTestId('budget-presets-row-0').props.style).flexWrap).toBe('nowrap')
     })
 
-    it('shows one row when the chips fit exactly', () => {
-      renderInput({}, ONE_ROW)
+    it('shows one row when the chips fit exactly', async () => {
+      await renderInput({}, ONE_ROW)
 
       expect(rowCounts()).toEqual([4])
     })
 
-    it('shows two rows of two when the chips do not fit in one row', () => {
-      renderInput({}, NARROW)
+    it('shows two rows of two when the chips do not fit in one row', async () => {
+      await renderInput({}, NARROW)
 
       expect(rowCounts()).toEqual([2, 2])
       expect(StyleSheet.flatten(presetsBox().props.style)).toMatchObject({ opacity: 1, gap: PRESET_GAP })
@@ -330,16 +330,16 @@ describe('BudgetInput', () => {
     // 260 has room for three (80 + 80 + 80 and two gaps make 256), 355 for not quite four.
     it.each([200, 256, 260, 300, 340, ONE_ROW - 1, ONE_ROW, WIDE, 412])(
       'never lays out a 3 + 1 row in %i dp',
-      (width) => {
-        renderInput({}, width)
+      async (width) => {
+        await renderInput({}, width)
 
         expect([[4], [2, 2]]).toContainEqual(rowCounts())
         expect(rowCounts()).toEqual(width >= ONE_ROW ? [4] : [2, 2])
       }
     )
 
-    it('gives every chip of the grid the same width', () => {
-      renderInput({}, NARROW)
+    it('gives every chip of the grid the same width', async () => {
+      await renderInput({}, NARROW)
 
       const cells = BUDGET_PRESETS.map((preset) =>
         StyleSheet.flatten(screen.getByTestId(`budget-presets-cell-${preset}`).props.style)
@@ -355,39 +355,39 @@ describe('BudgetInput', () => {
       expect(StyleSheet.flatten(screen.getByTestId('budget-presets-row-1').props.style).gap).toBe(PRESET_GAP)
     })
 
-    it('keeps the chips of a short last row the width of the others', () => {
-      renderInput({ presets: [40000, 60000, 85000] }, 200)
+    it('keeps the chips of a short last row the width of the others', async () => {
+      await renderInput({ presets: [40000, 60000, 85000] }, 200)
 
       expect(rowCounts()).toEqual([2, 1])
       expect(StyleSheet.flatten(screen.getByTestId('budget-presets-cell-empty').props.style).flex).toBe(1)
     })
 
-    it('decides again when the room changes, and stays shown', () => {
-      renderInput({}, WIDE)
+    it('decides again when the room changes, and stays shown', async () => {
+      await renderInput({}, WIDE)
       expect(rowCounts()).toEqual([4])
 
-      fireEvent(presetsBox(), 'layout', layout(NARROW))
+      await fireEvent(presetsBox(), 'layout', layout(NARROW))
       expect(rowCounts()).toEqual([2, 2])
       expect(StyleSheet.flatten(presetsBox().props.style).opacity).toBe(1)
 
-      fireEvent(presetsBox(), 'layout', layout(WIDE))
+      await fireEvent(presetsBox(), 'layout', layout(WIDE))
       expect(rowCounts()).toEqual([4])
     })
 
     // Another theme's body font draws the same amounts wider: the hidden copy reports the new widths.
-    it('decides again when the chips change width, as with another theme font', () => {
-      renderInput({}, WIDE)
+    it('decides again when the chips change width, as with another theme font', async () => {
+      await renderInput({}, WIDE)
       expect(rowCounts()).toEqual([4])
 
-      measurePresets(WIDE, { 40000: 86, 60000: 86, 85000: 86, 120000: 99 })
+      await measurePresets(WIDE, { 40000: 86, 60000: 86, 85000: 86, 120000: 99 })
       expect(rowCounts()).toEqual([2, 2])
 
-      measurePresets(WIDE, CHIP_WIDTHS)
+      await measurePresets(WIDE, CHIP_WIDTHS)
       expect(rowCounts()).toEqual([4])
     })
 
-    it('keeps the order, selection and taps in the grid', () => {
-      const { onValueChange } = renderInput({}, NARROW)
+    it('keeps the order, selection and taps in the grid', async () => {
+      const { onValueChange } = await renderInput({}, NARROW)
 
       expect(screen.getAllByRole('button').map((chip) => chip.props.accessibilityLabel)).toEqual([
         '₹40,000',
@@ -396,12 +396,12 @@ describe('BudgetInput', () => {
         '₹1,20,000',
       ])
       expect(screen.getByRole('button', { name: '₹60,000' })).toBeSelected()
-      fireEvent.press(screen.getByRole('button', { name: '₹1,20,000' }))
+      await fireEvent.press(screen.getByRole('button', { name: '₹1,20,000' }))
       expect(onValueChange).toHaveBeenCalledWith(120000)
     })
 
-    it('never lets TalkBack read or a tap reach the hidden copy it measures', () => {
-      renderInput({}, WIDE)
+    it('never lets TalkBack read or a tap reach the hidden copy it measures', async () => {
+      await renderInput({}, WIDE)
       const copy = screen.getByTestId('budget-presets-measure', { includeHiddenElements: true })
 
       expect(copy.props.importantForAccessibility).toBe('no-hide-descendants')

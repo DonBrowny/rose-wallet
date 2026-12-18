@@ -18,8 +18,8 @@ describe('ErrorBoundary', () => {
     consoleErrorSpy.mockRestore()
   })
 
-  it('renders children when there is no error', () => {
-    const { getByText } = render(
+  it('renders children when there is no error', async () => {
+    const { getByText } = await render(
       <ErrorBoundary>
         <Text>All good</Text>
       </ErrorBoundary>
@@ -28,8 +28,8 @@ describe('ErrorBoundary', () => {
     expect(getByText('All good')).toBeTruthy()
   })
 
-  it('renders the fallback UI when a child throws', () => {
-    const { getByText } = render(
+  it('renders the fallback UI when a child throws', async () => {
+    const { getByText } = await render(
       <ErrorBoundary>
         <ThrowingChild />
       </ErrorBoundary>
@@ -39,8 +39,8 @@ describe('ErrorBoundary', () => {
     expect(getByText('Try again')).toBeTruthy()
   })
 
-  it('reports the caught error', () => {
-    render(
+  it('reports the caught error', async () => {
+    await render(
       <ErrorBoundary>
         <ThrowingChild />
       </ErrorBoundary>
@@ -53,14 +53,14 @@ describe('ErrorBoundary', () => {
     )
   })
 
-  it('resets and retries rendering children when "Try again" is pressed', () => {
+  it('resets and retries rendering children when "Try again" is pressed', async () => {
     let shouldThrow = true
     function MaybeThrow() {
       if (shouldThrow) throw new Error('boom')
       return <Text>Recovered</Text>
     }
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <ErrorBoundary>
         <MaybeThrow />
       </ErrorBoundary>
@@ -69,7 +69,7 @@ describe('ErrorBoundary', () => {
     expect(getByText('Something went wrong')).toBeTruthy()
 
     shouldThrow = false
-    fireEvent.press(getByText('Try again'))
+    await fireEvent.press(getByText('Try again'))
 
     expect(getByText('Recovered')).toBeTruthy()
   })

@@ -1,3 +1,4 @@
+import { getByHostType } from '@/test-utils/host-queries'
 import { fireEvent, render } from '@testing-library/react-native'
 import { SuccessState } from './success-state'
 
@@ -11,13 +12,13 @@ describe('SuccessState', () => {
     jest.clearAllMocks()
   })
 
-  it('renders title correctly', () => {
-    const { getByText } = render(<SuccessState title='All Done!' />)
+  it('renders title correctly', async () => {
+    const { getByText } = await render(<SuccessState title='All Done!' />)
     expect(getByText('All Done!')).toBeTruthy()
   })
 
-  it('renders description when provided', () => {
-    const { getByText } = render(
+  it('renders description when provided', async () => {
+    const { getByText } = await render(
       <SuccessState
         title='All Done!'
         description='You have completed all tasks'
@@ -26,18 +27,18 @@ describe('SuccessState', () => {
     expect(getByText('You have completed all tasks')).toBeTruthy()
   })
 
-  it('does not render description when not provided', () => {
-    const { queryByText } = render(<SuccessState title='All Done!' />)
+  it('does not render description when not provided', async () => {
+    const { queryByText } = await render(<SuccessState title='All Done!' />)
     expect(queryByText('You have completed all tasks')).toBeNull()
   })
 
-  it('does not render button when buttonTitle is not provided', () => {
-    const { queryByText } = render(<SuccessState title='All Done!' />)
+  it('does not render button when buttonTitle is not provided', async () => {
+    const { queryByText } = await render(<SuccessState title='All Done!' />)
     expect(queryByText('Back to Home')).toBeNull()
   })
 
-  it('renders button when buttonTitle and onButtonPress are provided', () => {
-    const { getByText } = render(
+  it('renders button when buttonTitle and onButtonPress are provided', async () => {
+    const { getByText } = await render(
       <SuccessState
         title='All Done!'
         buttonTitle='Continue'
@@ -47,26 +48,26 @@ describe('SuccessState', () => {
     expect(getByText('Continue')).toBeTruthy()
   })
 
-  it('calls onButtonPress when button is pressed', () => {
-    const { getByText } = render(
+  it('calls onButtonPress when button is pressed', async () => {
+    const { getByText } = await render(
       <SuccessState
         title='All Done!'
         buttonTitle='Continue'
         onButtonPress={mockOnButtonPress}
       />
     )
-    fireEvent.press(getByText('Continue'))
+    await fireEvent.press(getByText('Continue'))
     expect(mockOnButtonPress).toHaveBeenCalledTimes(1)
   })
 
-  it('passes onAnimationFinish to LottieView', () => {
-    const { UNSAFE_getByType } = render(
+  it('passes onAnimationFinish to LottieView', async () => {
+    await render(
       <SuccessState
         title='All Done!'
         onAnimationFinish={mockOnAnimationFinish}
       />
     )
-    const lottieView = UNSAFE_getByType('LottieView' as any)
+    const lottieView = getByHostType('LottieView')
     expect(lottieView.props.onAnimationFinish).toBe(mockOnAnimationFinish)
   })
 })

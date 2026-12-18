@@ -37,18 +37,18 @@ describe('PatternReviewScreen', () => {
     jest.clearAllMocks()
   })
 
-  it('renders empty state when no samples', () => {
+  it('renders empty state when no samples', async () => {
     mockPatternReview.mockReturnValue({
       transactions: [],
       name: '',
       currentIndex: 0,
     })
 
-    const { getByText } = render(<PatternReviewScreen />)
+    const { getByText } = await render(<PatternReviewScreen />)
     expect(getByText('No samples found for this pattern.')).toBeTruthy()
   })
 
-  it('renders header and closes via button (resets and navigates back)', () => {
+  it('renders header and closes via button (resets and navigates back)', async () => {
     mockPatternReview.mockReturnValue({
       transactions: [
         { smsId: 1, amount: 100, type: 'debit', merchantRaw: 'A', bank: 'B', date: 1, sender: 'a', body: 'x' },
@@ -61,12 +61,12 @@ describe('PatternReviewScreen', () => {
     const backMock = jest.fn()
     ;(useRouter as unknown as jest.Mock).mockReturnValue({ back: backMock })
 
-    const { getByText, getByTestId } = render(<PatternReviewScreen />)
+    const { getByText, getByTestId } = await render(<PatternReviewScreen />)
     expect(getByText('Pattern review')).toBeTruthy()
     expect(getByText('Review sample SMS for this pattern.')).toBeTruthy()
 
     const closeBtn = getByTestId('close-btn')
-    fireEvent.press(closeBtn)
+    await fireEvent.press(closeBtn)
 
     expect(reviewReset as unknown as jest.Mock).toHaveBeenCalled()
     expect(backMock).toHaveBeenCalled()

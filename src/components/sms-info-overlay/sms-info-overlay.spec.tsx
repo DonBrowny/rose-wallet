@@ -12,8 +12,8 @@ describe('SmsInfoOverlay', () => {
     jest.clearAllMocks()
   })
 
-  it('renders title and content when visible', () => {
-    const { getByText } = render(
+  it('renders title and content when visible', async () => {
+    const { getByText } = await render(
       <SmsInfoOverlay
         isVisible={true}
         onClose={mockOnClose}
@@ -25,8 +25,8 @@ describe('SmsInfoOverlay', () => {
     expect(getByText('Got it')).toBeTruthy()
   })
 
-  it('does not render content when not visible', () => {
-    const { queryByText } = render(
+  it('does not render content when not visible', async () => {
+    const { queryByText } = await render(
       <SmsInfoOverlay
         isVisible={false}
         onClose={mockOnClose}
@@ -36,20 +36,20 @@ describe('SmsInfoOverlay', () => {
     expect(queryByText('Why we need SMS access')).toBeNull()
   })
 
-  it('calls onClose when Got it button is pressed', () => {
-    const { getByText } = render(
+  it('calls onClose when Got it button is pressed', async () => {
+    const { getByText } = await render(
       <SmsInfoOverlay
         isVisible={true}
         onClose={mockOnClose}
       />
     )
 
-    fireEvent.press(getByText('Got it'))
+    await fireEvent.press(getByText('Got it'))
     expect(mockOnClose).toHaveBeenCalledTimes(1)
   })
 
-  it('renders all informational text sections', () => {
-    const { getByText } = render(
+  it('renders all informational text sections', async () => {
+    const { getByText } = await render(
       <SmsInfoOverlay
         isVisible={true}
         onClose={mockOnClose}
@@ -63,15 +63,15 @@ describe('SmsInfoOverlay', () => {
     expect(getByText(/revoke SMS permission anytime/)).toBeTruthy()
   })
 
-  it('opens email client when email link is pressed', () => {
-    const { getByText } = render(
+  it('opens email client when email link is pressed', async () => {
+    const { getByText } = await render(
       <SmsInfoOverlay
         isVisible={true}
         onClose={mockOnClose}
       />
     )
 
-    fireEvent.press(getByText('kishore13ask@gmail.com'))
+    await fireEvent.press(getByText('kishore13ask@gmail.com'))
     expect(Linking.openURL).toHaveBeenCalledWith('mailto:kishore13ask@gmail.com')
   })
 })

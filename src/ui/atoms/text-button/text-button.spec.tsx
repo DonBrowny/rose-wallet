@@ -21,23 +21,23 @@ function labelStyle(text: string) {
 }
 
 describe('TextButton', () => {
-  it('is a button named by its label, and calls onPress', () => {
+  it('is a button named by its label, and calls onPress', async () => {
     const onPress = jest.fn()
-    render(
+    await render(
       <TextButton
         label='Edit a copy'
         onPress={onPress}
       />
     )
 
-    fireEvent.press(screen.getByRole('button', { name: 'Edit a copy' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit a copy' }))
 
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  it('does not call onPress when disabled, and draws the label in the disabled colour', () => {
+  it('does not call onPress when disabled, and draws the label in the disabled colour', async () => {
     const onPress = jest.fn()
-    render(
+    await render(
       <TextButton
         label='Edit a copy'
         onPress={onPress}
@@ -46,15 +46,15 @@ describe('TextButton', () => {
     )
 
     const button = screen.getByRole('button', { name: 'Edit a copy' })
-    fireEvent.press(button)
+    await fireEvent.press(button)
 
     expect(onPress).not.toHaveBeenCalled()
     expect(button.props.accessibilityState).toMatchObject({ disabled: true })
     expect(labelStyle('Edit a copy').color).toBe(colors.actionDisabledFg)
   })
 
-  it('draws a 13 px medium label and icon in brandLink, at least 44 high, with no fill', () => {
-    render(
+  it('draws a 13 px medium label and icon in brandLink, at least 44 high, with no fill', async () => {
+    await render(
       <TextButton
         testID='edit'
         icon={Pencil}
@@ -73,8 +73,8 @@ describe('TextButton', () => {
     expect(screen.getAllByTestId('edit-icon', { includeHiddenElements: true })[0].props.stroke).toBe(colors.brandLink)
   })
 
-  it('draws the destructive tone in dangerOnBg', () => {
-    render(
+  it('draws the destructive tone in dangerOnBg', async () => {
+    await render(
       <TextButton
         testID='delete'
         tone='destructive'
@@ -89,8 +89,8 @@ describe('TextButton', () => {
     )
   })
 
-  it('dims when pressed, but not when disabled', () => {
-    render(
+  it('dims when pressed, but not when disabled', async () => {
+    await render(
       <>
         <TextButton
           label='Pressed'
@@ -108,10 +108,10 @@ describe('TextButton', () => {
     expect(buttonStyle('Disabled').opacity).toBe(1)
   })
 
-  it('counts presses in the Playground story', () => {
-    render(<Playground />)
+  it('counts presses in the Playground story', async () => {
+    await render(<Playground />)
 
-    fireEvent.press(screen.getByRole('button'))
+    await fireEvent.press(screen.getByRole('button'))
 
     expect(screen.getByText('Can’t select your file? · 1')).toBeTruthy()
   })
@@ -120,8 +120,8 @@ describe('TextButton', () => {
     ['Tones', Tones],
     ['States', States],
     ['WithoutIcon', WithoutIcon],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.getAllByRole('button').length).toBeGreaterThan(0)
   })

@@ -16,22 +16,22 @@ function fabStyle(name: string) {
 }
 
 describe('Fab', () => {
-  it('is a button named by its accessibility label, and calls onPress', () => {
+  it('is a button named by its accessibility label, and calls onPress', async () => {
     const onPress = jest.fn()
-    render(
+    await render(
       <Fab
         accessibilityLabel='Add an expense'
         onPress={onPress}
       />
     )
 
-    fireEvent.press(screen.getByRole('button', { name: 'Add an expense' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Add an expense' }))
 
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  it('is 60 × 60 in actionPrimaryBg, with radius.fab and elevation.fab', () => {
-    render(<Fab accessibilityLabel='Add an expense' />)
+  it('is 60 × 60 in actionPrimaryBg, with radius.fab and elevation.fab', async () => {
+    await render(<Fab accessibilityLabel='Add an expense' />)
 
     expect(fabStyle('Add an expense')).toMatchObject({
       width: 60,
@@ -43,8 +43,8 @@ describe('Fab', () => {
     })
   })
 
-  it('draws a Plus by default, in actionPrimaryFg', () => {
-    render(
+  it('draws a Plus by default, in actionPrimaryFg', async () => {
+    await render(
       <Fab
         testID='fab'
         accessibilityLabel='Add an expense'
@@ -56,8 +56,8 @@ describe('Fab', () => {
     expect(icon.props.width).toBe(24)
   })
 
-  it('takes another icon', () => {
-    render(
+  it('takes another icon', async () => {
+    await render(
       <Fab
         testID='fab'
         icon={Camera}
@@ -68,8 +68,8 @@ describe('Fab', () => {
     expect(screen.getAllByTestId('fab-icon', { includeHiddenElements: true }).length).toBeGreaterThan(0)
   })
 
-  it('fills actionPrimaryPressed when pressed', () => {
-    render(
+  it('fills actionPrimaryPressed when pressed', async () => {
+    await render(
       <Fab
         accessibilityLabel='Add an expense'
         showPressed
@@ -79,10 +79,10 @@ describe('Fab', () => {
     expect(fabStyle('Add an expense').backgroundColor).toBe(colors.actionPrimaryPressed)
   })
 
-  it('counts taps in the OnScreen story', () => {
-    render(<OnScreen />)
+  it('counts taps in the OnScreen story', async () => {
+    await render(<OnScreen />)
 
-    fireEvent.press(screen.getByRole('button', { name: 'Add an expense' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Add an expense' }))
 
     expect(screen.getByText('Added 1 expenses')).toBeTruthy()
   })
@@ -90,8 +90,8 @@ describe('Fab', () => {
   it.each([
     ['Playground', Playground],
     ['States', States],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.getAllByRole('button').length).toBeGreaterThan(0)
   })

@@ -10,8 +10,8 @@ const { Playground, States, History } = composeStories(stories)
 
 const colors = light.colors
 
-function renderBar(state: ChartBarState, height = 70) {
-  render(
+async function renderBar(state: ChartBarState, height = 70) {
+  await render(
     <ChartBar
       testID='bar'
       state={state}
@@ -26,12 +26,12 @@ describe('ChartBar', () => {
     ['under', colors.surface2, colors.lineStrong],
     ['over', colors.dangerFill, colors.dangerEdge],
     ['current', colors.brand, colors.brand],
-  ] as const)('draws %s in its fill and border', (state, fill, border) => {
-    expect(renderBar(state)).toMatchObject({ backgroundColor: fill, borderColor: border, borderWidth: 1 })
+  ] as const)('draws %s in its fill and border', async (state, fill, border) => {
+    expect(await renderBar(state)).toMatchObject({ backgroundColor: fill, borderColor: border, borderWidth: 1 })
   })
 
-  it('is as high as it is told, with rounder top corners than bottom ones', () => {
-    expect(renderBar('under', 87)).toMatchObject({
+  it('is as high as it is told, with rounder top corners than bottom ones', async () => {
+    expect(await renderBar('under', 87)).toMatchObject({
       height: 87,
       borderTopLeftRadius: light.radius.sm,
       borderTopRightRadius: light.radius.sm,
@@ -40,18 +40,18 @@ describe('ChartBar', () => {
     })
   })
 
-  it('draws a negative height as nothing', () => {
-    expect(renderBar('under', -4).height).toBe(0)
+  it('draws a negative height as nothing', async () => {
+    expect((await renderBar('under', -4)).height).toBe(0)
   })
 
-  it('is hidden from TalkBack without a label', () => {
-    renderBar('current')
+  it('is hidden from TalkBack without a label', async () => {
+    await renderBar('current')
 
     expect(screen.queryByTestId('bar')).toBeNull()
   })
 
-  it('is an image with a label when given one', () => {
-    render(
+  it('is an image with a label when given one', async () => {
+    await render(
       <ChartBar
         state='over'
         height={100}
@@ -66,8 +66,8 @@ describe('ChartBar', () => {
     ['Playground', Playground],
     ['States', States],
     ['History', History],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })

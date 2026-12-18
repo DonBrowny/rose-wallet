@@ -13,8 +13,8 @@ function styleOf(testID: string) {
 }
 
 describe('StepDots', () => {
-  it('draws a 3 dp bar per step: done up to the current step in brand, the rest in gaugeTrack', () => {
-    render(
+  it('draws a 3 dp bar per step: done up to the current step in brand, the rest in gaugeTrack', async () => {
+    await render(
       <StepDots
         testID='steps'
         total={4}
@@ -31,8 +31,8 @@ describe('StepDots', () => {
   it.each([
     [0, [light.colors.gaugeTrack, light.colors.gaugeTrack]],
     [2, [light.colors.brand, light.colors.brand]],
-  ])('at step %s of 2 draws the bars %j', (step, expected) => {
-    render(
+  ])('at step %s of 2 draws the bars %j', async (step, expected) => {
+    await render(
       <StepDots
         testID='steps'
         total={2}
@@ -43,8 +43,8 @@ describe('StepDots', () => {
     expect([0, 1].map((index) => styleOf(`steps-bar-${index}`).backgroundColor)).toEqual(expected)
   })
 
-  it('holds the bars, not the label, to the width', () => {
-    render(
+  it('holds the bars, not the label, to the width', async () => {
+    await render(
       <StepDots
         testID='steps'
         total={3}
@@ -58,8 +58,8 @@ describe('StepDots', () => {
     expect(styleOf('steps')?.width).toBeUndefined()
   })
 
-  it('draws the label under the bars in the label token, textSubtle', () => {
-    render(
+  it('draws the label under the bars in the label token, textSubtle', async () => {
+    await render(
       <StepDots
         total={3}
         step={2}
@@ -75,8 +75,8 @@ describe('StepDots', () => {
     })
   })
 
-  it('reads the step for TalkBack', () => {
-    render(
+  it('reads the step for TalkBack', async () => {
+    await render(
       <StepDots
         total={3}
         step={1}
@@ -86,8 +86,8 @@ describe('StepDots', () => {
     expect(screen.getByLabelText('Step 1 of 3')).toBeTruthy()
   })
 
-  it('reads the label for TalkBack when there is one', () => {
-    render(
+  it('reads the label for TalkBack when there is one', async () => {
+    await render(
       <StepDots
         total={3}
         step={2}
@@ -102,8 +102,8 @@ describe('StepDots', () => {
     ['Playground', Playground],
     ['Dots', Dots],
     ['Indicator', Indicator],
-  ])('renders the %s story', (_, Story) => {
-    render(<Story />)
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
 
     expect(screen.toJSON()).toBeTruthy()
   })
