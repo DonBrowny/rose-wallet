@@ -19,7 +19,7 @@ function trackStyle() {
 
 function thumbStyle() {
   const thumb = toggle().children[0] as unknown as { props: { style: StyleProp<ViewStyle> } }
-  return StyleSheet.flatten(thumb.props.style)
+  return StyleSheet.flatten(thumb.props.style) ?? {}
 }
 
 describe('Toggle', () => {

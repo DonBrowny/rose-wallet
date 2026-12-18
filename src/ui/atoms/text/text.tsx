@@ -1,5 +1,5 @@
 import type { TypeToken } from '@/theme/scales'
-import { createContext, useContext, type Ref } from 'react'
+import { createContext, useContext, type ComponentRef, type Ref } from 'react'
 import { Text as RNText, View, type TextProps as RNTextProps } from 'react-native'
 import { defaultWeight, isDisplay, styles, type TextAlign, type TextTone, type TextWeight } from './text.styles'
 
@@ -17,8 +17,11 @@ export interface TextProps extends RNTextProps {
   align?: TextAlign
   /** The native Text (the text itself, inside the frame for display text): to move TalkBack's focus to it or
    * to measure it. React 19 passes ref as a prop. */
-  ref?: Ref<RNText>
+  ref?: Ref<TextRef>
 }
+
+/** What a Text's ref holds: the native Text. */
+export type TextRef = ComponentRef<typeof RNText>
 
 // True inside a Text: a nested Text is a span of its parent, not a box of its own.
 const InsideText = createContext(false)

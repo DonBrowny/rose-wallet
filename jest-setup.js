@@ -1,12 +1,6 @@
 /* global jest, Buffer */
 require('react-native-reanimated').setUpTests()
 
-// Storybook's test helpers read `window.navigator` after every test, when a spec renders a story.
-// Node 21 and later define a global `navigator`. Node 20, which CI runs, does not.
-if (typeof globalThis.navigator === 'undefined') {
-  globalThis.navigator = {}
-}
-
 // Mock Skeleton component to avoid Animated timer leaks in tests
 jest.mock('@/components/ui/skeleton/skeleton', () => {
   const React = require('react')

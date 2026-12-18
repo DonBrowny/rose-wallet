@@ -3,7 +3,7 @@ import { Slider } from '@/ui/atoms/slider/slider'
 import { Text } from '@/ui/atoms/text/text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { measureNow } from '@/utils/layout/measure-now'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ComponentRef } from 'react'
 import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
 import {
   BUDGET_INPUT_METRICS,
@@ -15,6 +15,8 @@ import {
   styles,
   type BudgetInputLayout,
 } from './budget-input.styles'
+
+type ViewRef = ComponentRef<typeof View>
 
 export interface BudgetInputProps {
   /** The budget, in rupees. */
@@ -70,8 +72,8 @@ export function BudgetInput({
     presets.map((preset) => chipWidths[preset])
   )
   const shown = place !== 'unmeasured'
-  const presetsRef = useRef<View>(null)
-  const measureRefs = useRef(new Map<number, View>())
+  const presetsRef = useRef<ViewRef>(null)
+  const measureRefs = useRef(new Map<number, ViewRef>())
 
   // Measured before the first frame is drawn, so the presets show at once in the right layout instead
   // of being hidden for a frame until onLayout. onLayout then follows later changes (theme fonts, width).
