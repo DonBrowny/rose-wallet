@@ -43,7 +43,7 @@ describe('Segmented', () => {
     })
   })
 
-  it('puts the selected option on surfaceSelected with a brandOnSelected icon', () => {
+  it('fills the selected option with actionPrimaryBg and an actionPrimaryFg icon', () => {
     render(
       <Segmented
         options={options}
@@ -53,11 +53,11 @@ describe('Segmented', () => {
     )
 
     expect(styleOf('Card view')).toMatchObject({
-      backgroundColor: theme.colors.surfaceSelected,
+      backgroundColor: theme.colors.actionPrimaryBg,
       borderRadius: theme.radius.sm,
     })
     expect(styleOf('List view').backgroundColor).toBeUndefined()
-    expect(screen.UNSAFE_getByType(GalleryVerticalEnd).props.color).toBe(theme.colors.brandOnSelected)
+    expect(screen.UNSAFE_getByType(GalleryVerticalEnd).props.color).toBe(theme.colors.actionPrimaryFg)
     expect(screen.UNSAFE_getByType(List).props.color).toBe(theme.colors.textSubtle)
   })
 
