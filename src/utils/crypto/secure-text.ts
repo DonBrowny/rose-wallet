@@ -7,7 +7,7 @@ const IV_LENGTH = 12
 export const LEGACY_SECRET = 'rose-wallet-aes-secret'
 
 function deriveKey(secret: string) {
-  return crypto.createHash('sha256').update(secret).digest() as unknown as Buffer
+  return crypto.createHash('sha256').update(secret).digest()
 }
 
 export function generateSecret() {

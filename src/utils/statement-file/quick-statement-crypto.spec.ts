@@ -5,43 +5,9 @@ import { nodeStatementCrypto } from './node-statement-crypto'
 import { quickStatementCrypto } from './quick-statement-crypto'
 import { readStatementSheet } from './read-statement-sheet'
 
-// react-native-quick-crypto needs the native module, so Node's crypto stands in for it,
-// shaped the way quick-crypto 0.7 behaves: hash.update takes an ArrayBuffer and digest
-// returns a Buffer; decipher.update and final return ArrayBuffers.
-jest.mock('react-native-quick-crypto', () => {
-  const node = jest.requireActual('crypto')
-  const toBuffer = (data: ArrayBuffer | Uint8Array) =>
-    data instanceof ArrayBuffer ? Buffer.from(data) : Buffer.from(data.buffer, data.byteOffset, data.byteLength)
-  const toArrayBuffer = (buffer: Buffer) =>
-    buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
-  return {
-    __esModule: true,
-    default: {
-      createHash(algorithm: string) {
-        const hash = node.createHash(algorithm)
-        return {
-          update(data: ArrayBuffer) {
-            if (!(data instanceof ArrayBuffer)) throw new Error('expected an ArrayBuffer')
-            hash.update(toBuffer(data))
-            return this
-          },
-          digest: () => hash.digest(),
-        }
-      },
-      createDecipheriv(algorithm: string, key: Uint8Array, iv: Uint8Array) {
-        const decipher = node.createDecipheriv(algorithm, toBuffer(key), toBuffer(iv))
-        return {
-          setAutoPadding(pad: boolean) {
-            decipher.setAutoPadding(pad)
-            return this
-          },
-          update: (data: Uint8Array) => toArrayBuffer(decipher.update(toBuffer(data))),
-          final: () => toArrayBuffer(decipher.final()),
-        }
-      },
-    },
-  }
-})
+// react-native-quick-crypto needs the native module, so its own Jest mock stands in for it:
+// Node's crypto, which 1.x follows (update takes bytes, digest, update and final return Buffers).
+jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
 
 // The native spin hash (Kotlin, MessageDigest) stands in as Node's crypto, with the same
 // base64 interface.
