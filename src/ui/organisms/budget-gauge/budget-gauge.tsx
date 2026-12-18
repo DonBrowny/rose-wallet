@@ -29,7 +29,7 @@ import {
   VIEW_HEIGHT,
   VIEW_WIDTH,
   arcPoint,
-  endsCollide,
+  endsPlace,
   fillOffset,
   gaugeColorProps,
   styles,
@@ -64,7 +64,8 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
   const [dial, setDial] = useState({ width: 0, height: 0 })
   const [labelWidth, setLabelWidth] = useState(0)
   // ₹0 and the budget sit under the ends of the arc, unless they would run into the pill there (a
-  // narrow screen, a long pill, a large budget): then they drop below the pill. Measured, not guessed.
+  // narrow screen, a long pill, a large budget): then they drop below the pill. Measured, not guessed,
+  // and not shown until measured.
   const [pill, setPill] = useState<Box>({ x: 0, y: 0, width: 0, height: 0 })
   const [endsHeight, setEndsHeight] = useState(0)
   const [startWidth, setStartWidth] = useState(0)
@@ -76,12 +77,15 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
   const pace = paceLabel(input, state)
   const budgetLabel = `of ${rupees(budget)} budget`
   const isOver = state === 'over'
-  const endsBelow = endsCollide(dial, pill, { height: endsHeight, startWidth, endWidth })
+  const place = endsPlace(dial, pill, { height: endsHeight, startWidth, endWidth })
+  const endsBelow = place === 'below'
 
   const ends = (
     <View
       testID={testID ? `${testID}-ends` : undefined}
-      style={endsBelow ? styles.endsBelow : styles.ends}
+      style={endsBelow ? styles.endsBelow : styles.ends(place === 'arc')}
+      // Not shown yet, so not read either. The gauge's sentence says the budget anyway.
+      importantForAccessibility={place === 'unmeasured' ? 'no-hide-descendants' : undefined}
       onLayout={(event) => setEndsHeight(event.nativeEvent.layout.height)}
     >
       <Text

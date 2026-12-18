@@ -105,6 +105,29 @@ export function endsCollide(dial: { width: number; height: number }, pill: Box, 
   return pill.x < startRight || pill.x + pill.width > endLeft
 }
 
+export type EndsPlace = 'unmeasured' | 'arc' | 'below'
+
+/**
+ * Where ₹0 and the budget go: under the ends of the arc (`arc`), on a row below the pill (`below`), or
+ * nowhere yet (`unmeasured`). Every size starts at 0, so until the drawing, the pill and both labels
+ * are measured the gauge cannot tell whether they collide. In that time the labels are laid out under
+ * the arc, where they are measured, but not shown: they would show for a frame over the pill on a narrow
+ * screen and then jump below it. Once measured, the sizes stay, so a later change of the budget or the
+ * pill moves the labels without hiding them first.
+ */
+export function endsPlace(dial: { width: number; height: number }, pill: Box, ends: EndsSize): EndsPlace {
+  const measured =
+    dial.width > 0 &&
+    dial.height > 0 &&
+    pill.width > 0 &&
+    pill.height > 0 &&
+    ends.height > 0 &&
+    ends.startWidth > 0 &&
+    ends.endWidth > 0
+  if (!measured) return 'unmeasured'
+  return endsCollide(dial, pill, ends) ? 'below' : 'arc'
+}
+
 /** How far along its dash the fill starts, so that `fraction` of the arc is drawn. */
 export function fillOffset(fraction: number): number {
   return ARC_LENGTH * (1 - fraction)
@@ -176,15 +199,17 @@ export const styles = StyleSheet.create((theme) => ({
       transform: [{ translateX: `${50 + 50 * Math.cos(angle)}%` }, { translateY }],
     }
   },
-  // ₹0 and the budget, under the two ends of the arc.
-  ends: {
+  // ₹0 and the budget, under the two ends of the arc. Until they are measured (endsPlace), they are
+  // laid out here but not shown, like the "On pace" label.
+  ends: (shown: boolean) => ({
     position: 'absolute',
     left: ENDS_INSET,
     right: ENDS_INSET,
     bottom: ENDS_INSET,
     flexDirection: 'row',
     justifyContent: 'space-between',
-  },
+    opacity: shown ? 1 : 0,
+  }),
   // Where they would run into the pill (endsCollide): the same row, below the pill, across the gauge.
   endsBelow: {
     alignSelf: 'stretch',
