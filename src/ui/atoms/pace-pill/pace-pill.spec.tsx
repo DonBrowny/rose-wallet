@@ -51,8 +51,18 @@ describe('PacePill', () => {
     expect(renderPill(state).pill.backgroundColor).toBe(fill)
   })
 
-  it.each(['fresh', 'on'] as const)('leaves %s unfilled', (state) => {
-    expect(renderPill(state).pill.backgroundColor).toBeUndefined()
+  it('leaves on unfilled', () => {
+    expect(renderPill('on').pill.backgroundColor).toBeUndefined()
+  })
+
+  // User decision (2026-12-18): the fresh pill of 23-Home-empty, with a fill and brighter text.
+  it('fills fresh with surface1 and writes it in textMuted at 500', () => {
+    const { pill, label, icon } = renderPill('fresh')
+
+    expect(pill.backgroundColor).toBe(light.colors.surface1)
+    expect(pill.borderColor).toBe(light.colors.lineDefault)
+    expect(label).toMatchObject({ color: light.colors.textMuted, fontFamily: light.fonts.body[500] })
+    expect(icon.props.stroke).toBe(light.colors.textMuted)
   })
 
   it.each(states)('draws %s in the weight PaceColors gives it', (state) => {

@@ -126,13 +126,13 @@ export interface PaceColors {
   text: string
   icon: string
   border: string
-  /** undefined for the pills without a fill (fresh and on): they sit on whatever is behind them. */
+  /** undefined for the on pill, which has no fill: it sits on whatever is behind it. */
   fill: string | undefined
   /** Text weight, as in the type scale: 500, or the theme's body weight. */
   weight: 500 | 'body'
 }
 
-/** The pace pill's colours in the given theme. Only under, ahead and over get a filled pill. */
+/** The pace pill's colours in the given theme. Every pill but on has a fill. */
 export function paceColors(theme: AppTheme, state: PaceState): PaceColors {
   const colors = theme.colors
 
@@ -161,11 +161,22 @@ export function paceColors(theme: AppTheme, state: PaceState): PaceColors {
         fill: colors.dangerFill,
         weight: 500,
       }
+    // 23-Home-empty (user decision, 2026-12-18): a surface1 fill, and the text and the sparkle in
+    // textMuted at 500. The hero-state board draws it like on.
     case 'fresh':
+      return {
+        text: colors.textMuted,
+        icon: colors.textMuted,
+        border: colors.lineDefault,
+        fill: colors.surface1,
+        weight: 500,
+      }
+    // 21-Hero-states: no fill, textMuted at the body weight, the check in iconSubtle. (The Atoms board
+    // and the handoff's expense-tokens draw the check in textSubtle; the screen wins.)
     case 'on':
       return {
         text: colors.textMuted,
-        icon: colors.textSubtle,
+        icon: colors.iconSubtle,
         border: colors.lineDefault,
         fill: undefined,
         weight: 'body',

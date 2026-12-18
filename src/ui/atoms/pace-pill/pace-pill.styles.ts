@@ -3,11 +3,11 @@ import type { PaceState } from '@/theme/pace'
 import type { TextWeight } from '@/ui/atoms/text/text.styles'
 import { StyleSheet } from 'react-native-unistyles'
 
-// The weight of the pill's text, as PaceColors.weight gives it: 500 for the filled pills (under,
-// ahead, over), the body weight for the others. It does not depend on the theme, so the component
+// The weight of the pill's text, as PaceColors.weight gives it: 500 for the filled pills (fresh,
+// under, ahead, over), the body weight for on. It does not depend on the theme, so the component
 // reads it here instead of reading the theme in render. The spec keeps the two in step.
 export const PACE_WEIGHT: Record<PaceState, TextWeight> = {
-  fresh: 'regular',
+  fresh: 'medium',
   under: 'medium',
   on: 'regular',
   ahead: 'medium',

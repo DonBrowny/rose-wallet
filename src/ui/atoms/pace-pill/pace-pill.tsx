@@ -15,7 +15,7 @@ export interface PacePillProps {
 
 /**
  * How spending compares with the pace of the month. under is positive, ahead warning, over danger;
- * fresh and on are neutral and have no fill.
+ * fresh and on are neutral: fresh on a surface1 fill (23-Home-empty), on with no fill.
  */
 export function PacePill({ state, label, testID }: PacePillProps) {
   return (
