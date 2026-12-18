@@ -4,7 +4,7 @@ import { useTabBarVisibility } from '@/hooks/use-tab-bar-visibility'
 import type { TabScreenOptions } from '@/types/navigation'
 import { Tabs } from 'expo-router'
 import { BarChart3, Home, Settings } from 'lucide-react-native'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Animated, View } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
 
@@ -14,8 +14,8 @@ const containerStyle = {
 
 export default function TabsLayout() {
   const { shouldHideTabBar } = useTabBarVisibility()
-  const fadeAnim = useRef(new Animated.Value(1)).current
-  const translateY = useRef(new Animated.Value(0)).current
+  const [fadeAnim] = useState(() => new Animated.Value(1))
+  const [translateY] = useState(() => new Animated.Value(0))
   const { theme } = useUnistyles()
 
   const animateTabBar = useCallback(

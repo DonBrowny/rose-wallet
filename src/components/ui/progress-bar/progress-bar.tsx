@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Animated, Easing, View, ViewStyle } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
 
@@ -15,7 +15,7 @@ export function ProgressBar({ total, currentIndex, height = 8, style }: Progress
   const clampedIndex = Math.min(Math.max(0, currentIndex), clampedTotal - 1)
 
   const target = useMemo(() => (clampedIndex + 1) / clampedTotal, [clampedIndex, clampedTotal])
-  const progress = useRef(new Animated.Value(0)).current
+  const [progress] = useState(() => new Animated.Value(0))
 
   useEffect(() => {
     Animated.timing(progress, {

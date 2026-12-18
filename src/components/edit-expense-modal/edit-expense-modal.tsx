@@ -7,7 +7,7 @@ import { useDeleteExpense } from '@/hooks/use-delete-expense'
 import { useGetExpenseById } from '@/hooks/use-get-expense-by-id'
 import { useAppStore } from '@/hooks/use-store'
 import { useUpdateExpense } from '@/hooks/use-update-expense'
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { ActivityIndicator, ToastAndroid, View } from 'react-native'
 import { styles } from './edit-expense-modal.style'
 
@@ -24,14 +24,18 @@ export function EditExpenseModal() {
   const [categoryName, setCategoryName] = useState('')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
 
-  useEffect(() => {
+  // Fill the form when the modal opens or its expense changes, while rendering (React's pattern for state that
+  // follows props).
+  const [filledFrom, setFilledFrom] = useState<{ expense: typeof expense; isOpen: boolean }>()
+  if (filledFrom?.expense !== expense || filledFrom?.isOpen !== isOpen) {
+    setFilledFrom({ expense, isOpen })
     if (expense && isOpen) {
       setAmount(expense.amount.toString())
       setMerchantName(expense.merchantName)
       setCategoryName(expense.categoryName)
       setShowDeleteConfirm(false)
     }
-  }, [expense, isOpen])
+  }
 
   const handleSave = () => {
     if (!expense) return

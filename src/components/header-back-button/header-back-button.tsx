@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router'
 import { ArrowLeft } from 'lucide-react-native'
-import React, { useRef } from 'react'
+import React, { useState } from 'react'
 import { Animated, Pressable } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
 import { styles } from './header-back-button.styles'
@@ -15,7 +15,7 @@ export function HeaderBackButton({ onPress, size = 24, color }: HeaderBackButton
   const { theme } = useUnistyles()
   const router = useRouter()
 
-  const scaleAnim = useRef(new Animated.Value(1)).current
+  const [scaleAnim] = useState(() => new Animated.Value(1))
 
   const handlePress = () => {
     if (onPress) {

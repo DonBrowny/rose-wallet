@@ -55,6 +55,8 @@ export function Gallery({ story, theme }: GalleryLinkParams) {
 
   return (
     <>
+      {/* Made in render on purpose: Storybook takes the story to open only when its UI is created. */}
+      {/* eslint-disable-next-line react-hooks/static-components -- a new UI for each link, see StorybookUI above */}
       <StorybookUI />
       {problems && problems !== dismissedProblems ? (
         <Pressable
