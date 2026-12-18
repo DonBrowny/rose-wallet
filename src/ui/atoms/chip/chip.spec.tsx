@@ -177,7 +177,7 @@ describe('Chip', () => {
   it.each([
     ['l', 44, typography.body.fontSize],
     ['m', 38, typography.caption.fontSize],
-    ['sm', 31, typography.caption.fontSize],
+    ['preset', 38, typography.meta.fontSize],
     ['s', 30, typography.meta.fontSize],
   ] as const)('draws size %s %i high with its type token', (size, height, fontSize) => {
     render(
@@ -191,7 +191,7 @@ describe('Chip', () => {
     expect(labelStyle('Bills').fontSize).toBe(fontSize)
   })
 
-  it.each(['l', 'm', 'sm', 's'] as ChipSize[])('takes taps over at least 44 dp in size %s', (size) => {
+  it.each(['l', 'm', 'preset', 's'] as ChipSize[])('takes taps over at least 44 dp in size %s', (size) => {
     render(
       <Chip
         size={size}
@@ -203,12 +203,13 @@ describe('Chip', () => {
     expect(CHIP_METRICS[size].height + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET)
   })
 
-  // 02-Onboarding-budget draws its presets with 7/13 padding and 06-Home-budget-sheet with 8/14.
-  it('pads sm 13 at the sides, as onboarding draws its budget presets, and m 14', () => {
+  // Design decision of 2026-12-18 (DESIGN-TODO item 9): the budget presets on 02 and 06 are 38 high,
+  // 12 at the sides, in meta. m keeps 14 at the sides and caption.
+  it('pads preset 12 at the sides, 38 high, and m 14', () => {
     render(
       <>
         <Chip
-          size='sm'
+          size='preset'
           label='₹40,000'
         />
         <Chip
@@ -218,8 +219,32 @@ describe('Chip', () => {
       </>
     )
 
-    expect(chipStyle('₹40,000')).toMatchObject({ minHeight: 31, paddingStart: 13, paddingEnd: 13 })
+    expect(chipStyle('₹40,000')).toMatchObject({ minHeight: 38, paddingStart: 12, paddingEnd: 12 })
+    expect(labelStyle('₹40,000').fontSize).toBe(typography.meta.fontSize)
     expect(chipStyle('₹60,000')).toMatchObject({ minHeight: 38, paddingStart: 14, paddingEnd: 14 })
+  })
+
+  it('is as wide as its label unless stretched', () => {
+    render(
+      <Chip
+        size='preset'
+        label='₹40,000'
+      />
+    )
+
+    expect(chipStyle('₹40,000')).toMatchObject({ alignSelf: 'flex-start', justifyContent: 'flex-start' })
+  })
+
+  it('fills the width it is given, with the label in the middle, when stretched', () => {
+    render(
+      <Chip
+        size='preset'
+        label='₹40,000'
+        stretch
+      />
+    )
+
+    expect(chipStyle('₹40,000')).toMatchObject({ alignSelf: 'stretch', justifyContent: 'center' })
   })
 
   it('stays m unless a size is given', () => {

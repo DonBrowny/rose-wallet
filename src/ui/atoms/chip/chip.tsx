@@ -18,6 +18,11 @@ export interface ChipProps extends Pick<PressableProps, 'onPress' | 'testID' | '
   kind?: ChipKind
   /** Same-width digits, for amount presets such as ₹40,000. */
   tabular?: boolean
+  /**
+   * Fills the width it is given, with the label in the middle, instead of being as wide as its label.
+   * For chips of equal width, such as the budget presets laid out in two columns.
+   */
+  stretch?: boolean
   /** What TalkBack reads. Defaults to the label. */
   accessibilityLabel?: string
 }
@@ -33,6 +38,7 @@ export function Chip({
   size = 'm',
   kind = 'choice',
   tabular = false,
+  stretch = false,
   disabled = false,
   accessibilityLabel,
   ...rest
@@ -49,7 +55,7 @@ export function Chip({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected: kind === 'choice' ? isSelected : undefined, disabled }}
       hitSlop={chipHitSlop(size)}
-      style={({ pressed }) => styles.chip(size, kind, isSelected, pressed, disabled, glyph != null)}
+      style={({ pressed }) => styles.chip(size, kind, isSelected, pressed, disabled, glyph != null, stretch)}
     >
       {glyph ? (
         <Icon

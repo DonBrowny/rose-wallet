@@ -2,11 +2,15 @@ import { Chip } from '@/ui/atoms/chip/chip'
 import { Slider } from '@/ui/atoms/slider/slider'
 import { Text } from '@/ui/atoms/text/text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
-import { View, type StyleProp, type ViewStyle } from 'react-native'
+import { useState } from 'react'
+import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
 import {
   BUDGET_INPUT_METRICS,
   BUDGET_PRESETS,
   BUDGET_RANGE,
+  PRESET_COLUMNS,
+  presetLayout,
+  presetRows,
   styles,
   type BudgetInputLayout,
 } from './budget-input.styles'
@@ -28,15 +32,20 @@ export interface BudgetInputProps {
   step?: number
   /** What TalkBack calls the slider. Defaults to "Monthly budget". */
   accessibilityLabel?: string
-  /** The slider gets `${testID}-slider`, a preset `${testID}-preset-60000`. */
+  /**
+   * The slider gets `${testID}-slider`, a preset `${testID}-preset-60000`, the presets' box
+   * `${testID}-presets`, its rows `${testID}-presets-row-0`… and the hidden copy measured for their
+   * layout `${testID}-presets-measure` (a chip in it `${testID}-presets-measure-60000`).
+   */
   testID?: string
   /** Layout only: margins. */
   style?: StyleProp<ViewStyle>
 }
 
 /**
- * Sets the monthly budget: a large amount, a line about what it means per day, a slider and a row of
- * preset amounts. The preset equal to the amount is selected.
+ * Sets the monthly budget: a large amount, a line about what it means per day, a slider and the
+ * preset amounts. The preset equal to the amount is selected. The presets are one row when they fit,
+ * otherwise two columns of equal width (see `presetLayout`).
  */
 export function BudgetInput({
   value,
@@ -52,6 +61,34 @@ export function BudgetInput({
   style,
 }: BudgetInputProps) {
   const metrics = BUDGET_INPUT_METRICS[layout]
+  // Measured, not guessed: the room the presets have, and each chip's own width (by amount).
+  const [rowWidth, setRowWidth] = useState(0)
+  const [chipWidths, setChipWidths] = useState<Record<number, number>>({})
+  const place = presetLayout(
+    rowWidth,
+    presets.map((preset) => chipWidths[preset])
+  )
+  const shown = place !== 'unmeasured'
+
+  function measureChip(preset: number, event: LayoutChangeEvent) {
+    const { width } = event.nativeEvent.layout
+    setChipWidths((current) => (current[preset] === width ? current : { ...current, [preset]: width }))
+  }
+
+  function presetChip(preset: number, stretch: boolean) {
+    return (
+      <Chip
+        key={preset}
+        testID={testID ? `${testID}-preset-${preset}` : undefined}
+        label={rupees(preset)}
+        size='preset'
+        tabular
+        stretch={stretch}
+        selected={preset === value}
+        onPress={() => onValueChange(preset)}
+      />
+    )
+  }
 
   return (
     <View
@@ -96,18 +133,72 @@ export function BudgetInput({
         formatValue={rupees}
         style={styles.slider(layout)}
       />
-      <View style={styles.presets}>
-        {presets.map((preset) => (
-          <Chip
-            key={preset}
-            testID={testID ? `${testID}-preset-${preset}` : undefined}
-            label={rupees(preset)}
-            size={metrics.chip}
-            tabular
-            selected={preset === value}
-            onPress={() => onValueChange(preset)}
-          />
-        ))}
+      <View
+        testID={testID ? `${testID}-presets` : undefined}
+        style={styles.presets(shown)}
+        // Not shown yet, so neither read nor tapped.
+        importantForAccessibility={shown ? undefined : 'no-hide-descendants'}
+        pointerEvents={shown ? undefined : 'none'}
+        onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
+      >
+        {place === 'grid' ? (
+          // Row by row, so TalkBack reads the amounts in the same order as in one row.
+          presetRows(presets).map((row, rowIndex) => (
+            <View
+              key={row.join()}
+              testID={testID ? `${testID}-presets-row-${rowIndex}` : undefined}
+              style={styles.presetRow}
+            >
+              {row.map((preset) => (
+                <View
+                  key={preset}
+                  testID={testID ? `${testID}-presets-cell-${preset}` : undefined}
+                  style={styles.presetCell}
+                >
+                  {presetChip(preset, true)}
+                </View>
+              ))}
+              {/* A short last row keeps its chips the width of the others. */}
+              {Array.from({ length: PRESET_COLUMNS - row.length }, (_, index) => (
+                <View
+                  key={`empty-${index}`}
+                  testID={testID ? `${testID}-presets-cell-empty` : undefined}
+                  style={styles.presetCell}
+                />
+              ))}
+            </View>
+          ))
+        ) : (
+          <View
+            testID={testID ? `${testID}-presets-row-0` : undefined}
+            style={styles.presetRow}
+          >
+            {presets.map((preset) => presetChip(preset, false))}
+          </View>
+        )}
+        {/* The chips at their own widths, never seen, read or tapped: measured to choose the layout. */}
+        <View
+          testID={testID ? `${testID}-presets-measure` : undefined}
+          style={styles.presetMeasure}
+          importantForAccessibility='no-hide-descendants'
+          accessibilityElementsHidden
+          pointerEvents='none'
+        >
+          {presets.map((preset) => (
+            <View
+              key={preset}
+              testID={testID ? `${testID}-presets-measure-${preset}` : undefined}
+              style={styles.presetMeasureItem}
+              onLayout={(event) => measureChip(preset, event)}
+            >
+              <Chip
+                label={rupees(preset)}
+                size='preset'
+                tabular
+              />
+            </View>
+          ))}
+        </View>
       </View>
     </View>
   )
