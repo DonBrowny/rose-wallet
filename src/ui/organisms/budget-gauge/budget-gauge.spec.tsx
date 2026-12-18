@@ -16,6 +16,7 @@ import {
   TICK_WIDTH,
   arcPoint,
   endsCollide,
+  endsPlace,
   fillOffset,
   styles,
   tickLabelFits,
@@ -65,6 +66,24 @@ function svgPart<T>(type: T, testID: string) {
 function endStopColor() {
   const stops = screen.UNSAFE_getAllByType(Stop)
   return stops[stops.length - 1].props.stopColor
+}
+
+// Jest's View and Text share one mock `measure`, which never answers. With the New Architecture,
+// `measure` answers at once in a layout effect: this makes it answer at once with the box given for
+// the view's testID, and returns a function that stops it.
+const nativeMethods = jest.requireActual('react-native/jest/MockNativeMethods').default as {
+  measure: jest.Mock
+}
+
+function answerMeasureAtOnce(boxes: Record<string, { x?: number; y?: number; width: number; height: number }>) {
+  nativeMethods.measure.mockImplementation(function (
+    this: { props: { testID?: string } },
+    callback: (...box: number[]) => void
+  ) {
+    const box = boxes[this.props.testID ?? '']
+    if (box != null) callback(box.x ?? 0, box.y ?? 0, box.width, box.height, 0, 0)
+  })
+  return () => nativeMethods.measure.mockReset()
 }
 
 describe('BudgetGauge', () => {
@@ -277,6 +296,20 @@ describe('BudgetGauge', () => {
     expect(label().opacity).toBe(1)
   })
 
+  it('shows the tick label on the first render where measure answers at once', () => {
+    const stop = answerMeasureAtOnce({
+      'gauge-dial': { width: 353, height: 202 },
+      'gauge-tick-label': { width: 51, height: 16 },
+    })
+    try {
+      renderGauge(MONTHS.under)
+
+      expect(StyleSheet.flatten(screen.getByTestId('gauge-tick-label').props.style).opacity).toBe(1)
+    } finally {
+      stop()
+    }
+  })
+
   it.each(states)('shows the %s pill with the wording of the designs', (state) => {
     renderGauge(MONTHS[state])
 
@@ -423,32 +456,69 @@ describe('BudgetGauge', () => {
       expect(endsCollide(narrow, freshPill, { height: 0, startWidth: 0, endWidth: 0 })).toBe(false)
     })
 
-    function measure(pill: typeof freshPill) {
+    function measure(pill: typeof freshPill, budget = '₹1,20,000', endWidth = ends.endWidth) {
       act(() => {
         fireEvent(screen.getByTestId('gauge-dial'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, ...narrow } } })
         fireEvent(screen.getByTestId('gauge-pill-frame'), 'layout', { nativeEvent: { layout: pill } })
-        fireEvent(screen.getByTestId('gauge-ends'), 'layout', { nativeEvent: { layout: { height: ends.height } } })
+        fireEvent(screen.getByTestId('gauge-ends', { includeHiddenElements: true }), 'layout', {
+          nativeEvent: { layout: { height: ends.height } },
+        })
         fireEvent(screen.getByText('₹0', { includeHiddenElements: true }), 'layout', {
           nativeEvent: { layout: { width: ends.startWidth } },
         })
-        fireEvent(screen.getByText('₹1,20,000', { includeHiddenElements: true }), 'layout', {
-          nativeEvent: { layout: { width: ends.endWidth } },
+        fireEvent(screen.getByText(budget, { includeHiddenElements: true }), 'layout', {
+          nativeEvent: { layout: { width: endWidth } },
         })
       })
+    }
+
+    // On the device, ₹0 and the budget were hidden for one frame on every mount (a cold open, a theme
+    // switch) until onLayout arrived. Measured in a layout effect, they show at once in their place.
+    it.each([
+      ['below the pill, where they would run into it', freshPill, false],
+      ['under the arc, where the pill is clear of them', { ...freshPill, x: 96, width: 128 }, true],
+    ])('show on the first render where measure answers at once: %s', (_, pill, underArc) => {
+      const stop = answerMeasureAtOnce({
+        'gauge-dial': narrow,
+        'gauge-pill-frame': pill,
+        'gauge-ends': { width: narrow.width - 4, height: ends.height },
+        'gauge-ends-start': { width: ends.startWidth, height: ends.height },
+        'gauge-ends-end': { width: ends.endWidth, height: ends.height },
+      })
+      try {
+        renderGauge({ spent: 0, budget: 120000, day: 1, daysInMonth: 30 })
+
+        expect(endsUnderArc()).toBe(underArc)
+        expect(endsStyle().opacity ?? 1).toBe(1)
+        expect(screen.getByTestId('gauge-ends').props.importantForAccessibility).toBeUndefined()
+      } finally {
+        stop()
+      }
+    })
+
+    function endsStyle() {
+      return StyleSheet.flatten(screen.getByTestId('gauge-ends', { includeHiddenElements: true }).props.style)
+    }
+
+    function endsUnderArc() {
+      return (
+        within(screen.getByTestId('gauge-dial')).queryByTestId('gauge-ends', { includeHiddenElements: true }) !== null
+      )
     }
 
     it('drop below the pill where they would run into it', () => {
       renderGauge({ spent: 0, budget: 120000, day: 1, daysInMonth: 30 })
 
-      expect(within(screen.getByTestId('gauge-dial')).queryByTestId('gauge-ends')).not.toBeNull()
+      expect(endsUnderArc()).toBe(true)
 
       measure(freshPill)
 
       // Out of the drawing, into the text column after the pill, across the gauge.
-      expect(within(screen.getByTestId('gauge-dial')).queryByTestId('gauge-ends')).toBeNull()
-      const style = StyleSheet.flatten(screen.getByTestId('gauge-ends').props.style)
+      expect(endsUnderArc()).toBe(false)
+      const style = endsStyle()
       expect(style).toMatchObject({ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between' })
       expect(style.position).toBeUndefined()
+      expect(style.opacity).toBeUndefined()
     })
 
     it('stay under the ends of the arc where the pill is clear of them', () => {
@@ -456,10 +526,160 @@ describe('BudgetGauge', () => {
 
       measure({ ...freshPill, y: 140 })
 
-      expect(StyleSheet.flatten(screen.getByTestId('gauge-ends').props.style)).toMatchObject({
-        position: 'absolute',
-        bottom: 2,
+      expect(endsStyle()).toMatchObject({ position: 'absolute', bottom: 2 })
+    })
+
+    // Every size starts at 0, so on the first frame the gauge cannot tell whether they collide. On a
+    // narrow screen they showed over the pill for a frame and then jumped below it (#138).
+    it('are laid out under the arc but not shown before they are measured', () => {
+      renderGauge({ spent: 0, budget: 120000, day: 1, daysInMonth: 30 })
+
+      expect(endsUnderArc()).toBe(true)
+      expect(endsStyle()).toMatchObject({ position: 'absolute', opacity: 0 })
+    })
+
+    it('are not read by TalkBack while they are not shown', () => {
+      renderGauge({ spent: 0, budget: 120000, day: 1, daysInMonth: 30 })
+
+      expect(screen.getByTestId('gauge-ends', { includeHiddenElements: true }).props.importantForAccessibility).toBe(
+        'no-hide-descendants'
+      )
+      expect(screen.queryByText('₹1,20,000')).toBeNull()
+
+      measure({ ...freshPill, y: 140 })
+
+      expect(screen.getByTestId('gauge-ends').props.importantForAccessibility).toBeUndefined()
+      expect(screen.getByText('₹1,20,000')).toBeTruthy()
+      // Still one element: the gauge's sentence says the budget.
+      expect(screen.getByTestId('gauge').props.accessible).toBe(true)
+    })
+
+    it('stay hidden until the drawing, the pill and both labels are all measured', () => {
+      renderGauge({ spent: 0, budget: 120000, day: 1, daysInMonth: 30 })
+
+      act(() => {
+        fireEvent(screen.getByTestId('gauge-dial'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, ...narrow } } })
+        fireEvent(screen.getByTestId('gauge-pill-frame'), 'layout', {
+          nativeEvent: { layout: { ...freshPill, y: 140 } },
+        })
+        fireEvent(screen.getByTestId('gauge-ends', { includeHiddenElements: true }), 'layout', {
+          nativeEvent: { layout: { height: ends.height } },
+        })
+        fireEvent(screen.getByText('₹0', { includeHiddenElements: true }), 'layout', {
+          nativeEvent: { layout: { width: ends.startWidth } },
+        })
       })
+
+      expect(endsStyle().opacity).toBe(0)
+
+      act(() => {
+        fireEvent(screen.getByText('₹1,20,000', { includeHiddenElements: true }), 'layout', {
+          nativeEvent: { layout: { width: ends.endWidth } },
+        })
+      })
+
+      expect(endsStyle().opacity).toBe(1)
+    })
+
+    it('show at once in their place below the pill, without a frame under the arc', () => {
+      renderGauge({ spent: 0, budget: 120000, day: 1, daysInMonth: 30 })
+
+      measure(freshPill)
+
+      expect(endsUnderArc()).toBe(false)
+      expect(endsStyle().opacity).toBeUndefined()
+    })
+
+    // A new budget or pill is measured again. Where the labels keep their place, they stay shown the
+    // whole time: no frame at opacity 0 between the old sizes and the new ones.
+    it('stay shown while they are measured again in the same place', () => {
+      const month = { spent: 0, budget: 60000, day: 1, daysInMonth: 30 }
+      renderGauge(month)
+      measure(freshPill, '₹60,000', 45)
+      expect(endsStyle().opacity).toBe(1)
+
+      screen.rerender(
+        <BudgetGauge
+          testID='gauge'
+          {...month}
+          budget={70000}
+        />
+      )
+      expect(endsStyle().opacity).toBe(1)
+
+      const opacities: unknown[] = []
+      const events: [string, object][] = [
+        ['gauge-dial', { x: 0, y: 0, ...narrow }],
+        ['gauge-pill-frame', freshPill],
+        ['gauge-ends', { height: ends.height }],
+      ]
+      for (const [testID, layout] of events) {
+        act(() => {
+          fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout } })
+        })
+        opacities.push(endsStyle().opacity)
+      }
+      act(() => {
+        fireEvent(screen.getByText('₹70,000'), 'layout', { nativeEvent: { layout: { width: 45 } } })
+      })
+      opacities.push(endsStyle().opacity)
+
+      expect(opacities).toEqual([1, 1, 1, 1])
+      expect(endsUnderArc()).toBe(true)
+    })
+
+    it('move below the pill when a larger budget runs into it', () => {
+      const month = { spent: 0, budget: 60000, day: 1, daysInMonth: 30 }
+      renderGauge(month)
+      measure(freshPill, '₹60,000', 45)
+      expect(endsUnderArc()).toBe(true)
+
+      screen.rerender(
+        <BudgetGauge
+          testID='gauge'
+          {...month}
+          budget={120000}
+        />
+      )
+      act(() => {
+        fireEvent(screen.getByText('₹1,20,000'), 'layout', { nativeEvent: { layout: { width: ends.endWidth } } })
+      })
+
+      expect(endsUnderArc()).toBe(false)
+      expect(endsStyle()).toMatchObject({ alignSelf: 'stretch' })
+      expect(endsStyle().opacity).toBeUndefined()
+    })
+
+    it('move back under the arc when the pill no longer reaches them', () => {
+      renderGauge({ spent: 0, budget: 120000, day: 1, daysInMonth: 30 })
+      measure(freshPill)
+      expect(endsUnderArc()).toBe(false)
+
+      act(() => {
+        fireEvent(screen.getByTestId('gauge-pill-frame'), 'layout', {
+          nativeEvent: { layout: { ...freshPill, x: 96, width: 128 } },
+        })
+      })
+
+      expect(endsUnderArc()).toBe(true)
+      expect(endsStyle().opacity).toBe(1)
+    })
+
+    it.each([
+      ['the drawing', { dial: { width: 0, height: 0 } }],
+      ['the pill', { pill: { x: 0, y: 0, width: 0, height: 0 } }],
+      ['their row', { ends: { ...ends, height: 0 } }],
+      ['₹0', { ends: { ...ends, startWidth: 0 } }],
+      ['the budget', { ends: { ...ends, endWidth: 0 } }],
+    ])('have no place until %s is measured', (_, missing) => {
+      const sizes = { dial: narrow, pill: freshPill, ends, ...missing }
+
+      expect(endsPlace(sizes.dial, sizes.pill, sizes.ends)).toBe('unmeasured')
+    })
+
+    it('go below the pill or under the arc once everything is measured', () => {
+      expect(endsPlace(narrow, freshPill, ends)).toBe('below')
+      expect(endsPlace(narrow, { ...freshPill, y: 140 }, ends)).toBe('arc')
     })
   })
 

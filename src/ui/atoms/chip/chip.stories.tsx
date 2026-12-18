@@ -2,6 +2,8 @@ import { StoryRow, StoryScroll, StorySection } from '@/gallery/story-layout'
 import { CATEGORIES, type CategoryKey } from '@/theme/expense-tokens'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
+import { View } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
 import { Chip } from './chip'
 import type { ChipSize } from './chip.styles'
 
@@ -15,12 +17,13 @@ const meta = {
     size: 'm',
     kind: 'choice',
     tabular: false,
+    stretch: false,
     disabled: false,
   },
   argTypes: {
     // A component cannot be picked in the controls panel.
     icon: { control: false },
-    size: { control: 'select', options: ['l', 'm', 'sm', 's'] },
+    size: { control: 'select', options: ['l', 'm', 'preset', 's'] },
     kind: { control: 'select', options: ['choice', 'add'] },
   },
 } satisfies Meta<typeof Chip>
@@ -29,13 +32,14 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-const sizes: ChipSize[] = ['l', 'm', 'sm', 's']
+const sizes: ChipSize[] = ['l', 'm', 'preset', 's']
 const sizeNames: Record<ChipSize, string> = {
   l: 'l · 44 high',
   m: 'm · 38 high',
-  sm: 'sm · 31 high',
+  preset: 'preset · 38 high, meta text',
   s: 's · 30 high',
 }
+const amounts = ['₹40,000', '₹60,000', '₹85,000', '₹1,20,000']
 const categoryKeys = Object.keys(CATEGORIES) as CategoryKey[]
 
 /** Change the props in the controls panel. */
@@ -109,19 +113,20 @@ export const Filter: Story = {
 }
 
 /**
- * Budget presets. The digits are tabular. m is the budget sheet's (06-Home-budget-sheet), sm
- * onboarding's (02-Onboarding-budget).
+ * Budget presets (DESIGN-TODO item 9): preset is the size of onboarding (02) and the budget sheet
+ * (06), with tabular digits. m and s are here to compare. stretch draws them at equal widths, as
+ * BudgetInput does when the four do not fit in one row.
  */
 export const AmountPreset: Story = {
   render: () => (
     <StoryScroll>
-      {(['m', 'sm', 's'] as const).map((size) => (
+      {(['preset', 'm', 's'] as const).map((size) => (
         <StorySection
           key={size}
           title={sizeNames[size]}
         >
           <StoryRow>
-            {['₹40,000', '₹60,000', '₹85,000', '₹1,20,000'].map((amount) => (
+            {amounts.map((amount) => (
               <Chip
                 key={amount}
                 size={size}
@@ -133,6 +138,31 @@ export const AmountPreset: Story = {
           </StoryRow>
         </StorySection>
       ))}
+      <StorySection title='preset · stretch, two columns'>
+        <View style={storyStyles.grid}>
+          {[amounts.slice(0, 2), amounts.slice(2)].map((row) => (
+            <View
+              key={row.join()}
+              style={storyStyles.gridRow}
+            >
+              {row.map((amount) => (
+                <View
+                  key={amount}
+                  style={storyStyles.gridCell}
+                >
+                  <Chip
+                    size='preset'
+                    label={amount}
+                    selected={amount === '₹60,000'}
+                    tabular
+                    stretch
+                  />
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
+      </StorySection>
     </StoryScroll>
   ),
 }
@@ -275,3 +305,17 @@ function CategoryPicker() {
 export const Selection: Story = {
   render: () => <CategoryPicker />,
 }
+
+const storyStyles = StyleSheet.create((theme) => ({
+  grid: {
+    alignSelf: 'stretch',
+    gap: theme.spacing.xs,
+  },
+  gridRow: {
+    flexDirection: 'row',
+    gap: theme.spacing.xs,
+  },
+  gridCell: {
+    flex: 1,
+  },
+}))

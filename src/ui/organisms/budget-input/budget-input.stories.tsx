@@ -2,6 +2,8 @@ import { StoryScroll, StorySection } from '@/gallery/story-layout'
 import { daysLeft, safePerDay } from '@/theme/pace'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
+import { ScrollView, View } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
 import { BudgetInput, perDayHint, type BudgetInputProps } from './budget-input'
 
 // The budget sheet's line (06-Home-budget-sheet): what is left of the budget over the days left,
@@ -42,6 +44,7 @@ const meta = {
   args: {
     value: 60000,
     layout: 'page',
+    testID: 'budget-input',
   },
   argTypes: {
     layout: { control: 'select', options: ['page', 'sheet'] },
@@ -100,3 +103,68 @@ export const Ends: Story = {
     </StoryScroll>
   ),
 }
+
+// The room the presets have in each story box: 300 is narrower than any phone's, so the four presets
+// cannot fit in one row; 372 is the budget sheet's on a 412 dp screen (20 dp margins at each side).
+const NARROW = 300
+const SHEET_ON_412 = 372
+
+/**
+ * In a 300 dp box the four presets do not fit in one row, so they are two columns of equal width
+ * (2 × 2, never 3 + 1), on both layouts (DESIGN-TODO item 9).
+ */
+export const Narrow: Story = {
+  render: () => (
+    <StoryScroll>
+      {(['page', 'sheet'] as const).map((layout) => (
+        <StorySection
+          key={layout}
+          title={`${layout} · ${NARROW} dp box`}
+        >
+          <View style={storyStyles.box(NARROW)}>
+            <LiveBudgetInput
+              value={60000}
+              layout={layout}
+            />
+          </View>
+        </StorySection>
+      ))}
+    </StoryScroll>
+  ),
+}
+
+/** In a 372 dp box, the sheet's room on a 412 dp screen, the four presets fit in one row. */
+export const OneRow: Story = {
+  render: () => (
+    <StoryScroll>
+      {(['page', 'sheet'] as const).map((layout) => (
+        <StorySection
+          key={layout}
+          title={`${layout} · ${SHEET_ON_412} dp box`}
+        >
+          {/* Scrolls sideways on a screen narrower than the box. */}
+          <ScrollView horizontal>
+            <View style={storyStyles.box(SHEET_ON_412)}>
+              <LiveBudgetInput
+                value={60000}
+                layout={layout}
+              />
+            </View>
+          </ScrollView>
+        </StorySection>
+      ))}
+    </StoryScroll>
+  ),
+}
+
+const BOX_EDGE = 1
+
+const storyStyles = StyleSheet.create((theme) => ({
+  // A box with the given width inside, outlined so its edges show.
+  box: (width: number) => ({
+    width: width + 2 * BOX_EDGE,
+    borderWidth: BOX_EDGE,
+    borderStyle: 'dashed',
+    borderColor: theme.colors.lineSubtle,
+  }),
+}))
