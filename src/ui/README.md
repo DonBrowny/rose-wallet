@@ -195,7 +195,10 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
   drawn in the provider, not in a window of its own, so while one is open `BehindSheets` hides the
   screens from TalkBack; the BottomSheet stories wrap themselves in one. When the sheet is up,
   TalkBack's focus moves to its label (or its title without one), because nothing else moves it off
-  the hidden button that opened the sheet. Mount `ToastHost` outside
+  the hidden button that opened the sheet. The sheet's scrim is hidden from TalkBack, as a dialog's
+  is (`hiddenFromTalkBack`): it still closes the sheet on a tap, and a TalkBack user closes it with
+  Back or Cancel. Shown to TalkBack, the full-screen scrim came before the label and sometimes took
+  the focus when the sheet opened, and got it back after a dialog over the sheet closed. Mount `ToastHost` outside
   `SheetHost`, or TalkBack cannot reach a toast shown over an open sheet. Specs use the library's Jest
   mock, extended in `jest-setup.js`.
 - **Dialogs** (`ConfirmDialog`) sit on `ModalLayer`: a `Modal` over the whole screen with the `Scrim`. A scrim tap and

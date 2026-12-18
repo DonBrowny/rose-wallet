@@ -34,9 +34,10 @@ export interface BottomSheetProps {
    * content (label, title, body and actions) scrolls.
    */
   scrollable?: boolean
-  /** What a scrim tap does, read by TalkBack. Defaults to "Close". */
-  closeLabel?: string
-  /** The sheet's content. The grabber gets `${testID}-handle`, the panel behind it `${testID}-background`. */
+  /**
+   * The sheet's content. The grabber gets `${testID}-handle`, the panel behind it `${testID}-background`,
+   * the Scrim `${testID}-scrim`.
+   */
   testID?: string
 }
 
@@ -55,7 +56,6 @@ export function BottomSheet({
   children,
   actions,
   scrollable = false,
-  closeLabel,
   testID,
 }: BottomSheetProps) {
   const sheetRef = useRef<BottomSheetModal>(null)
@@ -112,10 +112,10 @@ export function BottomSheet({
       <SheetBackdrop
         {...props}
         onPress={onClose}
-        closeLabel={closeLabel}
+        testID={testID ? `${testID}-scrim` : undefined}
       />
     ),
-    [onClose, closeLabel]
+    [onClose, testID]
   )
   const renderHandle = useCallback(() => <SheetHandle testID={testID ? `${testID}-handle` : undefined} />, [testID])
   const renderBackground = useCallback(
@@ -216,11 +216,14 @@ function useIsKeyboardShown(): boolean {
 
 interface SheetBackdropProps extends BottomSheetBackdropProps {
   onPress: () => void
-  closeLabel?: string
+  testID?: string
 }
 
-// The Scrim, faded in and out with the sheet. A tap on it closes the sheet.
-function SheetBackdrop({ animatedIndex, style, onPress, closeLabel }: SheetBackdropProps) {
+// The Scrim, faded in and out with the sheet. A tap on it closes the sheet. It is hidden from
+// TalkBack, as under a dialog: the full-screen scrim comes before the sheet, so TalkBack sometimes
+// put its focus there when the sheet opened, and back there after a dialog over the sheet closed.
+// A TalkBack user closes the sheet with Back or Cancel.
+function SheetBackdrop({ animatedIndex, style, onPress, testID }: SheetBackdropProps) {
   const fade = useAnimatedStyle(() => ({
     opacity: interpolate(animatedIndex.value, [-1, 0], [0, 1], Extrapolation.CLAMP),
   }))
@@ -228,15 +231,16 @@ function SheetBackdrop({ animatedIndex, style, onPress, closeLabel }: SheetBackd
   return (
     <Animated.View style={[style, fade]}>
       <Scrim
+        testID={testID}
         onPress={onPress}
-        accessibilityLabel={closeLabel}
+        hiddenFromTalkBack
       />
     </Animated.View>
   )
 }
 
 // The grabber, with room above and below it: the sheet's drag handle. Hidden from TalkBack, which
-// closes the sheet with the scrim, Back or Cancel.
+// closes the sheet with Back or Cancel.
 function SheetHandle({ testID }: { testID?: string }) {
   return (
     <View
