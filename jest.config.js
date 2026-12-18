@@ -38,5 +38,8 @@ module.exports = {
   coverageDirectory: '<rootDir>/coverage/',
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+    // lucide-react-native's `exports` sends the `react-native` condition to its ES module build (.mjs), which
+    // Jest does not transform. Metro bundles that build; Jest gets the CommonJS one.
+    '^lucide-react-native$': '<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js',
   },
 }

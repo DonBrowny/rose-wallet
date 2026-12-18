@@ -26,9 +26,12 @@ export function Icon({
   testID,
 }: IconProps) {
   const { theme } = useUnistyles()
+  // Lucide adds aria-hidden="true" unless the icon gets an aria-*, role or title prop, so it would mark a
+  // labelled icon hidden. Set aria-hidden here in both cases. TalkBack goes by the other props: only React
+  // Native's JS View reads aria-hidden, and react-native-svg renders its native view without one.
   const label = accessibilityLabel
-    ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel }
-    : { accessible: false, importantForAccessibility: 'no-hide-descendants' as const }
+    ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel, 'aria-hidden': false }
+    : { accessible: false, importantForAccessibility: 'no-hide-descendants' as const, 'aria-hidden': true }
 
   return (
     <Glyph
