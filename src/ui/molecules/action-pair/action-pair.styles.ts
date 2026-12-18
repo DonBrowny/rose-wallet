@@ -3,24 +3,22 @@ import { StyleSheet } from 'react-native-unistyles'
 // The screens set the two buttons of a sheet, a dialog and a footer 10 apart.
 const BUTTON_GAP = 10
 
-// How the row is shared. `weighted`: the action takes 1.3 of the row for the secondary's 1, as screen 06
-// draws it, so a longer action label ("Move to Groceries") fits beside Cancel on a 360 dp phone (user
-// decision, 2026-12-18; 17 and 18 draw 1.35, close enough). `even`: half each, for a long secondary
-// label such as "Choose another file" (screens 40 and 41) and as screen 60 and the board draw it.
-export type ActionPairSplit = 'weighted' | 'even'
-
-export const PRIMARY_SHARE: Record<ActionPairSplit, number> = { weighted: 1.3, even: 1 }
-export const SECONDARY_SHARE = 1
+// How the two buttons share the row (user decision, 2026-12-18): each starts at its label's width and
+// the two share what is left of the row equally. The screens split the row differently (06 draws
+// 1.3 : 1, 17 1.35 : 1, 38, 40 and 41 half each), so no fixed share fits every pair of labels at
+// 360 dp; this one gives a long label the room it needs. When the two labels together are wider than
+// the row, both shrink and end in "…". Alone, the button fills the row.
+export const FIT_GROW = 1
+export const FIT_SHRINK = 1
 
 export const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: BUTTON_GAP,
   },
-  primary: (split: ActionPairSplit) => ({
-    flex: PRIMARY_SHARE[split],
-  }),
-  secondary: {
-    flex: SECONDARY_SHARE,
+  button: {
+    flexGrow: FIT_GROW,
+    flexShrink: FIT_SHRINK,
+    flexBasis: 'auto',
   },
 })

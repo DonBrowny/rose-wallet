@@ -203,8 +203,9 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
   BottomSheet and FooterActionBar do (BottomSheet drops it while the keyboard is up); AppBar pads
   `rt.insets.top` with `safeTop`.
 - **Buttons at the foot** of a sheet, a dialog or a screen are an `ActionPair`: Cancel (secondary) on
-  the left, the action on the right. The action takes 1.3 of the row for Cancel's 1, as screen 06
-  draws it; `split='even'` halves the row when the secondary label is the long one ("Choose another
-  file", screens 40 and 41). Labels stay on one line: keep them short (at 360 dp a sheet or footer
-  action fits about 140 dp of text, Cancel's side about 100 dp, at font scale 1.0).
+  the left, the action on the right. Each button starts at its label's width and the two share the
+  rest of the row equally (user decision, 2026-12-18), so a long label on either side ("Choose another
+  file", "See December 2026") gets the room it needs. Labels stay on one line: when the two together
+  are wider than the row, both end in "…". At 360 dp and font scale 1.0 a sheet or footer row has
+  242 dp for both labels together (a dialog row 194 dp), after the buttons' padding and the gap.
 - **AppBar as a header**: `<Stack screenOptions={{ header: (props) => <AppBarHeader {...props} /> }} />`.

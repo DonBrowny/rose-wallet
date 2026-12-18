@@ -3,7 +3,7 @@ import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { ActionPair } from './action-pair'
-import { PRIMARY_SHARE, SECONDARY_SHARE } from './action-pair.styles'
+import { FIT_GROW, FIT_SHRINK } from './action-pair.styles'
 import * as stories from './action-pair.stories'
 
 const { Playground, Pairs, ScreenLabels } = composeStories(stories)
@@ -30,7 +30,11 @@ describe('ActionPair', () => {
     expect(buttonStyle('Save budget')).toMatchObject({ backgroundColor: colors.actionPrimaryBg })
   })
 
-  it("gives the action 1.3 of the row for the secondary button's 1, as screen 06 draws it", () => {
+  // Each button starts at its label's width and the two share the rest of the row equally, so a
+  // long label gets room on either side (screens 06, 17, 38, 40 and 41 split the row differently).
+  const fit = { flexGrow: FIT_GROW, flexShrink: FIT_SHRINK, flexBasis: 'auto' }
+
+  it("starts each button at its label's width and shares the rest of the row equally", () => {
     render(
       <ActionPair
         secondary={{ label: 'Cancel' }}
@@ -38,26 +42,28 @@ describe('ActionPair', () => {
       />
     )
 
-    expect(PRIMARY_SHARE.weighted).toBe(1.3)
-    expect(SECONDARY_SHARE).toBe(1)
-    expect(buttonStyle('Cancel')).toMatchObject({ flex: SECONDARY_SHARE })
-    expect(buttonStyle('Move to Groceries')).toMatchObject({ flex: PRIMARY_SHARE.weighted })
+    expect(FIT_GROW).toBe(1)
+    expect(FIT_SHRINK).toBe(1)
+    expect(buttonStyle('Cancel')).toMatchObject(fit)
+    expect(buttonStyle('Move to Groceries')).toMatchObject(fit)
+    // No fixed share is left over from the weighted or even split.
+    expect(buttonStyle('Cancel').flex).toBeUndefined()
+    expect(buttonStyle('Move to Groceries').flex).toBeUndefined()
   })
 
-  it("splits the row evenly with split='even', for a long secondary label (screens 40, 41)", () => {
+  it('gives a long secondary label the same room as a long action (screens 40, 41)', () => {
     render(
       <ActionPair
-        split='even'
         secondary={{ label: 'Choose another file' }}
         primary={{ label: 'Next' }}
       />
     )
 
-    expect(buttonStyle('Choose another file')).toMatchObject({ flex: 1 })
-    expect(buttonStyle('Next')).toMatchObject({ flex: 1 })
+    expect(buttonStyle('Choose another file')).toMatchObject(fit)
+    expect(buttonStyle('Next')).toMatchObject(fit)
   })
 
-  it('keeps the split when the secondary button takes another kind', () => {
+  it('keeps the fit when the secondary button takes another kind', () => {
     render(
       <ActionPair
         secondary={{ label: 'Stop using', kind: 'danger' }}
@@ -65,8 +71,20 @@ describe('ActionPair', () => {
       />
     )
 
-    expect(buttonStyle('Stop using')).toMatchObject({ flex: SECONDARY_SHARE })
-    expect(buttonStyle('Done')).toMatchObject({ flex: PRIMARY_SHARE.weighted })
+    expect(buttonStyle('Stop using')).toMatchObject(fit)
+    expect(buttonStyle('Done')).toMatchObject(fit)
+  })
+
+  it('keeps each label on one line, so a label that is too long ends in "…" and never wraps', () => {
+    render(
+      <ActionPair
+        secondary={{ label: 'Not an expense' }}
+        primary={{ label: 'Next example' }}
+      />
+    )
+
+    expect(screen.getByText('Not an expense').props.numberOfLines).toBe(1)
+    expect(screen.getByText('Next example').props.numberOfLines).toBe(1)
   })
 
   it('takes the kind of each button', () => {
@@ -85,7 +103,7 @@ describe('ActionPair', () => {
 
     expect(screen.getAllByRole('button')).toHaveLength(1)
     // A grow factor alone in the row: the button fills it.
-    expect(buttonStyle('Save and import').flex).toBeGreaterThan(0)
+    expect(buttonStyle('Save and import').flexGrow).toBeGreaterThan(0)
   })
 
   it('calls each button its own onPress', () => {
@@ -114,11 +132,12 @@ describe('ActionPair', () => {
     expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy()
   })
 
-  it('shows the longest labels the screens use, with the long action beside Cancel', () => {
+  it('shows the longest labels the screens use, every pair with the same fit', () => {
     render(<ScreenLabels />)
 
-    expect(buttonStyle('Move to Groceries')).toMatchObject({ flex: PRIMARY_SHARE.weighted })
-    expect(buttonStyle('Choose another file')).toMatchObject({ flex: 1 })
+    expect(buttonStyle('Move to Groceries')).toMatchObject(fit)
+    expect(buttonStyle('See December 2026')).toMatchObject(fit)
+    expect(buttonStyle('Choose another file')).toMatchObject(fit)
     expect(screen.getByRole('button', { name: 'Undo import' })).toBeTruthy()
   })
 })
