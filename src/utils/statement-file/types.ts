@@ -47,5 +47,4 @@ export interface StatementFileError {
 }
 
 export type ReadStatementSheetResult =
-  | { ok: true; rows: StatementCell[][]; sheetNames: string[] }
-  | { ok: false; error: StatementFileError }
+  { ok: true; rows: StatementCell[][]; sheetNames: string[] } | { ok: false; error: StatementFileError }
