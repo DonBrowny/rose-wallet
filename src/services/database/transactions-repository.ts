@@ -9,7 +9,7 @@ import {
 } from '@/db/schema'
 import type { Expense, ExpenseMonthStats, InsertTransactionInput, UpdateTransactionInput } from '@/types/expense'
 import { FilterOptions } from '@/types/filters'
-import { decryptText } from '@/utils/crypto/secure-text'
+import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
 import { and, between, count, desc, eq, gte, inArray, isNull, min, sum, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
@@ -97,6 +97,13 @@ export async function deleteTransaction(db: AppDb, id: number): Promise<void> {
   await db.update(transactions).set({ deletedAt: now, updatedAt: now }).where(eq(transactions.id, id))
 }
 
+// An encrypted column, decrypted; undefined when it is empty or cannot be decrypted, so the
+// expense still loads without that text.
+function readStored(enc: string | null): string | undefined {
+  if (!enc) return undefined
+  return tryDecryptText(enc) ?? undefined
+}
+
 export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense | null> {
   const result = await db
     .select({
@@ -128,9 +135,9 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
     categoryName: row.categoryName ?? 'Uncategorized',
     occurredAt: row.occurredAt ?? new Date(),
     source: row.source,
-    smsSender: row.smsSender ? decryptText(row.smsSender) : undefined,
-    smsBody: row.smsBody ? decryptText(row.smsBody) : undefined,
-    narration: isStatement && row.description ? decryptText(row.description) : undefined,
+    smsSender: readStored(row.smsSender),
+    smsBody: readStored(row.smsBody),
+    narration: isStatement ? readStored(row.description) : undefined,
   }
 }
 
