@@ -221,7 +221,102 @@ export const Sizes: Story = {
   ),
 }
 
+interface ManageRow extends NamedLook {
+  detail: string
+}
+
+/**
+ * The rows of 72-Categories-manage, on the slots the design gives them (cat-N is slot N - 1). Personal care
+ * keeps its Bath icon (the design draws a letter there). Dairy stands for a category whose icon the user
+ * chose: the design's droplet is not in CATEGORY_ICONS, so it draws the apple.
+ */
+const manageYours: ManageRow[] = [
+  { name: 'Pets', detail: '1 expense · letter avatar', look: categoryLook({ name: 'Pets', icon: null, colorSlot: 6 }) },
+  {
+    name: 'Personal care',
+    detail: '12 expenses',
+    look: categoryLook({ name: 'Personal care', icon: 'bath', colorSlot: 4 }),
+  },
+  {
+    name: 'Dairy',
+    detail: '6 expenses · icon chosen',
+    look: categoryLook({ name: 'Dairy', icon: 'apple', colorSlot: 2 }),
+  },
+]
+
+const manageBuiltIn: ManageRow[] = (['food', 'grocery', 'travel', 'bills', 'shop'] as const).map((key, index) => ({
+  name: CATEGORIES[key].label,
+  detail: `${[84, 61, 52, 18, 23][index]} expenses`,
+  look: tokenLook(CATEGORIES[key]),
+}))
+
+function ManageCard({ rows }: { rows: ManageRow[] }) {
+  return (
+    <View style={storyStyles.card}>
+      {rows.map(({ name, detail, look }, index) => (
+        <View
+          key={name}
+          style={[storyStyles.manageRow, index > 0 && storyStyles.manageDivider]}
+        >
+          <CategoryTile
+            look={look}
+            size={34}
+            accessibilityLabel={name}
+            testID={storyTileID(name)}
+          />
+          <View style={storyStyles.manageText}>
+            <Text variant='body'>{name}</Text>
+            <Text
+              variant='meta'
+              tone='subtle'
+            >
+              {detail}
+            </Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  )
+}
+
+/** The category list of 72-Categories-manage: 34 dp tiles, letters and icons, for comparing with the design. */
+export const ManageList: Story = {
+  render: () => (
+    <StoryScroll>
+      <StorySection title='Yours'>
+        <ManageCard rows={manageYours} />
+      </StorySection>
+      <StorySection title='Built in'>
+        <ManageCard rows={manageBuiltIn} />
+      </StorySection>
+    </StoryScroll>
+  ),
+}
+
 const storyStyles = StyleSheet.create((theme) => ({
+  card: {
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.surface1,
+    borderWidth: 1,
+    borderColor: theme.colors.lineDefault,
+    overflow: 'hidden',
+  },
+  manageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    minHeight: 56,
+  },
+  manageDivider: {
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.lineSubtle,
+  },
+  manageText: {
+    flex: 1,
+    gap: 2,
+  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

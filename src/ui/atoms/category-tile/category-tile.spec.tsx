@@ -65,6 +65,18 @@ describe('CategoryTile', () => {
       expect(icon.props.width).toBe(CATEGORY_TILE_ICON_SIZE[size])
     })
 
+    it.each([
+      [34, light.radius.tile],
+      [36, light.radius.tile],
+      [38, light.radius.md],
+      [42, light.radius.md],
+      [46, light.radius.md],
+    ] as const)('rounds the %s dp tile as the screens do', async (size, radius) => {
+      const { tile } = await renderTile({ size })
+
+      expect(tile.borderRadius).toBe(radius)
+    })
+
     it('wraps a slot past the last one round to the first', async () => {
       const { tile } = await renderTile({ look: { ...tokenLook(CATEGORIES.food), slot: 10 } })
 

@@ -115,3 +115,21 @@ tags:
     env:
       STORY: atoms-categorytile--sizes
       THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--manage-list in light
+    env:
+      STORY: atoms-categorytile--manage-list
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--manage-list in dark
+    env:
+      STORY: atoms-categorytile--manage-list
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--manage-list in extraDark
+    env:
+      STORY: atoms-categorytile--manage-list
+      THEME: extraDark

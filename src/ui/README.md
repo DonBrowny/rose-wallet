@@ -170,6 +170,9 @@ category take its slot (or its look), not its key, so a category the user made w
 <ShareBar parts={[{ slot: 7, value: 9000 }, { slot: 1, value: 6340 }]} />
 ```
 
+`size` is the dp the screen draws: 34 or 36 in lists and pickers (corner `radius.tile`), 38 in expense rows,
+42 on SMS review, 46 on expense detail (corner `radius.md`, as the screens draw them).
+
 A `CategoryLook` (`@/utils/category/category-look`) is one of three kinds:
 
 - `icon`: an icon on its slot. `categories.icon` stores a key of `CATEGORY_ICONS`

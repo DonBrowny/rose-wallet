@@ -160,6 +160,35 @@ name: CategoryTile stories in one theme
     id: 'category-tile-other-icon'
 - assertVisible:
     id: 'category-tile-uncategorized-icon'
+# ManageList: the rows of 72-Categories-manage.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: atoms-categorytile--manage-list
+      THEME: ${THEME}
+- assertVisible:
+    id: 'category-tile-pets'
+- assertVisible:
+    id: 'category-tile-personal-care'
+- assertVisible:
+    id: 'category-tile-dairy'
+- assertVisible:
+    id: 'category-tile-food-dining'
+- assertVisible:
+    id: 'category-tile-groceries'
+- assertVisible:
+    id: 'category-tile-transport'
+- assertVisible:
+    id: 'category-tile-bills'
+- assertVisible:
+    id: 'category-tile-shopping'
+- assertVisible:
+    id: 'category-tile-pets-letter'
+    text: 'P'
+- assertVisible:
+    id: 'category-tile-personal-care-icon'
+- assertVisible:
+    id: 'category-tile-dairy-icon'
 # Sizes: an icon, a letter, Other and Uncategorized at each size. The larger sizes may be below the fold.
 - runFlow:
     file: ../common/show-story.yaml

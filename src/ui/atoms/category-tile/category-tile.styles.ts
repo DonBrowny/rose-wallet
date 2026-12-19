@@ -29,6 +29,17 @@ export const CATEGORY_TILE_LETTER_VARIANT: Record<CategoryTileSize, TypeToken> =
   46: 'headingSm',
 }
 
+// The corner of each tile size. The screens round the list and picker tiles (34, 36) with r-tile and the
+// expense tiles (38 on Home and its sheets, 42 on SMS review, 46 on expense detail) with r-md. The
+// themes give both 12 except Light, where r-md is 10.
+export const CATEGORY_TILE_RADIUS: Record<CategoryTileSize, 'tile' | 'md'> = {
+  34: 'tile',
+  36: 'tile',
+  38: 'md',
+  42: 'md',
+  46: 'md',
+}
+
 export const styles = StyleSheet.create((theme) => ({
   /** `slot` null: the neutral tile of Other and Uncategorized. */
   tile: (slot: number | null, size: CategoryTileSize) => ({
@@ -37,7 +48,7 @@ export const styles = StyleSheet.create((theme) => ({
     flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: theme.radius.tile,
+    borderRadius: theme.radius[CATEGORY_TILE_RADIUS[size]],
     backgroundColor: slot == null ? theme.categoryNeutral.tint : slotColors(theme, slot).tint,
     // The neutral tile is an outline: no fill, a 1 dp border (design-request/RESPONSE-neutral-category-tile.md).
     // React Native counts the border inside width and height, so it is as big as a filled tile.
