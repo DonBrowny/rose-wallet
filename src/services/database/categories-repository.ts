@@ -1,5 +1,6 @@
 import { categories, Category, merchantCategoryGroups, merchants } from '@/db/schema'
 import { eq, inArray } from 'drizzle-orm'
+import { newCategoryLooks } from './category-names-repository'
 import { getDrizzleDb } from './db'
 
 export async function getAllCategories(): Promise<Category[]> {
@@ -23,7 +24,8 @@ export async function setFavoriteCategories(categoryNames: string[]): Promise<Ca
   const newNames = trimmedNames.filter((name) => !existingNames.has(name))
 
   if (newNames.length > 0) {
-    await db.insert(categories).values(newNames.map((name) => ({ name, isFavorite: true })))
+    const looks = await newCategoryLooks(db, newNames)
+    await db.insert(categories).values(newNames.map((name, index) => ({ name, isFavorite: true, ...looks[index] })))
   }
 
   if (existingCategories.length > 0) {

@@ -9,10 +9,10 @@ describe('QuickCategoryChips', () => {
   const mockOnEditPress = jest.fn()
 
   const mockCategories: Category[] = [
-    { id: 1, name: 'Food', parentId: null, isFavorite: true },
-    { id: 2, name: 'Transport', parentId: null, isFavorite: true },
-    { id: 3, name: 'Utilities', parentId: null, isFavorite: true },
-    { id: 4, name: 'Entertainment', parentId: null, isFavorite: true },
+    { id: 1, name: 'Food', parentId: null, isFavorite: true, icon: 'utensils', colorSlot: 0 },
+    { id: 2, name: 'Transport', parentId: null, isFavorite: true, icon: 'car', colorSlot: 2 },
+    { id: 3, name: 'Utilities', parentId: null, isFavorite: true, icon: 'zap', colorSlot: 3 },
+    { id: 4, name: 'Entertainment', parentId: null, isFavorite: true, icon: 'clapperboard', colorSlot: 6 },
   ]
 
   beforeEach(() => {

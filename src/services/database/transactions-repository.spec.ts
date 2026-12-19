@@ -238,6 +238,32 @@ describe('transactions repository', () => {
       expect(expense?.narration).toBeUndefined()
     })
 
+    it("returns each expense's category icon and colour slot, and none for an expense with no category", async () => {
+      await db.insert(categories).values({ id: 2, name: 'Pets', icon: null, colorSlot: 6 })
+      await db.update(categories).set({ icon: 'shopping-cart', colorSlot: 1 }).where(eq(categories.id, 1))
+      const groceries = await addRow({ occurredAt: new Date(2026, 2, 4) })
+      const pets = await addRow({ categoryId: 2, occurredAt: new Date(2026, 2, 5) })
+      const none = await addRow({ categoryId: null, occurredAt: new Date(2026, 2, 6) })
+
+      const looks = (await fetchExpensesByMonth(db, 2026, MARCH)).map((e) => [
+        e.id,
+        e.categoryName,
+        e.categoryIcon,
+        e.categoryColorSlot,
+      ])
+      expect(looks).toEqual([
+        [none, 'Uncategorized', null, null],
+        [pets, 'Pets', null, 6],
+        [groceries, 'Groceries', 'shopping-cart', 1],
+      ])
+      expect((await fetchRecentExpenses(db, 1))[0]).toMatchObject({ categoryIcon: null, categoryColorSlot: null })
+      expect(await fetchExpenseById(db, pets)).toMatchObject({ categoryIcon: null, categoryColorSlot: 6 })
+      expect(await fetchExpenseById(db, groceries)).toMatchObject({
+        categoryIcon: 'shopping-cart',
+        categoryColorSlot: 1,
+      })
+    })
+
     it('finds the date of the earliest counted expense', async () => {
       expect(await fetchEarliestExpenseDate(db)).toBeNull()
 

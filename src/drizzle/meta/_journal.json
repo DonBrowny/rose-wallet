@@ -50,6 +50,13 @@
       "when": 1797043235162,
       "tag": "0006_stiff_rafael_vega",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797648760784,
+      "tag": "0007_icy_the_fury",
+      "breakpoints": true
     }
   ]
 }
