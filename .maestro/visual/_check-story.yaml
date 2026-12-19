@@ -23,10 +23,13 @@ name: Check a gallery story against its baseline
     when:
       true: ${typeof RECORD === 'undefined' || RECORD !== 'true'}
     commands:
-      # 99.9 % of the pixels must match (each within Maestro's colour tolerance). One 38 dp tile is about
-      # 0.5 % of the story, so a tile that changes colour fails the check.
+      # Maestro scores the match after its own per-pixel colour tolerance. Measured on Pixel_9 (#104):
+      # the same story scores 100 %; one tile removed, or one icon drawn in another colour, scores about
+      # 99.97 %. So 99.99 % catches a missing, moved or recoloured tile or icon. A tint that changes by
+      # less than Maestro's tolerance (one slot's light tint swapped for another's) still passes: look at
+      # the images when a colour token changes.
       - assertScreenshot:
           path: 'baselines/${STORY}-${THEME}.png'
-          thresholdPercentage: 99.9
+          thresholdPercentage: 99.99
           cropOn:
             id: 'gallery-story:${STORY}:${THEME}'

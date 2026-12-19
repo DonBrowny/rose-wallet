@@ -34,6 +34,27 @@ name: CategoryTile stories in one theme
     id: 'category-tile-gift'
 - assertVisible:
     id: 'category-tile-edu'
+# Each tile draws its icon.
+- assertVisible:
+    id: 'category-tile-food-icon'
+- assertVisible:
+    id: 'category-tile-grocery-icon'
+- assertVisible:
+    id: 'category-tile-travel-icon'
+- assertVisible:
+    id: 'category-tile-bills-icon'
+- assertVisible:
+    id: 'category-tile-shop-icon'
+- assertVisible:
+    id: 'category-tile-health-icon'
+- assertVisible:
+    id: 'category-tile-fun-icon'
+- assertVisible:
+    id: 'category-tile-home-icon'
+- assertVisible:
+    id: 'category-tile-gift-icon'
+- assertVisible:
+    id: 'category-tile-edu-icon'
 # LegacyNames: the eight names onboarding suggested before the redesign, each with an icon.
 - runFlow:
     file: ../common/show-story.yaml
@@ -86,6 +107,43 @@ name: CategoryTile stories in one theme
     id: 'category-tile-zoo'
 - assertVisible:
     id: 'category-tile-books'
+# Each tile draws its first letter.
+- assertVisible:
+    id: 'category-tile-pets-letter'
+    text: 'P'
+- assertVisible:
+    id: 'category-tile-dairy-letter'
+    text: 'D'
+- assertVisible:
+    id: 'category-tile-kids-letter'
+    text: 'K'
+- assertVisible:
+    id: 'category-tile-wine-letter'
+    text: 'W'
+- assertVisible:
+    id: 'category-tile-taxes-letter'
+    text: 'T'
+- assertVisible:
+    id: 'category-tile-insurance-letter'
+    text: 'I'
+- assertVisible:
+    id: 'category-tile-maid-letter'
+    text: 'M'
+- assertVisible:
+    id: 'category-tile-yoga-letter'
+    text: 'Y'
+- assertVisible:
+    id: 'category-tile-charity-letter'
+    text: 'C'
+- assertVisible:
+    id: 'category-tile-office-letter'
+    text: 'O'
+- assertVisible:
+    id: 'category-tile-zoo-letter'
+    text: 'Z'
+- assertVisible:
+    id: 'category-tile-books-letter'
+    text: 'B'
 - assertVisible: 'Zoo · 1'
 - assertVisible: 'Books · 2'
 # Neutral: Other and Uncategorized.
@@ -98,6 +156,10 @@ name: CategoryTile stories in one theme
     id: 'category-tile-other'
 - assertVisible:
     id: 'category-tile-uncategorized'
+- assertVisible:
+    id: 'category-tile-other-icon'
+- assertVisible:
+    id: 'category-tile-uncategorized-icon'
 # Sizes: an icon, a letter, Other and Uncategorized at each size. The larger sizes may be below the fold.
 - runFlow:
     file: ../common/show-story.yaml

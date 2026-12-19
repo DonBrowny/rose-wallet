@@ -264,7 +264,7 @@ Use absolute imports: `import { getDrizzleDb } from '@/services/database/db'`
 - The Maestro flows are committed: screen flows in `.maestro/screens`, visual flows in `.maestro/visual`, baselines in `.maestro/visual/baselines/<storyId>-<theme>.png`. A flow per component or screen (`category-tile.yaml`); files starting with `_` are subflows. `.maestro/common/show-story.yaml` opens a story and waits for it.
 - `[flows]` is a comma-separated list of flow name prefixes (`category-tile`); all flows when left out. `-s <serial>` picks the device. The dev build must run on Metro first (see "Testing stories on a device"). The scripts set `MAESTRO_CLI_NO_ANALYTICS=1`.
 - **Before opening a PR**, run the screen and visual flows of the screens and components the change touches.
-- Visual flows use Maestro's `assertScreenshot`, cropped to the story, at 99.9 % of pixels. A missing baseline fails the flow. After an intended change, record again with `pnpm test:visual:update [flows]` on the reference emulator (Pixel_4a), look at every new image, and commit them with the change.
+- Visual flows use Maestro's `assertScreenshot`, cropped to the story, at 99.99 % (a missing, moved or recoloured tile or icon fails; a small tint change may not, because Maestro allows some colour difference per pixel). A missing baseline fails the flow. After an intended change, record again with `pnpm test:visual:update [flows]` on the reference emulator (Pixel_9 AVD, 420 dpi, font scale 1.0: the baselines are its pixels), look at every new image, and commit them with the change.
 - Neither Maestro job runs on GitHub CI, and Jest ignores `.maestro`.
 
 ## Key Implementation Notes
