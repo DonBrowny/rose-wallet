@@ -78,7 +78,7 @@ export const dark = {
     { icon: '#ff5cbb', tint: '#3a0a28' }, // 1: Food & dining
     { icon: '#a8c45a', tint: '#1c2410' }, // 2: Groceries
     { icon: '#33bdff', tint: '#00243a' }, // 3: Transport
-    { icon: '#8fa3bf', tint: '#0f2035' }, // 4: Bills
+    { icon: '#a9c4ef', tint: '#0f2035' }, // 4: Bills (DESIGN-TODO item 16)
     { icon: '#b86cf0', tint: '#24103a' }, // 5: Shopping
     { icon: '#ef8496', tint: '#34121a' }, // 6: Health
     { icon: '#ffd633', tint: '#332900' }, // 7: Entertainment
