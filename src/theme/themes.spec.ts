@@ -45,12 +45,24 @@ describe('themes', () => {
     const colors = [
       ...Object.values(theme.colors),
       ...theme.categories.flatMap((category) => [category.icon, category.tint]),
+      ...Object.values(theme.categoryNeutral),
     ]
 
     for (const color of colors) {
       expect({ color, parsed: processColor(color) }).not.toEqual({ color, parsed: null })
     }
   })
+
+  it.each(Object.entries(themes))(
+    '%s draws the neutral category tile in textSubtle and iconSubtle, unfilled',
+    (_, theme) => {
+      expect(theme.categoryNeutral).toEqual({
+        icon: theme.colors.textSubtle,
+        border: theme.colors.iconSubtle,
+        tint: 'transparent',
+      })
+    }
+  )
 
   it.each(Object.entries(themes))('%s has shadows React Native can read', (_, theme) => {
     for (const { boxShadow } of Object.values(theme.elevation)) {

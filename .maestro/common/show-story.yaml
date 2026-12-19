@@ -1,0 +1,15 @@
+# Opens one gallery story in one theme and waits until it has rendered. No screenshot: the screen and
+# visual flows run it first. (open-story.yaml does the same and takes a screenshot; `pnpm gallery:shots`
+# copies that file on its own, so it does not call this one.)
+appId: com.rosewallet.app
+name: Show a gallery story
+# STORY (a story ID) and THEME (light, dark or extraDark) come from runFlow's env.
+---
+- openLink: 'rosewallet://gallery?story=${STORY}&theme=${THEME}'
+# The canvas carries this ID once this story has rendered in this theme (see src/gallery/gallery-link.ts).
+- extendedWaitUntil:
+    visible:
+      id: 'gallery-story:${STORY}:${THEME}'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000

@@ -1,5 +1,6 @@
 import { StoryRow, StoryScroll, StorySection } from '@/gallery/story-layout'
 import { CATEGORIES } from '@/theme/expense-tokens'
+import { tokenLook } from '@/utils/category/category-look'
 import { CategoryTile } from '@/ui/atoms/category-tile/category-tile'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { CircleAlert, CircleCheck, Inbox, Lock } from 'lucide-react-native'
@@ -27,7 +28,7 @@ type Story = StoryObj<typeof meta>
 /** Change the props in the controls panel. */
 export const Playground: Story = {}
 
-/** The onboarding hero beside the 46 dp category tile of expense detail, as on the Atoms board. */
+/** The onboarding hero beside the large category tile of expense detail, as on the Atoms board. */
 export const Board: Story = {
   render: () => (
     <StoryScroll>
@@ -35,7 +36,7 @@ export const Board: Story = {
         <StoryRow>
           <HeroTile icon={Lock} />
           <CategoryTile
-            {...CATEGORIES.food}
+            look={tokenLook(CATEGORIES.food)}
             size={46}
           />
         </StoryRow>

@@ -51,6 +51,9 @@ export const smsMessages = sqliteTable(
   })
 )
 
+/** colorSlot of a category whose look has not been chosen yet. See categories.colorSlot. */
+export const UNASSIGNED_COLOR_SLOT = -1
+
 export const merchants = sqliteTable('merchants', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
@@ -61,6 +64,12 @@ export const categories = sqliteTable('categories', {
   name: text('name').notNull(),
   parentId: integer('parent_id').references((): AnySQLiteColumn => categories.id),
   isFavorite: integer('is_favorite', { mode: 'boolean' }).notNull().default(false),
+  // A key of CATEGORY_ICONS (src/utils/category/category-icons.ts), or null to show the name's
+  // first letter.
+  icon: text('icon'),
+  // Index into theme.categories (0 to 9). -1 means "not chosen yet": the column was added to
+  // existing rows with it, and the categoryLookMigration app migration gives each such row a slot.
+  colorSlot: integer('color_slot').notNull().default(UNASSIGNED_COLOR_SLOT),
 })
 
 export const merchantCategoryGroups = sqliteTable('merchant_category_groups', {

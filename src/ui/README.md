@@ -88,7 +88,7 @@ The Jest setup registers the themes, and the first (light) is active.
 ```
 
 - `variant`: a token of the type scale in `src/theme/scales.ts` (`amountXl`, `amountLg`, `headingXl`,
-  `headingLg`, `headingMd`, `headingSm`, `title`, `body`, `caption`, `meta`, `label`, `mono`, `keypad`). Default `body`.
+  `headingLg`, `headingMd`, `letter`, `headingSm`, `title`, `body`, `caption`, `meta`, `label`, `mono`, `keypad`). Default `body`.
 - `weight`: `regular` (the theme's body weight: 300 in Dark, 400 elsewhere), `medium` (500), `semibold` (600).
   Defaults to the token's own weight. The display fonts have no regular, so display text is at least 500.
 - `tone`: `primary` (default), `secondary`, `muted`, `subtle`, `brand` (`brandLink`), `positive`,
@@ -160,13 +160,36 @@ Surface uses the border only. A pressable card puts a `Pressable` around the Sur
 
 A category's colours come from its slot in `theme.categories`: `slotColors(theme, slot)` in
 `@/theme/expense-tokens` (`categoryColors(theme, key)` for a default category). Components that draw a
-category take its `slot`, not its key, so a category the user made works too:
+category take its slot (or its look), not its key, so a category the user made works too:
 
 ```tsx
-<CategoryTile {...CATEGORIES.food} />                       // icon and slot from the default category
+<CategoryTile look={categoryLook(category)} />              // a categories row: icon, letter or neutral
+<CategoryTile look={expenseCategoryLook(expense)} />        // an expense's category; Uncategorized when none
+<CategoryTile look={tokenLook(CATEGORIES.food)} />          // one of the design's ten
 <ProgressBar value={0.49} height={2} slot={CATEGORIES.food.slot} />
 <ShareBar parts={[{ slot: 7, value: 9000 }, { slot: 1, value: 6340 }]} />
 ```
+
+`size` is 36 (the default, 17 dp icon) everywhere a category shows in a list, picker, sheet or row, Home's Recent
+list included. 46 (22 dp icon) is the large tile: the one tile at the top of a detail screen (10, 58, 60, 61,
+69-71, 73) and the SMS review card (13). Both take the `radius.tile` corner. Where a screen draws 34 or 38 dp in a
+row, list or sheet, draw 36; where it draws 42 or 46 at the top of a screen, draw 46; where it draws `r-md`, draw
+`radius.tile` (design-request DESIGN-TODO item 13).
+
+A `CategoryLook` (`@/utils/category/category-look`) is one of three kinds:
+
+- `icon`: an icon on its slot. `categories.icon` stores a key of `CATEGORY_ICONS`
+  (`@/utils/category/category-icons`), never a Lucide name: add keys there, never rename one.
+- `letter`: a category with no icon (or a key the app does not know) shows its first letter, in capitals, in
+  the display font at 600 (`letter`, 16, in the 36 dp tile; `headingSm`, 20, in the 46).
+- `neutral`: Other (`OTHER_LOOK`, `Shapes`) and an expense with no category (`UNCATEGORIZED_LOOK`,
+  `CircleDashed`): an outline tile, no fill, a 1 dp `categoryNeutral.border` and a `categoryNeutral.icon` icon.
+  Never a slot, never a letter. A filled neutral tile would look like Rent & home, which is grey.
+
+A new category gets its icon and slot from `lookForNewCategory` (`@/utils/category/next-color-slot`): a known
+name (the design's ten, and the names onboarding used to suggest) takes its icon and its own slot if free;
+otherwise the slot fewest categories use, lowest first. The repositories do this when they insert; insert a
+category only through them.
 
 A bar, tile or mark that only repeats what text beside it says is hidden from TalkBack. Give it an
 `accessibilityLabel` when nothing else says it.

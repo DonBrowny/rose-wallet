@@ -1,6 +1,7 @@
 import { getIcon } from '@/test-utils/host-queries'
 import { CATEGORIES, slotColors, SOURCES } from '@/theme/expense-tokens'
 import { light } from '@/theme/light'
+import { tokenLook } from '@/utils/category/category-look'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
@@ -12,7 +13,7 @@ import { EXPENSE_ROW_MIN_HEIGHT } from './expense-row.styles'
 const { Playground, Home, Compact, Sources, States, LongText } = composeStories(stories)
 
 const base: ExpenseRowProps = {
-  ...CATEGORIES.travel,
+  look: tokenLook(CATEGORIES.travel),
   merchant: 'Uber',
   amount: '₹265',
   source: 'sms',
@@ -56,14 +57,14 @@ describe('ExpenseRow', () => {
     await render(
       <ExpenseRow
         {...base}
-        slot={12}
+        look={{ ...tokenLook(CATEGORIES.travel), slot: 12 }}
       />
     )
 
     expect(
       StyleSheet.flatten(screen.getByTestId('row-tile', { includeHiddenElements: true }).props.style)
     ).toMatchObject({
-      width: 38,
+      width: 36,
       backgroundColor: slotColors(light, 12).tint,
     })
   })
@@ -91,7 +92,7 @@ describe('ExpenseRow', () => {
     expect(rowStyle().borderBottomWidth).toBe(0)
   })
 
-  it('is smaller in the compact density: a 36 dp tile and 12 above and below', async () => {
+  it('is tighter in the compact density: the same 36 dp tile, 12 above and below', async () => {
     await render(
       <ExpenseRow
         {...base}

@@ -4,7 +4,12 @@ export interface Expense {
   id: number
   amount: number
   merchantName: string
+  /** 'Uncategorized' when the expense has no category. */
   categoryName: string
+  /** The category's icon key (categories.icon); null for its letter, or when there is no category. */
+  categoryIcon: string | null
+  /** The category's colour slot (categories.color_slot); null when the expense has no category. */
+  categoryColorSlot: number | null
   occurredAt: Date
   source: TransactionSource
   /** The linked SMS, when there is one (decrypted). */

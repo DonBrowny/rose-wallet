@@ -1,0 +1,135 @@
+# Visual test of CategoryTile (#104): every story in every theme against its baseline.
+#
+#   pnpm test:visual category-tile           compare
+#   pnpm test:visual:update category-tile    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: CategoryTile looks
+tags:
+  - visual
+---
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--playground in light
+    env:
+      STORY: atoms-categorytile--playground
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--playground in dark
+    env:
+      STORY: atoms-categorytile--playground
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--playground in extraDark
+    env:
+      STORY: atoms-categorytile--playground
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--palette in light
+    env:
+      STORY: atoms-categorytile--palette
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--palette in dark
+    env:
+      STORY: atoms-categorytile--palette
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--palette in extraDark
+    env:
+      STORY: atoms-categorytile--palette
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--legacy-names in light
+    env:
+      STORY: atoms-categorytile--legacy-names
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--legacy-names in dark
+    env:
+      STORY: atoms-categorytile--legacy-names
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--legacy-names in extraDark
+    env:
+      STORY: atoms-categorytile--legacy-names
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--letters in light
+    env:
+      STORY: atoms-categorytile--letters
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--letters in dark
+    env:
+      STORY: atoms-categorytile--letters
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--letters in extraDark
+    env:
+      STORY: atoms-categorytile--letters
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--neutral in light
+    env:
+      STORY: atoms-categorytile--neutral
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--neutral in dark
+    env:
+      STORY: atoms-categorytile--neutral
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--neutral in extraDark
+    env:
+      STORY: atoms-categorytile--neutral
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--sizes in light
+    env:
+      STORY: atoms-categorytile--sizes
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--sizes in dark
+    env:
+      STORY: atoms-categorytile--sizes
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--sizes in extraDark
+    env:
+      STORY: atoms-categorytile--sizes
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--manage-list in light
+    env:
+      STORY: atoms-categorytile--manage-list
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--manage-list in dark
+    env:
+      STORY: atoms-categorytile--manage-list
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-categorytile--manage-list in extraDark
+    env:
+      STORY: atoms-categorytile--manage-list
+      THEME: extraDark

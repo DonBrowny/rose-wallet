@@ -13,6 +13,7 @@ import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
 import { and, between, count, desc, eq, gte, inArray, isNull, min, sum, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
+import { categoryLookColumns } from './category-look-columns'
 
 const DEFAULT_LIMIT = 5
 
@@ -110,7 +111,7 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
       id: transactions.id,
       amount: transactions.amount,
       merchantName: merchants.name,
-      categoryName: categories.name,
+      ...categoryLookColumns,
       occurredAt: transactions.occurredAt,
       source: transactions.source,
       description: transactions.description,
@@ -133,6 +134,8 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
     amount: row.amount,
     merchantName: row.merchantName ?? 'Unknown',
     categoryName: row.categoryName ?? 'Uncategorized',
+    categoryIcon: row.categoryIcon,
+    categoryColorSlot: row.categoryColorSlot,
     occurredAt: row.occurredAt ?? new Date(),
     source: row.source,
     smsSender: readStored(row.smsSender),
@@ -145,7 +148,7 @@ const listColumns = {
   id: transactions.id,
   amount: transactions.amount,
   merchantName: merchants.name,
-  categoryName: categories.name,
+  ...categoryLookColumns,
   occurredAt: transactions.occurredAt,
   source: transactions.source,
 }
@@ -155,6 +158,8 @@ interface ListRow {
   amount: number
   merchantName: string | null
   categoryName: string | null
+  categoryIcon: string | null
+  categoryColorSlot: number | null
   occurredAt: Date | null
   source: Expense['source']
 }
@@ -165,6 +170,8 @@ function toExpense(row: ListRow): Expense {
     amount: row.amount,
     merchantName: row.merchantName ?? 'Unknown',
     categoryName: row.categoryName ?? 'Uncategorized',
+    categoryIcon: row.categoryIcon,
+    categoryColorSlot: row.categoryColorSlot,
     occurredAt: row.occurredAt ?? new Date(),
     source: row.source,
   }

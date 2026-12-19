@@ -1,5 +1,6 @@
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
 import { CATEGORIES, type SourceKey } from '@/theme/expense-tokens'
+import { tokenLook } from '@/utils/category/category-look'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
@@ -15,8 +16,7 @@ const meta = {
   args: {
     merchant: 'Blue Tokai Coffee',
     amount: '₹480',
-    icon: CATEGORIES.food.icon,
-    slot: CATEGORIES.food.slot,
+    look: tokenLook(CATEGORIES.food),
     source: 'sms',
     detail: 'Today · 9:12 AM',
     density: 'regular',
@@ -28,12 +28,11 @@ const meta = {
     merchant: { control: 'text' },
     amount: { control: 'text' },
     detail: { control: 'text' },
-    slot: { control: { type: 'number', min: 0, max: 9, step: 1 } },
     source: { control: 'select', options: sources },
     density: { control: 'select', options: ['regular', 'compact'] },
     divider: { control: 'boolean' },
     showPressed: { control: 'boolean' },
-    icon: { control: false },
+    look: { control: false },
     onPress: { control: false },
   },
 } satisfies Meta<typeof ExpenseRow>
@@ -52,7 +51,7 @@ export const Home: Story = {
       <StorySection title='Regular · source and date'>
         <View>
           <ExpenseRow
-            {...CATEGORIES.food}
+            look={tokenLook(CATEGORIES.food)}
             merchant='Blue Tokai Coffee'
             amount='₹480'
             source='sms'
@@ -60,7 +59,7 @@ export const Home: Story = {
             onPress={noop}
           />
           <ExpenseRow
-            {...CATEGORIES.travel}
+            look={tokenLook(CATEGORIES.travel)}
             merchant='Uber'
             amount='₹265'
             source='sms'
@@ -68,7 +67,7 @@ export const Home: Story = {
             onPress={noop}
           />
           <ExpenseRow
-            {...CATEGORIES.grocery}
+            look={tokenLook(CATEGORIES.grocery)}
             merchant='BigBasket'
             amount='₹2,140'
             source='statement'
@@ -76,7 +75,7 @@ export const Home: Story = {
             onPress={noop}
           />
           <ExpenseRow
-            {...CATEGORIES.food}
+            look={tokenLook(CATEGORIES.food)}
             merchant='Chai with Anjali'
             amount='₹120'
             source='manual'
@@ -96,7 +95,7 @@ export const Compact: Story = {
       <StorySection title='Compact · source and category'>
         <View>
           <ExpenseRow
-            {...CATEGORIES.bills}
+            look={tokenLook(CATEGORIES.bills)}
             density='compact'
             merchant='Airtel broadband'
             amount='₹1,199'
@@ -105,7 +104,7 @@ export const Compact: Story = {
             onPress={noop}
           />
           <ExpenseRow
-            {...CATEGORIES.health}
+            look={tokenLook(CATEGORIES.health)}
             density='compact'
             merchant='Cult.fit'
             amount='₹1,799'
@@ -114,7 +113,7 @@ export const Compact: Story = {
             onPress={noop}
           />
           <ExpenseRow
-            {...CATEGORIES.shop}
+            look={tokenLook(CATEGORIES.shop)}
             density='compact'
             merchant='Nykaa'
             amount='₹1,640'
@@ -138,7 +137,7 @@ export const Sources: Story = {
           title={source}
         >
           <ExpenseRow
-            {...CATEGORIES.fun}
+            look={tokenLook(CATEGORIES.fun)}
             merchant='BookMyShow'
             amount='₹750'
             source={source}
@@ -157,7 +156,7 @@ export const States: Story = {
     <StoryScroll>
       <StorySection title='Default'>
         <ExpenseRow
-          {...CATEGORIES.food}
+          look={tokenLook(CATEGORIES.food)}
           merchant='Blue Tokai Coffee'
           amount='₹480'
           source='sms'
@@ -167,7 +166,7 @@ export const States: Story = {
       </StorySection>
       <StorySection title='Pressed'>
         <ExpenseRow
-          {...CATEGORIES.food}
+          look={tokenLook(CATEGORIES.food)}
           merchant='Blue Tokai Coffee'
           amount='₹480'
           source='sms'
@@ -178,7 +177,7 @@ export const States: Story = {
       </StorySection>
       <StorySection title='No divider'>
         <ExpenseRow
-          {...CATEGORIES.food}
+          look={tokenLook(CATEGORIES.food)}
           merchant='Blue Tokai Coffee'
           amount='₹480'
           source='sms'
@@ -189,7 +188,7 @@ export const States: Story = {
       </StorySection>
       <StorySection title='Not pressable'>
         <ExpenseRow
-          {...CATEGORIES.food}
+          look={tokenLook(CATEGORIES.food)}
           merchant='Blue Tokai Coffee'
           amount='₹480'
           source='sms'
@@ -207,7 +206,7 @@ export const LongText: Story = {
       <StorySection title='At 360 dp wide'>
         <View style={storyStyles.narrow}>
           <ExpenseRow
-            {...CATEGORIES.grocery}
+            look={tokenLook(CATEGORIES.grocery)}
             merchant='Swiggy Instamart Koramangala 5th Block Dark Store'
             amount='₹12,34,567'
             source='sms'
@@ -215,7 +214,7 @@ export const LongText: Story = {
             onPress={noop}
           />
           <ExpenseRow
-            {...CATEGORIES.home}
+            look={tokenLook(CATEGORIES.home)}
             density='compact'
             merchant='Prestige Shantiniketan Apartment Owners Association'
             amount='₹1,00,00,000'

@@ -8,6 +8,8 @@ const mockExpense: Expense = {
   amount: 500,
   merchantName: 'Amazon',
   categoryName: 'Shopping',
+  categoryIcon: 'shopping-bag',
+  categoryColorSlot: 4,
   occurredAt: new Date('2024-01-15'),
   source: 'sms',
 }
@@ -24,6 +26,8 @@ describe('EditExpenseContent', () => {
     amount: '500',
     merchantName: 'Amazon',
     categoryName: 'Shopping',
+    categoryIcon: 'shopping-bag',
+    categoryColorSlot: 4,
     onAmountChange: jest.fn(),
     onMerchantChange: jest.fn(),
     onCategoryChange: jest.fn(),
