@@ -170,16 +170,18 @@ category take its slot (or its look), not its key, so a category the user made w
 <ShareBar parts={[{ slot: 7, value: 9000 }, { slot: 1, value: 6340 }]} />
 ```
 
-`size` is 36 (the default) everywhere a category shows in a list, picker, sheet or row, and 38 only in the Recent
-list on Home (`ExpenseRow` regular). Both have a 17 dp icon and the `radius.tile` corner. Where a screen draws
-34, 42 or 46 dp, or `r-md`, draw the 36 dp tile (design-request DESIGN-TODO item 13).
+`size` is 36 (the default, 17 dp icon) everywhere a category shows in a list, picker, sheet or row, Home's Recent
+list included. 46 (22 dp icon) is the large tile: the one tile at the top of a detail screen (10, 58, 60, 61,
+69-71, 73) and the SMS review card (13). Both take the `radius.tile` corner. Where a screen draws 34 or 38 dp in a
+row, list or sheet, draw 36; where it draws 42 or 46 at the top of a screen, draw 46; where it draws `r-md`, draw
+`radius.tile` (design-request DESIGN-TODO item 13).
 
 A `CategoryLook` (`@/utils/category/category-look`) is one of three kinds:
 
 - `icon`: an icon on its slot. `categories.icon` stores a key of `CATEGORY_ICONS`
   (`@/utils/category/category-icons`), never a Lucide name: add keys there, never rename one.
 - `letter`: a category with no icon (or a key the app does not know) shows its first letter, in capitals, in
-  the display font at 600 (`letter`, 16).
+  the display font at 600 (`letter`, 16, in the 36 dp tile; `headingSm`, 20, in the 46).
 - `neutral`: Other (`OTHER_LOOK`, `Shapes`) and an expense with no category (`UNCATEGORIZED_LOOK`,
   `CircleDashed`): an outline tile, no fill, a 1 dp `categoryNeutral.border` and a `categoryNeutral.icon` icon.
   Never a slot, never a letter. A filled neutral tile would look like Rent & home, which is grey.

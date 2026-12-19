@@ -17,7 +17,7 @@ import { CategoryTile } from './category-tile'
 import type { CategoryTileSize } from './category-tile.styles'
 
 const keys = Object.keys(CATEGORIES) as CategoryKey[]
-const sizes: CategoryTileSize[] = [36, 38]
+const sizes: CategoryTileSize[] = [36, 46]
 
 /** The testID of a tile in the stories: "Personal Care" is "category-tile-personal-care". */
 function storyTileID(name: string): string {
@@ -79,7 +79,7 @@ interface CellProps extends NamedLook {
 }
 
 /**
- * A 38 dp tile with a caption under it, as on the Atoms board. The tile is labelled so the Maestro
+ * A 36 dp tile with a caption under it, as on the Atoms board. The tile is labelled so the Maestro
  * flow can find it by its testID: a tile with no label is hidden from TalkBack and from Maestro.
  */
 function Cell({ name, look, caption, testID }: CellProps) {
@@ -87,7 +87,6 @@ function Cell({ name, look, caption, testID }: CellProps) {
     <View style={storyStyles.cell}>
       <CategoryTile
         look={look}
-        size={38}
         accessibilityLabel={name}
         testID={testID}
       />
@@ -195,7 +194,7 @@ export const Neutral: Story = {
   ),
 }
 
-/** Both sizes, with an icon, a letter, Other and Uncategorized: 36 everywhere, 38 in Home's Recent list. */
+/** Both sizes, with an icon, a letter, Other and Uncategorized: 36 in rows and lists, 46 at the top of a screen. */
 export const Sizes: Story = {
   render: () => (
     <StoryScroll>

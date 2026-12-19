@@ -28,14 +28,17 @@ type Story = StoryObj<typeof meta>
 /** Change the props in the controls panel. */
 export const Playground: Story = {}
 
-/** The onboarding hero beside a category tile, as on the Atoms board (36 dp: DESIGN-TODO item 13). */
+/** The onboarding hero beside the large category tile of expense detail, as on the Atoms board. */
 export const Board: Story = {
   render: () => (
     <StoryScroll>
-      <StorySection title='Onboarding hero · category tile'>
+      <StorySection title='Onboarding hero · expense detail'>
         <StoryRow>
           <HeroTile icon={Lock} />
-          <CategoryTile look={tokenLook(CATEGORIES.food)} />
+          <CategoryTile
+            look={tokenLook(CATEGORIES.food)}
+            size={46}
+          />
         </StoryRow>
       </StorySection>
     </StoryScroll>

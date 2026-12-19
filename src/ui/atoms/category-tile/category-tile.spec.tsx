@@ -20,7 +20,7 @@ import { CATEGORY_TILE_ICON_SIZE, CATEGORY_TILE_LETTER_VARIANT, type CategoryTil
 const { Playground, Palette, LegacyNames, Letters, Neutral, Sizes, ManageList } = composeStories(stories)
 
 const keys = Object.keys(CATEGORIES) as CategoryKey[]
-const sizes: CategoryTileSize[] = [36, 38]
+const sizes: CategoryTileSize[] = [36, 46]
 const hidden = { includeHiddenElements: true }
 
 async function renderTile(
@@ -57,6 +57,13 @@ describe('CategoryTile', () => {
 
       expect(tile).toMatchObject({ width: 36, height: 36, borderRadius: light.radius.tile })
       expect(icon.props.width).toBe(17)
+    })
+
+    it('is 46 dp with a 22 dp icon and the tile corner in the large size', async () => {
+      const { tile, icon } = await renderTile({ size: 46 })
+
+      expect(tile).toMatchObject({ width: 46, height: 46, borderRadius: light.radius.tile })
+      expect(icon.props.width).toBe(22)
     })
 
     it.each(sizes)('draws the %s dp tile with the icon size the screens give it', async (size) => {
@@ -103,6 +110,16 @@ describe('CategoryTile', () => {
       expect(StyleSheet.flatten(letter?.props.style)).toMatchObject({
         fontFamily: light.fonts.display[600],
         fontSize: 16,
+        textAlign: 'center',
+      })
+    })
+
+    it('draws the letter in the display font at 600, 20 in the 46 dp tile', async () => {
+      const { letter } = await renderTile({ look: pets, size: 46 })
+
+      expect(StyleSheet.flatten(letter?.props.style)).toMatchObject({
+        fontFamily: light.fonts.display[600],
+        fontSize: 20,
         textAlign: 'center',
       })
     })

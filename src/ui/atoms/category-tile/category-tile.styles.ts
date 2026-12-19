@@ -4,20 +4,23 @@ import { StyleSheet } from 'react-native-unistyles'
 
 /**
  * The tile sizes, in dp. 36 is the category tile everywhere a category shows in a list, picker, sheet or
- * row (design-request/DESIGN-TODO.md item 13). 38 is the Recent list on Home only.
+ * row (design-request/DESIGN-TODO.md item 13). 46 is the large tile: the one tile at the top of a detail
+ * screen (10, 58, 60, 61, 69-71, 73) and the SMS review card (13, drawn 42 there).
  */
-export type CategoryTileSize = 36 | 38
+export type CategoryTileSize = 36 | 46
 
-// The icon inside each tile size: 17 in both (DESIGN-TODO item 13).
+// The icon inside each tile size: 17 in the standard tile, 22 in the large one.
 export const CATEGORY_TILE_ICON_SIZE: Record<CategoryTileSize, number> = {
   36: 17,
-  38: 17,
+  46: 22,
 }
 
-// The letter of a category with no icon, in the display font at 600, in the same box as the icon.
+// The letter of a category with no icon, in the display font at 600, in the same box as the icon. No
+// screen draws a letter in the large tile: it takes headingSm (20), about the share of the tile that 16
+// has in 36.
 export const CATEGORY_TILE_LETTER_VARIANT: Record<CategoryTileSize, TypeToken> = {
   36: 'letter',
-  38: 'letter',
+  46: 'headingSm',
 }
 
 export const styles = StyleSheet.create((theme) => ({

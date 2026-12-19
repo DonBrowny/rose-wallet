@@ -189,7 +189,7 @@ name: CategoryTile stories in one theme
     id: 'category-tile-personal-care-icon'
 - assertVisible:
     id: 'category-tile-dairy-icon'
-# Sizes: an icon, a letter, Other and Uncategorized at 36 and 38 dp.
+# Sizes: an icon, a letter, Other and Uncategorized at 36 and 46 dp.
 - runFlow:
     file: ../common/show-story.yaml
     env:
@@ -208,12 +208,12 @@ name: CategoryTile stories in one theme
     id: 'category-tile-36-uncategorized'
 - scrollUntilVisible:
     element:
-      id: 'category-tile-38-icon'
+      id: 'category-tile-46-icon'
     direction: DOWN
     timeout: 10000
 - assertVisible:
-    id: 'category-tile-38-letter'
+    id: 'category-tile-46-letter'
 - assertVisible:
-    id: 'category-tile-38-other'
+    id: 'category-tile-46-other'
 - assertVisible:
-    id: 'category-tile-38-uncategorized'
+    id: 'category-tile-46-uncategorized'
