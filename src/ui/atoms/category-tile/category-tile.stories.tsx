@@ -228,7 +228,7 @@ interface ManageRow extends NamedLook {
 /**
  * The rows of 72-Categories-manage, on the slots the design gives them (cat-N is slot N - 1). Personal care
  * keeps its Bath icon (the design draws a letter there). Dairy stands for a category whose icon the user
- * chose: the design's droplet is not in CATEGORY_ICONS, so it draws the apple.
+ * chose in the picker: the design's drop, Lucide Droplet.
  */
 const manageYours: ManageRow[] = [
   { name: 'Pets', detail: '1 expense · letter avatar', look: categoryLook({ name: 'Pets', icon: null, colorSlot: 6 }) },
@@ -240,7 +240,7 @@ const manageYours: ManageRow[] = [
   {
     name: 'Dairy',
     detail: '6 expenses · icon chosen',
-    look: categoryLook({ name: 'Dairy', icon: 'apple', colorSlot: 2 }),
+    look: categoryLook({ name: 'Dairy', icon: 'droplet', colorSlot: 2 }),
   },
 ]
 

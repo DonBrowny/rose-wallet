@@ -10,13 +10,14 @@ import {
 } from '@/utils/category/category-look'
 import { composeStories } from '@storybook/react'
 import { render, screen } from '@testing-library/react-native'
-import { CircleDashed, Shapes } from 'lucide-react-native'
+import { getIcon } from '@/test-utils/host-queries'
+import { Bath, CircleDashed, Droplet, ReceiptIndianRupee, Shapes } from 'lucide-react-native'
 import { StyleSheet } from 'react-native'
 import { CategoryTile } from './category-tile'
 import * as stories from './category-tile.stories'
 import { CATEGORY_TILE_ICON_SIZE, CATEGORY_TILE_LETTER_VARIANT, type CategoryTileSize } from './category-tile.styles'
 
-const { Playground, Palette, LegacyNames, Letters, Neutral, Sizes } = composeStories(stories)
+const { Playground, Palette, LegacyNames, Letters, Neutral, Sizes, ManageList } = composeStories(stories)
 
 const keys = Object.keys(CATEGORIES) as CategoryKey[]
 const sizes: CategoryTileSize[] = [36, 38]
@@ -170,6 +171,7 @@ describe('CategoryTile', () => {
     ['Letters', Letters],
     ['Neutral', Neutral],
     ['Sizes', Sizes],
+    ['ManageList', ManageList],
   ])('renders the %s story', async (_, Story) => {
     await render(<Story />)
 
@@ -234,5 +236,13 @@ describe('CategoryTile', () => {
         })
       }
     }
+  })
+
+  it('draws Personal care with Bath, Dairy with Droplet and Bills with the rupee receipt in the ManageList story', async () => {
+    await render(<ManageList />)
+
+    expect(getIcon(Bath, screen.getByTestId('category-tile-personal-care'))).toBeTruthy()
+    expect(getIcon(Droplet, screen.getByTestId('category-tile-dairy'))).toBeTruthy()
+    expect(getIcon(ReceiptIndianRupee, screen.getByTestId('category-tile-bills'))).toBeTruthy()
   })
 })
