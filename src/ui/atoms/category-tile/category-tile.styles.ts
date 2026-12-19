@@ -38,14 +38,13 @@ export const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: theme.radius.tile,
-    // The neutral tile reuses existing tokens: surfaceInset under a textSubtle icon is 5.3:1 (Light),
-    // 7.0:1 (Dark) and 6.2:1 (Extra dark). The screens draw no neutral category tile (#104).
-    backgroundColor: slot == null ? theme.colors.surfaceInset : slotColors(theme, slot).tint,
+    backgroundColor: slot == null ? theme.categoryNeutral.tint : slotColors(theme, slot).tint,
+    // The neutral tile is an outline: no fill, a 1 dp border (design-request/RESPONSE-neutral-category-tile.md).
+    // React Native counts the border inside width and height, so it is as big as a filled tile.
+    borderWidth: slot == null ? 1 : 0,
+    borderColor: theme.categoryNeutral.border,
   }),
   letter: (slot: number) => ({
     color: slotColors(theme, slot).icon,
   }),
 }))
-
-/** The icon colour of the neutral tile. See `tile`. */
-export const NEUTRAL_ICON_COLOR = 'textSubtle' as const

@@ -4,6 +4,9 @@ import { spacing, typography } from './scales'
 
 // Card hairlines. elevation.card draws its 1 px ring in it, and elevation.dialog its outline.
 const lineDefault = '#304255'
+// Meta text, and decorative icons. categoryNeutral draws the neutral category tile in them.
+const textSubtle = '#999ca1'
+const iconSubtle = '#7d8aa0'
 
 export const dark = {
   name: 'Dark',
@@ -22,8 +25,8 @@ export const dark = {
     textPrimary: '#ffffff', // amounts, titles, body
     textSecondary: '#e6e7e8', // values in lists
     textMuted: '#ccced0', // supporting copy
-    textSubtle: '#999ca1', // meta, labels (≥4.5:1)
-    iconSubtle: '#7d8aa0', // chevrons, decorative icons only (≥3:1), never body text
+    textSubtle, // meta, labels (≥4.5:1)
+    iconSubtle, // chevrons, decorative icons only (≥3:1), never body text
     brand: '#1c6cff',
     brandHover: '#0f5ef2',
     brandPressed: '#1557d6',
@@ -83,6 +86,9 @@ export const dark = {
     { icon: '#ff8ad0', tint: '#3a0a28' }, // 9: Gifts
     { icon: '#33d675', tint: '#003314' }, // 10: Learning
   ],
+  // Other and Uncategorized: an outline tile with no fill, so it cannot be taken for a category colour
+  // (design-request/RESPONSE-neutral-category-tile.md).
+  categoryNeutral: { icon: textSubtle, border: iconSubtle, tint: 'transparent' },
   // Font names as embedded by the expo-font plugin.
   fonts: {
     display: { 500: 'SpaceGrotesk_500Medium', 600: 'SpaceGrotesk_600SemiBold' },

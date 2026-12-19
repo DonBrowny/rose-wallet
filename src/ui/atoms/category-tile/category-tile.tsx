@@ -6,7 +6,6 @@ import { View, type StyleProp, type ViewStyle } from 'react-native'
 import {
   CATEGORY_TILE_ICON_SIZE,
   CATEGORY_TILE_LETTER_VARIANT,
-  NEUTRAL_ICON_COLOR,
   styles,
   type CategoryTileSize,
 } from './category-tile.styles'
@@ -59,7 +58,7 @@ export function CategoryTile({ look, size = 36, accessibilityLabel, testID, styl
           testID={testID ? `${testID}-icon` : undefined}
           icon={look.icon}
           size={CATEGORY_TILE_ICON_SIZE[size]}
-          color={look.kind === 'neutral' ? NEUTRAL_ICON_COLOR : (theme) => slotColors(theme, look.slot).icon}
+          color={(theme) => (look.kind === 'neutral' ? theme.categoryNeutral.icon : slotColors(theme, look.slot).icon)}
         />
       )}
     </View>

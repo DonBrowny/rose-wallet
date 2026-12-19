@@ -119,12 +119,29 @@ describe('CategoryTile', () => {
     it.each([
       ['Other', OTHER_LOOK, Shapes],
       ['Uncategorized', UNCATEGORIZED_LOOK, CircleDashed],
-    ])('draws %s on surfaceInset with a textSubtle icon', async (_, look, glyph) => {
-      const { tile, icon } = await renderTile({ look })
+    ])('draws %s as an outline: no fill, a 1 dp categoryNeutral border and icon', async (_, look, glyph) => {
+      const { tile, icon, letter } = await renderTile({ look })
 
       expect(look.icon).toBe(glyph)
-      expect(tile.backgroundColor).toBe(light.colors.surfaceInset)
-      expect(icon.props.stroke).toBe(light.colors.textSubtle)
+      expect(tile).toMatchObject({
+        backgroundColor: 'transparent',
+        borderWidth: 1,
+        borderColor: light.categoryNeutral.border,
+      })
+      expect(icon.props.stroke).toBe(light.categoryNeutral.icon)
+      expect(letter).toBeNull()
+    })
+
+    it.each(sizes)('is as big as a filled tile at %s dp, with the same corner and icon', async (size) => {
+      const filled = await renderTile({ size })
+      const filledIconSize = filled.icon.props.width
+      await screen.unmount()
+      const neutral = await renderTile({ look: OTHER_LOOK, size })
+
+      expect(filled.tile.borderWidth).toBe(0)
+      expect(neutral.tile).toMatchObject({ width: size, height: size, borderRadius: filled.tile.borderRadius })
+      expect(neutral.tile.boxSizing ?? 'border-box').toBe('border-box')
+      expect(neutral.icon.props.width).toBe(filledIconSize)
     })
   })
 
@@ -203,6 +220,12 @@ describe('CategoryTile', () => {
     for (const size of sizes) {
       for (const kind of ['icon', 'letter', 'other', 'uncategorized']) {
         expect(screen.getByTestId(`category-tile-${size}-${kind}`)).toBeTruthy()
+      }
+      for (const kind of ['other', 'uncategorized']) {
+        expect(StyleSheet.flatten(screen.getByTestId(`category-tile-${size}-${kind}`).props.style)).toMatchObject({
+          backgroundColor: 'transparent',
+          borderWidth: 1,
+        })
       }
     }
   })

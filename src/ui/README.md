@@ -176,8 +176,9 @@ A `CategoryLook` (`@/utils/category/category-look`) is one of three kinds:
   (`@/utils/category/category-icons`), never a Lucide name: add keys there, never rename one.
 - `letter`: a category with no icon (or a key the app does not know) shows its first letter, in capitals, in
   the display font at 600 (`letter`, 16, in the tiles up to 38 dp; `headingSm` in 42 and 46).
-- `neutral`: Other (`OTHER_LOOK`) and an expense with no category (`UNCATEGORIZED_LOOK`): a `textSubtle` icon
-  on `surfaceInset`, never a slot.
+- `neutral`: Other (`OTHER_LOOK`, `Shapes`) and an expense with no category (`UNCATEGORIZED_LOOK`,
+  `CircleDashed`): an outline tile, no fill, a 1 dp `categoryNeutral.border` and a `categoryNeutral.icon` icon.
+  Never a slot, never a letter. A filled neutral tile would look like Rent & home, which is grey.
 
 A new category gets its icon and slot from `lookForNewCategory` (`@/utils/category/next-color-slot`): a known
 name (the design's ten, and the names onboarding used to suggest) takes its icon and its own slot if free;
