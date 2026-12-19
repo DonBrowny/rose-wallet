@@ -6,9 +6,11 @@ export const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.legacy.colors.background,
     paddingTop: theme.legacy.space(4),
   },
-  listContent: {
+  // A dynamic style, not a spread of a style: Unistyles cannot follow a style that is spread into an object.
+  listContent: (paddingBottom: number) => ({
     padding: theme.legacy.space(4),
-  },
+    paddingBottom,
+  }),
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',

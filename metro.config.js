@@ -1,5 +1,6 @@
 // Learn more https://docs.expo.io/guides/customizing-metro
 const { getDefaultConfig } = require('expo/metro-config')
+const { withUnistylesConfig } = require('react-native-unistyles/metro')
 
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname)
@@ -35,4 +36,5 @@ function withGallery(metroConfig) {
   return withStorybook(metroConfig)
 }
 
-module.exports = withGallery(config)
+// Unistyles' Metro integration wraps the resolver, so it goes last, around the gallery's setup in both builds.
+module.exports = withUnistylesConfig(withGallery(config))

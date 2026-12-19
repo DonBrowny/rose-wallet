@@ -1,15 +1,22 @@
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
+import { act, fireEvent, render as renderTree, screen, within } from '@testing-library/react-native'
+import type { ReactElement } from 'react'
 import { StyleSheet } from 'react-native'
-import { State } from 'react-native-gesture-handler'
+import { GestureHandlerRootView, State } from 'react-native-gesture-handler'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 import { BudgetInput, perDayHint, type BudgetInputProps } from './budget-input'
 import { BUDGET_PRESETS, BUDGET_RANGE, PRESET_GAP, presetLayout, presetRows } from './budget-input.styles'
 import * as stories from './budget-input.stories'
 
 const { Playground, Page, Sheet, Presets, Ends, Narrow, OneRow } = composeStories(stories)
+
+// Gesture Handler 3's GestureDetector throws, in Jest too, unless GestureHandlerRootView is around it. In the app
+// the root layout has one; here each rendered tree gets its own.
+function render(element: ReactElement) {
+  return renderTree(element, { wrapper: GestureHandlerRootView })
+}
 
 const colors = light.colors
 
@@ -72,7 +79,9 @@ function rowCounts(testID = 'budget') {
 // Jest's View and Text share one mock `measure`, which never answers. With the New Architecture,
 // `measure` answers at once in a layout effect: this makes it answer at once with the width given for
 // the view's testID, and returns a function that stops it.
-const nativeMethods = jest.requireActual('react-native/jest/MockNativeMethods').default as { measure: jest.Mock }
+const nativeMethods = jest.requireActual('@react-native/jest-preset/jest/MockNativeMethods').default as {
+  measure: jest.Mock
+}
 
 function answerMeasureAtOnce(widths: Record<string, number>) {
   nativeMethods.measure.mockImplementation(function (

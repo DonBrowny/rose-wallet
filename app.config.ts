@@ -9,7 +9,6 @@ const config: ExpoConfig = {
   icon: './src/assets/images/icon.png',
   scheme: 'rosewallet',
   userInterfaceStyle: 'automatic',
-  newArchEnabled: true,
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'com.rosewallet.app',
@@ -65,6 +64,8 @@ const config: ExpoConfig = {
       },
     ],
     'expo-sqlite',
+    'expo-image',
+    'expo-status-bar',
   ],
   experiments: {
     typedRoutes: true,

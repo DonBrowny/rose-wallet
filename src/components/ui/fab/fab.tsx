@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router'
 import { Plus } from 'lucide-react-native'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Animated, Pressable } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
 import { styles } from './fab.styles'
@@ -12,7 +12,7 @@ interface FabProps {
 export function Fab({ visible = true }: FabProps) {
   const router = useRouter()
   const { theme } = useUnistyles()
-  const scaleAnim = useRef(new Animated.Value(visible ? 1 : 0)).current
+  const [scaleAnim] = useState(() => new Animated.Value(visible ? 1 : 0))
 
   useEffect(() => {
     Animated.spring(scaleAnim, {

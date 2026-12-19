@@ -1,4 +1,7 @@
 /* global jest, Buffer */
+// Worklets has no native part in Jest. Its mock stands in for it, as its testing guide recommends: Reanimated's
+// web implementation (see jest-resolver.js) and Gesture Handler both call it.
+jest.mock('react-native-worklets', () => require('react-native-worklets/lib/module/mock'))
 require('react-native-reanimated').setUpTests()
 
 // Mock Skeleton component to avoid Animated timer leaks in tests

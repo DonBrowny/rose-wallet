@@ -68,12 +68,15 @@ export function PatternReviewPane({ sample, index, total }: Props) {
   const [amountValue, setAmountValue] = useState(sample ? String(sample.amount) : '')
   const [merchantValue, setMerchantValue] = useState(sample?.merchantRaw ?? '')
 
-  // Sync local state when sample changes
-  useEffect(() => {
-    if (!sample) return
-    setAmountValue(String(sample.amount))
-    setMerchantValue(sample.merchantRaw)
-  }, [sample])
+  // Sync local state when sample changes, while rendering (React's pattern for state that follows props)
+  const [syncedSample, setSyncedSample] = useState(sample)
+  if (sample !== syncedSample) {
+    setSyncedSample(sample)
+    if (sample) {
+      setAmountValue(String(sample.amount))
+      setMerchantValue(sample.merchantRaw)
+    }
+  }
 
   if (!sample) return null
 

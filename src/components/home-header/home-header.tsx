@@ -1,10 +1,10 @@
 import { Text } from '@/components/ui/text/text'
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Animated, View } from 'react-native'
 import { styles } from './home-header.style'
 
 export function HomeHeader() {
-  const waveAnimation = useRef(new Animated.Value(0)).current
+  const [waveAnimation] = useState(() => new Animated.Value(0))
 
   useEffect(() => {
     const timer = setTimeout(() => {

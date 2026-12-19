@@ -150,6 +150,7 @@ File-based routing using Expo Router with the following structure:
 ### UI & Styling
 
 - **Styling**: React Native Unistyles (`src/unistyles.ts` registers the themes in `src/theme/`)
+  - Unistyles runs through its Metro integration (`withUnistylesConfig` in `metro.config.js`), not a Babel plugin. It processes every file Metro bundles, so UI code may live anywhere. Use the styles `styles.useVariants()` returns, and never spread a Unistyles style into an object: pass an array, or use a dynamic style.
   - Each component has a `.style.ts` or `.styles.ts` file with Unistyles
   - Theme colors, spacing, and fonts defined centrally
 
@@ -182,7 +183,7 @@ On-device Storybook, for looking at a component in every state and every theme. 
 - **Tests**: a spec can render a story with `composeStories` from `@storybook/react` (example: `src/ui/atoms/text/text.spec.tsx`).
 - **Story layout**: `src/gallery/story-layout.tsx` has `StoryScroll`, `StorySection` and `StoryRow` for stories that show many variants at once.
 - **Adding a stories folder**: after changing `stories` in `.rnstorybook/main.ts`, run `npx sb-rn-get-stories --config-path .rnstorybook` (or start Metro) to regenerate `storybook.requires.ts`, and commit it.
-- **Files**: Storybook config is in `.rnstorybook/` (Metro generates `storybook.requires.ts`; do not edit it). Gallery UI is in `src/gallery/`. Code that renders UI must live under `src/`, or the Unistyles Babel plugin does not process it.
+- **Files**: Storybook config is in `.rnstorybook/` (Metro generates `storybook.requires.ts`; do not edit it). Gallery UI is in `src/gallery/`.
 - **Release builds**: Metro cannot see the gallery files in a release build (block list in `metro.config.js`), so the bundle has no `/gallery` route and no Storybook code. Never import `.rnstorybook`, `src/gallery` or a `*.stories.tsx` file from app code: a release build fails if you do.
 
 #### Testing stories on a device
@@ -237,8 +238,9 @@ Use absolute imports: `import { getDrizzleDb } from '@/services/database/db'`
 
 ## Testing
 
-- Framework: Jest with jest-expo preset
-- Setup files: `jest-setup.js`, `src/unistyles.ts`, `react-native-unistyles/mocks`
+- Framework: Jest 30 with jest-expo preset
+- Setup files: `react-native-unistyles/mocks`, `react-native-gesture-handler/jestSetup.js`, `src/unistyles.ts`, `jest-setup.js` (which also mocks Worklets). `jest-resolver.js` puts Reanimated's resolver on top of React Native's, so Reanimated runs its web implementation.
+- A spec that renders a `GestureDetector` (the Slider, BudgetInput) renders it inside `GestureHandlerRootView`, as the root layout does: Gesture Handler 3 throws without it, in Jest too.
 - Test pattern: `**/?(*.)+(spec|test).ts?(x)`
 - Testing Library 14: `render`, `rerender`, `unmount`, `renderHook`, `fireEvent` and `act` return promises; await them. The tree has host elements only (View, Text, TextInput, Modal…), no composite components: query by role, text or testID. Where nothing else finds an element, `src/test-utils/host-queries.ts` finds a host type, or a Lucide icon by its drawing.
 - Run single test file:

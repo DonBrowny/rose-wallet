@@ -13,7 +13,7 @@ import { useSMSTransactions } from '@/hooks/use-sms-transactions'
 import { getCategoryByMerchantName } from '@/services/database/categories-repository'
 import { useRouter } from 'expo-router'
 import { Check, MessageSquareText, X } from 'lucide-react-native'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useUnistyles } from 'react-native-unistyles'
@@ -37,23 +37,29 @@ export default function AddExpenseScreen() {
 
   // Confirming/rejecting removes the item from the list rather than advancing
   // through it, so the original count has to be captured once for "X of Y".
-  const initialTotalRef = useRef<number | null>(null)
-  if (transactions.length > 0 && initialTotalRef.current === null) {
-    initialTotalRef.current = transactions.length
+  const [initialTotal, setInitialTotal] = useState<number | null>(null)
+  if (transactions.length > 0 && initialTotal === null) {
+    setInitialTotal(transactions.length)
   }
-  const totalCount = initialTotalRef.current ?? transactions.length
+  const totalCount = initialTotal ?? transactions.length
 
   const isLastItem = transactions.length <= 1
   const isBusy = isSaving || isRejecting
 
-  // Prefill inputs when the current item changes (including auto-fill category)
-  useEffect(() => {
-    const tx = transactions[0]
-    if (!tx) return
-    setAmountValue(String(tx.amount ?? ''))
-    setMerchantValue(tx.merchantRaw)
+  // Prefill inputs when the current item changes, while rendering (React's pattern for state that follows props)
+  const currentTransaction = transactions[0]
+  const [prefilledFor, setPrefilledFor] = useState<typeof currentTransaction | undefined>(undefined)
+  if (currentTransaction && currentTransaction !== prefilledFor) {
+    setPrefilledFor(currentTransaction)
+    setAmountValue(String(currentTransaction.amount ?? ''))
+    setMerchantValue(currentTransaction.merchantRaw)
+  }
 
-    // Auto-fill category based on merchant-category mapping
+  // Auto-fill category based on merchant-category mapping
+  useEffect(() => {
+    const tx = currentTransaction
+    if (!tx) return
+
     async function autoFillCategory() {
       if (tx.merchantRaw) {
         const category = await getCategoryByMerchantName(tx.merchantRaw)
@@ -63,7 +69,7 @@ export default function AddExpenseScreen() {
       }
     }
     autoFillCategory()
-  }, [transactions])
+  }, [currentTransaction])
 
   function handleSaveCategories(categories: string[]) {
     saveFavoriteCategories(categories)

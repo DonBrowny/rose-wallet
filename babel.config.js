@@ -4,12 +4,7 @@ module.exports = function (api) {
     presets: ['babel-preset-expo'],
     plugins: [
       ['inline-import', { extensions: ['.sql'] }],
-      [
-        'react-native-unistyles/plugin',
-        {
-          root: 'src',
-        },
-      ],
+      // Unistyles works through Metro (metro.config.js), not a Babel plugin. Keep the worklets plugin last.
       'react-native-worklets/plugin',
     ],
   }

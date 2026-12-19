@@ -17,7 +17,7 @@ const { colors, radius } = light
 
 // The Android back button: calls the listeners from the last added, as React Native does, until one
 // returns true. The listeners are caught from BackHandler.addEventListener.
-let backListeners: (() => boolean | null | undefined)[] = []
+let backListeners: Parameters<typeof BackHandler.addEventListener>[1][] = []
 
 beforeEach(() => {
   backListeners = []
@@ -32,8 +32,10 @@ afterEach(() => {
 })
 
 async function pressBack() {
+  // Each listener gets the back press event, as from React Native 0.88.
+  const event = { type: 'hardwareBackPress', timeStamp: Date.now() }
   await act(() => {
-    ;[...backListeners].reverse().some((listener) => listener())
+    ;[...backListeners].reverse().some((listener) => listener(event))
   })
 }
 

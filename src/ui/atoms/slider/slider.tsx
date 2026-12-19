@@ -60,20 +60,20 @@ export function Slider({
 
   // A new value from the caller moves the thumb, unless the user is dragging it.
   useEffect(() => {
-    if (dragging.value) return
-    fraction.value = toFraction(value, minimumValue, maximumValue)
-    lastValue.value = value
+    if (dragging.get()) return
+    fraction.set(toFraction(value, minimumValue, maximumValue))
+    lastValue.set(value)
   }, [value, minimumValue, maximumValue, dragging, fraction, lastValue])
 
   // Moves the thumb to a touch at x, snapped to the step, and reports a new value.
   function moveTo(x: number) {
     'worklet'
-    if (travel.value <= 0) return
-    const raw = minimumValue + clamp01((x - THUMB_INSET) / travel.value) * (maximumValue - minimumValue)
+    if (travel.get() <= 0) return
+    const raw = minimumValue + clamp01((x - THUMB_INSET) / travel.get()) * (maximumValue - minimumValue)
     const next = snap(raw, minimumValue, maximumValue, step)
-    fraction.value = toFraction(next, minimumValue, maximumValue)
-    if (next !== lastValue.value) {
-      lastValue.value = next
+    fraction.set(toFraction(next, minimumValue, maximumValue))
+    if (next !== lastValue.get()) {
+      lastValue.set(next)
       scheduleOnRN(onValueChange, next)
     }
   }
@@ -82,7 +82,7 @@ export function Slider({
     .enabled(!disabled)
     .minDistance(0)
     .onBegin((event) => {
-      dragging.value = true
+      dragging.set(true)
       moveTo(event.x)
     })
     .onUpdate((event) => {
@@ -93,16 +93,16 @@ export function Slider({
       moveTo(event.x)
     })
     .onFinalize(() => {
-      dragging.value = false
-      if (onSlidingComplete) scheduleOnRN(onSlidingComplete, lastValue.value)
+      dragging.set(false)
+      if (onSlidingComplete) scheduleOnRN(onSlidingComplete, lastValue.get())
     })
     .withTestId(`${testID ?? 'slider'}-pan`)
 
-  const fillStyle = useAnimatedStyle(() => ({ width: THUMB_INSET + fraction.value * travel.value }))
-  const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: fraction.value * travel.value }] }))
+  const fillStyle = useAnimatedStyle(() => ({ width: THUMB_INSET + fraction.get() * travel.get() }))
+  const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: fraction.get() * travel.get() }] }))
 
   function handleLayout(event: LayoutChangeEvent) {
-    travel.value = Math.max(0, event.nativeEvent.layout.width - 2 * THUMB_INSET)
+    travel.set(Math.max(0, event.nativeEvent.layout.width - 2 * THUMB_INSET))
   }
 
   const accessibilityStep = step > 0 ? step : (maximumValue - minimumValue) / DEFAULT_STEPS

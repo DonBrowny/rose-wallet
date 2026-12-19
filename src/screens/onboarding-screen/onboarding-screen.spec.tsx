@@ -4,7 +4,6 @@ import * as smsPermission from '@/services/sms-parsing/sms-permission-service'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
-import * as routerModule from 'expo-router'
 import React from 'react'
 import { OnboardingScreen } from './onboarding-screen'
 
@@ -33,8 +32,12 @@ jest.spyOn(smsPermission.SMSPermissionService, 'requestPermissionWithExplanation
   message: 'ok',
 } as any)
 
-const replaceMock = jest.fn()
-jest.spyOn(routerModule, 'useRouter').mockReturnValue({ replace: replaceMock } as any)
+// expo-router's exports cannot be spied on since expo-router 58, so the module is mocked.
+const mockReplace = jest.fn()
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('expo-router'),
+  useRouter: () => ({ replace: mockReplace }),
+}))
 
 describe('OnboardingScreen', () => {
   it('renders first step and advances with Get Started', async () => {
@@ -110,6 +113,6 @@ describe('OnboardingScreen', () => {
     })
 
     expect(storage.set).toHaveBeenCalledWith(MMKV_KEYS.APP.ONBOARDING_COMPLETED, true)
-    expect(replaceMock).toHaveBeenCalledWith('/(shared)/getting-started')
+    expect(mockReplace).toHaveBeenCalledWith('/(shared)/getting-started')
   })
 })

@@ -83,7 +83,7 @@ function endStopColor() {
 // Jest's View and Text share one mock `measure`, which never answers. With the New Architecture,
 // `measure` answers at once in a layout effect: this makes it answer at once with the box given for
 // the view's testID, and returns a function that stops it.
-const nativeMethods = jest.requireActual('react-native/jest/MockNativeMethods').default as {
+const nativeMethods = jest.requireActual('@react-native/jest-preset/jest/MockNativeMethods').default as {
   measure: jest.Mock
 }
 
