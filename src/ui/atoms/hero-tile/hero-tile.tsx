@@ -25,7 +25,7 @@ export interface HeroTileProps {
 
 /**
  * The large icon tile at the top of a screen that tells one thing: the onboarding welcome, an empty
- * list, a finished or failed import. A category's icon on expense detail is a 46 dp CategoryTile.
+ * list, a finished or failed import. A category's icon is a CategoryTile.
  */
 export function HeroTile({ icon, tone = 'brand', size = 52, accessibilityLabel, testID, style }: HeroTileProps) {
   const label = accessibilityLabel

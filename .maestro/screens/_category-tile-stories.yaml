@@ -189,23 +189,12 @@ name: CategoryTile stories in one theme
     id: 'category-tile-personal-care-icon'
 - assertVisible:
     id: 'category-tile-dairy-icon'
-# Sizes: an icon, a letter, Other and Uncategorized at each size. The larger sizes may be below the fold.
+# Sizes: an icon, a letter, Other and Uncategorized at 36 and 38 dp.
 - runFlow:
     file: ../common/show-story.yaml
     env:
       STORY: atoms-categorytile--sizes
       THEME: ${THEME}
-- scrollUntilVisible:
-    element:
-      id: 'category-tile-34-icon'
-    direction: DOWN
-    timeout: 10000
-- assertVisible:
-    id: 'category-tile-34-letter'
-- assertVisible:
-    id: 'category-tile-34-other'
-- assertVisible:
-    id: 'category-tile-34-uncategorized'
 - scrollUntilVisible:
     element:
       id: 'category-tile-36-icon'
@@ -228,25 +217,3 @@ name: CategoryTile stories in one theme
     id: 'category-tile-38-other'
 - assertVisible:
     id: 'category-tile-38-uncategorized'
-- scrollUntilVisible:
-    element:
-      id: 'category-tile-42-icon'
-    direction: DOWN
-    timeout: 10000
-- assertVisible:
-    id: 'category-tile-42-letter'
-- assertVisible:
-    id: 'category-tile-42-other'
-- assertVisible:
-    id: 'category-tile-42-uncategorized'
-- scrollUntilVisible:
-    element:
-      id: 'category-tile-46-icon'
-    direction: DOWN
-    timeout: 10000
-- assertVisible:
-    id: 'category-tile-46-letter'
-- assertVisible:
-    id: 'category-tile-46-other'
-- assertVisible:
-    id: 'category-tile-46-uncategorized'

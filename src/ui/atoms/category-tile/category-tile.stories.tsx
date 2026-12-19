@@ -17,7 +17,7 @@ import { CategoryTile } from './category-tile'
 import type { CategoryTileSize } from './category-tile.styles'
 
 const keys = Object.keys(CATEGORIES) as CategoryKey[]
-const sizes: CategoryTileSize[] = [34, 36, 38, 42, 46]
+const sizes: CategoryTileSize[] = [36, 38]
 
 /** The testID of a tile in the stories: "Personal Care" is "category-tile-personal-care". */
 function storyTileID(name: string): string {
@@ -195,7 +195,7 @@ export const Neutral: Story = {
   ),
 }
 
-/** Every size the screens draw, with an icon, a letter, Other and Uncategorized. */
+/** Both sizes, with an icon, a letter, Other and Uncategorized: 36 everywhere, 38 in Home's Recent list. */
 export const Sizes: Story = {
   render: () => (
     <StoryScroll>
@@ -260,7 +260,6 @@ function ManageCard({ rows }: { rows: ManageRow[] }) {
         >
           <CategoryTile
             look={look}
-            size={34}
             accessibilityLabel={name}
             testID={storyTileID(name)}
           />
@@ -279,7 +278,10 @@ function ManageCard({ rows }: { rows: ManageRow[] }) {
   )
 }
 
-/** The category list of 72-Categories-manage: 34 dp tiles, letters and icons, for comparing with the design. */
+/**
+ * The category list of 72-Categories-manage, for comparing with the design: letters and icons in the 36 dp
+ * tile (the design's 34 dp tile is a design error, DESIGN-TODO item 13).
+ */
 export const ManageList: Story = {
   render: () => (
     <StoryScroll>
