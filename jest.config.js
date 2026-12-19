@@ -9,6 +9,8 @@ module.exports = {
     './jest-setup.js',
   ],
   testMatch: ['**/?(*.)+(spec|test).ts?(x)'],
+  // .maestro holds the Maestro flows (screen and visual tests): they run on a device, never in Jest.
+  testPathIgnorePatterns: ['/node_modules/', '/.maestro/'],
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
     '!src/**/*.stories.tsx',
