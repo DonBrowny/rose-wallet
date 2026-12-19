@@ -1,0 +1,24 @@
+# Screen test of CategoryTile (#104): opens each CategoryTile story in each theme from the gallery
+# deep link and checks that every tile is there, by its testID.
+#
+#   pnpm test:screens category-tile
+appId: com.rosewallet.app
+name: CategoryTile stories
+tags:
+  - screens
+---
+- runFlow:
+    file: _category-tile-stories.yaml
+    label: CategoryTile stories in light
+    env:
+      THEME: light
+- runFlow:
+    file: _category-tile-stories.yaml
+    label: CategoryTile stories in dark
+    env:
+      THEME: dark
+- runFlow:
+    file: _category-tile-stories.yaml
+    label: CategoryTile stories in extraDark
+    env:
+      THEME: extraDark

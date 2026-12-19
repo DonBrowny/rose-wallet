@@ -1,0 +1,161 @@
+# The checks of screens/category-tile.yaml for one theme. THEME comes from runFlow's env.
+appId: com.rosewallet.app
+name: CategoryTile stories in one theme
+---
+# Playground: one tile, food on its slot. The tile has no label there, so only the story is checked.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: atoms-categorytile--playground
+      THEME: ${THEME}
+# Palette: the design's ten.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: atoms-categorytile--palette
+      THEME: ${THEME}
+- assertVisible:
+    id: 'category-tile-food'
+- assertVisible:
+    id: 'category-tile-grocery'
+- assertVisible:
+    id: 'category-tile-travel'
+- assertVisible:
+    id: 'category-tile-bills'
+- assertVisible:
+    id: 'category-tile-shop'
+- assertVisible:
+    id: 'category-tile-health'
+- assertVisible:
+    id: 'category-tile-fun'
+- assertVisible:
+    id: 'category-tile-home'
+- assertVisible:
+    id: 'category-tile-gift'
+- assertVisible:
+    id: 'category-tile-edu'
+# LegacyNames: the eight names onboarding suggested before the redesign, each with an icon.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: atoms-categorytile--legacy-names
+      THEME: ${THEME}
+- assertVisible:
+    id: 'category-tile-transportation'
+- assertVisible:
+    id: 'category-tile-food'
+- assertVisible:
+    id: 'category-tile-groceries'
+- assertVisible:
+    id: 'category-tile-vegetables'
+- assertVisible:
+    id: 'category-tile-fruits'
+- assertVisible:
+    id: 'category-tile-utilities'
+- assertVisible:
+    id: 'category-tile-entertainment'
+- assertVisible:
+    id: 'category-tile-personal-care'
+# Letters: twelve letter avatars; Zoo and Books wrap round to the first two colours.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: atoms-categorytile--letters
+      THEME: ${THEME}
+- assertVisible:
+    id: 'category-tile-pets'
+- assertVisible:
+    id: 'category-tile-dairy'
+- assertVisible:
+    id: 'category-tile-kids'
+- assertVisible:
+    id: 'category-tile-wine'
+- assertVisible:
+    id: 'category-tile-taxes'
+- assertVisible:
+    id: 'category-tile-insurance'
+- assertVisible:
+    id: 'category-tile-maid'
+- assertVisible:
+    id: 'category-tile-yoga'
+- assertVisible:
+    id: 'category-tile-charity'
+- assertVisible:
+    id: 'category-tile-office'
+- assertVisible:
+    id: 'category-tile-zoo'
+- assertVisible:
+    id: 'category-tile-books'
+- assertVisible: 'Zoo · 1'
+- assertVisible: 'Books · 2'
+# Neutral: Other and Uncategorized.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: atoms-categorytile--neutral
+      THEME: ${THEME}
+- assertVisible:
+    id: 'category-tile-other'
+- assertVisible:
+    id: 'category-tile-uncategorized'
+# Sizes: an icon, a letter, Other and Uncategorized at each size. The larger sizes may be below the fold.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: atoms-categorytile--sizes
+      THEME: ${THEME}
+- scrollUntilVisible:
+    element:
+      id: 'category-tile-34-icon'
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: 'category-tile-34-letter'
+- assertVisible:
+    id: 'category-tile-34-other'
+- assertVisible:
+    id: 'category-tile-34-uncategorized'
+- scrollUntilVisible:
+    element:
+      id: 'category-tile-36-icon'
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: 'category-tile-36-letter'
+- assertVisible:
+    id: 'category-tile-36-other'
+- assertVisible:
+    id: 'category-tile-36-uncategorized'
+- scrollUntilVisible:
+    element:
+      id: 'category-tile-38-icon'
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: 'category-tile-38-letter'
+- assertVisible:
+    id: 'category-tile-38-other'
+- assertVisible:
+    id: 'category-tile-38-uncategorized'
+- scrollUntilVisible:
+    element:
+      id: 'category-tile-42-icon'
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: 'category-tile-42-letter'
+- assertVisible:
+    id: 'category-tile-42-other'
+- assertVisible:
+    id: 'category-tile-42-uncategorized'
+- scrollUntilVisible:
+    element:
+      id: 'category-tile-46-icon'
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: 'category-tile-46-letter'
+- assertVisible:
+    id: 'category-tile-46-other'
+- assertVisible:
+    id: 'category-tile-46-uncategorized'

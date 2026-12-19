@@ -1,0 +1,32 @@
+# Compares one gallery story in one theme with its baseline, visual/baselines/<STORY>-<THEME>.png, cropped
+# to the story (no status bar, no theme bar). Called by the flows in this folder; files that start with
+# "_" are not run on their own by `pnpm test:visual`.
+#
+# A missing baseline fails the run: Maestro's assertScreenshot needs the reference image to exist.
+# With RECORD=true (`pnpm test:visual:update`) it takes the screenshot instead, and the script copies it
+# into baselines/.
+appId: com.rosewallet.app
+name: Check a gallery story against its baseline
+# STORY and THEME come from runFlow's env; RECORD from `-e`.
+---
+- runFlow:
+    file: ../common/show-story.yaml
+- runFlow:
+    when:
+      true: ${typeof RECORD !== 'undefined' && RECORD === 'true'}
+    commands:
+      - takeScreenshot:
+          path: '${STORY}-${THEME}'
+          cropOn:
+            id: 'gallery-story:${STORY}:${THEME}'
+- runFlow:
+    when:
+      true: ${typeof RECORD === 'undefined' || RECORD !== 'true'}
+    commands:
+      # 99.9 % of the pixels must match (each within Maestro's colour tolerance). One 38 dp tile is about
+      # 0.5 % of the story, so a tile that changes colour fails the check.
+      - assertScreenshot:
+          path: 'baselines/${STORY}-${THEME}.png'
+          thresholdPercentage: 99.9
+          cropOn:
+            id: 'gallery-story:${STORY}:${THEME}'
