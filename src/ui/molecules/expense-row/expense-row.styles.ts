@@ -2,12 +2,12 @@ import type { CategoryTileSize } from '@/ui/atoms/category-tile/category-tile.st
 import { StyleSheet } from 'react-native-unistyles'
 
 /**
- * regular: the Recent list on Home (04), a 38 dp tile and 13 above and below.
+ * regular: the Recent list on Home (04), a 36 dp tile (the design draws 38) and 13 above and below.
  * compact: the day groups of All expenses (08), a 36 dp tile and 12 above and below.
  */
 export type ExpenseRowDensity = 'regular' | 'compact'
 
-export const EXPENSE_ROW_TILE: Record<ExpenseRowDensity, CategoryTileSize> = { regular: 38, compact: 36 }
+export const EXPENSE_ROW_TILE: Record<ExpenseRowDensity, CategoryTileSize> = { regular: 36, compact: 36 }
 
 const PADDING: Record<ExpenseRowDensity, number> = { regular: 13, compact: 12 }
 

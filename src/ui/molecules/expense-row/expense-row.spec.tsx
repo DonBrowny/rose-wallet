@@ -64,7 +64,7 @@ describe('ExpenseRow', () => {
     expect(
       StyleSheet.flatten(screen.getByTestId('row-tile', { includeHiddenElements: true }).props.style)
     ).toMatchObject({
-      width: 38,
+      width: 36,
       backgroundColor: slotColors(light, 12).tint,
     })
   })
@@ -92,7 +92,7 @@ describe('ExpenseRow', () => {
     expect(rowStyle().borderBottomWidth).toBe(0)
   })
 
-  it('is smaller in the compact density: a 36 dp tile and 12 above and below', async () => {
+  it('is tighter in the compact density: the same 36 dp tile, 12 above and below', async () => {
     await render(
       <ExpenseRow
         {...base}
