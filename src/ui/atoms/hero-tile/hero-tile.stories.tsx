@@ -1,5 +1,6 @@
 import { StoryRow, StoryScroll, StorySection } from '@/gallery/story-layout'
 import { CATEGORIES } from '@/theme/expense-tokens'
+import { tokenLook } from '@/utils/category/category-look'
 import { CategoryTile } from '@/ui/atoms/category-tile/category-tile'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { CircleAlert, CircleCheck, Inbox, Lock } from 'lucide-react-native'
@@ -35,7 +36,7 @@ export const Board: Story = {
         <StoryRow>
           <HeroTile icon={Lock} />
           <CategoryTile
-            {...CATEGORIES.food}
+            look={tokenLook(CATEGORIES.food)}
             size={46}
           />
         </StoryRow>

@@ -1,5 +1,6 @@
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
 import { CATEGORIES } from '@/theme/expense-tokens'
+import { tokenLook } from '@/utils/category/category-look'
 import { ExpenseRow } from '@/ui/molecules/expense-row/expense-row'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
@@ -39,7 +40,7 @@ export const OverRows: Story = {
             total='₹745'
           />
           <ExpenseRow
-            {...CATEGORIES.food}
+            look={tokenLook(CATEGORIES.food)}
             density='compact'
             merchant='Blue Tokai Coffee'
             amount='₹480'
@@ -48,7 +49,7 @@ export const OverRows: Story = {
             onPress={noop}
           />
           <ExpenseRow
-            {...CATEGORIES.travel}
+            look={tokenLook(CATEGORIES.travel)}
             density='compact'
             merchant='Uber'
             amount='₹265'
@@ -62,7 +63,7 @@ export const OverRows: Story = {
             style={storyStyles.group}
           />
           <ExpenseRow
-            {...CATEGORIES.grocery}
+            look={tokenLook(CATEGORIES.grocery)}
             density='compact'
             merchant='BigBasket'
             amount='₹2,140'

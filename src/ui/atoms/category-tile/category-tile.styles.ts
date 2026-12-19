@@ -1,4 +1,5 @@
 import { slotColors } from '@/theme/expense-tokens'
+import type { TypeToken } from '@/theme/scales'
 import { StyleSheet } from 'react-native-unistyles'
 
 /**
@@ -17,14 +18,34 @@ export const CATEGORY_TILE_ICON_SIZE: Record<CategoryTileSize, number> = {
   46: 21,
 }
 
+// The letter of a category with no icon. 72-Categories-manage draws it 16 in the 34 dp tile, in the
+// display font at 600. No screen draws a letter in the larger tiles; they take the next display token
+// up, so the letter keeps about the same share of the tile.
+export const CATEGORY_TILE_LETTER_VARIANT: Record<CategoryTileSize, TypeToken> = {
+  34: 'letter',
+  36: 'letter',
+  38: 'letter',
+  42: 'headingSm',
+  46: 'headingSm',
+}
+
 export const styles = StyleSheet.create((theme) => ({
-  tile: (slot: number, size: CategoryTileSize) => ({
+  /** `slot` null: the neutral tile of Other and Uncategorized. */
+  tile: (slot: number | null, size: CategoryTileSize) => ({
     width: size,
     height: size,
     flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: theme.radius.tile,
-    backgroundColor: slotColors(theme, slot).tint,
+    // The neutral tile reuses existing tokens: surfaceInset under a textSubtle icon is 5.3:1 (Light),
+    // 7.0:1 (Dark) and 6.2:1 (Extra dark). The screens draw no neutral category tile (#104).
+    backgroundColor: slot == null ? theme.colors.surfaceInset : slotColors(theme, slot).tint,
+  }),
+  letter: (slot: number) => ({
+    color: slotColors(theme, slot).icon,
   }),
 }))
+
+/** The icon colour of the neutral tile. See `tile`. */
+export const NEUTRAL_ICON_COLOR = 'textSubtle' as const

@@ -1,6 +1,15 @@
+import { SUGGESTED_CATEGORIES } from '@/constants/categories'
 import { StoryRow, StoryScroll, StorySection } from '@/gallery/story-layout'
 import { CATEGORIES, type CategoryKey } from '@/theme/expense-tokens'
 import { Text } from '@/ui/atoms/text/text'
+import {
+  categoryLook,
+  OTHER_LOOK,
+  tokenLook,
+  UNCATEGORIZED_LOOK,
+  type CategoryLook,
+} from '@/utils/category/category-look'
+import { looksForNewCategories } from '@/utils/category/next-color-slot'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
@@ -10,17 +19,98 @@ import type { CategoryTileSize } from './category-tile.styles'
 const keys = Object.keys(CATEGORIES) as CategoryKey[]
 const sizes: CategoryTileSize[] = [34, 36, 38, 42, 46]
 
+/** The testID of a tile in the stories: "Personal Care" is "category-tile-personal-care". */
+function storyTileID(name: string): string {
+  return `category-tile-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+}
+
+interface NamedLook {
+  name: string
+  look: CategoryLook
+}
+
+/** Looks for new categories with these names, given one after the other, as the app gives them. */
+function looksFor(names: readonly string[]): (NamedLook & { slot: number })[] {
+  return looksForNewCategories(names, []).map((look, index) => ({
+    name: names[index],
+    slot: look.colorSlot,
+    look: categoryLook({ name: names[index], ...look }),
+  }))
+}
+
+/** The names onboarding suggested before the redesign, with the looks a new user gets for them. */
+const legacyLooks = looksFor(SUGGESTED_CATEGORIES)
+
+/**
+ * Twelve categories the app has no icon for, on the slots they get one after the other: the last two
+ * wrap round to the first two colours, and the letter tells them apart.
+ */
+const letterLooks = looksFor([
+  'Pets',
+  'Dairy',
+  'Kids',
+  'Wine',
+  'Taxes',
+  'Insurance',
+  'Maid',
+  'Yoga',
+  'Charity',
+  'Office',
+  'Zoo',
+  'Books',
+])
+
+const neutralLooks: NamedLook[] = [
+  { name: 'Other', look: OTHER_LOOK },
+  { name: 'Uncategorized', look: UNCATEGORIZED_LOOK },
+]
+
+/** One of each kind, for the Sizes story. */
+const sizeLooks: NamedLook[] = [
+  { name: 'icon', look: tokenLook(CATEGORIES.food) },
+  { name: 'letter', look: letterLooks[0].look },
+  { name: 'other', look: OTHER_LOOK },
+  { name: 'uncategorized', look: UNCATEGORIZED_LOOK },
+]
+
+interface CellProps extends NamedLook {
+  caption?: string
+  testID: string
+}
+
+/**
+ * A 38 dp tile with a caption under it, as on the Atoms board. The tile is labelled so the Maestro
+ * flow can find it by its testID: a tile with no label is hidden from TalkBack and from Maestro.
+ */
+function Cell({ name, look, caption, testID }: CellProps) {
+  return (
+    <View style={storyStyles.cell}>
+      <CategoryTile
+        look={look}
+        size={38}
+        accessibilityLabel={name}
+        testID={testID}
+      />
+      <Text
+        variant='meta'
+        tone='subtle'
+        align='center'
+      >
+        {caption ?? name}
+      </Text>
+    </View>
+  )
+}
+
 const meta = {
   title: 'Atoms/CategoryTile',
   component: CategoryTile,
   args: {
-    icon: CATEGORIES.food.icon,
-    slot: CATEGORIES.food.slot,
+    look: tokenLook(CATEGORIES.food),
     size: 36,
   },
   argTypes: {
-    icon: { control: false },
-    slot: { control: { type: 'number', min: 0, max: 9, step: 1 } },
+    look: { control: 'object' },
     size: { control: 'select', options: sizes },
   },
 } satisfies Meta<typeof CategoryTile>
@@ -32,35 +122,80 @@ type Story = StoryObj<typeof meta>
 /** Change the props in the controls panel. */
 export const Playground: Story = {}
 
-/** The ten colour pairs, icon on tint, with each category's name under its tile, as on the Atoms board. */
+/** The design's ten: each icon on its own colour pair, with the category's name under its tile. */
 export const Palette: Story = {
   render: () => (
     <StoryScroll>
-      <View style={storyStyles.palette}>
+      <View style={storyStyles.grid}>
         {keys.map((key) => (
-          <View
+          <Cell
             key={key}
-            style={storyStyles.cell}
-          >
-            <CategoryTile
-              {...CATEGORIES[key]}
-              size={38}
-            />
-            <Text
-              variant='meta'
-              tone='subtle'
-              align='center'
-            >
-              {CATEGORIES[key].label}
-            </Text>
-          </View>
+            name={CATEGORIES[key].label}
+            look={tokenLook(CATEGORIES[key])}
+            testID={`category-tile-${key}`}
+          />
         ))}
       </View>
     </StoryScroll>
   ),
 }
 
-/** Every size the screens draw. */
+/** The names onboarding suggested before the redesign, on the slots a new user gets for them. */
+export const LegacyNames: Story = {
+  render: () => (
+    <StoryScroll>
+      <View style={storyStyles.grid}>
+        {legacyLooks.map(({ name, look }) => (
+          <Cell
+            key={name}
+            name={name}
+            look={look}
+            testID={storyTileID(name)}
+          />
+        ))}
+      </View>
+    </StoryScroll>
+  ),
+}
+
+/** Categories with no icon show their first letter, each on the next colour. After ten, the colours repeat. */
+export const Letters: Story = {
+  render: () => (
+    <StoryScroll>
+      <View style={storyStyles.grid}>
+        {letterLooks.map(({ name, slot, look }) => (
+          <Cell
+            key={name}
+            name={name}
+            look={look}
+            caption={`${name} · ${slot + 1}`}
+            testID={storyTileID(name)}
+          />
+        ))}
+      </View>
+    </StoryScroll>
+  ),
+}
+
+/** Other, and an expense with no category: no colour of their own. */
+export const Neutral: Story = {
+  render: () => (
+    <StoryScroll>
+      <View style={storyStyles.grid}>
+        {neutralLooks.map(({ name, look }) => (
+          <Cell
+            key={name}
+            name={name}
+            look={look}
+            testID={storyTileID(name)}
+          />
+        ))}
+      </View>
+    </StoryScroll>
+  ),
+}
+
+/** Every size the screens draw, with an icon, a letter, Other and Uncategorized. */
 export const Sizes: Story = {
   render: () => (
     <StoryScroll>
@@ -70,11 +205,13 @@ export const Sizes: Story = {
           title={`${size} dp`}
         >
           <StoryRow>
-            {keys.slice(0, 4).map((key) => (
+            {sizeLooks.map(({ name, look }) => (
               <CategoryTile
-                key={key}
-                {...CATEGORIES[key]}
+                key={name}
+                look={look}
                 size={size}
+                accessibilityLabel={`${name}, ${size} dp`}
+                testID={`category-tile-${size}-${name}`}
               />
             ))}
           </StoryRow>
@@ -85,7 +222,7 @@ export const Sizes: Story = {
 }
 
 const storyStyles = StyleSheet.create((theme) => ({
-  palette: {
+  grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     rowGap: theme.spacing.md,

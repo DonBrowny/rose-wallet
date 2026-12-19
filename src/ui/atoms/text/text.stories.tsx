@@ -41,6 +41,7 @@ const samples: Record<TypeToken, string> = {
   headingXl: 'Nothing leaves this phone.',
   headingLg: 'Set a monthly budget',
   headingMd: 'What can you spend this month?',
+  letter: 'P',
   headingSm: 'Tap the merchant',
   title: 'Review detected spends',
   body: 'Blue Tokai Coffee',

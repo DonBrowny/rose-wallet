@@ -1,60 +1,131 @@
 import { CATEGORIES, type CategoryKey } from '@/theme/expense-tokens'
 import { light } from '@/theme/light'
+import { typography } from '@/theme/scales'
+import {
+  categoryLook,
+  OTHER_LOOK,
+  tokenLook,
+  UNCATEGORIZED_LOOK,
+  type CategoryLook,
+} from '@/utils/category/category-look'
 import { composeStories } from '@storybook/react'
 import { render, screen } from '@testing-library/react-native'
+import { CircleDashed, Shapes } from 'lucide-react-native'
 import { StyleSheet } from 'react-native'
 import { CategoryTile } from './category-tile'
 import * as stories from './category-tile.stories'
-import { CATEGORY_TILE_ICON_SIZE, type CategoryTileSize } from './category-tile.styles'
+import { CATEGORY_TILE_ICON_SIZE, CATEGORY_TILE_LETTER_VARIANT, type CategoryTileSize } from './category-tile.styles'
 
-const { Playground, Palette, Sizes } = composeStories(stories)
+const { Playground, Palette, LegacyNames, Letters, Neutral, Sizes } = composeStories(stories)
 
 const keys = Object.keys(CATEGORIES) as CategoryKey[]
+const sizes: CategoryTileSize[] = [34, 36, 38, 42, 46]
+const hidden = { includeHiddenElements: true }
 
-async function renderTile(props: Partial<{ slot: number; size: CategoryTileSize; accessibilityLabel: string }> = {}) {
+async function renderTile(
+  props: Partial<{ look: CategoryLook; size: CategoryTileSize; accessibilityLabel: string }> = {}
+) {
   await render(
     <CategoryTile
       testID='tile'
-      icon={CATEGORIES.food.icon}
-      slot={props.slot ?? 0}
+      look={props.look ?? tokenLook(CATEGORIES.food)}
       size={props.size}
       accessibilityLabel={props.accessibilityLabel}
     />
   )
   return {
-    tile: StyleSheet.flatten(screen.getByTestId('tile', { includeHiddenElements: true }).props.style),
-    icon: screen.getAllByTestId('tile-icon', { includeHiddenElements: true })[0],
+    tile: StyleSheet.flatten(screen.getByTestId('tile', hidden).props.style),
+    icon: screen.queryAllByTestId('tile-icon', hidden)[0],
+    letter: screen.queryByTestId('tile-letter', hidden),
   }
 }
 
 describe('CategoryTile', () => {
-  it.each(keys)('draws %s in the colour pair of its slot', async (key) => {
-    const { slot } = CATEGORIES[key]
-    const { tile, icon } = await renderTile({ slot })
+  describe('an icon', () => {
+    it.each(keys)('draws %s in the colour pair of its slot', async (key) => {
+      const { slot } = CATEGORIES[key]
+      const { tile, icon, letter } = await renderTile({ look: tokenLook(CATEGORIES[key]) })
 
-    expect(tile.backgroundColor).toBe(light.categories[slot].tint)
-    expect(icon.props.stroke).toBe(light.categories[slot].icon)
-  })
+      expect(tile.backgroundColor).toBe(light.categories[slot].tint)
+      expect(icon.props.stroke).toBe(light.categories[slot].icon)
+      expect(letter).toBeNull()
+    })
 
-  it('is 36 dp with the tile corner by default', async () => {
-    const { tile, icon } = await renderTile()
+    it('is 36 dp with the tile corner by default', async () => {
+      const { tile, icon } = await renderTile()
 
-    expect(tile).toMatchObject({ width: 36, height: 36, borderRadius: light.radius.tile })
-    expect(icon.props.width).toBe(17)
-  })
+      expect(tile).toMatchObject({ width: 36, height: 36, borderRadius: light.radius.tile })
+      expect(icon.props.width).toBe(17)
+    })
 
-  it.each([34, 36, 38, 42, 46] as const)(
-    'draws the %s dp tile with the icon size the screens give it',
-    async (size) => {
+    it.each(sizes)('draws the %s dp tile with the icon size the screens give it', async (size) => {
       const { tile, icon } = await renderTile({ size })
 
       expect(tile).toMatchObject({ width: size, height: size })
       expect(icon.props.width).toBe(CATEGORY_TILE_ICON_SIZE[size])
-    }
-  )
+    })
 
-  it('wraps a slot past the last one round to the first', async () => {
-    expect((await renderTile({ slot: 10 })).tile.backgroundColor).toBe(light.categories[0].tint)
+    it('wraps a slot past the last one round to the first', async () => {
+      const { tile } = await renderTile({ look: { ...tokenLook(CATEGORIES.food), slot: 10 } })
+
+      expect(tile.backgroundColor).toBe(light.categories[0].tint)
+    })
+
+    it('draws the icon a stored key names', async () => {
+      const { icon } = await renderTile({ look: categoryLook({ name: 'Rides', icon: 'car', colorSlot: 4 }) })
+
+      expect(icon.props.stroke).toBe(light.categories[4].icon)
+    })
+  })
+
+  describe('a letter', () => {
+    const pets = categoryLook({ name: 'pets', icon: null, colorSlot: 6 })
+
+    it('draws the first letter, in capitals, in the colour pair of its slot', async () => {
+      const { tile, icon, letter } = await renderTile({ look: pets })
+
+      expect(icon).toBeUndefined()
+      expect(letter).toHaveTextContent('P')
+      expect(tile.backgroundColor).toBe(light.categories[6].tint)
+      expect(StyleSheet.flatten(letter?.props.style).color).toBe(light.categories[6].icon)
+    })
+
+    it('draws the letter as 72-Categories-manage does: the display font at 600, 16 in a 34 dp tile', async () => {
+      const { letter } = await renderTile({ look: pets, size: 34 })
+
+      expect(StyleSheet.flatten(letter?.props.style)).toMatchObject({
+        fontFamily: light.fonts.display[600],
+        fontSize: 16,
+        textAlign: 'center',
+      })
+    })
+
+    it.each(sizes)('draws the letter in the %s dp tile with its type token', async (size) => {
+      const { letter } = await renderTile({ look: pets, size })
+
+      expect(StyleSheet.flatten(letter?.props.style).fontSize).toBe(
+        typography[CATEGORY_TILE_LETTER_VARIANT[size]].fontSize
+      )
+    })
+
+    it('wraps a slot past the last one round to the first', async () => {
+      const { tile } = await renderTile({ look: categoryLook({ name: 'Zoo', icon: null, colorSlot: 11 }) })
+
+      expect(tile.backgroundColor).toBe(light.categories[1].tint)
+    })
+  })
+
+  describe('the neutral look', () => {
+    it.each([
+      ['Other', OTHER_LOOK, Shapes],
+      ['Uncategorized', UNCATEGORIZED_LOOK, CircleDashed],
+    ])('draws %s on surfaceInset with a textSubtle icon', async (_, look, glyph) => {
+      const { tile, icon } = await renderTile({ look })
+
+      expect(look.icon).toBe(glyph)
+      expect(tile.backgroundColor).toBe(light.colors.surfaceInset)
+      expect(icon.props.stroke).toBe(light.colors.textSubtle)
+    })
   })
 
   it('is hidden from TalkBack without a label', async () => {
@@ -72,6 +143,9 @@ describe('CategoryTile', () => {
   it.each([
     ['Playground', Playground],
     ['Palette', Palette],
+    ['LegacyNames', LegacyNames],
+    ['Letters', Letters],
+    ['Neutral', Neutral],
     ['Sizes', Sizes],
   ])('renders the %s story', async (_, Story) => {
     await render(<Story />)
@@ -83,7 +157,53 @@ describe('CategoryTile', () => {
     await render(<Palette />)
 
     for (const key of keys) {
-      expect(screen.getByText(CATEGORIES[key].label)).toBeTruthy()
+      expect(screen.getByRole('image', { name: CATEGORIES[key].label })).toBeTruthy()
+      expect(screen.getByTestId(`category-tile-${key}`)).toBeTruthy()
+    }
+  })
+
+  it('shows the eight old onboarding names with icons, each on its own colour', async () => {
+    await render(<LegacyNames />)
+
+    const tiles = [
+      'transportation',
+      'food',
+      'groceries',
+      'vegetables',
+      'fruits',
+      'utilities',
+      'entertainment',
+      'personal-care',
+    ].map((name) => StyleSheet.flatten(screen.getByTestId(`category-tile-${name}`).props.style))
+    expect(screen.queryAllByTestId(/-letter$/, hidden)).toHaveLength(0)
+    expect(new Set(tiles.map((tile) => tile.backgroundColor)).size).toBe(8)
+  })
+
+  it('shows twelve letters in the Letters story, the last two on the first two colours', async () => {
+    await render(<Letters />)
+
+    expect(screen.getAllByTestId(/-letter$/, hidden)).toHaveLength(12)
+    const colour = (name: string) =>
+      StyleSheet.flatten(screen.getByTestId(`category-tile-${name}`).props.style).backgroundColor
+    expect(colour('zoo')).toBe(colour('pets'))
+    expect(colour('books')).toBe(colour('dairy'))
+    expect(colour('pets')).not.toBe(colour('dairy'))
+  })
+
+  it('shows Other and Uncategorized in the Neutral story', async () => {
+    await render(<Neutral />)
+
+    expect(screen.getByTestId('category-tile-other')).toBeTruthy()
+    expect(screen.getByTestId('category-tile-uncategorized')).toBeTruthy()
+  })
+
+  it('shows each kind at each size in the Sizes story', async () => {
+    await render(<Sizes />)
+
+    for (const size of sizes) {
+      for (const kind of ['icon', 'letter', 'other', 'uncategorized']) {
+        expect(screen.getByTestId(`category-tile-${size}-${kind}`)).toBeTruthy()
+      }
     }
   })
 })

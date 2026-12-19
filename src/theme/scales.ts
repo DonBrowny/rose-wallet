@@ -25,6 +25,8 @@ export const typography = {
   headingLg: { font: 'display', weight: 500, fontSize: 28, lineHeight: 34, letterSpacing: -0.56 },
   /** 22 to 24 drawn. Screen headings, dialog titles. */
   headingMd: { font: 'display', weight: 500, fontSize: 24, lineHeight: 24, letterSpacing: -0.67 },
+  /** 16 drawn, at 600. The letter on a category tile (72-Categories-manage). */
+  letter: { font: 'display', weight: 500, fontSize: 16, lineHeight: 16, letterSpacing: 0 },
   /** 19 to 21 drawn. Card headings, counts, amounts in cards. */
   headingSm: { font: 'display', weight: 500, fontSize: 20, lineHeight: 24, letterSpacing: 0 },
   /** 14.5 to 17 drawn. App bar title, row titles. */

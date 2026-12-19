@@ -1,6 +1,7 @@
 import { getIcon } from '@/test-utils/host-queries'
 import { CATEGORIES, slotColors, SOURCES } from '@/theme/expense-tokens'
 import { light } from '@/theme/light'
+import { tokenLook } from '@/utils/category/category-look'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
@@ -12,7 +13,7 @@ import { EXPENSE_ROW_MIN_HEIGHT } from './expense-row.styles'
 const { Playground, Home, Compact, Sources, States, LongText } = composeStories(stories)
 
 const base: ExpenseRowProps = {
-  ...CATEGORIES.travel,
+  look: tokenLook(CATEGORIES.travel),
   merchant: 'Uber',
   amount: '₹265',
   source: 'sms',
@@ -56,7 +57,7 @@ describe('ExpenseRow', () => {
     await render(
       <ExpenseRow
         {...base}
-        slot={12}
+        look={{ ...tokenLook(CATEGORIES.travel), slot: 12 }}
       />
     )
 
