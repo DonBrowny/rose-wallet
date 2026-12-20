@@ -6,13 +6,24 @@
 //
 // [flows]: comma-separated prefixes of flow file names ("category-tile"); every flow when left out.
 // The dev build must already be running on the device, on Metro (see "Component gallery" in CLAUDE.md).
+// A screen flow with a `# seed: <name>` line runs on that seed: it is loaded first (see "Seed data" in CLAUDE.md).
 import { spawnSync } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { parseArgs } from 'util'
-import { MAESTRO_ENV } from '../gallery/gallery-cli'
-import { isBaselineName, maestroArgs, MAESTRO_JOBS, selectFlows, type MaestroJob } from './maestro-cli'
+import { loadSeed, resolveSerial } from '../device-data/device'
+import { findSeed } from '../device-data/seeds'
+import { MAESTRO_ENV, parsePort } from '../gallery/gallery-cli'
+import {
+  flowSeed,
+  groupFlowsBySeed,
+  isBaselineName,
+  maestroArgs,
+  MAESTRO_JOBS,
+  selectFlows,
+  type MaestroJob,
+} from './maestro-cli'
 
 const REPO_ROOT = path.resolve(__dirname, '../..')
 const MAESTRO_DIR = path.join(REPO_ROOT, '.maestro')
@@ -25,8 +36,12 @@ const USAGE = `Usage:
 
 [flows] is a comma-separated list of flow name prefixes (category-tile); all flows when left out.
 
+A screen flow with a "# seed: <name>" line runs on that seed, loaded first: this replaces the app's data.
+
 Options:
-  -s, --serial <serial>   The device. Default: ANDROID_SERIAL, else the only device online.`
+  -s, --serial <serial>   The device. Default: ANDROID_SERIAL, else the only device online.
+  --port <port>           The Metro port the dev build runs on, for loading seeds and restarting the app.
+                          Default 8081.`
 
 function maestroBinary(): string {
   if (process.env.MAESTRO_BIN) return process.env.MAESTRO_BIN
@@ -50,7 +65,36 @@ function runMaestro(args: string[], cwd: string): number {
   return result.status ?? 1
 }
 
-function run(job: MaestroJob, filter: string | undefined, serial: string | undefined, record: boolean): number {
+/** Screen flows: the ones on the app's own data in one run, then each seed's flows after loading the seed. */
+async function runScreens(jobDir: string, flows: string[], serial: string | undefined, port: number) {
+  const groups = groupFlowsBySeed(
+    flows.map((name) => ({ name, seed: flowSeed(fs.readFileSync(path.join(jobDir, name), 'utf8')) }))
+  )
+  let status = 0
+  for (const group of groups) {
+    let device = serial
+    if (group.seed) {
+      device = resolveSerial(serial)
+      console.log(`\nLoading the ${group.seed} seed for ${group.flows.join(', ')}`)
+      const { expectation } = await loadSeed(findSeed(group.seed), { serial: device, port })
+      if (expectation?.skip) {
+        console.log(`SKIPPED ${group.flows.join(', ')}: ${expectation.skip}`)
+        continue
+      }
+    }
+    console.log(`Running ${group.flows.join(', ')} from .maestro/screens`)
+    status = runMaestro(maestroArgs({ flows: group.flows, serial: device, port }), jobDir) || status
+  }
+  return status
+}
+
+async function run(
+  job: MaestroJob,
+  filter: string | undefined,
+  serial: string | undefined,
+  port: number,
+  record: boolean
+): Promise<number> {
   const jobDir = path.join(MAESTRO_DIR, job)
   const flows = selectFlows(fs.readdirSync(jobDir), filter)
   if (!flows.length) {
@@ -59,15 +103,17 @@ function run(job: MaestroJob, filter: string | undefined, serial: string | undef
   }
   const device = serial ?? process.env.ANDROID_SERIAL
 
+  if (job === 'screens') return runScreens(jobDir, flows, device, port)
+
   if (!record) {
     console.log(`Running ${flows.join(', ')} from .maestro/${job}`)
-    return runMaestro(maestroArgs({ flows, serial: device }), jobDir)
+    return runMaestro(maestroArgs({ flows, serial: device, port }), jobDir)
   }
 
   // Maestro saves takeScreenshot files under its output folder; only the baselines are copied back.
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-wallet-visual-'))
   console.log(`Recording the baselines of ${flows.join(', ')}`)
-  const status = runMaestro(maestroArgs({ flows, serial: device, record: true, testOutputDir: workDir }), jobDir)
+  const status = runMaestro(maestroArgs({ flows, serial: device, port, record: true, testOutputDir: workDir }), jobDir)
 
   const shots = listPngs(workDir).filter((file) => isBaselineName(path.basename(file)))
   fs.mkdirSync(BASELINES_DIR, { recursive: true })
@@ -85,7 +131,7 @@ function run(job: MaestroJob, filter: string | undefined, serial: string | undef
   return 0
 }
 
-function main(argv: string[]): number {
+async function main(argv: string[]): Promise<number> {
   let parsed
   try {
     parsed = parseArgs({
@@ -93,6 +139,7 @@ function main(argv: string[]): number {
       allowPositionals: true,
       options: {
         serial: { type: 'string', short: 's' },
+        port: { type: 'string' },
         update: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -113,7 +160,15 @@ function main(argv: string[]): number {
     return 2
   }
 
-  return run(job as MaestroJob, filter, values.serial, values.update ?? false)
+  return run(job as MaestroJob, filter, values.serial, parsePort(values.port), values.update ?? false)
 }
 
-process.exitCode = main(process.argv.slice(2))
+main(process.argv.slice(2)).then(
+  (code) => {
+    process.exitCode = code
+  },
+  (error: Error) => {
+    console.error(error.message)
+    process.exitCode = 1
+  }
+)

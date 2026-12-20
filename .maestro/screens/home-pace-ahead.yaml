@@ -1,0 +1,17 @@
+# Screen test of Home's pace pill on the pace-ahead seed (tools/device-data/seeds/pace.ts), whose spending is worked
+# out at load time so the pill says "ahead" from day 4 to the second-to-last day of the month. The runner loads the
+# seed first (the `seed:` line), and skips this flow on the other days, when the seed cannot reach "ahead".
+#
+#   pnpm test:screens home-pace
+#
+# seed: pace-ahead
+appId: com.rosewallet.app
+name: Home pace ahead
+tags:
+  - screens
+  - seeded
+---
+- runFlow:
+    file: _home-pace.yaml
+    env:
+      PILL: '₹[\d,]+ ahead of pace'

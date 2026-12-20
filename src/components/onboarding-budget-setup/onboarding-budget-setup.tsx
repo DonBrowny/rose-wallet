@@ -4,6 +4,8 @@ import React, { forwardRef, useCallback, useImperativeHandle, useState } from 'r
 import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native'
 import { styles } from './onboarding-budget-setup.style'
 
+const SUGGESTED_BUDGET = 50000
+
 interface OnboardingBudgetSetupProps {
   onSaved?: (value: number) => void
 }
@@ -15,7 +17,7 @@ export interface OnboardingBudgetSetupRef {
 export const OnboardingBudgetSetup = forwardRef<OnboardingBudgetSetupRef, OnboardingBudgetSetupProps>(
   function OnboardingBudgetSetup({ onSaved }: OnboardingBudgetSetupProps, ref) {
     const { monthlyBudget, setMonthlyBudget } = useMonthlyBudget()
-    const [value, setValue] = useState(String(monthlyBudget))
+    const [value, setValue] = useState(String(monthlyBudget ?? SUGGESTED_BUDGET))
 
     const save = useCallback(() => {
       const n = Number(value)

@@ -4,7 +4,8 @@ import { render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import * as stories from './daily-strip.stories'
 
-const { Playground, OverDaily, NothingYet, LastDay, LargeAmounts } = composeStories(stories)
+const { Playground, OverDaily, NothingYet, LastDay, BudgetUsedUp, BudgetUsedUpNothingToday, LargeAmounts } =
+  composeStories(stories)
 
 function color(text: string) {
   return StyleSheet.flatten(screen.getByText(text).props.style).color
@@ -32,6 +33,20 @@ describe('DailyStrip', () => {
   it('counts one day on the last day', async () => {
     await render(<LastDay />)
     expect(screen.getByText('1 day left')).toBeTruthy()
+  })
+
+  it('shows today in the danger colour once the budget is used up', async () => {
+    await render(<BudgetUsedUp />)
+    expect(color('₹0')).toBe(light.colors.textMuted)
+    expect(screen.getByText('budget used up')).toBeTruthy()
+    for (const text of ['Today', '₹745', 'over budget']) expect(color(text)).toBe(light.colors.dangerText)
+    expect(screen.queryByText('14 days left')).toBeNull()
+  })
+
+  it('stays quiet about today when the budget is used up and nothing is spent today', async () => {
+    await render(<BudgetUsedUpNothingToday />)
+    expect(color('nothing yet')).toBe(light.colors.textSubtle)
+    expect(color('Today')).toBe(light.colors.textSubtle)
   })
 
   it('groups large amounts the Indian way', async () => {

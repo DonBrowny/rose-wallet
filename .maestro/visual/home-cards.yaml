@@ -7,6 +7,7 @@ name: Home cards looks
 tags:
   - visual
 ---
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: molecules-categorycard--strip in light
@@ -132,4 +133,40 @@ tags:
     label: molecules-dailystrip--large-amounts in extraDark
     env:
       STORY: molecules-dailystrip--large-amounts
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--budget-used-up in light
+    env:
+      STORY: molecules-dailystrip--budget-used-up
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--budget-used-up in dark
+    env:
+      STORY: molecules-dailystrip--budget-used-up
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--budget-used-up in extraDark
+    env:
+      STORY: molecules-dailystrip--budget-used-up
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--budget-used-up-nothing-today in light
+    env:
+      STORY: molecules-dailystrip--budget-used-up-nothing-today
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--budget-used-up-nothing-today in dark
+    env:
+      STORY: molecules-dailystrip--budget-used-up-nothing-today
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--budget-used-up-nothing-today in extraDark
+    env:
+      STORY: molecules-dailystrip--budget-used-up-nothing-today
       THEME: extraDark

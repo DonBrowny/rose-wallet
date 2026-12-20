@@ -1,0 +1,69 @@
+# Screen test of Home on the `standard` seed (tools/device-data/seeds/standard.ts): what that data makes certain.
+# Anything that moves with the date (the pace pill, the days left) is matched with a pattern.
+# The runner loads the seed first (the `seed:` line below), which replaces the app's data:
+#
+#   pnpm test:screens home-seeded
+#
+# seed: standard
+appId: com.rosewallet.app
+name: Home on the standard seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+# The loader allows SMS access, so the "SMS access off" banner never shows on a seed.
+- assertNotVisible:
+    id: 'home-sms-banner'
+# The month's spending and the budget do not depend on the day: every expense of this month is on a day up to today.
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '32,837'
+- assertVisible: 'of ₹60,000 budget'
+- assertVisible: '(₹[\d,]+ under pace|On pace for the month|₹[\d,]+ ahead of pace|Fresh month · \d+ days? to go)'
+- assertVisible: '\d+ days? left'
+# The home strip: the four favourite categories, with this month's amount and share.
+- assertVisible: 'Top categories'
+- assertVisible: 'Food & dining, ₹2,081, 6% of this month'
+- assertVisible: 'Groceries, ₹1,596, 5% of this month'
+- assertVisible: 'Transportation, ₹2,312, 7% of this month'
+- assertVisible: 'Pets, ₹899, 3% of this month'
+# Recent: the five newest, newest first. The count leaves out the income, the transfer and the deleted expense.
+- scrollUntilVisible:
+    element:
+      id: 'home-expense-4'
+    direction: DOWN
+- assertVisible:
+    id: 'home-recent-action'
+    text: 'See all 17'
+- assertVisible:
+    id: 'home-expense-0'
+    text: 'Swiggy, ₹486, Read from SMS, .*'
+- assertVisible:
+    id: 'home-expense-1'
+    text: 'Uber, ₹312, Typed manually, .*'
+- assertVisible:
+    id: 'home-expense-2'
+    text: 'BigBasket, ₹1,240, Bank statement, .*'
+- assertVisible:
+    id: 'home-expense-3'
+    text: 'Pet Planet, ₹899, Typed manually, .*'
+- assertVisible:
+    id: 'home-expense-4'
+    text: 'Zepto, ₹356, Read from SMS, .*'
+- assertNotVisible:
+    id: 'home-expense-5'
+# Each row's category tile: an icon for a name the app knows, the letter for Pets (the user's own).
+- assertVisible:
+    id: 'home-expense-0-tile-icon'
+- assertVisible:
+    id: 'home-expense-1-tile-icon'
+- assertVisible:
+    id: 'home-expense-2-tile-icon'
+- assertVisible:
+    id: 'home-expense-3-tile-letter'
+    text: 'P'
+- assertNotVisible:
+    id: 'home-expense-3-tile-icon'
+- assertVisible:
+    id: 'home-expense-4-tile-icon'

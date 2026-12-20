@@ -7,24 +7,27 @@ const config = getDefaultConfig(__dirname)
 
 config.resolver.sourceExts.push('sql')
 
-// The component gallery (`/gallery`) is on-device Storybook, a dev tool. These files are the whole of it.
-const galleryFiles = [
+// Dev tools that must not ship: the component gallery (`/gallery`, on-device Storybook) and the dev routes
+// (`/dev/...`, the settings link of the device-test seeds in tools/device-data). These files are the whole of them.
+const devOnlyFiles = [
   /[\\/]\.rnstorybook[\\/]/,
   /[\\/]src[\\/]gallery[\\/]/,
   /[\\/]src[\\/]app[\\/]gallery\.tsx$/,
   /\.stories\.tsx$/,
+  /[\\/]src[\\/]dev[\\/]/,
+  /[\\/]src[\\/]app[\\/]dev[\\/]/,
 ]
 
 function withGallery(metroConfig) {
-  // Expo sets NODE_ENV to `production` for a release bundle. Metro then cannot see the gallery files:
-  // the bundle has no `/gallery` route, and app code that imports a gallery file fails the build.
+  // Expo sets NODE_ENV to `production` for a release bundle. Metro then cannot see the dev-only files:
+  // the bundle has no `/gallery` or `/dev/...` route, and app code that imports one of them fails the build.
   // Storybook's Metro wrapper is not loaded, so a release build does not need Storybook installed.
   if (process.env.NODE_ENV === 'production') {
     return {
       ...metroConfig,
       resolver: {
         ...metroConfig.resolver,
-        blockList: [metroConfig.resolver.blockList ?? [], galleryFiles].flat(),
+        blockList: [metroConfig.resolver.blockList ?? [], devOnlyFiles].flat(),
       },
     }
   }

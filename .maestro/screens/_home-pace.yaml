@@ -1,0 +1,7 @@
+# Home's pace pill on a pace seed. PILL (a pattern: the amount moves with the day) comes from runFlow's env.
+appId: com.rosewallet.app
+name: Home pace pill
+---
+- runFlow: ../common/open-home.yaml
+- assertVisible: '${PILL}'
+- assertVisible: 'of ₹60,000 budget'
