@@ -13,7 +13,7 @@
     "gallery:shots": "tsx tools/gallery/main.ts shots",
     "gallery:stories": "tsx tools/gallery/main.ts stories",
     "device:data": "tsx --disable-warning=ExperimentalWarning --tsconfig tsconfig.json tools/device-data/main.ts",
-    "test:screens": "tsx tools/maestro/main.ts screens",
+    "test:screens": "tsx --disable-warning=ExperimentalWarning tools/maestro/main.ts screens",
     "test:visual": "tsx tools/maestro/main.ts visual",
     "test:visual:update": "tsx tools/maestro/main.ts visual --update",
     "ios": "expo run:ios",

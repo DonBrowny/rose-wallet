@@ -1,4 +1,4 @@
-import { isBaselineName, maestroArgs, selectFlows } from './maestro-cli'
+import { flowSeed, groupFlowsBySeed, isBaselineName, maestroArgs, selectFlows } from './maestro-cli'
 
 describe('selectFlows', () => {
   const files = ['category-tile.yaml', '_check-story.yaml', 'budget-input.yaml', 'README.md', 'baselines']
@@ -55,4 +55,42 @@ describe('isBaselineName', () => {
       expect(isBaselineName(name)).toBe(false)
     }
   )
+})
+
+describe('flowSeed', () => {
+  it('reads the seed line of the header', () => {
+    expect(flowSeed('# Home on a seed\n#\n# seed: standard\nappId: com.rosewallet.app\n---\n- back\n')).toBe('standard')
+  })
+
+  it('is undefined for a flow with no seed line', () => {
+    expect(flowSeed('# Home\nappId: com.rosewallet.app\n---\n- back\n')).toBeUndefined()
+  })
+
+  it('does not read a seed line among the steps', () => {
+    expect(flowSeed('appId: com.rosewallet.app\n---\n# seed: standard\n- back\n')).toBeUndefined()
+  })
+})
+
+describe('groupFlowsBySeed', () => {
+  it('runs the flows without a seed first, together, then one group per seed', () => {
+    expect(
+      groupFlowsBySeed([
+        { name: 'home-pace-under.yaml', seed: 'pace-under' },
+        { name: 'home-seeded.yaml', seed: 'standard' },
+        { name: 'home.yaml' },
+        { name: 'home-states.yaml' },
+        { name: 'other-seeded.yaml', seed: 'standard' },
+      ])
+    ).toEqual([
+      { flows: ['home.yaml', 'home-states.yaml'] },
+      { seed: 'pace-under', flows: ['home-pace-under.yaml'] },
+      { seed: 'standard', flows: ['home-seeded.yaml', 'other-seeded.yaml'] },
+    ])
+  })
+
+  it('has no empty group', () => {
+    expect(groupFlowsBySeed([{ name: 'home-seeded.yaml', seed: 'standard' }])).toEqual([
+      { seed: 'standard', flows: ['home-seeded.yaml'] },
+    ])
+  })
 })
