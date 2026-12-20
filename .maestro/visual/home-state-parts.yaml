@@ -1,0 +1,100 @@
+# Visual test of the parts of Home's states (#106) on their own, against their baselines.
+#
+#   pnpm test:visual home-state-parts           compare
+#   pnpm test:visual:update home-state-parts    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Home state parts looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-smsaccessbanner--playground in light
+    env:
+      STORY: molecules-smsaccessbanner--playground
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-smsaccessbanner--playground in dark
+    env:
+      STORY: molecules-smsaccessbanner--playground
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-smsaccessbanner--playground in extraDark
+    env:
+      STORY: molecules-smsaccessbanner--playground
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-waysincard--playground in light
+    env:
+      STORY: organisms-waysincard--playground
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-waysincard--playground in dark
+    env:
+      STORY: organisms-waysincard--playground
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-waysincard--playground in extraDark
+    env:
+      STORY: organisms-waysincard--playground
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetprompt--playground in light
+    env:
+      STORY: organisms-budgetprompt--playground
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetprompt--playground in dark
+    env:
+      STORY: organisms-budgetprompt--playground
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetprompt--playground in extraDark
+    env:
+      STORY: organisms-budgetprompt--playground
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetprompt--large-amount in light
+    env:
+      STORY: organisms-budgetprompt--large-amount
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetprompt--large-amount in dark
+    env:
+      STORY: organisms-budgetprompt--large-amount
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetprompt--large-amount in extraDark
+    env:
+      STORY: organisms-budgetprompt--large-amount
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeskeleton--playground in light
+    env:
+      STORY: organisms-homeskeleton--playground
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeskeleton--playground in dark
+    env:
+      STORY: organisms-homeskeleton--playground
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeskeleton--playground in extraDark
+    env:
+      STORY: organisms-homeskeleton--playground
+      THEME: extraDark

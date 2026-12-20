@@ -10,6 +10,7 @@ export default function SharedLayout() {
   const gettingStartedOptions = useScreenHeaderOptions({ title: 'Getting Started', headerShown: false })
   const expenseHistoryOptions = useScreenHeaderOptions({ title: 'Expense History' })
   const importStatementOptions = useScreenHeaderOptions({ title: 'Import Statement' })
+  const manualEntryOptions = useScreenHeaderOptions({ title: 'Type it in' })
   const statementImportsOptions = useScreenHeaderOptions({ title: 'Past Imports' })
   const statementTemplatesOptions = useScreenHeaderOptions({ title: 'Statement Templates' })
 
@@ -38,6 +39,10 @@ export default function SharedLayout() {
       <Stack.Screen
         name='import-statement'
         options={importStatementOptions}
+      />
+      <Stack.Screen
+        name='manual-entry'
+        options={manualEntryOptions}
       />
       <Stack.Screen
         name='statement-imports'

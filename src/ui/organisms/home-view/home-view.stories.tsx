@@ -61,6 +61,12 @@ const meta = {
     onSeeAll: noop,
     onOpenExpense: noop,
     onAdd: noop,
+    onRetry: noop,
+    onAllowSms: noop,
+    onDismissSms: noop,
+    onScanMessages: noop,
+    onTypeExpense: noop,
+    onImportStatement: noop,
   },
   parameters: { controls: { include: ['budget'] } },
   // A fixed height: the room Storybook leaves can change between two screenshots.
@@ -108,16 +114,38 @@ export const LastDay: Story = {
   },
 }
 
-/** As it looks until #106 gives this month its own hero and banner. */
+/** 25-Home-over. */
 export const OverBudget: Story = {
-  args: { summary: { total: 64300, count: 48, today: 900, categoryTotals: CATEGORY_TOTALS } },
+  args: { summary: { total: 64300, count: 61, today: 745, categoryTotals: CATEGORY_TOTALS } },
 }
 
-/** A new user: no expenses. #106 adds the empty card. */
-export const NoExpenses: Story = {
-  args: { summary: { total: 0, count: 0, today: 0, categoryTotals: {} }, recent: [] },
+/** Over budget with SMS access off: only the budget's banner shows. */
+export const OverBudgetSmsOff: Story = { args: { ...OverBudget.args, smsOff: true } }
+
+const NO_EXPENSES = { summary: { total: 0, count: 0, today: 0, categoryTotals: {} }, recent: [] }
+
+/** 23-Home-empty: no expenses in any month. */
+export const NoExpenses: Story = { args: { ...NO_EXPENSES, now: new Date(2026, 8, 1, 9, 30) } }
+
+/** 24-Home-no-budget. */
+export const NoBudget: Story = { args: { budget: undefined } }
+
+/** A new user who set no budget. */
+export const NoBudgetNoExpenses: Story = { args: { ...NO_EXPENSES, budget: undefined } }
+
+/** 27-Home-sms-off. */
+export const SmsOff: Story = {
+  args: {
+    smsOff: true,
+    summary: { total: 12480, count: 12, today: 180, categoryTotals: CATEGORY_TOTALS },
+    recent: RECENT.filter(({ source }) => source !== 'sms'),
+  },
 }
 
+/** 28-Home-error. */
+export const Failed: Story = { args: { summary: undefined, failed: true, categories: [], recent: [] } }
+
+/** 26-Home-loading. */
 export const Loading: Story = { args: { summary: undefined, categories: [], recent: [] } }
 
 /** Long names, lakhs, paise, a letter, Other and an expense with no category. */

@@ -18,6 +18,17 @@ export const styles = StyleSheet.create((theme, rt) => ({
     marginTop: 14,
     marginBottom: 10,
   },
+  banner: {
+    marginTop: theme.spacing.sm,
+  },
+  skeleton: {
+    paddingTop: 14,
+    paddingHorizontal: theme.spacing.lg,
+  },
+  error: {
+    paddingTop: 120,
+    paddingHorizontal: theme.spacing.xxl,
+  },
   section: {
     marginTop: 26,
   },

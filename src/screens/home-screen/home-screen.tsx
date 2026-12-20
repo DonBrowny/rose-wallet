@@ -2,31 +2,42 @@ import { useGetFavoriteCategories } from '@/hooks/use-categories'
 import { useGetMonthSummary } from '@/hooks/use-get-expenses-by-month'
 import { useGetRecentExpenses } from '@/hooks/use-get-recent-expenses'
 import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
+import { useSmsBanner } from '@/hooks/use-sms-banner'
 import { useAppStore } from '@/hooks/use-store'
 import { useToday } from '@/hooks/use-today'
 import { AddExpenseSheet } from '@/ui/organisms/add-expense-sheet/add-expense-sheet'
 import { EditBudgetSheet } from '@/ui/organisms/edit-budget-sheet/edit-budget-sheet'
 import { HomeView } from '@/ui/organisms/home-view/home-view'
 import { monthDays } from '@/utils/date/month-days'
-import { useRouter, type Href } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 
 export function HomeScreen() {
   const router = useRouter()
   const now = useToday()
   const { monthlyBudget, setMonthlyBudget } = useMonthlyBudget()
-  const { data: summary } = useGetMonthSummary(now)
-  const { data: categories = [] } = useGetFavoriteCategories()
-  const { data: recent = [] } = useGetRecentExpenses()
+  const summary = useGetMonthSummary(now)
+  const categories = useGetFavoriteCategories()
+  const recent = useGetRecentExpenses()
+  const smsBanner = useSmsBanner(now)
   const openExpense = useAppStore((state) => state.openEditExpenseModal)
   const [sheet, setSheet] = useState<'add' | 'budget' | null>(null)
 
   const closeSheet = () => setSheet(null)
+  const queries = [summary, categories, recent]
+  const isLoaded = queries.every((query) => query.data !== undefined)
   const openHistory = () => router.navigate('/(tabs)/analytics')
 
-  function openFromSheet(href: Href) {
+  const scanMessages = () => router.push('/(shared)/add-expense')
+  const importStatement = () => router.push('/(shared)/import-statement')
+
+  function retry() {
+    for (const query of queries) if (query.isError) query.refetch()
+  }
+
+  function openFromSheet(open: () => void) {
     closeSheet()
-    router.push(href)
+    open()
   }
 
   return (
@@ -34,9 +45,11 @@ export function HomeScreen() {
       <HomeView
         now={now}
         budget={monthlyBudget}
-        summary={summary}
-        categories={categories}
-        recent={recent}
+        summary={isLoaded ? summary.data : undefined}
+        failed={queries.some((query) => query.isLoadingError)}
+        categories={categories.data ?? []}
+        recent={recent.data ?? []}
+        smsOff={smsBanner.visible}
         onHistory={openHistory}
         onSettings={() => router.navigate('/(tabs)/settings')}
         onEditBudget={() => setSheet('budget')}
@@ -44,18 +57,24 @@ export function HomeScreen() {
         onSeeAll={() => router.push('/(shared)/expense-history')}
         onOpenExpense={openExpense}
         onAdd={() => setSheet('add')}
+        onRetry={retry}
+        onAllowSms={smsBanner.allow}
+        onDismissSms={smsBanner.dismiss}
+        onScanMessages={scanMessages}
+        onTypeExpense={() => router.push('/(shared)/manual-entry')}
+        onImportStatement={importStatement}
       />
       <AddExpenseSheet
         visible={sheet === 'add'}
         onClose={closeSheet}
-        onScanMessages={() => openFromSheet('/(shared)/add-expense')}
-        onImportStatement={() => openFromSheet('/(shared)/import-statement')}
+        onScanMessages={() => openFromSheet(scanMessages)}
+        onImportStatement={() => openFromSheet(importStatement)}
       />
       <EditBudgetSheet
         visible={sheet === 'budget'}
         month={now.toLocaleDateString('en-US', { month: 'long' })}
         budget={monthlyBudget}
-        spent={summary?.total ?? 0}
+        spent={summary.data?.total ?? 0}
         {...monthDays(now)}
         onClose={closeSheet}
         onSave={setMonthlyBudget}

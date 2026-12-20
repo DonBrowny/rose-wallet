@@ -19,5 +19,10 @@ export const NothingYet: Story = { args: { safePerDay: 1935, daysLeft: 31, today
 
 export const LastDay: Story = { args: { daysLeft: 1 } }
 
+/** Over the month's budget (25-Home-over). */
+export const BudgetUsedUp: Story = { args: { safePerDay: 0, overDaily: true, budgetUsedUp: true } }
+
+export const BudgetUsedUpNothingToday: Story = { args: { safePerDay: 0, today: 0, budgetUsedUp: true } }
+
 /** Amounts too long for one line with their notes. */
 export const LargeAmounts: Story = { args: { safePerDay: 123456, today: 1234567, overDaily: true } }

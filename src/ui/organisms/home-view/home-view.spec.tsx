@@ -1,5 +1,6 @@
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { AccessibilityInfo } from 'react-native'
 import * as stories from './home-view.stories'
 
 const {
@@ -10,6 +11,11 @@ const {
   FreshMonth,
   LastDay,
   OverBudget,
+  OverBudgetSmsOff,
+  NoBudget,
+  NoBudgetNoExpenses,
+  SmsOff,
+  Failed,
   NoExpenses,
   Loading,
   LongContent,
@@ -24,7 +30,7 @@ describe('HomeView', () => {
     ['fresh', FreshMonth, ['Fresh month · 30 days to go', '₹2,000', '30 days left', 'nothing yet']],
     // ₹500 is left, but ₹2,000 was safe in the morning.
     ['the last day', LastDay, ['On pace for the month', '₹500', '1 day left', 'within daily']],
-    ['over budget', OverBudget, ['₹4,300 over budget', '₹0', '14 days left', 'over daily']],
+    ['over budget', OverBudget, ['₹4,300 over budget', '₹0', 'budget used up', 'over budget']],
   ])('shows the figures of a month: %s', async (_, Story, texts) => {
     await render(<Story />)
     for (const text of texts) expect(screen.getAllByText(text).length).toBeGreaterThan(0)
@@ -73,17 +79,101 @@ describe('HomeView', () => {
     expect(handlers.onOpenExpense).toHaveBeenCalledWith(2)
   })
 
-  it('hides Recent when there are no expenses', async () => {
-    await render(<NoExpenses />)
-    expect(screen.getByText('Top categories')).toBeTruthy()
+  it('shows the ways to add an expense in place of the lists when there are none', async () => {
+    const handlers = { onScanMessages: jest.fn(), onTypeExpense: jest.fn(), onImportStatement: jest.fn() }
+    await render(<NoExpenses {...handlers} />)
+    expect(screen.getByText('Fresh month · 30 days to go')).toBeTruthy()
+    expect(screen.queryByText('Top categories')).toBeNull()
     expect(screen.queryByText('Recent')).toBeNull()
+
+    await fireEvent.press(screen.getByText('Scan your bank SMS'))
+    await fireEvent.press(screen.getByText('Type one in'))
+    await fireEvent.press(screen.getByText('Import a statement'))
+    for (const handler of Object.values(handlers)) expect(handler).toHaveBeenCalledTimes(1)
   })
 
-  it('shows only the header and the add button while loading', async () => {
+  it("keeps last month's expenses on a fresh month", async () => {
+    await render(<FreshMonth />)
+    expect(screen.getByText('Recent')).toBeTruthy()
+    expect(screen.queryByTestId('home-ways-in')).toBeNull()
+  })
+
+  it.each([undefined, null, 0])('asks for a budget in place of the meter when it is %s', async (budget) => {
+    const onEditBudget = jest.fn()
+    await render(
+      <NoBudget
+        budget={budget}
+        onEditBudget={onEditBudget}
+      />
+    )
+    expect(screen.queryByTestId('home-gauge')).toBeNull()
+    expect(screen.queryByText('Safe to spend / day')).toBeNull()
+    expect(screen.getByText('34 expenses · 14 days left')).toBeTruthy()
+    expect(screen.getByText('Recent')).toBeTruthy()
+
+    await fireEvent.press(screen.getByText('Set a budget'))
+    expect(onEditBudget).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows a new user both cards', async () => {
+    await render(<NoBudgetNoExpenses />)
+    expect(screen.getByText('0 expenses · 14 days left')).toBeTruthy()
+    expect(screen.getByText('Set a monthly budget')).toBeTruthy()
+    expect(screen.getByText('No expenses yet')).toBeTruthy()
+  })
+
+  it('offers to adjust a budget that is used up', async () => {
+    const onEditBudget = jest.fn()
+    await render(<OverBudget onEditBudget={onEditBudget} />)
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'August’s budget is used up, ₹4,300 over, with 14 days left, Adjust' })
+    )
+    expect(onEditBudget).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows no over-budget banner when exactly the budget is spent', async () => {
+    await render(<OverBudget budget={64300} />)
+    expect(screen.queryByTestId('home-over-banner')).toBeNull()
+  })
+
+  it('says when SMS access is off, and keeps the categories', async () => {
+    const onAllowSms = jest.fn()
+    const onDismissSms = jest.fn()
+    await render(
+      <SmsOff
+        onAllowSms={onAllowSms}
+        onDismissSms={onDismissSms}
+      />
+    )
+    expect(screen.getByText('Top categories')).toBeTruthy()
+    await fireEvent.press(screen.getByText('Allow SMS access'))
+    expect(onAllowSms).toHaveBeenCalledTimes(1)
+    await fireEvent.press(screen.getByText('Not now'))
+    expect(onDismissSms).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows one banner at a time, the budget first', async () => {
+    await render(<OverBudgetSmsOff />)
+    expect(screen.getByTestId('home-over-banner')).toBeTruthy()
+    expect(screen.queryByTestId('home-sms-banner')).toBeNull()
+  })
+
+  it('shows the header and a skeleton while loading, and no add button', async () => {
     await render(<Loading />)
     expect(screen.getByText('August 2026')).toBeTruthy()
-    expect(screen.getByTestId('home-add')).toBeTruthy()
-    expect(screen.queryByTestId('home-gauge')).toBeNull()
+    expect(screen.getByLabelText('Loading your month')).toBeTruthy()
+    expect(screen.queryByTestId('home-add')).toBeNull()
+  })
+
+  it('reads an error out, and tries again', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+    const onRetry = jest.fn()
+    await render(<Failed onRetry={onRetry} />)
+
+    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Something went wrong\. Rose couldn’t load/))
+    expect(screen.queryByTestId('home-add')).toBeNull()
+    await fireEvent.press(screen.getByText('Try again'))
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
   it('renders long names and an expense with no category', async () => {

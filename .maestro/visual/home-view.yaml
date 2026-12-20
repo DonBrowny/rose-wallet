@@ -7,6 +7,7 @@ name: Home looks
 tags:
   - visual
 ---
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-homeview--playground in light
@@ -215,5 +216,89 @@ tags:
     label: organisms-homeview--long-content in extraDark
     env:
       STORY: organisms-homeview--long-content
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--no-budget in light
+    env:
+      STORY: organisms-homeview--no-budget
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--no-budget in dark
+    env:
+      STORY: organisms-homeview--no-budget
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--no-budget in extraDark
+    env:
+      STORY: organisms-homeview--no-budget
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--no-budget-no-expenses in light
+    env:
+      STORY: organisms-homeview--no-budget-no-expenses
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--no-budget-no-expenses in dark
+    env:
+      STORY: organisms-homeview--no-budget-no-expenses
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--no-budget-no-expenses in extraDark
+    env:
+      STORY: organisms-homeview--no-budget-no-expenses
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--sms-off in light
+    env:
+      STORY: organisms-homeview--sms-off
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--sms-off in dark
+    env:
+      STORY: organisms-homeview--sms-off
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--sms-off in extraDark
+    env:
+      STORY: organisms-homeview--sms-off
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--failed in light
+    env:
+      STORY: organisms-homeview--failed
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--failed in dark
+    env:
+      STORY: organisms-homeview--failed
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--failed in extraDark
+    env:
+      STORY: organisms-homeview--failed
       THEME: extraDark
       CROP: home-view-frame
