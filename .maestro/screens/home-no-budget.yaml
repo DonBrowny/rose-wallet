@@ -1,0 +1,27 @@
+# Screen test of Home with no budget saved (#106), on the `no-budget` seed (tools/device-data/seeds/no-budget.ts):
+# the standard seed's month, so the same spending and count, under the budget prompt instead of the gauge. It checks
+# the real wiring: no saved budget reaches Home as "none". The prompt's looks are in the HomeView stories.
+#
+#   pnpm test:screens home-no-budget
+#
+# seed: no-budget
+appId: com.rosewallet.app
+name: Home with no budget
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- assertVisible:
+    id: 'home-budget-prompt'
+- assertVisible: 'Spent in \w+'
+- assertVisible: '32,837'
+- assertVisible: '17 expenses · \d+ days? left'
+- assertVisible: 'Set a monthly budget'
+- assertVisible: 'Set a budget'
+- assertNotVisible:
+    id: 'home-gauge'
+- assertNotVisible:
+    id: 'home-sms-banner'
+- assertVisible: 'Top categories'
+- assertVisible: 'Food & dining, ₹2,081, 6% of this month'

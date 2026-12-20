@@ -1,11 +1,13 @@
-# Starts the dev build fresh on Metro (port 8081). Flows that open many stories run it first: each story
-# link mounts a new Storybook, and after many of them in one app process stories stop showing. Maestro's
-# launchApp allows every permission.
+# Starts the dev build fresh on Metro, at METRO_PORT (the runner's --port; default 8081). Flows that open many
+# stories run it first: each story link mounts a new Storybook, and after many of them in one app process stories
+# stop showing. Maestro's launchApp allows every permission.
 appId: com.rosewallet.app
 name: Restart the app
+env:
+  METRO_PORT: '8081'
 ---
 - launchApp
-- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
 - extendedWaitUntil:
     visible:
       id: 'behind-sheets'

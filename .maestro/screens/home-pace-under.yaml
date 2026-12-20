@@ -1,0 +1,17 @@
+# Screen test of Home's pace pill on the pace-under seed (tools/device-data/seeds/pace.ts), whose spending is worked
+# out at load time so the pill says "under" from day 4 to the second-to-last day of the month. The runner loads the
+# seed first (the `seed:` line), and skips this flow on the other days, when the seed cannot reach "under".
+#
+#   pnpm test:screens home-pace
+#
+# seed: pace-under
+appId: com.rosewallet.app
+name: Home pace under
+tags:
+  - screens
+  - seeded
+---
+- runFlow:
+    file: _home-pace.yaml
+    env:
+      PILL: '₹[\d,]+ under pace'

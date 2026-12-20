@@ -2,18 +2,20 @@
 # within budget. It turns SMS access off, refuses the system prompt until Android stops showing it, checks that
 # the app's settings open then, and ends with SMS access allowed. It never taps "Not now": three of those hide
 # the banner for good (use-sms-banner.spec.ts tests it).
-# It restarts the app, which loads its bundle from Metro on port 8081.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
 #
 #   pnpm test:screens home-sms-access
 appId: com.rosewallet.app
 name: Home SMS access
 tags:
   - screens
+env:
+  METRO_PORT: '8081'
 ---
 - launchApp:
     permissions:
       sms: deny
-- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
 - extendedWaitUntil:
     visible:
       id: 'home-sms-banner'
@@ -42,7 +44,7 @@ tags:
 - launchApp:
     permissions:
       sms: allow
-- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
 - extendedWaitUntil:
     visible:
       id: 'home-categories'

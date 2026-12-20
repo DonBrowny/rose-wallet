@@ -23,16 +23,19 @@ export function selectFlows(fileNames: readonly string[], filter?: string): stri
 export interface MaestroRun {
   flows: string[]
   serial?: string
+  /** The Metro port the dev build runs on: flows that restart the app read it as METRO_PORT. Default 8081. */
+  port?: number
   /** visual only: take the screenshots instead of comparing them. */
   record?: boolean
   testOutputDir?: string
 }
 
 /** The arguments of one `maestro` run. */
-export function maestroArgs({ flows, serial, record, testOutputDir }: MaestroRun): string[] {
+export function maestroArgs({ flows, serial, port, record, testOutputDir }: MaestroRun): string[] {
   return [
     ...(serial ? ['--device', serial] : []),
     'test',
+    ...(port ? ['-e', `METRO_PORT=${port}`] : []),
     ...(record ? ['-e', 'RECORD=true'] : []),
     ...(testOutputDir ? ['--test-output-dir', testOutputDir] : []),
     ...flows,
@@ -42,4 +45,30 @@ export function maestroArgs({ flows, serial, record, testOutputDir }: MaestroRun
 /** A baseline's file name: `<storyId>-<theme>.png`, the name `_check-story.yaml` records and compares. */
 export function isBaselineName(fileName: string): boolean {
   return /^[a-z0-9-]+--[a-z0-9-]+-(light|dark|extraDark)\.png$/.test(fileName)
+}
+
+/**
+ * The seed a flow runs on: its `# seed: <name>` line, before the `---`. The runner loads that seed
+ * (`pnpm device:data load <name>`) before the flow, which replaces the app's data. undefined for a flow
+ * that works on any data.
+ */
+export function flowSeed(content: string): string | undefined {
+  const header = content.split(/^---$/m)[0]
+  return /^#\s*seed:\s*(\S+)\s*$/m.exec(header)?.[1]
+}
+
+export interface FlowGroup {
+  /** Load this seed first. undefined: run on the data the app has. */
+  seed?: string
+  flows: string[]
+}
+
+/** The order to run flows in: those with no seed first, in one Maestro run, then one run per seed, by seed name. */
+export function groupFlowsBySeed(flows: readonly { name: string; seed?: string }[]): FlowGroup[] {
+  const unseeded = flows.filter((flow) => !flow.seed).map((flow) => flow.name)
+  const seeds = [...new Set(flows.flatMap((flow) => (flow.seed ? [flow.seed] : [])))].sort()
+  return [
+    ...(unseeded.length ? [{ flows: unseeded }] : []),
+    ...seeds.map((seed) => ({ seed, flows: flows.filter((flow) => flow.seed === seed).map((flow) => flow.name) })),
+  ]
 }

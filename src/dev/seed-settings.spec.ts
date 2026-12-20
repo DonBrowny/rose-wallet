@@ -1,0 +1,38 @@
+import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { applySettingWrites, seedSettingsWrites } from './seed-settings'
+
+describe('seedSettingsWrites', () => {
+  it('writes the settings the link gives', () => {
+    expect(seedSettingsWrites({ onboarding: '1', gettingStarted: 'true', budget: '60000' })).toEqual([
+      { key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: true },
+      { key: MMKV_KEYS.APP.GETTING_STARTED_SEEN, value: true },
+      { key: MMKV_KEYS.BUDGET.MONTHLY_BUDGET, value: 60000 },
+    ])
+  })
+
+  it('leaves out what the link leaves out, and removes the budget for "none"', () => {
+    expect(seedSettingsWrites({ onboarding: '0', budget: 'none' })).toEqual([
+      { key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: false },
+      { key: MMKV_KEYS.BUDGET.MONTHLY_BUDGET, remove: true },
+    ])
+    expect(seedSettingsWrites({})).toEqual([])
+  })
+
+  it('refuses a bad value', () => {
+    expect(() => seedSettingsWrites({ onboarding: 'yes' })).toThrow('onboarding must be 1 or 0')
+    expect(() => seedSettingsWrites({ budget: '-5' })).toThrow('budget must be a number above 0')
+    expect(() => seedSettingsWrites({ budget: 'lots' })).toThrow('budget must be')
+  })
+})
+
+describe('applySettingWrites', () => {
+  it('sets and removes keys in the store', () => {
+    const store = { set: jest.fn(), remove: jest.fn(() => true) }
+    applySettingWrites(store, [
+      { key: 'a', value: true },
+      { key: 'b', remove: true },
+    ])
+    expect(store.set).toHaveBeenCalledWith('a', true)
+    expect(store.remove).toHaveBeenCalledWith('b')
+  })
+})

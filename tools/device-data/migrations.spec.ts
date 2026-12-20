@@ -1,0 +1,105 @@
+import { DatabaseSync } from 'node:sqlite'
+import { drizzle } from 'drizzle-orm/expo-sqlite/driver'
+import { migrate } from 'drizzle-orm/expo-sqlite/migrator'
+import * as fs from 'fs'
+import * as path from 'path'
+import {
+  applyMigrations,
+  DRIZZLE_DIR,
+  lastAppliedMigration,
+  migrationsUpTo,
+  readJournal,
+  readMigrations,
+} from './migrations'
+import { expoSqliteOn } from './node-expo-sqlite'
+
+/** What the app's bundle hands its migrator: src/drizzle/migrations.js, as Metro builds it. */
+function appMigrationsBundle() {
+  const journal = JSON.parse(fs.readFileSync(path.join(DRIZZLE_DIR, 'meta', '_journal.json'), 'utf8'))
+  const migrations: Record<string, string> = {}
+  for (const entry of journal.entries) {
+    migrations[`m${String(entry.idx).padStart(4, '0')}`] = fs.readFileSync(
+      path.join(DRIZZLE_DIR, `${entry.tag}.sql`),
+      'utf8'
+    )
+  }
+  return { journal, migrations }
+}
+
+/** Runs the app's own migrator (drizzle-orm/expo-sqlite, as src/app/_layout.tsx does) on the database. */
+function runAppMigrator(db: DatabaseSync) {
+  return migrate(drizzle(expoSqliteOn(db) as never), appMigrationsBundle())
+}
+
+function columns(db: DatabaseSync, table: string): string[] {
+  return (db.prepare(`PRAGMA table_info("${table}")`).all() as { name: string }[]).map((row) => row.name)
+}
+
+function migrationRows(db: DatabaseSync) {
+  return db.prepare('SELECT id, hash, created_at FROM __drizzle_migrations ORDER BY created_at').all()
+}
+
+const journal = readJournal()
+const last = journal[journal.length - 1]
+
+describe('migrationsUpTo', () => {
+  const entries = [{ tag: '0000_a' }, { tag: '0001_b' }, { tag: '0002_c' }]
+
+  it('takes every migration when no tag is given', () => {
+    expect(migrationsUpTo(entries)).toEqual(entries)
+  })
+
+  it('stops at a tag, given in full or by its number', () => {
+    expect(migrationsUpTo(entries, '0001_b')).toEqual(entries.slice(0, 2))
+    expect(migrationsUpTo(entries, '0001')).toEqual(entries.slice(0, 2))
+  })
+
+  it('refuses a tag that does not exist', () => {
+    expect(() => migrationsUpTo(entries, '0009')).toThrow('No migration "0009"')
+  })
+})
+
+describe('applyMigrations', () => {
+  it('builds the schema up to --at, and the app migrator then runs only the later migrations', async () => {
+    const db = new DatabaseSync(':memory:')
+    applyMigrations(db, migrationsUpTo(readMigrations(), '0006'))
+    expect(columns(db, 'categories')).not.toContain('color_slot')
+    expect(lastAppliedMigration(db)).toBe(journal[6].when)
+
+    await runAppMigrator(db)
+
+    // 0007 ran (it adds the look columns); 0000 to 0006 did not run again (their CREATE TABLEs would fail).
+    expect(columns(db, 'categories')).toEqual(expect.arrayContaining(['icon', 'color_slot']))
+    expect(lastAppliedMigration(db)).toBe(last.when)
+    expect(migrationRows(db)).toHaveLength(journal.length)
+  })
+
+  it('writes the rows the app migrator writes', async () => {
+    const built = new DatabaseSync(':memory:')
+    applyMigrations(built, readMigrations())
+    const byApp = new DatabaseSync(':memory:')
+    await runAppMigrator(byApp)
+
+    expect(migrationRows(built)).toEqual(migrationRows(byApp))
+    expect(migrationRows(built)[0]).toEqual({ id: null, hash: '', created_at: journal[0].when })
+  })
+
+  it('leaves the app migrator nothing to do on a database with every migration', async () => {
+    const db = new DatabaseSync(':memory:')
+    applyMigrations(db, readMigrations())
+    await expect(runAppMigrator(db)).resolves.toBeUndefined()
+    expect(migrationRows(db)).toHaveLength(journal.length)
+  })
+
+  it('rolls back a migration that fails, leaving no record of it', () => {
+    const db = new DatabaseSync(':memory:')
+    expect(() =>
+      applyMigrations(db, [
+        { tag: '0000_ok', when: 1, statements: ['CREATE TABLE a (id integer)'] },
+        { tag: '0001_bad', when: 2, statements: ['NOT SQL'] },
+      ])
+    ).toThrow()
+    expect(migrationRows(db)).toEqual([])
+    expect(columns(db, 'a')).toEqual([])
+  })
+})
