@@ -11,6 +11,7 @@ import { DB_DIR, DB_PATH, DB_SIDE_FILES, seedSettingsUrl, settingsApplied, setti
 import type { Seed } from './seed-types'
 
 const LOG_TAG = 'ReactNativeJS'
+const READ_SMS = 'android.permission.READ_SMS'
 /** The first bundle load takes 60 to 90 s; a cleared Metro cache longer. */
 const READY_TIMEOUT_MS = 240_000
 /** How often the settings link is sent again until the app answers: a link sent while the bundle loads is lost. */
@@ -74,8 +75,8 @@ export interface LoadResult {
 }
 
 /**
- * Builds the seed's database, puts it into the app (stopped first), starts the app on Metro, and waits until the
- * app has run its migrations and saved the seed's settings.
+ * Builds the seed's database, puts it into the app (stopped first), allows SMS access, starts the app on Metro,
+ * and waits until the app has run its migrations and saved the seed's settings.
  */
 export async function loadSeed(seed: Seed, { serial, port, at, log = console.log }: LoadOptions): Promise<LoadResult> {
   if (!(await metroIsRunning(port))) {
@@ -90,6 +91,10 @@ export async function loadSeed(seed: Seed, { serial, port, at, log = console.log
   log(`Built ${seed.name} at ${last} (${applied.length} migrations), for ${now.toString()}`)
 
   adb(serial, ['shell', 'am', 'force-stop', APP_ID])
+  // SMS access on, so Home never shows its "SMS access off" banner: a seeded Home is the same whatever an earlier
+  // run left (home-sms-access.yaml denies it, and the banner's "Not now" count lives in the app's settings).
+  // Seeds have no SMS rows, and the app reads messages only when asked to (Scan), so this adds no data.
+  adb(serial, ['shell', `pm grant ${APP_ID} ${READ_SMS}`])
   runAs(serial, `mkdir -p ${DB_DIR} && rm -f ${DB_SIDE_FILES.join(' ')}`)
   // `adb shell` passes stdin through, byte for byte (`adb exec-in` with run-as does not).
   const bytes = fs.readFileSync(file)

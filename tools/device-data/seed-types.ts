@@ -53,7 +53,7 @@ export interface SeedTransaction {
 export interface SeedSettings {
   onboardingCompleted: boolean
   gettingStartedSeen: boolean
-  /** null removes the saved budget (Home then uses the default). */
+  /** null removes the saved budget: Home then asks for one (the budget prompt). */
   monthlyBudget: number | null
 }
 

@@ -12,6 +12,9 @@ tags:
   - seeded
 ---
 - runFlow: ../common/open-home.yaml
+# The loader allows SMS access, so the "SMS access off" banner never shows on a seed.
+- assertNotVisible:
+    id: 'home-sms-banner'
 # The month's spending and the budget do not depend on the day: every expense of this month is on a day up to today.
 - assertVisible:
     id: 'home-gauge-amount'
