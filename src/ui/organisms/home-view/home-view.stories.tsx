@@ -1,0 +1,151 @@
+import type { Expense } from '@/types/expense'
+import type { Meta, StoryObj } from '@storybook/react-native'
+import { View } from 'react-native'
+import { HomeView } from './home-view'
+
+const noop = () => {}
+
+const CATEGORIES = [
+  { id: 1, name: 'Food & dining', icon: 'utensils', colorSlot: 0 },
+  { id: 2, name: 'Transport', icon: 'car', colorSlot: 2 },
+  { id: 3, name: 'Groceries', icon: 'shopping-cart', colorSlot: 1 },
+  { id: 4, name: 'Bills', icon: 'receipt', colorSlot: 3 },
+]
+
+function expense(
+  id: number,
+  merchantName: string,
+  amount: number,
+  category: (typeof CATEGORIES)[number] | null,
+  source: Expense['source'],
+  occurredAt: Date
+): Expense {
+  return {
+    id,
+    merchantName,
+    amount,
+    source,
+    occurredAt,
+    categoryName: category?.name ?? 'Uncategorized',
+    categoryIcon: category?.icon ?? null,
+    categoryColorSlot: category?.colorSlot ?? null,
+  }
+}
+
+const [food, transport, groceries, bills] = CATEGORIES
+
+// The expenses of 04-Home.
+const RECENT = [
+  expense(1, 'Blue Tokai Coffee', 480, food, 'sms', new Date(2026, 7, 18, 9, 12)),
+  expense(2, 'Uber', 265, transport, 'sms', new Date(2026, 7, 18, 8, 40)),
+  expense(3, 'BigBasket', 2140, groceries, 'statement', new Date(2026, 7, 17, 12)),
+  expense(4, 'Chai with Anjali', 120, food, 'manual', new Date(2026, 7, 17, 17)),
+  expense(5, 'Airtel broadband', 1199, bills, 'sms', new Date(2026, 7, 15, 10)),
+]
+
+const CATEGORY_TOTALS = { 'Food & dining': 4400, Transport: 5165, Groceries: 6340, Bills: 5499 }
+
+const meta = {
+  title: 'Organisms/HomeView',
+  component: HomeView,
+  args: {
+    now: new Date(2026, 7, 18, 9, 30),
+    budget: 60000,
+    summary: { total: 38420, count: 34, today: 745, categoryTotals: CATEGORY_TOTALS },
+    categories: CATEGORIES,
+    recent: RECENT,
+    onHistory: noop,
+    onSettings: noop,
+    onEditBudget: noop,
+    onAllCategories: noop,
+    onSeeAll: noop,
+    onOpenExpense: noop,
+    onAdd: noop,
+  },
+  parameters: { controls: { include: ['budget'] } },
+  // A fixed height: the room Storybook leaves can change between two screenshots.
+  decorators: [
+    (Story) => (
+      <View
+        testID='home-view-frame'
+        style={{ height: 700 }}
+      >
+        <Story />
+      </View>
+    ),
+  ],
+} satisfies Meta<typeof HomeView>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+/** 04-Home. */
+export const Playground: Story = {}
+
+/** The months of 21-Hero-states. */
+export const UnderPace: Story = {
+  args: { summary: { total: 28900, count: 21, today: 310, categoryTotals: CATEGORY_TOTALS } },
+}
+
+export const OnPace: Story = {
+  args: { summary: { total: 34900, count: 28, today: 1520, categoryTotals: CATEGORY_TOTALS } },
+}
+
+export const AheadOfPace: Story = {
+  args: { summary: { total: 42800, count: 37, today: 2240, categoryTotals: CATEGORY_TOTALS } },
+}
+
+/** Day 1 with nothing spent: Recent still shows last month's expenses. */
+export const FreshMonth: Story = {
+  args: { now: new Date(2026, 8, 1, 9, 30), summary: { total: 0, count: 0, today: 0, categoryTotals: {} } },
+}
+
+export const LastDay: Story = {
+  args: {
+    now: new Date(2026, 7, 31, 20),
+    summary: { total: 59500, count: 52, today: 1500, categoryTotals: CATEGORY_TOTALS },
+  },
+}
+
+/** As it looks until #106 gives this month its own hero and banner. */
+export const OverBudget: Story = {
+  args: { summary: { total: 64300, count: 48, today: 900, categoryTotals: CATEGORY_TOTALS } },
+}
+
+/** A new user: no expenses. #106 adds the empty card. */
+export const NoExpenses: Story = {
+  args: { summary: { total: 0, count: 0, today: 0, categoryTotals: {} }, recent: [] },
+}
+
+export const Loading: Story = { args: { summary: undefined, categories: [], recent: [] } }
+
+/** Long names, lakhs, paise, a letter, Other and an expense with no category. */
+export const LongContent: Story = {
+  args: {
+    budget: 1250000,
+    summary: {
+      total: 734567.5,
+      count: 1204,
+      today: 123456,
+      categoryTotals: { 'Entertainment and streaming': 234567, Pets: 150000, Other: 100000, Bills: 250000 },
+    },
+    categories: [
+      { id: 1, name: 'Entertainment and streaming', icon: null, colorSlot: 6 },
+      { id: 2, name: 'Pets', icon: null, colorSlot: 5 },
+      { id: 3, name: 'Other', icon: null, colorSlot: 1 },
+      bills,
+    ],
+    recent: [
+      expense(
+        1,
+        'The Very Long Name Restaurant and Bar Private Limited',
+        123456,
+        null,
+        'sms',
+        new Date(2026, 7, 18, 9)
+      ),
+      expense(2, 'Uber', 99.5, transport, 'manual', new Date(2026, 7, 18, 0, 5)),
+    ],
+  },
+}

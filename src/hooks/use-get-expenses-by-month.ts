@@ -7,6 +7,7 @@ import {
 import type { Expense, ExpenseMonthStats } from '@/types/expense'
 import { getMonthRange } from '@/utils/date/get-month-range'
 import { GroupedExpenseItem, groupExpensesByDate } from '@/utils/expense/group-expenses-by-date'
+import { summarizeMonth } from '@/utils/expense/summarize-month'
 import { useQuery } from '@tanstack/react-query'
 
 export const EXPENSES_BY_MONTH_QUERY_KEY = 'expenses-by-month'
@@ -32,6 +33,17 @@ export function useGetExpensesByMonth(year: number, month: number) {
     queryKey: [EXPENSES_BY_MONTH_QUERY_KEY, year, month],
     queryFn: () => fetchExpensesByMonth(getDrizzleDb(), year, month),
     select: transformExpenses,
+  })
+}
+
+/** Home's numbers for the month `now` is in. */
+export function useGetMonthSummary(now: Date) {
+  const year = now.getFullYear()
+  const month = now.getMonth()
+  return useQuery({
+    queryKey: [EXPENSES_BY_MONTH_QUERY_KEY, year, month],
+    queryFn: () => fetchExpensesByMonth(getDrizzleDb(), year, month),
+    select: (expenses) => summarizeMonth(expenses, now),
   })
 }
 

@@ -7,7 +7,6 @@ import { OnboardingIntro } from '@/components/onboarding-intro/onboarding-intro'
 import { OnboardingPrivacy } from '@/components/onboarding-privacy/onboarding-privacy'
 import { Button } from '@/components/ui/button/button'
 import { ProgressStepper } from '@/components/ui/progress-stepper/progress-stepper'
-import { BudgetProvider } from '@/contexts/budget-context'
 import { useGetFavoriteCategories } from '@/hooks/use-categories'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
@@ -77,78 +76,76 @@ export function OnboardingScreen() {
   }
 
   return (
-    <BudgetProvider>
-      <SafeAreaView style={styles.container}>
-        <ProgressStepper
-          currentIndex={step}
-          total={TOTAL_STEPS}
-          style={styles.stepper}
-        />
+    <SafeAreaView style={styles.container}>
+      <ProgressStepper
+        currentIndex={step}
+        total={TOTAL_STEPS}
+        style={styles.stepper}
+      />
 
-        <Animated.View
-          key={step}
-          entering={(direction === 'next' ? FadeInRight : FadeInLeft).duration(200)}
-          exiting={(direction === 'next' ? FadeOutLeft : FadeOutRight).duration(200)}
-          style={styles.content}
-        >
-          {step === 0 && <OnboardingIntro />}
-          {step === 1 && <OnboardingPrivacy />}
-          {step === 2 && (
-            <OnboardingCategories
-              ref={categoriesRef}
-              existingFavorites={favoriteNames}
-            />
-          )}
-          {step === 3 && <OnboardingBudgetSetup ref={budgetRef} />}
-        </Animated.View>
+      <Animated.View
+        key={step}
+        entering={(direction === 'next' ? FadeInRight : FadeInLeft).duration(200)}
+        exiting={(direction === 'next' ? FadeOutLeft : FadeOutRight).duration(200)}
+        style={styles.content}
+      >
+        {step === 0 && <OnboardingIntro />}
+        {step === 1 && <OnboardingPrivacy />}
+        {step === 2 && (
+          <OnboardingCategories
+            ref={categoriesRef}
+            existingFavorites={favoriteNames}
+          />
+        )}
+        {step === 3 && <OnboardingBudgetSetup ref={budgetRef} />}
+      </Animated.View>
 
-        {step === 0 ? (
-          <View style={styles.buttonContainer}>
+      {step === 0 ? (
+        <View style={styles.buttonContainer}>
+          <Button
+            title='Get Started'
+            onPress={goNext}
+            containerStyle={styles.ctaButton}
+          />
+        </View>
+      ) : (
+        <View style={styles.footer}>
+          <>
             <Button
-              title='Get Started'
-              onPress={goNext}
-              containerStyle={styles.ctaButton}
+              title='Back'
+              type='outline'
+              onPress={goBack}
+              disabled={step === 0}
+              leftIcon={
+                <ArrowLeft
+                  size={18}
+                  color={theme.legacy.colors.primary}
+                />
+              }
+              containerStyle={styles.footerButton}
             />
-          </View>
-        ) : (
-          <View style={styles.footer}>
-            <>
+            {step < TOTAL_STEPS - 1 ? (
               <Button
-                title='Back'
-                type='outline'
-                onPress={goBack}
-                disabled={step === 0}
-                leftIcon={
-                  <ArrowLeft
+                title='Next'
+                onPress={step === 1 ? handlePermissionRequest : step === 2 ? handleCategoriesNext : goNext}
+                rightIcon={
+                  <ArrowRight
                     size={18}
-                    color={theme.legacy.colors.primary}
+                    color={theme.legacy.colors.surface}
                   />
                 }
                 containerStyle={styles.footerButton}
               />
-              {step < TOTAL_STEPS - 1 ? (
-                <Button
-                  title='Next'
-                  onPress={step === 1 ? handlePermissionRequest : step === 2 ? handleCategoriesNext : goNext}
-                  rightIcon={
-                    <ArrowRight
-                      size={18}
-                      color={theme.legacy.colors.surface}
-                    />
-                  }
-                  containerStyle={styles.footerButton}
-                />
-              ) : (
-                <Button
-                  title='Finish'
-                  onPress={handleFinish}
-                  containerStyle={styles.footerButton}
-                />
-              )}
-            </>
-          </View>
-        )}
-      </SafeAreaView>
-    </BudgetProvider>
+            ) : (
+              <Button
+                title='Finish'
+                onPress={handleFinish}
+                containerStyle={styles.footerButton}
+              />
+            )}
+          </>
+        </View>
+      )}
+    </SafeAreaView>
   )
 }

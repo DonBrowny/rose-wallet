@@ -1,0 +1,219 @@
+# Visual test of the whole Home (#105) in each state of the month against its baselines.
+#
+#   pnpm test:visual home-view           compare
+#   pnpm test:visual:update home-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Home looks
+tags:
+  - visual
+---
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--playground in light
+    env:
+      STORY: organisms-homeview--playground
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--playground in dark
+    env:
+      STORY: organisms-homeview--playground
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--playground in extraDark
+    env:
+      STORY: organisms-homeview--playground
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--under-pace in light
+    env:
+      STORY: organisms-homeview--under-pace
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--under-pace in dark
+    env:
+      STORY: organisms-homeview--under-pace
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--under-pace in extraDark
+    env:
+      STORY: organisms-homeview--under-pace
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--on-pace in light
+    env:
+      STORY: organisms-homeview--on-pace
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--on-pace in dark
+    env:
+      STORY: organisms-homeview--on-pace
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--on-pace in extraDark
+    env:
+      STORY: organisms-homeview--on-pace
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--ahead-of-pace in light
+    env:
+      STORY: organisms-homeview--ahead-of-pace
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--ahead-of-pace in dark
+    env:
+      STORY: organisms-homeview--ahead-of-pace
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--ahead-of-pace in extraDark
+    env:
+      STORY: organisms-homeview--ahead-of-pace
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--fresh-month in light
+    env:
+      STORY: organisms-homeview--fresh-month
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--fresh-month in dark
+    env:
+      STORY: organisms-homeview--fresh-month
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--fresh-month in extraDark
+    env:
+      STORY: organisms-homeview--fresh-month
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--last-day in light
+    env:
+      STORY: organisms-homeview--last-day
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--last-day in dark
+    env:
+      STORY: organisms-homeview--last-day
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--last-day in extraDark
+    env:
+      STORY: organisms-homeview--last-day
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--over-budget in light
+    env:
+      STORY: organisms-homeview--over-budget
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--over-budget in dark
+    env:
+      STORY: organisms-homeview--over-budget
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--over-budget in extraDark
+    env:
+      STORY: organisms-homeview--over-budget
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--no-expenses in light
+    env:
+      STORY: organisms-homeview--no-expenses
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--no-expenses in dark
+    env:
+      STORY: organisms-homeview--no-expenses
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--no-expenses in extraDark
+    env:
+      STORY: organisms-homeview--no-expenses
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--loading in light
+    env:
+      STORY: organisms-homeview--loading
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--loading in dark
+    env:
+      STORY: organisms-homeview--loading
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--loading in extraDark
+    env:
+      STORY: organisms-homeview--loading
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--long-content in light
+    env:
+      STORY: organisms-homeview--long-content
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--long-content in dark
+    env:
+      STORY: organisms-homeview--long-content
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--long-content in extraDark
+    env:
+      STORY: organisms-homeview--long-content
+      THEME: extraDark
+      CROP: home-view-frame

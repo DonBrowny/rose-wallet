@@ -1,0 +1,91 @@
+# Screen test of Home (#105) on the running app, with onboarding done and home strip categories chosen:
+# the budget, both sheets and every link. It works with any expenses. It saves budgets, and leaves the app's
+# budget at ₹50,000, the default. The states of Home are in home-states.yaml.
+# First turn off "Tools button" in Expo's dev menu: that floating button covers Settings.
+#
+#   pnpm test:screens home
+appId: com.rosewallet.app
+name: Home
+tags:
+  - screens
+---
+- openLink: 'rosewallet:///'
+- extendedWaitUntil:
+    visible:
+      id: 'home-gauge'
+    timeout: 30000
+- assertVisible: 'Safe to spend / day'
+- assertVisible: 'Today'
+- assertVisible: 'Top categories'
+# The add sheet closes with Back, and its options open their screens.
+- tapOn:
+    id: 'home-add'
+- assertVisible: 'Scan messages'
+- assertNotVisible: 'Type it in'
+- back
+- assertNotVisible: 'Scan messages'
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Scan messages'
+- assertVisible: 'Add Expense'
+- back
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Import a statement'
+- assertVisible: 'Import Statement'
+- back
+- assertVisible:
+    id: 'home-gauge'
+# A saved budget shows on the meter at once. Two different ones, so one of them is always a change.
+- tapOn:
+    id: 'home-gauge-edit'
+- tapOn:
+    id: 'budget-input-preset-40000'
+- tapOn: 'Save budget'
+- assertNotVisible: 'Save budget'
+- assertVisible: 'of ₹40,000 budget'
+- tapOn:
+    id: 'home-gauge-edit'
+- tapOn:
+    id: 'budget-input-preset-85000'
+- tapOn: 'Save budget'
+- assertNotVisible: 'Save budget'
+- assertVisible: 'of ₹85,000 budget'
+# The slider: 23 % along it is ₹50,000.
+- tapOn:
+    id: 'home-gauge-edit'
+- waitForAnimationToEnd
+- tapOn:
+    id: 'budget-input-slider'
+    point: '23%,50%'
+- tapOn: 'Save budget'
+- assertNotVisible: 'Save budget'
+- assertVisible: 'of ₹50,000 budget'
+# A recent expense opens its dialog, and See all the month.
+- runFlow:
+    when:
+      visible:
+        id: 'home-expense-0'
+    commands:
+      - tapOn:
+          id: 'home-expense-0'
+      - assertVisible: 'Save.*'
+      - back
+      - assertNotVisible: 'Save.*'
+      - tapOn:
+          id: 'home-recent-action'
+      - assertVisible: 'Expense History'
+      - back
+# History and All open Analytics until #110, and Settings has the tab bar until #113.
+- tapOn: 'History'
+- assertVisible: 'Under Construction'
+- back
+- tapOn:
+    id: 'home-categories-action'
+- assertVisible: 'Under Construction'
+- back
+- tapOn: 'Settings'
+- assertVisible: 'Quick Categories'
+- back
+- assertVisible:
+    id: 'home-gauge'
