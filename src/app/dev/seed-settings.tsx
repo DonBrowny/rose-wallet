@@ -1,0 +1,36 @@
+import { storage } from '@/utils/mmkv/storage'
+import { Redirect, useLocalSearchParams } from 'expo-router'
+import { useState } from 'react'
+import { Text } from 'react-native'
+
+// Dev only, like the gallery route: Metro hides this file and src/dev from a release build (metro.config.js), and
+// `__DEV__` is a second guard: when it is false, Metro removes the require. An `import` would always be bundled.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const seedSettings: typeof import('@/dev/seed-settings') | null = __DEV__ ? require('@/dev/seed-settings') : null
+
+type Params = { onboarding?: string; gettingStarted?: string; budget?: string }
+
+/** Saves the settings the link asks for. Saving them twice (Strict Mode) does no harm. */
+function save(params: Params): { done: boolean; error?: string } {
+  if (!seedSettings) return { done: false }
+  try {
+    const writes = seedSettings.seedSettingsWrites(params)
+    seedSettings.applySettingWrites(storage, writes)
+    console.log(`${seedSettings.SEED_SETTINGS_LOG} ${JSON.stringify(writes)}`)
+    return { done: true }
+  } catch (error) {
+    console.warn(`[seed-settings] ${(error as Error).message}`)
+    return { done: false, error: (error as Error).message }
+  }
+}
+
+// `rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&budget=60000` saves the settings a device-test seed
+// needs (`pnpm device:data load`), then opens the app at its start, which reads them.
+export default function SeedSettingsRoute() {
+  const params = useLocalSearchParams<Params>()
+  // Saved once, before the first render returns, so the start route reads the new settings.
+  const [result] = useState(() => save(params))
+
+  if (!seedSettings || result.done) return <Redirect href='/' />
+  return <Text testID='seed-settings-problem'>{result.error}</Text>
+}
