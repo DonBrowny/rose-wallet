@@ -9,7 +9,8 @@ name: Open Home
       visible: 'Toggle element inspector'
     commands:
       - back
+# Home's add button shows once the month is read, with a budget or without (not while loading, nor on an error).
 - extendedWaitUntil:
     visible:
-      id: 'home-gauge'
+      id: 'home-add'
     timeout: 30000
