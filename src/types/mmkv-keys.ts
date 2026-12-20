@@ -10,6 +10,8 @@ export const MMKV_KEYS = {
   },
   SMS: {
     LAST_READ_AT: 'sms.last_read_at',
+    BANNER_DISMISSED_AT: 'sms.banner_dismissed_at',
+    BANNER_DISMISS_COUNT: 'sms.banner_dismiss_count',
   },
   PATTERNS: {
     IS_PATTERN_DISCOVERY_COMPLETED: 'patterns.is_pattern_discovery_completed',

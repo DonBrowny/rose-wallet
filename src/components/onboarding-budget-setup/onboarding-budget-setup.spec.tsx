@@ -1,9 +1,10 @@
 import { act, fireEvent, render } from '@testing-library/react-native'
+import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
 import React from 'react'
 import { OnboardingBudgetSetup, OnboardingBudgetSetupRef } from './onboarding-budget-setup'
 
 jest.mock('@/hooks/use-monthly-budget', () => ({
-  useMonthlyBudget: () => ({ monthlyBudget: 2000, setMonthlyBudget: jest.fn() }),
+  useMonthlyBudget: jest.fn(() => ({ monthlyBudget: 2000, setMonthlyBudget: jest.fn() })),
 }))
 
 describe('OnboardingBudgetSetup', () => {
@@ -11,6 +12,12 @@ describe('OnboardingBudgetSetup', () => {
     const { getByLabelText } = await render(<OnboardingBudgetSetup />)
     const input = getByLabelText('Monthly Budget')
     expect(input.props.value).toBe('2000')
+  })
+
+  it('suggests ₹50,000 when there is no budget yet', async () => {
+    jest.mocked(useMonthlyBudget).mockReturnValueOnce({ monthlyBudget: undefined, setMonthlyBudget: jest.fn() })
+    const { getByLabelText } = await render(<OnboardingBudgetSetup />)
+    expect(getByLabelText('Monthly Budget').props.value).toBe('50000')
   })
 
   it('calls onSaved when saving valid budget', async () => {

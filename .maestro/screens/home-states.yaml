@@ -1,4 +1,4 @@
-# Screen test of Home's states (#105), from the HomeView stories: their data and date are fixed, so the
+# Screen test of Home's states (#105, #106), from the HomeView stories: their data and date are fixed, so the
 # figures are exact. Then the budget sheet, which can save here without touching the app's own budget.
 #
 #   pnpm test:screens home-states
@@ -7,6 +7,7 @@ name: Home states
 tags:
   - screens
 ---
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: ../common/show-story.yaml
     env:
@@ -75,25 +76,86 @@ tags:
       STORY: organisms-homeview--over-budget
       THEME: light
 - assertVisible: '₹4,300 over budget'
-- assertVisible: '14 days left'
-- assertVisible: 'over daily'
+- assertVisible: 'budget used up'
+- assertVisible: 'over budget'
+- assertVisible:
+    id: 'home-over-banner'
+- assertVisible: 'August’s budget is used up.*'
+- assertVisible: 'Top categories'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--over-budget-sms-off
+      THEME: light
+- assertVisible:
+    id: 'home-over-banner'
+- assertNotVisible:
+    id: 'home-sms-banner'
 - runFlow:
     file: ../common/show-story.yaml
     env:
       STORY: organisms-homeview--no-expenses
       THEME: light
-- assertVisible: 'Top categories'
+- assertVisible: 'Fresh month · 30 days to go'
+- assertVisible: 'No expenses yet'
+- assertVisible: 'Scan your bank SMS.*'
+- assertVisible: 'Type one in.*'
+- assertVisible: 'Import a statement.*'
+- assertNotVisible: 'Top categories'
 - assertNotVisible: 'Recent'
+- assertVisible:
+    id: 'home-add'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--no-budget
+      THEME: light
+- assertVisible: 'Spent in August'
+- assertVisible: '34 expenses · 14 days left'
+- assertVisible: 'Set a monthly budget'
+- assertVisible: 'Set a budget'
+- assertVisible: 'Top categories'
+- assertNotVisible:
+    id: 'home-gauge'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--no-budget-no-expenses
+      THEME: light
+- assertVisible: '0 expenses · 14 days left'
+- assertVisible: 'Set a budget'
+- assertVisible: 'No expenses yet'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--sms-off
+      THEME: light
+- assertVisible:
+    id: 'home-sms-banner'
+- assertVisible: 'Allow SMS access'
+- assertVisible: 'Not now'
+- assertVisible: 'Top categories'
 - runFlow:
     file: ../common/show-story.yaml
     env:
       STORY: organisms-homeview--loading
       THEME: light
 - assertVisible: 'August 2026'
-- assertVisible:
+- assertVisible: 'Loading your month.*'
+- assertNotVisible:
     id: 'home-add'
 - assertNotVisible:
     id: 'home-gauge'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--failed
+      THEME: light
+- assertVisible: 'August 2026'
+- assertVisible: 'Something went wrong'
+- assertVisible: 'Try again'
+- assertNotVisible:
+    id: 'home-add'
 - runFlow:
     file: ../common/show-story.yaml
     env:
@@ -116,3 +178,12 @@ tags:
 - tapOn: 'Save budget'
 - assertNotVisible: 'Save budget'
 - assertVisible: 'Edit 85000'
+# With no budget yet the sheet starts at ₹60,000.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-editbudgetsheet--no-budget
+      THEME: light
+- assertVisible: '₹1,541 a day for the next 14 days'
+- tapOn: 'Save budget'
+- assertVisible: 'Edit 60000'

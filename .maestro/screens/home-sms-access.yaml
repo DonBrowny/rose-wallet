@@ -1,0 +1,51 @@
+# Screen test of Home's "SMS access off" banner (#106) on the running app, with onboarding done and the month
+# within budget. It turns SMS access off, refuses the system prompt until Android stops showing it, checks that
+# the app's settings open then, and ends with SMS access allowed. It never taps "Not now": three of those hide
+# the banner for good (use-sms-banner.spec.ts tests it).
+# It restarts the app, which loads its bundle from Metro on port 8081.
+#
+#   pnpm test:screens home-sms-access
+appId: com.rosewallet.app
+name: Home SMS access
+tags:
+  - screens
+---
+- launchApp:
+    permissions:
+      sms: deny
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'
+- extendedWaitUntil:
+    visible:
+      id: 'home-sms-banner'
+    timeout: 120000
+# Refused in the prompt, the banner stays and no settings open. Android shows the prompt twice at most (not at
+# all when an earlier run refused it for good); after that the app's settings open.
+- repeat:
+    times: 3
+    while:
+      notVisible: 'App info'
+    commands:
+      - tapOn: 'Allow SMS access'
+      - runFlow:
+          when:
+            visible: 'Don.t allow'
+          commands:
+            - tapOn: 'Don.t allow'
+            - assertVisible:
+                id: 'home-sms-banner'
+            - assertNotVisible: 'App info'
+- assertVisible: 'App info'
+- back
+- assertVisible:
+    id: 'home-sms-banner'
+# Allowed, the banner is gone.
+- launchApp:
+    permissions:
+      sms: allow
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'
+- extendedWaitUntil:
+    visible:
+      id: 'home-categories'
+    timeout: 120000
+- assertNotVisible:
+    id: 'home-sms-banner'

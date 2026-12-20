@@ -34,7 +34,7 @@ export const Playground: Story = {
     return (
       <BehindSheets>
         <Button
-          label={`Edit ${budget}`}
+          label={budget ? `Edit ${budget}` : 'Set a budget'}
           onPress={() => setVisible(true)}
         />
         <EditBudgetSheet
@@ -53,6 +53,9 @@ export const Playground: Story = {
 export const Open: Story = { ...Playground, args: { visible: true } }
 
 export const LastDay: Story = { ...Playground, args: { visible: true, day: 31 } }
+
+/** No budget yet: the sheet starts at ₹60,000. */
+export const NoBudget: Story = { ...Playground, args: { visible: true, budget: undefined } }
 
 /** Spent more than the budget: nothing is left per day until it is raised. */
 export const OverBudget: Story = { ...Playground, args: { visible: true, spent: 64300 } }

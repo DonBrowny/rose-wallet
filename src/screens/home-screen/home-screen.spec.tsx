@@ -2,6 +2,8 @@ import type { Category } from '@/db/schema'
 import { useAppStore } from '@/hooks/use-store'
 import { getFavoriteCategories } from '@/services/database/categories-repository'
 import { fetchExpensesByMonth, fetchRecentExpenses } from '@/services/database/transactions-repository'
+import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
+import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
 import type { Expense } from '@/types/expense'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
@@ -20,6 +22,10 @@ jest.mock('expo-router', () => ({
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/categories-repository')
 jest.mock('@/services/database/transactions-repository')
+jest.mock('@/services/sms-parsing/allow-sms-access')
+jest.mock('@/services/sms-parsing/sms-permission-service', () => ({
+  SMSPermissionService: { checkPermission: jest.fn() },
+}))
 
 const food: Category = { id: 1, name: 'Food', parentId: null, isFavorite: true, icon: 'food', colorSlot: 0 }
 const bills: Category = { ...food, id: 2, name: 'Bills', icon: 'bills', colorSlot: 3 }
@@ -51,6 +57,9 @@ beforeEach(() => {
     return { remove: jest.fn() }
   })
   storage.set(MMKV_KEYS.BUDGET.MONTHLY_BUDGET, 60000)
+  storage.remove(MMKV_KEYS.SMS.BANNER_DISMISSED_AT)
+  storage.remove(MMKV_KEYS.SMS.BANNER_DISMISS_COUNT)
+  setSmsAccess(true)
   jest.mocked(getFavoriteCategories).mockResolvedValue([food, bills])
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
@@ -59,6 +68,10 @@ afterEach(() => {
   queryClient.clear()
   jest.useRealTimers()
 })
+
+function setSmsAccess(granted: boolean) {
+  jest.mocked(SMSPermissionService.checkPermission).mockResolvedValue({ granted, canAskAgain: true, message: '' })
+}
 
 async function renderHome(expenses: Expense[]) {
   jest.mocked(fetchExpensesByMonth).mockResolvedValue(expenses)
@@ -106,7 +119,7 @@ describe('HomeScreen', () => {
     ['Scan messages', '/(shared)/add-expense'],
     ['Import a statement', '/(shared)/import-statement'],
   ])('opens %s from the add sheet and closes the sheet', async (option, href) => {
-    await renderHome([])
+    await renderHome([expense(1, 1000, EARLIER)])
     await fireEvent.press(screen.getByTestId('home-add'))
     await fireEvent.press(screen.getByText(option))
 
@@ -123,6 +136,61 @@ describe('HomeScreen', () => {
     await fireEvent.press(screen.getByText('Save budget'))
 
     expect(screen.getByText('of ₹62,500 budget')).toBeTruthy()
+  })
+
+  it('starts with no budget, and shows the meter once one is saved', async () => {
+    storage.remove(MMKV_KEYS.BUDGET.MONTHLY_BUDGET)
+    await renderHome([expense(1, 1000, EARLIER)])
+    expect(screen.queryByTestId('home-gauge')).toBeNull()
+
+    await fireEvent.press(screen.getByText('Set a budget'))
+    await fireEvent.press(screen.getByText('Save budget'))
+
+    expect(screen.getByText('of ₹60,000 budget')).toBeTruthy()
+  })
+
+  it.each([
+    ['Scan your bank SMS', '/(shared)/add-expense'],
+    ['Type one in', '/(shared)/manual-entry'],
+    ['Import a statement', '/(shared)/import-statement'],
+  ])('opens %s from the empty Home', async (title, href) => {
+    await renderHome([])
+    await fireEvent.press(screen.getByText(title))
+    expect(mockRouter.push).toHaveBeenCalledWith(href)
+  })
+
+  it('shows a skeleton until every query has answered', async () => {
+    jest.mocked(getFavoriteCategories).mockReturnValue(new Promise(() => {}))
+    await renderHome([expense(1, 1000, EARLIER)])
+    expect(screen.getByTestId('home-loading')).toBeTruthy()
+  })
+
+  it('shows an error when the month cannot be read, and reads it again', async () => {
+    jest.mocked(getFavoriteCategories).mockRejectedValueOnce(new Error('disk I/O error'))
+    await renderHome([expense(1, 1000, EARLIER)])
+    expect(screen.getByText('Something went wrong')).toBeTruthy()
+
+    await fireEvent.press(screen.getByText('Try again'))
+    await act(() => jest.advanceTimersByTimeAsync(10))
+    expect(screen.getByTestId('home-gauge')).toBeTruthy()
+    expect(fetchExpensesByMonth).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for SMS access from the banner', async () => {
+    setSmsAccess(false)
+    jest.mocked(allowSmsAccess).mockResolvedValue(true)
+    await renderHome([expense(1, 1000, EARLIER)])
+
+    await fireEvent.press(screen.getByText('Allow SMS access'))
+    await act(() => jest.advanceTimersByTimeAsync(10))
+    expect(screen.queryByTestId('home-sms-banner')).toBeNull()
+  })
+
+  it('hides the SMS banner on Not now', async () => {
+    setSmsAccess(false)
+    await renderHome([expense(1, 1000, EARLIER)])
+    await fireEvent.press(screen.getByText('Not now'))
+    expect(screen.queryByTestId('home-sms-banner')).toBeNull()
   })
 
   it('moves to the new month when the app comes back after midnight', async () => {

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import * as stories from './edit-budget-sheet.stories'
 
-const { Playground, Open, LastDay, OverBudget } = composeStories(stories)
+const { Playground, Open, LastDay, NoBudget, OverBudget } = composeStories(stories)
 
 async function open() {
   await render(<Playground />, { wrapper: GestureHandlerRootView })
@@ -51,6 +51,13 @@ describe('EditBudgetSheet', () => {
   it('leaves nothing per day over budget', async () => {
     await render(<OverBudget />, { wrapper: GestureHandlerRootView })
     expect(screen.getByText('₹0 a day for the next 14 days')).toBeTruthy()
+  })
+
+  it('starts at ₹60,000 with no budget, and saves it unchanged', async () => {
+    await render(<NoBudget />, { wrapper: GestureHandlerRootView })
+    expect(screen.getByTestId('budget-input-amount')).toHaveTextContent('60,000')
+    await fireEvent.press(screen.getByText('Save budget'))
+    expect(screen.getByText('Edit 60000')).toBeTruthy()
   })
 
   it('starts open in the Open story', async () => {

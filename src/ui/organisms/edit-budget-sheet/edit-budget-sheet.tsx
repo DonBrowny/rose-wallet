@@ -4,11 +4,15 @@ import { BudgetInput } from '@/ui/organisms/budget-input/budget-input'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { useState } from 'react'
 
+/** Where the slider starts when there is no budget yet (02-Onboarding-budget). */
+const SUGGESTED_BUDGET = 60000
+
 export interface EditBudgetSheetProps {
   visible: boolean
   /** The month's name: "August". */
   month: string
-  budget: number
+  /** Undefined when none is set yet. */
+  budget?: number
   /** Spent so far this month, in rupees. */
   spent: number
   /** Day of the month, 1 for the first. */
@@ -22,7 +26,7 @@ export interface EditBudgetSheetProps {
 export function EditBudgetSheet({
   visible,
   month,
-  budget,
+  budget = SUGGESTED_BUDGET,
   spent,
   day,
   daysInMonth,
