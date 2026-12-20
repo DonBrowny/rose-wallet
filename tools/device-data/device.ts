@@ -1,0 +1,150 @@
+// What `pnpm device:data` does on the device: put a seed's database into the debug build, save its settings,
+// start the app on Metro; and copy the database out for a check. `run-as` needs a debug build.
+import { execFileSync, spawnSync } from 'child_process'
+import { createHash } from 'crypto'
+import * as fs from 'fs'
+import * as os from 'os'
+import * as path from 'path'
+import { APP_ID, chooseSerial, deepLinkAdbArgs, devClientUrl, onlineSerials } from '../gallery/gallery-cli'
+import { buildDatabase } from './build-db'
+import { DB_DIR, DB_PATH, DB_SIDE_FILES, seedSettingsUrl, settingsApplied, settingsProblem } from './device-data-cli'
+import type { Seed } from './seed-types'
+
+const LOG_TAG = 'ReactNativeJS'
+/** The first bundle load takes 60 to 90 s; a cleared Metro cache longer. */
+const READY_TIMEOUT_MS = 240_000
+/** How often the settings link is sent again until the app answers: a link sent while the bundle loads is lost. */
+const RESEND_MS = 15_000
+
+function adb(serial: string, args: string[], input?: Buffer): string {
+  return execFileSync('adb', ['-s', serial, ...args], {
+    encoding: 'utf8',
+    input,
+    maxBuffer: 1 << 30,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  })
+}
+
+/** A command in the app's data folder, as the app's user. Needs a debug build. */
+function runAs(serial: string, command: string, input?: Buffer): string {
+  return adb(serial, ['shell', `run-as ${APP_ID} sh -c '${command}'`], input)
+}
+
+export function resolveSerial(requested: string | undefined): string {
+  const devices = execFileSync('adb', ['devices'], { encoding: 'utf8' })
+  return chooseSerial(requested ?? process.env.ANDROID_SERIAL, onlineSerials(devices))
+}
+
+async function metroIsRunning(port: number): Promise<boolean> {
+  try {
+    const response = await fetch(`http://localhost:${port}/status`, { signal: AbortSignal.timeout(3000) })
+    return (await response.text()).includes('packager-status:running')
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The device's clock and time zone. Seed dates resolve in the device's zone, as the app reads them: this sets TZ
+ * for this process.
+ */
+export function deviceClock(serial: string): Date {
+  const zone = adb(serial, ['shell', 'getprop persist.sys.timezone']).trim()
+  if (zone) process.env.TZ = zone
+  const epoch = Number(adb(serial, ['shell', 'date +%s']).trim())
+  return Number.isFinite(epoch) && epoch > 0 ? new Date(epoch * 1000) : new Date()
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+export interface LoadOptions {
+  serial: string
+  port: number
+  at?: string
+  /** Print progress. */
+  log?: (line: string) => void
+}
+
+export interface LoadResult {
+  /** What the seed says Home should show today, and why a flow should be skipped, if it should. */
+  expectation?: { message: string; skip?: string }
+  migrations: string[]
+}
+
+/**
+ * Builds the seed's database, puts it into the app (stopped first), starts the app on Metro, and waits until the
+ * app has run its migrations and saved the seed's settings.
+ */
+export async function loadSeed(seed: Seed, { serial, port, at, log = console.log }: LoadOptions): Promise<LoadResult> {
+  if (!(await metroIsRunning(port))) {
+    throw new Error(`Metro is not running on port ${port}. Start it: npx expo start --dev-client --port ${port}`)
+  }
+  const now = deviceClock(serial)
+
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-wallet-seed-'))
+  const file = path.join(workDir, 'seed.db')
+  const applied = buildDatabase(file, seed, { now, at })
+  const last = applied[applied.length - 1]?.tag ?? 'none'
+  log(`Built ${seed.name} at ${last} (${applied.length} migrations), for ${now.toString()}`)
+
+  adb(serial, ['shell', 'am', 'force-stop', APP_ID])
+  runAs(serial, `mkdir -p ${DB_DIR} && rm -f ${DB_SIDE_FILES.join(' ')}`)
+  // `adb shell` passes stdin through, byte for byte (`adb exec-in` with run-as does not).
+  const bytes = fs.readFileSync(file)
+  runAs(serial, `cat > ${DB_PATH}`, bytes)
+  const onDevice = runAs(serial, `md5sum ${DB_PATH}`).trim().split(/\s+/)[0]
+  if (onDevice !== createHash('md5').update(bytes).digest('hex')) {
+    throw new Error(`The database on the device is not the one built (md5 ${onDevice}).`)
+  }
+  fs.rmSync(workDir, { recursive: true, force: true })
+
+  adb(serial, ['reverse', `tcp:${port}`, `tcp:${port}`])
+  adb(serial, ['logcat', '-c'])
+  adb(serial, deepLinkAdbArgs(devClientUrl(port)))
+  log(`Started the app on Metro :${port}; waiting for its migrations and the settings link (up to 4 min)`)
+
+  const url = seedSettingsUrl(seed.settings)
+  const started = Date.now()
+  let lastSent = 0
+  while (Date.now() - started < READY_TIMEOUT_MS) {
+    await sleep(2000)
+    const output = adb(serial, ['logcat', '-d', '-s', `${LOG_TAG}:*`])
+    if (settingsApplied(output)) {
+      log(`Ready: migrations ran and the settings are saved (${Math.round((Date.now() - started) / 1000)} s)`)
+      const expectation = seed.expectation?.(now)
+      if (expectation) log(expectation.message)
+      return { expectation, migrations: applied.map((migration) => migration.tag) }
+    }
+    const problem = settingsProblem(output)
+    if (problem) throw new Error(`The settings link failed: ${problem}`)
+    // Wait for the bundle before the first link: one sent while it loads is lost.
+    if (Date.now() - started > RESEND_MS && Date.now() - lastSent > RESEND_MS) {
+      adb(serial, deepLinkAdbArgs(url))
+      lastSent = Date.now()
+    }
+  }
+  throw new Error(
+    `The app did not save the settings within ${READY_TIMEOUT_MS / 1000} s. Is the dev build on Metro :${port}? ` +
+      `Its log: adb -s ${serial} logcat -d -s ${LOG_TAG}:*`
+  )
+}
+
+/** Copies the app's database (and its -wal, so recent writes are in it) into a new temp folder. Returns the file. */
+export function copyDatabaseOut(serial: string): string {
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-wallet-check-'))
+  const present = runAs(serial, `ls ${DB_DIR}`).split(/\s+/).filter(Boolean)
+  for (const devicePath of [DB_PATH, ...DB_SIDE_FILES]) {
+    const name = path.basename(devicePath)
+    if (!present.includes(name)) continue
+    const result = spawnSync('adb', ['-s', serial, 'exec-out', 'run-as', APP_ID, 'cat', devicePath], {
+      maxBuffer: 1 << 30,
+    })
+    if (result.status !== 0) throw new Error(`Could not copy ${devicePath}: ${result.stderr.toString()}`)
+    fs.writeFileSync(path.join(workDir, name.replace(path.basename(DB_PATH), 'app.db')), result.stdout)
+  }
+  const file = path.join(workDir, 'app.db')
+  if (!fs.existsSync(file)) throw new Error(`The app has no database at ${DB_PATH}. Load a seed first.`)
+  return file
+}

@@ -1,0 +1,11 @@
+// Every check, by name. To add one: write it in this folder (see check-runner.ts) and list it here.
+import type { Check } from '../check-runner'
+import { categoryLooks } from './category-looks'
+
+export const CHECKS: readonly Check[] = [categoryLooks]
+
+export function findCheck(name: string): Check {
+  const check = CHECKS.find((candidate) => candidate.name === name)
+  if (!check) throw new Error(`No check "${name}". Checks: ${CHECKS.map((c) => c.name).join(', ')}.`)
+  return check
+}
