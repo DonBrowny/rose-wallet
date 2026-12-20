@@ -22,6 +22,9 @@ jest.mock('rose-sms-reader', () => ({
 jest.mock('@/utils/mmkv/storage', () => ({
   storage: { set: jest.fn(), getBoolean: jest.fn(() => undefined) },
 }))
+jest.mock('@/hooks/use-monthly-budget', () => ({
+  useMonthlyBudget: () => ({ monthlyBudget: 50000, setMonthlyBudget: jest.fn() }),
+}))
 
 // Mock categories repository
 jest.spyOn(categoriesRepository, 'setFavoriteCategories').mockResolvedValue([])

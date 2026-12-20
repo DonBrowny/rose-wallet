@@ -1,0 +1,135 @@
+# Visual test of Home's CategoryCard and DailyStrip (#105) against their baselines.
+#
+#   pnpm test:visual home-cards           compare
+#   pnpm test:visual:update home-cards    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Home cards looks
+tags:
+  - visual
+---
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorycard--strip in light
+    env:
+      STORY: molecules-categorycard--strip
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorycard--strip in dark
+    env:
+      STORY: molecules-categorycard--strip
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorycard--strip in extraDark
+    env:
+      STORY: molecules-categorycard--strip
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorycard--looks in light
+    env:
+      STORY: molecules-categorycard--looks
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorycard--looks in dark
+    env:
+      STORY: molecules-categorycard--looks
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorycard--looks in extraDark
+    env:
+      STORY: molecules-categorycard--looks
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--playground in light
+    env:
+      STORY: molecules-dailystrip--playground
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--playground in dark
+    env:
+      STORY: molecules-dailystrip--playground
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--playground in extraDark
+    env:
+      STORY: molecules-dailystrip--playground
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--over-daily in light
+    env:
+      STORY: molecules-dailystrip--over-daily
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--over-daily in dark
+    env:
+      STORY: molecules-dailystrip--over-daily
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--over-daily in extraDark
+    env:
+      STORY: molecules-dailystrip--over-daily
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--nothing-yet in light
+    env:
+      STORY: molecules-dailystrip--nothing-yet
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--nothing-yet in dark
+    env:
+      STORY: molecules-dailystrip--nothing-yet
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--nothing-yet in extraDark
+    env:
+      STORY: molecules-dailystrip--nothing-yet
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--last-day in light
+    env:
+      STORY: molecules-dailystrip--last-day
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--last-day in dark
+    env:
+      STORY: molecules-dailystrip--last-day
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--last-day in extraDark
+    env:
+      STORY: molecules-dailystrip--last-day
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--large-amounts in light
+    env:
+      STORY: molecules-dailystrip--large-amounts
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--large-amounts in dark
+    env:
+      STORY: molecules-dailystrip--large-amounts
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-dailystrip--large-amounts in extraDark
+    env:
+      STORY: molecules-dailystrip--large-amounts
+      THEME: extraDark

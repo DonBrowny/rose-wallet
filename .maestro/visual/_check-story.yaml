@@ -7,7 +7,9 @@
 # into baselines/.
 appId: com.rosewallet.app
 name: Check a gallery story against its baseline
-# STORY and THEME come from runFlow's env; RECORD from `-e`.
+# CROP (optional) is the testID to crop to instead: a sheet (it reaches below the story), or a
+# fixed-height frame for a story that fills the screen.
+# STORY, THEME and CROP come from runFlow's env; RECORD from `-e`.
 ---
 - runFlow:
     file: ../common/show-story.yaml
@@ -18,7 +20,7 @@ name: Check a gallery story against its baseline
       - takeScreenshot:
           path: '${STORY}-${THEME}'
           cropOn:
-            id: 'gallery-story:${STORY}:${THEME}'
+            id: "${typeof CROP === 'undefined' ? 'gallery-story:' + STORY + ':' + THEME : CROP}"
 - runFlow:
     when:
       true: ${typeof RECORD === 'undefined' || RECORD !== 'true'}
@@ -32,4 +34,4 @@ name: Check a gallery story against its baseline
           path: 'baselines/${STORY}-${THEME}.png'
           thresholdPercentage: 99.99
           cropOn:
-            id: 'gallery-story:${STORY}:${THEME}'
+            id: "${typeof CROP === 'undefined' ? 'gallery-story:' + STORY + ':' + THEME : CROP}"

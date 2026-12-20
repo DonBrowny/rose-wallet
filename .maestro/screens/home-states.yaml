@@ -1,0 +1,118 @@
+# Screen test of Home's states (#105), from the HomeView stories: their data and date are fixed, so the
+# figures are exact. Then the budget sheet, which can save here without touching the app's own budget.
+#
+#   pnpm test:screens home-states
+appId: com.rosewallet.app
+name: Home states
+tags:
+  - screens
+---
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--playground
+      THEME: light
+- assertVisible: '₹3,581 ahead of pace'
+- assertVisible: '₹1,541'
+- assertVisible: '14 days left'
+- assertVisible: '₹745'
+- assertVisible: 'within daily'
+- assertVisible: 'See all 34'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--under-pace
+      THEME: light
+- assertVisible: '₹5,939 under pace'
+- assertVisible: '₹2,221'
+- assertVisible: '14 days left'
+- assertVisible: '₹310'
+- assertVisible: 'within daily'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--on-pace
+      THEME: light
+- assertVisible: 'On pace for the month'
+- assertVisible: '₹1,793'
+- assertVisible: '14 days left'
+- assertVisible: '₹1,520'
+- assertVisible: 'within daily'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--ahead-of-pace
+      THEME: light
+- assertVisible: '₹7,961 ahead of pace'
+- assertVisible: '₹1,229'
+- assertVisible: '14 days left'
+- assertVisible: '₹2,240'
+- assertVisible: 'over daily'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--fresh-month
+      THEME: light
+- assertVisible: 'September 2026'
+- assertVisible: 'Fresh month · 30 days to go'
+- assertVisible: '₹2,000'
+- assertVisible: '30 days left'
+- assertVisible: 'nothing yet'
+- assertVisible: 'See all 0'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--last-day
+      THEME: light
+- assertVisible: 'On pace for the month'
+- assertVisible: '₹500'
+- assertVisible: '1 day left'
+- assertVisible: '₹1,500'
+- assertVisible: 'within daily'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--over-budget
+      THEME: light
+- assertVisible: '₹4,300 over budget'
+- assertVisible: '14 days left'
+- assertVisible: 'over daily'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--no-expenses
+      THEME: light
+- assertVisible: 'Top categories'
+- assertNotVisible: 'Recent'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--loading
+      THEME: light
+- assertVisible: 'August 2026'
+- assertVisible:
+    id: 'home-add'
+- assertNotVisible:
+    id: 'home-gauge'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-editbudgetsheet--playground
+      THEME: light
+# Cancel forgets the change.
+- tapOn: 'Edit 60000'
+- assertVisible: '₹1,541 a day for the next 14 days'
+- tapOn:
+    id: 'budget-input-preset-85000'
+- assertVisible: '₹3,327 a day for the next 14 days'
+- tapOn: 'Cancel'
+- assertNotVisible: 'Save budget'
+- assertVisible: 'Edit 60000'
+# Save keeps it.
+- tapOn: 'Edit 60000'
+- assertVisible: '₹1,541 a day for the next 14 days'
+- tapOn:
+    id: 'budget-input-preset-85000'
+- tapOn: 'Save budget'
+- assertNotVisible: 'Save budget'
+- assertVisible: 'Edit 85000'

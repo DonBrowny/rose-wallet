@@ -1,5 +1,5 @@
 import { Text } from '@/components/ui/text/text'
-import { useBudgetContext } from '@/contexts/budget-context'
+import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
 import React, { forwardRef, useCallback, useImperativeHandle, useState } from 'react'
 import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native'
 import { styles } from './onboarding-budget-setup.style'
@@ -14,16 +14,16 @@ export interface OnboardingBudgetSetupRef {
 
 export const OnboardingBudgetSetup = forwardRef<OnboardingBudgetSetupRef, OnboardingBudgetSetupProps>(
   function OnboardingBudgetSetup({ onSaved }: OnboardingBudgetSetupProps, ref) {
-    const { monthlyBudget, budgetChangeHandler } = useBudgetContext()
+    const { monthlyBudget, setMonthlyBudget } = useMonthlyBudget()
     const [value, setValue] = useState(String(monthlyBudget))
 
     const save = useCallback(() => {
       const n = Number(value)
       if (!Number.isFinite(n) || n <= 0) return false
-      budgetChangeHandler(n)
+      setMonthlyBudget(n)
       onSaved?.(n)
       return true
-    }, [budgetChangeHandler, onSaved, value])
+    }, [setMonthlyBudget, onSaved, value])
 
     useImperativeHandle(ref, () => ({ save }), [save])
 

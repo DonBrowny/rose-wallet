@@ -14,8 +14,8 @@ const containerStyle = {
 
 export default function TabsLayout() {
   const { shouldHideTabBar } = useTabBarVisibility()
-  const [fadeAnim] = useState(() => new Animated.Value(1))
-  const [translateY] = useState(() => new Animated.Value(0))
+  const [fadeAnim] = useState(() => new Animated.Value(shouldHideTabBar ? 0 : 1))
+  const [translateY] = useState(() => new Animated.Value(shouldHideTabBar ? 100 : 0))
   const { theme } = useUnistyles()
 
   const animateTabBar = useCallback(

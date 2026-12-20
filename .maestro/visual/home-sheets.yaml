@@ -1,0 +1,93 @@
+# Visual test of Home's sheets (#105), open, against their baselines.
+#
+#   pnpm test:visual home-sheets           compare
+#   pnpm test:visual:update home-sheets    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Home sheets looks
+tags:
+  - visual
+---
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-addexpensesheet--open in light
+    env:
+      STORY: organisms-addexpensesheet--open
+      THEME: light
+      CROP: add-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-addexpensesheet--open in dark
+    env:
+      STORY: organisms-addexpensesheet--open
+      THEME: dark
+      CROP: add-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-addexpensesheet--open in extraDark
+    env:
+      STORY: organisms-addexpensesheet--open
+      THEME: extraDark
+      CROP: add-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-editbudgetsheet--open in light
+    env:
+      STORY: organisms-editbudgetsheet--open
+      THEME: light
+      CROP: edit-budget-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-editbudgetsheet--open in dark
+    env:
+      STORY: organisms-editbudgetsheet--open
+      THEME: dark
+      CROP: edit-budget-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-editbudgetsheet--open in extraDark
+    env:
+      STORY: organisms-editbudgetsheet--open
+      THEME: extraDark
+      CROP: edit-budget-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-editbudgetsheet--last-day in light
+    env:
+      STORY: organisms-editbudgetsheet--last-day
+      THEME: light
+      CROP: edit-budget-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-editbudgetsheet--last-day in dark
+    env:
+      STORY: organisms-editbudgetsheet--last-day
+      THEME: dark
+      CROP: edit-budget-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-editbudgetsheet--last-day in extraDark
+    env:
+      STORY: organisms-editbudgetsheet--last-day
+      THEME: extraDark
+      CROP: edit-budget-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-editbudgetsheet--over-budget in light
+    env:
+      STORY: organisms-editbudgetsheet--over-budget
+      THEME: light
+      CROP: edit-budget-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-editbudgetsheet--over-budget in dark
+    env:
+      STORY: organisms-editbudgetsheet--over-budget
+      THEME: dark
+      CROP: edit-budget-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-editbudgetsheet--over-budget in extraDark
+    env:
+      STORY: organisms-editbudgetsheet--over-budget
+      THEME: extraDark
+      CROP: edit-budget-sheet

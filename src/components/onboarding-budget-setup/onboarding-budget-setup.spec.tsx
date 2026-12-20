@@ -2,8 +2,8 @@ import { act, fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
 import { OnboardingBudgetSetup, OnboardingBudgetSetupRef } from './onboarding-budget-setup'
 
-jest.mock('@/contexts/budget-context', () => ({
-  useBudgetContext: () => ({ monthlyBudget: 2000, budgetChangeHandler: jest.fn() }),
+jest.mock('@/hooks/use-monthly-budget', () => ({
+  useMonthlyBudget: () => ({ monthlyBudget: 2000, setMonthlyBudget: jest.fn() }),
 }))
 
 describe('OnboardingBudgetSetup', () => {

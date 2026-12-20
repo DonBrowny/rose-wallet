@@ -1,46 +1,140 @@
+import type { Category } from '@/db/schema'
+import { useAppStore } from '@/hooks/use-store'
+import { getFavoriteCategories } from '@/services/database/categories-repository'
+import { fetchExpensesByMonth, fetchRecentExpenses } from '@/services/database/transactions-repository'
+import type { Expense } from '@/types/expense'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render } from '@testing-library/react-native'
-import React from 'react'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { AppState, type AppStateStatus } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { HomeScreen } from './home-screen'
 
+const mockRouter = { push: jest.fn(), navigate: jest.fn() }
+
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+}))
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
+jest.mock('@/services/database/categories-repository')
+jest.mock('@/services/database/transactions-repository')
+
+const food: Category = { id: 1, name: 'Food', parentId: null, isFavorite: true, icon: 'food', colorSlot: 0 }
+const bills: Category = { ...food, id: 2, name: 'Bills', icon: 'bills', colorSlot: 3 }
+
+function expense(id: number, amount: number, occurredAt: Date): Expense {
+  return {
+    id,
+    amount,
+    merchantName: `Merchant ${id}`,
+    categoryName: 'Food',
+    categoryIcon: 'food',
+    categoryColorSlot: 0,
+    occurredAt,
+    source: 'sms',
+  }
+}
+
+const TODAY = new Date(2026, 7, 18, 9, 12)
+const EARLIER = new Date(2026, 7, 3, 10)
+
 let queryClient: QueryClient
+let changeAppState: (state: AppStateStatus) => void
 
 beforeEach(() => {
-  queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-        gcTime: 0,
-      },
-    },
+  jest.useFakeTimers({ now: new Date(2026, 7, 18, 9, 30) })
+  jest.clearAllMocks()
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+    changeAppState = listener
+    return { remove: jest.fn() }
   })
+  storage.set(MMKV_KEYS.BUDGET.MONTHLY_BUDGET, 60000)
+  jest.mocked(getFavoriteCategories).mockResolvedValue([food, bills])
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
 
 afterEach(() => {
   queryClient.clear()
+  jest.useRealTimers()
 })
 
-async function renderWithProviders(ui: React.ReactElement) {
-  return await render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
+async function renderHome(expenses: Expense[]) {
+  jest.mocked(fetchExpensesByMonth).mockResolvedValue(expenses)
+  jest.mocked(fetchRecentExpenses).mockResolvedValue(expenses.slice(0, 5))
+  await render(
+    <QueryClientProvider client={queryClient}>
+      <HomeScreen />
+    </QueryClientProvider>,
+    { wrapper: GestureHandlerRootView }
+  )
+  await act(() => jest.advanceTimersByTimeAsync(10))
 }
 
 describe('HomeScreen', () => {
-  // TanStack Query hands its updates to React on a timer. Let them land inside act before the screen
-  // is unmounted, or React warns that they were not wrapped in act.
-  afterEach(async () => {
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+  it('shows the month from the database against the saved budget', async () => {
+    await renderHome([expense(1, 2240, TODAY), expense(2, 40560, EARLIER)])
+
+    expect(screen.getByText('August 2026')).toBeTruthy()
+    expect(screen.getByText('₹7,961 ahead of pace')).toBeTruthy()
+    expect(screen.getByText('over daily')).toBeTruthy()
+    expect(screen.getByLabelText('Food, ₹42,800, 100% of this month')).toBeTruthy()
+    await fireEvent.press(screen.getByText('All'))
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/analytics')
   })
 
-  it('renders header', async () => {
-    const { getByText } = await renderWithProviders(<HomeScreen />)
-    expect(getByText('Welcome back!')).toBeTruthy()
+  it('opens a recent expense, and the whole month', async () => {
+    const openExpense = jest.spyOn(useAppStore.getState(), 'openEditExpenseModal')
+    await renderHome([expense(1, 480, TODAY), expense(2, 120, EARLIER)])
+
+    await fireEvent.press(screen.getByLabelText(/^Merchant 1/))
+    expect(openExpense).toHaveBeenCalledWith(1)
+    await fireEvent.press(screen.getByText('See all 2'))
+    expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/expense-history')
   })
-  it('renders budget overview card', async () => {
-    const { getByText } = await renderWithProviders(<HomeScreen />)
-    expect(getByText('Budget Overview')).toBeTruthy()
+
+  it('opens History and Settings from the header', async () => {
+    await renderHome([])
+    await fireEvent.press(screen.getByLabelText('History'))
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/(tabs)/analytics')
+    await fireEvent.press(screen.getByLabelText('Settings'))
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/(tabs)/settings')
   })
-  it('renders recent expenses section', async () => {
-    const { getByText } = await renderWithProviders(<HomeScreen />)
-    expect(getByText('Recent Expenses')).toBeTruthy()
+
+  it.each([
+    ['Scan messages', '/(shared)/add-expense'],
+    ['Import a statement', '/(shared)/import-statement'],
+  ])('opens %s from the add sheet and closes the sheet', async (option, href) => {
+    await renderHome([])
+    await fireEvent.press(screen.getByTestId('home-add'))
+    await fireEvent.press(screen.getByText(option))
+
+    expect(mockRouter.push).toHaveBeenCalledWith(href)
+    expect(screen.queryByText(option)).toBeNull()
+  })
+
+  it('updates the meter at once when the budget changes', async () => {
+    await renderHome([expense(1, 1000, EARLIER)])
+    await fireEvent.press(screen.getByText('of ₹60,000 budget'))
+    expect(screen.getByText('August budget')).toBeTruthy()
+
+    await fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+    await fireEvent.press(screen.getByText('Save budget'))
+
+    expect(screen.getByText('of ₹62,500 budget')).toBeTruthy()
+  })
+
+  it('moves to the new month when the app comes back after midnight', async () => {
+    await renderHome([expense(1, 1000, EARLIER)])
+    jest.mocked(fetchExpensesByMonth).mockResolvedValue([])
+    jest.setSystemTime(new Date(2026, 8, 1, 0, 5))
+
+    await act(() => changeAppState('active'))
+    await act(() => jest.advanceTimersByTimeAsync(10))
+
+    expect(screen.getByText('September 2026')).toBeTruthy()
+    expect(screen.getByText('Fresh month · 30 days to go')).toBeTruthy()
+    expect(fetchExpensesByMonth).toHaveBeenLastCalledWith(undefined, 2026, 8)
   })
 })
