@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**Picking up a ticket?** Read `AGENTS.md` first: how a ticket is worked, tested, reported and turned into a pull request.
+
 ## Project Overview
 
 Rose Wallet is a privacy-first personal finance app for Android that parses transaction SMS messages locally, discovers spending patterns, and helps users budget and analyze their spending. All data is stored offline using SQLite.
