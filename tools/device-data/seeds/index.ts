@@ -1,0 +1,14 @@
+// Every seed, by name. To add one: write it in this folder (see seed-types.ts) and list it here.
+import type { Seed } from '../seed-types'
+import { empty } from './empty'
+import { legacyCategories } from './legacy-categories'
+import { paceAhead, paceOn, paceUnder } from './pace'
+import { standard } from './standard'
+
+export const SEEDS: readonly Seed[] = [standard, empty, paceUnder, paceOn, paceAhead, legacyCategories]
+
+export function findSeed(name: string): Seed {
+  const seed = SEEDS.find((candidate) => candidate.name === name)
+  if (!seed) throw new Error(`No seed "${name}". Seeds: ${SEEDS.map((s) => s.name).join(', ')}.`)
+  return seed
+}
