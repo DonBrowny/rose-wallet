@@ -29,6 +29,10 @@ describe('maestroArgs', () => {
     ])
   })
 
+  it('passes the Metro port, for the flows that restart the app', () => {
+    expect(maestroArgs({ flows: ['a.yaml'], port: 8083 })).toEqual(['test', '-e', 'METRO_PORT=8083', 'a.yaml'])
+  })
+
   it('records into the output folder', () => {
     expect(maestroArgs({ flows: ['a.yaml'], record: true, testOutputDir: '/tmp/out' })).toEqual([
       'test',

@@ -40,7 +40,8 @@ A screen flow with a "# seed: <name>" line runs on that seed, loaded first: this
 
 Options:
   -s, --serial <serial>   The device. Default: ANDROID_SERIAL, else the only device online.
-  --port <port>           The Metro port the dev build runs on, for loading seeds. Default 8081.`
+  --port <port>           The Metro port the dev build runs on, for loading seeds and restarting the app.
+                          Default 8081.`
 
 function maestroBinary(): string {
   if (process.env.MAESTRO_BIN) return process.env.MAESTRO_BIN
@@ -82,7 +83,7 @@ async function runScreens(jobDir: string, flows: string[], serial: string | unde
       }
     }
     console.log(`Running ${group.flows.join(', ')} from .maestro/screens`)
-    status = runMaestro(maestroArgs({ flows: group.flows, serial: device }), jobDir) || status
+    status = runMaestro(maestroArgs({ flows: group.flows, serial: device, port }), jobDir) || status
   }
   return status
 }
@@ -106,13 +107,13 @@ async function run(
 
   if (!record) {
     console.log(`Running ${flows.join(', ')} from .maestro/${job}`)
-    return runMaestro(maestroArgs({ flows, serial: device }), jobDir)
+    return runMaestro(maestroArgs({ flows, serial: device, port }), jobDir)
   }
 
   // Maestro saves takeScreenshot files under its output folder; only the baselines are copied back.
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-wallet-visual-'))
   console.log(`Recording the baselines of ${flows.join(', ')}`)
-  const status = runMaestro(maestroArgs({ flows, serial: device, record: true, testOutputDir: workDir }), jobDir)
+  const status = runMaestro(maestroArgs({ flows, serial: device, port, record: true, testOutputDir: workDir }), jobDir)
 
   const shots = listPngs(workDir).filter((file) => isBaselineName(path.basename(file)))
   fs.mkdirSync(BASELINES_DIR, { recursive: true })

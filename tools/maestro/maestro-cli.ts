@@ -23,16 +23,19 @@ export function selectFlows(fileNames: readonly string[], filter?: string): stri
 export interface MaestroRun {
   flows: string[]
   serial?: string
+  /** The Metro port the dev build runs on: flows that restart the app read it as METRO_PORT. Default 8081. */
+  port?: number
   /** visual only: take the screenshots instead of comparing them. */
   record?: boolean
   testOutputDir?: string
 }
 
 /** The arguments of one `maestro` run. */
-export function maestroArgs({ flows, serial, record, testOutputDir }: MaestroRun): string[] {
+export function maestroArgs({ flows, serial, port, record, testOutputDir }: MaestroRun): string[] {
   return [
     ...(serial ? ['--device', serial] : []),
     'test',
+    ...(port ? ['-e', `METRO_PORT=${port}`] : []),
     ...(record ? ['-e', 'RECORD=true'] : []),
     ...(testOutputDir ? ['--test-output-dir', testOutputDir] : []),
     ...flows,
