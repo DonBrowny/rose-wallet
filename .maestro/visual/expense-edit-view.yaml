@@ -92,3 +92,24 @@ tags:
       STORY: organisms-expenseeditview--no-amount
       THEME: extraDark
       CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--typed-without-name in light
+    env:
+      STORY: organisms-expenseeditview--typed-without-name
+      THEME: light
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--typed-without-name in dark
+    env:
+      STORY: organisms-expenseeditview--typed-without-name
+      THEME: dark
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--typed-without-name in extraDark
+    env:
+      STORY: organisms-expenseeditview--typed-without-name
+      THEME: extraDark
+      CROP: expense-edit-frame

@@ -49,7 +49,8 @@ export interface InsertTransactionInput extends Pick<
 }
 
 export interface UpdateTransactionInput extends Pick<Transaction, 'id' | 'amount'> {
-  merchantId: number
+  /** Null for a typed expense with no name. */
+  merchantId: number | null
   /** Null keeps the expense uncategorized. */
   categoryId: number | null
 }

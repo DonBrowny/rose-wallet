@@ -5,10 +5,12 @@ import { CategoryField } from '@/ui/molecules/category-field/category-field'
 import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-bar'
 import { SectionLabel } from '@/ui/molecules/section-label/section-label'
 import { SourceMessageCard } from '@/ui/molecules/source-message-card/source-message-card'
+import { NAME_FIELD, NAME_MAX_LENGTH } from '@/ui/organisms/manual-entry-view/name-field'
 import { RecategoriseSheet, type RecategoriseState } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import type { CategoryLook } from '@/utils/category/category-look'
 import { formatShortMoment } from '@/utils/date/format-expense-moment'
 import { expenseSourceText } from '@/utils/expense/expense-source-text'
+import { expenseTitle, UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import { IndianRupee, Landmark, MessageSquareText, Store } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
@@ -33,7 +35,7 @@ export interface ExpenseEditViewProps {
   saveDisabled?: boolean
 }
 
-/** Edit an expense (59): merchant, category and amount, with the message below, and Save. */
+/** Edit an expense (59): merchant (or what it was, if typed in), category and amount, the message below, and Save. */
 export function ExpenseEditView({
   expense,
   merchant,
@@ -49,6 +51,11 @@ export function ExpenseEditView({
 }: ExpenseEditViewProps) {
   const source = expenseSourceText(expense)
   const isSms = source?.kind === 'sms'
+  const isTyped = expense.source === 'manual'
+  // A typed expense with no name goes by the category it will be saved with.
+  const unnamedTitle = isTyped
+    ? expenseTitle({ source: 'manual', merchantName: UNKNOWN_MERCHANT, categoryName: category.name })
+    : expense.merchantName
 
   return (
     <KeyboardAvoidingView
@@ -67,7 +74,10 @@ export function ExpenseEditView({
         <View style={styles.fields}>
           <TextField
             testID='edit-merchant'
-            label='Merchant'
+            {...(isTyped
+              ? // A merchant found by name may be longer: the field must not cut it.
+                { ...NAME_FIELD, maxLength: Math.max(NAME_MAX_LENGTH, merchant.length) }
+              : { label: 'Merchant' })}
             leadingIcon={Store}
             value={merchant}
             onChangeText={onChangeMerchant}
@@ -113,7 +123,7 @@ export function ExpenseEditView({
       />
       <RecategoriseSheet
         {...recategorise}
-        merchantName={merchant.trim() || expense.merchantName}
+        merchantName={merchant.trim() || unnamedTitle}
         currentCategoryId={category.id}
       />
     </KeyboardAvoidingView>

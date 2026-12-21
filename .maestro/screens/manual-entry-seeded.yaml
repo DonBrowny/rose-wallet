@@ -83,7 +83,11 @@ tags:
 - assertVisible:
     id: 'entry-amount'
     text: 'Amount, ₹7.5'
+# Under an amount: when it will be saved.
 - assertNotVisible: 'Enter an amount'
+- assertVisible:
+    id: 'entry-hint'
+    text: 'Today · \d{1,2}:\d{2} [AP]M'
 - longPressOn:
     id: 'keypad-delete'
 - assertVisible:
@@ -110,18 +114,56 @@ tags:
 - assertVisible:
     id: 'entry-category-1'
     selected: false
-# While the phone's keyboard is up it takes the keypad's place, and Save stays in reach.
+# While the phone's keyboard is up it takes the keypad's place; the amount and Save stay in view.
+- assertVisible: 'Optional, e.g. Auto to office'
 - tapOn:
     id: 'entry-name'
 - inputText: 'Auto to the station'
 - assertNotVisible:
     id: 'keypad'
 - assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹120'
+- assertVisible:
     id: 'entry-save'
     enabled: true
-- hideKeyboard
+# Done closes it, and the keypad comes back.
+- pressKey: Enter
 - assertVisible:
     id: 'keypad-1'
+# So does a tap on the amount.
+- tapOn:
+    id: 'entry-name'
+- assertNotVisible:
+    id: 'keypad'
+- tapOn:
+    id: 'entry-amount'
+- assertVisible:
+    id: 'keypad-1'
+# So does Android Back, which leaves the screen only when the keyboard is closed. With no amount, Save is off
+# above the keyboard too.
+- longPressOn:
+    id: 'keypad-delete'
+- tapOn:
+    id: 'entry-name'
+- assertNotVisible:
+    id: 'keypad'
+- assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹0'
+- assertVisible:
+    id: 'entry-save'
+    enabled: false
+- back
+- assertVisible: 'New expense'
+- assertVisible:
+    id: 'keypad-1'
+- tapOn:
+    id: 'keypad-1'
+- tapOn:
+    id: 'keypad-2'
+- tapOn:
+    id: 'keypad-0'
 - assertVisible:
     id: 'entry-name'
     text: 'Auto to the station'
@@ -169,6 +211,8 @@ tags:
 - assertNotVisible: 'Account, .*'
 - tapOn:
     id: 'expense-detail-edit'
+- assertVisible: 'What was it?'
+- assertNotVisible: 'Merchant'
 - tapOn:
     id: 'edit-amount'
 - eraseText: 10
@@ -188,7 +232,8 @@ tags:
 - assertVisible: 'Today, ₹3,293'
 - assertNotVisible: 'Auto to the station, .*'
 
-# From All expenses, with an amount only: it takes the first category, and Save still goes to Home.
+# From All expenses, with an amount only: it takes the first category, and Save still goes to Home. With no name, it
+# goes by its category.
 - extendedWaitUntil:
     notVisible: 'Expense deleted'
     timeout: 15000
@@ -212,4 +257,33 @@ tags:
     direction: DOWN
 - assertVisible:
     id: 'home-expense-0'
-    text: 'Unknown, ₹50, Typed in, Today .*'
+    text: 'Food & dining, ₹50, Typed in, Today .*'
+- scrollUntilVisible:
+    element:
+      id: 'home-recent-action'
+    direction: DOWN
+- tapOn:
+    id: 'home-recent-action'
+- assertVisible:
+    id: 'expenses-row-0'
+    text: 'Food & dining, ₹50, Typed in'
+- tapOn:
+    id: 'expenses-row-0'
+- assertVisible: 'Food & dining'
+- assertVisible: 'Source, Typed in'
+- assertNotVisible: 'Unknown'
+# Edit leaves the name empty, and saves it without one.
+- tapOn:
+    id: 'expense-detail-edit'
+- assertVisible: 'What was it?'
+- assertVisible: 'Optional, e.g. Auto to office'
+- tapOn:
+    id: 'edit-amount'
+- eraseText: 10
+- inputText: '60'
+- hideKeyboard
+- tapOn:
+    id: 'edit-save'
+- assertVisible: '₹60'
+- assertVisible: 'Food & dining'
+- assertNotVisible: 'Unknown'
