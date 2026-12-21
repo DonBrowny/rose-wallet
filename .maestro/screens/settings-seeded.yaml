@@ -173,7 +173,9 @@ tags:
 - tapOn:
     id: 'settings-tour'
 - assertVisible: 'Getting Started'
-- runFlow: ../common/open-home.yaml
+- tapOn: 'Skip tour'
+- assertVisible:
+    id: 'home-add'
 
 # Show onboarding again: back to the start (#114 rebuilds it).
 - tapOn: 'Settings'

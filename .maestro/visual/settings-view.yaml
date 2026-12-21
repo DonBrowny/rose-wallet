@@ -1,4 +1,5 @@
-# Visual test of SettingsView (#112) in each of its states against its baselines.
+# Visual test of SettingsView (#112) in each of its states against its baselines. The Reset app dialog (56) is a
+# Modal over the gallery, which hides the story's render marker: Jest and settings-reset.yaml cover it.
 #
 #   pnpm test:visual settings-view           compare
 #   pnpm test:visual:update settings-view    record the baselines again (after an intended change)
@@ -132,26 +133,5 @@ tags:
     label: organisms-settingsview--large-narrow in extraDark
     env:
       STORY: organisms-settingsview--large-narrow
-      THEME: extraDark
-      CROP: settings-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-settingsview--reset-dialog in light
-    env:
-      STORY: organisms-settingsview--reset-dialog
-      THEME: light
-      CROP: settings-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-settingsview--reset-dialog in dark
-    env:
-      STORY: organisms-settingsview--reset-dialog
-      THEME: dark
-      CROP: settings-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-settingsview--reset-dialog in extraDark
-    env:
-      STORY: organisms-settingsview--reset-dialog
       THEME: extraDark
       CROP: settings-frame

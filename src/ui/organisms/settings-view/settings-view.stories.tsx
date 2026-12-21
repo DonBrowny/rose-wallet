@@ -108,7 +108,7 @@ const storyStyles = StyleSheet.create({
   },
   // Taller than the list, so nothing scrolls, and lifted so the frame shows its last 700 dp.
   lower: {
-    height: 1400,
-    marginTop: -700,
+    height: 1260,
+    marginTop: -560,
   },
 })

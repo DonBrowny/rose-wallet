@@ -1,5 +1,6 @@
 # Screen test of Reset app (#112, 56-Settings-reset) on the `standard` seed. Cancel, Android's Back and a tap on the
 # scrim close the dialog and keep the data; Reset wipes it and the app starts again on onboarding.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
 #
 #   pnpm test:screens settings-reset
 #
@@ -18,24 +19,24 @@ tags:
     direction: DOWN
 - tapOn:
     id: 'settings-reset'
-- assertVisible: 'Reset app?'
+- assertVisible: 'Reset app\?'
 - assertVisible: 'This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.'
 - tapOn: 'Cancel'
-- assertNotVisible: 'Reset app?'
+- assertNotVisible: 'Reset app\?'
 - tapOn:
     id: 'settings-reset'
-- assertVisible: 'Reset app?'
+- assertVisible: 'Reset app\?'
 - back
-- assertNotVisible: 'Reset app?'
+- assertNotVisible: 'Reset app\?'
 - assertVisible:
     id: 'settings-list'
 - tapOn:
     id: 'settings-reset'
-- assertVisible: 'Reset app?'
+- assertVisible: 'Reset app\?'
 # The scrim: above the dialog, which sits in the middle of the screen.
 - tapOn:
     point: '50%,10%'
-- assertNotVisible: 'Reset app?'
+- assertNotVisible: 'Reset app\?'
 - assertVisible:
     id: 'settings-list'
 # Nothing was wiped.
@@ -56,8 +57,7 @@ tags:
     visible: 'Hi, I am Rose'
     timeout: 60000
 # Started again with nothing: onboarding comes back after a restart too.
-- stopApp
-- openLink: 'rosewallet:///'
+- runFlow: ../common/restart-app.yaml
 - extendedWaitUntil:
     visible: 'Hi, I am Rose'
-    timeout: 60000
+    timeout: 30000
