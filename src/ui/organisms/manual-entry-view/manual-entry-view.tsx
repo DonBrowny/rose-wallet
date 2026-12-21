@@ -8,6 +8,7 @@ import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategor
 import { formatExpenseDay } from '@/utils/date/format-expense-day'
 import { formatTypedAmount, type AmountKey } from '@/utils/expense/type-amount'
 import { X } from 'lucide-react-native'
+import { useRef, type ComponentRef } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { styles } from './manual-entry-view.styles'
@@ -54,6 +55,12 @@ export function ManualEntryView({
 }: ManualEntryViewProps) {
   const hasAmount = Number(amount) > 0
   const shownAmount = formatTypedAmount(amount)
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+
+  // On a small phone the keyboard leaves little room: the name, last in the scroll, must not end up below it.
+  function keepNameInView() {
+    if (isKeyboardShown) scrollRef.current?.scrollToEnd({ animated: false })
+  }
 
   return (
     <KeyboardAvoidingView
@@ -107,6 +114,9 @@ export function ManualEntryView({
         </Text>
       </View>
       <ScrollView
+        ref={scrollRef}
+        testID='entry-scroll'
+        onLayout={keepNameInView}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps='handled'

@@ -4,7 +4,7 @@ import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen, within } from '@testing-library/react-native'
 import { X } from 'lucide-react-native'
-import { StyleSheet } from 'react-native'
+import { ScrollView, StyleSheet } from 'react-native'
 import { ManualEntryView, type ManualEntryViewProps } from './manual-entry-view'
 import * as stories from './manual-entry-view.stories'
 
@@ -142,6 +142,23 @@ describe('ManualEntryView', () => {
 
     expect(within(scroll).getByLabelText('What was it?')).toBeTruthy()
     expect(within(scroll).queryByTestId('entry-amount')).toBeNull()
+  })
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('scrolls the name into view when the room changes, with the keyboard up: %s', async (isKeyboardShown, times) => {
+    const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd')
+    scrollToEnd.mockClear()
+    await renderView({ isKeyboardShown })
+
+    await fireEvent(screen.getByTestId('entry-scroll'), 'layout')
+    expect(scrollToEnd).toHaveBeenCalledTimes(times)
+  })
+
+  it('never lets the scroll shrink to nothing, where Android would take the focus from the name', async () => {
+    await renderView()
+    expect(screen.getByTestId('entry-scroll')).toHaveStyle({ minHeight: 1 })
   })
 
   it("keeps Save off at ₹0 while the phone's keyboard is up", async () => {

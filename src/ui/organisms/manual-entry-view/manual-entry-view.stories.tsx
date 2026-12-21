@@ -116,7 +116,7 @@ export const Naming: Story = {
 /** The name before the amount: Save stays off, above the keyboard. */
 export const NamingNoAmount: Story = { ...Naming, args: { amount: '', isKeyboardShown: true } }
 
-/** The name on a small phone, 360 by 640 dp with the keyboard up: the amount and Save stay, the rest scrolls. */
+/** The name on a small phone, 360 by 640 dp with the keyboard up: the amount and Save stay, the name scrolls into view. */
 export const NamingNarrow: Story = {
   args: { amount: '99999999.99', name: 'Chai with Anjali', isKeyboardShown: true },
   decorators: [

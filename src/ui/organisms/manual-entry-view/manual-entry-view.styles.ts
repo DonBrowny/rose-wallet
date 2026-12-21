@@ -17,6 +17,9 @@ export const styles = StyleSheet.create((theme, rt) => ({
   },
   scroll: {
     flex: 1,
+    // On a small phone the keypad and the phone's keyboard are both there for a few frames. With no height left, Android
+    // would take the focus from the name field, and its keyboard would stay up with nothing to close it.
+    minHeight: 1,
   },
   top: {
     paddingTop: 30,

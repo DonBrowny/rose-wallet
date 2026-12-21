@@ -122,6 +122,10 @@ tags:
 - assertNotVisible:
     id: 'keypad'
 - assertVisible:
+    id: 'entry-name'
+    text: 'Auto to the station'
+    focused: true
+- assertVisible:
     id: 'entry-amount'
     text: 'Amount, ₹120'
 - assertVisible:
