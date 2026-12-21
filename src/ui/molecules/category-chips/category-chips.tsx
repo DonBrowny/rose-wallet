@@ -9,20 +9,29 @@ export interface CategoryChipsProps {
   categories: { id: number; name: string; look: CategoryLook }[]
   selectedId: number | null
   onSelect: (id: number) => void
+  /** s is the smaller chip under the review card (13). Defaults to m. */
+  size?: 'm' | 's'
   /** Each chip gets `${testID}-${id}`. */
   testID?: string
 }
 
-/** A few categories to pick one from (11-Manual-entry). */
-export function CategoryChips({ categories, selectedId, onSelect, testID = 'category' }: CategoryChipsProps) {
+/** A few categories to pick one from (11-Manual-entry, 13-SMS-review). */
+export function CategoryChips({
+  categories,
+  selectedId,
+  onSelect,
+  size = 'm',
+  testID = 'category',
+}: CategoryChipsProps) {
   return (
-    <View style={styles.container}>
+    <View style={styles.container(size)}>
       <SectionLabel title='Category' />
-      <View style={styles.chips}>
+      <View style={styles.chips(size)}>
         {categories.map(({ id, name, look }) => (
           <Chip
             key={id}
             testID={`${testID}-${id}`}
+            size={size}
             label={name}
             icon={look.kind === 'letter' ? undefined : look.icon}
             letter={look.kind === 'letter' ? look : undefined}

@@ -1,7 +1,15 @@
-import { categories, merchants, smsMessages, TRANSACTION_TYPE, transactions, type NewTransaction } from '@/db/schema'
+import {
+  categories,
+  merchantCategoryGroups,
+  merchants,
+  smsMessages,
+  TRANSACTION_TYPE,
+  transactions,
+  type NewTransaction,
+} from '@/db/schema'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { asc, eq } from 'drizzle-orm'
-import { commitSmsSave, planSmsSave, saveSmsTransaction, type SmsSaveInput } from './save-sms-transaction'
+import { commitSmsSave, planSmsSave, saveSmsTransaction, undoSmsSave, type SmsSaveInput } from './save-sms-transaction'
 
 // Synthetic SMS and merchants only.
 const MARCH_3 = new Date(2026, 2, 3, 8, 41)
@@ -221,5 +229,44 @@ describe('saveSmsTransaction', () => {
     const plan = await planSmsSave(db, await smsInput())
 
     await expect(commitSmsSave(db, plan, { separate: true })).rejects.toThrow('marked for review')
+  })
+
+  describe('undoSmsSave', () => {
+    it('deletes the row the save inserted, so the same SMS can be saved again', async () => {
+      const input = await smsInput()
+      const saved = await saveSmsTransaction(db, input, neverAsk)
+
+      await undoSmsSave(db, saved.undo)
+
+      expect(await db.select().from(transactions)).toEqual([])
+      expect(await db.select().from(merchantCategoryGroups)).toEqual([])
+      expect((await saveSmsTransaction(db, input, neverAsk)).kind).toBe('inserted')
+    })
+
+    it('gives a row that was there before the save its values back', async () => {
+      const dairy = await addMerchant('SUNRISE DA')
+      await addStatementRow({ refNumber: REF, merchantId: dairy, description: 'milk' })
+      const before = await db.select().from(transactions)
+
+      const saved = await saveSmsTransaction(db, await smsInput(), neverAsk)
+      expect(await db.select().from(transactions)).not.toEqual(before)
+      await undoSmsSave(db, saved.undo)
+
+      expect(await db.select().from(transactions)).toEqual(before)
+    })
+
+    it('keeps a category link that was there before the save', async () => {
+      await saveSmsTransaction(db, await smsInput(), neverAsk)
+      const second = await saveSmsTransaction(
+        db,
+        await smsInput({ body: 'Rs.200 spent on Card XX9876 at SUNRISE DAIRY.', occurredAt: new Date(2026, 5, 9) }),
+        neverAsk
+      )
+
+      await undoSmsSave(db, second.undo)
+
+      expect(await db.select().from(merchantCategoryGroups)).toHaveLength(1)
+      expect(await db.select().from(transactions)).toHaveLength(1)
+    })
   })
 })

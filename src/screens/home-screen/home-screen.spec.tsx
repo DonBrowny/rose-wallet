@@ -3,6 +3,7 @@ import { getFavoriteCategories } from '@/services/database/categories-repository
 import { fetchExpensesByMonth, fetchRecentExpenses } from '@/services/database/transactions-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
+import { SmsSyncService, type SyncResult } from '@/services/sms-parsing/sms-sync-service'
 import type { Expense } from '@/types/expense'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
@@ -22,6 +23,9 @@ jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/categories-repository')
 jest.mock('@/services/database/transactions-repository')
 jest.mock('@/services/sms-parsing/allow-sms-access')
+jest.mock('@/services/sms-parsing/sms-sync-service', () => ({
+  SmsSyncService: { syncWithQueue: jest.fn(), triageQueue: jest.fn() },
+}))
 jest.mock('@/services/sms-parsing/sms-permission-service', () => ({
   SMSPermissionService: { checkPermission: jest.fn() },
 }))
@@ -59,6 +63,7 @@ beforeEach(() => {
   storage.remove(MMKV_KEYS.SMS.BANNER_DISMISSED_AT)
   storage.remove(MMKV_KEYS.SMS.BANNER_DISMISS_COUNT)
   setSmsAccess(true)
+  setQueue(0)
   jest.mocked(getFavoriteCategories).mockResolvedValue([food, bills])
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
@@ -70,6 +75,18 @@ afterEach(() => {
 
 function setSmsAccess(granted: boolean) {
   jest.mocked(SMSPermissionService.checkPermission).mockResolvedValue({ granted, canAskAgain: true, message: '' })
+}
+
+function setQueue(length: number) {
+  const extracted = Array.from({ length }, (_, id) => ({
+    sms: { id: String(id), body: 'Rs.480 debited', address: 'AD-HDFCBK-S', date: id },
+    patternId: 1,
+    amount: 480,
+    type: 'debit',
+  }))
+  const result = { extracted, candidates: [], heldBack: [], ignored: 0, totalRead: length } as unknown as SyncResult
+  jest.mocked(SmsSyncService.syncWithQueue).mockResolvedValue(result)
+  jest.mocked(SmsSyncService.triageQueue).mockResolvedValue(result)
 }
 
 async function renderHome(expenses: Expense[]) {
@@ -183,6 +200,28 @@ describe('HomeScreen', () => {
     await fireEvent.press(screen.getByText('Allow SMS access'))
     await act(() => jest.advanceTimersByTimeAsync(10))
     expect(screen.queryByTestId('home-sms-banner')).toBeNull()
+  })
+
+  it('leads to the messages that wait for review, and reads new ones when the app comes back', async () => {
+    setQueue(2)
+    await renderHome([expense(1, 1000, EARLIER)])
+
+    await fireEvent.press(screen.getByText('2 messages read on-device'))
+    expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/add-expense')
+
+    setQueue(3)
+    jest.setSystemTime(new Date(2026, 7, 18, 10))
+    await act(() => changeAppState('active'))
+    await act(() => jest.advanceTimersByTimeAsync(10))
+    expect(screen.getByText('3 messages read on-device')).toBeTruthy()
+  })
+
+  it('shows the month when the messages cannot be read', async () => {
+    jest.mocked(SmsSyncService.syncWithQueue).mockRejectedValue(new Error('SMS reading is not available'))
+    await renderHome([expense(1, 1000, EARLIER)])
+
+    expect(screen.getByTestId('home-gauge')).toBeTruthy()
+    expect(screen.queryByText(/not available/)).toBeNull()
   })
 
   it('hides the SMS banner on Not now', async () => {

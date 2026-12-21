@@ -62,3 +62,22 @@ export const OwnCategories: Story = {
     </StoryScroll>
   ),
 }
+
+/** The small chips under the review card (13), with none and with one picked. */
+export const Small: Story = {
+  render: (args) => (
+    <StoryScroll>
+      <CategoryChips
+        {...args}
+        size='s'
+        selectedId={null}
+      />
+      <CategoryChips
+        {...args}
+        size='s'
+        categories={STORY_OWN_CATEGORIES}
+        selectedId={4}
+      />
+    </StoryScroll>
+  ),
+}

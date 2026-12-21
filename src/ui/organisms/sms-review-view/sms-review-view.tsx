@@ -1,0 +1,302 @@
+import type { ReviewSpend } from '@/types/review-spend'
+import { Button } from '@/ui/atoms/button/button'
+import { Icon } from '@/ui/atoms/icon/icon'
+import { Segmented, type SegmentedOption } from '@/ui/atoms/segmented/segmented'
+import { SkeletonBlock, SkeletonGroup } from '@/ui/atoms/skeleton-block/skeleton-block'
+import { TextButton } from '@/ui/atoms/text-button/text-button'
+import { Text } from '@/ui/atoms/text/text'
+import { AppBar } from '@/ui/molecules/app-bar/app-bar'
+import { Banner } from '@/ui/molecules/banner/banner'
+import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
+import { REVIEW_CARD_HEIGHT } from '@/ui/molecules/review-card/review-card.styles'
+import { ReviewListCard } from '@/ui/molecules/review-list-card/review-list-card'
+import { RecategoriseSheet } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
+import { ReviewDeck, type ReviewDeckProps } from '@/ui/organisms/review-deck/review-deck'
+import { FlashList } from '@shopify/flash-list'
+import {
+  Braces,
+  CircleAlert,
+  CircleCheck,
+  GalleryVerticalEnd,
+  Menu,
+  MessageSquareOff,
+  RotateCcw,
+  RotateCw,
+} from 'lucide-react-native'
+import { useState } from 'react'
+import { ScrollView, View } from 'react-native'
+import { CLEAR_ICON_SIZE, styles } from './sms-review-view.styles'
+
+export type ReviewMode = 'cards' | 'list'
+
+export interface SmsReviewViewProps extends Omit<ReviewDeckProps, 'spends'> {
+  /** The queue, newest first. Undefined while it loads. */
+  spends?: ReviewSpend[]
+  mode: ReviewMode
+  onMode: (mode: ReviewMode) => void
+  /** How many message formats there are, and how many need review. The banner shows when some do. */
+  formats?: { toReview: number; total: number }
+  onOpenFormats: () => void
+  /** There is an Add or a Skip to take back. */
+  canUndo?: boolean
+  onUndo: () => void
+  /** The queue could not be read. */
+  failed?: boolean
+  onRetry: () => void
+  /** Rose has no SMS access: what it read before can still be reviewed. */
+  smsOff?: boolean
+  onAllowSms: () => void
+  onBack: () => void
+  /** "Back to home", once nothing is left. */
+  onHome: () => void
+}
+
+const MODES: SegmentedOption<ReviewMode>[] = [
+  { value: 'cards', icon: GalleryVerticalEnd, accessibilityLabel: 'Card view' },
+  { value: 'list', icon: Menu, accessibilityLabel: 'List view' },
+]
+
+/** The spends Rose read from messages, to add or skip: as a stack of cards (13) or a list (14), until none is left (15). */
+export function SmsReviewView(props: SmsReviewViewProps) {
+  const { spends, mode, onMode, canUndo = false, failed = false, smsOff = false, onBack } = props
+
+  function body() {
+    if (failed) return <LoadError onRetry={props.onRetry} />
+    if (!spends) return <Loading mode={mode} />
+    // After the last card, Undo stays in reach.
+    if (spends.length === 0 && smsOff && !canUndo) return <SmsOff onAllow={props.onAllowSms} />
+    if (spends.length > 0 && mode === 'list') {
+      return (
+        <ReviewList
+          {...props}
+          spends={spends}
+        />
+      )
+    }
+    return (
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
+        <Banners {...props} />
+        <View style={styles.count}>
+          <Text
+            testID='review-count'
+            variant='meta'
+            tone='muted'
+            tabular
+            accessibilityLiveRegion='polite'
+          >
+            {`${spends.length} left`}
+          </Text>
+          <TextButton
+            testID='review-undo'
+            label='Undo'
+            icon={RotateCcw}
+            disabled={!canUndo}
+            onPress={props.onUndo}
+          />
+        </View>
+        {spends.length > 0 ? (
+          <ReviewDeck
+            {...props}
+            spends={spends}
+          />
+        ) : (
+          <Clear onHome={props.onHome} />
+        )}
+      </ScrollView>
+    )
+  }
+
+  return (
+    <View style={styles.container}>
+      <AppBar
+        title='Review detected spends'
+        onBack={onBack}
+        right={
+          <Segmented
+            testID='review-mode'
+            accessibilityLabel='View'
+            options={MODES}
+            value={mode}
+            onChange={onMode}
+          />
+        }
+      />
+      {body()}
+    </View>
+  )
+}
+
+function Banners({ formats, onOpenFormats, smsOff, onAllowSms }: SmsReviewViewProps) {
+  const hasFormats = !!formats && formats.toReview > 0
+  if (!hasFormats && !smsOff) return null
+
+  return (
+    <View style={styles.banners}>
+      {smsOff ? (
+        <Banner
+          testID='review-sms-banner'
+          icon={MessageSquareOff}
+          title='SMS access is off'
+          text='New messages aren’t read until you allow it'
+          actionLabel='Allow'
+          onPress={onAllowSms}
+        />
+      ) : null}
+      {hasFormats ? (
+        <Banner
+          testID='review-formats'
+          icon={Braces}
+          title='Message formats'
+          text={`${formats.toReview} of ${formats.total} ${formats.total === 1 ? 'format' : 'formats'} still ${
+            formats.toReview === 1 ? 'needs' : 'need'
+          } your review`}
+          onPress={onOpenFormats}
+        />
+      ) : null}
+    </View>
+  )
+}
+
+function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
+  const { spends, now, categories, onSelectCategory, onAdd, onSkip } = props
+  const [picking, setPicking] = useState<ReviewSpend | null>(null)
+  const [isPickerOpen, setIsPickerOpen] = useState(false)
+
+  return (
+    <>
+      <FlashList
+        testID='review-list'
+        data={spends}
+        keyExtractor={({ id }) => String(id)}
+        renderItem={({ item, index }) => (
+          <ReviewListCard
+            testID={`review-item-${index}`}
+            spend={item}
+            now={now}
+            onPressCategory={() => {
+              setPicking(item)
+              setIsPickerOpen(true)
+            }}
+            onSkip={() => onSkip(item)}
+            onAdd={() => onAdd(item)}
+          />
+        )}
+        extraData={now}
+        ItemSeparatorComponent={Gap}
+        ListHeaderComponent={
+          <View style={styles.listHead}>
+            <Banners {...props} />
+          </View>
+        }
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      />
+      <RecategoriseSheet
+        visible={isPickerOpen}
+        merchantName={picking?.merchant ?? ''}
+        categories={categories}
+        currentCategoryId={picking?.category.id ?? null}
+        pastExpenseCount={null}
+        onClose={() => setIsPickerOpen(false)}
+        onMove={(categoryId) => picking && onSelectCategory(picking, categoryId)}
+      />
+    </>
+  )
+}
+
+function Gap() {
+  return <View style={styles.gap} />
+}
+
+function Clear({ onHome }: { onHome: () => void }) {
+  return (
+    <View
+      testID='review-clear'
+      style={styles.clear}
+    >
+      <Icon
+        icon={CircleCheck}
+        color='brandLink'
+        size={CLEAR_ICON_SIZE}
+      />
+      <Text
+        accessibilityRole='header'
+        style={styles.clearTitle}
+      >
+        Queue clear
+      </Text>
+      <Text
+        variant='meta'
+        tone='subtle'
+        style={styles.clearText}
+      >
+        Nothing left to review.
+      </Text>
+      <Button
+        testID='review-home'
+        label='Back to home'
+        onPress={onHome}
+        style={styles.clearAction}
+      />
+    </View>
+  )
+}
+
+function SmsOff({ onAllow }: { onAllow: () => void }) {
+  return (
+    <EmptyState
+      testID='review-sms-off'
+      icon={MessageSquareOff}
+      title='SMS access is off'
+      text='Rose finds your spends by reading your bank messages on this phone. Allow SMS access to review them here.'
+      actionLabel='Allow SMS access'
+      onAction={onAllow}
+      style={styles.state}
+    />
+  )
+}
+
+function LoadError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <EmptyState
+      testID='review-error'
+      icon={CircleAlert}
+      title='Something went wrong'
+      text='Rose couldn’t get the messages to review. Your messages are safe on this phone. Try again, and if it keeps happening, restart the app.'
+      actionLabel='Try again'
+      actionIcon={RotateCw}
+      onAction={onRetry}
+      style={styles.state}
+    />
+  )
+}
+
+function Loading({ mode }: { mode: ReviewMode }) {
+  const label = 'Reading your messages'
+  const heights = mode === 'cards' ? [REVIEW_CARD_HEIGHT] : [190, 190, 190]
+
+  return (
+    <SkeletonGroup
+      testID='review-loading'
+      accessibilityLabel={label}
+      style={styles.loading}
+    >
+      <Text
+        variant='caption'
+        tone='muted'
+      >
+        {`${label}…`}
+      </Text>
+      {heights.map((height, index) => (
+        <SkeletonBlock
+          key={index}
+          height={height}
+          radius='md'
+        />
+      ))}
+    </SkeletonGroup>
+  )
+}

@@ -1,0 +1,123 @@
+# Screen test of the SMS review (#115) on the `empty` seed. "Scan messages" on the add sheet opens it. Without SMS
+# access it explains it and offers to allow it, with no error; refused, it stays. Android Back and the on-screen Back
+# both return to Home. With access it reads the phone's messages: seeds have none, so what it finds depends on the
+# emulator's inbox. With nothing to review it says so and leads home; with a card, Skip and Undo leave the data as it
+# was, and the view switches to the list and back. Jest and the stories cover the cards and the list in full.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+#   pnpm test:screens sms-review-seeded
+#
+# seed: empty
+appId: com.rosewallet.app
+name: SMS review on its seed
+tags:
+  - screens
+  - seeded
+env:
+  METRO_PORT: '8081'
+---
+# Without SMS access.
+- launchApp:
+    permissions:
+      sms: deny
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Scan messages'
+- assertVisible: 'Review detected spends'
+- extendedWaitUntil:
+    visible:
+      id: 'review-sms-off'
+    timeout: 30000
+- assertVisible: 'SMS access is off'
+- assertVisible: 'Rose finds your spends by reading your bank messages on this phone. Allow SMS access to review them here.'
+- assertNotVisible: 'Something went wrong'
+- assertNotVisible: '.*[Ee]rror.*'
+- tapOn: 'Allow SMS access'
+- runFlow:
+    when:
+      visible: 'Don.t allow'
+    commands:
+      - tapOn: 'Don.t allow'
+- runFlow:
+    when:
+      visible: 'App info'
+    commands:
+      - back
+- assertVisible:
+    id: 'review-sms-off'
+# Android Back, then the on-screen Back.
+- back
+- assertVisible:
+    id: 'home-add'
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Scan messages'
+- assertVisible:
+    id: 'review-sms-off'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'home-add'
+
+# With SMS access.
+- launchApp:
+    permissions:
+      sms: allow
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Scan messages'
+- extendedWaitUntil:
+    notVisible:
+      id: 'review-loading'
+    timeout: 60000
+- assertNotVisible:
+    id: 'review-sms-off'
+- assertNotVisible:
+    id: 'review-error'
+- assertVisible: '\d+ left'
+- runFlow:
+    when:
+      visible:
+        id: 'review-clear'
+    commands:
+      - assertVisible: 'Queue clear'
+      - assertVisible: 'Nothing left to review.'
+      - tapOn: 'List view'
+      - assertVisible:
+          id: 'review-clear'
+      - tapOn:
+          id: 'review-home'
+      - assertVisible:
+          id: 'home-add'
+- runFlow:
+    when:
+      visible:
+        id: 'review-card'
+    commands:
+      - copyTextFrom:
+          id: 'review-count'
+      - evalScript: ${output.before = maestro.copiedText}
+      - tapOn:
+          id: 'review-skip'
+      - assertNotVisible: ${output.before}
+      - tapOn:
+          id: 'review-undo'
+      - assertVisible: ${output.before}
+      - tapOn: 'List view'
+      - assertVisible:
+          id: 'review-item-0'
+      - tapOn: 'Card view'
+      - assertVisible:
+          id: 'review-card'
+      - back
+      - assertVisible:
+          id: 'home-add'

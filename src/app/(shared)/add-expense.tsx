@@ -1,3 +1,3 @@
-import AddExpenseScreen from '@/screens/add-expense/add-expense'
+import { SmsReviewScreen } from '@/screens/sms-review-screen/sms-review-screen'
 
-export default AddExpenseScreen
+export default SmsReviewScreen

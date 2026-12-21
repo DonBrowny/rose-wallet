@@ -1,13 +1,15 @@
 import { SMS_MATCH_STATUS, TRANSACTION_TYPE, type TransactionType } from '@/db/schema'
 import {
   saveSmsTransaction,
+  undoSmsSave,
   type SaveSmsOptions,
   type SmsSaveResult,
 } from '@/services/transaction-ingest/save-sms-transaction'
-import { updateLastReadSmsTimestamp } from '@/utils/mmkv/storage'
 import { getDrizzleDb } from './db'
 import { ensurePatternSmsGroupLink } from './patterns-repository'
 import { updateSmsMatchStatusByIds } from './sms-messages-repository'
+
+export type SavedExpense = SmsSaveResult & { smsId: number; patternId?: number }
 
 interface SaveExpense {
   /** Residual-queue row of the source SMS — every reviewed expense is queue-backed. */
@@ -30,10 +32,7 @@ interface SaveExpense {
  * brought it, say), that row is updated instead of a second one being inserted; a match that
  * is not certain is put to the user through `confirmSameTransaction`.
  */
-export async function saveExpense(
-  input: SaveExpense,
-  options: SaveSmsOptions
-): Promise<SmsSaveResult & { smsId: number; patternId?: number }> {
+export async function saveExpense(input: SaveExpense, options: SaveSmsOptions): Promise<SavedExpense> {
   try {
     const { description, patternId, smsId, smsDate } = input
     const amount = Number(input.amount)
@@ -61,11 +60,17 @@ export async function saveExpense(
     if (patternId) {
       await ensurePatternSmsGroupLink(patternId, smsId, 1.0)
     }
-    updateLastReadSmsTimestamp(smsDate)
 
     return { ...saved, smsId, patternId }
   } catch (error) {
     console.error('saveExpense failed', error)
     throw error
   }
+}
+
+/** Takes back saveExpense: the expense goes, and the SMS waits for review again. */
+export async function undoSaveExpense({ smsId, undo }: SavedExpense): Promise<void> {
+  // The SMS first: cut short in between, it is in the queue, and saving it again links the row that is still there.
+  await updateSmsMatchStatusByIds([smsId], SMS_MATCH_STATUS.Unmatched)
+  await undoSmsSave(getDrizzleDb(), undo)
 }

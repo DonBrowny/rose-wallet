@@ -20,7 +20,7 @@ import { formatExpenseDay } from '@/utils/date/format-expense-day'
 import { monthDays } from '@/utils/date/month-days'
 import type { MonthSummary } from '@/utils/expense/summarize-month'
 import { formatCurrency } from '@/utils/formatter/format-currency'
-import { CircleAlert, RotateCw } from 'lucide-react-native'
+import { CircleAlert, MessageSquareText, RotateCw } from 'lucide-react-native'
 import { useEffect } from 'react'
 import { AccessibilityInfo, ScrollView, View } from 'react-native'
 import { styles } from './home-view.styles'
@@ -39,6 +39,8 @@ export interface HomeViewProps {
   recent: Expense[]
   /** Rose has no SMS access. Over budget, only the budget's banner shows. */
   smsOff?: boolean
+  /** How many spends wait for review. The banner shows when there is no other. */
+  toReview?: number
   onHistory: () => void
   onSettings: () => void
   onEditBudget: () => void
@@ -68,6 +70,7 @@ export function HomeView({
   categories,
   recent,
   smsOff = false,
+  toReview = 0,
   onHistory,
   onSettings,
   onEditBudget,
@@ -140,6 +143,15 @@ export function HomeView({
             testID='home-sms-banner'
             onAllow={onAllowSms}
             onDismiss={onDismissSms}
+            style={styles.banner}
+          />
+        ) : toReview > 0 ? (
+          <Banner
+            testID='home-review-banner'
+            icon={MessageSquareText}
+            title={`${toReview} ${toReview === 1 ? 'message' : 'messages'} read on-device`}
+            text={`Review before ${toReview === 1 ? 'it joins' : 'they join'} your ledger`}
+            onPress={onScanMessages}
             style={styles.banner}
           />
         ) : null}

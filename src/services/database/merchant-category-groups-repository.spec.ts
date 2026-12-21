@@ -2,7 +2,13 @@ import { categories, merchantCategoryGroups, merchants, TRANSACTION_TYPE, transa
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { asc } from 'drizzle-orm'
 import { findMerchants } from '@/services/transaction-ingest/resolve-merchants'
-import { getMerchantCategoryIds, recategoriseExpense, setMerchantCategory } from './merchant-category-groups-repository'
+import {
+  ensureMerchantCategoryGroup,
+  getCategoryIdsByMerchantName,
+  getMerchantCategoryIds,
+  recategoriseExpense,
+  setMerchantCategory,
+} from './merchant-category-groups-repository'
 
 // Synthetic merchant names only.
 describe('merchant category groups repository', () => {
@@ -43,6 +49,28 @@ describe('merchant category groups repository', () => {
     const rows = await db.select().from(transactions).orderBy(asc(transactions.id))
     return rows.map((t) => t.categoryId)
   }
+
+  it('links a merchant to a category once, and says when the link is new', async () => {
+    const dairy = await addMerchant('Sunrise Dairy')
+    const groceries = await addCategory('Groceries')
+
+    const linkId = await ensureMerchantCategoryGroup(db, dairy, groceries)
+
+    expect(await ensureMerchantCategoryGroup(db, dairy, groceries)).toBeNull()
+    expect(await db.select().from(merchantCategoryGroups)).toEqual([
+      expect.objectContaining({ id: linkId, merchantId: dairy, categoryId: groceries }),
+    ])
+  })
+
+  it('reads the first category of each merchant by its name', async () => {
+    const dairy = await addMerchant('Sunrise Dairy')
+    await addMerchant('River Cafe')
+    const groceries = await addCategory('Groceries')
+    await ensureMerchantCategoryGroup(db, dairy, groceries)
+    await ensureMerchantCategoryGroup(db, dairy, await addCategory('Treats'))
+
+    expect(await getCategoryIdsByMerchantName(db)).toEqual(new Map([['Sunrise Dairy', groceries]]))
+  })
 
   describe('setMerchantCategory', () => {
     it('categorizes the merchant’s uncategorized transactions only', async () => {

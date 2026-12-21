@@ -6,7 +6,7 @@ import { Car } from 'lucide-react-native'
 import { CategoryChips } from './category-chips'
 import * as stories from './category-chips.stories'
 
-const { Playground, EachSelected, OwnCategories } = composeStories(stories)
+const { Playground, EachSelected, OwnCategories, Small } = composeStories(stories)
 
 const selected = () => screen.getAllByRole('button', { selected: true }).map((chip) => chip.props.accessibilityLabel)
 
@@ -63,5 +63,13 @@ describe('CategoryChips', () => {
     await render(<OwnCategories />)
     expect(screen.getAllByText('P', { includeHiddenElements: true })).toHaveLength(2)
     expect(selected()).toEqual(['Pets', 'Weekend trips with the whole family and friends from college'])
+  })
+
+  it('keeps small chips at a 44 dp touch target', async () => {
+    await render(<Small />)
+
+    const chip = screen.getAllByRole('button')[0]
+    expect(chip.props.hitSlop).toEqual({ top: 7, bottom: 7, left: 0, right: 0 })
+    expect(selected()).toHaveLength(1)
   })
 })
