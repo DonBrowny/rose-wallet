@@ -9,12 +9,13 @@ interface StoryScrollProps {
   children: ReactNode
 }
 
-/** A scrolling column of sections. */
+/** A scrolling column of sections. No scroll bar: it fades out, so a screenshot may or may not catch it. */
 export function StoryScroll({ children }: StoryScrollProps) {
   return (
     <ScrollView
       style={styles.scroll}
       contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
     >
       {children}
     </ScrollView>

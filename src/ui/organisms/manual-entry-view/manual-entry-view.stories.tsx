@@ -100,7 +100,16 @@ export const Narrow: Story = {
 export const NoCategories: Story = { args: { amount: '480', categories: [], categoryId: null } }
 
 /** The phone's keyboard is up for the name, in place of the keypad. */
-export const Naming: Story = { args: { amount: '480', name: 'Chai with', isKeyboardShown: true } }
+export const Naming: Story = {
+  args: { amount: '480', name: 'Chai with', isKeyboardShown: true },
+  decorators: [
+    (Story) => (
+      <View style={storyStyles.aboveKeyboard}>
+        <Story />
+      </View>
+    ),
+  ],
+}
 
 /** The save is under way: Save is off. */
 export const Saving: Story = { args: { amount: '480', name: 'Chai with Anjali', isSaving: true } }
@@ -132,6 +141,11 @@ const storyStyles = StyleSheet.create((_theme, rt) => ({
     flex: 1,
     marginTop: -rt.insets.top,
     marginBottom: -rt.insets.bottom,
+  },
+  // Above the keyboard the view has no bottom inset, so there is none to cut off.
+  aboveKeyboard: {
+    flex: 1,
+    marginBottom: rt.insets.bottom,
   },
   narrow: {
     flex: 1,
