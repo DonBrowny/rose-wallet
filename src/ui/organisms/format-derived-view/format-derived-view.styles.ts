@@ -9,6 +9,10 @@ export const styles = StyleSheet.create((theme, rt) => ({
     paddingTop: rt.insets.top,
     backgroundColor: theme.colors.bgScreen,
   },
+  // A long sender's name ends before the pill, not against it.
+  status: {
+    marginLeft: theme.spacing.sm,
+  },
   scroll: {
     flex: 1,
   },

@@ -69,6 +69,8 @@ describe('FormatDerivedView', () => {
     await render(<CannotRead />)
 
     expect(screen.getByText('Rose can’t read this message')).toBeTruthy()
+    expect(screen.queryByTestId('format-sample-0-message-amount')).toBeNull()
+    expect(screen.getByTestId('format-sample-1-message-amount')).toBeTruthy()
     expect(screen.getByText(/^Built from the one example you tagged\./)).toBeTruthy()
   })
 

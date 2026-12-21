@@ -106,10 +106,12 @@ function Format({
         title={name}
         onBack={onBack}
         right={
-          <StatusPill
-            testID='format-status'
-            status={status}
-          />
+          <View style={styles.status}>
+            <StatusPill
+              testID='format-status'
+              status={status}
+            />
+          </View>
         }
       />
       <ScrollView

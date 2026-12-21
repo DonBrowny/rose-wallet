@@ -60,7 +60,15 @@ export const CannotRead: Story = {
     format: {
       ...DERIVED,
       messages: 2,
-      latest: [{ ...DERIVED.latest[0], amount: undefined, merchant: undefined }, DERIVED.latest[1]],
+      latest: [
+        {
+          ...DERIVED.latest[0],
+          body: DERIVED.latest[0].body.replace('spent on', 'spent today on'),
+          amount: undefined,
+          merchant: undefined,
+        },
+        DERIVED.latest[1],
+      ],
     },
   },
 }
