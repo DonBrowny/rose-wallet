@@ -1,0 +1,151 @@
+import { layOutCard } from '@/test-utils/swipe'
+import { composeStories } from '@storybook/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import type { ReactElement } from 'react'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import * as stories from './sms-review-view.stories'
+
+const {
+  Playground,
+  Cards,
+  CanUndo,
+  List,
+  Clear,
+  ClearCanUndo,
+  Loading,
+  LoadingList,
+  SmsOff,
+  SmsOffList,
+  SmsOffEmpty,
+  Failed,
+  Narrow,
+  NarrowList,
+} = composeStories(stories)
+
+function renderView(element: ReactElement) {
+  return render(element, { wrapper: GestureHandlerRootView })
+}
+
+const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }))
+const undo = () => screen.getByRole('button', { name: 'Undo' })
+
+describe('SmsReviewView', () => {
+  it('counts what is left, and has nothing to undo at first', async () => {
+    await renderView(<Cards />)
+    expect(screen.getByRole('header', { name: 'Review detected spends' })).toBeTruthy()
+    expect(screen.getByTestId('review-count')).toHaveTextContent('3 left')
+    expect(undo()).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Card view' })).toBeChecked()
+  })
+
+  it('adds, skips and takes back the last one', async () => {
+    await renderView(<Playground />)
+    await layOutCard('review-card')
+    await press('Add')
+    await waitFor(() => expect(screen.getByTestId('review-count')).toHaveTextContent('2 left'))
+    expect(screen.getByText('Apollo Pharmacy')).toBeTruthy()
+
+    await press('Undo')
+    expect(screen.getByTestId('review-count')).toHaveTextContent('3 left')
+    expect(screen.getByText('Swiggy Instamart')).toBeTruthy()
+    expect(undo()).toBeDisabled()
+  })
+
+  it('shows the same queue as a list, each with its own category', async () => {
+    await renderView(<Playground />)
+    await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+    expect(screen.getAllByRole('button', { name: /^Add / })).toHaveLength(3)
+
+    await press('Category for Apollo Pharmacy, Health')
+    await fireEvent.press(screen.getByTestId('recategorise-option-5'))
+    await press('Move to Shopping')
+    expect(screen.getByLabelText('Category for Apollo Pharmacy, Shopping')).toBeTruthy()
+    expect(screen.getByLabelText('Category for Swiggy Instamart, Groceries')).toBeTruthy()
+
+    await press(/^Skip Apollo Pharmacy/)
+    expect(screen.getAllByRole('button', { name: /^Add / })).toHaveLength(2)
+  })
+
+  it.each([Cards, List, Clear])('leads to the message formats while some need review', async (Story) => {
+    const onOpenFormats = jest.fn()
+    await renderView(<Story onOpenFormats={onOpenFormats} />)
+    await press('Message formats, 3 of 7 formats still need your review')
+    expect(onOpenFormats).toHaveBeenCalledTimes(1)
+  })
+
+  it('says it for one format, and leaves the banner out when none needs review', async () => {
+    await renderView(<Narrow />)
+    expect(screen.getByText('1 of 1 format still needs your review')).toBeTruthy()
+    await screen.rerender(<CanUndo />)
+    expect(screen.queryByTestId('review-formats')).toBeNull()
+    await screen.rerender(<Cards formats={undefined} />)
+    expect(screen.queryByTestId('review-formats')).toBeNull()
+  })
+
+  it('says when nothing is left, in both views, and leads home', async () => {
+    const onHome = jest.fn()
+    await renderView(
+      <Clear
+        mode='list'
+        onHome={onHome}
+      />
+    )
+    expect(screen.getByText('0 left')).toBeTruthy()
+    expect(screen.getByRole('header', { name: 'Queue clear' })).toBeTruthy()
+    expect(screen.getByText('Nothing left to review.')).toBeTruthy()
+    await press('Back to home')
+    expect(onHome).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([undefined, true])('takes back the last one of the queue (SMS access off: %s)', async (smsOff) => {
+    const onUndo = jest.fn()
+    await renderView(
+      <ClearCanUndo
+        smsOff={smsOff}
+        onUndo={onUndo}
+      />
+    )
+    await press('Undo')
+    expect(onUndo).toHaveBeenCalledTimes(1)
+  })
+
+  it('explains that SMS access is off, and offers to allow it', async () => {
+    const onAllowSms = jest.fn()
+    await renderView(<SmsOffEmpty onAllowSms={onAllowSms} />)
+    expect(screen.getByText('SMS access is off')).toBeTruthy()
+    expect(screen.getByText(/^Rose finds your spends by reading your bank messages on this phone\./)).toBeTruthy()
+    await press('Allow SMS access')
+    expect(onAllowSms).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([SmsOff, SmsOffList])('keeps what was read before when SMS access is off', async (Story) => {
+    const onAllowSms = jest.fn()
+    await renderView(<Story onAllowSms={onAllowSms} />)
+    expect(screen.getByText('Swiggy Instamart')).toBeTruthy()
+    await press(/^SMS access is off/)
+    expect(onAllowSms).toHaveBeenCalledTimes(1)
+  })
+
+  it('says that it reads the messages', async () => {
+    await renderView(<Loading />)
+    expect(screen.getByLabelText('Reading your messages')).toBeTruthy()
+    await screen.rerender(<LoadingList />)
+    expect(screen.getByTestId('review-loading')).toBeTruthy()
+  })
+
+  it('says when the queue could not be read, and tries again', async () => {
+    const onRetry = jest.fn()
+    await renderView(<Failed onRetry={onRetry} />)
+    expect(screen.getByText('Something went wrong')).toBeTruthy()
+    await press('Try again')
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes back', async () => {
+    const onBack = jest.fn()
+    await renderView(<NarrowList onBack={onBack} />)
+    expect(within(screen.getByTestId('review-item-1')).getByText('₹99.50')).toBeTruthy()
+    await press('Back')
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+})

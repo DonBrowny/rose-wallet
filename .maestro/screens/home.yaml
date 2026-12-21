@@ -31,7 +31,7 @@ tags:
 - tapOn:
     id: 'home-add'
 - tapOn: 'Scan messages'
-- assertVisible: 'Add Expense'
+- assertVisible: 'Review detected spends'
 - back
 - tapOn:
     id: 'home-add'

@@ -4,7 +4,6 @@ import { Stack } from 'expo-router'
 
 export default function SharedLayout() {
   const headerOptions = useHeaderOptions()
-  const addExpenseOptions = useScreenHeaderOptions({ title: 'Add Expense' })
   const patternReviewOptions = useScreenHeaderOptions({ title: 'Pattern Review', headerShown: false })
   const gettingStartedOptions = useScreenHeaderOptions({ title: 'Getting Started', headerShown: false })
   const importStatementOptions = useScreenHeaderOptions({ title: 'Import Statement' })
@@ -14,10 +13,6 @@ export default function SharedLayout() {
   return (
     <Stack screenOptions={headerOptions}>
       <Stack.Screen
-        name='add-expense'
-        options={addExpenseOptions}
-      />
-      <Stack.Screen
         name='pattern-review'
         options={patternReviewOptions}
       />
@@ -26,6 +21,10 @@ export default function SharedLayout() {
         options={gettingStartedOptions}
       />
       {/* Redesigned screens draw their own app bar. */}
+      <Stack.Screen
+        name='add-expense'
+        options={{ headerShown: false }}
+      />
       <Stack.Screen
         name='expenses'
         options={{ headerShown: false }}
