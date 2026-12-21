@@ -1,12 +1,15 @@
 import type { Expense } from '@/types/expense'
 import { TextField } from '@/ui/atoms/text-field/text-field'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
+import { CategoryField } from '@/ui/molecules/category-field/category-field'
 import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-bar'
 import { SectionLabel } from '@/ui/molecules/section-label/section-label'
 import { SourceMessageCard } from '@/ui/molecules/source-message-card/source-message-card'
+import { RecategoriseSheet, type RecategoriseState } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
+import type { CategoryLook } from '@/utils/category/category-look'
 import { formatShortMoment } from '@/utils/date/format-expense-moment'
 import { expenseSourceText } from '@/utils/expense/expense-source-text'
-import { IndianRupee, Landmark, MessageSquareText, Store, Tag } from 'lucide-react-native'
+import { IndianRupee, Landmark, MessageSquareText, Store } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { styles } from './expense-edit-view.styles'
@@ -15,11 +18,14 @@ export interface ExpenseEditViewProps {
   /** The expense as saved: for the message it was read from. */
   expense: Expense
   merchant: string
-  /** A text field until the Recategorise sheet is built (#108). */
-  category: string
+  /** The category the expense will be saved with; id null when it has none. */
+  category: { id: number | null; name: string; look: CategoryLook }
   amount: string
   onChangeMerchant: (value: string) => void
-  onChangeCategory: (value: string) => void
+  /** The Category field: opens the Recategorise sheet. */
+  onPressCategory: () => void
+  /** The Recategorise sheet (60). Its Move sets the category; Save saves it. */
+  recategorise: RecategoriseState
   onChangeAmount: (value: string) => void
   onBack: () => void
   onSave: () => void
@@ -34,7 +40,8 @@ export function ExpenseEditView({
   category,
   amount,
   onChangeMerchant,
-  onChangeCategory,
+  onPressCategory,
+  recategorise,
   onChangeAmount,
   onBack,
   onSave,
@@ -65,12 +72,12 @@ export function ExpenseEditView({
             value={merchant}
             onChangeText={onChangeMerchant}
           />
-          <TextField
+          <CategoryField
             testID='edit-category'
             label='Category'
-            leadingIcon={Tag}
-            value={category}
-            onChangeText={onChangeCategory}
+            value={category.name}
+            look={category.look}
+            onPress={onPressCategory}
           />
           <TextField
             testID='edit-amount'
@@ -103,6 +110,11 @@ export function ExpenseEditView({
       <FooterActionBar
         testID='edit-footer'
         primary={{ label: 'Save', onPress: onSave, disabled: saveDisabled, testID: 'edit-save' }}
+      />
+      <RecategoriseSheet
+        {...recategorise}
+        merchantName={merchant.trim() || expense.merchantName}
+        currentCategoryId={category.id}
       />
     </KeyboardAvoidingView>
   )

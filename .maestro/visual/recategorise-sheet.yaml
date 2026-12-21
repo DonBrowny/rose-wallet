@@ -1,0 +1,115 @@
+# Visual test of the Recategorise sheet, open, (#108) in each of its states against its baselines.
+#
+#   pnpm test:visual recategorise-sheet           compare
+#   pnpm test:visual:update recategorise-sheet    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Recategorise sheet looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--open in light
+    env:
+      STORY: organisms-recategorisesheet--open
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--open in dark
+    env:
+      STORY: organisms-recategorisesheet--open
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--open in extraDark
+    env:
+      STORY: organisms-recategorisesheet--open
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--first-from-merchant in light
+    env:
+      STORY: organisms-recategorisesheet--first-from-merchant
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--first-from-merchant in dark
+    env:
+      STORY: organisms-recategorisesheet--first-from-merchant
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--first-from-merchant in extraDark
+    env:
+      STORY: organisms-recategorisesheet--first-from-merchant
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--no-merchant in light
+    env:
+      STORY: organisms-recategorisesheet--no-merchant
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--no-merchant in dark
+    env:
+      STORY: organisms-recategorisesheet--no-merchant
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--no-merchant in extraDark
+    env:
+      STORY: organisms-recategorisesheet--no-merchant
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--many-categories in light
+    env:
+      STORY: organisms-recategorisesheet--many-categories
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--many-categories in dark
+    env:
+      STORY: organisms-recategorisesheet--many-categories
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--many-categories in extraDark
+    env:
+      STORY: organisms-recategorisesheet--many-categories
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--uncategorized in light
+    env:
+      STORY: organisms-recategorisesheet--uncategorized
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--uncategorized in dark
+    env:
+      STORY: organisms-recategorisesheet--uncategorized
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--uncategorized in extraDark
+    env:
+      STORY: organisms-recategorisesheet--uncategorized
+      THEME: extraDark
+      CROP: recategorise-sheet

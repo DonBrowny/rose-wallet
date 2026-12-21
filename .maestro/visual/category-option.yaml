@@ -1,0 +1,28 @@
+# Visual test of CategoryOption (#108) in each of its states against its baselines.
+#
+#   pnpm test:visual category-option           compare
+#   pnpm test:visual:update category-option    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: CategoryOption looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryoption--states in light
+    env:
+      STORY: molecules-categoryoption--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryoption--states in dark
+    env:
+      STORY: molecules-categoryoption--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryoption--states in extraDark
+    env:
+      STORY: molecules-categoryoption--states
+      THEME: extraDark

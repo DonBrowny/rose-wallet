@@ -47,7 +47,7 @@ export function CategoryTile({ look, size = 36, accessibilityLabel, testID, styl
         <Text
           testID={testID ? `${testID}-letter` : undefined}
           variant={CATEGORY_TILE_LETTER_VARIANT[size]}
-          weight='semibold'
+          weight='medium'
           align='center'
           style={styles.letter(look.slot)}
         >

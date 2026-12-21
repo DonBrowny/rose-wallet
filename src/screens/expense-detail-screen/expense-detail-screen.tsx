@@ -1,14 +1,24 @@
 import { useDeleteExpense } from '@/hooks/use-delete-expense'
 import { useGetExpenseDetail } from '@/hooks/use-get-expense-detail'
+import { useMerchantExpenseCount } from '@/hooks/use-merchant-expense-count'
+import { usePickerCategories } from '@/hooks/use-picker-categories'
+import { useRecategoriseExpense } from '@/hooks/use-recategorise-expense'
 import { useRestoreExpense } from '@/hooks/use-restore-expense'
+import type { Expense } from '@/types/expense'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { ExpenseDetailView } from '@/ui/organisms/expense-detail-view/expense-detail-view'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
+/** The merchant whose expenses the switch "Also use for all expenses from …" moves; null for none or Unknown. */
+export function switchMerchantId(expense: Pick<Expense, 'merchantId' | 'merchantName'>): number | null {
+  if (expense.merchantId == null || expense.merchantName === 'Unknown') return null
+  return expense.merchantId
+}
+
 /**
  * One expense, from a row on Home or All expenses. Deleting it goes back to where it was opened, with an
- * "Expense deleted" toast whose Undo brings it back.
+ * "Expense deleted" toast whose Undo brings it back. Recategorise moves it, or all of its merchant's.
  */
 export function ExpenseDetailScreen() {
   const router = useRouter()
@@ -16,7 +26,12 @@ export function ExpenseDetailScreen() {
   const { data: expense } = useGetExpenseDetail(id)
   const deleteExpense = useDeleteExpense()
   const restoreExpense = useRestoreExpense()
+  const recategoriseExpense = useRecategoriseExpense()
+  const categories = usePickerCategories()
+  const merchantId = expense ? switchMerchantId(expense) : null
+  const pastExpenseCount = useMerchantExpenseCount(merchantId, id).data
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [recategorising, setRecategorising] = useState(false)
 
   if (!expense) return null
 
@@ -35,6 +50,13 @@ export function ExpenseDetailScreen() {
     })
   }
 
+  function move(categoryId: number, allFromMerchant: boolean) {
+    recategoriseExpense.mutate(
+      { id, categoryId, merchantId, allFromMerchant },
+      { onError: () => showToast({ message: 'Couldn’t move the expense', tone: 'warning' }) }
+    )
+  }
+
   return (
     <ExpenseDetailView
       expense={expense}
@@ -43,6 +65,14 @@ export function ExpenseDetailScreen() {
       onDelete={() => setConfirmingDelete(true)}
       onCancelDelete={() => setConfirmingDelete(false)}
       onConfirmDelete={confirmDelete}
+      onRecategorise={() => setRecategorising(true)}
+      recategorise={{
+        visible: recategorising,
+        categories,
+        pastExpenseCount: merchantId === null ? null : (pastExpenseCount ?? null),
+        onClose: () => setRecategorising(false),
+        onMove: move,
+      }}
       onEdit={() => router.push({ pathname: '/(shared)/expense/[id]/edit', params: { id } })}
     />
   )

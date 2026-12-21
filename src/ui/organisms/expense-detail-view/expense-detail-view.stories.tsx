@@ -1,3 +1,4 @@
+import { STORY_PICKER_CATEGORIES } from '@/gallery/story-categories'
 import type { ExpenseDetail } from '@/types/expense'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
@@ -9,7 +10,9 @@ const noop = () => {}
 const FROM_SMS: ExpenseDetail = {
   id: 1,
   amount: 560,
+  merchantId: 3,
   merchantName: 'SUNRISE DAIRY',
+  categoryId: 11,
   categoryName: 'Other',
   categoryIcon: null,
   // Other has a slot like any category, and draws its neutral tile.
@@ -66,6 +69,14 @@ const meta = {
     onDelete: noop,
     onCancelDelete: noop,
     onConfirmDelete: noop,
+    onRecategorise: noop,
+    recategorise: {
+      visible: false,
+      categories: STORY_PICKER_CATEGORIES,
+      pastExpenseCount: 6,
+      onClose: noop,
+      onMove: noop,
+    },
     onEdit: noop,
   },
   parameters: { controls: { include: ['confirmingDelete'] } },
@@ -118,3 +129,16 @@ export const LongContent: Story = {
 
 /** The bin asks first (61). */
 export const DeleteDialog: Story = { args: { confirmingDelete: true } }
+
+/** Recategorise (60): the sheet over an SMS expense in Other, with Groceries chosen. */
+export const Recategorise: Story = {
+  args: {
+    recategorise: {
+      visible: true,
+      categories: STORY_PICKER_CATEGORIES,
+      pastExpenseCount: 6,
+      onClose: noop,
+      onMove: noop,
+    },
+  },
+}

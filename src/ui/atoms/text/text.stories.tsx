@@ -42,6 +42,7 @@ const samples: Record<TypeToken, string> = {
   headingLg: 'Set a monthly budget',
   headingMd: 'What can you spend this month?',
   letter: 'P',
+  letterSm: 'P',
   headingSm: 'Tap the merchant',
   titleLg: 'SUNRISE DAIRY',
   title: 'Review detected spends',

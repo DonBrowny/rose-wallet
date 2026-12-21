@@ -5,7 +5,7 @@ import { getDrizzleDb } from './db'
 
 export async function getAllCategories(): Promise<Category[]> {
   const db = getDrizzleDb()
-  return db.select().from(categories)
+  return db.select().from(categories).orderBy(categories.id)
 }
 
 export async function getFavoriteCategories(): Promise<Category[]> {
@@ -50,6 +50,8 @@ export async function getCategoryByMerchantName(merchantName: string): Promise<s
     .select({ categoryId: merchantCategoryGroups.categoryId })
     .from(merchantCategoryGroups)
     .where(eq(merchantCategoryGroups.merchantId, merchantRows[0].id))
+    // The first link, as getMerchantCategoryIds reads it.
+    .orderBy(merchantCategoryGroups.id)
     .limit(1)
 
   if (!groupRows[0]) return null

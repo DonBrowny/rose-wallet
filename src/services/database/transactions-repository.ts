@@ -18,7 +18,7 @@ import type {
 import { FilterOptions } from '@/types/filters'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
-import { and, between, count, desc, eq, gte, inArray, isNull, sum, type SQL } from 'drizzle-orm'
+import { and, between, count, desc, eq, gte, inArray, isNull, ne, sum, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { categoryLookColumns } from './category-look-columns'
 
@@ -99,6 +99,15 @@ export async function updateTransaction(db: AppDb, input: UpdateTransactionInput
     .where(eq(transactions.id, input.id))
 }
 
+/** How many expenses the merchant has, leaving out the one with id `exceptId`. */
+export async function countMerchantExpenses(db: AppDb, merchantId: number, exceptId: number): Promise<number> {
+  const [row] = await db
+    .select({ count: count(transactions.id) })
+    .from(transactions)
+    .where(and(countedExpenses(), eq(transactions.merchantId, merchantId), ne(transactions.id, exceptId)))
+  return row?.count ?? 0
+}
+
 /** Soft delete: the row stays, so importing the same statement again cannot bring it back. */
 export async function deleteTransaction(db: AppDb, id: number): Promise<void> {
   const now = new Date()
@@ -122,7 +131,9 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
     .select({
       id: transactions.id,
       amount: transactions.amount,
+      merchantId: transactions.merchantId,
       merchantName: merchants.name,
+      categoryId: transactions.categoryId,
       ...categoryLookColumns,
       occurredAt: transactions.occurredAt,
       source: transactions.source,
@@ -151,7 +162,9 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
   return {
     id: row.id,
     amount: row.amount,
+    merchantId: row.merchantId,
     merchantName: row.merchantName ?? 'Unknown',
+    categoryId: row.categoryId,
     categoryName: row.categoryName ?? 'Uncategorized',
     categoryIcon: row.categoryIcon,
     categoryColorSlot: row.categoryColorSlot,

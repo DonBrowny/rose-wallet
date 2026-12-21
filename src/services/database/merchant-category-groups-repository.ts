@@ -1,5 +1,5 @@
 import { merchantCategoryGroups, transactions } from '@/db/schema'
-import { and, eq, inArray, isNull } from 'drizzle-orm'
+import { and, eq, inArray, isNull, ne, or } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
 export async function ensureMerchantCategoryGroup(db: AppDb, merchantId: number, categoryId: number): Promise<void> {
@@ -33,23 +33,53 @@ export async function getMerchantCategoryIds(db: AppDb, merchantIds: readonly nu
 }
 
 /**
- * Make `categoryId` the merchant's only category, and give it to the merchant's
- * transactions that have none. Transactions that already have a category keep it.
- * Returns how many transactions were categorized.
+ * Make `categoryId` the merchant's only category: the one its new expenses are filed under. Without
+ * `moveAll`, it goes to the merchant's transactions that have none, and the others keep theirs; with
+ * `moveAll`, every transaction of the merchant moves to it. Returns how many transactions changed.
  *
  * Note: drizzle's expo-sqlite driver commits as soon as the transaction callback first
  * awaits, so on device this is not atomic. Calling it again finishes the job.
  */
-export async function setMerchantCategory(db: AppDb, merchantId: number, categoryId: number): Promise<number> {
+export async function setMerchantCategory(
+  db: AppDb,
+  merchantId: number,
+  categoryId: number,
+  { moveAll = false }: { moveAll?: boolean } = {}
+): Promise<number> {
   return db.transaction(async (tx) => {
     await tx.delete(merchantCategoryGroups).where(eq(merchantCategoryGroups.merchantId, merchantId))
     await tx.insert(merchantCategoryGroups).values({ merchantId, categoryId })
 
+    const uncategorized = isNull(transactions.categoryId)
+    const toMove = moveAll ? or(uncategorized, ne(transactions.categoryId, categoryId)) : uncategorized
     const updated = await tx
       .update(transactions)
       .set({ categoryId, updatedAt: new Date() })
-      .where(and(eq(transactions.merchantId, merchantId), isNull(transactions.categoryId)))
+      .where(and(eq(transactions.merchantId, merchantId), toMove))
       .returning({ id: transactions.id })
     return updated.length
   })
+}
+
+export interface RecategoriseExpenseInput {
+  id: number
+  categoryId: number
+  /** The expense's merchant; needed only with allFromMerchant. */
+  merchantId: number | null
+  /** Also move the merchant's other expenses, and file its new ones under the category. */
+  allFromMerchant: boolean
+}
+
+/**
+ * Move one expense to a category. With allFromMerchant, every expense of its merchant moves too, and the
+ * category becomes the merchant's, so new expenses from it get it. Without, nothing else changes.
+ */
+export async function recategoriseExpense(db: AppDb, input: RecategoriseExpenseInput): Promise<void> {
+  await db
+    .update(transactions)
+    .set({ categoryId: input.categoryId, updatedAt: new Date() })
+    .where(eq(transactions.id, input.id))
+  if (input.allFromMerchant && input.merchantId !== null) {
+    await setMerchantCategory(db, input.merchantId, input.categoryId, { moveAll: true })
+  }
 }

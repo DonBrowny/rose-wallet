@@ -1,8 +1,10 @@
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import * as stories from './expense-detail-view.stories'
 
-const { Playground, FromSms, FromStatement, Typed, BankOnly, LongContent, DeleteDialog } = composeStories(stories)
+const { Playground, FromSms, FromStatement, Typed, BankOnly, LongContent, DeleteDialog, Recategorise } =
+  composeStories(stories)
 
 describe('ExpenseDetailView', () => {
   it('shows the amount, merchant, date and time, and the facts of an SMS expense (58)', async () => {
@@ -63,13 +65,6 @@ describe('ExpenseDetailView', () => {
     expect(screen.queryByTestId('expense-detail-message')).toBeNull()
   })
 
-  it('has Edit as its only action until Recategorise is built (#108)', async () => {
-    await render(<FromSms />)
-
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Recategorise' })).toBeNull()
-  })
-
   it('calls back for Back, the bin and Edit', async () => {
     const onBack = jest.fn()
     const onDelete = jest.fn()
@@ -118,6 +113,32 @@ describe('ExpenseDetailView', () => {
     await render(<FromSms />)
 
     expect(screen.queryByText('Delete expense?')).toBeNull()
+  })
+
+  it('has Recategorise beside Edit', async () => {
+    const onRecategorise = jest.fn()
+    await render(<FromSms onRecategorise={onRecategorise} />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Recategorise' }))
+    expect(onRecategorise).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy()
+  })
+
+  it('shows the Recategorise sheet over the expense (60)', async () => {
+    const onMove = jest.fn()
+    await render(
+      <Recategorise
+        expense={{ ...Recategorise.args.expense!, categoryId: 2, categoryName: 'Groceries' }}
+        recategorise={{ ...Recategorise.args.recategorise!, onMove }}
+      />,
+      { wrapper: GestureHandlerRootView }
+    )
+
+    expect(screen.getByText('Recategorise · SUNRISE DAIRY')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Groceries' }).props.accessibilityState).toEqual({ checked: true })
+    await fireEvent.press(screen.getByRole('radio', { name: 'Transport' }))
+    await fireEvent.press(screen.getByTestId('recategorise-move'))
+    expect(onMove).toHaveBeenCalledWith(3, false)
   })
 
   it.each([

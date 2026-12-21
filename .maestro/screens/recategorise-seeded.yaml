@@ -1,0 +1,107 @@
+# Screen test of Recategorise (#108) on the `standard` seed: Swiggy's ₹486 moves to Groceries with the switch off
+# (from Edit's Category field, saved with Save), then with "Also use for all expenses from Swiggy" on (from
+# Recategorise on detail). Home's category totals follow each time. It changes the seeded data, so it is marked
+# `changes-data`. Afterwards `pnpm device:data check recategorise-merchant` checks the database: every Swiggy
+# expense is in Groceries, Groceries is the category Swiggy's next SMS gets, and nothing else moved.
+#
+#   pnpm test:screens recategorise-seeded
+#
+# seed: standard changes-data
+appId: com.rosewallet.app
+name: Recategorise an expense, then all of its merchant's, on the standard seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- assertVisible: 'Food & dining, ₹2,081, 6% of this month'
+- assertVisible: 'Groceries, ₹1,596, 5% of this month'
+- scrollUntilVisible:
+    element:
+      id: 'home-expense-0'
+    direction: DOWN
+- tapOn:
+    id: 'home-expense-0'
+- assertVisible: 'Category, Food & dining'
+- assertVisible:
+    id: 'expense-detail-recategorise'
+
+# Switch off, from Edit: the Category field opens the sheet; Move sets the field; Save saves this expense only.
+- tapOn:
+    id: 'expense-detail-edit'
+- assertVisible:
+    id: 'edit-category'
+    text: 'Category, Food & dining'
+- tapOn:
+    id: 'edit-category'
+- assertVisible: 'Recategorise · Swiggy'
+- assertVisible: 'Move to a category'
+# Every category, Other and the user's own included; the current one chosen. Swiggy has one other expense.
+- assertVisible:
+    id: 'recategorise-option-1'
+    checked: true
+- assertVisible: 'Also use for all expenses from Swiggy, 1 past expense, and new ones as they arrive'
+- assertVisible:
+    id: 'recategorise-move'
+    text: 'Move to Food & dining'
+    enabled: false
+- tapOn:
+    id: 'recategorise-option-2'
+- assertVisible:
+    id: 'recategorise-move'
+    text: 'Move to Groceries'
+    enabled: true
+- tapOn:
+    id: 'recategorise-move'
+- assertNotVisible: 'Move to a category'
+- assertVisible:
+    id: 'edit-category'
+    text: 'Category, Groceries'
+- tapOn:
+    id: 'edit-save'
+- assertVisible: 'Category, Groceries'
+- tapOn:
+    id: 'expense-detail-back'
+# Home follows at once: ₹486 leaves Food & dining for Groceries; Swiggy's ₹530 stays in Food & dining.
+- assertVisible: 'Food & dining, ₹1,595, 5% of this month'
+- assertVisible: 'Groceries, ₹2,082, 6% of this month'
+
+# Switch on, from detail: Android Back closes the sheet first; then the switch moves all of Swiggy's.
+- scrollUntilVisible:
+    element:
+      id: 'home-expense-0'
+    direction: DOWN
+- tapOn:
+    id: 'home-expense-0'
+- tapOn:
+    id: 'expense-detail-recategorise'
+- assertVisible: 'Recategorise · Swiggy'
+- back
+- assertNotVisible: 'Move to a category'
+- assertVisible: 'Category, Groceries'
+- tapOn:
+    id: 'expense-detail-recategorise'
+- assertVisible:
+    id: 'recategorise-option-2'
+    checked: true
+- assertVisible:
+    id: 'recategorise-move'
+    enabled: false
+- tapOn:
+    id: 'recategorise-all'
+- assertVisible:
+    id: 'recategorise-all'
+    checked: true
+- assertVisible:
+    id: 'recategorise-move'
+    text: 'Move to Groceries'
+    enabled: true
+- tapOn:
+    id: 'recategorise-move'
+- assertNotVisible: 'Move to a category'
+- assertVisible: 'Category, Groceries'
+- tapOn:
+    id: 'expense-detail-back'
+# Swiggy's ₹530 follows: Food & dining is down to Zomato and Blue Tokai.
+- assertVisible: 'Food & dining, ₹1,065, 3% of this month'
+- assertVisible: 'Groceries, ₹2,612, 8% of this month'

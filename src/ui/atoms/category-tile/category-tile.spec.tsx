@@ -20,7 +20,7 @@ import { CATEGORY_TILE_ICON_SIZE, CATEGORY_TILE_LETTER_VARIANT, type CategoryTil
 const { Playground, Palette, LegacyNames, Letters, Neutral, Sizes, ManageList } = composeStories(stories)
 
 const keys = Object.keys(CATEGORIES) as CategoryKey[]
-const sizes: CategoryTileSize[] = [36, 46]
+const sizes: CategoryTileSize[] = [26, 36, 46]
 const hidden = { includeHiddenElements: true }
 
 async function renderTile(
@@ -59,6 +59,13 @@ describe('CategoryTile', () => {
       expect(icon.props.width).toBe(17)
     })
 
+    it('is 26 dp with a 14 dp icon and radius.sm in the small size, for a form field', async () => {
+      const { tile, icon } = await renderTile({ size: 26 })
+
+      expect(tile).toMatchObject({ width: 26, height: 26, borderRadius: light.radius.sm })
+      expect(icon.props.width).toBe(14)
+    })
+
     it('is 46 dp with a 22 dp icon and the tile corner in the large size', async () => {
       const { tile, icon } = await renderTile({ size: 46 })
 
@@ -73,7 +80,7 @@ describe('CategoryTile', () => {
       expect(icon.props.width).toBe(CATEGORY_TILE_ICON_SIZE[size])
     })
 
-    it.each(sizes)('rounds the %s dp tile with the tile corner', async (size) => {
+    it.each([36, 46] as const)('rounds the %s dp tile with the tile corner', async (size) => {
       const { tile } = await renderTile({ size })
 
       expect(tile.borderRadius).toBe(light.radius.tile)
@@ -104,22 +111,16 @@ describe('CategoryTile', () => {
       expect(StyleSheet.flatten(letter?.props.style).color).toBe(light.categories[6].icon)
     })
 
-    it('draws the letter in the display font at 600, 16 in the 36 dp tile', async () => {
-      const { letter } = await renderTile({ look: pets })
+    it.each([
+      [26, 12],
+      [36, 16],
+      [46, 20],
+    ] as const)('draws the letter in the display font at 500 in the %s dp tile, %s high', async (size, fontSize) => {
+      const { letter } = await renderTile({ look: pets, size })
 
       expect(StyleSheet.flatten(letter?.props.style)).toMatchObject({
-        fontFamily: light.fonts.display[600],
-        fontSize: 16,
-        textAlign: 'center',
-      })
-    })
-
-    it('draws the letter in the display font at 600, 20 in the 46 dp tile', async () => {
-      const { letter } = await renderTile({ look: pets, size: 46 })
-
-      expect(StyleSheet.flatten(letter?.props.style)).toMatchObject({
-        fontFamily: light.fonts.display[600],
-        fontSize: 20,
+        fontFamily: light.fonts.display[500],
+        fontSize,
         textAlign: 'center',
       })
     })

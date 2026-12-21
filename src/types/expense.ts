@@ -22,6 +22,9 @@ export interface Expense {
   /** The bank and the account's last digits, when known. Filled by fetchExpenseById only. */
   bank?: string | null
   account?: string | null
+  /** The merchant's and the category's ids; null when the expense has none. Filled by fetchExpenseById only. */
+  merchantId?: number | null
+  categoryId?: number | null
 }
 
 /** An expense for its detail screen: with the total of its month, for its share. */
@@ -46,5 +49,6 @@ export interface InsertTransactionInput extends Pick<
 
 export interface UpdateTransactionInput extends Pick<Transaction, 'id' | 'amount'> {
   merchantId: number
-  categoryId: number
+  /** Null keeps the expense uncategorized. */
+  categoryId: number | null
 }

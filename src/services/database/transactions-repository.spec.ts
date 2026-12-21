@@ -20,6 +20,7 @@ import { encryptText, encryptTextWithSecret, generateSecret, setEncryptionSecret
 import { storage } from '@/utils/mmkv/storage'
 import { eq } from 'drizzle-orm'
 import {
+  countMerchantExpenses,
   deleteTransaction,
   fetchExpenseById,
   fetchExpenseDetail,
@@ -263,6 +264,28 @@ describe('transactions repository', () => {
       const id = await addRow({ occurredAt: new Date(2026, 2, 3) })
 
       expect(await fetchExpenseDetail(db, id)).toMatchObject({ bank: null, account: null, monthTotal: 100 })
+    })
+
+    it('loads detail with the merchant and category ids, and null for an expense with neither', async () => {
+      const id = await addRow({ occurredAt: new Date(2026, 2, 3) })
+      const bare = await addRow({ occurredAt: new Date(2026, 2, 3), merchantId: null, categoryId: null })
+
+      expect(await fetchExpenseDetail(db, id)).toMatchObject({ merchantId: 1, categoryId: 1 })
+      expect(await fetchExpenseDetail(db, bare)).toMatchObject({ merchantId: null, categoryId: null })
+    })
+
+    it("counts the merchant's other expenses, leaving out deleted rows, transfers and credits", async () => {
+      await db.insert(merchants).values({ id: 2, name: 'River Cafe' })
+      const shown = await addRow({})
+      await addRow({})
+      await addRow({ categoryId: null })
+      await addRow({ isTransfer: true })
+      await addRow({ type: TRANSACTION_TYPE.Credit })
+      await deleteTransaction(db, await addRow({}))
+      await addRow({ merchantId: 2 })
+
+      expect(await countMerchantExpenses(db, 1, shown)).toBe(2)
+      expect(await countMerchantExpenses(db, 2, shown)).toBe(1)
     })
 
     it('loads an expense whose SMS cannot be decrypted, without the SMS text', async () => {
