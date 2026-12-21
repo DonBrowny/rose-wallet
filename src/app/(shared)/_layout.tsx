@@ -8,7 +8,6 @@ export default function SharedLayout() {
   const patternsOptions = useScreenHeaderOptions({ title: 'SMS Patterns' })
   const patternReviewOptions = useScreenHeaderOptions({ title: 'Pattern Review', headerShown: false })
   const gettingStartedOptions = useScreenHeaderOptions({ title: 'Getting Started', headerShown: false })
-  const expenseHistoryOptions = useScreenHeaderOptions({ title: 'Expense History' })
   const importStatementOptions = useScreenHeaderOptions({ title: 'Import Statement' })
   const manualEntryOptions = useScreenHeaderOptions({ title: 'Type it in' })
   const statementImportsOptions = useScreenHeaderOptions({ title: 'Past Imports' })
@@ -32,9 +31,18 @@ export default function SharedLayout() {
         name='getting-started'
         options={gettingStartedOptions}
       />
+      {/* Redesigned screens draw their own app bar. */}
       <Stack.Screen
-        name='expense-history'
-        options={expenseHistoryOptions}
+        name='expenses'
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name='expense/[id]/index'
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name='expense/[id]/edit'
+        options={{ headerShown: false }}
       />
       <Stack.Screen
         name='import-statement'

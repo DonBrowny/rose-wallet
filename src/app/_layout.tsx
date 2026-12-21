@@ -1,4 +1,3 @@
-import { EditExpenseModal } from '@/components/edit-expense-modal/edit-expense-modal'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { getDrizzleDb } from '@/services/database/db'
 import { appMigrations, runMigrations } from '@/services/migrations'
@@ -115,7 +114,6 @@ export default function Root() {
                   </SheetHost>
                   <StatusBar style={barStyle} />
                   <TourGuideOverlay />
-                  <EditExpenseModal />
                 </TourGuideProvider>
               </SQLiteProvider>
             </QueryClientProvider>

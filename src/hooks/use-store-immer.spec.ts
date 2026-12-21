@@ -22,8 +22,8 @@ function makeTxns(): ReviewTxn[] {
 }
 
 function dataOf(state: AppState) {
-  const { patternReview, editExpenseModal, isSaving, error } = state
-  return { patternReview, editExpenseModal, isSaving, error }
+  const { patternReview, isSaving, error } = state
+  return { patternReview, isSaving, error }
 }
 
 /** Runs an action, checks that it made a new state and left the previous one as it was, and returns both. */
@@ -50,41 +50,22 @@ describe('useAppStore with the real immer middleware', () => {
     expect(receivedDraft).toBe(true)
   })
 
-  it('setPatternReview makes a new state and keeps the modal branch', () => {
+  it('setPatternReview makes a new review branch', () => {
     const txns = makeTxns()
     const { before, after } = runAction(() => useAppStore.getState().setPatternReview(txns, 'NAME'))
     expect(after.patternReview).not.toBe(before.patternReview)
     expect(after.patternReview).toEqual({ transactions: txns, name: 'NAME', currentIndex: 0 })
-    expect(after.editExpenseModal).toBe(before.editExpenseModal)
   })
 
-  it('openEditExpenseModal makes a new state and keeps the review branch', () => {
-    useAppStore.getState().setPatternReview(makeTxns(), 'N')
-    const { before, after } = runAction(() => useAppStore.getState().openEditExpenseModal(7))
-    expect(after.editExpenseModal).not.toBe(before.editExpenseModal)
-    expect(after.editExpenseModal).toEqual({ isOpen: true, expenseId: 7 })
-    expect(after.patternReview).toBe(before.patternReview)
-  })
-
-  it('closeEditExpenseModal makes a new state and keeps the review branch', () => {
-    useAppStore.getState().setPatternReview(makeTxns(), 'N')
-    useAppStore.getState().openEditExpenseModal(7)
-    const { before, after } = runAction(() => useAppStore.getState().closeEditExpenseModal())
-    expect(after.editExpenseModal).not.toBe(before.editExpenseModal)
-    expect(after.editExpenseModal).toEqual({ isOpen: false, expenseId: null })
-    expect(after.patternReview).toBe(before.patternReview)
-  })
-
-  it('reviewNext makes a new review branch and keeps its transactions and the modal branch', () => {
+  it('reviewNext makes a new review branch and keeps its transactions', () => {
     useAppStore.getState().setPatternReview(makeTxns(), 'N')
     const { before, after } = runAction(reviewNext)
     expect(after.patternReview).not.toBe(before.patternReview)
     expect(after.patternReview.currentIndex).toBe(1)
     expect(after.patternReview.transactions).toBe(before.patternReview.transactions)
-    expect(after.editExpenseModal).toBe(before.editExpenseModal)
   })
 
-  it('reviewPrev makes a new review branch and keeps its transactions and the modal branch', () => {
+  it('reviewPrev makes a new review branch and keeps its transactions', () => {
     useAppStore.getState().setPatternReview(makeTxns(), 'N')
     reviewNext()
     reviewNext()
@@ -92,17 +73,15 @@ describe('useAppStore with the real immer middleware', () => {
     expect(after.patternReview).not.toBe(before.patternReview)
     expect(after.patternReview.currentIndex).toBe(1)
     expect(after.patternReview.transactions).toBe(before.patternReview.transactions)
-    expect(after.editExpenseModal).toBe(before.editExpenseModal)
   })
 
-  it('reviewReset makes a new review branch and keeps its transactions and the modal branch', () => {
+  it('reviewReset makes a new review branch and keeps its transactions', () => {
     useAppStore.getState().setPatternReview(makeTxns(), 'N')
     reviewNext()
     const { before, after } = runAction(reviewReset)
     expect(after.patternReview).not.toBe(before.patternReview)
     expect(after.patternReview.currentIndex).toBe(0)
     expect(after.patternReview.transactions).toBe(before.patternReview.transactions)
-    expect(after.editExpenseModal).toBe(before.editExpenseModal)
   })
 
   it('reviewUpdateItem replaces only the patched transaction', () => {
@@ -114,6 +93,5 @@ describe('useAppStore with the real immer middleware', () => {
     expect(firstAfter).toBe(firstBefore)
     expect(secondAfter).not.toBe(secondBefore)
     expect(secondAfter).toEqual({ ...secondBefore, merchantRaw: 'ZZ' })
-    expect(after.editExpenseModal).toBe(before.editExpenseModal)
   })
 })

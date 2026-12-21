@@ -1,0 +1,53 @@
+import { useGetExpensesByMonth } from '@/hooks/use-get-expenses-by-month'
+import { useToday } from '@/hooks/use-today'
+import { AddExpenseSheet } from '@/ui/organisms/add-expense-sheet/add-expense-sheet'
+import { AllExpensesView } from '@/ui/organisms/all-expenses-view/all-expenses-view'
+import { monthExpensesTitle } from '@/utils/date/month-expenses-title'
+import { groupExpensesByDay } from '@/utils/expense/group-expenses-by-day'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useState } from 'react'
+
+/** The month a link asked for (`month` is 0-11), or null when it is missing or not a month. */
+export function monthFromParams(params: { year?: string; month?: string }): { year: number; month: number } | null {
+  const year = Number(params.year)
+  const month = Number(params.month)
+  if (!params.year || !params.month || !Number.isInteger(year) || !Number.isInteger(month)) return null
+  if (month < 0 || month > 11) return null
+  return { year, month }
+}
+
+/** All expenses of a month: this month from Home, any month from a link (`?year=2026&month=7`). */
+export function AllExpensesScreen() {
+  const router = useRouter()
+  const now = useToday()
+  const params = useLocalSearchParams<{ year?: string; month?: string }>()
+  const { year, month } = monthFromParams(params) ?? { year: now.getFullYear(), month: now.getMonth() }
+  const expenses = useGetExpensesByMonth(year, month)
+  const [adding, setAdding] = useState(false)
+
+  function fromSheet(path: '/(shared)/add-expense' | '/(shared)/import-statement') {
+    setAdding(false)
+    router.push(path)
+  }
+
+  return (
+    <>
+      <AllExpensesView
+        title={monthExpensesTitle(year, month, now)}
+        month={new Date(year, month, 1).toLocaleDateString('en-US', { month: 'long' })}
+        days={expenses.data ? groupExpensesByDay(expenses.data, now) : undefined}
+        failed={expenses.isLoadingError}
+        onBack={() => router.back()}
+        onOpenExpense={(id) => router.push({ pathname: '/(shared)/expense/[id]', params: { id } })}
+        onAdd={() => setAdding(true)}
+        onRetry={() => expenses.refetch()}
+      />
+      <AddExpenseSheet
+        visible={adding}
+        onClose={() => setAdding(false)}
+        onScanMessages={() => fromSheet('/(shared)/add-expense')}
+        onImportStatement={() => fromSheet('/(shared)/import-statement')}
+      />
+    </>
+  )
+}

@@ -32,7 +32,7 @@ export function AnalyticsScreen() {
           We&apos;re growing powerful analytics features to help you understand your spending patterns
         </Text>
         <Link
-          href='/expense-history'
+          href='/expenses'
           asChild
         >
           <Pressable style={styles.historyButton}>

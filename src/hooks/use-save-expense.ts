@@ -5,9 +5,7 @@ import type { ReviewTxn } from '@/types/sms-parsing'
 import { sameTransactionQuestion } from '@/utils/expense/same-transaction-question'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Alert } from 'react-native'
-import { EXPENSES_BY_MONTH_QUERY_KEY, MONTH_TOTAL_QUERY_KEY } from './use-get-expenses-by-month'
-import { GETTING_STARTED_TRANSACTIONS_QUERY_KEY } from './use-getting-started'
-import { RECENT_EXPENSES_QUERY_KEY } from './use-get-recent-expenses'
+import { invalidateExpenseQueries } from './invalidate-expense-queries'
 import { removeReviewedSmsFromCache } from './use-sms-transactions'
 
 interface SaveExpenseParams {
@@ -58,10 +56,7 @@ export function useSaveExpense() {
   return useMutation({
     mutationFn: saveExpenseWithPattern,
     onSuccess: async (_result, { transaction }) => {
-      queryClient.invalidateQueries({ queryKey: [MONTH_TOTAL_QUERY_KEY] })
-      queryClient.invalidateQueries({ queryKey: [EXPENSES_BY_MONTH_QUERY_KEY] })
-      queryClient.invalidateQueries({ queryKey: RECENT_EXPENSES_QUERY_KEY })
-      queryClient.invalidateQueries({ queryKey: [GETTING_STARTED_TRANSACTIONS_QUERY_KEY] })
+      invalidateExpenseQueries(queryClient)
 
       await removeReviewedSmsFromCache(queryClient, transaction.smsId)
     },
