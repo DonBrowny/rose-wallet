@@ -3,6 +3,7 @@ import {
   patterns,
   patternSmsGroup,
   TRANSACTION_TYPE,
+  type NewPatternSmsGroup,
   type Pattern,
   type PatternStatus,
 } from '@/db/schema'
@@ -10,11 +11,12 @@ import { FilterOptions } from '@/types/filters'
 import type { DistinctPattern } from '@/types/sms/transaction'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { NORMALIZER_VERSION } from '@/utils/pattern/normalize-sms-template'
-import { and, eq, gte, sql } from 'drizzle-orm'
+import { eq, gte, sql } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
 
-export async function upsertPatternsByGrouping(distinct: DistinctPattern[]): Promise<void> {
-  if (distinct.length === 0) return
+/** Stores new patterns and returns them. One that exists already keeps its template and its status. */
+export async function insertNewPatterns(distinct: DistinctPattern[]): Promise<Pick<Pattern, 'id' | 'name'>[]> {
+  if (distinct.length === 0) return []
   const db = getDrizzleDb()
   const rows = distinct.map((p) => ({
     name: murmurHash32(p.groupingTemplate),
@@ -29,22 +31,11 @@ export async function upsertPatternsByGrouping(distinct: DistinctPattern[]): Pro
     updatedAt: new Date(),
   }))
 
-  await db
+  return db
     .insert(patterns)
     .values(rows)
-    .onConflictDoUpdate({
-      target: patterns.name,
-      set: {
-        extractionPattern: sql`excluded.extraction_pattern`,
-        normalizerVersion: sql`excluded.normalizer_version`,
-        type: sql`excluded.type`,
-        status: sql`excluded.status`,
-        updatedAt: new Date(),
-      },
-    })
-    .catch((error) => {
-      console.error('Error inserting patterns', error)
-    })
+    .onConflictDoNothing({ target: patterns.name })
+    .returning({ id: patterns.id, name: patterns.name })
 }
 
 export async function updatePatternStatusById(id: number, status: PatternStatus) {
@@ -106,12 +97,16 @@ export async function getPatternByName(name: string) {
   return rows[0]
 }
 
+/** Links SMS that have no pattern yet (getUnlinkedSms). */
+export async function insertPatternSmsLinks(links: NewPatternSmsGroup[]): Promise<void> {
+  if (links.length === 0) return
+  await getDrizzleDb().insert(patternSmsGroup).values(links)
+}
+
+/** An SMS belongs to one pattern: one that has a link already keeps it. */
 export async function ensurePatternSmsGroupLink(patternId: number, smsId: number, confidence: number = 1.0) {
   const db = getDrizzleDb()
-  const existing = await db
-    .select()
-    .from(patternSmsGroup)
-    .where(and(eq(patternSmsGroup.patternId, patternId), eq(patternSmsGroup.smsId, smsId)))
+  const existing = await db.select().from(patternSmsGroup).where(eq(patternSmsGroup.smsId, smsId))
   if (!existing[0]) {
     await db.insert(patternSmsGroup).values({ patternId, smsId, confidence })
   }

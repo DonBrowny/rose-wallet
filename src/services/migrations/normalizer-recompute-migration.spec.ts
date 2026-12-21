@@ -7,7 +7,7 @@ import {
   type NewPattern,
   type NewSmsMessage,
 } from '@/db/schema'
-import { upsertPatternsByGrouping } from '@/services/database/patterns-repository'
+import { insertNewPatterns } from '@/services/database/patterns-repository'
 import type { ReviewTxn } from '@/types/sms-parsing'
 import type { DistinctPattern } from '@/types/sms/transaction'
 import { murmurHash32 } from '@/utils/hash/murmur32'
@@ -29,7 +29,7 @@ jest.mock('@/utils/mmkv/pattern-samples', () => ({
   deletePatternSamplesByName: jest.fn(),
 }))
 
-// Lets the real upsertPatternsByGrouping run against the injected libsql test DB
+// Lets the real insertNewPatterns run against the injected libsql test DB
 // (the continuity tests exercise the actual discovery conflict path, not a mock).
 let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('@/services/database/db', () => ({
@@ -526,14 +526,14 @@ describe('recomputeStaleGroupingPatterns', () => {
       expect(suppressed?.value.id).toBe(idByStaleName.get(ICICI_CARD.staleName))
     })
 
-    it('a later discovery of the same format upserts into the recomputed row instead of duplicating', async () => {
+    it('a later discovery of the same format keeps the recomputed row as it is instead of duplicating it', async () => {
       await seedFamilies()
       await recomputeStaleGroupingPatterns(db)
 
       const [hdfcRow] = (await allRows()).filter((r) => r.groupingPattern === normalizeSMSTemplate(HDFC_VPA.samples[0]))
       expect(hdfcRow).toBeDefined()
 
-      // Hash stability is what makes the upsert land on the same row: a fresh message
+      // Hash stability is what makes the insert find the same row: a fresh message
       // of the format must normalize to exactly the recomputed groupingPattern.
       const freshTemplate = normalizeSMSTemplate(HDFC_VPA.fresh)
       expect(freshTemplate).toBe(hdfcRow.groupingPattern)
@@ -547,13 +547,11 @@ describe('recomputeStaleGroupingPatterns', () => {
         patternType: TRANSACTION_TYPE.Debit,
         status: PATTERN_STATUS.NeedsReview,
       }
-      await upsertPatternsByGrouping([draft])
+      expect(await insertNewPatterns([draft])).toEqual([])
 
       const rows = await allRows()
-      expect(rows).toHaveLength(3) // updated in place — no fourth row
-      const [updated] = rows.filter((r) => r.id === hdfcRow.id)
-      expect(updated.name).toBe(murmurHash32(freshTemplate))
-      expect(updated.normalizerVersion).toBe(NORMALIZER_VERSION) // conflict path restamps too
+      expect(rows).toHaveLength(3) // no fourth row
+      expect(rows.find((r) => r.id === hdfcRow.id)).toEqual(hdfcRow)
     })
   })
 })

@@ -15,6 +15,8 @@ export const MMKV_KEYS = {
   },
   PATTERNS: {
     IS_PATTERN_DISCOVERY_COMPLETED: 'patterns.is_pattern_discovery_completed',
+    /** Up to when messages were read for message formats, in ms. */
+    LAST_SCANNED_AT: 'patterns.last_scanned_at',
     // V2: samples stored as ReviewTxn (flat sms fields); V1 held the legacy Transaction shape.
     DISCOVERY_SAMPLES_V2: 'patterns.discovery_samples_v2',
     PATTERN_GUIDE_SEEN: 'patterns.pattern_guide_seen',

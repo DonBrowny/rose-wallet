@@ -1,4 +1,6 @@
-import { upsertPatternsByGrouping } from '@/services/database/patterns-repository'
+import { insertNewPatterns } from '@/services/database/patterns-repository'
+import { getUnlinkedSms } from '@/services/database/sms-messages-repository'
+import type { DistinctPattern } from '@/types/sms/transaction'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { setPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
@@ -7,8 +9,12 @@ import { PatternDiscoveryService } from './pattern-discovery-service'
 import { SmsSyncService, type CandidateSms } from './sms-sync-service'
 
 jest.mock('@/services/database/patterns-repository', () => ({
-  upsertPatternsByGrouping: jest.fn(),
+  getPatterns: jest.fn(async () => ({ active: [], rejected: [] })),
+  insertNewPatterns: jest.fn(),
+  insertPatternSmsLinks: jest.fn(),
 }))
+
+jest.mock('@/services/database/sms-messages-repository', () => ({ getUnlinkedSms: jest.fn() }))
 
 jest.mock('@/utils/mmkv/pattern-samples', () => ({
   setPatternSamplesByName: jest.fn(),
@@ -25,13 +31,23 @@ jest.mock('./sms-reader-service', () => ({
 }))
 
 const mockSync = SmsSyncService.syncWithQueue as jest.Mock
-const mockUpsert = upsertPatternsByGrouping as jest.Mock
+const mockInsert = insertNewPatterns as jest.Mock
 const mockSetSamples = setPatternSamplesByName as jest.Mock
 
 let nextId = 1
 function makeCandidate(body: string): CandidateSms {
   const sms: SMSMessage = { id: String(nextId++), body, address: 'AD-HDFCBK-T', date: nextId, read: true, type: 1 }
   return { sms, normalized: normalizeSMSTemplate(body), type: 'debit' }
+}
+
+/** What the sync found, with none of it linked to a pattern yet. */
+function mockCandidates(candidates: CandidateSms[]) {
+  mockSync.mockResolvedValue({ extracted: [], candidates, heldBack: [], ignored: 0, totalRead: candidates.length })
+  jest
+    .mocked(getUnlinkedSms)
+    .mockResolvedValue(
+      candidates.map(({ sms }) => ({ id: Number(sms.id), sender: sms.address, body: sms.body, date: sms.date }))
+    )
 }
 
 const UPI_BODIES = [
@@ -44,20 +60,18 @@ const ATM_BODY = 'ATM withdrawal of Rs.2,000 from card **9876 on 18-08-25 at HDF
 describe('PatternDiscoveryService', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockInsert.mockImplementation(async (drafts: DistinctPattern[]) =>
+      drafts.map((draft, index) => ({ id: index + 1, name: murmurHash32(draft.groupingTemplate) }))
+    )
   })
 
   it('groups candidates into pattern drafts with proposed templates and samples', async () => {
-    mockSync.mockResolvedValue({
-      extracted: [],
-      candidates: [...UPI_BODIES.map(makeCandidate), makeCandidate(ATM_BODY)],
-      ignored: 0,
-      totalRead: 4,
-    })
+    mockCandidates([...UPI_BODIES.map(makeCandidate), makeCandidate(ATM_BODY)])
 
-    const result = await PatternDiscoveryService.discoverFromLastNDays(60)
+    const result = await PatternDiscoveryService.scan()
 
-    expect(result.patternsFound).toBe(2)
-    const drafts = mockUpsert.mock.calls[0][0]
+    expect(result.formatsFound).toBe(2)
+    const drafts = mockInsert.mock.calls[0][0]
     expect(drafts).toHaveLength(2)
 
     const upiDraft = drafts[0]
@@ -77,17 +91,12 @@ describe('PatternDiscoveryService', () => {
       // digit-leading name: the rule-based bootstrap cannot capture this merchant
       'Rs.75.00 paid at 24SEVEN via UPI on 12-07-26. Avl Bal Rs.3,685.00',
     ]
-    mockSync.mockResolvedValue({
-      extracted: [],
-      candidates: bodies.map(makeCandidate),
-      ignored: 0,
-      totalRead: bodies.length,
-    })
+    mockCandidates(bodies.map(makeCandidate))
 
-    const result = await PatternDiscoveryService.discoverFromLastNDays(60)
+    const result = await PatternDiscoveryService.scan()
 
-    expect(result.patternsFound).toBe(1)
-    const [draft] = mockUpsert.mock.calls[0][0]
+    expect(result.formatsFound).toBe(1)
+    const [draft] = mockInsert.mock.calls[0][0]
     expect(draft.transactions.map((t: { amount: number }) => t.amount)).toEqual([120, 240, 75])
     expect(draft.transactions.map((t: { merchantRaw: string }) => t.merchantRaw)).toEqual([
       'STORE',
@@ -97,16 +106,11 @@ describe('PatternDiscoveryService', () => {
   })
 
   it('skips candidates where the parser finds no amount', async () => {
-    mockSync.mockResolvedValue({
-      extracted: [],
-      candidates: [makeCandidate('debited alert: something happened with your account rs')],
-      ignored: 0,
-      totalRead: 1,
-    })
+    mockCandidates([makeCandidate('debited alert: something happened with your account rs')])
 
-    const result = await PatternDiscoveryService.discoverFromLastNDays(60)
-    expect(result.patternsFound).toBe(0)
-    expect(mockUpsert).toHaveBeenCalledWith([])
+    const result = await PatternDiscoveryService.scan()
+    expect(result.formatsFound).toBe(0)
+    expect(mockInsert).toHaveBeenCalledWith([])
   })
 
   it('caps stored samples per pattern at three', async () => {
@@ -114,14 +118,9 @@ describe('PatternDiscoveryService', () => {
       ...UPI_BODIES,
       'Rs.42 debited from a/c **1234 on 18-08-25 to VPA extra@upi UPI Ref 444555666777. Avl Bal Rs.2,109.25',
     ]
-    mockSync.mockResolvedValue({
-      extracted: [],
-      candidates: bodies.map(makeCandidate),
-      ignored: 0,
-      totalRead: bodies.length,
-    })
+    mockCandidates(bodies.map(makeCandidate))
 
-    await PatternDiscoveryService.discoverFromLastNDays(60)
+    await PatternDiscoveryService.scan()
     expect(mockSetSamples.mock.calls[0][1]).toHaveLength(3)
   })
 })

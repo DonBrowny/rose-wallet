@@ -1,7 +1,7 @@
-import { SMS_MATCH_STATUS, smsMessages, type SmsMatchStatus } from '@/db/schema'
+import { patternSmsGroup, SMS_MATCH_STATUS, smsMessages, type SmsMatchStatus, type SmsMessage } from '@/db/schema'
 import { encryptText, tryDecryptText } from '@/utils/crypto/secure-text'
 import { murmurHash32 } from '@/utils/hash/murmur32'
-import { eq, inArray } from 'drizzle-orm'
+import { eq, getTableColumns, inArray, isNull } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
 
 export interface SmsInput {
@@ -22,10 +22,10 @@ export function computeSmsHash(input: SmsInput): string {
 }
 
 /**
- * Add transaction-relevant SMS to the residual queue. Content-hash conflicts are
+ * Store new SMS: unmatched ones join the residual queue. Content-hash conflicts are
  * ignored, so re-scanning an overlapping time window is a no-op.
  */
-export async function enqueueUnmatchedSms(inputs: SmsInput[]): Promise<void> {
+export async function storeSms(inputs: SmsInput[], status: SmsMatchStatus): Promise<void> {
   if (inputs.length === 0) return
   const db = getDrizzleDb()
 
@@ -34,20 +34,14 @@ export async function enqueueUnmatchedSms(inputs: SmsInput[]): Promise<void> {
     body: encryptText(input.body),
     dateTime: new Date(input.date),
     smsHash: computeSmsHash(input),
-    matchStatus: SMS_MATCH_STATUS.Unmatched,
+    matchStatus: status,
   }))
 
   await db.insert(smsMessages).values(rows).onConflictDoNothing({ target: smsMessages.smsHash })
 }
 
-/**
- * The residual queue: SMS awaiting a pattern or user confirmation, decrypted. A row whose
- * sender or body cannot be decrypted is left out (and left as it is in the database).
- */
-export async function getUnmatchedSms(): Promise<QueuedSms[]> {
-  const db = getDrizzleDb()
-  const rows = await db.select().from(smsMessages).where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.Unmatched))
-
+/** The rows, decrypted. One whose sender or body cannot be decrypted is left out (and as it is in the database). */
+function decryptRows(rows: SmsMessage[]): QueuedSms[] {
   const queue: QueuedSms[] = []
   const unreadableIds: number[] = []
   for (const row of rows) {
@@ -66,6 +60,24 @@ export async function getUnmatchedSms(): Promise<QueuedSms[]> {
     )
   }
   return queue
+}
+
+/** The residual queue: SMS awaiting a pattern or user confirmation, decrypted. */
+export async function getUnmatchedSms(): Promise<QueuedSms[]> {
+  const db = getDrizzleDb()
+  return decryptRows(await db.select().from(smsMessages).where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.Unmatched)))
+}
+
+/** Stored SMS that belong to no pattern yet, decrypted. */
+export async function getUnlinkedSms(): Promise<QueuedSms[]> {
+  const db = getDrizzleDb()
+  return decryptRows(
+    await db
+      .select(getTableColumns(smsMessages))
+      .from(smsMessages)
+      .leftJoin(patternSmsGroup, eq(patternSmsGroup.smsId, smsMessages.id))
+      .where(isNull(patternSmsGroup.id))
+  )
 }
 
 export async function updateSmsMatchStatusByIds(ids: number[], status: SmsMatchStatus): Promise<void> {

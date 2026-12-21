@@ -28,13 +28,13 @@ jest.mock('react-native-mmkv', () => ({
 }))
 
 jest.mock('@/services/sms-parsing/pattern-discovery-service', () => ({
-  PatternDiscoveryService: { discoverFromLastNDays: jest.fn() },
+  PatternDiscoveryService: { scan: jest.fn() },
 }))
 jest.mock('@/services/database/patterns-repository', () => ({
   updatePatternStatusById: jest.fn(),
 }))
 
-const mockDiscover = PatternDiscoveryService.discoverFromLastNDays as jest.Mock
+const mockDiscover = PatternDiscoveryService.scan as jest.Mock
 
 describe('PatternsScreen', () => {
   beforeEach(() => {
@@ -44,14 +44,14 @@ describe('PatternsScreen', () => {
   it('runs discovery flow when not completed and succeeds', async () => {
     const setCompleted = jest.fn()
     ;(useMMKVBoolean as unknown as jest.Mock).mockReturnValue([false, setCompleted])
-    mockDiscover.mockResolvedValue({ patternsFound: 2 })
+    mockDiscover.mockResolvedValue({ formatsFound: 2 })
     ;(useLivePatterns as unknown as jest.Mock).mockReturnValue({ data: [] })
     ;(useRouter as unknown as jest.Mock).mockReturnValue({ push: jest.fn() })
 
     await render(<PatternsScreen />)
 
     await waitFor(() => {
-      expect(mockDiscover).toHaveBeenCalledWith(60)
+      expect(mockDiscover).toHaveBeenCalledTimes(1)
       expect(setCompleted).toHaveBeenCalledWith(true)
     })
   })
@@ -59,14 +59,14 @@ describe('PatternsScreen', () => {
   it('leaves discovery unfinished when it finds no patterns, so the next visit tries again', async () => {
     const setCompleted = jest.fn()
     ;(useMMKVBoolean as unknown as jest.Mock).mockReturnValue([false, setCompleted])
-    mockDiscover.mockResolvedValue({ patternsFound: 0 })
+    mockDiscover.mockResolvedValue({ formatsFound: 0 })
     ;(useLivePatterns as unknown as jest.Mock).mockReturnValue({ data: [] })
     ;(useRouter as unknown as jest.Mock).mockReturnValue({ push: jest.fn() })
 
     const { findByText } = await render(<PatternsScreen />)
 
     expect(await findByText('No patterns yet')).toBeTruthy()
-    expect(mockDiscover).toHaveBeenCalledWith(60)
+    expect(mockDiscover).toHaveBeenCalledTimes(1)
     expect(setCompleted).not.toHaveBeenCalled()
   })
 

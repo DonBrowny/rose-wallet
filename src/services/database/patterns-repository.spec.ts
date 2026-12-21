@@ -1,11 +1,11 @@
 import type { Pattern } from '@/db/schema'
 import type { DistinctPattern } from '@/types/sms/transaction'
 import { NORMALIZER_VERSION } from '@/utils/pattern/normalize-sms-template'
-import { getPatterns, upsertPatternsByGrouping } from './patterns-repository'
+import { getPatterns, insertNewPatterns } from './patterns-repository'
 
 const mockFrom = jest.fn()
 const mockValues = jest.fn()
-const mockOnConflictDoUpdate = jest.fn()
+const mockOnConflictDoNothing = jest.fn()
 
 jest.mock('./db', () => ({
   getDrizzleDb: jest.fn(() => ({
@@ -103,7 +103,7 @@ describe('getPatterns', () => {
   })
 })
 
-describe('upsertPatternsByGrouping', () => {
+describe('insertNewPatterns', () => {
   function makeDistinctPattern(overrides: Partial<DistinctPattern> = {}): DistinctPattern {
     return {
       id: '1',
@@ -119,12 +119,12 @@ describe('upsertPatternsByGrouping', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    mockValues.mockReturnValue({ onConflictDoUpdate: mockOnConflictDoUpdate })
-    mockOnConflictDoUpdate.mockReturnValue(Promise.resolve())
+    mockValues.mockReturnValue({ onConflictDoNothing: mockOnConflictDoNothing })
+    mockOnConflictDoNothing.mockReturnValue({ returning: async () => [] })
   })
 
   it('stamps the current NORMALIZER_VERSION on insert', async () => {
-    await upsertPatternsByGrouping([makeDistinctPattern()])
+    await insertNewPatterns([makeDistinctPattern()])
 
     const insertedRows = mockValues.mock.calls[0][0]
     expect(insertedRows[0].normalizerVersion).toBe(NORMALIZER_VERSION)
@@ -133,17 +133,10 @@ describe('upsertPatternsByGrouping', () => {
   it('does nothing when there are no patterns, since drizzle rejects an empty values() list', async () => {
     mockValues.mockImplementation((rows: unknown[]) => {
       if (rows.length === 0) throw new Error('values() must be called with at least one value')
-      return { onConflictDoUpdate: mockOnConflictDoUpdate }
+      return { onConflictDoNothing: mockOnConflictDoNothing }
     })
 
-    await expect(upsertPatternsByGrouping([])).resolves.toBeUndefined()
+    await expect(insertNewPatterns([])).resolves.toEqual([])
     expect(mockValues).not.toHaveBeenCalled()
-  })
-
-  it('stamps the current NORMALIZER_VERSION in the conflict-update set', async () => {
-    await upsertPatternsByGrouping([makeDistinctPattern()])
-
-    const conflictConfig = mockOnConflictDoUpdate.mock.calls[0][0]
-    expect(conflictConfig.set.normalizerVersion).toBeDefined()
   })
 })

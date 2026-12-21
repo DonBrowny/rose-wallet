@@ -29,6 +29,8 @@ export interface SyncResult {
   extracted: ExtractedSms[]
   /** Looks like a transaction but matched no pattern — input for discovery/review. */
   candidates: CandidateSms[]
+  /** Belong to an ignored pattern: held back from review until the user brings it back. */
+  heldBack: SMSMessage[]
   ignored: number
   totalRead: number
 }
@@ -50,12 +52,13 @@ export function toMatchCandidates<P extends TriagePattern>(patternList: P[]): Ma
  * the rule-based candidate filter. Pure: the app's sync and the local tools share it.
  */
 export function triageSms<P extends TriagePattern>(messages: SMSMessage[], context: TriageContext<P>): SyncResult {
-  const result: SyncResult = { extracted: [], candidates: [], ignored: 0, totalRead: messages.length }
+  const result: SyncResult = { extracted: [], candidates: [], heldBack: [], ignored: 0, totalRead: messages.length }
 
   for (const sms of messages) {
     const normalized = normalizeSMSTemplate(sms.body)
 
     if (matchPattern(normalized, context.rejectedCandidates)) {
+      result.heldBack.push(sms)
       result.ignored += 1
       continue
     }

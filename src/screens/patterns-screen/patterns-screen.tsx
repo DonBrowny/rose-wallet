@@ -24,7 +24,6 @@ export const PatternsScreen = () => {
     MMKV_KEYS.PATTERNS.IS_PATTERN_DISCOVERY_COMPLETED
   )
 
-  const DAYS_TO_ANALYZE = 60
   const router = useRouter()
 
   useEffect(() => {
@@ -37,8 +36,8 @@ export const PatternsScreen = () => {
         // Discovery only counts as done once it finds something, so a user with no
         // transaction SMS yet gets another try on the next visit.
         if (!isPatternDiscoveryCompleted) {
-          const { patternsFound } = await PatternDiscoveryService.discoverFromLastNDays(DAYS_TO_ANALYZE)
-          if (patternsFound > 0) setIsPatternDiscoveryCompleted(true)
+          const { formatsFound } = await PatternDiscoveryService.scan()
+          if (formatsFound > 0) setIsPatternDiscoveryCompleted(true)
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'An error occurred')

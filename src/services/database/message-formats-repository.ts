@@ -1,0 +1,117 @@
+import {
+  PATTERN_STATUS,
+  patterns,
+  patternSmsGroup,
+  SMS_MATCH_STATUS,
+  smsMessages,
+  type PatternStatus,
+} from '@/db/schema'
+import type { FormatMessage, MessageFormat, MessageFormatDetail } from '@/types/message-format'
+import { tryDecryptText } from '@/utils/crypto/secure-text'
+import { extractWithTemplate } from '@/utils/pattern/extract-with-template'
+import { countDistinct, desc, eq, max, min } from 'drizzle-orm'
+import { getDrizzleDb } from './db'
+import { updatePatternStatusById } from './patterns-repository'
+
+/** How many messages the derived view shows (18). */
+const LATEST_MESSAGES = 3
+
+const messageCount = countDistinct(patternSmsGroup.smsId)
+
+function formatRows() {
+  return getDrizzleDb()
+    .select({
+      id: patterns.id,
+      name: patterns.name,
+      status: patterns.status,
+      template: patterns.extractionPattern,
+      messages: messageCount,
+      from: min(smsMessages.dateTime),
+      to: max(smsMessages.dateTime),
+    })
+    .from(patterns)
+    .leftJoin(patternSmsGroup, eq(patternSmsGroup.patternId, patterns.id))
+    .leftJoin(smsMessages, eq(smsMessages.id, patternSmsGroup.smsId))
+    .groupBy(patterns.id)
+    .orderBy(desc(messageCount), patterns.id)
+    .$dynamic()
+}
+
+/** Every message format, the one with the most messages first. */
+export async function fetchMessageFormats(): Promise<MessageFormat[]> {
+  const rows = await formatRows()
+  // With a single max(), SQLite takes the other columns from the row that has it: the latest message.
+  const latest = await getDrizzleDb()
+    .select({
+      patternId: patternSmsGroup.patternId,
+      sender: smsMessages.sender,
+      body: smsMessages.body,
+      date: max(smsMessages.dateTime),
+    })
+    .from(patternSmsGroup)
+    .innerJoin(smsMessages, eq(smsMessages.id, patternSmsGroup.smsId))
+    .groupBy(patternSmsGroup.patternId)
+  const latestById = new Map(latest.map((message) => [message.patternId, message]))
+
+  return rows.map(({ id, status, template, messages, from, to }) => {
+    const message = latestById.get(id)
+    return {
+      id,
+      status,
+      template,
+      messages,
+      from: from ?? undefined,
+      to: to ?? undefined,
+      sender: message ? (tryDecryptText(message.sender) ?? undefined) : undefined,
+      example: message ? (tryDecryptText(message.body) ?? undefined) : undefined,
+    }
+  })
+}
+
+/** One message format with its latest messages, or null when it does not exist. */
+export async function fetchMessageFormat(id: number): Promise<MessageFormatDetail | null> {
+  const [format] = await formatRows().where(eq(patterns.id, id))
+  if (!format) return null
+
+  const rows = await getDrizzleDb()
+    .selectDistinct({
+      id: smsMessages.id,
+      sender: smsMessages.sender,
+      body: smsMessages.body,
+      date: smsMessages.dateTime,
+    })
+    .from(patternSmsGroup)
+    .innerJoin(smsMessages, eq(smsMessages.id, patternSmsGroup.smsId))
+    .where(eq(patternSmsGroup.patternId, id))
+    .orderBy(desc(smsMessages.dateTime), desc(smsMessages.id))
+    .limit(LATEST_MESSAGES)
+
+  const latest = rows.flatMap((row): FormatMessage[] => {
+    const sender = tryDecryptText(row.sender)
+    const body = tryDecryptText(row.body)
+    if (sender === null || body === null) return []
+    const read = extractWithTemplate(format.template, body)
+    return [{ id: row.id, sender, body, date: row.date, amount: read?.amount, merchant: read?.merchantRaw }]
+  })
+
+  return {
+    ...format,
+    from: format.from ?? undefined,
+    to: format.to ?? undefined,
+    sender: latest[0]?.sender,
+    example: latest[0]?.body,
+    latest,
+  }
+}
+
+/** Changes a format's status. One that leaves Ignored gets the messages back that were held back with it. */
+export async function setMessageFormatStatus(id: number, status: PatternStatus): Promise<void> {
+  await updatePatternStatusById(id, status)
+  if (status === PATTERN_STATUS.Rejected) return
+
+  // Every held back message returns: the next sync holds back those of the formats that are still ignored.
+  await getDrizzleDb()
+    .update(smsMessages)
+    .set({ matchStatus: SMS_MATCH_STATUS.Unmatched })
+    .where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.FormatIgnored))
+}
