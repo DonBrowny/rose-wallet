@@ -1,0 +1,40 @@
+import { getIcon } from '@/test-utils/host-queries'
+import { composeStories } from '@storybook/react'
+import { render, screen } from '@testing-library/react-native'
+import { Shapes, ShoppingCart } from 'lucide-react-native'
+import { StyleSheet } from 'react-native'
+import * as stories from './review-card.stories'
+import { REVIEW_CARD_HEIGHT } from './review-card.styles'
+
+const { Playground, Spends, Edges } = composeStories(stories)
+
+describe('ReviewCard', () => {
+  it('shows the amount, the merchant, when and where from, the message and the category’s icon', async () => {
+    await render(<Playground testID='card' />)
+
+    expect(screen.getByText('₹642')).toBeTruthy()
+    expect(screen.getByText('Swiggy Instamart')).toBeTruthy()
+    expect(screen.getByText(/^Today · 7:58\sPM · HDFC XX4412$/)).toBeTruthy()
+    expect(screen.getByLabelText(/^HDFC Bank: Rs\.642\.00 debited/)).toBeTruthy()
+    expect(getIcon(ShoppingCart)).toBeTruthy()
+    expect(StyleSheet.flatten(screen.getByTestId('card').props.style)).toMatchObject({ minHeight: REVIEW_CARD_HEIGHT })
+  })
+
+  it('keeps the swipe hint from TalkBack, which has the buttons', async () => {
+    await render(<Playground />)
+    expect(screen.queryByText('Swipe right to add, left to skip')).toBeNull()
+    expect(screen.getByText('Swipe right to add, left to skip', { includeHiddenElements: true })).toBeTruthy()
+  })
+
+  it('shows paise when there are some, and Other when no category is known', async () => {
+    await render(<Edges />)
+    expect(screen.getByText('₹99.50')).toBeTruthy()
+    expect(screen.getByText('₹1,23,45,678.90')).toBeTruthy()
+    expect(getIcon(Shapes)).toBeTruthy()
+  })
+
+  it('draws the three spends of the design', async () => {
+    await render(<Spends />)
+    for (const amount of ['₹642', '₹385', '₹940']) expect(screen.getByText(amount)).toBeTruthy()
+  })
+})
