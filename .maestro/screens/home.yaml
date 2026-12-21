@@ -65,7 +65,7 @@ tags:
 - tapOn: 'Save budget'
 - assertNotVisible: 'Save budget'
 - assertVisible: 'of ₹50,000 budget'
-# A recent expense opens its dialog, and See all the month.
+# A recent expense opens its detail, and See all the month.
 - runFlow:
     when:
       visible:
@@ -73,12 +73,12 @@ tags:
     commands:
       - tapOn:
           id: 'home-expense-0'
-      - assertVisible: 'Save.*'
+      - assertVisible:
+          id: 'expense-detail-back'
       - back
-      - assertNotVisible: 'Save.*'
       - tapOn:
           id: 'home-recent-action'
-      - assertVisible: 'Expense History'
+      - assertVisible: '\w+ expenses'
       - back
 # History and All open Analytics until #110, and Settings has the tab bar until #113.
 - tapOn: 'History'
