@@ -53,6 +53,7 @@ describe('ExpenseDetailView', () => {
     await render(<LongContent />)
 
     expect(screen.getByLabelText('₹1,25,000.50')).toBeTruthy()
+    expect(screen.getByLabelText('Share of December, 50%')).toBeTruthy()
     expect(screen.queryByTestId('expense-detail-message')).toBeNull()
   })
 

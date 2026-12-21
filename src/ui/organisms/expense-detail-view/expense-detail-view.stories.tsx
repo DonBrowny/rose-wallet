@@ -108,6 +108,7 @@ export const LongContent: Story = {
       ...FROM_SMS,
       amount: 125000.5,
       merchantName: 'Sri Lakshmi Venkateswara Provision Stores and General Merchants',
+      monthTotal: 250001,
       smsBody: undefined,
       bank: null,
       account: '9876',
