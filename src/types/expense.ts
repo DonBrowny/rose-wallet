@@ -17,6 +17,14 @@ export interface Expense {
   smsBody?: string
   /** The statement narration, for a row that came from a statement (decrypted). */
   narration?: string
+  /** The bank and the account's last digits, when known. Filled by fetchExpenseById only. */
+  bank?: string | null
+  account?: string | null
+}
+
+/** An expense for its detail screen: with the total of its month, for its share. */
+export interface ExpenseDetail extends Expense {
+  monthTotal: number
 }
 
 export interface ExpenseMonthStats {
