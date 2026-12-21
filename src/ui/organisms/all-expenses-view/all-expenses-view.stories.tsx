@@ -20,20 +20,20 @@ function expense(
   id: number,
   merchantName: string,
   amount: number,
-  category: keyof typeof CATEGORIES,
+  category: keyof typeof CATEGORIES | null,
   source: Expense['source'],
   occurredAt: Date
 ): Expense {
-  const { name, icon, colorSlot } = CATEGORIES[category]
+  const look = category ? CATEGORIES[category] : null
   return {
     id,
     merchantName,
     amount,
     source,
     occurredAt,
-    categoryName: name,
-    categoryIcon: icon,
-    categoryColorSlot: colorSlot,
+    categoryName: look?.name ?? 'Uncategorized',
+    categoryIcon: look?.icon ?? null,
+    categoryColorSlot: look?.colorSlot ?? null,
   }
 }
 
@@ -105,6 +105,20 @@ export const CurrentMonth: Story = {}
 /** A month of another year, opened from History: every day by its date, long enough to scroll. */
 export const PastMonth: Story = {
   args: { title: 'July 2025 expenses', month: 'July', current: false, days: groupExpensesByDay(manyDays(), NOW) },
+}
+
+/** No name: a typed expense goes by its category, or Unknown with none; an SMS Rose couldn't read is Unknown. */
+export const WithoutName: Story = {
+  args: {
+    days: groupExpensesByDay(
+      [
+        expense(1, 'Unknown', 50, 'food', 'manual', new Date(2026, 7, 18, 9, 12)),
+        expense(2, 'Unknown', 80, null, 'manual', new Date(2026, 7, 18, 9, 5)),
+        expense(3, 'Unknown', 265, 'transport', 'sms', new Date(2026, 7, 18, 8, 40)),
+      ],
+      NOW
+    ),
+  },
 }
 
 /** This month, with no expenses yet. */

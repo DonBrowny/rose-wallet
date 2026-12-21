@@ -1,3 +1,4 @@
+import { SOURCES } from '@/theme/expense-tokens'
 import type { Expense } from '@/types/expense'
 import { Fab } from '@/ui/atoms/fab/fab'
 import { SkeletonBlock, SkeletonGroup } from '@/ui/atoms/skeleton-block/skeleton-block'
@@ -7,6 +8,7 @@ import { ExpenseRow } from '@/ui/molecules/expense-row/expense-row'
 import { EXPENSE_ROW_TILE } from '@/ui/molecules/expense-row/expense-row.styles'
 import { GroupHeader } from '@/ui/molecules/group-header/group-header'
 import { expenseCategoryLook } from '@/utils/category/category-look'
+import { expenseTitle, isTitledByCategory } from '@/utils/expense/expense-title'
 import type { ExpenseDay } from '@/utils/expense/group-expenses-by-day'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { FlashList } from '@shopify/flash-list'
@@ -83,11 +85,11 @@ export function AllExpensesView({
       <ExpenseRow
         testID={`expenses-row-${item.index}`}
         density='compact'
-        merchant={expense.merchantName}
+        merchant={expenseTitle(expense)}
         amount={money(expense.amount)}
         look={expenseCategoryLook(expense)}
         source={expense.source === 'email' ? 'sms' : expense.source}
-        detail={expense.categoryName}
+        detail={isTitledByCategory(expense) ? SOURCES.manual.label : expense.categoryName}
         onPress={() => onOpenExpense(expense.id)}
       />
     )

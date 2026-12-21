@@ -10,7 +10,7 @@ export interface ReviewSide {
   occurredAt: Date | null
   amount: number
   type: TransactionType
-  /** The merchant's name; for the statement row, the name read from its narration. */
+  /** The merchant's name (a typed expense with none: its category); for the statement row, read from its narration. */
   merchant: string | null
   source: TransactionSource
 }
@@ -56,7 +56,8 @@ export async function getReviewPairs(db: AppDb, plan: StatementImportPlan): Prom
           occurredAt: match.occurredAt,
           amount: match.amount,
           type: match.type,
-          merchant: match.merchantName,
+          // An expense typed in without a name goes by its category, as in the lists.
+          merchant: match.merchantName ?? (match.source === 'manual' ? match.categoryName : null),
           source: match.source,
         },
       },

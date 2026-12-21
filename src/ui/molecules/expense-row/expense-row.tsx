@@ -47,7 +47,9 @@ export function ExpenseRow({
   testID,
   style,
 }: ExpenseRowProps) {
-  const label = `${merchant}, ${amount}, ${SOURCES[source].label}, ${detail}`
+  const sourceLabel = SOURCES[source].label
+  // A detail that is the source itself ("Typed in") is read once.
+  const label = [merchant, amount, sourceLabel, ...(detail === sourceLabel ? [] : [detail])].join(', ')
   const content = (
     <>
       <CategoryTile

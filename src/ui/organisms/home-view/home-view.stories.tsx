@@ -177,3 +177,13 @@ export const LongContent: Story = {
     ],
   },
 }
+
+/** Recent expenses with no name: the typed one goes by its category, the SMS one is Unknown. */
+export const WithoutName: Story = {
+  args: {
+    recent: [
+      expense(1, 'Unknown', 50, food, 'manual', new Date(2026, 7, 18, 9, 12)),
+      expense(2, 'Unknown', 265, transport, 'sms', new Date(2026, 7, 18, 8, 40)),
+    ],
+  },
+}

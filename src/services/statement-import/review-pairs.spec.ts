@@ -1,4 +1,4 @@
-import { merchants, TRANSACTION_TYPE, transactions } from '@/db/schema'
+import { categories, merchants, TRANSACTION_TYPE, transactions } from '@/db/schema'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import type { ParsedStatementRow } from '@/utils/statement/types'
 import { eq } from 'drizzle-orm'
@@ -54,6 +54,17 @@ describe('review pairs', () => {
       .returning({ id: transactions.id })
     return created.id
   }
+
+  it('calls an expense typed in without a name by its category', async () => {
+    const id = await addSms(2000, 20, null)
+    const [category] = await db.insert(categories).values({ name: 'Books' }).returning()
+    await db.update(transactions).set({ source: 'manual', categoryId: category.id }).where(eq(transactions.id, id))
+
+    const plan = await planStatementImport(db, statement([CITY_BOOKS]))
+    const [pair] = await getReviewPairs(db, plan)
+
+    expect(pair.existing).toMatchObject({ source: 'manual', merchant: 'Books' })
+  })
 
   it('shows both sides of each match to review, and only those', async () => {
     const otherShop = await addSms(2000, 20, 'Other Shop')

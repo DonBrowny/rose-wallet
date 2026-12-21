@@ -134,3 +134,24 @@ tags:
       STORY: organisms-allexpensesview--failed
       THEME: extraDark
       CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--without-name in light
+    env:
+      STORY: organisms-allexpensesview--without-name
+      THEME: light
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--without-name in dark
+    env:
+      STORY: organisms-allexpensesview--without-name
+      THEME: dark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--without-name in extraDark
+    env:
+      STORY: organisms-allexpensesview--without-name
+      THEME: extraDark
+      CROP: all-expenses-frame

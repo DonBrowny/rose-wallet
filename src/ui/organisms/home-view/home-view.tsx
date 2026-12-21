@@ -14,6 +14,7 @@ import { BudgetPrompt } from '@/ui/organisms/budget-prompt/budget-prompt'
 import { HomeSkeleton } from '@/ui/organisms/home-skeleton/home-skeleton'
 import { WaysInCard } from '@/ui/organisms/ways-in-card/ways-in-card'
 import { categoryLook, expenseCategoryLook, type CategoryLookSource } from '@/utils/category/category-look'
+import { expenseTitle } from '@/utils/expense/expense-title'
 import { daysLeftLabel } from '@/utils/date/days-left-label'
 import { formatExpenseDay } from '@/utils/date/format-expense-day'
 import { monthDays } from '@/utils/date/month-days'
@@ -188,7 +189,7 @@ export function HomeView({
                 <ExpenseRow
                   key={expense.id}
                   testID={`home-expense-${index}`}
-                  merchant={expense.merchantName}
+                  merchant={expenseTitle(expense)}
                   amount={formatCurrency(expense.amount, !Number.isInteger(expense.amount))}
                   look={expenseCategoryLook(expense)}
                   source={expense.source === 'email' ? 'sms' : expense.source}
