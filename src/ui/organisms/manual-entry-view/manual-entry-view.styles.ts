@@ -24,10 +24,12 @@ export const styles = StyleSheet.create((theme, rt) => ({
   top: {
     paddingTop: 30,
     paddingHorizontal: theme.spacing.lg,
+    // Of the 24 above the category, 8 stay put, so what scrolls never touches the line under the amount.
+    paddingBottom: theme.spacing.xs,
   },
   content: {
     gap: theme.spacing.xl,
-    paddingTop: theme.spacing.xl,
+    paddingTop: theme.spacing.md,
     paddingHorizontal: theme.spacing.lg,
     paddingBottom: theme.spacing.md,
   },

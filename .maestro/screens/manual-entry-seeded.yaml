@@ -168,6 +168,11 @@ tags:
     id: 'keypad-2'
 - tapOn:
     id: 'keypad-0'
+# Save works with the keyboard still up. The tap lands on the keyboard if Save is behind it, and nothing is saved.
+- tapOn:
+    id: 'entry-name'
+- assertNotVisible:
+    id: 'keypad'
 - assertVisible:
     id: 'entry-name'
     text: 'Auto to the station'

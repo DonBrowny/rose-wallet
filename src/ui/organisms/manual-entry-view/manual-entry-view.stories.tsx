@@ -98,6 +98,18 @@ export const Narrow: Story = {
   ],
 }
 
+/** A small phone, 360 by 640 dp: the keypad stays, and the category and the name scroll. */
+export const Small: Story = {
+  args: { amount: '480', name: 'Chai with Anjali' },
+  decorators: [
+    (Story) => (
+      <View style={storyStyles.small}>
+        <Story />
+      </View>
+    ),
+  ],
+}
+
 /** The categories are loading, there are none, or they could not be read: the expense can still be saved. */
 export const NoCategories: Story = { args: { amount: '480', categories: [], categoryId: null } }
 
@@ -171,6 +183,10 @@ const storyStyles = StyleSheet.create((_theme, rt) => ({
   narrow: {
     flex: 1,
     width: 360,
+  },
+  small: {
+    width: 360,
+    height: 640,
   },
   // Where ToastHost puts it.
   toast: {
