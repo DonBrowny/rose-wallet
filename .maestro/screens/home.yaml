@@ -21,9 +21,13 @@ tags:
 - tapOn:
     id: 'home-add'
 - assertVisible: 'Scan messages'
-- assertNotVisible: 'Type it in'
 - back
 - assertNotVisible: 'Scan messages'
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Type it in'
+- assertVisible: 'New expense'
+- back
 - tapOn:
     id: 'home-add'
 - tapOn: 'Scan messages'

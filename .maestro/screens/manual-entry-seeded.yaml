@@ -1,0 +1,215 @@
+# Screen test of New expense (#109) on the `standard` seed: an expense typed in from the add sheet shows on Home, in
+# All expenses and in the totals at once, is still there after the app restarts, and can be edited and deleted like
+# any other. It changes the seeded data, so it is marked `changes-data`.
+#
+#   pnpm test:screens manual-entry-seeded
+#
+# seed: standard changes-data
+appId: com.rosewallet.app
+name: Type in an expense on the standard seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '32,837'
+
+# The add sheet opens it. There is no amount yet, so Save is off.
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Type it in'
+- assertVisible: 'New expense'
+- assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹0'
+- assertVisible: 'Enter an amount'
+- assertVisible:
+    id: 'entry-save'
+    enabled: false
+# Six categories: the Home strip's four, the first one chosen, then two more. The rest have two expenses each, so the
+# oldest two come next.
+- assertVisible:
+    id: 'entry-category-1'
+    text: 'Food & dining'
+    selected: true
+- assertVisible:
+    id: 'entry-category-2'
+    text: 'Groceries'
+    selected: false
+- assertVisible:
+    id: 'entry-category-3'
+    text: 'Transportation'
+- assertVisible:
+    id: 'entry-category-10'
+    text: 'Pets'
+- assertVisible:
+    id: 'entry-category-4'
+    text: 'Vegetables'
+- assertVisible:
+    id: 'entry-category-5'
+    text: 'Shopping'
+- assertNotVisible:
+    id: 'entry-category-6'
+# X leaves without saving, and so does Android Back.
+- tapOn:
+    id: 'keypad-9'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '32,837'
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Type it in'
+- assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹0'
+- back
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '32,837'
+
+# The keypad: digits, one delete, and a long press on delete to clear.
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Type it in'
+- tapOn:
+    id: 'keypad-7'
+- tapOn:
+    id: 'keypad-point'
+- tapOn:
+    id: 'keypad-5'
+- assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹7.5'
+- assertNotVisible: 'Enter an amount'
+- longPressOn:
+    id: 'keypad-delete'
+- assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹0'
+- tapOn:
+    id: 'keypad-1'
+- tapOn:
+    id: 'keypad-2'
+- tapOn:
+    id: 'keypad-5'
+- tapOn:
+    id: 'keypad-delete'
+- tapOn:
+    id: 'keypad-0'
+- assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹120'
+- tapOn:
+    id: 'entry-category-3'
+- assertVisible:
+    id: 'entry-category-3'
+    selected: true
+- assertVisible:
+    id: 'entry-category-1'
+    selected: false
+# While the phone's keyboard is up it takes the keypad's place, and Save stays in reach.
+- tapOn:
+    id: 'entry-name'
+- inputText: 'Auto to the station'
+- assertNotVisible:
+    id: 'keypad'
+- assertVisible:
+    id: 'entry-save'
+    enabled: true
+- hideKeyboard
+- assertVisible:
+    id: 'keypad-1'
+- assertVisible:
+    id: 'entry-name'
+    text: 'Auto to the station'
+- tapOn:
+    id: 'entry-save'
+
+# Home says so and has it at once: 32,837 + 120, in its category, first in Recent.
+- assertVisible: 'Expense saved'
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '32,957'
+- assertVisible: 'Transportation, ₹2,432, 7% of this month'
+- scrollUntilVisible:
+    element:
+      id: 'home-recent-action'
+    direction: DOWN
+- assertVisible:
+    id: 'home-recent-action'
+    text: 'See all 18'
+- assertVisible:
+    id: 'home-expense-0'
+    text: 'Auto to the station, ₹120, Typed in, Today .*'
+
+# It is still there after the app closes, in All expenses too.
+- runFlow: ../common/restart-app.yaml
+- runFlow: ../common/open-home.yaml
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '32,957'
+- scrollUntilVisible:
+    element:
+      id: 'home-recent-action'
+    direction: DOWN
+- tapOn:
+    id: 'home-recent-action'
+- assertVisible: 'Today, ₹3,413'
+- assertVisible:
+    id: 'expenses-row-0'
+    text: 'Auto to the station, ₹120, Typed in, Transportation'
+
+# Its detail names the source, with no message and no account. Edit and Delete work as for any expense.
+- tapOn:
+    id: 'expenses-row-0'
+- assertVisible: 'Source, Typed in'
+- assertNotVisible: 'Account, .*'
+- tapOn:
+    id: 'expense-detail-edit'
+- tapOn:
+    id: 'edit-amount'
+- eraseText: 10
+- inputText: '150'
+- hideKeyboard
+- tapOn:
+    id: 'edit-save'
+- assertVisible: '₹150'
+- assertVisible: 'Source, Typed in'
+- tapOn:
+    id: 'expense-detail-back'
+- assertVisible: 'Today, ₹3,443'
+- tapOn:
+    id: 'expenses-row-0'
+- tapOn: 'Delete expense'
+- tapOn: 'Delete'
+- assertVisible: 'Today, ₹3,293'
+- assertNotVisible: 'Auto to the station, .*'
+
+# From All expenses, with an amount only: it takes the first category, and Save still goes to Home.
+- extendedWaitUntil:
+    notVisible: 'Expense deleted'
+    timeout: 15000
+- tapOn:
+    id: 'expenses-add'
+- tapOn: 'Type it in'
+- tapOn:
+    id: 'keypad-5'
+- tapOn:
+    id: 'keypad-0'
+- tapOn:
+    id: 'entry-save'
+- assertVisible: 'Expense saved'
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '32,887'
+- assertVisible: 'Food & dining, ₹2,131, 6% of this month'
+- scrollUntilVisible:
+    element:
+      id: 'home-expense-0'
+    direction: DOWN
+- assertVisible:
+    id: 'home-expense-0'
+    text: 'Unknown, ₹50, Typed in, Today .*'
