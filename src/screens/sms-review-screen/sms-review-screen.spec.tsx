@@ -1,4 +1,7 @@
+import { EXPENSES_BY_MONTH_QUERY_KEY } from '@/hooks/use-get-expenses-by-month'
+import { RECENT_EXPENSES_QUERY_KEY } from '@/hooks/use-get-recent-expenses'
 import { categories, PATTERN_STATUS, patterns, smsMessages, transactions } from '@/db/schema'
+import * as merchantCategoryGroups from '@/services/database/merchant-category-groups-repository'
 import { fetchExpensesByMonth } from '@/services/database/transactions-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
@@ -107,6 +110,11 @@ const spent = async () => {
   return expenses.map(({ amount, categoryName }) => [amount, categoryName])
 }
 
+// What Home shows: the month's totals and the recent expenses.
+const HOME_QUERIES = [[EXPENSES_BY_MONTH_QUERY_KEY, 2026, 7], RECENT_EXPENSES_QUERY_KEY]
+const fillHome = () => HOME_QUERIES.forEach((key) => queryClient.setQueryData(key, []))
+const isHomeStale = () => HOME_QUERIES.map((key) => queryClient.getQueryState(key)?.isInvalidated)
+
 /** Taps Skip or Add, and waits until this many are left. */
 async function review(button: 'Skip' | 'Add', then: number) {
   await layOutCard('review-card')
@@ -137,8 +145,10 @@ it('adds a spend with the category picked, and takes it out of the ledger again 
   expect(await statuses()).toEqual(['unmatched', 'matched'])
   expect(screen.getByText('₹250')).toBeTruthy()
 
+  fillHome()
   await press('Undo')
   await settle()
+  expect(isHomeStale()).toEqual([true, true])
   expect(left()).toBe('2 left')
   expect(screen.getByText('₹480')).toBeTruthy()
   expect(await local.db.select().from(transactions)).toEqual([])
@@ -185,7 +195,15 @@ it('files the next spend of a merchant as the last one', async () => {
   await renderScreen()
   expect(screen.getByRole('button', { name: 'Other' })).toBeSelected()
   await press('Food')
-  await review('Add', 1)
+  // A slow read of the merchants' categories, so that a card shown before it ends would show the old one.
+  const read = merchantCategoryGroups.getCategoryIdsByMerchantName
+  jest
+    .spyOn(merchantCategoryGroups, 'getCategoryIdsByMerchantName')
+    .mockImplementation(async (db) => (await new Promise((resolve) => setTimeout(resolve, 100)), read(db)))
+  await layOutCard('review-card')
+  await press('Add')
+  // From the first moment it shows: a swipe right away files it there too.
+  await waitFor(() => expect(left()).toBe('1 left'), { interval: 1 })
   expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
 })
 

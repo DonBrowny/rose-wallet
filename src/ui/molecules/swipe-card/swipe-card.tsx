@@ -13,6 +13,14 @@ const LEAVE_MS = 200
 // A drag starts after this much, so that the page still scrolls and the buttons still take taps.
 const DRAG_START = 12
 
+/** How much a stamp shows when the card is dragged x of its width: fully once a swipe would count. */
+export function stampOpacity(x: number, width: number, kind: SwipeStampKind): number {
+  'worklet'
+  const distance = SWIPE_DISTANCE * width
+  const towards = kind === 'add' ? x : -x
+  return distance > 0 ? Math.min(1, Math.max(0, towards / distance)) : 0
+}
+
 export interface SwipeCardHandle {
   /** Sends the card off, as a swipe does: right to add, left to skip. */
   leave: (kind: SwipeStampKind) => void
@@ -70,13 +78,8 @@ export function SwipeCard({ ref, onLeave, children, testID = 'swipe-card' }: Swi
     .withTestId(`${testID}-pan`)
 
   const cardStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }))
-  const shown = (direction: number) => {
-    'worklet'
-    const distance = SWIPE_DISTANCE * width.get()
-    return distance > 0 ? Math.min(1, Math.max(0, (direction * x.get()) / distance)) : 0
-  }
-  const addStyle = useAnimatedStyle(() => ({ opacity: shown(1) }))
-  const skipStyle = useAnimatedStyle(() => ({ opacity: shown(-1) }))
+  const addStyle = useAnimatedStyle(() => ({ opacity: stampOpacity(x.get(), width.get(), 'add') }))
+  const skipStyle = useAnimatedStyle(() => ({ opacity: stampOpacity(x.get(), width.get(), 'skip') }))
 
   return (
     <GestureDetector gesture={pan}>

@@ -38,12 +38,22 @@ export function ReviewListCard({ spend, now, onPressCategory, onSkip, onAdd, tes
       >
         <CategoryTile look={category.look} />
         <View style={styles.name}>
-          <Text
-            variant='title'
-            numberOfLines={1}
-          >
-            {merchant}
-          </Text>
+          {/* The amount beside the merchant only: a long detail line then wraps under both. */}
+          <View style={styles.title}>
+            <Text
+              variant='title'
+              numberOfLines={1}
+              style={styles.merchant}
+            >
+              {merchant}
+            </Text>
+            <Text
+              variant='title'
+              tabular
+            >
+              {amount}
+            </Text>
+          </View>
           <Text
             variant='meta'
             tone='subtle'
@@ -52,13 +62,6 @@ export function ReviewListCard({ spend, now, onPressCategory, onSkip, onAdd, tes
             {spendDetail(spend, now)}
           </Text>
         </View>
-        <Text
-          variant='title'
-          tabular
-          style={styles.amount}
-        >
-          {amount}
-        </Text>
       </View>
       <MessageToken
         parts={[{ text: spend.message }]}

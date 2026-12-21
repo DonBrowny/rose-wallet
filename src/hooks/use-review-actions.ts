@@ -107,6 +107,8 @@ export function useReviewActions() {
         { confirmSameTransaction: askSameTransaction }
       )
       refreshLedger()
+      // Before the next card shows: one from the same merchant is filed as this one.
+      await queryClient.refetchQueries({ queryKey: MERCHANT_CATEGORIES_QUERY_KEY })
       await takeOut(txn, saved)
     })
   }

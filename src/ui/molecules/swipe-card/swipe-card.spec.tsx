@@ -4,7 +4,7 @@ import { act, render, screen, waitFor } from '@testing-library/react-native'
 import { createRef } from 'react'
 import { StyleSheet, Text } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import { SwipeCard, type SwipeCardHandle } from './swipe-card'
+import { stampOpacity, SwipeCard, type SwipeCardHandle } from './swipe-card'
 import * as stories from './swipe-card.stories'
 
 const { Playground } = composeStories(stories)
@@ -29,6 +29,17 @@ async function renderCard(onLeave = jest.fn(async () => true)) {
   await layOutCard('swipe-card')
   return { onLeave, leave: (kind: 'add' | 'skip') => act(() => ref.current?.leave(kind)) }
 }
+
+describe('stampOpacity', () => {
+  it('shows the stamp of what a drag will do, fully once it is far enough to count', () => {
+    // 350 wide: a swipe counts from 105.
+    expect([stampOpacity(52.5, 350, 'add'), stampOpacity(52.5, 350, 'skip')]).toEqual([0.5, 0])
+    expect([stampOpacity(200, 350, 'add'), stampOpacity(-105, 350, 'skip')]).toEqual([1, 1])
+    expect(stampOpacity(-200, 350, 'add')).toBe(0)
+    expect(stampOpacity(0, 350, 'add')).toBe(0)
+    expect(stampOpacity(100, 0, 'add')).toBe(0)
+  })
+})
 
 describe('SwipeCard', () => {
   it.each([
@@ -73,8 +84,11 @@ describe('SwipeCard', () => {
     await waitFor(() => expect(onLeave).toHaveBeenCalledWith('skip'))
   })
 
-  it('keeps the stamps from TalkBack', async () => {
+  it('keeps the stamps from TalkBack, and hidden until the card is dragged', async () => {
     await renderCard()
+    for (const stamp of ['swipe-card-add', 'swipe-card-skip']) {
+      expect(StyleSheet.flatten(screen.getByTestId(stamp, { includeHiddenElements: true }).props.style).opacity).toBe(0)
+    }
     expect(screen.queryByText('Add')).toBeNull()
     expect(screen.getByText('Add', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.getByText('Skip', { includeHiddenElements: true })).toBeTruthy()

@@ -21,11 +21,15 @@ export const styles = StyleSheet.create((theme) => ({
   name: {
     flex: 1,
   },
+  title: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  merchant: {
+    flex: 1,
+  },
   detail: {
     marginTop: 2,
-  },
-  amount: {
-    alignSelf: 'flex-start',
   },
   message: {
     marginTop: theme.spacing.sm,
