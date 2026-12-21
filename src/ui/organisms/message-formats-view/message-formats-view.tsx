@@ -144,6 +144,8 @@ function FormatList({
         />
       )}
       extraData={now}
+      // Formats a scan adds come first: by default the list would scroll past them to stay where it was.
+      maintainVisibleContentPosition={{ disabled: true }}
       ItemSeparatorComponent={Gap}
       ListHeaderComponent={
         <>
