@@ -82,6 +82,41 @@ export const States: Story = {
   ),
 }
 
+/** Several can be chosen (57): chosen, and dimmed while no more can be. */
+export const Multiple: Story = {
+  render: () => (
+    <StoryScroll>
+      <StorySection title='chosen · dimmed · dimmed long name'>
+        <StoryRow>
+          <CategoryOption
+            testID='category-option-multiple-chosen'
+            name={CATEGORIES.food.label}
+            look={tokenLook(CATEGORIES.food)}
+            multiple
+            selected
+            style={storyStyles.option}
+          />
+          <CategoryOption
+            testID='category-option-dimmed'
+            name={CATEGORIES.shop.label}
+            look={tokenLook(CATEGORIES.shop)}
+            multiple
+            dimmed
+            style={storyStyles.option}
+          />
+          <CategoryOption
+            name={CATEGORIES.fun.label}
+            look={tokenLook(CATEGORIES.fun)}
+            multiple
+            dimmed
+            style={storyStyles.option}
+          />
+        </StoryRow>
+      </StorySection>
+    </StoryScroll>
+  ),
+}
+
 // The width of one of four columns in the sheet on a 412 dp phone.
 const storyStyles = StyleSheet.create({
   option: {
