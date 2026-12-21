@@ -1,5 +1,6 @@
 import { useEntryCategories } from '@/hooks/use-entry-categories'
 import { useIsKeyboardShown } from '@/hooks/use-is-keyboard-shown'
+import { useNow } from '@/hooks/use-now'
 import { useSaveTypedExpense } from '@/hooks/use-save-typed-expense'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { ManualEntryView } from '@/ui/organisms/manual-entry-view/manual-entry-view'
@@ -15,6 +16,7 @@ export function ManualEntryScreen() {
   const router = useRouter()
   const categories = useEntryCategories()
   const isKeyboardShown = useIsKeyboardShown()
+  const now = useNow()
   const saveExpense = useSaveTypedExpense({
     onSuccess: () => showToast({ message: 'Expense saved' }),
     onError: () =>
@@ -44,6 +46,8 @@ export function ManualEntryScreen() {
     <ManualEntryView
       amount={amount}
       onAmountKey={(key) => setAmount((current) => typeAmount(current, key))}
+      onPressAmount={() => Keyboard.dismiss()}
+      now={now}
       categories={categories}
       categoryId={categoryId}
       onSelectCategory={setPickedId}

@@ -1,19 +1,33 @@
 import { STORY_ENTRY_CATEGORIES } from '@/gallery/story-categories'
-import { getIcon } from '@/test-utils/host-queries'
+import { getByHostType, getIcon } from '@/test-utils/host-queries'
+import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen, within } from '@testing-library/react-native'
 import { X } from 'lucide-react-native'
+import { StyleSheet } from 'react-native'
 import { ManualEntryView, type ManualEntryViewProps } from './manual-entry-view'
 import * as stories from './manual-entry-view.stories'
 
-const { Playground, Empty, Filled, LargeAmount, LongNames, Narrow, NoCategories, Naming, Saving, SaveFailed } =
-  composeStories(stories)
+const {
+  Playground,
+  Empty,
+  Filled,
+  LargeAmount,
+  LongNames,
+  Narrow,
+  NoCategories,
+  Naming,
+  NamingNoAmount,
+  Saving,
+  SaveFailed,
+} = composeStories(stories)
 
 const saveButton = () => screen.getByRole('button', { name: 'Save expense' })
 
 async function renderView(props: Partial<ManualEntryViewProps> = {}) {
   const handlers = {
     onAmountKey: jest.fn(),
+    onPressAmount: jest.fn(),
     onSelectCategory: jest.fn(),
     onChangeName: jest.fn(),
     onBack: jest.fn(),
@@ -24,6 +38,7 @@ async function renderView(props: Partial<ManualEntryViewProps> = {}) {
       amount='480.5'
       categories={STORY_ENTRY_CATEGORIES}
       categoryId={1}
+      now={new Date(2026, 11, 21, 9, 30)}
       name=''
       {...handlers}
       {...props}
@@ -57,6 +72,82 @@ describe('ManualEntryView', () => {
     expect(screen.queryByText('Enter an amount')).toBeNull()
     await fireEvent.press(saveButton())
     expect(onSave).toHaveBeenCalledTimes(1)
+  })
+
+  it('says when the expense will be saved once there is an amount, in the place and style of "Enter an amount"', async () => {
+    const { rerender } = await render(<Empty />)
+    const hintStyle = StyleSheet.flatten(screen.getByText('Enter an amount').props.style)
+    expect(hintStyle.color).toBe(light.colors.textSubtle)
+
+    await rerender(<Empty amount='480' />)
+    expect(screen.queryByText('Enter an amount')).toBeNull()
+    const when = screen.getByText('Today · 9:30 AM')
+    expect(StyleSheet.flatten(when.props.style)).toEqual(hintStyle)
+    expect(when.props.onPress).toBeUndefined()
+
+    await rerender(
+      <Empty
+        amount='480'
+        now={new Date(2026, 11, 21, 9, 31)}
+      />
+    )
+    expect(screen.getByText('Today · 9:31 AM')).toBeTruthy()
+  })
+
+  it.each([
+    ['', '0', light.colors.amountPlaceholder],
+    ['0.', '0.', light.colors.textPrimary],
+    ['480', '480', light.colors.textPrimary],
+  ])('draws the amount "%s" as %s in its colour, beside a ₹ in textSubtle', async (amount, shown, color) => {
+    await renderView({ amount })
+
+    expect(StyleSheet.flatten(within(screen.getByTestId('entry-amount')).getByText(shown).props.style).color).toBe(
+      color
+    )
+    expect(StyleSheet.flatten(screen.getByText('₹').props.style).color).toBe(light.colors.textSubtle)
+  })
+
+  it('asks what it was in one line of up to 40 characters, with a capital first and Done on the keyboard', async () => {
+    await renderView()
+
+    const field = screen.getByLabelText('What was it?')
+    expect(screen.getByText('What was it?')).toBeTruthy()
+    expect(field.props).toMatchObject({
+      placeholder: 'Optional, e.g. Auto to office',
+      autoCapitalize: 'sentences',
+      maxLength: 40,
+      returnKeyType: 'done',
+    })
+    expect(field.props.multiline).toBeFalsy()
+  })
+
+  it("brings the keypad back with a tap on the amount, which is a button only while the phone's keyboard is up", async () => {
+    const { onPressAmount } = await renderView({ isKeyboardShown: true })
+    await fireEvent.press(screen.getByRole('button', { name: 'Amount, ₹480.5' }))
+    expect(onPressAmount).toHaveBeenCalledTimes(1)
+  })
+
+  it('does nothing on a tap on the amount while the keypad is there', async () => {
+    const { onPressAmount } = await renderView()
+
+    expect(screen.queryByRole('button', { name: 'Amount, ₹480.5' })).toBeNull()
+    await fireEvent.press(screen.getByLabelText('Amount, ₹480.5'))
+    expect(onPressAmount).not.toHaveBeenCalled()
+  })
+
+  it('keeps the amount out of the scroll, so it stays in view above the keyboard', async () => {
+    await renderView({ isKeyboardShown: true })
+    const scroll = getByHostType('RCTScrollView')
+
+    expect(within(scroll).getByLabelText('What was it?')).toBeTruthy()
+    expect(within(scroll).queryByTestId('entry-amount')).toBeNull()
+  })
+
+  it("keeps Save off at ₹0 while the phone's keyboard is up", async () => {
+    await render(<NamingNoAmount />)
+
+    expect(screen.queryByTestId('keypad')).toBeNull()
+    expect(saveButton()).toBeDisabled()
   })
 
   it('turns Save off while it saves', async () => {
@@ -114,6 +205,7 @@ describe('ManualEntryView', () => {
     ['Narrow', Narrow, '₹9,99,99,999.99'],
     ['NoCategories', NoCategories, '₹480'],
     ['Naming', Naming, '₹480'],
+    ['NamingNoAmount', NamingNoAmount, '₹0'],
     ['Saving', Saving, '₹480'],
     ['SaveFailed', SaveFailed, '₹480'],
   ])('renders the %s story', async (_, Story, amount) => {

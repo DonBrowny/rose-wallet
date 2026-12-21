@@ -1,4 +1,3 @@
-import { typography } from '@/theme/scales'
 import { BUTTON_HEIGHT } from '@/ui/atoms/button/button.styles'
 import { StyleSheet } from 'react-native-unistyles'
 
@@ -19,9 +18,13 @@ export const styles = StyleSheet.create((theme, rt) => ({
   scroll: {
     flex: 1,
   },
+  top: {
+    paddingTop: 30,
+    paddingHorizontal: theme.spacing.lg,
+  },
   content: {
     gap: theme.spacing.xl,
-    paddingTop: 30,
+    paddingTop: theme.spacing.xl,
     paddingHorizontal: theme.spacing.lg,
     paddingBottom: theme.spacing.md,
   },
@@ -35,10 +38,11 @@ export const styles = StyleSheet.create((theme, rt) => ({
   number: {
     flexShrink: 1,
   },
-  // Keeps its line when there is an amount, so nothing below it moves.
+  emptyAmount: {
+    color: theme.colors.amountPlaceholder,
+  },
   hint: {
     marginTop: 10,
-    minHeight: typography.meta.lineHeight,
   },
   keypad: {
     paddingHorizontal: theme.spacing.sm,

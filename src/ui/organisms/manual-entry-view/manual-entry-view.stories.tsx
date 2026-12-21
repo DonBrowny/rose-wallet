@@ -17,6 +17,8 @@ const meta = {
   args: {
     amount: '',
     onAmountKey: noop,
+    onPressAmount: noop,
+    now: new Date(2026, 11, 21, 9, 30),
     categories: STORY_ENTRY_CATEGORIES,
     categoryId: 1,
     onSelectCategory: noop,
@@ -74,13 +76,13 @@ export const Filled: Story = { args: { amount: '480.50', categoryId: 3, name: 'C
 /** The largest amount the keypad takes shrinks to fit. */
 export const LargeAmount: Story = { args: { amount: '99999999.99' } }
 
-/** The user's own categories, and a long name. */
+/** The user's own categories, and the longest name the field takes. */
 export const LongNames: Story = {
   args: {
     amount: '1250',
     categories: STORY_OWN_CATEGORIES,
     categoryId: 4,
-    name: 'Sri Lakshmi Venkateswara Provision Stores and General Merchants',
+    name: 'Sri Lakshmi Provision Stores, Jayanagar.',
   },
 }
 
@@ -110,6 +112,9 @@ export const Naming: Story = {
     ),
   ],
 }
+
+/** The name before the amount: Save stays off, above the keyboard. */
+export const NamingNoAmount: Story = { ...Naming, args: { amount: '', isKeyboardShown: true } }
 
 /** The save is under way: Save is off. */
 export const Saving: Story = { args: { amount: '480', name: 'Chai with Anjali', isSaving: true } }

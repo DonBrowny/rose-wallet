@@ -162,6 +162,28 @@ describe('ManualEntryScreen', () => {
     expect(screen.getByTestId('keypad')).toBeTruthy()
   })
 
+  it("closes the phone's keyboard with a tap on the amount", async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss')
+    await renderScreen()
+    const show = jest.mocked(KeyboardEvents.addListener).mock.calls.find(([name]) => name === 'keyboardWillShow')?.[1]
+    await act(() => (show as () => void)())
+
+    await press('Amount, ₹0')
+    expect(dismiss).toHaveBeenCalledTimes(1)
+  })
+
+  it('says it will be saved now, and saves it with the time of Save', async () => {
+    await renderScreen()
+    await press('5')
+    expect(screen.getByText('Today · 2:09 PM')).toBeTruthy()
+
+    const later = new Date(2026, 11, 21, 14, 12)
+    jest.setSystemTime(later)
+    await save()
+
+    expect(saveTypedExpense).toHaveBeenCalledWith(undefined, expect.objectContaining({ occurredAt: later }))
+  })
+
   it('goes back without saving', async () => {
     await renderScreen()
     await press('5')

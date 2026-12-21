@@ -5,16 +5,22 @@ import { AmountKeypad } from '@/ui/molecules/amount-keypad/amount-keypad'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { CategoryChips } from '@/ui/molecules/category-chips/category-chips'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
+import { formatExpenseDay } from '@/utils/date/format-expense-day'
 import { formatTypedAmount, type AmountKey } from '@/utils/expense/type-amount'
 import { X } from 'lucide-react-native'
-import { ScrollView, View } from 'react-native'
+import { Pressable, ScrollView, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { styles } from './manual-entry-view.styles'
+import { NAME_FIELD } from './name-field'
 
 export interface ManualEntryViewProps {
   /** The amount typed so far, "" for none (typeAmount). */
   amount: string
   onAmountKey: (key: AmountKey) => void
+  /** The amount is tapped while the phone's keyboard is up: closes the keyboard, so the keypad comes back. */
+  onPressAmount: () => void
+  /** The time now: under an amount, it says when the expense will be saved. */
+  now: Date
   /** The chips. With none, the expense is saved uncategorized. */
   categories: PickerCategory[]
   categoryId: number | null
@@ -34,6 +40,8 @@ export interface ManualEntryViewProps {
 export function ManualEntryView({
   amount,
   onAmountKey,
+  onPressAmount,
+  now,
   categories,
   categoryId,
   onSelectCategory,
@@ -57,50 +65,53 @@ export function ManualEntryView({
         backIcon={X}
         onBack={onBack}
       />
+      {/* Outside the scroll, so the amount stays in view while the name is typed. */}
+      <View style={styles.top}>
+        <Pressable
+          testID='entry-amount'
+          accessibilityLabel={`Amount, ₹${shownAmount}`}
+          // TalkBack reads the amount as it is typed.
+          accessibilityLiveRegion='polite'
+          // A button only while it does something: bring the keypad back.
+          accessibilityRole={isKeyboardShown ? 'button' : undefined}
+          accessibilityHint={isKeyboardShown ? 'Shows the keypad' : undefined}
+          focusable={isKeyboardShown}
+          onPress={isKeyboardShown ? onPressAmount : undefined}
+          style={styles.amount}
+        >
+          <Text
+            variant='headingMd'
+            tone='subtle'
+          >
+            ₹
+          </Text>
+          <View style={styles.number}>
+            <Text
+              variant='amountXl'
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={amount === '' ? styles.emptyAmount : undefined}
+            >
+              {shownAmount}
+            </Text>
+          </View>
+        </Pressable>
+        <Text
+          testID='entry-hint'
+          variant='meta'
+          tone='subtle'
+          align='center'
+          style={styles.hint}
+        >
+          {hasAmount ? formatExpenseDay(now, now) : 'Enter an amount'}
+        </Text>
+      </View>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps='handled'
         showsVerticalScrollIndicator={false}
       >
-        <View>
-          <View
-            testID='entry-amount'
-            accessible
-            accessibilityLabel={`Amount, ₹${shownAmount}`}
-            // TalkBack reads the amount as it is typed.
-            accessibilityLiveRegion='polite'
-            style={styles.amount}
-          >
-            <Text
-              variant='headingMd'
-              tone='subtle'
-            >
-              ₹
-            </Text>
-            <View style={styles.number}>
-              <Text
-                variant='amountXl'
-                tone={hasAmount ? 'primary' : 'subtle'}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {shownAmount}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.hint}>
-            {hasAmount ? null : (
-              <Text
-                variant='meta'
-                tone='subtle'
-                align='center'
-              >
-                Enter an amount
-              </Text>
-            )}
-          </View>
-        </View>
         {categories.length > 0 ? (
           <CategoryChips
             testID='entry-category'
@@ -111,8 +122,7 @@ export function ManualEntryView({
         ) : null}
         <TextField
           testID='entry-name'
-          label='What was it?'
-          placeholder='Optional'
+          {...NAME_FIELD}
           value={name}
           onChangeText={onChangeName}
         />
