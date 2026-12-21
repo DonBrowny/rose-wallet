@@ -33,7 +33,7 @@ export const STORY_OWN_CATEGORIES: PickerCategory[] = [
   { id: 3, name: 'Other', look: OTHER_LOOK },
   {
     id: 4,
-    name: 'Weekend trips with the whole family and friends',
+    name: 'Weekend trips with the whole family and friends from college',
     look: categoryLook({ name: 'Weekend trips', icon: 'plane', colorSlot: 5 }),
   },
 ]

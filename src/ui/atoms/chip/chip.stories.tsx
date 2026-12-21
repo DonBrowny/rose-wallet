@@ -100,7 +100,7 @@ export const Letter: Story = {
       </StorySection>
       <StorySection title='a long name'>
         <Chip
-          label='Weekend trips with the whole family and friends'
+          label='Weekend trips with the whole family and friends from college'
           letter={{ kind: 'letter', letter: 'W', slot: 5 }}
         />
       </StorySection>

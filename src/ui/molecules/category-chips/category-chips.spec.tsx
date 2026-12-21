@@ -62,6 +62,6 @@ describe('CategoryChips', () => {
   it("shows the letter of the user's own categories", async () => {
     await render(<OwnCategories />)
     expect(screen.getAllByText('P', { includeHiddenElements: true })).toHaveLength(2)
-    expect(selected()).toEqual(['Pets', 'Weekend trips with the whole family and friends'])
+    expect(selected()).toEqual(['Pets', 'Weekend trips with the whole family and friends from college'])
   })
 })
