@@ -46,7 +46,7 @@ describe('GettingStartedScreen', () => {
 
     expect(getByText('Getting Started')).toBeTruthy()
     expect(getByText('Complete these to master your finances.')).toBeTruthy()
-    expect(getByText('Review 2 patterns')).toBeTruthy()
+    expect(getByText('Review 2 message formats')).toBeTruthy()
     expect(getByText('Add 2 expenses')).toBeTruthy()
   })
 

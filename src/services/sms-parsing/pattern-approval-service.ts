@@ -26,8 +26,6 @@ export class PatternApprovalService {
     if (!name) throw new Error('Pattern name is required')
     if (samples.length === 0) throw new Error('At least one reviewed sample is required')
 
-    setPatternSamplesByName(name, samples)
-
     const built = buildTemplateFromLabels(
       samples.map((t) => ({
         body: t.body,
@@ -41,6 +39,7 @@ export class PatternApprovalService {
     }
 
     await updatePatternTemplateByName(name, built.template)
+    setPatternSamplesByName(name, samples)
 
     // Backlog sweep: count queued messages the new template reads. They stay
     // 'unmatched' — the next sync surfaces them as ready-to-confirm expenses;

@@ -59,49 +59,55 @@ export function MessageFormatCard({ format, now, onPress, testID }: MessageForma
       accessibilityLabel={[name, STATUS_LABELS[status], summary, parts.map(({ text }) => text).join('')].join(', ')}
       onPress={onPress}
     >
+      {/* The button speaks for its content: the message would be a second TalkBack stop. */}
       {({ pressed }) => (
-        <Surface
-          testID={testID ? `${testID}-card` : undefined}
-          style={styles.card(status, pressed)}
+        <View
+          importantForAccessibility='no-hide-descendants'
+          accessibilityElementsHidden
         >
-          <View style={styles.head}>
-            <View style={styles.tile}>
-              <Icon
-                icon={KIND_ICONS[formatKind(format.template)]}
-                size={FORMAT_ICON_SIZE}
-                color='brandLink'
-              />
+          <Surface
+            testID={testID ? `${testID}-card` : undefined}
+            style={styles.card(status, pressed)}
+          >
+            <View style={styles.head}>
+              <View style={styles.tile}>
+                <Icon
+                  icon={KIND_ICONS[formatKind(format.template)]}
+                  size={FORMAT_ICON_SIZE}
+                  color='brandLink'
+                />
+              </View>
+              <Text
+                weight='medium'
+                numberOfLines={1}
+                style={styles.title}
+              >
+                {name}
+              </Text>
+              <StatusPill status={status} />
             </View>
-            <Text
-              weight='medium'
-              numberOfLines={1}
-              style={styles.title}
-            >
-              {name}
-            </Text>
-            <StatusPill status={status} />
-          </View>
-          <MessageToken
-            testID={testID ? `${testID}-message` : undefined}
-            parts={parts}
-            template={!example}
-            style={styles.message}
-          />
-          <View style={styles.foot}>
-            <Icon
-              icon={MessageSquareText}
-              size={COUNT_ICON_SIZE}
-              color='iconSubtle'
+            <MessageToken
+              testID={testID ? `${testID}-message` : undefined}
+              parts={parts}
+              template={!example}
+              style={styles.message}
             />
-            <Text
-              variant='meta'
-              tone='subtle'
-              style={styles.count}
-            >
-              {summary}
-            </Text>
-          </View>
-        </Surface>
+            <View style={styles.foot}>
+              <Icon
+                icon={MessageSquareText}
+                size={COUNT_ICON_SIZE}
+                color='iconSubtle'
+              />
+              <Text
+                variant='meta'
+                tone='subtle'
+                style={styles.count}
+              >
+                {summary}
+              </Text>
+            </View>
+          </Surface>
+        </View>
       )}
     </Pressable>
   )

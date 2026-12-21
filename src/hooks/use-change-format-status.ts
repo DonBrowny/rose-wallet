@@ -17,7 +17,7 @@ export function useChangeFormatStatus() {
   async function set(id: number, status: PatternStatus): Promise<boolean> {
     try {
       await setMessageFormatStatus(id, status)
-      await invalidateFormatQueries(queryClient)
+      void invalidateFormatQueries(queryClient)
       return true
     } catch {
       showToast({ message: 'Couldn’t change this format', tone: 'warning' })

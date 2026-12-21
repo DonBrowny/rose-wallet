@@ -54,7 +54,7 @@ describe('getUnmatchedSms', () => {
 
     const queue = await getUnmatchedSms()
 
-    expect(queue).toEqual([{ id: good.id, ...GOOD }])
+    expect(queue).toEqual([{ id: good.id, ...GOOD, matchStatus: SMS_MATCH_STATUS.Unmatched }])
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0][0]).toContain(`ids ${bad.id}`)
     expect(warn.mock.calls[0][0]).not.toContain(corruptedBody)
@@ -69,8 +69,8 @@ describe('getUnmatchedSms', () => {
     const [good, other] = await storedRows()
 
     expect(await getUnmatchedSms()).toEqual([
-      { id: good.id, ...GOOD },
-      { id: other.id, ...BAD },
+      { id: good.id, ...GOOD, matchStatus: SMS_MATCH_STATUS.Unmatched },
+      { id: other.id, ...BAD, matchStatus: SMS_MATCH_STATUS.Unmatched },
     ])
     expect(warn).not.toHaveBeenCalled()
   })

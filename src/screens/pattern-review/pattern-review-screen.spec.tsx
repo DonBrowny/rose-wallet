@@ -38,15 +38,23 @@ describe('PatternReviewScreen', () => {
     jest.clearAllMocks()
   })
 
-  it('renders empty state when no samples', async () => {
+  it('says so without messages, and can still be closed or ignored', async () => {
+    const back = jest.fn()
+    const onNotExpense = jest.fn()
+    ;(useRouter as unknown as jest.Mock).mockReturnValue({ back })
     mockPatternReview.mockReturnValue({
       transactions: [],
       name: '',
       currentIndex: 0,
     })
 
-    const { getByText } = await render(<PatternReviewScreen />)
-    expect(getByText('No samples found for this pattern.')).toBeTruthy()
+    const { getByText, getByTestId } = await render(<PatternReviewScreen onNotExpense={onNotExpense} />)
+    expect(getByText('This message format has no messages to review.')).toBeTruthy()
+
+    await fireEvent.press(getByText('Not an expense'))
+    await fireEvent.press(getByTestId('close-btn'))
+    expect(onNotExpense).toHaveBeenCalledTimes(1)
+    expect(back).toHaveBeenCalledTimes(1)
   })
 
   it('renders header and closes via button (resets and navigates back)', async () => {

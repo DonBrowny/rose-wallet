@@ -43,11 +43,15 @@ function makeCandidate(body: string): CandidateSms {
 /** What the sync found, with none of it linked to a pattern yet. */
 function mockCandidates(candidates: CandidateSms[]) {
   mockSync.mockResolvedValue({ extracted: [], candidates, heldBack: [], ignored: 0, totalRead: candidates.length })
-  jest
-    .mocked(getUnlinkedSms)
-    .mockResolvedValue(
-      candidates.map(({ sms }) => ({ id: Number(sms.id), sender: sms.address, body: sms.body, date: sms.date }))
-    )
+  jest.mocked(getUnlinkedSms).mockResolvedValue(
+    candidates.map(({ sms }) => ({
+      id: Number(sms.id),
+      sender: sms.address,
+      body: sms.body,
+      date: sms.date,
+      matchStatus: 'unmatched' as const,
+    }))
+  )
 }
 
 const UPI_BODIES = [

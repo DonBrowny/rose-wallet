@@ -4,6 +4,7 @@ import { fetchMessageFormat, setMessageFormatStatus } from '@/services/database/
 import { getReviewSamples } from '@/services/sms-parsing/review-samples'
 import { settle } from '@/test-utils/settle'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
+import { setPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 
@@ -11,12 +12,14 @@ const mockRouter = { push: jest.fn(), back: jest.fn() }
 
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
+  useNavigation: () => ({ isFocused: () => true }),
   useLocalSearchParams: () => ({ patternId: '2' }),
 }))
 jest.mock('rose-sms-reader', () => ({}))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/message-formats-repository')
 jest.mock('@/services/sms-parsing/review-samples')
+jest.mock('@/utils/mmkv/pattern-samples')
 
 const queryClient = new QueryClient()
 
@@ -59,6 +62,18 @@ describe('the tagging route', () => {
 
     expect(screen.getByDisplayValue('BLUE TOKAI')).toBeTruthy()
     expect(screen.queryByText('Not an expense')).toBeNull()
+  })
+
+  it('stays, keeps the format and says so when it cannot learn from the tags', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    await renderRoute('approved')
+    await fireEvent.changeText(screen.getByDisplayValue('480'), '9999')
+    await fireEvent.press(screen.getByText('Approve'))
+    await settle()
+
+    expect(screen.getByLabelText(/^Rose can’t read the messages this way/)).toBeTruthy()
+    expect(mockRouter.back).not.toHaveBeenCalled()
+    expect(setPatternSamplesByName).not.toHaveBeenCalled()
   })
 
   it('says when the format is gone', async () => {

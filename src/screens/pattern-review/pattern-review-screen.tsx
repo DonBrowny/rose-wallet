@@ -32,14 +32,6 @@ export function PatternReviewScreen({ onNotExpense }: PatternReviewScreenProps) 
     router.back()
   }, [router])
 
-  if (total === 0) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <Text variant='pMd'>No samples found for this pattern.</Text>
-      </SafeAreaView>
-    )
-  }
-
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.headerRow}>
@@ -80,11 +72,15 @@ export function PatternReviewScreen({ onNotExpense }: PatternReviewScreenProps) 
           />
         ) : null}
 
-        <PatternReviewPane
-          sample={current}
-          index={currentIndex}
-          total={total}
-        />
+        {current ? (
+          <PatternReviewPane
+            sample={current}
+            index={currentIndex}
+            total={total}
+          />
+        ) : (
+          <Text variant='pMd'>This message format has no messages to review.</Text>
+        )}
         {onNotExpense ? (
           <Button
             type='outline'

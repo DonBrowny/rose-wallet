@@ -17,6 +17,12 @@ export interface MessagePart {
   tag?: MessageTag
 }
 
+export interface TaggedSpan {
+  tag: MessageTag
+  start: number
+  end: number
+}
+
 interface Run {
   text: string
   tag?: MessageTag
@@ -63,7 +69,7 @@ export function messageItems(parts: MessagePart[]): MessageItem[] {
  * that is not in the message, or that overlaps a value tagged before it, is left untagged.
  */
 export function tagMessage(body: string, values: MessageValues): MessagePart[] {
-  const spans: { tag: MessageTag; start: number; end: number }[] = []
+  const spans: TaggedSpan[] = []
 
   for (const [tag, value] of Object.entries(values) as [keyof MessageValues, string | undefined][]) {
     if (!value) continue
@@ -73,11 +79,14 @@ export function tagMessage(body: string, values: MessageValues): MessagePart[] {
     if (spans.some((span) => start < span.end && span.start < end)) continue
     spans.push({ tag, start, end })
   }
-  spans.sort((a, b) => a.start - b.start)
+  return tagSpans(body, spans)
+}
 
+/** The parts of a message with the given places tagged. They may come in any order, and may not overlap. */
+export function tagSpans(body: string, spans: readonly TaggedSpan[]): MessagePart[] {
   const parts: MessagePart[] = []
   let at = 0
-  for (const span of spans) {
+  for (const span of [...spans].sort((a, b) => a.start - b.start)) {
     if (span.start > at) parts.push({ text: body.slice(at, span.start) })
     parts.push({ text: body.slice(span.start, span.end), tag: span.tag })
     at = span.end

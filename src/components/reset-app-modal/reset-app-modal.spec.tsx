@@ -29,7 +29,7 @@ describe('ResetAppModal', () => {
     )
 
     expect(getByText('Reset App?')).toBeTruthy()
-    expect(getByText(/This will delete all your data/)).toBeTruthy()
+    expect(getByText(/This deletes all your data on this phone/)).toBeTruthy()
   })
 
   it('renders Cancel and Reset buttons', async () => {
@@ -97,7 +97,7 @@ describe('ResetAppModal', () => {
       />
     )
 
-    expect(getByText(/transactions, patterns, categories, and settings/)).toBeTruthy()
-    expect(getByText(/This action cannot be undone/)).toBeTruthy()
+    expect(getByText(/transactions, message formats, categories and settings/)).toBeTruthy()
+    expect(getByText(/It can’t be undone/)).toBeTruthy()
   })
 })

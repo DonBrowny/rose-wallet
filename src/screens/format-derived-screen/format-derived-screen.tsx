@@ -1,5 +1,6 @@
 import { PATTERN_STATUS } from '@/db/schema'
 import { useChangeFormatStatus } from '@/hooks/use-change-format-status'
+import { useLeaveScreen } from '@/hooks/use-leave-screen'
 import { useMessageFormat } from '@/hooks/use-message-formats'
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus'
 import { useToday } from '@/hooks/use-today'
@@ -14,10 +15,11 @@ export function FormatDerivedScreen() {
   const id = Number(useLocalSearchParams<{ id: string }>().id)
   const { data, isLoadingError, refetch } = useMessageFormat(id)
   const change = useChangeFormatStatus()
+  const leave = useLeaveScreen()
   useRefetchOnFocus(refetch)
 
   async function changeTo(status: PatternStatus, message: string) {
-    if (data && (await change(data.format, status, message))) router.back()
+    if (data && (await change(data.format, status, message))) leave()
   }
 
   return (

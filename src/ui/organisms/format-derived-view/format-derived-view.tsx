@@ -171,6 +171,7 @@ function Format({
               key={message.id}
               testID={`format-sample-${index}`}
               message={message}
+              template={format.template}
               now={now}
             />
           ))}

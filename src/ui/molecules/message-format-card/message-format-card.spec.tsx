@@ -9,16 +9,19 @@ import * as stories from './message-format-card.stories'
 
 const { Playground, Statuses, Kinds, Edges } = composeStories(stories)
 
-const cardStyle = () => StyleSheet.flatten(screen.getByTestId('format-card').props.style)
+/** The card's content: its button speaks for it, so TalkBack does not stop there. */
+const HIDDEN = { includeHiddenElements: true }
+
+const cardStyle = () => StyleSheet.flatten(screen.getByTestId('format-card', HIDDEN).props.style)
 
 describe('MessageFormatCard', () => {
   it('shows a format that needs review with its latest message, its count and its dates', async () => {
     await render(<Playground testID='format' />)
 
-    expect(screen.getByText('HDFC Bank')).toBeTruthy()
-    expect(screen.getByText('Needs review')).toBeTruthy()
-    expect(screen.getByLabelText(DEBIT.example!)).toBeTruthy()
-    expect(screen.getByText('84 messages · 20 May – 18 Aug')).toBeTruthy()
+    expect(screen.getByText('HDFC Bank', HIDDEN)).toBeTruthy()
+    expect(screen.getByText('Needs review', HIDDEN)).toBeTruthy()
+    expect(screen.getByLabelText(DEBIT.example!, HIDDEN)).toBeTruthy()
+    expect(screen.getByText('84 messages · 20 May – 18 Aug', HIDDEN)).toBeTruthy()
     expect(cardStyle().borderColor).toBe(light.colors.lineStrong)
   })
 
@@ -37,8 +40,8 @@ describe('MessageFormatCard', () => {
       />
     )
 
-    expect(screen.getByText(pill)).toBeTruthy()
-    expect(screen.getByLabelText(template)).toBeTruthy()
+    expect(screen.getByText(pill, HIDDEN)).toBeTruthy()
+    expect(screen.getByLabelText(template, HIDDEN)).toBeTruthy()
     expect(cardStyle().borderColor).toBe(light.colors.lineDefault)
   })
 
@@ -53,14 +56,15 @@ describe('MessageFormatCard', () => {
     )
 
     expect(onPress).toHaveBeenCalledTimes(1)
+    expect(screen.queryByLabelText(DEBIT.example!)).toBeNull()
   })
 
   it('shows its template and no dates when it has no messages', async () => {
     await render(<Edges />)
 
-    expect(screen.getByText('Unknown sender')).toBeTruthy()
-    expect(screen.getByText('0 messages')).toBeTruthy()
-    expect(screen.getByText('1,28,450 messages · 30 Dec 2025 – 18 Aug 2026')).toBeTruthy()
+    expect(screen.getByText('Unknown sender', HIDDEN)).toBeTruthy()
+    expect(screen.getByText('0 messages', HIDDEN)).toBeTruthy()
+    expect(screen.getByText('1,28,450 messages · 30 Dec 2025 – 18 Aug 2026', HIDDEN)).toBeTruthy()
   })
 
   it.each([

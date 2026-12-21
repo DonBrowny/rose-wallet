@@ -98,6 +98,7 @@ describe('PatternApprovalService', () => {
       'Could not build a template that reproduces the reviewed samples'
     )
     expect(mockUpdate).not.toHaveBeenCalled()
+    expect(mockSetSamples).not.toHaveBeenCalled()
   })
 
   it('requires a name and at least one sample', async () => {

@@ -15,6 +15,7 @@ export interface QueuedSms {
   sender: string
   body: string
   date: number
+  matchStatus: SmsMatchStatus
 }
 
 export function computeSmsHash(input: SmsInput): string {
@@ -51,7 +52,7 @@ function decryptRows(rows: SmsMessage[]): QueuedSms[] {
       unreadableIds.push(row.id)
       continue
     }
-    queue.push({ id: row.id, sender, body, date: row.dateTime.getTime() })
+    queue.push({ id: row.id, sender, body, date: row.dateTime.getTime(), matchStatus: row.matchStatus })
   }
 
   if (unreadableIds.length > 0) {

@@ -66,16 +66,19 @@ export const reviewUpdateItem = (index: number, patch: Partial<ReviewTxn>) =>
     return { patternReview: { ...state.patternReview, transactions: next } }
   })
 
-export const finalizeReview = async (): Promise<void> => {
+/** Saves the review. Resolves to whether it could: a template must read the messages as they were tagged. */
+export const finalizeReview = async (): Promise<boolean> => {
   useAppStoreBase.setState({ isSaving: true, error: undefined })
   try {
     const { patternReview } = useAppStoreBase.getState()
     const { transactions, name } = patternReview
     await PatternApprovalService.approve(name, transactions)
     useAppStoreBase.setState({ isSaving: false })
+    return true
   } catch (err: any) {
     console.warn('finalizeReview failed', err)
     useAppStoreBase.setState({ isSaving: false, error: String(err?.message || err) })
+    return false
   }
 }
 

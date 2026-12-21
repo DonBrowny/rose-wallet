@@ -8,9 +8,11 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { FormatDerivedScreen } from './format-derived-screen'
 
 const mockRouter = { push: jest.fn(), back: jest.fn() }
+const mockIsFocused = jest.fn()
 
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
+  useNavigation: () => ({ isFocused: mockIsFocused }),
   useLocalSearchParams: () => ({ id: '2' }),
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }))
@@ -25,6 +27,7 @@ let queryClient: QueryClient
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockIsFocused.mockReturnValue(true)
   jest.mocked(setMessageFormatStatus).mockResolvedValue()
   jest.mocked(fetchMessageFormat).mockResolvedValue(DERIVED)
   jest.mocked(getPatternSamplesByName).mockReturnValue([{}, {}, {}] as never)
@@ -101,6 +104,17 @@ describe('FormatDerivedScreen', () => {
       ['sms-transactions'],
       ['getting-started-patterns'],
     ])
+  })
+
+  it('does not go back again when the user left while the format was changing', async () => {
+    jest.mocked(setMessageFormatStatus).mockImplementation(async () => {
+      mockIsFocused.mockReturnValue(false)
+    })
+    await renderScreen()
+    await press('Stop using')
+
+    expect(mockRouter.back).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Format ignored')).toBeTruthy()
   })
 
   it('stays and says so when the change fails', async () => {

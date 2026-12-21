@@ -1,4 +1,4 @@
-import { DERIVED, LONG, NOW } from '@/gallery/sample-formats'
+import { CREDIT, DERIVED, LONG, NOW } from '@/gallery/sample-formats'
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
@@ -10,7 +10,7 @@ const [YESTERDAY, OLDER] = DERIVED.latest
 const meta = {
   title: 'Molecules/SampleMessageCard',
   component: SampleMessageCard,
-  args: { message: YESTERDAY, now: NOW },
+  args: { message: YESTERDAY, template: DERIVED.template, now: NOW },
 } satisfies Meta<typeof SampleMessageCard>
 
 export default meta
@@ -34,12 +34,14 @@ export const States: Story = {
         <SampleMessageCard
           {...args}
           message={{ ...OLDER, merchant: undefined }}
+          template={DERIVED.template.replace('<MERCHANT>', 'NYKAA RETAIL')}
         />
       </StorySection>
       <StorySection title='The format can’t read it'>
         <SampleMessageCard
           {...args}
           message={{ ...OLDER, amount: undefined, merchant: undefined }}
+          template={CREDIT.template}
         />
       </StorySection>
       <StorySection title='Long, 320 dp'>
@@ -47,6 +49,7 @@ export const States: Story = {
           <SampleMessageCard
             {...args}
             message={LONG.latest[0]}
+            template={LONG.template}
           />
         </View>
       </StorySection>

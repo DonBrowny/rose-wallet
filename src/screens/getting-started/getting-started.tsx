@@ -55,7 +55,7 @@ export function GettingStartedScreen() {
 
       <View style={styles.checklistContainer}>
         <ChecklistItem
-          title={`Review ${PATTERN_TOUR_THRESHOLD} patterns`}
+          title={`Review ${PATTERN_TOUR_THRESHOLD} message formats`}
           status={patternStatus}
           progress={patternProgress}
           onPress={() => router.push('/(shared)/patterns')}

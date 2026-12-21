@@ -12,13 +12,15 @@ import { READ_ICON_SIZE, styles } from './sample-message-card.styles'
 
 export interface SampleMessageCardProps {
   message: FormatMessage
+  /** The template of its format: where in the message the values are. */
+  template: string
   now: Date
   /** The message gets `${testID}-message`. */
   testID?: string
 }
 
 /** A message of a format (18), with the values Rose reads from it marked, and named under it. */
-export function SampleMessageCard({ message, now, testID }: SampleMessageCardProps) {
+export function SampleMessageCard({ message, template, now, testID }: SampleMessageCardProps) {
   const { amount, merchant, date } = message
   const read =
     amount === undefined
@@ -29,7 +31,7 @@ export function SampleMessageCard({ message, now, testID }: SampleMessageCardPro
     <Surface testID={testID}>
       <MessageToken
         testID={testID ? `${testID}-message` : undefined}
-        parts={messageParts(message)}
+        parts={messageParts(message.body, template)}
         well={false}
         style={styles.message}
       />

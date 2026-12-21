@@ -62,6 +62,18 @@ env:
     id: 'formats-card-0'
 - tapOn: 'Back'
 
+# Needs review: the tagging screen. The seed has no messages, so it says so, and can be closed.
+- tapOn:
+    id: 'formats-filter-needsReview'
+- tapOn:
+    id: 'formats-card-0'
+- assertVisible: 'This message format has no messages to review.'
+- assertVisible: 'Not an expense'
+- tapOn:
+    id: 'close-btn'
+- tapOn:
+    id: 'formats-filter-inUse'
+
 # Stop using, then Undo.
 - tapOn:
     id: 'formats-card-0'

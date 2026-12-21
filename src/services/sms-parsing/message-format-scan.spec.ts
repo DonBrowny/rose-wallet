@@ -138,6 +138,23 @@ describe('a rescan', () => {
     ])
   })
 
+  it('finds a format in messages that SMS review stored first: saved ones too, but none the user skipped', async () => {
+    jest.setSystemTime(NOW + 3 * DAY)
+    arrive(card('2,140.00', 'BIGBASKET'), -1, 'VM-ICICIT-S')
+    arrive('ATM withdrawal of Rs.500 from card XX9876 on 19-08-26 at MG ROAD', -1)
+    const { candidates } = await review()
+    const [saved, skipped] = candidates.map(({ sms }) => Number(sms.id))
+    await updateSmsMatchStatusByIds([saved], 'matched')
+    await updateSmsMatchStatusByIds([skipped], 'ignored')
+
+    expect(await scan()).toEqual({ formatsFound: 1 })
+
+    expect(await fetchMessageFormats()).toEqual([
+      expect.objectContaining({ messages: 2 }),
+      expect.objectContaining({ messages: 1, sender: 'VM-ICICIT-S', status: PATTERN_STATUS.NeedsReview }),
+    ])
+  })
+
   it('leaves a format in use as it is, also when it cannot read a new message', async () => {
     const [{ id }] = await fetchMessageFormats()
     const { name } = (await fetchMessageFormat(id))!
@@ -227,6 +244,17 @@ describe('an ignored format', () => {
       upi('1,500.00', 'zomato@hdfc'),
       upi('60', 'chai@upi'),
     ])
+  })
+
+  it('stays ignored when its messages cannot be given back', async () => {
+    await review()
+    jest.spyOn(local.db, 'update').mockImplementationOnce(() => {
+      throw new Error('disk')
+    })
+
+    await expect(setMessageFormatStatus(id, PATTERN_STATUS.NeedsReview)).rejects.toThrow('disk')
+
+    expect(await fetchMessageFormats()).toEqual([expect.objectContaining({ id, status: PATTERN_STATUS.Rejected })])
   })
 
   it('keeps the messages of another ignored format back', async () => {
