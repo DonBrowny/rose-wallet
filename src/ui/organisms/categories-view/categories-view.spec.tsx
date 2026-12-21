@@ -15,6 +15,7 @@ describe('CategoriesView', () => {
     expect(screen.getByRole('header', { name: 'Categories' })).toBeTruthy()
     expect(screen.getByText('₹38,420')).toBeTruthy()
     expect(screen.getByText('across 8 categories')).toBeTruthy()
+    expect(screen.getByLabelText('₹38,420 across 8 categories').props.accessible).toBe(true)
   })
 
   it('has a row for each category with its amount, share and count, the largest first', async () => {

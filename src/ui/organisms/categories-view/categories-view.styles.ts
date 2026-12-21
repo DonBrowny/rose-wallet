@@ -1,3 +1,4 @@
+import { DISPLAY_BLEED } from '@/ui/atoms/text/text.styles'
 import { StyleSheet } from 'react-native-unistyles'
 
 // From design-handoff/html/screens/07-Categories.html: the total 6 below the bar, the split 14 below the total,
@@ -18,6 +19,10 @@ export const styles = StyleSheet.create((theme, rt) => ({
     flexWrap: 'wrap',
     alignItems: 'baseline',
     columnGap: 9,
+  },
+  // Display text is padded against clipping, which lifts its baseline above the one it draws on.
+  across: {
+    top: DISPLAY_BLEED,
   },
   split: {
     marginTop: 14,

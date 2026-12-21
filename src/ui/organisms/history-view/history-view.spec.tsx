@@ -18,6 +18,10 @@ describe('HistoryView', () => {
     expect(screen.getByRole('header', { name: 'History' })).toBeTruthy()
     expect(screen.getByText('Average monthly spend')).toBeTruthy()
     expect(screen.getByText('54,272')).toBeTruthy()
+    expect(
+      screen.getByLabelText('Average monthly spend, ₹54,272, Across the last 6 months · budget ₹60,000').props
+        .accessible
+    ).toBe(true)
     expect(screen.getByText('Across the last 6 months · budget ₹60,000')).toBeTruthy()
   })
 

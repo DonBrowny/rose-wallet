@@ -55,7 +55,9 @@ export function HistoryView({
 
   function body({ months, average }: MonthHistory) {
     const isFirstMonth = months.length === 1
+    const heading = isFirstMonth ? 'Spent this month' : 'Average monthly spend'
     const span = isFirstMonth ? 'Average from next month' : `Across the last ${months.length} months`
+    const figures = budgetText ? `${span} · budget ${budgetText}` : span
 
     return (
       <ScrollView
@@ -66,12 +68,13 @@ export function HistoryView({
         <View
           testID='history-average'
           accessible
+          accessibilityLabel={`${heading}, ${formatCurrency(average)}, ${figures}`}
         >
           <Text
             variant='label'
             tone='subtle'
           >
-            {isFirstMonth ? 'Spent this month' : 'Average monthly spend'}
+            {heading}
           </Text>
           <View style={styles.amount}>
             <Text
@@ -87,7 +90,7 @@ export function HistoryView({
             tone='subtle'
             style={styles.figures}
           >
-            {budgetText ? `${span} · budget ${budgetText}` : span}
+            {figures}
           </Text>
         </View>
         <MonthChart

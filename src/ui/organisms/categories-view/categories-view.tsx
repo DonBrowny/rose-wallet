@@ -43,6 +43,7 @@ export function CategoriesView({
 }: CategoriesViewProps) {
   function body(categories: CategoryTotal[]) {
     const total = categories.reduce((sum, category) => sum + category.total, 0)
+    const across = `across ${categories.length} ${categories.length === 1 ? 'category' : 'categories'}`
     const rows = categories.map((category) => ({ ...category, look: expenseCategoryLook(category) }))
 
     return (
@@ -54,14 +55,16 @@ export function CategoriesView({
         <View
           testID='categories-total'
           accessible
+          accessibilityLabel={`${money(total)} ${across}`}
           style={styles.total}
         >
           <Text variant='headingLg'>{money(total)}</Text>
           <Text
             variant='meta'
             tone='subtle'
+            style={styles.across}
           >
-            {`across ${rows.length} ${rows.length === 1 ? 'category' : 'categories'}`}
+            {across}
           </Text>
         </View>
         <ShareBar
