@@ -33,6 +33,17 @@ describe('ShareBar', () => {
     expect(styleOf('share-part-1')).toMatchObject({ width: '25%', backgroundColor: light.categories[1].icon })
   })
 
+  it('draws a part with no slot in the neutral colour', async () => {
+    await render(
+      <ShareBar
+        testID='share'
+        parts={[{ slot: null, value: 1 }]}
+      />
+    )
+
+    expect(styleOf('share-part-0').backgroundColor).toBe(light.categoryNeutral.border)
+  })
+
   it('draws the 8 dp bar', async () => {
     await render(
       <ShareBar
