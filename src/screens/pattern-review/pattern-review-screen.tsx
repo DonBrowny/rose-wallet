@@ -12,7 +12,12 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useUnistyles } from 'react-native-unistyles'
 import { styles } from './pattern-review-screen.styles'
 
-export function PatternReviewScreen() {
+interface PatternReviewScreenProps {
+  /** Ignores the format. Left out when it is in use: "Stop using" does that. */
+  onNotExpense?: () => void
+}
+
+export function PatternReviewScreen({ onNotExpense }: PatternReviewScreenProps) {
   const router = useRouter()
   const { theme } = useUnistyles()
 
@@ -80,6 +85,13 @@ export function PatternReviewScreen() {
           index={currentIndex}
           total={total}
         />
+        {onNotExpense ? (
+          <Button
+            type='outline'
+            title='Not an expense'
+            onPress={onNotExpense}
+          />
+        ) : null}
       </KeyboardAwareScrollView>
     </SafeAreaView>
   )

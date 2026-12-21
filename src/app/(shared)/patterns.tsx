@@ -1,3 +1,3 @@
-import { PatternsScreen } from '@/screens/patterns-screen/patterns-screen'
+import { MessageFormatsScreen } from '@/screens/message-formats-screen/message-formats-screen'
 
-export default PatternsScreen
+export default MessageFormatsScreen

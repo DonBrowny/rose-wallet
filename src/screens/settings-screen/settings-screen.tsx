@@ -15,8 +15,8 @@ import { styles } from './settings-screen.styles'
 const settingsItems = [
   {
     id: 'patterns',
-    header: 'SMS Patterns',
-    subHeader: 'Teach Rosie how to parse your SMS messages',
+    header: 'Message formats',
+    subHeader: 'Teach Rose to read your bank messages',
     href: '/(shared)/patterns',
   },
   {

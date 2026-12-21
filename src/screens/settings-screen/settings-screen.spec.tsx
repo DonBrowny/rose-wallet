@@ -25,7 +25,7 @@ async function renderWithClient(ui: React.ReactElement) {
 describe('SettingsScreen', () => {
   it('renders settings items and navigates on press', async () => {
     const { getByText } = await renderWithClient(<SettingsScreen />)
-    await fireEvent.press(getByText('SMS Patterns'))
+    await fireEvent.press(getByText('Message formats'))
     expect(router.navigate as unknown as jest.Mock).toHaveBeenCalled()
   })
   it('opens the statement import', async () => {

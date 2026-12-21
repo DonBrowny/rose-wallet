@@ -1,7 +1,7 @@
 import { SmsReviewItem } from '@/components/sms-review-item/sms-review-item'
 import { Button } from '@/components/ui/button/button'
 import { Card } from '@/components/ui/card/card'
-import { GETTING_STARTED_PATTERNS_QUERY_KEY } from '@/hooks/use-getting-started'
+import { invalidateFormatQueries } from '@/hooks/use-message-formats'
 import { finalizeReview, reviewNext, reviewPrev, reviewReset, reviewUpdateItem } from '@/hooks/use-store'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import type { ReviewTxn } from '@/types/sms-parsing'
@@ -102,7 +102,7 @@ export function PatternReviewPane({ sample, index, total }: Props) {
   const handleApprove = () => {
     persist()
     finalizeReview().finally(() => {
-      queryClient.invalidateQueries({ queryKey: [GETTING_STARTED_PATTERNS_QUERY_KEY] })
+      invalidateFormatQueries(queryClient)
       reviewReset()
       router.back()
     })
