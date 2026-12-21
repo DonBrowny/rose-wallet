@@ -1,0 +1,28 @@
+# Visual test of CategoryField (#108) in each of its states against its baselines.
+#
+#   pnpm test:visual category-field           compare
+#   pnpm test:visual:update category-field    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: CategoryField looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryfield--states in light
+    env:
+      STORY: molecules-categoryfield--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryfield--states in dark
+    env:
+      STORY: molecules-categoryfield--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryfield--states in extraDark
+    env:
+      STORY: molecules-categoryfield--states
+      THEME: extraDark

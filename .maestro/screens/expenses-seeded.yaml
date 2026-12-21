@@ -44,7 +44,8 @@ tags:
 - assertVisible: 'Account, HDFC · XX4821'
 - assertVisible: 'Share of \w+, 1.5%'
 - assertVisible: 'Edit'
-- assertNotVisible: 'Recategorise'
+- assertVisible:
+    id: 'expense-detail-recategorise'
 - tapOn:
     id: 'expense-detail-back'
 - assertVisible:
