@@ -1,4 +1,4 @@
-import { categories, Category, merchantCategoryGroups, merchants, transactions } from '@/db/schema'
+import { categories, Category, transactions } from '@/db/schema'
 import { and, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
 import { newCategoryLooks } from './category-names-repository'
 import { getDrizzleDb } from './db'
@@ -53,32 +53,4 @@ export async function setFavoriteCategories(categoryNames: string[]): Promise<Ca
   }
 
   return getFavoriteCategories()
-}
-
-export async function getCategoryByMerchantName(merchantName: string): Promise<string | null> {
-  const trimmedNames = merchantName.trim()
-  if (!trimmedNames) return null
-  if (trimmedNames === 'Unknown') return null
-  const db = getDrizzleDb()
-  const trimmed = merchantName.trim()
-
-  const merchantRows = await db.select().from(merchants).where(eq(merchants.name, trimmed))
-  if (!merchantRows[0]) return null
-
-  const groupRows = await db
-    .select({ categoryId: merchantCategoryGroups.categoryId })
-    .from(merchantCategoryGroups)
-    .where(eq(merchantCategoryGroups.merchantId, merchantRows[0].id))
-    // The first link, as getMerchantCategoryIds reads it.
-    .orderBy(merchantCategoryGroups.id)
-    .limit(1)
-
-  if (!groupRows[0]) return null
-
-  const categoryRows = await db
-    .select({ name: categories.name })
-    .from(categories)
-    .where(eq(categories.id, groupRows[0].categoryId))
-
-  return categoryRows[0]?.name ?? null
 }

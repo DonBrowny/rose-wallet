@@ -67,8 +67,13 @@ export class SmsSyncService {
     )
     await storeSms(fresh.heldBack.map(messageToInput), SMS_MATCH_STATUS.FormatIgnored)
 
+    return { ...(await this.triageQueue(context)), totalRead: fresh.totalRead }
+  }
+
+  /** Triages the stored queue without reading the phone's messages, so it needs no SMS access. */
+  static async triageQueue(context?: TriageContext): Promise<SyncResult> {
     const queue = await getUnmatchedSms()
-    const result = triageSms(queue.map(queuedSmsToMessage), context)
+    const result = triageSms(queue.map(queuedSmsToMessage), context ?? (await this.buildContext()))
 
     const heldBackIds = result.heldBack.map((sms) => Number(sms.id))
     await updateSmsMatchStatusByIds(heldBackIds, SMS_MATCH_STATUS.FormatIgnored)
@@ -82,6 +87,6 @@ export class SmsSyncService {
     const ignoredIds = queue.filter((row) => !keptIds.has(row.id)).map((row) => row.id)
     await updateSmsMatchStatusByIds(ignoredIds, SMS_MATCH_STATUS.Ignored)
 
-    return { ...result, totalRead: fresh.totalRead }
+    return result
   }
 }

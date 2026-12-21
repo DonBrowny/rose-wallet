@@ -1,4 +1,12 @@
-import { merchants, TRANSACTION_SOURCE, transactions, type TransactionSource, type TransactionType } from '@/db/schema'
+import {
+  merchantCategoryGroups,
+  merchants,
+  TRANSACTION_SOURCE,
+  transactions,
+  type Transaction,
+  type TransactionSource,
+  type TransactionType,
+} from '@/db/schema'
 import type { AppDb } from '@/services/database/app-db'
 import { getOrCreateCategoryIdByName } from '@/services/database/category-names-repository'
 import { ensureMerchantCategoryGroup } from '@/services/database/merchant-category-groups-repository'
@@ -60,6 +68,16 @@ export interface SmsSaveResult {
   transactionId: number
   merchantId: number
   categoryId: number
+  /** What undoSmsSave needs. */
+  undo: SmsSaveUndo
+}
+
+export interface SmsSaveUndo {
+  transactionId: number
+  /** The matched row as it was; null when the save inserted the row. */
+  before: Omit<Transaction, 'id'> | null
+  /** The link between the merchant and the category, when the save made it. */
+  merchantCategoryId: number | null
 }
 
 export type SmsSaveCommit = ({ status: 'committed' } & SmsSaveResult) | { status: 'stale' }
@@ -138,24 +156,29 @@ export async function commitSmsSave(db: AppDb, plan: SmsSavePlan, answer: SmsSav
 
     const merchantId = await getOrCreateMerchantIdByName(tx, input.merchantName)
     const categoryId = await getOrCreateCategoryIdByName(tx, input.categoryName)
-    await ensureMerchantCategoryGroup(tx, merchantId, categoryId)
+    const merchantCategoryId = await ensureMerchantCategoryGroup(tx, merchantId, categoryId)
 
     if (fresh.match && !answer.separate) {
-      const [existing] = await tx
-        .select({ smsId: transactions.smsId })
-        .from(transactions)
-        .where(eq(transactions.id, fresh.match.existingId))
+      const transactionId = fresh.match.existingId
+      const [{ id: _id, ...before }] = await tx.select().from(transactions).where(eq(transactions.id, transactionId))
       await tx
         .update(transactions)
         .set({
           ...fresh.fill,
-          smsId: existing.smsId ?? input.smsId,
+          smsId: before.smsId ?? input.smsId,
           merchantId,
           categoryId,
           updatedAt: new Date(),
         })
-        .where(eq(transactions.id, fresh.match.existingId))
-      return { status: 'committed', kind: 'linked', transactionId: fresh.match.existingId, merchantId, categoryId }
+        .where(eq(transactions.id, transactionId))
+      return {
+        status: 'committed',
+        kind: 'linked',
+        transactionId,
+        merchantId,
+        categoryId,
+        undo: { transactionId, before, merchantCategoryId },
+      }
     }
 
     const row = toIngestRow(input)
@@ -174,7 +197,34 @@ export async function commitSmsSave(db: AppDb, plan: SmsSavePlan, answer: SmsSav
       account: row.account,
       refNumber: row.ref,
     })
-    return { status: 'committed', kind: 'inserted', transactionId, merchantId, categoryId }
+    return {
+      status: 'committed',
+      kind: 'inserted',
+      transactionId,
+      merchantId,
+      categoryId,
+      undo: { transactionId, before: null, merchantCategoryId },
+    }
+  })
+}
+
+/**
+ * Takes a save back, right after it. A row it inserted is deleted for good, not soft-deleted: saving the SMS again
+ * would link it to the deleted row, and the expense would never show. A row it updated gets its old values back.
+ */
+export async function undoSmsSave(
+  db: AppDb,
+  { transactionId, before, merchantCategoryId }: SmsSaveUndo
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const isThisRow = eq(transactions.id, transactionId)
+    if (before) await tx.update(transactions).set(before).where(isThisRow)
+    else await tx.delete(transactions).where(isThisRow)
+
+    // Otherwise the merchant's next message would suggest the category the user took back.
+    if (merchantCategoryId !== null) {
+      await tx.delete(merchantCategoryGroups).where(eq(merchantCategoryGroups.id, merchantCategoryId))
+    }
   })
 }
 

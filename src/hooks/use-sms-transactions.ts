@@ -1,10 +1,12 @@
+import { TRANSACTION_TYPE } from '@/db/schema'
 import { SMSDataExtractor } from '@/services/sms-parsing/sms-data-extractor-service'
-import { SmsSyncService } from '@/services/sms-parsing/sms-sync-service'
+import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
+import { SmsSyncService, type SyncResult } from '@/services/sms-parsing/sms-sync-service'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import type { ReviewTxn } from '@/types/sms-parsing'
-import { TRANSACTION_TYPE } from '@/db/schema'
 import { storage } from '@/utils/mmkv/storage'
-import { useQuery, type QueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 function getOneMonthAgoTimestamp(): number {
   const d = new Date()
@@ -12,21 +14,29 @@ function getOneMonthAgoTimestamp(): number {
   return d.getTime()
 }
 
-async function fetchSMSTransactions(): Promise<ReviewTxn[]> {
-  const lastRead = storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)
-  const startTimestamp = typeof lastRead === 'number' ? lastRead : getOneMonthAgoTimestamp()
+/** Stores the messages that arrived since the last read, and triages everything that waits. */
+async function readNewMessages(): Promise<SyncResult> {
+  const startTimestamp = storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT) ?? getOneMonthAgoTimestamp()
   const endTimestamp = Date.now()
-
   const result = await SmsSyncService.syncWithQueue({ startTimestamp, endTimestamp })
+  // Everything up to here is in the queue now, reviewed or not.
+  storage.set(MMKV_KEYS.SMS.LAST_READ_AT, endTimestamp)
+  return result
+}
+
+/** The spends that wait for review, newest first. Without SMS access, those already stored: it never asks for it. */
+export async function fetchSMSTransactions(): Promise<ReviewTxn[]> {
+  const { granted } = await SMSPermissionService.checkPermission()
+  const result = granted ? await readNewMessages() : await SmsSyncService.triageQueue()
 
   // Pattern-matched messages: deterministic extraction, linked to their pattern.
-  // Everything here is queue-row-backed after syncWithQueue, so sms.id is the DB id.
+  // Everything here is queue-row-backed, so sms.id is the DB id.
   const fromPatterns: ReviewTxn[] = result.extracted.map((e) => ({
     smsId: Number(e.sms.id),
     patternId: e.patternId,
     amount: e.amount,
     type: e.type,
-    merchantRaw: e.merchantRaw ?? '',
+    merchantRaw: e.merchantRaw?.trim() ?? '',
     date: e.sms.date,
     sender: e.sms.address,
     body: e.sms.body,
@@ -45,7 +55,7 @@ async function fetchSMSTransactions(): Promise<ReviewTxn[]> {
       smsId: Number(candidate.sms.id),
       amount,
       type: candidate.type,
-      merchantRaw: fields.merchant ?? '',
+      merchantRaw: fields.merchant?.trim() ?? '',
       date: candidate.sms.date,
       sender: candidate.sms.address,
       body: candidate.sms.body,
@@ -53,32 +63,26 @@ async function fetchSMSTransactions(): Promise<ReviewTxn[]> {
     })
   }
 
-  return [...fromPatterns, ...fromCandidates].sort((a, b) => a.date - b.date)
+  // Money in is not a spend. Its messages stay in the queue, where the scan for message formats finds them.
+  return [...fromPatterns, ...fromCandidates]
+    .filter(({ type }) => type === TRANSACTION_TYPE.Debit)
+    .sort((a, b) => b.date - a.date || b.smsId - a.smsId)
 }
 
 export const SMS_TRANSACTIONS_QUERY_KEY = 'sms-transactions'
 
 /**
- * Drop a reviewed (saved or rejected) SMS from the cached review list instead of
- * invalidating: a refetch re-runs the whole SMS sync pipeline (native read + queue
- * triage) between every review action. Cancel any in-flight refetch first so its
- * stale result — fetched before this SMS's DB status changed — can't resurrect it.
+ * The spends that wait for review. New messages are read again whenever `now` changes (useToday: on focus, and when
+ * the app comes back).
  */
-export async function removeReviewedSmsFromCache(queryClient: QueryClient, smsId: number) {
-  await queryClient.cancelQueries({ queryKey: [SMS_TRANSACTIONS_QUERY_KEY] })
-  queryClient.setQueryData<ReviewTxn[]>([SMS_TRANSACTIONS_QUERY_KEY], (old) => old?.filter((t) => t.smsId !== smsId))
-}
+export function useSMSTransactions(now: Date) {
+  const query = useQuery({ queryKey: [SMS_TRANSACTIONS_QUERY_KEY], queryFn: fetchSMSTransactions, staleTime: 0 })
+  const { refetch } = query
 
-export function useSMSTransactions() {
-  const query = useQuery({
-    queryKey: [SMS_TRANSACTIONS_QUERY_KEY],
-    queryFn: fetchSMSTransactions,
-  })
+  useEffect(() => {
+    // Joins a read that is under way, such as the first one.
+    refetch({ cancelRefetch: false })
+  }, [now, refetch])
 
-  const errorMessage = query.error instanceof Error ? query.error.message : query.error ? 'Failed to load SMS' : null
-
-  return {
-    ...query,
-    errorMessage,
-  }
+  return query
 }

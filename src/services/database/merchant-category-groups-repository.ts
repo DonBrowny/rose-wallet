@@ -1,20 +1,41 @@
-import { merchantCategoryGroups, transactions } from '@/db/schema'
+import { merchantCategoryGroups, merchants, transactions } from '@/db/schema'
 import { and, eq, inArray, isNull, ne, or } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
-export async function ensureMerchantCategoryGroup(db: AppDb, merchantId: number, categoryId: number): Promise<void> {
+/** Links the merchant to the category. Returns the new link's id, or null when they were linked already. */
+export async function ensureMerchantCategoryGroup(
+  db: AppDb,
+  merchantId: number,
+  categoryId: number
+): Promise<number | null> {
   const existing = await db
     .select()
     .from(merchantCategoryGroups)
     .where(and(eq(merchantCategoryGroups.merchantId, merchantId), eq(merchantCategoryGroups.categoryId, categoryId)))
-  if (!existing[0]) {
-    await db.insert(merchantCategoryGroups).values({ merchantId, categoryId })
-  }
+  if (existing[0]) return null
+  const [link] = await db
+    .insert(merchantCategoryGroups)
+    .values({ merchantId, categoryId })
+    .returning({ id: merchantCategoryGroups.id })
+  return link.id
+}
+
+/** The category id of every merchant that has one, by the merchant's name. */
+export async function getCategoryIdsByMerchantName(db: AppDb): Promise<Map<string, number>> {
+  const rows = await db
+    .select({ name: merchants.name, categoryId: merchantCategoryGroups.categoryId })
+    .from(merchantCategoryGroups)
+    .innerJoin(merchants, eq(merchants.id, merchantCategoryGroups.merchantId))
+    .orderBy(merchantCategoryGroups.id)
+
+  const categoryIds = new Map<string, number>()
+  for (const { name, categoryId } of rows) if (!categoryIds.has(name)) categoryIds.set(name, categoryId)
+  return categoryIds
 }
 
 /**
  * The category of each merchant that has one. A merchant linked to several categories
- * gets its first link, as getCategoryByMerchantName reads it.
+ * gets its first link, as getCategoryIdsByMerchantName reads it.
  */
 export async function getMerchantCategoryIds(db: AppDb, merchantIds: readonly number[]): Promise<Map<number, number>> {
   const categoryByMerchant = new Map<number, number>()
