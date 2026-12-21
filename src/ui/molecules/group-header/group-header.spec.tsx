@@ -6,7 +6,7 @@ import { StyleSheet } from 'react-native'
 import { GroupHeader } from './group-header'
 import * as stories from './group-header.stories'
 
-const { Playground, OverRows, LongText } = composeStories(stories)
+const { Playground, OverRows, WithoutTotal, LongText } = composeStories(stories)
 
 describe('GroupHeader', () => {
   it('is one header for TalkBack: the day and its total', async () => {
@@ -69,7 +69,7 @@ describe('GroupHeader', () => {
   })
 
   it('is its title alone without a total', async () => {
-    await render(<GroupHeader title='Messages in this format' />)
+    await render(<WithoutTotal />)
 
     expect(screen.getByRole('header', { name: 'Messages in this format' })).toBeTruthy()
   })

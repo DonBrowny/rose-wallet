@@ -2,7 +2,7 @@ import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import * as stories from './format-derived-view.stories'
 
-const { InUse, Ignored, CannotRead, NoMessages, Narrow, NoKind, Loading, Failed } = composeStories(stories)
+const { InUse, Ignored, CannotRead, NoMessages, CannotOpen, Narrow, NoKind, Loading, Failed } = composeStories(stories)
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
 
@@ -83,6 +83,14 @@ describe('FormatDerivedView', () => {
     expect(screen.getByText('No messages in this format yet.')).toBeTruthy()
     expect(screen.queryByText(/ of 0$/)).toBeNull()
     expect(screen.getByText('Unknown sender')).toBeTruthy()
+  })
+
+  it('says so when it cannot open the messages, without a count', async () => {
+    await render(<CannotOpen />)
+
+    expect(screen.getByRole('header', { name: 'Messages in this format' })).toBeTruthy()
+    expect(screen.getByText('Rose couldn’t open these messages.')).toBeTruthy()
+    expect(screen.queryByText('No messages in this format yet.')).toBeNull()
   })
 
   it('has the name of the sender as its title when the words say no kind, and says no examples are kept', async () => {

@@ -18,12 +18,12 @@ interface FormatKind {
 
 // In this order: credit words win over the others, and a cash withdrawal names the card.
 const KINDS: FormatKind[] = [
-  { words: /\b(credited|received|refund)\b/i, title: 'Money received', icon: ArrowDownLeft },
-  { words: /\b(atm|cash)\b/i, title: 'Cash withdrawal', icon: Banknote },
+  { words: /\b(credited|received|refund(ed)?|deposited|reversed)\b/i, title: 'Money received', icon: ArrowDownLeft },
+  { words: /\b(atm|cash|withdrawn|withdrawal)\b/i, title: 'Cash withdrawal', icon: Banknote },
   { words: /\bcard\b/i, title: 'Card spend', icon: CreditCard },
   { words: /\bwallet\b/i, title: 'Wallet payment', icon: Wallet },
   { words: /\b(bill|recharge|payment of)\b/i, title: 'Bill payment', icon: ReceiptText },
-  { words: /\b(debited|sent|paid|spent|transferred)\b/i, title: 'Money sent', icon: Forward },
+  { words: /\b(debited|deducted|charged|sent|paid|spent|transferred)\b/i, title: 'Money sent', icon: Forward },
 ]
 
 export interface FormatHeading {

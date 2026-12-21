@@ -78,6 +78,11 @@ export const NoMessages: Story = {
   args: { format: { ...DERIVED, sender: undefined, messages: 0, from: undefined, to: undefined, latest: [] } },
 }
 
+/** It has messages, but their text could not be decrypted. */
+export const CannotOpen: Story = {
+  args: { format: { ...DERIVED, sender: undefined, latest: [] } },
+}
+
 /** 360 dp wide, with a long sender, merchant and web address, and large numbers. */
 export const Narrow: Story = {
   args: { format: LONG },

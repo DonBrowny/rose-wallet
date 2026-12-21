@@ -99,7 +99,7 @@ function Format({
 }: Omit<FormatDerivedViewProps, 'failed' | 'onRetry'> & { format: MessageFormatDetail }) {
   const status = FORMAT_STATUS[format.status]
   const isIgnored = status === 'ignored'
-  const hasMessages = format.messages > 0
+  const hasLatest = format.latest.length > 0
 
   return (
     <View style={styles.container}>
@@ -165,15 +165,15 @@ function Format({
         <GroupHeader
           testID='format-messages-label'
           title='Messages in this format'
-          total={hasMessages ? `${format.latest.length} of ${format.messages.toLocaleString('en-IN')}` : undefined}
+          total={hasLatest ? `${format.latest.length} of ${format.messages.toLocaleString('en-IN')}` : undefined}
           style={styles.messagesLabel}
         />
-        {hasMessages ? null : (
+        {hasLatest ? null : (
           <Text
             variant='caption'
             tone='muted'
           >
-            No messages in this format yet.
+            {format.messages > 0 ? 'Rose couldn’t open these messages.' : 'No messages in this format yet.'}
           </Text>
         )}
         <View style={styles.messages}>
