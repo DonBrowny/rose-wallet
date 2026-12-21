@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { EXPENSE_DETAIL_QUERY_KEY } from './use-get-expense-detail'
 import { EXPENSES_BY_MONTH_QUERY_KEY } from './use-get-expenses-by-month'
+import { MERCHANT_EXPENSE_COUNT_QUERY_KEY } from './use-merchant-expense-count'
 import { RECENT_EXPENSES_QUERY_KEY } from './use-get-recent-expenses'
 import { GETTING_STARTED_TRANSACTIONS_QUERY_KEY } from './use-getting-started'
 
@@ -8,6 +9,7 @@ import { GETTING_STARTED_TRANSACTIONS_QUERY_KEY } from './use-getting-started'
 export function invalidateExpenseQueries(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: [EXPENSES_BY_MONTH_QUERY_KEY] })
   queryClient.invalidateQueries({ queryKey: [EXPENSE_DETAIL_QUERY_KEY] })
+  queryClient.invalidateQueries({ queryKey: [MERCHANT_EXPENSE_COUNT_QUERY_KEY] })
   queryClient.invalidateQueries({ queryKey: RECENT_EXPENSES_QUERY_KEY })
   queryClient.invalidateQueries({ queryKey: [GETTING_STARTED_TRANSACTIONS_QUERY_KEY] })
 }
