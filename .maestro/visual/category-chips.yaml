@@ -44,3 +44,21 @@ tags:
     env:
       STORY: molecules-categorychips--own-categories
       THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--small in light
+    env:
+      STORY: molecules-categorychips--small
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--small in dark
+    env:
+      STORY: molecules-categorychips--small
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--small in extraDark
+    env:
+      STORY: molecules-categorychips--small
+      THEME: extraDark
