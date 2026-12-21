@@ -9,7 +9,6 @@ export default function SharedLayout() {
   const patternReviewOptions = useScreenHeaderOptions({ title: 'Pattern Review', headerShown: false })
   const gettingStartedOptions = useScreenHeaderOptions({ title: 'Getting Started', headerShown: false })
   const importStatementOptions = useScreenHeaderOptions({ title: 'Import Statement' })
-  const manualEntryOptions = useScreenHeaderOptions({ title: 'Type it in' })
   const statementImportsOptions = useScreenHeaderOptions({ title: 'Past Imports' })
   const statementTemplatesOptions = useScreenHeaderOptions({ title: 'Statement Templates' })
 
@@ -45,12 +44,12 @@ export default function SharedLayout() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
-        name='import-statement'
-        options={importStatementOptions}
+        name='manual-entry'
+        options={{ headerShown: false }}
       />
       <Stack.Screen
-        name='manual-entry'
-        options={manualEntryOptions}
+        name='import-statement'
+        options={importStatementOptions}
       />
       <Stack.Screen
         name='statement-imports'

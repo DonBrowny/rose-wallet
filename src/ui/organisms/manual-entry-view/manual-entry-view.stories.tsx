@@ -1,0 +1,147 @@
+import { STORY_ENTRY_CATEGORIES, STORY_OWN_CATEGORIES } from '@/gallery/story-categories'
+import { Toast } from '@/ui/molecules/toast/toast'
+import { TOAST_GAP_ABOVE, TOAST_SIDE_MARGIN } from '@/ui/molecules/toast/toast.styles'
+import { typeAmount } from '@/utils/expense/type-amount'
+import type { Meta, StoryObj } from '@storybook/react-native'
+import { useState } from 'react'
+import { View } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
+import { ManualEntryView } from './manual-entry-view'
+import { ENTRY_FOOTER_HEIGHT } from './manual-entry-view.styles'
+
+const noop = () => {}
+
+const meta = {
+  title: 'Organisms/ManualEntryView',
+  component: ManualEntryView,
+  args: {
+    amount: '',
+    onAmountKey: noop,
+    categories: STORY_ENTRY_CATEGORIES,
+    categoryId: 1,
+    onSelectCategory: noop,
+    name: '',
+    onChangeName: noop,
+    onBack: noop,
+    onSave: noop,
+  },
+  // Storybook's full-screen button would lie over Save.
+  parameters: { controls: { include: ['isKeyboardShown', 'isSaving'] }, hideFullScreenButton: true },
+  decorators: [
+    (Story) => (
+      <View
+        testID='manual-entry-frame'
+        style={storyStyles.frame}
+      >
+        <View style={storyStyles.withoutInsets}>
+          <Story />
+        </View>
+      </View>
+    ),
+  ],
+} satisfies Meta<typeof ManualEntryView>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+/** Type an amount, pick a category and say what it was. */
+export const Playground: Story = {
+  render: function PlaygroundStory(args) {
+    const [amount, setAmount] = useState(args.amount)
+    const [categoryId, setCategoryId] = useState(args.categoryId)
+    const [name, setName] = useState(args.name)
+
+    return (
+      <ManualEntryView
+        {...args}
+        amount={amount}
+        onAmountKey={(key) => setAmount((current) => typeAmount(current, key))}
+        categoryId={categoryId}
+        onSelectCategory={setCategoryId}
+        name={name}
+        onChangeName={setName}
+      />
+    )
+  },
+}
+
+/** 11-Manual-entry: no amount yet, so Save is off. */
+export const Empty: Story = {}
+
+export const Filled: Story = { args: { amount: '480.50', categoryId: 3, name: 'Chai with Anjali' } }
+
+/** The largest amount the keypad takes shrinks to fit. */
+export const LargeAmount: Story = { args: { amount: '99999999.99' } }
+
+/** The user's own categories, and a long name. */
+export const LongNames: Story = {
+  args: {
+    amount: '1250',
+    categories: STORY_OWN_CATEGORIES,
+    categoryId: 4,
+    name: 'Sri Lakshmi Venkateswara Provision Stores and General Merchants',
+  },
+}
+
+/** A 360 dp wide phone. */
+export const Narrow: Story = {
+  args: { amount: '99999999.99', name: 'Chai with Anjali' },
+  decorators: [
+    (Story) => (
+      <View style={storyStyles.narrow}>
+        <Story />
+      </View>
+    ),
+  ],
+}
+
+/** The categories are loading, there are none, or they could not be read: the expense can still be saved. */
+export const NoCategories: Story = { args: { amount: '480', categories: [], categoryId: null } }
+
+/** The phone's keyboard is up for the name, in place of the keypad. */
+export const Naming: Story = { args: { amount: '480', name: 'Chai with', isKeyboardShown: true } }
+
+/** The save is under way: Save is off. */
+export const Saving: Story = { args: { amount: '480', name: 'Chai with Anjali', isSaving: true } }
+
+/** The save failed: everything typed stays, and a toast says so. */
+export const SaveFailed: Story = {
+  args: { amount: '480', name: 'Chai with Anjali' },
+  render: (args) => (
+    <>
+      <ManualEntryView {...args} />
+      <Toast
+        tone='warning'
+        message='Couldn’t save the expense'
+        style={storyStyles.toast}
+      />
+    </>
+  ),
+}
+
+const storyStyles = StyleSheet.create((_theme, rt) => ({
+  // The whole screen at the phone's width: over the canvas's padding, with the view's insets cut off (the
+  // gallery is already below the status bar). A fixed height: the room Storybook leaves can change.
+  frame: {
+    height: 750,
+    margin: -16,
+    overflow: 'hidden',
+  },
+  withoutInsets: {
+    flex: 1,
+    marginTop: -rt.insets.top,
+    marginBottom: -rt.insets.bottom,
+  },
+  narrow: {
+    flex: 1,
+    width: 360,
+  },
+  // Where ToastHost puts it.
+  toast: {
+    position: 'absolute',
+    left: TOAST_SIDE_MARGIN,
+    right: TOAST_SIDE_MARGIN,
+    bottom: ENTRY_FOOTER_HEIGHT + rt.insets.bottom + TOAST_GAP_ABOVE,
+  },
+}))

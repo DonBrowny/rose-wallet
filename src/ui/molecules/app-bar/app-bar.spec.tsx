@@ -1,8 +1,10 @@
+import { getIcon } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import type { Stack } from 'expo-router'
+import { ArrowLeft, X } from 'lucide-react-native'
 import type { ComponentProps } from 'react'
 import { StyleSheet } from 'react-native'
 import { AppBar, AppBarHeader } from './app-bar'
@@ -42,6 +44,26 @@ describe('AppBar', () => {
         fontSize: typography.title.fontSize,
         color: colors.textPrimary,
       })
+    })
+
+    it('draws an arrow for Back, or the icon it is given', async () => {
+      const { rerender } = await render(
+        <AppBar
+          title='Settings'
+          onBack={jest.fn()}
+        />
+      )
+      expect(getIcon(ArrowLeft)).toBeTruthy()
+
+      await rerender(
+        <AppBar
+          title='New expense'
+          backIcon={X}
+          onBack={jest.fn()}
+        />
+      )
+      expect(getIcon(X)).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
     })
 
     it('has no Back button without onBack', async () => {
