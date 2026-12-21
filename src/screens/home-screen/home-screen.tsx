@@ -26,7 +26,6 @@ export function HomeScreen() {
   const closeSheet = () => setSheet(null)
   const queries = [summary, categories, recent]
   const isLoaded = queries.every((query) => query.data !== undefined)
-  const openHistory = () => router.navigate('/(tabs)/analytics')
 
   const typeExpense = () => router.push('/(shared)/manual-entry')
   const scanMessages = () => router.push('/(shared)/add-expense')
@@ -51,10 +50,10 @@ export function HomeScreen() {
         categories={categories.data ?? []}
         recent={recent.data ?? []}
         smsOff={smsBanner.visible}
-        onHistory={openHistory}
+        onHistory={() => router.push('/(shared)/history')}
         onSettings={() => router.navigate('/(tabs)/settings')}
         onEditBudget={() => setSheet('budget')}
-        onAllCategories={openHistory}
+        onAllCategories={() => router.push('/(shared)/categories')}
         onSeeAll={() => router.push('/(shared)/expenses')}
         onOpenExpense={(id) => router.push({ pathname: '/(shared)/expense/[id]', params: { id } })}
         onAdd={() => setSheet('add')}

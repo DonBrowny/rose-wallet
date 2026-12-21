@@ -93,7 +93,7 @@ describe('HomeScreen', () => {
     expect(screen.getByText('over daily')).toBeTruthy()
     expect(screen.getByLabelText('Food, ₹42,800, 100% of this month')).toBeTruthy()
     await fireEvent.press(screen.getByText('All'))
-    expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/analytics')
+    expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/categories')
   })
 
   it('opens a recent expense, and the whole month', async () => {
@@ -108,7 +108,7 @@ describe('HomeScreen', () => {
   it('opens History and Settings from the header', async () => {
     await renderHome([])
     await fireEvent.press(screen.getByLabelText('History'))
-    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/(tabs)/analytics')
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/(shared)/history')
     await fireEvent.press(screen.getByLabelText('Settings'))
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/(tabs)/settings')
   })

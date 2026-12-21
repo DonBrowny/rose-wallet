@@ -1,6 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { EXPENSE_DETAIL_QUERY_KEY } from './use-get-expense-detail'
+import { CATEGORY_TOTALS_QUERY_KEY } from './use-get-category-totals'
 import { EXPENSES_BY_MONTH_QUERY_KEY } from './use-get-expenses-by-month'
+import { MONTHLY_TOTALS_QUERY_KEY } from './use-get-monthly-totals'
 import { MERCHANT_EXPENSE_COUNT_QUERY_KEY } from './use-merchant-expense-count'
 import { RECENT_EXPENSES_QUERY_KEY } from './use-get-recent-expenses'
 import { GETTING_STARTED_TRANSACTIONS_QUERY_KEY } from './use-getting-started'
@@ -8,6 +10,8 @@ import { GETTING_STARTED_TRANSACTIONS_QUERY_KEY } from './use-getting-started'
 /** Refetch every expense list, total and open expense, after a change to any transaction. */
 export function invalidateExpenseQueries(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: [EXPENSES_BY_MONTH_QUERY_KEY] })
+  queryClient.invalidateQueries({ queryKey: [CATEGORY_TOTALS_QUERY_KEY] })
+  queryClient.invalidateQueries({ queryKey: [MONTHLY_TOTALS_QUERY_KEY] })
   queryClient.invalidateQueries({ queryKey: [EXPENSE_DETAIL_QUERY_KEY] })
   queryClient.invalidateQueries({ queryKey: [MERCHANT_EXPENSE_COUNT_QUERY_KEY] })
   queryClient.invalidateQueries({ queryKey: RECENT_EXPENSES_QUERY_KEY })

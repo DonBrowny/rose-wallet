@@ -39,6 +39,14 @@ export default function SharedLayout() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
+        name='categories'
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name='history'
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
         name='expense/[id]/index'
         options={{ headerShown: false }}
       />
