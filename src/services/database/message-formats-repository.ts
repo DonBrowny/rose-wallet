@@ -8,6 +8,7 @@ import {
 } from '@/db/schema'
 import type { FormatMessage, MessageFormat, MessageFormatDetail } from '@/types/message-format'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
+import { sortFormats } from '@/utils/message-format/format-filter'
 import { extractWithTemplate } from '@/utils/pattern/extract-with-template'
 import { countDistinct, desc, eq, max, min } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
@@ -16,8 +17,6 @@ import { updatePatternStatusById } from './patterns-repository'
 /** How many messages the derived view shows (18). */
 const LATEST_MESSAGES = 3
 
-const messageCount = countDistinct(patternSmsGroup.smsId)
-
 function formatRows() {
   return getDrizzleDb()
     .select({
@@ -25,7 +24,7 @@ function formatRows() {
       name: patterns.name,
       status: patterns.status,
       template: patterns.extractionPattern,
-      messages: messageCount,
+      messages: countDistinct(patternSmsGroup.smsId),
       from: min(smsMessages.dateTime),
       to: max(smsMessages.dateTime),
     })
@@ -33,11 +32,11 @@ function formatRows() {
     .leftJoin(patternSmsGroup, eq(patternSmsGroup.patternId, patterns.id))
     .leftJoin(smsMessages, eq(smsMessages.id, patternSmsGroup.smsId))
     .groupBy(patterns.id)
-    .orderBy(desc(messageCount), patterns.id)
+    .orderBy(patterns.id)
     .$dynamic()
 }
 
-/** Every message format, the one with the most messages first. */
+/** Every message format, in the order of the list (sortFormats). */
 export async function fetchMessageFormats(): Promise<MessageFormat[]> {
   const rows = await formatRows()
   // With a single max(), SQLite takes the other columns from the row that has it: the latest message.
@@ -53,7 +52,7 @@ export async function fetchMessageFormats(): Promise<MessageFormat[]> {
     .groupBy(patternSmsGroup.patternId)
   const latestById = new Map(latest.map((message) => [message.patternId, message]))
 
-  return rows.map(({ id, status, template, messages, from, to }) => {
+  return sortFormats(rows).map(({ id, status, template, messages, from, to }) => {
     const message = latestById.get(id)
     return {
       id,

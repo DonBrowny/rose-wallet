@@ -49,12 +49,15 @@ env:
     id: 'formats-filter-inUse'
 - assertVisible:
     id: 'formats-card-0'
-    text: 'Unknown sender, In use, 0 messages, Rs Amount spent on Card any value at Merchant .*'
+    text: 'Card spend, In use, Unknown sender · 0 messages, Rs Amount spent on Card any value at Merchant .*'
 - assertNotVisible:
     id: 'formats-card-1'
 - tapOn:
     id: 'formats-card-0'
 - assertVisible: 'Rs Amount spent on Card any value at Merchant .*'
+- assertVisible: 'Card spend'
+- assertVisible: 'No messages in this format yet.'
+- assertNotVisible: '0 of 0'
 - assertVisible: 'Message text stays encrypted on this phone.'
 - assertVisible: 'Redo'
 - back

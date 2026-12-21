@@ -1,4 +1,4 @@
-import { BILL, CARD, CASH, CREDIT, DEBIT, LONG, NOW, WALLET } from '@/gallery/sample-formats'
+import { BILL, CARD, CASH, CREDIT, DEBIT, LONG, NO_KIND, NOW, WALLET } from '@/gallery/sample-formats'
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
@@ -33,7 +33,7 @@ export const Statuses: Story = {
   ),
 }
 
-/** The icon comes from the words of the format: cash, wallet and bill. Statuses has sent, card and received. */
+/** The title and the icon come from the words of the format: cash, wallet, bill. Statuses has the other three. */
 export const Kinds: Story = {
   render: (args) => (
     <StoryScroll>
@@ -48,7 +48,7 @@ export const Kinds: Story = {
   ),
 }
 
-/** Long names and large counts at 320 dp, the width of a card on a 360 dp phone; and a format with no messages. */
+/** Long names and large counts at 320 dp, the width of a card on a 360 dp phone; no kind; and no messages. */
 export const Edges: Story = {
   render: (args) => (
     <StoryScroll>
@@ -57,6 +57,14 @@ export const Edges: Story = {
           <MessageFormatCard
             {...args}
             format={LONG}
+          />
+        </View>
+      </StorySection>
+      <StorySection title='No kind: the name of the sender, 320 dp'>
+        <View style={storyStyles.narrow}>
+          <MessageFormatCard
+            {...args}
+            format={NO_KIND}
           />
         </View>
       </StorySection>

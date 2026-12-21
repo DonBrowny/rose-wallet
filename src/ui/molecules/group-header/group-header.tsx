@@ -5,8 +5,8 @@ import { styles } from './group-header.styles'
 export interface GroupHeaderProps {
   /** The day or period: "Today", "Yesterday", "Earlier". Drawn in capitals. */
   title: string
-  /** The group's total, already formatted: "₹745". */
-  total: string
+  /** The group's total, already formatted: "₹745". Left out when there is nothing to count. */
+  total?: string
   testID?: string
   /** Layout only: margins, such as the space above a group. */
   style?: StyleProp<ViewStyle>
@@ -22,7 +22,7 @@ export function GroupHeader({ title, total, testID, style }: GroupHeaderProps) {
       testID={testID}
       accessible
       accessibilityRole='header'
-      accessibilityLabel={`${title}, ${total}`}
+      accessibilityLabel={total ? `${title}, ${total}` : title}
       style={[styles.row, style]}
     >
       <Text

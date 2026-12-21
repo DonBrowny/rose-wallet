@@ -13,6 +13,7 @@ import { SampleMessageCard } from '@/ui/molecules/sample-message-card/sample-mes
 import { SectionLabel } from '@/ui/molecules/section-label/section-label'
 import { builtFromNote } from '@/utils/message-format/built-from'
 import { FORMAT_STATUS } from '@/utils/message-format/format-filter'
+import { formatHeading } from '@/utils/message-format/format-kind'
 import { senderName } from '@/utils/message-format/sender-name'
 import { templateParts } from '@/utils/message-format/template-parts'
 import { CircleAlert, Landmark, RotateCw } from 'lucide-react-native'
@@ -96,14 +97,14 @@ function Format({
   onStopUsing,
   onBringBack,
 }: Omit<FormatDerivedViewProps, 'failed' | 'onRetry'> & { format: MessageFormatDetail }) {
-  const name = senderName(format.sender)
   const status = FORMAT_STATUS[format.status]
   const isIgnored = status === 'ignored'
+  const hasMessages = format.messages > 0
 
   return (
     <View style={styles.container}>
       <AppBar
-        title={name}
+        title={formatHeading(format).title}
         onBack={onBack}
         right={
           <View style={styles.status}>
@@ -130,7 +131,7 @@ function Format({
             tone='secondary'
             style={styles.senderName}
           >
-            {name}
+            {senderName(format.sender)}
           </Text>
         </Surface>
         <SectionLabel
@@ -164,9 +165,17 @@ function Format({
         <GroupHeader
           testID='format-messages-label'
           title='Messages in this format'
-          total={`${format.latest.length} of ${format.messages.toLocaleString('en-IN')}`}
+          total={hasMessages ? `${format.latest.length} of ${format.messages.toLocaleString('en-IN')}` : undefined}
           style={styles.messagesLabel}
         />
+        {hasMessages ? null : (
+          <Text
+            variant='caption'
+            tone='muted'
+          >
+            No messages in this format yet.
+          </Text>
+        )}
         <View style={styles.messages}>
           {format.latest.map((message, index) => (
             <SampleMessageCard

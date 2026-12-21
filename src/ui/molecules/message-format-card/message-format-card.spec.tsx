@@ -1,9 +1,9 @@
-import { BILL, CARD, CASH, CREDIT, DEBIT, WALLET } from '@/gallery/sample-formats'
+import { BILL, CARD, CASH, CREDIT, DEBIT, NO_KIND, WALLET } from '@/gallery/sample-formats'
 import { light } from '@/theme/light'
 import { getIcon } from '@/test-utils/host-queries'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { ArrowDownLeft, Banknote, CreditCard, Forward, ReceiptText, Wallet } from 'lucide-react-native'
+import { ArrowDownLeft, Banknote, CreditCard, Forward, Landmark, ReceiptText, Wallet } from 'lucide-react-native'
 import { StyleSheet } from 'react-native'
 import * as stories from './message-format-card.stories'
 
@@ -18,10 +18,10 @@ describe('MessageFormatCard', () => {
   it('shows a format that needs review with its latest message, its count and its dates', async () => {
     await render(<Playground testID='format' />)
 
-    expect(screen.getByText('HDFC Bank', HIDDEN)).toBeTruthy()
+    expect(screen.getByText('Money sent', HIDDEN)).toBeTruthy()
     expect(screen.getByText('Needs review', HIDDEN)).toBeTruthy()
     expect(screen.getByLabelText(DEBIT.example!, HIDDEN)).toBeTruthy()
-    expect(screen.getByText('84 messages · 20 May – 18 Aug', HIDDEN)).toBeTruthy()
+    expect(screen.getByText('HDFC Bank · 84 messages · 20 May – 18 Aug', HIDDEN)).toBeTruthy()
     expect(cardStyle().borderColor).toBe(light.colors.lineStrong)
   })
 
@@ -51,7 +51,7 @@ describe('MessageFormatCard', () => {
 
     await fireEvent.press(
       screen.getByRole('button', {
-        name: `HDFC Bank, Needs review, 84 messages · 20 May – 18 Aug, ${DEBIT.example}`,
+        name: `Money sent, Needs review, HDFC Bank · 84 messages · 20 May – 18 Aug, ${DEBIT.example}`,
       })
     )
 
@@ -62,22 +62,32 @@ describe('MessageFormatCard', () => {
   it('shows its template and no dates when it has no messages', async () => {
     await render(<Edges />)
 
-    expect(screen.getByText('Unknown sender', HIDDEN)).toBeTruthy()
-    expect(screen.getByText('0 messages', HIDDEN)).toBeTruthy()
-    expect(screen.getByText('1,28,450 messages · 30 Dec 2025 – 18 Aug 2026', HIDDEN)).toBeTruthy()
+    expect(screen.getByText('Unknown sender · 0 messages', HIDDEN)).toBeTruthy()
+    expect(
+      screen.getByText('THEVERYLONGCOOPERATIVEBANKNAME · 1,28,450 messages · 30 Dec 2025 – 18 Aug 2026', HIDDEN)
+    ).toBeTruthy()
   })
 
   it.each([
-    ['money sent', DEBIT, Forward],
-    ['a card', CARD, CreditCard],
-    ['cash', CASH, Banknote],
-    ['a wallet', WALLET, Wallet],
-    ['money received', CREDIT, ArrowDownLeft],
-    ['a bill', BILL, ReceiptText],
-  ])('draws the icon of %s', async (_, format, icon) => {
+    ['Money sent', DEBIT, Forward],
+    ['Card spend', CARD, CreditCard],
+    ['Cash withdrawal', CASH, Banknote],
+    ['Wallet payment', WALLET, Wallet],
+    ['Money received', CREDIT, ArrowDownLeft],
+    ['Bill payment', BILL, ReceiptText],
+  ])('shows the title and the icon of %s', async (title, format, icon) => {
     await render(<Playground format={format} />)
 
+    expect(screen.getByText(title, HIDDEN)).toBeTruthy()
     expect(getIcon(icon).props.stroke).toBe(light.colors.brandLink)
+  })
+
+  it('shows the name of the sender once, with a bank icon, when the words say no kind', async () => {
+    await render(<Playground format={NO_KIND} />)
+
+    expect(screen.getByText('THEVERYLONGCOOPERATIVEBANKNAME', HIDDEN)).toBeTruthy()
+    expect(screen.getByText('3 messages · 30 Dec 2025 – 18 Aug 2026', HIDDEN)).toBeTruthy()
+    expect(getIcon(Landmark)).toBeTruthy()
   })
 
   it.each([

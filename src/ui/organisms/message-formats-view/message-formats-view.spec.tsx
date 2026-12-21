@@ -1,6 +1,7 @@
-import { CARD, FORMATS } from '@/gallery/sample-formats'
+import { FORMATS, WALLET } from '@/gallery/sample-formats'
 import { composeStories } from '@storybook/react'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen, within } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import * as stories from './message-formats-view.stories'
 
 const {
@@ -60,7 +61,17 @@ describe('MessageFormatsView', () => {
     await render(<NoneInFilter />)
 
     expect(screen.getByText('No ignored formats.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ignored 0' })).toBeSelected()
     expect(cards()).toHaveLength(0)
+  })
+
+  it('keeps the filters in one row that scrolls sideways', async () => {
+    await render(<Narrow />)
+    const row = screen.getByTestId('formats-filters')
+
+    expect(row.props.horizontal).toBe(true)
+    expect(within(row).getAllByRole('button')).toHaveLength(4)
+    expect(StyleSheet.flatten(row.props.contentContainerStyle)).not.toHaveProperty('flexWrap')
   })
 
   it('opens the format of a card, rescans and goes back', async () => {
@@ -79,7 +90,7 @@ describe('MessageFormatsView', () => {
     await press('Rescan messages')
     await press('Back')
 
-    expect(onOpen).toHaveBeenCalledWith(CARD)
+    expect(onOpen).toHaveBeenCalledWith(WALLET)
     expect(onRescan).toHaveBeenCalledTimes(1)
     expect(onBack).toHaveBeenCalledTimes(1)
   })

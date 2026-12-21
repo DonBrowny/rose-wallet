@@ -23,11 +23,17 @@ export const styles = StyleSheet.create((theme, rt) => ({
   summary: {
     marginTop: theme.spacing.sm,
   },
+  // One row, which scrolls sideways from edge to edge. 5 of the 14 above and below is inside it, so that it does not
+  // cut off the chips' touch targets (44 high).
   filters: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexGrow: 0,
+    marginVertical: 9,
+    marginHorizontal: -theme.spacing.lg,
+  },
+  filterRow: {
     gap: 7,
-    marginVertical: 14,
+    paddingVertical: 5,
+    paddingHorizontal: theme.spacing.lg,
   },
   gap: {
     height: 11,

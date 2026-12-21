@@ -96,9 +96,9 @@ describe('MessageFormatsScreen', () => {
 
   it('opens a format to review in the tagging screen, and the others in the derived view', async () => {
     await renderScreen()
-    await press(/^HDFC Bank, Needs review/)
-    await press(/^HDFC Bank, In use/)
-    await press(/^ICICI Bank, Ignored/)
+    await press(/^Money sent, Needs review/)
+    await press(/^Card spend, In use/)
+    await press(/^Money received, Ignored/)
 
     expect(mockRouter.push.mock.calls).toEqual([
       [{ pathname: '/(shared)/pattern-review', params: { patternId: DEBIT.id } }],

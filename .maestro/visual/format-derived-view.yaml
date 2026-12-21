@@ -155,3 +155,24 @@ tags:
       STORY: organisms-formatderivedview--failed
       THEME: extraDark
       CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--no-kind in light
+    env:
+      STORY: organisms-formatderivedview--no-kind
+      THEME: light
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--no-kind in dark
+    env:
+      STORY: organisms-formatderivedview--no-kind
+      THEME: dark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--no-kind in extraDark
+    env:
+      STORY: organisms-formatderivedview--no-kind
+      THEME: extraDark
+      CROP: format-derived-frame

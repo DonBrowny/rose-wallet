@@ -136,6 +136,11 @@ describe('a rescan', () => {
       expect.objectContaining({ messages: 3, to: new Date(NOW + 2 * DAY) }),
       expect.objectContaining({ messages: 1, sender: 'VM-ICICIT-S', status: PATTERN_STATUS.NeedsReview }),
     ])
+
+    // An ignored format comes last, however many messages it has.
+    const [most] = await fetchMessageFormats()
+    await setMessageFormatStatus(most.id, PATTERN_STATUS.Rejected)
+    expect((await fetchMessageFormats()).map(({ messages }) => messages)).toEqual([1, 3])
   })
 
   it('finds a format in messages that SMS review stored first: saved ones too, but none the user skipped', async () => {

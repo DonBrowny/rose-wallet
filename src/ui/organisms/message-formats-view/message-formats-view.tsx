@@ -13,7 +13,7 @@ import { formatScanTime } from '@/utils/message-format/format-dates'
 import { filterFormats, FORMAT_FILTERS, type FormatFilter } from '@/utils/message-format/format-filter'
 import { FlashList } from '@shopify/flash-list'
 import { CircleAlert, MessageSquareOff, MessageSquareText, RefreshCw, RotateCw } from 'lucide-react-native'
-import { View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { RESCAN_ICON_SIZE, styles } from './message-formats-view.styles'
 
 export interface MessageFormatsViewProps {
@@ -168,7 +168,13 @@ function FormatList({
             scanning={scanning}
             style={styles.summary}
           />
-          <View style={styles.filters}>
+          <ScrollView
+            testID='formats-filters'
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filters}
+            contentContainerStyle={styles.filterRow}
+          >
             {FORMAT_FILTERS.map((option) => (
               <Chip
                 key={option}
@@ -179,7 +185,7 @@ function FormatList({
                 onPress={() => onFilter(option)}
               />
             ))}
-          </View>
+          </ScrollView>
         </>
       }
       ListEmptyComponent={

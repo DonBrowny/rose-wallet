@@ -78,14 +78,15 @@ export const BILL: MessageFormat = {
   id: 7,
   status: 'approved',
   sender: 'AX-AIRTEL-S',
-  template: 'Airtel: Payment of <AMT> received for <MERCHANT> 8041XXXX. Ref 77120934',
-  example: 'Airtel: Payment of 1,199.00 received for BROADBAND 8041XXXX. Ref 77120934',
+  template: 'Airtel: Payment of <AMT> for <MERCHANT> 8041XXXX is done. Ref 77120934',
+  example: 'Airtel: Payment of 1,199.00 for BROADBAND 8041XXXX is done. Ref 77120934',
   messages: 1110,
   from: day(8, 1),
   to: day(8, 1),
 }
 
-export const FORMATS: MessageFormat[] = [DEBIT, CARD, CASH, WALLET, TRANSFER, CREDIT, BILL]
+/** In the order of the list. */
+export const FORMATS: MessageFormat[] = [DEBIT, WALLET, CASH, BILL, CARD, TRANSFER, CREDIT]
 
 function spend(id: number, amount: number, text: string, merchant: string, date: Date, balance: string): FormatMessage {
   const written = `${String(date.getDate()).padStart(2, '0')}-08-26`
@@ -130,6 +131,26 @@ export const LONG: MessageFormatDetail = {
       date: day(8, 18),
       amount: 12345678.9,
       merchant: LONG_MERCHANT,
+    },
+  ],
+}
+
+/** No word of it says its kind, so its title is who sends it: a long name. */
+export const NO_KIND: MessageFormatDetail = {
+  ...LONG,
+  id: 9,
+  name: 'no-kind',
+  template: 'Rs.<AMT> at <MERCHANT>. Ref 55210934',
+  example: 'Rs.480.00 at BLUE TOKAI. Ref 55210934',
+  messages: 3,
+  latest: [
+    {
+      id: 1,
+      sender: LONG.sender!,
+      body: 'Rs.480.00 at BLUE TOKAI. Ref 55210934',
+      date: day(8, 18),
+      amount: 480,
+      merchant: 'BLUE TOKAI',
     },
   ],
 }

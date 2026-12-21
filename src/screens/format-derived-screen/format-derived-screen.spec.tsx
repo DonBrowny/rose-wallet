@@ -135,6 +135,6 @@ describe('FormatDerivedScreen', () => {
     expect(screen.getByText('Something went wrong')).toBeTruthy()
 
     await press('Try again')
-    expect(screen.getByRole('header', { name: 'HDFC Bank' })).toBeTruthy()
+    expect(screen.getByRole('header', { name: 'Card spend' })).toBeTruthy()
   })
 })

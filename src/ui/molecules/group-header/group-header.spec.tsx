@@ -67,4 +67,10 @@ describe('GroupHeader', () => {
 
     expect(screen.toJSON()).toBeTruthy()
   })
+
+  it('is its title alone without a total', async () => {
+    await render(<GroupHeader title='Messages in this format' />)
+
+    expect(screen.getByRole('header', { name: 'Messages in this format' })).toBeTruthy()
+  })
 })

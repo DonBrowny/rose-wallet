@@ -92,9 +92,9 @@ export const Empty: Story = { args: { formats: [] } }
 /** The formats could not be loaded, or the first scan failed. */
 export const Failed: Story = { args: { formats: undefined, failed: true } }
 
-/** 360 dp wide: the filters take two rows; a long sender, merchant and web address, and a large count. */
+/** 360 dp wide: the filters scroll sideways; a long sender, merchant and web address, and a large count. */
 export const Narrow: Story = {
-  args: { formats: [LONG, ...FORMATS] },
+  args: { formats: [LONG, ...FORMATS], filter: 'inUse' },
   decorators: [
     (Story) => (
       <View style={{ flex: 1, width: 360 }}>

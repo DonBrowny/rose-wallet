@@ -2,7 +2,7 @@ import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import * as stories from './format-derived-view.stories'
 
-const { InUse, Ignored, CannotRead, NoMessages, Narrow, Loading, Failed } = composeStories(stories)
+const { InUse, Ignored, CannotRead, NoMessages, Narrow, NoKind, Loading, Failed } = composeStories(stories)
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
 
@@ -10,7 +10,8 @@ describe('FormatDerivedView', () => {
   it('shows the template with its tagged parts', async () => {
     await render(<InUse />)
 
-    expect(screen.getByRole('header', { name: 'HDFC Bank' })).toBeTruthy()
+    expect(screen.getByRole('header', { name: 'Card spend' })).toBeTruthy()
+    expect(screen.getByText('HDFC Bank')).toBeTruthy()
     expect(screen.getByText('In use')).toBeTruthy()
     expect(
       screen.getByLabelText(
@@ -24,6 +25,7 @@ describe('FormatDerivedView', () => {
     await render(<InUse />)
 
     expect(screen.getByLabelText('Messages in this format, 3 of 37')).toBeTruthy()
+    expect(screen.queryByText('No messages in this format yet.')).toBeNull()
     expect(screen.getByText('₹2,140.00 · BIGBASKET')).toBeTruthy()
     expect(screen.getByText('₹1,640.00 · NYKAA RETAIL')).toBeTruthy()
     expect(screen.getByText('₹398.00 · DECATHLON KOR')).toBeTruthy()
@@ -71,14 +73,23 @@ describe('FormatDerivedView', () => {
     expect(screen.getByText('Rose can’t read this message')).toBeTruthy()
     expect(screen.queryByTestId('format-sample-0-message-amount')).toBeNull()
     expect(screen.getByTestId('format-sample-1-message-amount')).toBeTruthy()
-    expect(screen.getByText(/^Built from the one example you tagged\./)).toBeTruthy()
+    expect(screen.getByText(/^Built from the example you tagged\./)).toBeTruthy()
   })
 
   it('shows a format without messages', async () => {
     await render(<NoMessages />)
 
-    expect(screen.getByLabelText('Messages in this format, 0 of 0')).toBeTruthy()
-    expect(screen.getByRole('header', { name: 'Unknown sender' })).toBeTruthy()
+    expect(screen.getByRole('header', { name: 'Messages in this format' })).toBeTruthy()
+    expect(screen.getByText('No messages in this format yet.')).toBeTruthy()
+    expect(screen.queryByText(/ of 0$/)).toBeNull()
+    expect(screen.getByText('Unknown sender')).toBeTruthy()
+  })
+
+  it('has the name of the sender as its title when the words say no kind, and says no examples are kept', async () => {
+    await render(<NoKind />)
+
+    expect(screen.getByRole('header', { name: 'THEVERYLONGCOOPERATIVEBANKNAME' })).toBeTruthy()
+    expect(screen.getByText('Built from examples you tagged earlier.')).toBeTruthy()
   })
 
   it('counts large numbers', async () => {

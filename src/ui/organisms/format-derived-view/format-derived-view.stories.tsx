@@ -1,4 +1,4 @@
-import { CREDIT, DERIVED, LONG, NOW } from '@/gallery/sample-formats'
+import { CREDIT, DERIVED, LONG, NO_KIND, NOW } from '@/gallery/sample-formats'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
 import { FormatDerivedView } from './format-derived-view'
@@ -89,6 +89,9 @@ export const Narrow: Story = {
     ),
   ],
 }
+
+/** No word of it says its kind: the title is who sends it. None of the tagged examples are kept. 360 dp wide. */
+export const NoKind: Story = { ...Narrow, args: { format: NO_KIND, examples: 0 } }
 
 /** The format loads. */
 export const Loading: Story = { args: { format: undefined } }
