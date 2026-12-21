@@ -1,123 +1,103 @@
-import { EditQuickCategories } from '@/components/edit-quick-categories/edit-quick-categories'
-import { ResetAppModal } from '@/components/reset-app-modal/reset-app-modal'
-import { SettingsItem } from '@/components/settings-item/settings-item'
-import { Text } from '@/components/ui/text/text'
-import { DEFAULT_CATEGORIES } from '@/constants/categories'
-import { useGetFavoriteCategories, useSetFavoriteCategories } from '@/hooks/use-categories'
+import { PATTERN_STATUS } from '@/db/schema'
+import { useGetFavoriteCategories } from '@/hooks/use-categories'
+import { useGetMonthSummary } from '@/hooks/use-get-expenses-by-month'
+import { useMessageFormats } from '@/hooks/use-message-formats'
+import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
+import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus'
+import { useSmsAccess } from '@/hooks/use-sms-access'
+import { useStatementImports } from '@/hooks/use-statement-imports'
+import { useToday } from '@/hooks/use-today'
+import { resetApp } from '@/services/reset-app-service'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { showToast } from '@/ui/molecules/toast/toast-host'
+import { EditBudgetSheet } from '@/ui/organisms/edit-budget-sheet/edit-budget-sheet'
+import { SettingsView } from '@/ui/organisms/settings-view/settings-view'
+import { monthDays } from '@/utils/date/month-days'
 import { storage } from '@/utils/mmkv/storage'
-import { router } from 'expo-router'
+import { reloadAppAsync } from 'expo'
+import Constants from 'expo-constants'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { styles } from './settings-screen.styles'
+import { Linking } from 'react-native'
 
-const settingsItems = [
-  {
-    id: 'patterns',
-    header: 'Message formats',
-    subHeader: 'Teach Rose to read your bank messages',
-    href: '/(shared)/patterns',
-  },
-  {
-    id: 'import-statement',
-    header: 'Import Statement',
-    subHeader: 'Add transactions from a bank statement file',
-    href: '/(shared)/import-statement',
-  },
-  {
-    id: 'statement-templates',
-    header: 'Statement Templates',
-    subHeader: 'Bank statement layouts Rose can read',
-    href: '/(shared)/statement-templates',
-  },
-  {
-    id: 'about',
-    header: 'About',
-    subHeader: 'App version and information',
-    href: '/(tabs)/settings/about',
-  },
-]
+export function SettingsScreen() {
+  const router = useRouter()
+  const now = useToday()
+  const { monthlyBudget, setMonthlyBudget } = useMonthlyBudget()
+  const summary = useGetMonthSummary(now)
+  const strip = useGetFavoriteCategories()
+  const formats = useMessageFormats()
+  const imports = useStatementImports()
+  const sms = useSmsAccess(now)
+  const [open, setOpen] = useState<'budget' | 'reset' | null>(null)
+  useRefetchOnFocus(formats.refetch)
+  useRefetchOnFocus(imports.refetch)
 
-export const SettingsScreen = () => {
-  const { data: favoriteCategories = [] } = useGetFavoriteCategories()
-  const { mutate: saveFavoriteCategories } = useSetFavoriteCategories()
-  const [isEditCategoriesVisible, setIsEditCategoriesVisible] = useState(false)
-  const [isResetModalVisible, setIsResetModalVisible] = useState(false)
+  const close = () => setOpen(null)
 
-  function handleSaveCategories(categories: string[]) {
-    saveFavoriteCategories(categories)
+  function manageSms() {
+    if (sms.granted) Linking.openSettings()
+    else sms.allow()
+  }
+
+  function showOnboarding() {
+    storage.set(MMKV_KEYS.APP.ONBOARDING_COMPLETED, false)
+    router.replace('/onboarding')
+  }
+
+  function showTour() {
+    storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, false)
+    storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN_AT, Date.now().toString())
+    storage.set(MMKV_KEYS.PATTERNS.REVIEW_GUIDE_SEEN, false)
+    router.replace('/getting-started')
+  }
+
+  function reset() {
+    try {
+      resetApp()
+    } catch {
+      close()
+      showToast({ message: 'Couldn’t reset the app. Try again.', tone: 'warning' })
+      return
+    }
+    // A fresh start: with no data, the app opens on onboarding.
+    reloadAppAsync('Reset app data')
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.contentContainer}>
-        <Text
-          variant='h3'
-          style={styles.title}
-        >
-          Settings
-        </Text>
-        {settingsItems.map((item) => (
-          <Pressable
-            key={item.id}
-            onPress={() => {
-              router.navigate(item.href as any)
-            }}
-          >
-            <SettingsItem
-              header={item.header}
-              subHeader={item.subHeader}
-            />
-          </Pressable>
-        ))}
-        <Pressable onPress={() => setIsEditCategoriesVisible(true)}>
-          <SettingsItem
-            header='Quick Categories'
-            subHeader='Edit your 4 quick-select expense categories'
-          />
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            storage.set(MMKV_KEYS.APP.ONBOARDING_COMPLETED, false)
-            router.replace('/onboarding')
-          }}
-        >
-          <SettingsItem
-            header='Show Onboarding'
-            subHeader='Show the onboarding screens again'
-          />
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, false)
-            storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN_AT, Date.now().toString())
-            storage.set(MMKV_KEYS.PATTERNS.REVIEW_GUIDE_SEEN, false)
-            router.replace('/getting-started')
-          }}
-        >
-          <SettingsItem
-            header='Show Tour'
-            subHeader='Show the app tour again'
-          />
-        </Pressable>
-        <Pressable onPress={() => setIsResetModalVisible(true)}>
-          <SettingsItem
-            header='Reset App'
-            subHeader='Delete all data and start fresh'
-          />
-        </Pressable>
-      </View>
-      <ResetAppModal
-        isVisible={isResetModalVisible}
-        onCancel={() => setIsResetModalVisible(false)}
+    <>
+      <SettingsView
+        budget={monthlyBudget}
+        homeStripCount={strip.data?.length}
+        formatsToReview={formats.data?.filter((format) => format.status === PATTERN_STATUS.NeedsReview).length}
+        smsAccess={sms.granted}
+        pastImports={imports.data?.length}
+        version={Constants.expoConfig?.version ?? ''}
+        resetOpen={open === 'reset'}
+        onBack={() => router.back()}
+        onBudget={() => setOpen('budget')}
+        onCategories={() => router.push('/(shared)/home-strip')}
+        onMessageFormats={() => router.push('/(shared)/patterns')}
+        onSmsAccess={manageSms}
+        onImport={() => router.push('/(shared)/import-statement')}
+        onTemplates={() => router.push('/(shared)/statement-templates')}
+        onPastImports={() => router.push('/(shared)/statement-imports')}
+        onOnboarding={showOnboarding}
+        onTour={showTour}
+        onAbout={() => router.push('/(tabs)/settings/about')}
+        onReset={() => setOpen('reset')}
+        onCloseReset={close}
+        onConfirmReset={reset}
       />
-      <EditQuickCategories
-        isVisible={isEditCategoriesVisible}
-        onClose={() => setIsEditCategoriesVisible(false)}
-        onSave={handleSaveCategories}
-        currentCategories={favoriteCategories.length > 0 ? favoriteCategories.map((c) => c.name) : DEFAULT_CATEGORIES}
+      <EditBudgetSheet
+        visible={open === 'budget'}
+        month={now.toLocaleDateString('en-US', { month: 'long' })}
+        budget={monthlyBudget}
+        spent={summary.data?.total ?? 0}
+        {...monthDays(now)}
+        onClose={close}
+        onSave={setMonthlyBudget}
       />
-    </SafeAreaView>
+    </>
   )
 }

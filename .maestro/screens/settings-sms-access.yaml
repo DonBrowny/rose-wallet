@@ -1,0 +1,62 @@
+# Screen test of the SMS access row on Settings (#112, 12 and 22) on the running app, with onboarding done. With
+# access off the row says so and a tap shows the system prompt; once Android stops showing it ("Don't ask again"),
+# a tap opens the app's settings. With access on, a tap opens the app's settings. It ends with SMS access allowed.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+# The seed gives it onboarding done, whatever ran before.
+#
+#   pnpm test:screens settings-sms-access
+#
+# seed: standard
+appId: com.rosewallet.app
+name: Settings SMS access
+tags:
+  - screens
+env:
+  METRO_PORT: '8081'
+---
+- launchApp:
+    permissions:
+      sms: deny
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- tapOn: 'Settings'
+- assertVisible: 'SMS access, Off · tap to allow. Typed expenses and imports still work, Off'
+# Refused in the prompt, the row stays Off and no settings open. Android shows the prompt twice at most (not at all
+# when an earlier run refused it for good); after that the app's settings open.
+- repeat:
+    times: 3
+    while:
+      notVisible: 'App info'
+    commands:
+      - tapOn:
+          id: 'settings-sms'
+      - runFlow:
+          when:
+            visible: 'Don.t allow'
+          commands:
+            - tapOn: 'Don.t allow'
+            - assertVisible: 'SMS access, Off · tap to allow. Typed expenses and imports still work, Off'
+            - assertNotVisible: 'App info'
+- assertVisible: 'App info'
+- back
+- assertVisible: 'SMS access, Off · tap to allow. Typed expenses and imports still work, Off'
+# Allowed, the row says On, and a tap opens the app's settings.
+- launchApp:
+    permissions:
+      sms: allow
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- tapOn: 'Settings'
+- assertVisible: 'SMS access, On · tap to manage in Android settings, On'
+- tapOn:
+    id: 'settings-sms'
+- assertVisible: 'App info'
+- back
+- assertVisible: 'SMS access, On · tap to manage in Android settings, On'

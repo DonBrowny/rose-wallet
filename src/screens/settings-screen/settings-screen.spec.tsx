@@ -1,41 +1,215 @@
+import type { Category, StatementImport } from '@/db/schema'
+import { getFavoriteCategories } from '@/services/database/categories-repository'
+import { fetchMessageFormats } from '@/services/database/message-formats-repository'
+import { getStatementImports } from '@/services/database/statement-imports-repository'
+import { fetchExpensesByMonth } from '@/services/database/transactions-repository'
+import { resetApp } from '@/services/reset-app-service'
+import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
+import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
+import type { MessageFormat } from '@/types/message-format'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { showToast } from '@/ui/molecules/toast/toast-host'
+import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render } from '@testing-library/react-native'
-import { router } from 'expo-router'
-import React from 'react'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { reloadAppAsync } from 'expo'
+import { Linking } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SettingsScreen } from './settings-screen'
 
-jest.mock('expo-router', () => ({ router: { navigate: jest.fn() } }))
+const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() }
 
-// Mock the categories hook
-jest.mock('@/hooks/use-categories', () => ({
-  useGetFavoriteCategories: () => ({ data: [], isLoading: false }),
-  useSetFavoriteCategories: () => ({ mutate: jest.fn() }),
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+}))
+jest.mock('expo', () => ({ ...jest.requireActual('expo'), reloadAppAsync: jest.fn() }))
+jest.mock('expo-constants', () => ({ expoConfig: { version: '1.3.0' } }))
+jest.mock('rose-sms-reader', () => ({}))
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
+jest.mock('@/services/database/categories-repository')
+jest.mock('@/services/database/message-formats-repository')
+jest.mock('@/services/database/statement-imports-repository')
+jest.mock('@/services/database/transactions-repository')
+jest.mock('@/services/reset-app-service')
+jest.mock('@/services/sms-parsing/allow-sms-access')
+jest.mock('@/services/sms-parsing/sms-permission-service', () => ({
+  SMSPermissionService: { checkPermission: jest.fn() },
+}))
+jest.mock('@/ui/molecules/toast/toast-host', () => ({
+  ...jest.requireActual('@/ui/molecules/toast/toast-host'),
+  showToast: jest.fn(),
 }))
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { retry: false },
-  },
+function category(id: number): Category {
+  return { id, name: `Category ${id}`, parentId: null, isFavorite: true, icon: null, colorSlot: id }
+}
+
+function format(id: number, status: MessageFormat['status']): MessageFormat {
+  return { id, status, template: '', messages: 0 }
+}
+
+let queryClient: QueryClient
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  storage.set(MMKV_KEYS.BUDGET.MONTHLY_BUDGET, 60000)
+  setSmsAccess(true)
+  jest.mocked(getFavoriteCategories).mockResolvedValue([category(1), category(2), category(3), category(4)])
+  jest
+    .mocked(fetchMessageFormats)
+    .mockResolvedValue([format(1, 'needs-review'), format(2, 'approved'), format(3, 'needs-review')])
+  jest.mocked(getStatementImports).mockResolvedValue([{ id: 1 }, { id: 2 }] as StatementImport[])
+  jest.mocked(fetchExpensesByMonth).mockResolvedValue([])
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
 
-async function renderWithClient(ui: React.ReactElement) {
-  return await render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
+afterEach(() => {
+  queryClient.clear()
+})
+
+function setSmsAccess(granted: boolean) {
+  jest.mocked(SMSPermissionService.checkPermission).mockResolvedValue({ granted, canAskAgain: true, message: '' })
+}
+
+async function renderSettings() {
+  await render(
+    <QueryClientProvider client={queryClient}>
+      <SettingsScreen />
+    </QueryClientProvider>,
+    { wrapper: GestureHandlerRootView }
+  )
+  await act(async () => {})
 }
 
 describe('SettingsScreen', () => {
-  it('renders settings items and navigates on press', async () => {
-    const { getByText } = await renderWithClient(<SettingsScreen />)
-    await fireEvent.press(getByText('Message formats'))
-    expect(router.navigate as unknown as jest.Mock).toHaveBeenCalled()
+  it('shows the saved budget, the counts, SMS access and the version', async () => {
+    await renderSettings()
+
+    expect(screen.getByLabelText('Monthly budget, ₹60,000 · resets on the 1st')).toBeTruthy()
+    expect(screen.getByLabelText('Categories, 4 on your home strip')).toBeTruthy()
+    expect(screen.getByLabelText('Message formats, How each bank’s SMS is read, 2 to review')).toBeTruthy()
+    expect(screen.getByLabelText('SMS access, On · tap to manage in Android settings, On')).toBeTruthy()
+    expect(screen.getByLabelText('Past imports, 2 files · undo any of them')).toBeTruthy()
+    expect(screen.getByLabelText('About Rose Wallet, Version 1.3.0')).toBeTruthy()
   })
-  it('opens the statement import', async () => {
-    const { getByText } = await renderWithClient(<SettingsScreen />)
-    await fireEvent.press(getByText('Import Statement'))
-    expect(router.navigate as unknown as jest.Mock).toHaveBeenCalledWith('/(shared)/import-statement')
+
+  it.each([
+    ['settings-categories', '/(shared)/home-strip'],
+    ['settings-formats', '/(shared)/patterns'],
+    ['settings-import', '/(shared)/import-statement'],
+    ['settings-templates', '/(shared)/statement-templates'],
+    ['settings-past-imports', '/(shared)/statement-imports'],
+    ['settings-about', '/(tabs)/settings/about'],
+  ])('%s opens %s', async (testID, href) => {
+    await renderSettings()
+
+    await fireEvent.press(screen.getByTestId(testID))
+
+    expect(mockRouter.push).toHaveBeenCalledWith(href)
   })
-  it('renders About items and navigates on press', async () => {
-    const { getByText } = await renderWithClient(<SettingsScreen />)
-    await fireEvent.press(getByText('About'))
-    expect(router.navigate as unknown as jest.Mock).toHaveBeenCalledWith('/(tabs)/settings/about')
+
+  it('goes back', async () => {
+    await renderSettings()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
+
+    expect(mockRouter.back).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the edit-budget sheet, and shows the new budget once saved', async () => {
+    await renderSettings()
+
+    await fireEvent.press(screen.getByTestId('settings-budget'))
+    expect(screen.getByTestId('edit-budget-sheet')).toBeTruthy()
+    await fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+    await fireEvent.press(screen.getByText('Save budget'))
+
+    expect(screen.getByLabelText('Monthly budget, ₹62,500 · resets on the 1st')).toBeTruthy()
+  })
+
+  it('opens the Android settings when SMS access is on', async () => {
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue()
+    await renderSettings()
+
+    await fireEvent.press(screen.getByTestId('settings-sms'))
+
+    expect(openSettings).toHaveBeenCalledTimes(1)
+    expect(allowSmsAccess).not.toHaveBeenCalled()
+  })
+
+  it('asks for SMS access when it is off, and shows it on once allowed', async () => {
+    setSmsAccess(false)
+    jest.mocked(allowSmsAccess).mockResolvedValue(true)
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue()
+    await renderSettings()
+    expect(
+      screen.getByLabelText('SMS access, Off · tap to allow. Typed expenses and imports still work, Off')
+    ).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId('settings-sms'))
+
+    // allowSmsAccess shows the prompt, or the app's settings after "Don't ask again" (allow-sms-access.spec.ts).
+    expect(allowSmsAccess).toHaveBeenCalledTimes(1)
+    expect(openSettings).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('SMS access, On · tap to manage in Android settings, On')).toBeTruthy()
+  })
+
+  it('shows onboarding again', async () => {
+    storage.set(MMKV_KEYS.APP.ONBOARDING_COMPLETED, true)
+    await renderSettings()
+
+    await fireEvent.press(screen.getByTestId('settings-onboarding'))
+
+    expect(storage.getBoolean(MMKV_KEYS.APP.ONBOARDING_COMPLETED)).toBe(false)
+    expect(mockRouter.replace).toHaveBeenCalledWith('/onboarding')
+  })
+
+  it('shows the tour again', async () => {
+    storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, true)
+    storage.set(MMKV_KEYS.PATTERNS.REVIEW_GUIDE_SEEN, true)
+    await renderSettings()
+
+    await fireEvent.press(screen.getByTestId('settings-tour'))
+
+    expect(storage.getBoolean(MMKV_KEYS.APP.GETTING_STARTED_SEEN)).toBe(false)
+    expect(storage.getBoolean(MMKV_KEYS.PATTERNS.REVIEW_GUIDE_SEEN)).toBe(false)
+    expect(mockRouter.replace).toHaveBeenCalledWith('/getting-started')
+  })
+
+  it('does nothing when the reset is cancelled', async () => {
+    await renderSettings()
+
+    await fireEvent.press(screen.getByTestId('settings-reset'))
+    expect(screen.getByText('Reset app?')).toBeTruthy()
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByText('Reset app?')).toBeNull()
+    expect(resetApp).not.toHaveBeenCalled()
+    expect(reloadAppAsync).not.toHaveBeenCalled()
+  })
+
+  it('wipes the data and starts the app again, on onboarding', async () => {
+    await renderSettings()
+
+    await fireEvent.press(screen.getByTestId('settings-reset'))
+    await fireEvent.press(screen.getByRole('button', { name: 'Reset' }))
+
+    expect(resetApp).toHaveBeenCalledTimes(1)
+    expect(reloadAppAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('says so when the reset fails, and does not restart', async () => {
+    jest.mocked(resetApp).mockImplementation(() => {
+      throw new Error('database is locked')
+    })
+    await renderSettings()
+
+    await fireEvent.press(screen.getByTestId('settings-reset'))
+    await fireEvent.press(screen.getByRole('button', { name: 'Reset' }))
+
+    expect(showToast).toHaveBeenCalledWith({ message: 'Couldn’t reset the app. Try again.', tone: 'warning' })
+    expect(reloadAppAsync).not.toHaveBeenCalled()
+    expect(screen.queryByText('Reset app?')).toBeNull()
   })
 })
