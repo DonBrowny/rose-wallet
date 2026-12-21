@@ -68,6 +68,7 @@ export const styles = StyleSheet.create((theme) => ({
       alignItems: 'center',
       // A stretched chip fills the width it is given, with its label in the middle.
       alignSelf: stretch ? 'stretch' : 'flex-start',
+      maxWidth: '100%',
       justifyContent: stretch ? 'center' : 'flex-start',
       gap: metrics.gap,
       minHeight: metrics.height,
@@ -81,8 +82,14 @@ export const styles = StyleSheet.create((theme) => ({
       opacity: disabled ? DISABLED_OPACITY : 1,
     }
   },
-  // Only the colour: the type comes from Text. The icon takes the same colour (see chipIconColor).
+  // The round letter sits 3 nearer the edge than an icon (68: 8 against 11).
+  letter: {
+    marginStart: -3,
+  },
+  // The type comes from Text. The icon takes the same colour (see chipIconColor).
   label: (selected: boolean) => ({
+    // A label too long for the row ends in an ellipsis.
+    flexShrink: 1,
     color: selected ? theme.colors.brandOnSelected : theme.colors.textMuted,
   }),
 }))

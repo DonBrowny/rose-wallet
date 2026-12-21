@@ -8,7 +8,8 @@ import { Chip } from './chip'
 import * as stories from './chip.stories'
 import { CHIP_METRICS, MIN_TOUCH_TARGET, type ChipSize } from './chip.styles'
 
-const { Playground, Category, Filter, AmountPreset, AddYourOwn, Pressed, Disabled, Selection } = composeStories(stories)
+const { Playground, Category, Letter, Filter, AmountPreset, AddYourOwn, Pressed, Disabled, Selection } =
+  composeStories(stories)
 
 const theme = light
 
@@ -71,6 +72,34 @@ describe('Chip', () => {
 
     expect(iconStroke('chip-icon')).toBe(theme.colors.textMuted)
     expect(theme.categories.map((slot) => slot.icon)).not.toContain(iconStroke('chip-icon'))
+  })
+
+  it('draws the letter of a category with no icon, in the colours of its slot', async () => {
+    await render(
+      <Chip
+        testID='chip'
+        label='Pets'
+        letter={{ kind: 'letter', letter: 'P', slot: 6 }}
+      />
+    )
+
+    const hidden = { includeHiddenElements: true }
+    expect(screen.getByTestId('chip-tile-letter', hidden)).toHaveTextContent('P')
+    expect(StyleSheet.flatten(screen.getByTestId('chip-tile', hidden).props.style)).toMatchObject({
+      width: 20,
+      backgroundColor: theme.categories[6].tint,
+    })
+    // TalkBack reads the name, not the letter.
+    expect(screen.getByRole('button', { name: 'Pets' })).toBeTruthy()
+  })
+
+  it('stays inside its row, and cuts a label that is too long for it', async () => {
+    await render(<Chip label='Weekend trips with the whole family and friends' />)
+
+    const label = 'Weekend trips with the whole family and friends'
+    expect(chipStyle(label).maxWidth).toBe('100%')
+    expect(labelStyle(label).flexShrink).toBe(1)
+    expect(screen.getByText(label).props.numberOfLines).toBe(1)
   })
 
   it('tells TalkBack whether it is selected', async () => {
@@ -267,6 +296,7 @@ describe('Chip', () => {
   it.each([
     ['Playground', Playground],
     ['Category', Category],
+    ['Letter', Letter],
     ['Filter', Filter],
     ['AmountPreset', AmountPreset],
     ['AddYourOwn', AddYourOwn],
