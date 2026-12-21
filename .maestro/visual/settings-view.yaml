@@ -1,0 +1,157 @@
+# Visual test of SettingsView (#112) in each of its states against its baselines.
+#
+#   pnpm test:visual settings-view           compare
+#   pnpm test:visual:update settings-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: SettingsView looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--sms-on in light
+    env:
+      STORY: organisms-settingsview--sms-on
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--sms-on in dark
+    env:
+      STORY: organisms-settingsview--sms-on
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--sms-on in extraDark
+    env:
+      STORY: organisms-settingsview--sms-on
+      THEME: extraDark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--sms-off in light
+    env:
+      STORY: organisms-settingsview--sms-off
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--sms-off in dark
+    env:
+      STORY: organisms-settingsview--sms-off
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--sms-off in extraDark
+    env:
+      STORY: organisms-settingsview--sms-off
+      THEME: extraDark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--end in light
+    env:
+      STORY: organisms-settingsview--end
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--end in dark
+    env:
+      STORY: organisms-settingsview--end
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--end in extraDark
+    env:
+      STORY: organisms-settingsview--end
+      THEME: extraDark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--loading in light
+    env:
+      STORY: organisms-settingsview--loading
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--loading in dark
+    env:
+      STORY: organisms-settingsview--loading
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--loading in extraDark
+    env:
+      STORY: organisms-settingsview--loading
+      THEME: extraDark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--nothing-yet in light
+    env:
+      STORY: organisms-settingsview--nothing-yet
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--nothing-yet in dark
+    env:
+      STORY: organisms-settingsview--nothing-yet
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--nothing-yet in extraDark
+    env:
+      STORY: organisms-settingsview--nothing-yet
+      THEME: extraDark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--large-narrow in light
+    env:
+      STORY: organisms-settingsview--large-narrow
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--large-narrow in dark
+    env:
+      STORY: organisms-settingsview--large-narrow
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--large-narrow in extraDark
+    env:
+      STORY: organisms-settingsview--large-narrow
+      THEME: extraDark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--reset-dialog in light
+    env:
+      STORY: organisms-settingsview--reset-dialog
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--reset-dialog in dark
+    env:
+      STORY: organisms-settingsview--reset-dialog
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--reset-dialog in extraDark
+    env:
+      STORY: organisms-settingsview--reset-dialog
+      THEME: extraDark
+      CROP: settings-frame

@@ -1,0 +1,152 @@
+import { getByHostType, getIcon } from '@/test-utils/host-queries'
+import { composeStories } from '@storybook/react'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import { RotateCcw, TriangleAlert } from 'lucide-react-native'
+import { PRIVACY_NOTE } from './settings-view'
+import * as stories from './settings-view.stories'
+
+const { Playground, SmsOn, SmsOff, End, Loading, NothingYet, LargeNarrow, ResetDialog } = composeStories(stories)
+
+function rowLabels() {
+  return screen.getAllByTestId(/^settings-[a-z-]+$/).flatMap((row) => row.props.accessibilityLabel ?? [])
+}
+
+describe('SettingsView', () => {
+  it('has the groups of 12, top to bottom, without Appearance until the dark themes come (#125)', async () => {
+    await render(<SmsOn />)
+
+    for (const name of ['Settings', 'Spending', 'Messages', 'Statements', 'Help', 'Privacy', 'Danger zone']) {
+      expect(screen.getByRole('header', { name })).toBeTruthy()
+    }
+    expect(screen.getAllByRole('header')).toHaveLength(7)
+    expect(screen.queryByText('Theme')).toBeNull()
+  })
+
+  it('has a row for each setting, with its state (12)', async () => {
+    await render(<SmsOn />)
+
+    expect(rowLabels()).toEqual([
+      'Monthly budget, ₹60,000 · resets on the 1st',
+      'Categories, 4 on your home strip',
+      'Message formats, How each bank’s SMS is read, 3 to review',
+      'SMS access, On · tap to manage in Android settings, On',
+      'Import a statement, Add expenses from an Excel or CSV statement',
+      'Statement templates, Bank layouts Rose can read',
+      'Past imports, 4 files · undo any of them',
+      'Show onboarding again, Privacy, budget and categories',
+      'Show the tour again, Two short tips on Home',
+      'About Rose Wallet, Version 1.3.0',
+      'Reset app, Delete every expense, format, category and setting',
+    ])
+  })
+
+  it('says SMS access is off, and that typed expenses and imports still work (22)', async () => {
+    await render(<SmsOff />)
+
+    expect(
+      screen.getByLabelText('SMS access, Off · tap to allow. Typed expenses and imports still work, Off')
+    ).toBeTruthy()
+  })
+
+  it('shows the privacy note and the Reset app row in the danger tone', async () => {
+    await render(<End />)
+
+    expect(screen.getByText(PRIVACY_NOTE)).toBeTruthy()
+    expect(getIcon(RotateCcw, screen.getByTestId('settings-reset'))).toBeTruthy()
+    expect(screen.queryByTestId('settings-reset-chevron', { includeHiddenElements: true })).toBeNull()
+  })
+
+  it('leaves out what is not known yet', async () => {
+    await render(<Loading />)
+
+    expect(screen.getByLabelText('Categories')).toBeTruthy()
+    expect(screen.getByLabelText('Message formats, How each bank’s SMS is read')).toBeTruthy()
+    expect(screen.getByLabelText('SMS access')).toBeTruthy()
+    expect(screen.getByLabelText('Past imports')).toBeTruthy()
+  })
+
+  it('offers to set a budget, and says nothing is imported or waiting', async () => {
+    await render(<NothingYet />)
+
+    expect(screen.getByLabelText('Monthly budget, Not set · tap to set one')).toBeTruthy()
+    expect(screen.getByLabelText('Message formats, How each bank’s SMS is read')).toBeTruthy()
+    expect(screen.getByLabelText('Past imports, None yet')).toBeTruthy()
+  })
+
+  it('shows one import and large numbers', async () => {
+    await render(<LargeNarrow />)
+
+    expect(screen.getByLabelText('Monthly budget, ₹9,99,99,999 · resets on the 1st')).toBeTruthy()
+    expect(screen.getByLabelText('Message formats, How each bank’s SMS is read, 128 to review')).toBeTruthy()
+    expect(screen.getByLabelText('Past imports, 1 file · undo it')).toBeTruthy()
+  })
+
+  it.each([
+    ['settings-budget', 'onBudget'],
+    ['settings-categories', 'onCategories'],
+    ['settings-formats', 'onMessageFormats'],
+    ['settings-sms', 'onSmsAccess'],
+    ['settings-import', 'onImport'],
+    ['settings-templates', 'onTemplates'],
+    ['settings-past-imports', 'onPastImports'],
+    ['settings-onboarding', 'onOnboarding'],
+    ['settings-tour', 'onTour'],
+    ['settings-about', 'onAbout'],
+    ['settings-reset', 'onReset'],
+  ])('%s calls %s', async (testID, callback) => {
+    const onPress = jest.fn()
+    await render(<SmsOn {...{ [callback]: onPress }} />)
+
+    await fireEvent.press(screen.getByTestId(testID))
+
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes back', async () => {
+    const onBack = jest.fn()
+    await render(<SmsOn onBack={onBack} />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
+
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks before a reset, with the destructive button and the new wording (56)', async () => {
+    await render(<ResetDialog />)
+
+    expect(screen.getByText('Reset app?')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.'
+      )
+    ).toBeTruthy()
+    expect(getIcon(TriangleAlert, screen.getByTestId('reset-dialog-tile'))).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeTruthy()
+  })
+
+  it('resets only with the Reset button; Cancel, the scrim and Back close the dialog', async () => {
+    const onCloseReset = jest.fn()
+    const onConfirmReset = jest.fn()
+    await render(
+      <ResetDialog
+        onCloseReset={onCloseReset}
+        onConfirmReset={onConfirmReset}
+      />
+    )
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
+    await fireEvent.press(screen.getByTestId('reset-dialog-layer-scrim', { includeHiddenElements: true }))
+    await fireEvent(getByHostType('Modal'), 'requestClose')
+    expect(onCloseReset).toHaveBeenCalledTimes(3)
+    expect(onConfirmReset).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Reset' }))
+    expect(onConfirmReset).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows no dialog until asked', async () => {
+    await render(<Playground />)
+
+    expect(screen.queryByText('Reset app?')).toBeNull()
+  })
+})
