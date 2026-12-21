@@ -239,3 +239,24 @@ tags:
       STORY: organisms-manualentryview--naming-narrow
       THEME: extraDark
       CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--small in light
+    env:
+      STORY: organisms-manualentryview--small
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--small in dark
+    env:
+      STORY: organisms-manualentryview--small
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--small in extraDark
+    env:
+      STORY: organisms-manualentryview--small
+      THEME: extraDark
+      CROP: manual-entry-frame
