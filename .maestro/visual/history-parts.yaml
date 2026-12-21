@@ -1,9 +1,9 @@
-# Visual test of The parts of Categories and History (#110) in each of its states against its baselines.
+# Visual test of the parts of Categories and History (#110) against their baselines.
 #
 #   pnpm test:visual history-parts           compare
 #   pnpm test:visual:update history-parts    record the baselines again (after an intended change)
 appId: com.rosewallet.app
-name: The parts of Categories and History looks
+name: Category row, month row and month chart looks
 tags:
   - visual
 ---
