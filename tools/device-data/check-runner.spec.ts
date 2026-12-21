@@ -9,6 +9,9 @@ import * as path from 'path'
 import { buildDatabase } from './build-db'
 import { expectEqual, expectNone, formatResults, runCheck, shortDiff, type Check } from './check-runner'
 import { categoryLooks } from './checks/category-looks'
+import { GROCERIES, recategoriseMerchant, SWIGGY } from './checks/recategorise-merchant'
+import { recategoriseExpense } from '@/services/database/merchant-category-groups-repository'
+import { standard } from './seeds/standard'
 import { DRIZZLE_DIR, readJournal } from './migrations'
 import { expoSqliteOn } from './node-expo-sqlite'
 import { legacyCategories } from './seeds/legacy-categories'
@@ -151,5 +154,51 @@ describe('category-looks', () => {
       "UPDATE categories SET color_slot = (SELECT color_slot FROM categories WHERE name = 'Food') WHERE name = 'Other'"
     )
     expect(runCheck(categoryLooks, db).passed).toBe(true)
+  })
+})
+
+describe('recategorise-merchant', () => {
+  let dir: string
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'recategorise-spec-'))
+  })
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
+
+  function seeded(): DatabaseSync {
+    const file = path.join(dir, 'app.db')
+    buildDatabase(file, standard, { now: new Date(2026, 11, 20, 12) })
+    return new DatabaseSync(file)
+  }
+
+  it('passes once the flow has moved Swiggy’s ₹486 alone, then all of Swiggy, to Groceries', async () => {
+    const db = seeded()
+    const app = drizzle(expoSqliteOn(db) as never, { schema })
+    await recategoriseExpense(app as never, {
+      id: 1,
+      categoryId: GROCERIES,
+      merchantId: SWIGGY,
+      allFromMerchant: false,
+    })
+    await recategoriseExpense(app as never, { id: 1, categoryId: GROCERIES, merchantId: SWIGGY, allFromMerchant: true })
+
+    const { lines, passed } = runCheck(recategoriseMerchant, db)
+    expect(lines.filter((line) => !line.startsWith('PASS'))).toEqual([])
+    expect(passed).toBe(true)
+  })
+
+  it('fails after the switch-off move alone: Swiggy’s other expenses and its category stay', async () => {
+    const db = seeded()
+    const app = drizzle(expoSqliteOn(db) as never, { schema })
+    await recategoriseExpense(app as never, {
+      id: 1,
+      categoryId: GROCERIES,
+      merchantId: SWIGGY,
+      allFromMerchant: false,
+    })
+
+    const { lines } = runCheck(recategoriseMerchant, db)
+    expect(lines).toContain('FAIL recategorise-merchant: Groceries is Swiggy’s only category')
+    expect(lines).toContain('FAIL recategorise-merchant: every Swiggy expense is in Groceries')
+    expect(lines).toContain('PASS recategorise-merchant: every other expense keeps its category')
   })
 })

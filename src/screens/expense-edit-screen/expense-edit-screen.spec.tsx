@@ -1,5 +1,5 @@
 import type { Category } from '@/db/schema'
-import { getFavoriteCategories } from '@/services/database/categories-repository'
+import { getAllCategories } from '@/services/database/categories-repository'
 import { setMerchantCategory } from '@/services/database/merchant-category-groups-repository'
 import { getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
 import {
@@ -52,7 +52,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   jest.mocked(fetchExpenseDetail).mockResolvedValue(EXPENSE)
   jest.mocked(getOrCreateMerchantIdByName).mockResolvedValue(11)
-  jest.mocked(getFavoriteCategories).mockResolvedValue(CATEGORIES)
+  jest.mocked(getAllCategories).mockResolvedValue(CATEGORIES)
   jest.mocked(countMerchantExpenses).mockResolvedValue(6)
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })

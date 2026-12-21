@@ -45,6 +45,8 @@ export function CategoryOption({
         weight='medium'
         align='center'
         numberOfLines={2}
+        // A word wider than the tile ("Entertainment" on a narrow phone) breaks with a hyphen.
+        android_hyphenationFrequency='normal'
       >
         {name}
       </Text>

@@ -5,7 +5,7 @@ import { getDrizzleDb } from './db'
 
 export async function getAllCategories(): Promise<Category[]> {
   const db = getDrizzleDb()
-  return db.select().from(categories)
+  return db.select().from(categories).orderBy(categories.id)
 }
 
 export async function getFavoriteCategories(): Promise<Category[]> {

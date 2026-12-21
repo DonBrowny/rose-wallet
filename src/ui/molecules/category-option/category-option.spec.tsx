@@ -48,9 +48,10 @@ describe('CategoryOption', () => {
     expect(chosen.paddingHorizontal + chosen.borderWidth).toBe(resting.paddingHorizontal + resting.borderWidth)
   })
 
-  it('lets a long name wrap to two lines', async () => {
+  it('lets a long name wrap to two lines, and hyphenates a word wider than the tile', async () => {
     await render(<States />)
     expect(screen.getByText('Entertainment').props.numberOfLines).toBe(2)
+    expect(screen.getByText('Entertainment').props.android_hyphenationFrequency).toBe('normal')
   })
 
   it('turns on and off in the playground', async () => {

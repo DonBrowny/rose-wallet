@@ -14,6 +14,10 @@ export const styles = StyleSheet.create((theme) => ({
   },
   cell: {
     flex: 1,
+    minWidth: 0,
+  },
+  option: {
+    flexGrow: 1,
   },
   switch: {
     marginTop: 14,

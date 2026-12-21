@@ -106,24 +106,27 @@ export function RecategoriseSheet({
             key={row[0].id}
             style={styles.row}
           >
-            {row.map((category) => (
-              <CategoryOption
-                key={category.id}
-                testID={`recategorise-option-${category.id}`}
-                name={category.name}
-                look={category.look}
-                selected={category.id === selectedId}
-                onPress={() => setChosenId(category.id)}
-                style={styles.cell}
-              />
-            ))}
-            {/* The last row keeps the columns' width. */}
-            {Array.from({ length: RECATEGORISE_COLUMNS - row.length }, (_, index) => (
-              <View
-                key={index}
-                style={styles.cell}
-              />
-            ))}
+            {/* Equal cells, the last row's empty ones included, so every row keeps the columns' width. */}
+            {Array.from({ length: RECATEGORISE_COLUMNS }, (_, index) => {
+              const category = row[index]
+              return (
+                <View
+                  key={category?.id ?? `empty-${index}`}
+                  style={styles.cell}
+                >
+                  {category ? (
+                    <CategoryOption
+                      testID={`recategorise-option-${category.id}`}
+                      name={category.name}
+                      look={category.look}
+                      selected={category.id === selectedId}
+                      onPress={() => setChosenId(category.id)}
+                      style={styles.option}
+                    />
+                  ) : null}
+                </View>
+              )
+            })}
           </View>
         ))}
       </View>
