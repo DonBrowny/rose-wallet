@@ -1,4 +1,4 @@
-import { lastMonth, recent, resolveDate, thisMonth } from './relative-date'
+import { lastMonth, monthsAgo, recent, resolveDate, thisMonth } from './relative-date'
 
 // Local times: the specs run in the Mac's zone, as resolveDate does in the device's.
 const at = (y: number, m: number, d: number, h = 0, min = 0, s = 0) => new Date(y, m - 1, d, h, min, s)
@@ -37,6 +37,11 @@ describe('resolveDate', () => {
     expect(resolveDate(lastMonth(9, '18:30'), midMonth)).toEqual(at(2026, 11, 9, 18, 30))
     expect(resolveDate(lastMonth(31), at(2026, 3, 10))).toEqual(at(2026, 2, 28, 12, 0))
     expect(resolveDate(lastMonth(5, '10:00'), at(2027, 1, 3))).toEqual(at(2026, 12, 5, 10, 0))
+  })
+
+  it('counts months back over a new year', () => {
+    expect(resolveDate(monthsAgo(5, 9, '18:30'), midMonth)).toEqual(at(2026, 7, 9, 18, 30))
+    expect(resolveDate(monthsAgo(3, 31), at(2027, 2, 10))).toEqual(at(2026, 11, 30, 12, 0))
   })
 
   it('refuses a bad time or rank', () => {

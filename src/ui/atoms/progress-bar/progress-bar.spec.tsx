@@ -39,6 +39,10 @@ describe('ProgressBar', () => {
     expect((await renderBar({ value: 0.5, slot: 2 })).fill.backgroundColor).toBe(light.categories[2].icon)
   })
 
+  it('fills in the neutral colour for a category with no slot', async () => {
+    expect((await renderBar({ value: 0.5, slot: null })).fill.backgroundColor).toBe(light.categoryNeutral.border)
+  })
+
   it('fills with danger when over budget', async () => {
     expect((await renderBar({ value: 1.12, over: true })).fill).toMatchObject({
       width: '100%',

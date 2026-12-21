@@ -22,9 +22,11 @@ import { eq } from 'drizzle-orm'
 import {
   countMerchantExpenses,
   deleteTransaction,
+  fetchCategoryTotals,
   fetchExpenseById,
   fetchExpenseDetail,
   fetchExpensesByMonth,
+  fetchMonthlyTotals,
   fetchRecentExpenses,
   getExpenseStats,
   insertTransaction,
@@ -343,6 +345,74 @@ describe('transactions repository', () => {
         categoryIcon: 'shopping-cart',
         categoryColorSlot: 1,
       })
+    })
+
+    it("adds up a month's expenses by category, the largest first, and the rest as uncategorized", async () => {
+      await db.insert(categories).values([
+        { id: 2, name: 'Pets', icon: null, colorSlot: 6 },
+        { id: 3, name: 'Bills', icon: 'receipt', colorSlot: 3 },
+      ])
+      await db.update(categories).set({ icon: 'shopping-cart', colorSlot: 1 }).where(eq(categories.id, 1))
+      await addRow({ amount: 100, occurredAt: new Date(2026, 2, 1, 0, 0) })
+      await addRow({ amount: 50.5, occurredAt: new Date(2026, 2, 31, 23, 59) })
+      await addRow({ amount: 700, categoryId: 2, occurredAt: new Date(2026, 2, 5) })
+      await addRow({ amount: 30, categoryId: null, occurredAt: new Date(2026, 2, 6) })
+      await addRow({ amount: 700, categoryId: 3, occurredAt: new Date(2026, 2, 7) })
+
+      expect(await fetchCategoryTotals(db, 2026, MARCH)).toEqual([
+        { categoryId: 3, categoryName: 'Bills', categoryIcon: 'receipt', categoryColorSlot: 3, total: 700, count: 1 },
+        { categoryId: 2, categoryName: 'Pets', categoryIcon: null, categoryColorSlot: 6, total: 700, count: 1 },
+        {
+          categoryId: 1,
+          categoryName: 'Groceries',
+          categoryIcon: 'shopping-cart',
+          categoryColorSlot: 1,
+          total: 150.5,
+          count: 2,
+        },
+        {
+          categoryId: null,
+          categoryName: 'Uncategorized',
+          categoryIcon: null,
+          categoryColorSlot: null,
+          total: 30,
+          count: 1,
+        },
+      ])
+      expect(await fetchCategoryTotals(db, 2026, MARCH + 1)).toEqual([])
+    })
+
+    it('adds up the last months, oldest first, over a new year, with ₹0 for a month without expenses', async () => {
+      await addRow({ amount: 999, occurredAt: new Date(2025, 10, 30, 23, 59) })
+      await addRow({ amount: 40, occurredAt: new Date(2025, 11, 1, 0, 0) })
+      await addRow({ amount: 60, occurredAt: new Date(2025, 11, 31, 23, 59) })
+      await addRow({ amount: 75, occurredAt: new Date(2026, 1, 28, 12, 0) })
+
+      expect(await fetchMonthlyTotals(db, new Date(2026, 1, 28, 18, 0), 3)).toEqual([
+        { year: 2025, month: 11, total: 100, count: 2 },
+        { year: 2026, month: 0, total: 0, count: 0 },
+        { year: 2026, month: 1, total: 75, count: 1 },
+      ])
+    })
+
+    it('leaves deleted rows, transfers and money in out of both, and matches the list of the month', async () => {
+      await addRow({ amount: 40, occurredAt: new Date(2026, 2, 4) })
+      await addRow({ amount: 10, categoryId: null, occurredAt: new Date(2026, 2, 5) })
+      await addRow({ amount: 700, occurredAt: new Date(2026, 2, 6), isTransfer: true })
+      await addRow({ amount: 9000, occurredAt: new Date(2026, 2, 7), type: TRANSACTION_TYPE.Credit })
+      await deleteTransaction(db, await addRow({ amount: 500, occurredAt: new Date(2026, 2, 8) }))
+
+      const byCategory = await fetchCategoryTotals(db, 2026, MARCH)
+      const [month] = await fetchMonthlyTotals(db, new Date(2026, MARCH, 20), 1)
+      const list = await fetchExpensesByMonth(db, 2026, MARCH)
+
+      expect(byCategory.map(({ total, count }) => [total, count])).toEqual([
+        [40, 1],
+        [10, 1],
+      ])
+      expect(month).toEqual({ year: 2026, month: MARCH, total: 50, count: 2 })
+      expect(byCategory.reduce((sum, { total }) => sum + total, 0)).toBe(month.total)
+      expect(list.reduce((sum, { amount }) => sum + amount, 0)).toBe(month.total)
     })
 
     it('inserts with the multi-source columns and no SMS', async () => {

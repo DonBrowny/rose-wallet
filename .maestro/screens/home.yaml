@@ -80,13 +80,15 @@ tags:
           id: 'home-recent-action'
       - assertVisible: '\w+ expenses'
       - back
-# History and All open Analytics until #110, and Settings has the tab bar until #113.
+# History and Categories. Settings has the tab bar until #113.
 - tapOn: 'History'
-- assertVisible: 'Under Construction'
+- assertVisible: '(Average monthly spend, .*|Spent this month, .*|No expenses in the last six months)'
 - back
+- assertVisible:
+    id: 'home-gauge'
 - tapOn:
     id: 'home-categories-action'
-- assertVisible: 'Under Construction'
+- assertVisible: '(₹[\d,.]+ across \d+ categor(y|ies)|No expenses yet in \w+)'
 - back
 - tapOn: 'Settings'
 - assertVisible: 'Quick Categories'

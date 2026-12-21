@@ -5,8 +5,8 @@ import { StyleSheet } from 'react-native-unistyles'
 export type ShareBarHeight = 6 | 8
 
 export interface SharePart {
-  /** The category's colour slot. */
-  slot: number
+  /** The category's colour slot, or null for the neutral look (Other and Uncategorized). */
+  slot: number | null
   /** The category's amount, in any unit, as long as all parts and `total` use the same one. */
   value: number
 }
@@ -33,9 +33,9 @@ export const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.radius.chip,
     backgroundColor: theme.colors.lineSubtle,
   }),
-  part: (slot: number, width: number) => ({
+  part: (slot: number | null, width: number) => ({
     width: `${width}%`,
     height: '100%',
-    backgroundColor: slotColors(theme, slot).icon,
+    backgroundColor: slot === null ? theme.categoryNeutral.border : slotColors(theme, slot).icon,
   }),
 }))

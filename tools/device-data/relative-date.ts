@@ -11,12 +11,18 @@ export type RelativeDate =
   | { kind: 'recent'; rank: number }
   /** This month, on `day`, before today (on the 1st, early on the 1st, before every `recent` one). */
   | { kind: 'this-month'; day: number; time?: string }
-  /** Last month, on `day` (the month's last day when it has fewer days). */
-  | { kind: 'last-month'; day: number; time?: string }
+  /** `months` months ago, on `day` (the month's last day when it has fewer days). */
+  | { kind: 'months-ago'; months: number; day: number; time?: string }
 
 export const recent = (rank: number): RelativeDate => ({ kind: 'recent', rank })
 export const thisMonth = (day: number, time?: string): RelativeDate => ({ kind: 'this-month', day, time })
-export const lastMonth = (day: number, time?: string): RelativeDate => ({ kind: 'last-month', day, time })
+export const monthsAgo = (months: number, day: number, time?: string): RelativeDate => ({
+  kind: 'months-ago',
+  months,
+  day,
+  time,
+})
+export const lastMonth = (day: number, time?: string): RelativeDate => monthsAgo(1, day, time)
 
 const MINUTE = 60_000
 const SECOND = 1000
@@ -62,10 +68,10 @@ export function resolveDate(at: RelativeDate, now: Date): Date {
       const day = Math.max(1, Math.min(at.day, now.getDate() - 1))
       return new Date(now.getFullYear(), now.getMonth(), day, hours, minutes)
     }
-    case 'last-month': {
+    case 'months-ago': {
       const { hours, minutes } = parseTime(at.time)
-      const year = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear()
-      const month = (now.getMonth() + 11) % 12
+      const year = now.getFullYear()
+      const month = now.getMonth() - at.months
       const day = Math.max(1, Math.min(at.day, daysIn(year, month)))
       return new Date(year, month, day, hours, minutes)
     }

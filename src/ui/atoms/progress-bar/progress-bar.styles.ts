@@ -17,10 +17,11 @@ export const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.radius.chip,
     backgroundColor: theme.colors.gaugeTrack,
   }),
-  // The fill: the category's colour, or brand. Over budget (the monthly budget only) is danger.
-  fill: (value: number, slot: number | undefined, over: boolean) => {
-    let backgroundColor = theme.colors.brand
-    if (slot !== undefined) backgroundColor = slotColors(theme, slot).icon
+  // The fill: the category's colour (null: the neutral look, Other and Uncategorized), or brand. Over budget (the monthly budget only) is danger.
+  fill: (value: number, slot: number | null | undefined, over: boolean) => {
+    let backgroundColor: string = theme.colors.brand
+    if (slot === null) backgroundColor = theme.categoryNeutral.border
+    else if (slot !== undefined) backgroundColor = slotColors(theme, slot).icon
     else if (over) backgroundColor = theme.colors.danger
 
     return {

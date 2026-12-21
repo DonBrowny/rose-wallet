@@ -84,3 +84,8 @@ export function expenseCategoryLook(expense: ExpenseCategoryFields): CategoryLoo
     colorSlot: expense.categoryColorSlot,
   })
 }
+
+/** The slot a bar takes its colour from: null for the neutral look, which has none. */
+export function lookSlot(look: CategoryLook): number | null {
+  return look.kind === 'neutral' ? null : look.slot
+}

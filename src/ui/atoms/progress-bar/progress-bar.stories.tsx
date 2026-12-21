@@ -105,6 +105,13 @@ export const Categories: Story = {
           />
         </StorySection>
       ))}
+      <StorySection title='Other and Uncategorized'>
+        <ProgressBar
+          value={0.3}
+          height={2}
+          slot={null}
+        />
+      </StorySection>
     </StoryScroll>
   ),
 }

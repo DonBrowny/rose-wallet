@@ -71,6 +71,15 @@ export const Splits: Story = {
       <StorySection title='All ten colours'>
         <ShareBar parts={ALL_TEN} />
       </StorySection>
+      <StorySection title='With Other or Uncategorized'>
+        <ShareBar
+          parts={[
+            { slot: CATEGORIES.home.slot, value: 3 },
+            { slot: null, value: 2 },
+            { slot: CATEGORIES.food.slot, value: 1 },
+          ]}
+        />
+      </StorySection>
       <StorySection title='One category'>
         <ShareBar parts={parts([['food', 1]])} />
       </StorySection>

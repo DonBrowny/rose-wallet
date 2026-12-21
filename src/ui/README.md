@@ -191,6 +191,9 @@ name (the design's ten, and the names onboarding used to suggest) takes its icon
 otherwise the slot fewest categories use, lowest first. The repositories do this when they insert; insert a
 category only through them.
 
+In a `ShareBar` part or a `ProgressBar`, `slot: null` is the neutral look (`lookSlot(look)` gives it): drawn in
+`categoryNeutral.border`, because `categoryNeutral.icon` is almost the grey of Rent & home.
+
 A bar, tile or mark that only repeats what text beside it says is hidden from TalkBack. Give it an
 `accessibilityLabel` when nothing else says it.
 

@@ -1,0 +1,18 @@
+import { QueryClient } from '@tanstack/react-query'
+import { invalidateExpenseQueries } from './invalidate-expense-queries'
+
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
+
+describe('invalidateExpenseQueries', () => {
+  it.each(['expenses-by-month', 'category-totals', 'monthly-totals'])('makes %s stale, for every month', (key) => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData([key, 2026, 7], [])
+    queryClient.setQueryData([key, 2026, 6], [])
+
+    invalidateExpenseQueries(queryClient)
+
+    expect(queryClient.getQueryState([key, 2026, 7])?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState([key, 2026, 6])?.isInvalidated).toBe(true)
+    queryClient.clear()
+  })
+})

@@ -9,17 +9,19 @@ import {
   type Transaction,
 } from '@/db/schema'
 import type {
+  CategoryTotal,
   Expense,
   ExpenseDetail,
   ExpenseMonthStats,
   InsertTransactionInput,
+  MonthTotal,
   UpdateTransactionInput,
 } from '@/types/expense'
 import { FilterOptions } from '@/types/filters'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
-import { and, between, count, desc, eq, gte, inArray, isNull, ne, sum, type SQL } from 'drizzle-orm'
+import { and, asc, between, count, desc, eq, gte, inArray, isNull, ne, sum, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { categoryLookColumns } from './category-look-columns'
 
@@ -276,4 +278,40 @@ export async function getExpenseStats(db: AppDb, options?: FilterOptions): Promi
     total: Number(result[0]?.total) || 0,
     count: result[0]?.count || 0,
   }
+}
+
+/** Each category's counted expenses in a month, the largest total first. `month` is 0-11. */
+export async function fetchCategoryTotals(db: AppDb, year: number, month: number): Promise<CategoryTotal[]> {
+  const { start, end } = getMonthRange(year, month)
+  const total = sum(transactions.amount)
+
+  const rows = await db
+    .select({
+      categoryId: transactions.categoryId,
+      ...categoryLookColumns,
+      total,
+      count: count(transactions.id),
+    })
+    .from(transactions)
+    .leftJoin(categories, eq(transactions.categoryId, categories.id))
+    .where(and(countedExpenses(), between(transactions.occurredAt, start, end)))
+    .groupBy(transactions.categoryId)
+    .orderBy(desc(total), asc(categories.name))
+
+  return rows.map((row) => ({
+    ...row,
+    categoryName: row.categoryName ?? 'Uncategorized',
+    total: Number(row.total) || 0,
+  }))
+}
+
+/** The totals of the last `months` calendar months, oldest first. The last one is the month `now` is in. */
+export function fetchMonthlyTotals(db: AppDb, now: Date, months: number): Promise<MonthTotal[]> {
+  return Promise.all(
+    Array.from({ length: months }, async (_, index) => {
+      const { start, end } = getMonthRange(now.getFullYear(), now.getMonth() - (months - 1 - index))
+      const stats = await getExpenseStats(db, { filter: { startDate: start, endDate: end } })
+      return { year: start.getFullYear(), month: start.getMonth(), ...stats }
+    })
+  )
 }

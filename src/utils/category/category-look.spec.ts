@@ -4,6 +4,7 @@ import {
   categoryLetter,
   categoryLook,
   expenseCategoryLook,
+  lookSlot,
   OTHER_LOOK,
   tokenLook,
   UNCATEGORIZED_LOOK,
@@ -77,5 +78,14 @@ describe('expenseCategoryLook', () => {
     expect(expenseCategoryLook({ categoryName: 'Uncategorized', categoryIcon: null, categoryColorSlot: null })).toBe(
       UNCATEGORIZED_LOOK
     )
+  })
+})
+
+describe('lookSlot', () => {
+  it('is the slot of an icon or a letter, and null for a neutral look', () => {
+    expect(lookSlot(tokenLook(CATEGORIES.grocery))).toBe(1)
+    expect(lookSlot(categoryLook({ name: 'Pets', icon: null, colorSlot: 8 }))).toBe(8)
+    expect(lookSlot(OTHER_LOOK)).toBeNull()
+    expect(lookSlot(UNCATEGORIZED_LOOK)).toBeNull()
   })
 })

@@ -1,4 +1,4 @@
-import { formatShare } from './format-share'
+import { formatShare, formatWholeShare } from './format-share'
 
 describe('formatShare', () => {
   it('gives the share to one decimal', () => {
@@ -17,5 +17,19 @@ describe('formatShare', () => {
 
   it('is null without a total', () => {
     expect(formatShare(100, 0)).toBeNull()
+  })
+})
+
+describe('formatWholeShare', () => {
+  it('rounds to a whole percent', () => {
+    expect(formatWholeShare(9000, 38420)).toBe('23%')
+    expect(formatWholeShare(977, 38420)).toBe('3%')
+    expect(formatWholeShare(500, 500)).toBe('100%')
+  })
+
+  it('says <1% for a share that would round to nothing, and 0% for nothing', () => {
+    expect(formatWholeShare(10, 38420)).toBe('<1%')
+    expect(formatWholeShare(0, 38420)).toBe('0%')
+    expect(formatWholeShare(0, 0)).toBe('0%')
   })
 })

@@ -1,0 +1,199 @@
+# Visual test of History (#110) in each of its states against its baselines.
+#
+#   pnpm test:visual history-view           compare
+#   pnpm test:visual:update history-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: History looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--six-months in light
+    env:
+      STORY: organisms-historyview--six-months
+      THEME: light
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--six-months in dark
+    env:
+      STORY: organisms-historyview--six-months
+      THEME: dark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--six-months in extraDark
+    env:
+      STORY: organisms-historyview--six-months
+      THEME: extraDark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--first-month in light
+    env:
+      STORY: organisms-historyview--first-month
+      THEME: light
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--first-month in dark
+    env:
+      STORY: organisms-historyview--first-month
+      THEME: dark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--first-month in extraDark
+    env:
+      STORY: organisms-historyview--first-month
+      THEME: extraDark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--three-months in light
+    env:
+      STORY: organisms-historyview--three-months
+      THEME: light
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--three-months in dark
+    env:
+      STORY: organisms-historyview--three-months
+      THEME: dark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--three-months in extraDark
+    env:
+      STORY: organisms-historyview--three-months
+      THEME: extraDark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--no-budget in light
+    env:
+      STORY: organisms-historyview--no-budget
+      THEME: light
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--no-budget in dark
+    env:
+      STORY: organisms-historyview--no-budget
+      THEME: dark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--no-budget in extraDark
+    env:
+      STORY: organisms-historyview--no-budget
+      THEME: extraDark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--current-over in light
+    env:
+      STORY: organisms-historyview--current-over
+      THEME: light
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--current-over in dark
+    env:
+      STORY: organisms-historyview--current-over
+      THEME: dark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--current-over in extraDark
+    env:
+      STORY: organisms-historyview--current-over
+      THEME: extraDark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--large-narrow in light
+    env:
+      STORY: organisms-historyview--large-narrow
+      THEME: light
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--large-narrow in dark
+    env:
+      STORY: organisms-historyview--large-narrow
+      THEME: dark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--large-narrow in extraDark
+    env:
+      STORY: organisms-historyview--large-narrow
+      THEME: extraDark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--empty in light
+    env:
+      STORY: organisms-historyview--empty
+      THEME: light
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--empty in dark
+    env:
+      STORY: organisms-historyview--empty
+      THEME: dark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--empty in extraDark
+    env:
+      STORY: organisms-historyview--empty
+      THEME: extraDark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--loading in light
+    env:
+      STORY: organisms-historyview--loading
+      THEME: light
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--loading in dark
+    env:
+      STORY: organisms-historyview--loading
+      THEME: dark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--loading in extraDark
+    env:
+      STORY: organisms-historyview--loading
+      THEME: extraDark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--failed in light
+    env:
+      STORY: organisms-historyview--failed
+      THEME: light
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--failed in dark
+    env:
+      STORY: organisms-historyview--failed
+      THEME: dark
+      CROP: history-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-historyview--failed in extraDark
+    env:
+      STORY: organisms-historyview--failed
+      THEME: extraDark
+      CROP: history-frame
