@@ -42,6 +42,7 @@ describe('saveTypedExpense', () => {
     return saveTypedExpense(db, {
       amount: 120.5,
       categoryId: food,
+      isCategoryPicked: true,
       name: 'Chai with Anjali',
       occurredAt: NOW,
       ...overrides,
@@ -106,6 +107,20 @@ describe('saveTypedExpense', () => {
     const [merchant] = await db.select().from(merchants)
     expect(merchant.name).toBe('Chai with Anjali')
     expect(await getMerchantCategoryIds(db, [merchant.id])).toEqual(new Map([[merchant.id, food]]))
+  })
+
+  it('does not give the merchant a category the user did not pick', async () => {
+    const id = await save({ isCategoryPicked: false })
+
+    expect(await fetchExpenseById(db, id)).toMatchObject({ categoryName: 'Food & dining' })
+    expect(await getMerchantCategoryIds(db, [1])).toEqual(new Map())
+  })
+
+  it('finds a name that starts with an accented capital again', async () => {
+    await save({ name: 'Élan' })
+    await save({ name: 'Élan' })
+
+    expect(await db.select().from(merchants)).toHaveLength(1)
   })
 
   it('uses the merchant already there, whatever its capitals, and leaves its category', async () => {

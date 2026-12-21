@@ -15,7 +15,15 @@ export function ManualEntryScreen() {
   const router = useRouter()
   const categories = useEntryCategories()
   const isKeyboardShown = useIsKeyboardShown()
-  const saveExpense = useSaveTypedExpense()
+  const saveExpense = useSaveTypedExpense({
+    onSuccess: () => showToast({ message: 'Expense saved' }),
+    onError: () =>
+      showToast({
+        message: 'Couldn’t save the expense',
+        tone: 'warning',
+        bottomOffset: ENTRY_FOOTER_HEIGHT + UnistylesRuntime.insets.bottom,
+      }),
+  })
   const [amount, setAmount] = useState('')
   const [pickedId, setPickedId] = useState<number | null>(null)
   const [name, setName] = useState('')
@@ -26,19 +34,9 @@ export function ManualEntryScreen() {
     // The keyboard would cover the toast.
     Keyboard.dismiss()
     saveExpense.mutate(
-      { amount: Number(amount), categoryId, name, occurredAt: new Date() },
-      {
-        onSuccess: () => {
-          router.dismissTo('/(tabs)')
-          showToast({ message: 'Expense saved' })
-        },
-        onError: () =>
-          showToast({
-            message: 'Couldn’t save the expense',
-            tone: 'warning',
-            bottomOffset: ENTRY_FOOTER_HEIGHT + UnistylesRuntime.insets.bottom,
-          }),
-      }
+      { amount: Number(amount), categoryId, isCategoryPicked: pickedId !== null, name, occurredAt: new Date() },
+      // Not called once the user has left: they stay where they went.
+      { onSuccess: () => router.dismissTo('/(tabs)') }
     )
   }
 

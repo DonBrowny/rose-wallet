@@ -3,12 +3,21 @@ import { saveTypedExpense, type TypedExpense } from '@/services/transaction-inge
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
 
-/** Saves an expense the user typed in; every list and total follows. */
-export function useSaveTypedExpense() {
+interface SaveTypedExpenseCallbacks {
+  onSuccess: () => void
+  onError: () => void
+}
+
+/** Saves an expense the user typed in; every list and total follows. The callbacks run even if the screen has closed. */
+export function useSaveTypedExpense({ onSuccess, onError }: SaveTypedExpenseCallbacks) {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: (expense: TypedExpense) => saveTypedExpense(getDrizzleDb(), expense),
-    onSuccess: () => invalidateExpenseQueries(queryClient),
+    onSuccess: () => {
+      invalidateExpenseQueries(queryClient)
+      onSuccess()
+    },
+    onError,
   })
 }

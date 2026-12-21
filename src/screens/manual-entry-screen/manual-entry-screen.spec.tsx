@@ -1,4 +1,5 @@
 import type { Category } from '@/db/schema'
+import { RECENT_EXPENSES_QUERY_KEY } from '@/hooks/use-get-recent-expenses'
 import { getEntryCategories } from '@/services/database/categories-repository'
 import { saveTypedExpense } from '@/services/transaction-ingest/save-typed-expense'
 import { hideToast, ToastHost } from '@/ui/molecules/toast/toast-host'
@@ -45,6 +46,8 @@ async function renderScreen() {
     </QueryClientProvider>
   )
   await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  // React Query tells the screen in a timer of its own, after the fetch.
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
 }
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
@@ -67,10 +70,12 @@ describe('ManualEntryScreen', () => {
     expect(saveTypedExpense).toHaveBeenCalledWith(undefined, {
       amount: 120.5,
       categoryId: 9,
+      isCategoryPicked: true,
       name: 'Dog food',
       occurredAt: NOW,
     })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['expenses-by-month'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: RECENT_EXPENSES_QUERY_KEY })
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(tabs)')
     expect(screen.getByText('Expense saved')).toBeTruthy()
     // A second tap while the screen leaves does not save it again.
@@ -84,7 +89,13 @@ describe('ManualEntryScreen', () => {
     await press('5')
     await save()
 
-    expect(saveTypedExpense).toHaveBeenCalledWith(undefined, { amount: 5, categoryId: 7, name: '', occurredAt: NOW })
+    expect(saveTypedExpense).toHaveBeenCalledWith(undefined, {
+      amount: 5,
+      categoryId: 7,
+      isCategoryPicked: false,
+      name: '',
+      occurredAt: NOW,
+    })
   })
 
   it('saves without a category when they cannot be read', async () => {
@@ -114,6 +125,30 @@ describe('ManualEntryScreen', () => {
 
     await save()
     expect(mockRouter.dismissTo).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['Expense saved', () => Promise.resolve(1)],
+    ['Couldn’t save the expense', () => Promise.reject(new Error('disk full'))],
+  ])('says "%s" even when the user left during the save, and stays where they went', async (message, finish) => {
+    let release = () => {}
+    const saving = new Promise<void>((resolve) => (release = resolve))
+    jest.mocked(saveTypedExpense).mockImplementationOnce(() => saving.then(finish))
+    const app = (isOpen: boolean) => (
+      <QueryClientProvider client={queryClient}>
+        {isOpen ? <ManualEntryScreen /> : null}
+        <ToastHost />
+      </QueryClientProvider>
+    )
+    const { rerender } = await render(app(true))
+    await press('5')
+    await save()
+
+    await rerender(app(false))
+    await act(async () => release())
+
+    expect(await screen.findByText(message)).toBeTruthy()
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled()
   })
 
   it("hides the keypad while the phone's keyboard is up", async () => {
