@@ -16,6 +16,7 @@ export interface CategoryFieldProps {
   onPress: () => void
   /** Draws the pressed state without a touch: for the gallery, to compare states side by side. */
   showPressed?: boolean
+  /** The tile gets `${testID}-tile`. */
   testID?: string
   /** Layout of the whole block: label and field. */
   style?: StyleProp<ViewStyle>
@@ -41,7 +42,11 @@ export function CategoryField({ label, value, look, onPress, showPressed = false
         onPress={onPress}
         style={({ pressed }) => styles.field(pressed || showPressed)}
       >
-        <CategoryTile look={look} />
+        <CategoryTile
+          testID={testID ? `${testID}-tile` : undefined}
+          look={look}
+          size={26}
+        />
         <Text
           numberOfLines={1}
           style={styles.value}

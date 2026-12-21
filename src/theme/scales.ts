@@ -25,8 +25,10 @@ export const typography = {
   headingLg: { font: 'display', weight: 500, fontSize: 28, lineHeight: 34, letterSpacing: -0.56 },
   /** 22 to 24 drawn. Screen headings, dialog titles. */
   headingMd: { font: 'display', weight: 500, fontSize: 24, lineHeight: 24, letterSpacing: -0.67 },
-  /** 16 drawn, at 600. The letter on a category tile (72-Categories-manage). */
+  /** 16, at 500. The letter on the 36 dp category tile (72-Categories-manage; DESIGN-TODO item 18). */
   letter: { font: 'display', weight: 500, fontSize: 16, lineHeight: 16, letterSpacing: 0 },
+  /** 12, at 500. The letter on the 26 dp category tile in a form field (59; DESIGN-TODO item 20). */
+  letterSm: { font: 'display', weight: 500, fontSize: 12, lineHeight: 12, letterSpacing: 0 },
   /** 19 to 21 drawn. Card headings, counts, amounts in cards. */
   headingSm: { font: 'display', weight: 500, fontSize: 20, lineHeight: 24, letterSpacing: 0 },
   /** 19 drawn, in the body font. The merchant on expense detail: data, not a heading. */

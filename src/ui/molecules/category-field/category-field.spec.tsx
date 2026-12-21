@@ -32,6 +32,21 @@ describe('CategoryField', () => {
     })
   })
 
+  it('draws the small (26 dp) category tile, with radius.sm', async () => {
+    await render(
+      <CategoryField
+        testID='field'
+        label='Category'
+        value='Other'
+        look={OTHER_LOOK}
+        onPress={jest.fn()}
+      />
+    )
+
+    const tile = StyleSheet.flatten(screen.getByTestId('field-tile', { includeHiddenElements: true }).props.style)
+    expect(tile).toMatchObject({ width: 26, height: 26, borderRadius: light.radius.sm })
+  })
+
   it('keeps a long name on one line, and draws the pressed fill', async () => {
     await render(<States />)
 

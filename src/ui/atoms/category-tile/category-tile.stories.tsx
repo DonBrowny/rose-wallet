@@ -17,7 +17,7 @@ import { CategoryTile } from './category-tile'
 import type { CategoryTileSize } from './category-tile.styles'
 
 const keys = Object.keys(CATEGORIES) as CategoryKey[]
-const sizes: CategoryTileSize[] = [36, 46]
+const sizes: CategoryTileSize[] = [26, 36, 46]
 
 /** The testID of a tile in the stories: "Personal Care" is "category-tile-personal-care". */
 function storyTileID(name: string): string {
@@ -194,7 +194,10 @@ export const Neutral: Story = {
   ),
 }
 
-/** Both sizes, with an icon, a letter, Other and Uncategorized: 36 in rows and lists, 46 at the top of a screen. */
+/**
+ * The three sizes, with an icon, a letter, Other and Uncategorized: 26 in a form field, 36 in rows and lists, 46 at
+ * the top of a screen.
+ */
 export const Sizes: Story = {
   render: () => (
     <StoryScroll>
