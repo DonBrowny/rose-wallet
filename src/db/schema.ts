@@ -15,12 +15,14 @@ export const TRANSACTION_TYPE = {
   Credit: 'credit',
 } as const satisfies Record<string, TransactionType>
 
-export const SMS_MATCH_STATUSES = ['matched', 'unmatched', 'ignored'] as const
+export const SMS_MATCH_STATUSES = ['matched', 'unmatched', 'ignored', 'format-ignored'] as const
 export type SmsMatchStatus = (typeof SMS_MATCH_STATUSES)[number]
 export const SMS_MATCH_STATUS = {
   Matched: 'matched',
   Unmatched: 'unmatched',
   Ignored: 'ignored',
+  // Held back while its message format is ignored: unmatched again when the format is brought back.
+  FormatIgnored: 'format-ignored',
 } as const satisfies Record<string, SmsMatchStatus>
 
 // Where a transaction row came from. `source_id` points into a different table per

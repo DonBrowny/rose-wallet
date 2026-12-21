@@ -15,8 +15,8 @@ import { styles } from './settings-screen.styles'
 const settingsItems = [
   {
     id: 'patterns',
-    header: 'SMS Patterns',
-    subHeader: 'Teach Rosie how to parse your SMS messages',
+    header: 'Message formats',
+    subHeader: 'Teach Rose to read your bank messages',
     href: '/(shared)/patterns',
   },
   {
@@ -92,7 +92,6 @@ export const SettingsScreen = () => {
           onPress={() => {
             storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, false)
             storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN_AT, Date.now().toString())
-            storage.set(MMKV_KEYS.PATTERNS.PATTERN_GUIDE_SEEN, false)
             storage.set(MMKV_KEYS.PATTERNS.REVIEW_GUIDE_SEEN, false)
             router.replace('/getting-started')
           }}

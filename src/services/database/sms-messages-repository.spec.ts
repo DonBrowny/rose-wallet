@@ -5,7 +5,7 @@ import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { storage } from '@/utils/mmkv/storage'
 import { eq } from 'drizzle-orm'
-import { enqueueUnmatchedSms, getUnmatchedSms } from './sms-messages-repository'
+import { getUnmatchedSms, storeSms } from './sms-messages-repository'
 
 // Real AES-GCM: the library's own Jest mock is Node's crypto, which 1.x follows.
 jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
@@ -47,14 +47,14 @@ describe('getUnmatchedSms', () => {
 
   it('returns the readable rows and leaves out a row whose body cannot be decrypted', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
-    await enqueueUnmatchedSms([GOOD, BAD])
+    await storeSms([GOOD, BAD], SMS_MATCH_STATUS.Unmatched)
     const [good, bad] = await storedRows()
     const corruptedBody = withFlippedTag(bad.body)
     await local.db.update(smsMessages).set({ body: corruptedBody }).where(eq(smsMessages.id, bad.id))
 
     const queue = await getUnmatchedSms()
 
-    expect(queue).toEqual([{ id: good.id, ...GOOD }])
+    expect(queue).toEqual([{ id: good.id, ...GOOD, matchStatus: SMS_MATCH_STATUS.Unmatched }])
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0][0]).toContain(`ids ${bad.id}`)
     expect(warn.mock.calls[0][0]).not.toContain(corruptedBody)
@@ -65,12 +65,12 @@ describe('getUnmatchedSms', () => {
 
   it('returns every row and logs nothing when all rows are readable', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
-    await enqueueUnmatchedSms([GOOD, BAD])
+    await storeSms([GOOD, BAD], SMS_MATCH_STATUS.Unmatched)
     const [good, other] = await storedRows()
 
     expect(await getUnmatchedSms()).toEqual([
-      { id: good.id, ...GOOD },
-      { id: other.id, ...BAD },
+      { id: good.id, ...GOOD, matchStatus: SMS_MATCH_STATUS.Unmatched },
+      { id: other.id, ...BAD, matchStatus: SMS_MATCH_STATUS.Unmatched },
     ])
     expect(warn).not.toHaveBeenCalled()
   })

@@ -1,6 +1,8 @@
 // Builds a seed's database on the Mac: the app's migrations up to a tag, then the seed's rows.
 // node:sqlite is built into Node 22 (.tool-versions), so this needs no native dependency.
 import { DatabaseSync } from 'node:sqlite'
+import { murmurHash32 } from '@/utils/hash/murmur32'
+import { NORMALIZER_VERSION, normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { applyMigrations, migrationsUpTo, readMigrations, type Migration } from './migrations'
 import { resolveDate } from './relative-date'
 import { seedData, type Seed, type SeedData } from './seed-types'
@@ -119,6 +121,26 @@ export function insertSeed(db: DatabaseSync, data: SeedData, now: Date): void {
           deleted_at: txn.deleted ? at : null,
           created_at: at,
           updated_at: at,
+        }
+      })
+    )
+    insert(
+      db,
+      'patterns',
+      (data.formats ?? []).map(({ id, template, status }) => {
+        const groupingPattern = normalizeSMSTemplate(template.replace('<AMT>', '480.00').replace('<MERCHANT>', 'SHOP'))
+        return {
+          id,
+          name: murmurHash32(groupingPattern),
+          grouping_pattern: groupingPattern,
+          extraction_pattern: template,
+          type: 'debit',
+          status,
+          is_active: 1,
+          usage_count: 0,
+          normalizer_version: NORMALIZER_VERSION,
+          created_at: seconds(now),
+          updated_at: seconds(now),
         }
       })
     )

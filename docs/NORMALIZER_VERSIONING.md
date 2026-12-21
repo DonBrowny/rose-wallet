@@ -10,10 +10,10 @@
 
 - `src/utils/pattern/normalize-sms-template.ts` — the normalizer and the exported
   `NORMALIZER_VERSION` constant (currently `2`; nothing reads it yet).
-- `src/services/database/patterns-repository.ts` → `upsertPatternsByGrouping()` — a pattern
-  row's `name` is `murmurHash32(groupingTemplate)`. Upserts conflict-resolve on `name`.
+- `src/services/database/patterns-repository.ts` → `insertNewPatterns()` — a pattern
+  row's `name` is `murmurHash32(groupingTemplate)`. A row whose `name` exists already is kept as it is.
 - `src/utils/mmkv/pattern-samples.ts` — review samples are stored in MMKV **keyed by that
-  same name hash**.
+  same name hash**, encrypted.
 - `src/services/sms-parsing/sms-sync-service.ts` — every sync normalizes incoming SMS with
   the _current_ code and compares against stored `groupingPattern` strings via Dice
   similarity ≥ 0.8 (`matchPattern`), for both active (extract) and rejected (suppress) patterns.
@@ -49,7 +49,7 @@ insert supplies the value explicitly, so the default only ever applies to legacy
 
 Every write of `groupingPattern` also writes `normalizerVersion: NORMALIZER_VERSION`.
 The only writer (verified by grep — everything else matching `groupingPattern:` is an
-in-memory type) is `upsertPatternsByGrouping()` in
+in-memory type) is `insertNewPatterns()` (`upsertPatternsByGrouping()` until #116) in
 `src/services/database/patterns-repository.ts`, and today it sets `normalizerVersion`
 **nowhere**: not in the insert values and not in the `onConflictDoUpdate` set. Fix both
 (the conflict set via `sql`excluded.normalizer_version``).
@@ -170,7 +170,7 @@ merge logic. Use a real in-memory database for this one spec file:
 Cases:
 
 1. Stale row + samples → renamed, restamped, MMKV re-keyed; a subsequent discovery run
-   upserts into the same row (no duplicate).
+   finds the same row and leaves it as it is (no duplicate).
 2. Two stale rows whose samples now normalize identically → merged; latest-`updatedAt`
    status survives; usage summed; one MMKV key with ≤ 3 samples; losing row's
    `patternSmsGroup` rows repointed to the survivor and deduped.
@@ -199,8 +199,8 @@ Cases:
 
 ## Acceptance criteria
 
-- [ ] `upsertPatternsByGrouping` stamps `normalizerVersion` on insert **and** in its
-      `onConflictDoUpdate` set (the column itself already exists — do not re-add it).
+- [ ] `insertNewPatterns` stamps `normalizerVersion` on insert (the column itself already
+      exists — do not re-add it). It never updates an existing row.
 - [ ] `Migration.shouldRun` widened to `boolean | Promise<boolean>`; runner awaits checks
       sequentially; existing sync migration unchanged.
 - [ ] Startup recompute runs only when stale rows exist; idempotent (every swept row ends

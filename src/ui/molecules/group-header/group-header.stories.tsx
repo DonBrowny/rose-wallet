@@ -77,6 +77,9 @@ export const OverRows: Story = {
   ),
 }
 
+/** Nothing to count: the title alone. */
+export const WithoutTotal: Story = { args: { title: 'Messages in this format', total: undefined } }
+
 /** A long title and a large total share the line; the title ends in an ellipsis. */
 export const LongText: Story = {
   render: () => (

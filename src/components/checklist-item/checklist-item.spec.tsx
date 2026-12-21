@@ -83,7 +83,7 @@ describe('ChecklistItem', () => {
         <ChecklistItem
           title='Add expenses'
           status='locked'
-          progress='Complete patterns first'
+          progress='Review message formats first'
           onPress={mockOnPress}
         />
       )
@@ -96,12 +96,12 @@ describe('ChecklistItem', () => {
         <ChecklistItem
           title='Add expenses'
           status='locked'
-          progress='Complete patterns first'
+          progress='Review message formats first'
           onPress={mockOnPress}
         />
       )
 
-      expect(getByText('Complete patterns first')).toBeTruthy()
+      expect(getByText('Review message formats first')).toBeTruthy()
     })
   })
 })

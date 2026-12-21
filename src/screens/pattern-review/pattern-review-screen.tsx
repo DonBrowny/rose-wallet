@@ -12,7 +12,12 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useUnistyles } from 'react-native-unistyles'
 import { styles } from './pattern-review-screen.styles'
 
-export function PatternReviewScreen() {
+interface PatternReviewScreenProps {
+  /** Ignores the format. Left out when it is in use: "Stop using" does that. */
+  onNotExpense?: () => void
+}
+
+export function PatternReviewScreen({ onNotExpense }: PatternReviewScreenProps) {
   const router = useRouter()
   const { theme } = useUnistyles()
 
@@ -26,14 +31,6 @@ export function PatternReviewScreen() {
     reviewReset()
     router.back()
   }, [router])
-
-  if (total === 0) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <Text variant='pMd'>No samples found for this pattern.</Text>
-      </SafeAreaView>
-    )
-  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -75,11 +72,22 @@ export function PatternReviewScreen() {
           />
         ) : null}
 
-        <PatternReviewPane
-          sample={current}
-          index={currentIndex}
-          total={total}
-        />
+        {current ? (
+          <PatternReviewPane
+            sample={current}
+            index={currentIndex}
+            total={total}
+          />
+        ) : (
+          <Text variant='pMd'>This message format has no messages to review.</Text>
+        )}
+        {onNotExpense ? (
+          <Button
+            type='outline'
+            title='Not an expense'
+            onPress={onNotExpense}
+          />
+        ) : null}
       </KeyboardAwareScrollView>
     </SafeAreaView>
   )

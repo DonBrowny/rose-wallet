@@ -7,7 +7,7 @@ import { MessageToken } from './message-token'
 import * as stories from './message-token.stories'
 import { messageItems, tagMessage } from './message-token.styles'
 
-const { Playground, Messages } = composeStories(stories)
+const { Playground, Messages, Template, LongWords } = composeStories(stories)
 
 const colors = light.colors
 const BODY = 'HDFC Bank: Rs.480.00 debited from a/c XX4412 to BLUE TOKAI. Ref 55210934'
@@ -138,9 +138,32 @@ describe('MessageToken', () => {
     })
   })
 
+  it('draws the slots of a template with an edge, and "any value" without a fill', async () => {
+    await render(<Template testID='sms' />)
+
+    expect(styleOf(screen.getByTestId('sms-amount'))).toMatchObject({
+      borderWidth: 1,
+      borderColor: colors.brandEdge,
+      backgroundColor: colors.surfaceSelected,
+    })
+    const [any] = screen.getAllByTestId('sms-any')
+    expect(styleOf(any)).toMatchObject({ borderWidth: 1, borderColor: colors.lineStrong })
+    expect(styleOf(any).backgroundColor).toBeUndefined()
+    expect(styleOf(screen.getAllByText('any value')[0]).color).toBe(colors.textSubtle)
+  })
+
+  it('keeps a word wider than the message inside it', async () => {
+    await render(<LongWords testID='sms' />)
+
+    expect(styleOf(screen.getByTestId('sms-merchant')).flexShrink).toBe(1)
+    expect(styleOf(screen.getByText(/^https:/)).flexShrink).toBe(1)
+  })
+
   it.each([
     ['Playground', Playground],
     ['Messages', Messages],
+    ['Template', Template],
+    ['LongWords', LongWords],
   ])('renders the %s story', async (_, Story) => {
     await render(<Story />)
 

@@ -1,6 +1,6 @@
 // The shape of a seed: a dataset for device tests, written as code in seeds/. Dates are relative to the
 // moment the seed is loaded (see relative-date.ts), and resolved then.
-import type { TransactionSource, TransactionType } from '@/db/schema'
+import type { PatternStatus, TransactionSource, TransactionType } from '@/db/schema'
 import type { RelativeDate } from './relative-date'
 
 export interface SeedCategory {
@@ -49,6 +49,14 @@ export interface SeedTransaction {
   deleted?: boolean
 }
 
+/** A message format (patterns). It has no messages: seeds hold no SMS text. */
+export interface SeedFormat {
+  id: number
+  /** With <AMT> and <MERCHANT> as placeholders. */
+  template: string
+  status: PatternStatus
+}
+
 /** MMKV settings the app needs to open on Home. Written on the device by the dev-only seed-settings link. */
 export interface SeedSettings {
   onboardingCompleted: boolean
@@ -62,6 +70,7 @@ export interface SeedData {
   merchants: SeedMerchant[]
   statements?: SeedStatement[]
   transactions: SeedTransaction[]
+  formats?: SeedFormat[]
 }
 
 export interface Seed {

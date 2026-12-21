@@ -1,10 +1,11 @@
 import { SmsReviewItem } from '@/components/sms-review-item/sms-review-item'
 import { Button } from '@/components/ui/button/button'
 import { Card } from '@/components/ui/card/card'
-import { GETTING_STARTED_PATTERNS_QUERY_KEY } from '@/hooks/use-getting-started'
+import { invalidateFormatQueries } from '@/hooks/use-message-formats'
 import { finalizeReview, reviewNext, reviewPrev, reviewReset, reviewUpdateItem } from '@/hooks/use-store'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import type { ReviewTxn } from '@/types/sms-parsing'
+import { showToast } from '@/ui/molecules/toast/toast-host'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTourGuide } from '@wrack/react-native-tour-guide'
 import { useRouter } from 'expo-router'
@@ -99,13 +100,15 @@ export function PatternReviewPane({ sample, index, total }: Props) {
     reviewPrev()
   }
 
-  const handleApprove = () => {
+  const handleApprove = async () => {
     persist()
-    finalizeReview().finally(() => {
-      queryClient.invalidateQueries({ queryKey: [GETTING_STARTED_PATTERNS_QUERY_KEY] })
-      reviewReset()
-      router.back()
-    })
+    if (!(await finalizeReview())) {
+      showToast({ message: 'Rose can’t read the messages this way. Check each amount and merchant.', tone: 'warning' })
+      return
+    }
+    invalidateFormatQueries(queryClient)
+    reviewReset()
+    router.back()
   }
 
   return (

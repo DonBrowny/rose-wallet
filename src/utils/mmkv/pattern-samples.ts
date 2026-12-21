@@ -1,44 +1,52 @@
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import type { ReviewTxn } from '@/types/sms-parsing'
+import { encryptText, tryDecryptText } from '@/utils/crypto/secure-text'
 import { storage } from './storage'
 
-export function getPatternSamplesByName(name: string): ReviewTxn[] {
-  const json = storage.getString(MMKV_KEYS.PATTERNS.DISCOVERY_SAMPLES_V2)
-  if (!json) return []
+type SampleMap = Record<string, ReviewTxn[]>
+
+const KEY = MMKV_KEYS.PATTERNS.DISCOVERY_SAMPLES_V2
+
+function isPlain(stored: string): boolean {
+  return stored.startsWith('{')
+}
+
+function readSamples(): SampleMap {
+  const stored = storage.getString(KEY)
+  if (!stored) return {}
+  const json = isPlain(stored) ? stored : tryDecryptText(stored)
   try {
-    const map = JSON.parse(json) as Record<string, ReviewTxn[]>
-    return map[name] || []
+    return json ? (JSON.parse(json) as SampleMap) : {}
   } catch {
-    return []
+    return {}
   }
 }
 
-export function setPatternSamplesByName(name: string, samples: ReviewTxn[]) {
-  const json = storage.getString(MMKV_KEYS.PATTERNS.DISCOVERY_SAMPLES_V2)
-  if (!json) {
-    const map = { [name]: samples }
-    storage.set(MMKV_KEYS.PATTERNS.DISCOVERY_SAMPLES_V2, JSON.stringify(map))
-    return
-  }
-  try {
-    const map = JSON.parse(json) as Record<string, ReviewTxn[]>
-    const newMap = { ...map, [name]: samples }
-    storage.set(MMKV_KEYS.PATTERNS.DISCOVERY_SAMPLES_V2, JSON.stringify(newMap))
-  } catch {
-    const map = { [name]: samples }
-    storage.set(MMKV_KEYS.PATTERNS.DISCOVERY_SAMPLES_V2, JSON.stringify(map))
-  }
+/** Samples are messages, so they are stored encrypted, as the messages in the database are. */
+function writeSamples(samples: SampleMap): void {
+  storage.set(KEY, encryptText(JSON.stringify(samples)))
+}
+
+export function getPatternSamplesByName(name: string): ReviewTxn[] {
+  return readSamples()[name] ?? []
+}
+
+export function setPatternSamplesByName(name: string, samples: ReviewTxn[]): void {
+  writeSamples({ ...readSamples(), [name]: samples })
 }
 
 export function deletePatternSamplesByName(name: string): void {
-  const json = storage.getString(MMKV_KEYS.PATTERNS.DISCOVERY_SAMPLES_V2)
-  if (!json) return
-  try {
-    const map = JSON.parse(json) as Record<string, ReviewTxn[]>
-    if (!(name in map)) return
-    delete map[name]
-    storage.set(MMKV_KEYS.PATTERNS.DISCOVERY_SAMPLES_V2, JSON.stringify(map))
-  } catch {
-    // Corrupt map — nothing to delete safely.
-  }
+  const samples = readSamples()
+  if (!(name in samples)) return
+  delete samples[name]
+  writeSamples(samples)
+}
+
+/** Samples written before they were encrypted: plain JSON. */
+export function hasPlainPatternSamples(): boolean {
+  return isPlain(storage.getString(KEY) ?? '')
+}
+
+export function encryptPlainPatternSamples(): void {
+  if (hasPlainPatternSamples()) writeSamples(readSamples())
 }

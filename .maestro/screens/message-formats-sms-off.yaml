@@ -1,0 +1,47 @@
+# Screen test of Message formats (#116) with no formats and SMS access off, on the `empty` seed: the screen explains
+# it and offers to allow it. Refused, it stays. It never shows an error.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+#   pnpm test:screens message-formats-sms-off
+#
+# seed: empty
+appId: com.rosewallet.app
+name: Message formats without SMS access
+tags:
+  - screens
+  - seeded
+env:
+  METRO_PORT: '8081'
+---
+- launchApp:
+    permissions:
+      sms: deny
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- openLink: 'rosewallet:///settings'
+- tapOn: 'Message formats'
+- assertVisible: 'SMS access is off'
+- assertVisible: 'Rose finds formats by reading your bank messages on this phone. Allow SMS access to start.'
+- assertNotVisible: 'Error.*'
+- assertNotVisible: 'Something went wrong'
+- tapOn: 'Allow SMS access'
+- runFlow:
+    when:
+      visible: 'Don.t allow'
+    commands:
+      - tapOn: 'Don.t allow'
+- runFlow:
+    when:
+      visible: 'App info'
+    commands:
+      - back
+- assertVisible: 'SMS access is off'
+- back
+- assertVisible: 'Message formats'
+# Leaves the phone with SMS access, as the other flows expect it.
+- launchApp:
+    permissions:
+      sms: allow

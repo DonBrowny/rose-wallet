@@ -7,6 +7,18 @@ export interface PatternExtraction {
   merchantRaw?: string
 }
 
+/** Where a value stands in a message: from `start`, up to `end`. */
+export interface ValueSpan {
+  start: number
+  end: number
+}
+
+export interface TemplateReading {
+  values: PatternExtraction
+  amountAt?: ValueSpan
+  merchantAt?: ValueSpan
+}
+
 function sameToken(left: string, right: string): boolean {
   return left.toLowerCase() === right.toLowerCase()
 }
@@ -26,7 +38,7 @@ function hasDigit(token: string | undefined): boolean {
  * word, so "you may call" is not volatile. Other word tokens are structural and must
  * match — "debited" drifting to "credited" is a different message, not the same template.
  */
-function isVolatileAt(tokens: readonly string[], index: number): boolean {
+export function isVolatileAt(tokens: readonly string[], index: number): boolean {
   const token = tokens[index]
   if (hasDigit(token)) return true
   const word = token.replace(/^[([{]+|[)\]},;:!?]+$/g, '')
@@ -34,12 +46,13 @@ function isVolatileAt(tokens: readonly string[], index: number): boolean {
   return MONTH.test(word) && (hasDigit(tokens[index - 1]) || hasDigit(tokens[index + 1]))
 }
 
-function stripAffixes(captured: string, templateToken: string, placeholder: string): string {
+/** The span without the punctuation the template has around the placeholder, and without spaces at its end. */
+function stripAffixes(smsBody: string, span: ValueSpan, templateToken: string, placeholder: string): ValueSpan {
   const [prefix, suffix] = templateToken.split(placeholder)
-  let out = captured
-  if (prefix && out.toLowerCase().startsWith(prefix.toLowerCase())) out = out.slice(prefix.length)
-  if (suffix && out.toLowerCase().endsWith(suffix.toLowerCase())) out = out.slice(0, out.length - suffix.length)
-  return out.trim()
+  const captured = smsBody.slice(span.start, span.end).toLowerCase()
+  const start = prefix && captured.startsWith(prefix.toLowerCase()) ? span.start + prefix.length : span.start
+  const cut = suffix && captured.endsWith(suffix.toLowerCase()) ? Math.max(start, span.end - suffix.length) : span.end
+  return { start, end: start + smsBody.slice(start, cut).trimEnd().length }
 }
 
 /**
@@ -51,14 +64,20 @@ function stripAffixes(captured: string, templateToken: string, placeholder: stri
  * matched pattern must never produce a garbage amount or merchant.
  */
 export function extractWithTemplate(template: string, smsBody: string): PatternExtraction | null {
+  return readWithTemplate(template, smsBody)?.values ?? null
+}
+
+/** As extractWithTemplate, with where in the message each value stands. */
+export function readWithTemplate(template: string, smsBody: string): TemplateReading | null {
   if (!template.trim() || !smsBody.trim()) return null
 
   const templateTokens = template.trim().split(/\s+/)
-  const smsTokens = smsBody.trim().split(/\s+/)
+  const smsWords = [...smsBody.matchAll(/\S+/g)]
+  const smsTokens = smsWords.map(([word]) => word)
   const hunks = diffArrays(templateTokens, smsTokens, { comparator: sameToken })
 
-  let amountText: string | undefined
-  let merchantText: string | undefined
+  let amountAt: ValueSpan | undefined
+  let merchantAt: ValueSpan | undefined
   let pairedAdd = false
   // Where each hunk starts, so a token's neighbours can be read
   let templateAt = 0
@@ -96,23 +115,28 @@ export function extractWithTemplate(template: string, smsBody: string): PatternE
     if (token.includes(AMT_PLACEHOLDER) && token.includes(MERCHANT_PLACEHOLDER)) return null
 
     const placeholder = token.includes(AMT_PLACEHOLDER) ? AMT_PLACEHOLDER : MERCHANT_PLACEHOLDER
-    const captured = stripAffixes(added ? added.value.join(' ') : '', token, placeholder)
-    if (placeholder === AMT_PLACEHOLDER) amountText = captured
-    else merchantText = captured
+    if (!added) continue
+    const first = smsWords[smsStart]
+    const last = smsWords[smsStart + added.value.length - 1]
+    const span = stripAffixes(smsBody, { start: first.index, end: last.index + last[0].length }, token, placeholder)
+    if (placeholder === AMT_PLACEHOLDER) amountAt = span
+    else merchantAt = span
   }
 
-  const extraction: PatternExtraction = {}
+  const textAt = (span?: ValueSpan) => (span ? smsBody.slice(span.start, span.end).replace(/\s+/g, ' ').trim() : '')
+  const values: PatternExtraction = {}
 
   if (template.includes(AMT_PLACEHOLDER)) {
-    const amount = parseAmount(amountText ?? '')
+    const amount = parseAmount(textAt(amountAt))
     if (amount === null) return null
-    extraction.amount = amount
+    values.amount = amount
   }
 
   if (template.includes(MERCHANT_PLACEHOLDER)) {
-    if (!merchantText) return null
-    extraction.merchantRaw = merchantText
+    const merchant = textAt(merchantAt)
+    if (!merchant) return null
+    values.merchantRaw = merchant
   }
 
-  return extraction
+  return { values, amountAt, merchantAt }
 }

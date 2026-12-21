@@ -1,7 +1,9 @@
 import * as schema from '@/db/schema'
 import { getFavoriteCategories } from '@/services/database/categories-repository'
 import { getDrizzleDb } from '@/services/database/db'
+import { fetchMessageFormats } from '@/services/database/message-formats-repository'
 import { fetchExpensesByMonth, fetchRecentExpenses } from '@/services/database/transactions-repository'
+import { recomputeStaleGroupingPatterns } from '@/services/migrations/normalizer-recompute-migration'
 import { paceState } from '@/theme/pace'
 import { monthDays } from '@/utils/date/month-days'
 import { summarizeMonth } from '@/utils/expense/summarize-month'
@@ -17,6 +19,7 @@ import { paceSpend } from './pace-target'
 import { seedData, type Seed } from './seed-types'
 import { SEEDS } from './seeds'
 import { BEFORE_CATEGORY_LOOKS, legacyCategories } from './seeds/legacy-categories'
+import { messageFormats } from './seeds/message-formats'
 import { PACE_BUDGET, paceAhead, paceOn, paceUnder, splitAmount } from './seeds/pace'
 import { standard } from './seeds/standard'
 
@@ -68,9 +71,22 @@ describe('buildDatabase', () => {
     const data = seedData(seed, MID_MONTH)
     expect(db.prepare('SELECT count(*) AS n FROM categories').get()).toEqual({ n: data.categories.length })
     expect(db.prepare('SELECT count(*) AS n FROM transactions').get()).toEqual({ n: data.transactions.length })
+    expect(db.prepare('SELECT count(*) AS n FROM patterns').get()).toEqual({ n: data.formats?.length ?? 0 })
     // No message text: no SMS rows, and no expense points at one.
     expect(db.prepare('SELECT count(*) AS n FROM sms_messages').get()).toEqual({ n: 0 })
     expect(db.prepare('SELECT count(*) AS n FROM transactions WHERE sms_id IS NOT NULL').get()).toEqual({ n: 0 })
+  })
+
+  it('builds message formats that the app reads, and does not recompute at start', async () => {
+    const app = asAppDb(build(messageFormats, MID_MONTH))
+
+    const formats = await fetchMessageFormats()
+    expect(formats.map(({ id, status, messages }) => [id, status, messages])).toEqual([
+      [1, 'needs-review', 0],
+      [2, 'approved', 0],
+      [3, 'rejected', 0],
+    ])
+    expect(await recomputeStaleGroupingPatterns(app as never)).toMatchObject({ recomputed: 0, deleted: 0 })
   })
 
   it('builds legacy-categories before 0007 by default: no look columns yet', () => {

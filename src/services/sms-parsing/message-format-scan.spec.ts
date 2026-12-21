@@ -1,0 +1,277 @@
+import { PATTERN_STATUS, patternSmsGroup, smsMessages } from '@/db/schema'
+import {
+  fetchMessageFormat,
+  fetchMessageFormats,
+  setMessageFormatStatus,
+} from '@/services/database/message-formats-repository'
+import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
+import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { setEncryptionSecret } from '@/utils/crypto/secure-text'
+import { getPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
+import { storage } from '@/utils/mmkv/storage'
+import type { SMSMessage } from 'rose-sms-reader'
+import { PatternApprovalService } from './pattern-approval-service'
+import { PatternDiscoveryService } from './pattern-discovery-service'
+import { SMSService } from './sms-service'
+import { SmsSyncService } from './sms-sync-service'
+
+// The whole scan on a real database: only reading the phone's inbox is replaced.
+jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
+jest.mock('rose-sms-reader', () => ({}))
+jest.mock('./sms-service', () => ({ SMSService: { getTransactionalSMS: jest.fn() } }))
+
+let mockDb: LocalSqliteDb['db'] | undefined
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => mockDb }))
+
+const DAY = 24 * 60 * 60 * 1000
+const NOW = new Date(2026, 7, 18, 6, 2).getTime()
+
+let inbox: SMSMessage[]
+let local: LocalSqliteDb
+let dbFile: string
+
+// Synthetic messages only.
+const upi = (amount: string, merchant: string) =>
+  `Rs.${amount} debited from a/c **1234 on 15-08-26 to VPA ${merchant} UPI Ref 987654321098. Avl Bal Rs.3,750.25`
+const card = (amount: string, merchant: string) =>
+  `INR ${amount} spent on Card XX8891 at ${merchant} on 17-08-26. Avl limit INR 41,220.10`
+// The layout of `upi` with one more word, so its template cannot read it.
+const drifted = upi('75.00', 'chai@upi').replace('debited from', 'debited today from')
+
+function arrive(body: string, daysAgo: number, address = 'AD-HDFCBK-S') {
+  inbox.push({ id: String(inbox.length), body, address, date: NOW - daysAgo * DAY, read: true, type: 1 })
+}
+
+const scan = () => PatternDiscoveryService.scan()
+const review = () => SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: Date.now() })
+const readRanges = () => jest.mocked(SMSService.getTransactionalSMS).mock.calls.map(([range]) => range)
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+  storage.clearAll()
+  setEncryptionSecret('test-secret')
+  dbFile = tempDbPath()
+  local = await openLocalSqliteDb(dbFile)
+  mockDb = local.db
+  inbox = []
+  jest.mocked(SMSService.getTransactionalSMS).mockReset()
+  jest.mocked(SMSService.getTransactionalSMS).mockImplementation(async ({ startTimestamp, endTimestamp }) => {
+    const sms = inbox.filter((message) => message.date >= startTimestamp && message.date <= endTimestamp)
+    return { success: true, sms, totalSMSRead: sms.length, filteredSMSCount: sms.length, errors: [] }
+  })
+})
+
+afterEach(() => {
+  jest.useRealTimers()
+  local.client.close()
+  removeDbFile(dbFile)
+  mockDb = undefined
+})
+
+describe('the first scan', () => {
+  it('reads the last 60 days and groups the messages into formats, with their count and dates', async () => {
+    arrive(upi('250', 'swiggy@icici'), 40)
+    arrive(upi('1,500.00', 'zomato@hdfc'), 10)
+    arrive(card('2,140.00', 'BIGBASKET'), 1, 'VM-ICICIT-S')
+    arrive(upi('99', 'old@upi'), 61)
+
+    expect(await scan()).toEqual({ formatsFound: 2 })
+
+    expect(await fetchMessageFormats()).toEqual([
+      expect.objectContaining({
+        status: PATTERN_STATUS.NeedsReview,
+        sender: 'AD-HDFCBK-S',
+        example: upi('1,500.00', 'zomato@hdfc'),
+        messages: 2,
+        from: new Date(NOW - 40 * DAY),
+        to: new Date(NOW - 10 * DAY),
+      }),
+      expect.objectContaining({ sender: 'VM-ICICIT-S', messages: 1 }),
+    ])
+    expect(storage.getNumber(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)).toBe(NOW)
+  })
+
+  it('keeps no more than three samples of a format to tag', async () => {
+    for (const day of [1, 2, 3, 4]) arrive(upi(`${day}00`, `shop${day}@upi`), day)
+    await scan()
+
+    const [format] = await fetchMessageFormats()
+    const detail = await fetchMessageFormat(format.id)
+    expect(detail?.messages).toBe(4)
+    expect(getPatternSamplesByName(detail!.name)).toHaveLength(3)
+  })
+
+  it('starts where SMS review stopped when formats exist from before scans had a time', async () => {
+    arrive(upi('250', 'swiggy@icici'), 5)
+    await scan()
+    storage.remove(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)
+    storage.set(MMKV_KEYS.SMS.LAST_READ_AT, NOW - 2 * DAY)
+
+    await scan()
+
+    expect(readRanges()).toEqual([
+      { startTimestamp: NOW - 60 * DAY, endTimestamp: NOW },
+      { startTimestamp: NOW - 2 * DAY, endTimestamp: NOW },
+    ])
+  })
+})
+
+describe('a rescan', () => {
+  beforeEach(async () => {
+    arrive(upi('250', 'swiggy@icici'), 5)
+    arrive(upi('1,500.00', 'zomato@hdfc'), 4)
+    await scan()
+  })
+
+  it('reads only what arrived since the last scan, and finds the formats in it', async () => {
+    jest.setSystemTime(NOW + 3 * DAY)
+    arrive(card('2,140.00', 'BIGBASKET'), -1, 'VM-ICICIT-S')
+    arrive(upi('60', 'chai@upi'), -2)
+
+    expect(await scan()).toEqual({ formatsFound: 1 })
+
+    expect(readRanges()[1]).toEqual({ startTimestamp: NOW, endTimestamp: NOW + 3 * DAY })
+    expect(await fetchMessageFormats()).toEqual([
+      expect.objectContaining({ messages: 3, to: new Date(NOW + 2 * DAY) }),
+      expect.objectContaining({ messages: 1, sender: 'VM-ICICIT-S', status: PATTERN_STATUS.NeedsReview }),
+    ])
+
+    // An ignored format comes last, however many messages it has.
+    const [most] = await fetchMessageFormats()
+    await setMessageFormatStatus(most.id, PATTERN_STATUS.Rejected)
+    expect((await fetchMessageFormats()).map(({ messages }) => messages)).toEqual([1, 3])
+  })
+
+  it('finds a format in messages that SMS review stored first: saved ones too, but none the user skipped', async () => {
+    jest.setSystemTime(NOW + 3 * DAY)
+    arrive(card('2,140.00', 'BIGBASKET'), -1, 'VM-ICICIT-S')
+    arrive('ATM withdrawal of Rs.500 from card XX9876 on 19-08-26 at MG ROAD', -1)
+    const { candidates } = await review()
+    const [saved, skipped] = candidates.map(({ sms }) => Number(sms.id))
+    await updateSmsMatchStatusByIds([saved], 'matched')
+    await updateSmsMatchStatusByIds([skipped], 'ignored')
+
+    expect(await scan()).toEqual({ formatsFound: 1 })
+
+    expect(await fetchMessageFormats()).toEqual([
+      expect.objectContaining({ messages: 2 }),
+      expect.objectContaining({ messages: 1, sender: 'VM-ICICIT-S', status: PATTERN_STATUS.NeedsReview }),
+    ])
+  })
+
+  it('leaves a format in use as it is, also when it cannot read a new message', async () => {
+    const [{ id }] = await fetchMessageFormats()
+    const { name } = (await fetchMessageFormat(id))!
+    await PatternApprovalService.approve(name, getPatternSamplesByName(name))
+    const [inUse] = await fetchMessageFormats()
+    const samples = getPatternSamplesByName(name)
+
+    jest.setSystemTime(NOW + 3 * DAY)
+    arrive(drifted, -1)
+    expect(await scan()).toEqual({ formatsFound: 0 })
+
+    expect(await fetchMessageFormats()).toEqual([
+      { ...inUse, messages: 3, to: new Date(NOW + DAY), example: drifted, status: PATTERN_STATUS.Approved },
+    ])
+    expect(getPatternSamplesByName(name)).toEqual(samples)
+  })
+
+  it('counts a message once, however often it is scanned or saved', async () => {
+    storage.remove(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)
+    await scan()
+    await scan()
+
+    expect(await fetchMessageFormats()).toEqual([expect.objectContaining({ messages: 2 })])
+    expect(await local.db.select().from(patternSmsGroup)).toHaveLength(2)
+  })
+
+  it('reads the messages once when it is asked for twice at the same time', async () => {
+    jest.setSystemTime(NOW + DAY)
+    arrive(card('2,140.00', 'BIGBASKET'), 0, 'VM-ICICIT-S')
+
+    await Promise.all([scan(), scan()])
+
+    expect(readRanges()).toHaveLength(2)
+    expect(await local.db.select().from(patternSmsGroup)).toHaveLength(3)
+  })
+
+  it('keeps the time of the last scan when it fails, so nothing is skipped', async () => {
+    jest.setSystemTime(NOW + DAY)
+    jest.mocked(SMSService.getTransactionalSMS).mockResolvedValueOnce({
+      success: false,
+      sms: [],
+      totalSMSRead: 0,
+      filteredSMSCount: 0,
+      errors: ['Failed to read SMS'],
+    })
+
+    await expect(scan()).rejects.toThrow('Failed to read SMS')
+    expect(storage.getNumber(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)).toBe(NOW)
+  })
+})
+
+describe('an ignored format', () => {
+  let id: number
+
+  beforeEach(async () => {
+    arrive(upi('250', 'swiggy@icici'), 5)
+    arrive(upi('1,500.00', 'zomato@hdfc'), 4)
+    await scan()
+    ;[{ id }] = await fetchMessageFormats()
+    await setMessageFormatStatus(id, PATTERN_STATUS.Rejected)
+  })
+
+  it('takes its messages out of the review, and still counts the new ones', async () => {
+    arrive(upi('60', 'chai@upi'), 0)
+
+    const { candidates, extracted } = await review()
+    await scan()
+
+    expect([...candidates, ...extracted]).toEqual([])
+    expect(await fetchMessageFormats()).toEqual([
+      expect.objectContaining({ id, status: PATTERN_STATUS.Rejected, messages: 3 }),
+    ])
+  })
+
+  it('gets every message back with it, but none the user skipped', async () => {
+    const [skipped] = await local.db.select().from(smsMessages)
+    await updateSmsMatchStatusByIds([skipped.id], 'ignored')
+    await review()
+    arrive(upi('60', 'chai@upi'), 0)
+    await review()
+
+    await setMessageFormatStatus(id, PATTERN_STATUS.NeedsReview)
+
+    expect(await fetchMessageFormats()).toEqual([expect.objectContaining({ id, status: PATTERN_STATUS.NeedsReview })])
+    const { extracted, candidates } = await review()
+    expect([...extracted, ...candidates].map(({ sms }) => sms.body)).toEqual([
+      upi('1,500.00', 'zomato@hdfc'),
+      upi('60', 'chai@upi'),
+    ])
+  })
+
+  it('stays ignored when its messages cannot be given back', async () => {
+    await review()
+    jest.spyOn(local.db, 'update').mockImplementationOnce(() => {
+      throw new Error('disk')
+    })
+
+    await expect(setMessageFormatStatus(id, PATTERN_STATUS.NeedsReview)).rejects.toThrow('disk')
+
+    expect(await fetchMessageFormats()).toEqual([expect.objectContaining({ id, status: PATTERN_STATUS.Rejected })])
+  })
+
+  it('keeps the messages of another ignored format back', async () => {
+    arrive(card('2,140.00', 'BIGBASKET'), 0)
+    await scan()
+    const other = (await fetchMessageFormats()).find((format) => format.id !== id)!
+    await setMessageFormatStatus(other.id, PATTERN_STATUS.Rejected)
+    await review()
+
+    await setMessageFormatStatus(id, PATTERN_STATUS.NeedsReview)
+
+    const { extracted, candidates } = await review()
+    expect([...extracted, ...candidates]).toHaveLength(2)
+  })
+})

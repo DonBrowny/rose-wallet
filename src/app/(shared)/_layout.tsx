@@ -5,7 +5,6 @@ import { Stack } from 'expo-router'
 export default function SharedLayout() {
   const headerOptions = useHeaderOptions()
   const addExpenseOptions = useScreenHeaderOptions({ title: 'Add Expense' })
-  const patternsOptions = useScreenHeaderOptions({ title: 'SMS Patterns' })
   const patternReviewOptions = useScreenHeaderOptions({ title: 'Pattern Review', headerShown: false })
   const gettingStartedOptions = useScreenHeaderOptions({ title: 'Getting Started', headerShown: false })
   const importStatementOptions = useScreenHeaderOptions({ title: 'Import Statement' })
@@ -19,10 +18,6 @@ export default function SharedLayout() {
         options={addExpenseOptions}
       />
       <Stack.Screen
-        name='patterns'
-        options={patternsOptions}
-      />
-      <Stack.Screen
         name='pattern-review'
         options={patternReviewOptions}
       />
@@ -33,6 +28,14 @@ export default function SharedLayout() {
       {/* Redesigned screens draw their own app bar. */}
       <Stack.Screen
         name='expenses'
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name='patterns'
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name='message-format/[id]'
         options={{ headerShown: false }}
       />
       <Stack.Screen

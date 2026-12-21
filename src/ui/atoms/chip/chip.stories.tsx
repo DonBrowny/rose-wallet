@@ -24,7 +24,7 @@ const meta = {
   argTypes: {
     // A component cannot be picked in the controls panel.
     icon: { control: false },
-    size: { control: 'select', options: ['l', 'm', 'preset', 's'] },
+    size: { control: 'select', options: ['l', 'm', 'preset', 'filter', 's'] },
     kind: { control: 'select', options: ['choice', 'add'] },
   },
 } satisfies Meta<typeof Chip>
@@ -33,11 +33,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-const sizes: ChipSize[] = ['l', 'm', 'preset', 's']
+const sizes: ChipSize[] = ['l', 'm', 'preset', 'filter', 's']
 const sizeNames: Record<ChipSize, string> = {
   l: 'l · 44 high',
   m: 'm · 38 high',
   preset: 'preset · 38 high, meta text',
+  filter: 'filter · 34 high',
   s: 's · 30 high',
 }
 const amounts = ['₹40,000', '₹60,000', '₹85,000', '₹1,20,000']
@@ -112,7 +113,7 @@ export const Letter: Story = {
 export const Filter: Story = {
   render: () => (
     <StoryScroll>
-      {(['s', 'm'] as const).map((size) => (
+      {(['filter', 's', 'm'] as const).map((size) => (
         <StorySection
           key={size}
           title={sizeNames[size]}

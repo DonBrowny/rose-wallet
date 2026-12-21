@@ -41,8 +41,8 @@ export function ResetAppModal({ isVisible, onCancel }: ResetAppModalProps) {
           color='textMuted'
           style={styles.warningText}
         >
-          This will delete all your data including transactions, patterns, categories, and settings. This action cannot
-          be undone.
+          This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be
+          undone.
         </Text>
 
         <View style={styles.overlayButtons}>

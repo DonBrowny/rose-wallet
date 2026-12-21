@@ -7,6 +7,8 @@ export interface MessageTokenProps {
   parts: MessagePart[]
   /** Draws the message in a surfaceInset well (default). Leave it off for a message already on a card. */
   well?: boolean
+  /** The parts are a format's template (`templateParts`): each tag is a named slot, drawn with an edge. */
+  template?: boolean
   /** Each tagged part gets `${testID}-${tag}`. */
   testID?: string
   /** Layout only: margins, width. */
@@ -19,7 +21,7 @@ export interface MessageTokenProps {
  *
  * `<MessageToken parts={tagMessage(sms.body, { amount: '480.00', merchant: 'BLUE TOKAI' })} />`
  */
-export function MessageToken({ parts, well = true, testID, style }: MessageTokenProps) {
+export function MessageToken({ parts, well = true, template = false, testID, style }: MessageTokenProps) {
   const items = messageItems(parts)
 
   return (
@@ -48,11 +50,11 @@ export function MessageToken({ parts, well = true, testID, style }: MessageToken
                 <View
                   key={runIndex}
                   testID={testID ? `${testID}-${run.tag}` : undefined}
-                  style={styles.tag}
+                  style={styles.tag(run.tag, template)}
                 >
                   <Text
                     variant='mono'
-                    style={styles.tagText}
+                    style={styles.tagText(run.tag)}
                   >
                     {run.text}
                   </Text>
@@ -62,6 +64,7 @@ export function MessageToken({ parts, well = true, testID, style }: MessageToken
                   key={runIndex}
                   variant='mono'
                   tone='subtle'
+                  style={styles.run}
                 >
                   {run.text}
                 </Text>

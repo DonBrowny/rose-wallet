@@ -1,10 +1,6 @@
 import type { Pattern } from '@/db/schema'
 import { getPatterns } from '@/services/database/patterns-repository'
-import {
-  enqueueUnmatchedSms,
-  getUnmatchedSms,
-  updateSmsMatchStatusByIds,
-} from '@/services/database/sms-messages-repository'
+import { storeSms, getUnmatchedSms, updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import type { SMSMessage } from 'rose-sms-reader'
 import { SMSService } from './sms-service'
@@ -15,7 +11,7 @@ jest.mock('@/services/database/patterns-repository', () => ({
 }))
 
 jest.mock('@/services/database/sms-messages-repository', () => ({
-  enqueueUnmatchedSms: jest.fn(),
+  storeSms: jest.fn(),
   getUnmatchedSms: jest.fn(),
   updateSmsMatchStatusByIds: jest.fn(),
 }))
@@ -26,7 +22,7 @@ jest.mock('./sms-service', () => ({
 
 const mockGetPatterns = getPatterns as jest.Mock
 const mockGetTransactionalSMS = SMSService.getTransactionalSMS as jest.Mock
-const mockEnqueue = enqueueUnmatchedSms as jest.Mock
+const mockStore = storeSms as jest.Mock
 const mockGetUnmatched = getUnmatchedSms as jest.Mock
 const mockUpdateStatus = updateSmsMatchStatusByIds as jest.Mock
 
@@ -172,8 +168,10 @@ describe('SmsSyncService', () => {
       const result = await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
 
       // The fresh debit was enqueued; the OTP was not.
-      expect(mockEnqueue).toHaveBeenCalledTimes(1)
-      expect(mockEnqueue.mock.calls[0][0]).toEqual([expect.objectContaining({ body: DEBIT_SMS })])
+      expect(mockStore.mock.calls).toEqual([
+        [[expect.objectContaining({ body: DEBIT_SMS })], 'unmatched'],
+        [[], 'format-ignored'],
+      ])
 
       // Results come from the queue rows (durable ids), not the fresh scan.
       expect(result.candidates.map((c) => c.sms.id)).toEqual(['11', '12'])
@@ -202,7 +200,7 @@ describe('SmsSyncService', () => {
       ])
     })
 
-    it('flushes queue rows whose pattern was rejected', async () => {
+    it('holds back queue rows whose pattern was rejected', async () => {
       const rejected = makePattern({ status: 'rejected', groupingPattern: normalizeSMSTemplate(DEBIT_SMS) })
       mockGetPatterns.mockResolvedValue({ active: [], rejected: [rejected] })
       mockRead([])
@@ -213,7 +211,10 @@ describe('SmsSyncService', () => {
 
       const result = await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
 
-      expect(mockUpdateStatus).toHaveBeenCalledWith([31], 'ignored')
+      expect(mockUpdateStatus.mock.calls).toEqual([
+        [[31], 'format-ignored'],
+        [[], 'ignored'],
+      ])
       expect(result.candidates.map((c) => c.sms.id)).toEqual(['32'])
     })
   })

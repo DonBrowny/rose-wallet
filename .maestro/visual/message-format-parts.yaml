@@ -1,0 +1,173 @@
+# Visual test of the parts of the message format screens (#116) in each state against its baselines.
+#
+#   pnpm test:visual message-format-parts           compare
+#   pnpm test:visual:update message-format-parts    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Message format parts looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-messagetoken--template in light
+    env:
+      STORY: atoms-messagetoken--template
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-messagetoken--template in dark
+    env:
+      STORY: atoms-messagetoken--template
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-messagetoken--template in extraDark
+    env:
+      STORY: atoms-messagetoken--template
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-messagetoken--long-words in light
+    env:
+      STORY: atoms-messagetoken--long-words
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-messagetoken--long-words in dark
+    env:
+      STORY: atoms-messagetoken--long-words
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-messagetoken--long-words in extraDark
+    env:
+      STORY: atoms-messagetoken--long-words
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-messagetoken--messages in light
+    env:
+      STORY: atoms-messagetoken--messages
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-messagetoken--messages in dark
+    env:
+      STORY: atoms-messagetoken--messages
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-messagetoken--messages in extraDark
+    env:
+      STORY: atoms-messagetoken--messages
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-chip--filter in light
+    env:
+      STORY: atoms-chip--filter
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-chip--filter in dark
+    env:
+      STORY: atoms-chip--filter
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-chip--filter in extraDark
+    env:
+      STORY: atoms-chip--filter
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-scansummarycard--states in light
+    env:
+      STORY: molecules-scansummarycard--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-scansummarycard--states in dark
+    env:
+      STORY: molecules-scansummarycard--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-scansummarycard--states in extraDark
+    env:
+      STORY: molecules-scansummarycard--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-messageformatcard--statuses in light
+    env:
+      STORY: molecules-messageformatcard--statuses
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-messageformatcard--statuses in dark
+    env:
+      STORY: molecules-messageformatcard--statuses
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-messageformatcard--statuses in extraDark
+    env:
+      STORY: molecules-messageformatcard--statuses
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-messageformatcard--kinds in light
+    env:
+      STORY: molecules-messageformatcard--kinds
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-messageformatcard--kinds in dark
+    env:
+      STORY: molecules-messageformatcard--kinds
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-messageformatcard--kinds in extraDark
+    env:
+      STORY: molecules-messageformatcard--kinds
+      THEME: extraDark
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-messageformatcard--edges in light
+    env:
+      STORY: molecules-messageformatcard--edges
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-messageformatcard--edges in dark
+    env:
+      STORY: molecules-messageformatcard--edges
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-messageformatcard--edges in extraDark
+    env:
+      STORY: molecules-messageformatcard--edges
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-samplemessagecard--states in light
+    env:
+      STORY: molecules-samplemessagecard--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-samplemessagecard--states in dark
+    env:
+      STORY: molecules-samplemessagecard--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-samplemessagecard--states in extraDark
+    env:
+      STORY: molecules-samplemessagecard--states
+      THEME: extraDark

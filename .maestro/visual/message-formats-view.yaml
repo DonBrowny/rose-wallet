@@ -1,0 +1,284 @@
+# Visual test of Message formats (#116) in each state against its baselines.
+#
+#   pnpm test:visual message-formats-view           compare
+#   pnpm test:visual:update message-formats-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Message formats looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--all in light
+    env:
+      STORY: organisms-messageformatsview--all
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--all in dark
+    env:
+      STORY: organisms-messageformatsview--all
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--all in extraDark
+    env:
+      STORY: organisms-messageformatsview--all
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--needs-review in light
+    env:
+      STORY: organisms-messageformatsview--needs-review
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--needs-review in dark
+    env:
+      STORY: organisms-messageformatsview--needs-review
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--needs-review in extraDark
+    env:
+      STORY: organisms-messageformatsview--needs-review
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--in-use in light
+    env:
+      STORY: organisms-messageformatsview--in-use
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--in-use in dark
+    env:
+      STORY: organisms-messageformatsview--in-use
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--in-use in extraDark
+    env:
+      STORY: organisms-messageformatsview--in-use
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--ignored in light
+    env:
+      STORY: organisms-messageformatsview--ignored
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--ignored in dark
+    env:
+      STORY: organisms-messageformatsview--ignored
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--ignored in extraDark
+    env:
+      STORY: organisms-messageformatsview--ignored
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--none-in-filter in light
+    env:
+      STORY: organisms-messageformatsview--none-in-filter
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--none-in-filter in dark
+    env:
+      STORY: organisms-messageformatsview--none-in-filter
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--none-in-filter in extraDark
+    env:
+      STORY: organisms-messageformatsview--none-in-filter
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--rescanning in light
+    env:
+      STORY: organisms-messageformatsview--rescanning
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--rescanning in dark
+    env:
+      STORY: organisms-messageformatsview--rescanning
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--rescanning in extraDark
+    env:
+      STORY: organisms-messageformatsview--rescanning
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--sms-off in light
+    env:
+      STORY: organisms-messageformatsview--sms-off
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--sms-off in dark
+    env:
+      STORY: organisms-messageformatsview--sms-off
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--sms-off in extraDark
+    env:
+      STORY: organisms-messageformatsview--sms-off
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--sms-off-empty in light
+    env:
+      STORY: organisms-messageformatsview--sms-off-empty
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--sms-off-empty in dark
+    env:
+      STORY: organisms-messageformatsview--sms-off-empty
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--sms-off-empty in extraDark
+    env:
+      STORY: organisms-messageformatsview--sms-off-empty
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--first-scan in light
+    env:
+      STORY: organisms-messageformatsview--first-scan
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--first-scan in dark
+    env:
+      STORY: organisms-messageformatsview--first-scan
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--first-scan in extraDark
+    env:
+      STORY: organisms-messageformatsview--first-scan
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--loading in light
+    env:
+      STORY: organisms-messageformatsview--loading
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--loading in dark
+    env:
+      STORY: organisms-messageformatsview--loading
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--loading in extraDark
+    env:
+      STORY: organisms-messageformatsview--loading
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--empty in light
+    env:
+      STORY: organisms-messageformatsview--empty
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--empty in dark
+    env:
+      STORY: organisms-messageformatsview--empty
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--empty in extraDark
+    env:
+      STORY: organisms-messageformatsview--empty
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--failed in light
+    env:
+      STORY: organisms-messageformatsview--failed
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--failed in dark
+    env:
+      STORY: organisms-messageformatsview--failed
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--failed in extraDark
+    env:
+      STORY: organisms-messageformatsview--failed
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--narrow in light
+    env:
+      STORY: organisms-messageformatsview--narrow
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--narrow in dark
+    env:
+      STORY: organisms-messageformatsview--narrow
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--narrow in extraDark
+    env:
+      STORY: organisms-messageformatsview--narrow
+      THEME: extraDark
+      CROP: message-formats-frame
