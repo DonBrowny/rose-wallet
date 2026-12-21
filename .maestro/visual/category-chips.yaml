@@ -1,0 +1,46 @@
+# Visual test of the category chips (#109) against their baselines.
+#
+#   pnpm test:visual category-chips           compare
+#   pnpm test:visual:update category-chips    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Category chips look
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--each-selected in light
+    env:
+      STORY: molecules-categorychips--each-selected
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--each-selected in dark
+    env:
+      STORY: molecules-categorychips--each-selected
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--each-selected in extraDark
+    env:
+      STORY: molecules-categorychips--each-selected
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--own-categories in light
+    env:
+      STORY: molecules-categorychips--own-categories
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--own-categories in dark
+    env:
+      STORY: molecules-categorychips--own-categories
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--own-categories in extraDark
+    env:
+      STORY: molecules-categorychips--own-categories
+      THEME: extraDark
