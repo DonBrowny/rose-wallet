@@ -1,0 +1,52 @@
+# Visual test of AboutView (#112) in each of its states against its baselines.
+#
+#   pnpm test:visual about-view           compare
+#   pnpm test:visual:update about-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: AboutView looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-aboutview--about in light
+    env:
+      STORY: organisms-aboutview--about
+      THEME: light
+      CROP: about-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-aboutview--about in dark
+    env:
+      STORY: organisms-aboutview--about
+      THEME: dark
+      CROP: about-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-aboutview--about in extraDark
+    env:
+      STORY: organisms-aboutview--about
+      THEME: extraDark
+      CROP: about-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-aboutview--narrow in light
+    env:
+      STORY: organisms-aboutview--narrow
+      THEME: light
+      CROP: about-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-aboutview--narrow in dark
+    env:
+      STORY: organisms-aboutview--narrow
+      THEME: dark
+      CROP: about-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-aboutview--narrow in extraDark
+    env:
+      STORY: organisms-aboutview--narrow
+      THEME: extraDark
+      CROP: about-frame
