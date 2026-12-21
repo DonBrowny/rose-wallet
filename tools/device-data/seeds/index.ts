@@ -2,11 +2,21 @@
 import type { Seed } from '../seed-types'
 import { empty } from './empty'
 import { legacyCategories } from './legacy-categories'
+import { messageFormats } from './message-formats'
 import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
 import { standard } from './standard'
 
-export const SEEDS: readonly Seed[] = [standard, noBudget, empty, paceUnder, paceOn, paceAhead, legacyCategories]
+export const SEEDS: readonly Seed[] = [
+  standard,
+  noBudget,
+  empty,
+  paceUnder,
+  paceOn,
+  paceAhead,
+  legacyCategories,
+  messageFormats,
+]
 
 export function findSeed(name: string): Seed {
   const seed = SEEDS.find((candidate) => candidate.name === name)

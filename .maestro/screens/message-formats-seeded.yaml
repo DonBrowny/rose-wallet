@@ -1,0 +1,106 @@
+# Screen test of Message formats and the derived view (#116) on the `message-formats` seed: one format in each status.
+# Settings opens the list; the chips count and filter it; a format in use is stopped and brought back in use with
+# Undo; an ignored one goes back to Needs review. SMS access is off for most of it, so no scan of the phone's own
+# messages can add a format, and the screen says why. At the end it is allowed, and Rescan sets the time.
+# Seeds have no messages, so senders are unknown and counts are 0.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+#   pnpm test:screens message-formats-seeded
+#
+# seed: message-formats changes-data
+appId: com.rosewallet.app
+name: Message formats on their seed
+tags:
+  - screens
+  - seeded
+env:
+  METRO_PORT: '8081'
+---
+- launchApp:
+    permissions:
+      sms: deny
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- openLink: 'rosewallet:///settings'
+- tapOn: 'Message formats'
+
+# SMS access off: the formats stay, and the screen explains it.
+- assertVisible: 'SMS access is off, New messages aren.t scanned until you allow it, Allow'
+- assertNotVisible: '.*[Pp]attern.*'
+- assertVisible: '0 messages grouped into 3 formats.*'
+- assertVisible:
+    id: 'formats-filter-all'
+    text: 'All 3'
+- assertVisible:
+    id: 'formats-filter-needsReview'
+    text: 'Needs review 1'
+- assertVisible:
+    id: 'formats-filter-inUse'
+    text: 'In use 1'
+- assertVisible:
+    id: 'formats-filter-ignored'
+    text: 'Ignored 1'
+
+# In use: the derived view. Android Back and the on-screen Back both return to the list.
+- tapOn:
+    id: 'formats-filter-inUse'
+- assertVisible:
+    id: 'formats-card-0'
+    text: 'Unknown sender, In use, 0 messages, Rs Amount spent on Card any value at Merchant .*'
+- assertNotVisible:
+    id: 'formats-card-1'
+- tapOn:
+    id: 'formats-card-0'
+- assertVisible: 'Rs Amount spent on Card any value at Merchant .*'
+- assertVisible: 'Message text stays encrypted on this phone.'
+- assertVisible: 'Redo'
+- back
+- tapOn:
+    id: 'formats-card-0'
+- tapOn: 'Back'
+
+# Stop using, then Undo.
+- tapOn:
+    id: 'formats-card-0'
+- tapOn:
+    id: 'format-stop-using'
+- assertVisible: 'Format ignored'
+- assertVisible: 'Ignored 2'
+- assertVisible: 'No formats in use yet. Review one to start.'
+- tapOn: 'Undo'
+- assertVisible: 'In use 1'
+
+# An ignored format goes back to Needs review.
+- tapOn:
+    id: 'formats-filter-ignored'
+- tapOn:
+    id: 'formats-card-0'
+- assertNotVisible: 'Redo'
+- tapOn:
+    id: 'format-bring-back'
+- assertVisible: 'Needs review 2'
+- assertVisible: 'Ignored 0'
+- assertVisible: 'No ignored formats.'
+
+# With SMS access, opening the screen scans once and Rescan scans again.
+- launchApp:
+    permissions:
+      sms: allow
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- openLink: 'rosewallet:///settings'
+- tapOn: 'Message formats'
+- assertNotVisible: 'SMS access is off.*'
+- tapOn:
+    id: 'formats-rescan'
+- extendedWaitUntil:
+    visible: 'Last scanned \d{1,2} \w{3}, \d{1,2}:\d{2} [AP]M'
+    timeout: 60000
+- assertVisible:
+    id: 'formats-card-0'

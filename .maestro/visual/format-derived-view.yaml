@@ -1,0 +1,157 @@
+# Visual test of the derived view of a message format (#116) in each state against its baselines.
+#
+#   pnpm test:visual format-derived-view           compare
+#   pnpm test:visual:update format-derived-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Derived message format looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--in-use in light
+    env:
+      STORY: organisms-formatderivedview--in-use
+      THEME: light
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--in-use in dark
+    env:
+      STORY: organisms-formatderivedview--in-use
+      THEME: dark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--in-use in extraDark
+    env:
+      STORY: organisms-formatderivedview--in-use
+      THEME: extraDark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--ignored in light
+    env:
+      STORY: organisms-formatderivedview--ignored
+      THEME: light
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--ignored in dark
+    env:
+      STORY: organisms-formatderivedview--ignored
+      THEME: dark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--ignored in extraDark
+    env:
+      STORY: organisms-formatderivedview--ignored
+      THEME: extraDark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--cannot-read in light
+    env:
+      STORY: organisms-formatderivedview--cannot-read
+      THEME: light
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--cannot-read in dark
+    env:
+      STORY: organisms-formatderivedview--cannot-read
+      THEME: dark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--cannot-read in extraDark
+    env:
+      STORY: organisms-formatderivedview--cannot-read
+      THEME: extraDark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--no-messages in light
+    env:
+      STORY: organisms-formatderivedview--no-messages
+      THEME: light
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--no-messages in dark
+    env:
+      STORY: organisms-formatderivedview--no-messages
+      THEME: dark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--no-messages in extraDark
+    env:
+      STORY: organisms-formatderivedview--no-messages
+      THEME: extraDark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--narrow in light
+    env:
+      STORY: organisms-formatderivedview--narrow
+      THEME: light
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--narrow in dark
+    env:
+      STORY: organisms-formatderivedview--narrow
+      THEME: dark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--narrow in extraDark
+    env:
+      STORY: organisms-formatderivedview--narrow
+      THEME: extraDark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--loading in light
+    env:
+      STORY: organisms-formatderivedview--loading
+      THEME: light
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--loading in dark
+    env:
+      STORY: organisms-formatderivedview--loading
+      THEME: dark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--loading in extraDark
+    env:
+      STORY: organisms-formatderivedview--loading
+      THEME: extraDark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--failed in light
+    env:
+      STORY: organisms-formatderivedview--failed
+      THEME: light
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--failed in dark
+    env:
+      STORY: organisms-formatderivedview--failed
+      THEME: dark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--failed in extraDark
+    env:
+      STORY: organisms-formatderivedview--failed
+      THEME: extraDark
+      CROP: format-derived-frame
