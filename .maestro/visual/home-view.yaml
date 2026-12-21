@@ -302,3 +302,24 @@ tags:
       STORY: organisms-homeview--failed
       THEME: extraDark
       CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--without-name in light
+    env:
+      STORY: organisms-homeview--without-name
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--without-name in dark
+    env:
+      STORY: organisms-homeview--without-name
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--without-name in extraDark
+    env:
+      STORY: organisms-homeview--without-name
+      THEME: extraDark
+      CROP: home-view-frame

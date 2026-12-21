@@ -3,8 +3,17 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import * as stories from './expense-detail-view.stories'
 
-const { Playground, FromSms, FromStatement, Typed, BankOnly, LongContent, DeleteDialog, Recategorise } =
-  composeStories(stories)
+const {
+  Playground,
+  FromSms,
+  FromStatement,
+  Typed,
+  TypedWithoutName,
+  BankOnly,
+  LongContent,
+  DeleteDialog,
+  Recategorise,
+} = composeStories(stories)
 
 describe('ExpenseDetailView', () => {
   it('shows the amount, merchant, date and time, and the facts of an SMS expense (58)', async () => {
@@ -49,6 +58,27 @@ describe('ExpenseDetailView', () => {
     expect(screen.getByLabelText('Source, Typed in')).toBeTruthy()
     expect(screen.queryByTestId('expense-detail-message')).toBeNull()
     expect(screen.queryByText('Account')).toBeNull()
+  })
+
+  it('titles a typed expense with no name by its category, also in Recategorise, and leaves it out of the delete question', async () => {
+    await render(
+      <TypedWithoutName
+        confirmingDelete
+        recategorise={Recategorise.args.recategorise!}
+      />,
+      { wrapper: GestureHandlerRootView }
+    )
+
+    expect(screen.getByRole('header', { name: 'Food & dining' })).toBeTruthy()
+    expect(screen.getByText('Recategorise · Food & dining')).toBeTruthy()
+    expect(screen.getByText('Delete this expense of ₹120? It comes off your totals straight away.')).toBeTruthy()
+    expect(screen.queryByText(/Unknown/)).toBeNull()
+  })
+
+  it('keeps Unknown for an SMS whose merchant could not be read', async () => {
+    await render(<FromSms expense={{ ...FromSms.args.expense!, merchantName: 'Unknown' }} />)
+
+    expect(screen.getByRole('header', { name: 'Unknown' })).toBeTruthy()
   })
 
   it('shows what is known of the account', async () => {
@@ -146,6 +176,7 @@ describe('ExpenseDetailView', () => {
     ['FromSms', FromSms],
     ['FromStatement', FromStatement],
     ['Typed', Typed],
+    ['TypedWithoutName', TypedWithoutName],
     ['BankOnly', BankOnly],
     ['LongContent', LongContent],
     ['DeleteDialog', DeleteDialog],

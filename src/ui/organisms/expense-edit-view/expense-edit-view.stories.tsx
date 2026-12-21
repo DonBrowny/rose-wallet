@@ -33,6 +33,8 @@ const FROM_STATEMENT: Expense = {
   statementName: 'HDFC savings',
 }
 
+const TYPED: Expense = { ...FROM_SMS, merchantName: 'Chai with Anjali', source: 'manual', smsBody: undefined }
+
 const meta = {
   title: 'Organisms/ExpenseEditView',
   component: ExpenseEditView,
@@ -81,8 +83,13 @@ export const FromSms: Story = {}
 /** Read from a bank statement: the statement line under the template's name, dated without a time. */
 export const FromStatement: Story = { args: { expense: FROM_STATEMENT, merchant: 'Blue Tokai Coffee' } }
 
-/** Typed in (#109): no message. */
-export const Typed: Story = { args: { expense: { ...FROM_SMS, source: 'manual', smsBody: undefined } } }
+/** Typed in (#109): what it was in place of the merchant, and no message. */
+export const Typed: Story = { args: { expense: TYPED, merchant: TYPED.merchantName } }
+
+/** Typed in without saying what it was: the field is empty. */
+export const TypedWithoutName: Story = {
+  args: { expense: { ...TYPED, merchantName: 'Unknown' }, merchant: '' },
+}
 
 /** The amount was cleared: Save is off. */
 export const NoAmount: Story = { args: { amount: '', saveDisabled: true } }

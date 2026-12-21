@@ -2,7 +2,8 @@ import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import * as stories from './all-expenses-view.stories'
 
-const { Playground, CurrentMonth, PastMonth, Empty, EmptyPastMonth, Loading, Failed } = composeStories(stories)
+const { Playground, CurrentMonth, PastMonth, WithoutName, Empty, EmptyPastMonth, Loading, Failed } =
+  composeStories(stories)
 
 describe('AllExpensesView', () => {
   it('shows the month in the bar', async () => {
@@ -26,6 +27,16 @@ describe('AllExpensesView', () => {
     expect(screen.getByLabelText('Blue Tokai Coffee, ₹480, Read from SMS, Food & dining')).toBeTruthy()
     expect(screen.getByLabelText('BigBasket, ₹2,140, Read from statement, Groceries')).toBeTruthy()
     expect(screen.getByLabelText('Chai with Anjali, ₹120, Typed in, Food & dining')).toBeTruthy()
+  })
+
+  it('titles a typed expense with no name by its category, with "Typed in" below, and leaves the rest Unknown', async () => {
+    await render(<WithoutName />)
+
+    expect(screen.getByLabelText('Food & dining, ₹50, Typed in')).toBeTruthy()
+    expect(screen.getAllByText('Food & dining', { includeHiddenElements: true })).toHaveLength(1)
+    expect(screen.getByText('Typed in', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByLabelText('Unknown, ₹80, Typed in, Uncategorized')).toBeTruthy()
+    expect(screen.getByLabelText('Unknown, ₹265, Read from SMS, Transport')).toBeTruthy()
   })
 
   it('opens the expense a row is for', async () => {

@@ -19,6 +19,7 @@ const {
   NoExpenses,
   Loading,
   LongContent,
+  WithoutName,
 } = composeStories(stories)
 
 describe('HomeView', () => {
@@ -96,6 +97,13 @@ describe('HomeView', () => {
     await render(<FreshMonth />)
     expect(screen.getByText('Recent')).toBeTruthy()
     expect(screen.queryByTestId('home-ways-in')).toBeNull()
+  })
+
+  it('titles a typed expense with no name by its category, and an SMS one Unknown', async () => {
+    await render(<WithoutName />)
+
+    expect(screen.getByLabelText('Food & dining, ₹50, Typed in, Today · 9:12 AM')).toBeTruthy()
+    expect(screen.getByLabelText('Unknown, ₹265, Read from SMS, Today · 8:40 AM')).toBeTruthy()
   })
 
   it.each([undefined, null, 0])('asks for a budget in place of the meter when it is %s', async (budget) => {

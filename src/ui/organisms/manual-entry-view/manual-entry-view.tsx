@@ -1,0 +1,157 @@
+import { Button } from '@/ui/atoms/button/button'
+import { TextField } from '@/ui/atoms/text-field/text-field'
+import { Text } from '@/ui/atoms/text/text'
+import { AmountKeypad } from '@/ui/molecules/amount-keypad/amount-keypad'
+import { AppBar } from '@/ui/molecules/app-bar/app-bar'
+import { CategoryChips } from '@/ui/molecules/category-chips/category-chips'
+import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
+import { formatExpenseDay } from '@/utils/date/format-expense-day'
+import { formatTypedAmount, type AmountKey } from '@/utils/expense/type-amount'
+import { X } from 'lucide-react-native'
+import { useRef, type ComponentRef } from 'react'
+import { Pressable, ScrollView, View } from 'react-native'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
+import { styles } from './manual-entry-view.styles'
+import { NAME_FIELD } from './name-field'
+
+export interface ManualEntryViewProps {
+  /** The amount typed so far, "" for none (typeAmount). */
+  amount: string
+  onAmountKey: (key: AmountKey) => void
+  /** The amount is tapped while the phone's keyboard is up: closes the keyboard, so the keypad comes back. */
+  onPressAmount: () => void
+  /** The time now: under an amount, it says when the expense will be saved. */
+  now: Date
+  /** The chips. With none, the expense is saved uncategorized. */
+  categories: PickerCategory[]
+  categoryId: number | null
+  onSelectCategory: (id: number) => void
+  /** What it was; may be blank. */
+  name: string
+  onChangeName: (name: string) => void
+  /** The phone's keyboard is up, for the name: it takes the keypad's place. */
+  isKeyboardShown?: boolean
+  /** The save is under way or done: Save is off, so the expense is saved once. */
+  isSaving?: boolean
+  onBack: () => void
+  onSave: () => void
+}
+
+/** Type in an expense (11): the amount on a keypad, its category, what it was, and Save. */
+export function ManualEntryView({
+  amount,
+  onAmountKey,
+  onPressAmount,
+  now,
+  categories,
+  categoryId,
+  onSelectCategory,
+  name,
+  onChangeName,
+  isKeyboardShown = false,
+  isSaving = false,
+  onBack,
+  onSave,
+}: ManualEntryViewProps) {
+  const hasAmount = Number(amount) > 0
+  const shownAmount = formatTypedAmount(amount)
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+
+  // On a small phone the keyboard leaves little room: the name, last in the scroll, must not end up below it.
+  function keepNameInView() {
+    if (isKeyboardShown) scrollRef.current?.scrollToEnd({ animated: false })
+  }
+
+  return (
+    <KeyboardAvoidingView
+      behavior='padding'
+      style={styles.container}
+    >
+      <AppBar
+        title='New expense'
+        backIcon={X}
+        onBack={onBack}
+      />
+      {/* Outside the scroll, so the amount stays in view while the name is typed. */}
+      <View style={styles.top}>
+        <Pressable
+          testID='entry-amount'
+          accessibilityLabel={`Amount, ₹${shownAmount}`}
+          // TalkBack reads the amount as it is typed.
+          accessibilityLiveRegion='polite'
+          // A button only while it does something: bring the keypad back.
+          accessibilityRole={isKeyboardShown ? 'button' : undefined}
+          accessibilityHint={isKeyboardShown ? 'Shows the keypad' : undefined}
+          focusable={isKeyboardShown}
+          onPress={isKeyboardShown ? onPressAmount : undefined}
+          style={styles.amount}
+        >
+          <Text
+            variant='headingMd'
+            tone='subtle'
+          >
+            ₹
+          </Text>
+          <View style={styles.number}>
+            <Text
+              variant='amountXl'
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={amount === '' ? styles.emptyAmount : undefined}
+            >
+              {shownAmount}
+            </Text>
+          </View>
+        </Pressable>
+        <Text
+          testID='entry-hint'
+          variant='meta'
+          tone='subtle'
+          align='center'
+          style={styles.hint}
+        >
+          {hasAmount ? formatExpenseDay(now, now) : 'Enter an amount'}
+        </Text>
+      </View>
+      <ScrollView
+        ref={scrollRef}
+        testID='entry-scroll'
+        onLayout={keepNameInView}
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps='handled'
+        showsVerticalScrollIndicator={false}
+      >
+        {categories.length > 0 ? (
+          <CategoryChips
+            testID='entry-category'
+            categories={categories}
+            selectedId={categoryId}
+            onSelect={onSelectCategory}
+          />
+        ) : null}
+        <TextField
+          testID='entry-name'
+          {...NAME_FIELD}
+          value={name}
+          onChangeText={onChangeName}
+        />
+      </ScrollView>
+      {isKeyboardShown ? null : (
+        <AmountKeypad
+          onKey={onAmountKey}
+          style={styles.keypad}
+        />
+      )}
+      <View style={styles.footer(isKeyboardShown)}>
+        <Button
+          testID='entry-save'
+          label='Save expense'
+          fullWidth
+          disabled={!hasAmount || isSaving}
+          onPress={onSave}
+        />
+      </View>
+    </KeyboardAvoidingView>
+  )
+}

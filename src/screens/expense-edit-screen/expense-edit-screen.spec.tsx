@@ -1,7 +1,7 @@
 import type { Category } from '@/db/schema'
 import { getAllCategories } from '@/services/database/categories-repository'
 import { setMerchantCategory } from '@/services/database/merchant-category-groups-repository'
-import { getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
+import { findMerchantByName, getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
 import {
   countMerchantExpenses,
   fetchExpenseDetail,
@@ -180,6 +180,81 @@ describe('ExpenseEditScreen', () => {
     await act(async () => {})
 
     expect(getOrCreateMerchantIdByName).toHaveBeenCalledWith(undefined, 'Unknown')
+  })
+
+  describe('a typed expense', () => {
+    const typed = (merchantId: number | null, merchantName: string): ExpenseDetail => ({
+      ...EXPENSE,
+      source: 'manual',
+      smsSender: undefined,
+      smsBody: undefined,
+      merchantId,
+      merchantName,
+    })
+
+    async function renderTyped(expense: ExpenseDetail) {
+      jest.mocked(fetchExpenseDetail).mockResolvedValue(expense)
+      await renderScreen(false)
+      await screen.findByLabelText('What was it?')
+    }
+
+    async function save() {
+      await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+      await act(async () => {})
+    }
+
+    it('starts with an empty name when it has none, and stays without one', async () => {
+      await renderTyped(typed(null, 'Unknown'))
+      expect(screen.getByTestId('edit-merchant').props.value).toBe('')
+
+      await fireEvent.changeText(screen.getByTestId('edit-amount'), '600')
+      await save()
+
+      expect(getOrCreateMerchantIdByName).not.toHaveBeenCalled()
+      expect(updateTransaction).toHaveBeenCalledWith(undefined, { id: 5, amount: 600, merchantId: null, categoryId: 9 })
+    })
+
+    it('loses its merchant when the name is cleared', async () => {
+      await renderTyped(typed(3, 'Chai with Anjali'))
+      expect(screen.getByTestId('edit-merchant').props.value).toBe('Chai with Anjali')
+
+      await fireEvent.changeText(screen.getByTestId('edit-merchant'), ' ')
+      await save()
+
+      expect(getOrCreateMerchantIdByName).not.toHaveBeenCalled()
+      expect(updateTransaction).toHaveBeenCalledWith(undefined, { id: 5, amount: 560, merchantId: null, categoryId: 9 })
+    })
+
+    it('gets a merchant when it is given a name', async () => {
+      await renderTyped(typed(null, 'Unknown'))
+
+      await fireEvent.changeText(screen.getByTestId('edit-merchant'), 'Auto to office')
+      await save()
+
+      expect(getOrCreateMerchantIdByName).toHaveBeenCalledWith(undefined, 'Auto to office')
+      expect(updateTransaction).toHaveBeenCalledWith(undefined, expect.objectContaining({ merchantId: 11 }))
+    })
+
+    it('finds the merchant whatever its capitals, as New expense does', async () => {
+      jest.mocked(findMerchantByName).mockResolvedValueOnce({ id: 4, name: 'Swiggy' })
+      await renderTyped(typed(null, 'Unknown'))
+
+      await fireEvent.changeText(screen.getByTestId('edit-merchant'), 'swiggy')
+      await save()
+
+      expect(findMerchantByName).toHaveBeenCalledWith(undefined, 'swiggy')
+      expect(updateTransaction).toHaveBeenCalledWith(undefined, expect.objectContaining({ merchantId: 4 }))
+    })
+
+    it('keeps a change of capitals', async () => {
+      await renderTyped(typed(3, 'auto to office'))
+
+      await fireEvent.changeText(screen.getByTestId('edit-merchant'), 'Auto to office')
+      await save()
+
+      expect(findMerchantByName).not.toHaveBeenCalled()
+      expect(getOrCreateMerchantIdByName).toHaveBeenCalledWith(undefined, 'Auto to office')
+    })
   })
 
   it('goes back without saving', async () => {

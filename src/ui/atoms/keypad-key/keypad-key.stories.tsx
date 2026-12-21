@@ -1,7 +1,5 @@
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
-import { Text } from '@/ui/atoms/text/text'
 import type { Meta, StoryObj } from '@storybook/react-native'
-import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { KeypadKey } from './keypad-key'
@@ -88,74 +86,11 @@ export const Disabled: Story = {
   ),
 }
 
-const rows = [
-  ['1', '2', '3'],
-  ['4', '5', '6'],
-  ['7', '8', '9'],
-]
-
-/** The whole keypad of 11-Manual-entry. Type an amount; a long press on delete clears it. */
-export const Keypad: Story = {
-  render: function KeypadStory() {
-    const [amount, setAmount] = useState('')
-
-    return (
-      <StoryScroll>
-        <StorySection title='amount'>
-          <Text
-            variant='headingSm'
-            tabular
-          >{`₹${amount || '0'}`}</Text>
-        </StorySection>
-        <View style={storyStyles.keypad}>
-          {rows.map((row) => (
-            <View
-              key={row.join('')}
-              style={storyStyles.keypadRow}
-            >
-              {row.map((digit) => (
-                <KeypadKey
-                  key={digit}
-                  label={digit}
-                  onPress={() => setAmount((current) => current + digit)}
-                />
-              ))}
-            </View>
-          ))}
-          <View style={storyStyles.keypadRow}>
-            <KeypadKey
-              label='·'
-              accessibilityLabel='Decimal point'
-              onPress={() => setAmount((current) => (current.includes('.') ? current : `${current || '0'}.`))}
-            />
-            <KeypadKey
-              label='0'
-              onPress={() => setAmount((current) => current + '0')}
-            />
-            <KeypadKey
-              kind='delete'
-              onPress={() => setAmount((current) => current.slice(0, -1))}
-              onLongPress={() => setAmount('')}
-            />
-          </View>
-        </View>
-      </StoryScroll>
-    )
-  },
-}
-
 const storyStyles = StyleSheet.create((theme) => ({
   // The board draws keys 96 wide.
   row: {
     flexDirection: 'row',
     gap: theme.spacing.xxs,
     width: 3 * 96 + 2 * theme.spacing.xxs,
-  },
-  keypad: {
-    gap: theme.spacing.xxs,
-  },
-  keypadRow: {
-    flexDirection: 'row',
-    gap: theme.spacing.xxs,
   },
 }))

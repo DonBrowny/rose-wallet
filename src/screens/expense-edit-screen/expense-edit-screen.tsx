@@ -6,6 +6,7 @@ import { switchMerchantId } from '@/screens/expense-detail-screen/expense-detail
 import type { Expense } from '@/types/expense'
 import { ExpenseEditView } from '@/ui/organisms/expense-edit-view/expense-edit-view'
 import { expenseCategoryLook } from '@/utils/category/category-look'
+import { isTypedWithoutName, UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
@@ -28,7 +29,7 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
   const router = useRouter()
   const updateExpense = useUpdateExpense()
   const categories = usePickerCategories()
-  const [merchant, setMerchant] = useState(expense.merchantName)
+  const [merchant, setMerchant] = useState(isTypedWithoutName(expense) ? '' : expense.merchantName)
   // Null until the sheet moves the expense: then the chosen category, and whether the merchant's follow.
   const [moved, setMoved] = useState<{ categoryId: number; allFromMerchant: boolean } | null>(null)
   const [recategorising, setRecategorising] = useState(false)
@@ -47,13 +48,17 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
     look: chosen?.look ?? expenseCategoryLook(expense),
   }
 
+  const isTyped = expense.source === 'manual'
+
   function save() {
     if (amount === null || updateExpense.isPending) return
     updateExpense.mutate(
       {
         id: expense.id,
         amount,
-        merchantName: merchant.trim() || 'Unknown',
+        merchantName: merchant.trim() || (isTyped ? null : UNKNOWN_MERCHANT),
+        // A change of capitals only is a correction, and is kept.
+        ignoreCase: isTyped && merchant.trim().toLowerCase() !== expense.merchantName.toLowerCase(),
         categoryId,
         allFromMerchant: !!moved?.allFromMerchant && merchantId !== null,
       },

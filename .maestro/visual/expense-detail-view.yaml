@@ -114,3 +114,24 @@ tags:
       STORY: organisms-expensedetailview--long-content
       THEME: extraDark
       CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--typed-without-name in light
+    env:
+      STORY: organisms-expensedetailview--typed-without-name
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--typed-without-name in dark
+    env:
+      STORY: organisms-expensedetailview--typed-without-name
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--typed-without-name in extraDark
+    env:
+      STORY: organisms-expensedetailview--typed-without-name
+      THEME: extraDark
+      CROP: expense-detail-frame

@@ -11,6 +11,7 @@ import { RecategoriseSheet, type RecategoriseState } from '@/ui/organisms/recate
 import { expenseCategoryLook } from '@/utils/category/category-look'
 import { formatExpenseMoment } from '@/utils/date/format-expense-moment'
 import { expenseSourceText } from '@/utils/expense/expense-source-text'
+import { expenseTitle, isTypedWithoutName } from '@/utils/expense/expense-title'
 import { formatAccount } from '@/utils/expense/format-account'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { formatShare } from '@/utils/formatter/format-share'
@@ -69,6 +70,8 @@ export function ExpenseDetailView({
 }: ExpenseDetailViewProps) {
   const amount = formatAmount(expense.amount)
   const message = expenseSourceText(expense)
+  const title = expenseTitle(expense)
+  const from = isTypedWithoutName(expense) ? '' : ` from ${expense.merchantName}`
 
   return (
     <View style={styles.container}>
@@ -118,7 +121,7 @@ export function ExpenseDetailView({
             accessibilityRole='header'
             style={styles.merchant}
           >
-            {expense.merchantName}
+            {title}
           </Text>
           <Text
             variant='caption'
@@ -157,13 +160,13 @@ export function ExpenseDetailView({
         onClose={onCancelDelete}
         onConfirm={onConfirmDelete}
         title='Delete expense?'
-        message={`Delete this expense of ₹${amount} from ${expense.merchantName}? It comes off your totals straight away.`}
+        message={`Delete this expense of ₹${amount}${from}? It comes off your totals straight away.`}
         confirmLabel='Delete'
         destructive
       />
       <RecategoriseSheet
         {...recategorise}
-        merchantName={expense.merchantName}
+        merchantName={title}
         currentCategoryId={expense.categoryId ?? null}
       />
     </View>

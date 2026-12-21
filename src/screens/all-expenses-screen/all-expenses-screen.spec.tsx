@@ -126,6 +126,7 @@ describe('AllExpensesScreen', () => {
   })
 
   it.each([
+    ['Type it in', '/(shared)/manual-entry'],
     ['Scan messages', '/(shared)/add-expense'],
     ['Import a statement', '/(shared)/import-statement'],
   ])('opens %s from the add sheet and closes the sheet', async (option, href) => {

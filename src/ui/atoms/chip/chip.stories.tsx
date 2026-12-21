@@ -1,5 +1,6 @@
 import { StoryRow, StoryScroll, StorySection } from '@/gallery/story-layout'
 import { CATEGORIES, type CategoryKey } from '@/theme/expense-tokens'
+import type { CategoryLetterLook } from '@/utils/category/category-look'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -74,6 +75,35 @@ export const Category: Story = {
           </StoryRow>
         </StorySection>
       ))}
+    </StoryScroll>
+  ),
+}
+
+const pets: CategoryLetterLook = { kind: 'letter', letter: 'P', slot: 6 }
+
+/** A category with no icon shows its letter (68). A label too long for the row is cut. */
+export const Letter: Story = {
+  render: () => (
+    <StoryScroll>
+      <StorySection title='selected · not selected'>
+        <StoryRow>
+          <Chip
+            label='Pets'
+            letter={pets}
+            selected
+          />
+          <Chip
+            label='Pets'
+            letter={pets}
+          />
+        </StoryRow>
+      </StorySection>
+      <StorySection title='a long name'>
+        <Chip
+          label='Weekend trips with the whole family and friends from college'
+          letter={{ kind: 'letter', letter: 'W', slot: 5 }}
+        />
+      </StorySection>
     </StoryScroll>
   ),
 }

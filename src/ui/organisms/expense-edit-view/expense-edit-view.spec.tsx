@@ -4,7 +4,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { OTHER_LOOK } from '@/utils/category/category-look'
 import * as stories from './expense-edit-view.stories'
 
-const { Playground, FromSms, FromStatement, Typed, NoAmount, Recategorise } = composeStories(stories)
+const { Playground, FromSms, FromStatement, Typed, TypedWithoutName, NoAmount, Recategorise } = composeStories(stories)
 
 describe('ExpenseEditView', () => {
   it('fills Merchant, Category and Amount', async () => {
@@ -44,6 +44,61 @@ describe('ExpenseEditView', () => {
     await render(<Typed />)
 
     expect(screen.queryByTestId('edit-message')).toBeNull()
+  })
+
+  it('asks what a typed expense was, as New expense does, in place of the merchant', async () => {
+    await render(<TypedWithoutName />)
+
+    expect(screen.queryByText('Merchant')).toBeNull()
+    expect(screen.getByLabelText('What was it?').props).toMatchObject({
+      value: '',
+      placeholder: 'Optional, e.g. Auto to office',
+      autoCapitalize: 'sentences',
+      maxLength: 40,
+    })
+  })
+
+  it('does not cut a typed expense whose merchant has a longer name', async () => {
+    const merchant = 'Sri Lakshmi Venkateswara Provision Stores and General Merchants'
+    const expense = { ...Typed.args.expense!, merchantName: merchant }
+    const { rerender } = await render(
+      <Typed
+        expense={expense}
+        merchant={merchant}
+      />
+    )
+    expect(screen.getByLabelText('What was it?').props).toMatchObject({ value: merchant, maxLength: merchant.length })
+
+    // A deleted letter can be typed again.
+    await rerender(
+      <Typed
+        expense={expense}
+        merchant={merchant.slice(0, -1)}
+      />
+    )
+    expect(screen.getByLabelText('What was it?').props.maxLength).toBe(merchant.length)
+  })
+
+  it.each([
+    ['an SMS', FromSms],
+    ['a statement', FromStatement],
+  ])('keeps "Merchant" for %s', async (_, Story) => {
+    await render(<Story />)
+
+    expect(screen.getByLabelText('Merchant')).toBeTruthy()
+    expect(screen.queryByText('What was it?')).toBeNull()
+  })
+
+  it('names a typed expense with no name by the category it will be saved with in the Recategorise sheet', async () => {
+    await render(
+      <TypedWithoutName
+        category={{ id: 4, name: 'Bills', look: OTHER_LOOK }}
+        recategorise={Recategorise.args.recategorise!}
+      />,
+      { wrapper: GestureHandlerRootView }
+    )
+
+    expect(screen.getByText('Recategorise · Bills')).toBeTruthy()
   })
 
   it('has Save and no Delete', async () => {
@@ -105,6 +160,7 @@ describe('ExpenseEditView', () => {
     ['FromSms', FromSms],
     ['FromStatement', FromStatement],
     ['Typed', Typed],
+    ['TypedWithoutName', TypedWithoutName],
     ['NoAmount', NoAmount],
   ])('renders the %s story', async (_, Story) => {
     await render(<Story />)

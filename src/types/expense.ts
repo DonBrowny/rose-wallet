@@ -43,12 +43,14 @@ export interface InsertTransactionInput extends Pick<
 > {
   occurredAt: Date
   smsId?: number | null
-  categoryId: number
-  merchantId: number
+  /** Null for an expense typed in without one. */
+  categoryId: number | null
+  merchantId: number | null
 }
 
 export interface UpdateTransactionInput extends Pick<Transaction, 'id' | 'amount'> {
-  merchantId: number
+  /** Null for a typed expense with no name. */
+  merchantId: number | null
   /** Null keeps the expense uncategorized. */
   categoryId: number | null
 }

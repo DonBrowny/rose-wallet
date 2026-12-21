@@ -29,6 +29,7 @@ export const light = {
     textMuted: '#4c5856', // supporting copy
     textSubtle, // meta, labels (≥4.5:1)
     iconSubtle, // chevrons, decorative icons only (≥3:1), never body text
+    amountPlaceholder: iconSubtle, // empty value in a large amount display (44 dp and up) only
     brand: '#234e4b',
     brandHover: '#1b3f3c',
     brandPressed: '#143230',

@@ -1,0 +1,262 @@
+# Visual test of New expense (#109) in each of its states against its baselines.
+#
+#   pnpm test:visual manual-entry-view           compare
+#   pnpm test:visual:update manual-entry-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: New expense looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--empty in light
+    env:
+      STORY: organisms-manualentryview--empty
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--empty in dark
+    env:
+      STORY: organisms-manualentryview--empty
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--empty in extraDark
+    env:
+      STORY: organisms-manualentryview--empty
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--filled in light
+    env:
+      STORY: organisms-manualentryview--filled
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--filled in dark
+    env:
+      STORY: organisms-manualentryview--filled
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--filled in extraDark
+    env:
+      STORY: organisms-manualentryview--filled
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--large-amount in light
+    env:
+      STORY: organisms-manualentryview--large-amount
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--large-amount in dark
+    env:
+      STORY: organisms-manualentryview--large-amount
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--large-amount in extraDark
+    env:
+      STORY: organisms-manualentryview--large-amount
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--long-names in light
+    env:
+      STORY: organisms-manualentryview--long-names
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--long-names in dark
+    env:
+      STORY: organisms-manualentryview--long-names
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--long-names in extraDark
+    env:
+      STORY: organisms-manualentryview--long-names
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--narrow in light
+    env:
+      STORY: organisms-manualentryview--narrow
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--narrow in dark
+    env:
+      STORY: organisms-manualentryview--narrow
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--narrow in extraDark
+    env:
+      STORY: organisms-manualentryview--narrow
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--no-categories in light
+    env:
+      STORY: organisms-manualentryview--no-categories
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--no-categories in dark
+    env:
+      STORY: organisms-manualentryview--no-categories
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--no-categories in extraDark
+    env:
+      STORY: organisms-manualentryview--no-categories
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--naming in light
+    env:
+      STORY: organisms-manualentryview--naming
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--naming in dark
+    env:
+      STORY: organisms-manualentryview--naming
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--naming in extraDark
+    env:
+      STORY: organisms-manualentryview--naming
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--saving in light
+    env:
+      STORY: organisms-manualentryview--saving
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--saving in dark
+    env:
+      STORY: organisms-manualentryview--saving
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--saving in extraDark
+    env:
+      STORY: organisms-manualentryview--saving
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--save-failed in light
+    env:
+      STORY: organisms-manualentryview--save-failed
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--save-failed in dark
+    env:
+      STORY: organisms-manualentryview--save-failed
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--save-failed in extraDark
+    env:
+      STORY: organisms-manualentryview--save-failed
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--naming-no-amount in light
+    env:
+      STORY: organisms-manualentryview--naming-no-amount
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--naming-no-amount in dark
+    env:
+      STORY: organisms-manualentryview--naming-no-amount
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--naming-no-amount in extraDark
+    env:
+      STORY: organisms-manualentryview--naming-no-amount
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--naming-narrow in light
+    env:
+      STORY: organisms-manualentryview--naming-narrow
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--naming-narrow in dark
+    env:
+      STORY: organisms-manualentryview--naming-narrow
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--naming-narrow in extraDark
+    env:
+      STORY: organisms-manualentryview--naming-narrow
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--small in light
+    env:
+      STORY: organisms-manualentryview--small
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--small in dark
+    env:
+      STORY: organisms-manualentryview--small
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--small in extraDark
+    env:
+      STORY: organisms-manualentryview--small
+      THEME: extraDark
+      CROP: manual-entry-frame

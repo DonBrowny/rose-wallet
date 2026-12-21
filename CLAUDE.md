@@ -174,7 +174,7 @@ The app is being redesigned in two phases: Phase 1 built the themes, the `src/ui
 - **Product tokens** are in `src/theme/expense-tokens.ts` (categories, sources, pace colours, `slotColors`) and the pace model in `src/theme/pace.ts`. Neither holds a colour value.
 - **Never hard-code** a colour, font, radius or shadow in `src/ui`. If a value is missing, add a token to all three theme files. `src/ui/style-rules.spec.ts` enforces this in CI, and lists the few files allowed to call `useUnistyles()`, each with its reason.
 - **Status colours**: positive = under pace; warning = ahead of pace, or over the daily amount; danger = over budget, errors and destructive actions. Category colours are decoration only. The solid destructive button (`actionDangerBg` / `actionDangerFg`) is only for confirm dialogs.
-- **One filled primary button per screen.** Text has at least 4.5:1 contrast; `iconSubtle` is for icons only. Touch targets are at least 44 dp.
+- **One filled primary button per screen.** Text has at least 4.5:1 contrast; `iconSubtle` is for icons only, and `amountPlaceholder` for the empty value of a large amount (44 dp and up). Touch targets are at least 44 dp.
 - **The screens win.** Where a board (`design-handoff/design-system`), `design-handoff/unistyles/` or the handoff's per-theme sizes disagree with the screens (`design-handoff/html/screens`), build what the screens show and write the difference on the ticket. Take sizes from `design-handoff/html`, looks from the PNGs.
 - **Navigation in the new screens**: no tab bar; Home is the hub. Android Back does what the on-screen Back does, everywhere.
 - **Copy**: "Rose" (not Rosie); "message formats" (not patterns); statements are Excel or CSV (never PDF); message text is stored encrypted on the phone.

@@ -1,7 +1,7 @@
 import { BrandMark } from '@/ui/atoms/brand-mark/brand-mark'
 import { IconButton } from '@/ui/atoms/icon-button/icon-button'
 import { Text } from '@/ui/atoms/text/text'
-import { ArrowLeft, History, Settings } from 'lucide-react-native'
+import { ArrowLeft, History, Settings, type LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { HOME_ICON_SIZE, styles } from './app-bar.styles'
@@ -23,6 +23,8 @@ export interface SubScreenAppBarProps extends AppBarBaseProps {
   onBack?: () => void
   /** What Back does, read by TalkBack. Defaults to "Back". */
   backLabel?: string
+  /** Back's icon. Defaults to an arrow; New expense (11) draws an X. */
+  backIcon?: LucideIcon
   /**
    * A status pill, the Segmented control or an IconButton. An IconButton at the end gives back the
    * 12 dp around its icon with `marginRight: -12`, as Back does on the left.
@@ -47,7 +49,15 @@ export function AppBar(props: AppBarProps) {
   return <SubScreenAppBar {...props} />
 }
 
-function SubScreenAppBar({ title, onBack, backLabel = 'Back', right, safeTop = false, testID }: SubScreenAppBarProps) {
+function SubScreenAppBar({
+  title,
+  onBack,
+  backLabel = 'Back',
+  backIcon = ArrowLeft,
+  right,
+  safeTop = false,
+  testID,
+}: SubScreenAppBarProps) {
   return (
     <View
       testID={testID}
@@ -55,7 +65,7 @@ function SubScreenAppBar({ title, onBack, backLabel = 'Back', right, safeTop = f
     >
       {onBack ? (
         <IconButton
-          icon={ArrowLeft}
+          icon={backIcon}
           accessibilityLabel={backLabel}
           onPress={onBack}
           style={styles.back}

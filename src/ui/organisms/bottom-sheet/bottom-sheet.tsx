@@ -1,3 +1,4 @@
+import { useIsKeyboardShown } from '@/hooks/use-is-keyboard-shown'
 import { Scrim } from '@/ui/atoms/scrim/scrim'
 import { Text, type TextRef } from '@/ui/atoms/text/text'
 import { ActionPair, type ActionPairProps } from '@/ui/molecules/action-pair/action-pair'
@@ -8,9 +9,8 @@ import {
   type BottomSheetBackdropProps,
   type BottomSheetBackgroundProps,
 } from '@gorhom/bottom-sheet'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, type ReactNode } from 'react'
 import { AccessibilityInfo, BackHandler, View } from 'react-native'
-import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { UnistylesRuntime } from 'react-native-unistyles'
 import { styles } from './bottom-sheet.styles'
@@ -82,6 +82,7 @@ export function BottomSheet({
 
   // TalkBack cannot reach the screen behind an open sheet.
   useHideBehindSheet(visible)
+  // The sheet's foot loses the bottom inset as the keyboard rises: the keyboard covers the navigation bar.
   const isKeyboardShown = useIsKeyboardShown()
 
   // The library does not listen for the Android back button: close the sheet on it while it is open.
@@ -195,23 +196,6 @@ export function BottomSheet({
       )}
     </BottomSheetModal>
   )
-}
-
-// Whether the keyboard is up or on its way up. Read at the start of its animation, so the sheet's
-// foot loses the bottom inset as it rises: the keyboard covers the navigation bar.
-function useIsKeyboardShown(): boolean {
-  const [isShown, setIsShown] = useState(() => KeyboardController.isVisible())
-
-  useEffect(() => {
-    const show = KeyboardEvents.addListener('keyboardWillShow', () => setIsShown(true))
-    const hide = KeyboardEvents.addListener('keyboardWillHide', () => setIsShown(false))
-    return () => {
-      show.remove()
-      hide.remove()
-    }
-  }, [])
-
-  return isShown
 }
 
 interface SheetBackdropProps extends BottomSheetBackdropProps {

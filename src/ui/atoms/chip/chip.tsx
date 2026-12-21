@@ -1,5 +1,7 @@
+import { CategoryTile } from '@/ui/atoms/category-tile/category-tile'
 import { Icon } from '@/ui/atoms/icon/icon'
 import { Text } from '@/ui/atoms/text/text'
+import type { CategoryLetterLook } from '@/utils/category/category-look'
 import { Plus, type LucideIcon } from 'lucide-react-native'
 import { Pressable, type PressableProps } from 'react-native'
 import { CHIP_METRICS, chipHitSlop, chipIconColor, styles, type ChipKind, type ChipSize } from './chip.styles'
@@ -10,6 +12,8 @@ export interface ChipProps extends Pick<PressableProps, 'onPress' | 'testID' | '
   disabled?: boolean
   /** A Lucide icon before the label, such as a category's. The add kind draws a plus by default. */
   icon?: LucideIcon
+  /** A category with no icon: its letter, round, in the category's colours, in place of the icon (68). */
+  letter?: CategoryLetterLook
   /** Selected chips are surfaceSelected with a brandEdge border. Ignored by the add kind. */
   selected?: boolean
   /** Defaults to m (38 high). Every size takes taps over at least 44 dp. */
@@ -28,12 +32,13 @@ export interface ChipProps extends Pick<PressableProps, 'onPress' | 'testID' | '
 }
 
 /**
- * A choice the user taps: a category (with its icon), a filter or an amount preset. Category colours
- * are not used here: the icon takes the label's colour.
+ * A choice the user taps: a category (with its icon), a filter or an amount preset. The icon takes the
+ * label's colour, not the category's; only a category's letter has its colours.
  */
 export function Chip({
   label,
   icon,
+  letter,
   selected = false,
   size = 'm',
   kind = 'choice',
@@ -57,7 +62,14 @@ export function Chip({
       hitSlop={chipHitSlop(size)}
       style={({ pressed }) => styles.chip(size, kind, isSelected, pressed, disabled, glyph != null, stretch)}
     >
-      {glyph ? (
+      {letter ? (
+        <CategoryTile
+          look={letter}
+          size={20}
+          testID={rest.testID ? `${rest.testID}-tile` : undefined}
+          style={styles.letter}
+        />
+      ) : glyph ? (
         <Icon
           icon={glyph}
           testID={rest.testID ? `${rest.testID}-icon` : undefined}

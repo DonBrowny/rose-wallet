@@ -18,6 +18,7 @@ import type {
 import { FilterOptions } from '@/types/filters'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
+import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import { and, between, count, desc, eq, gte, inArray, isNull, ne, sum, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { categoryLookColumns } from './category-look-columns'
@@ -29,7 +30,8 @@ export function countedTransactions(): SQL {
   return and(isNull(transactions.deletedAt), eq(transactions.isTransfer, false)) as SQL
 }
 
-function countedExpenses(): SQL {
+/** The counted transactions that are spending: what every list, total and count shows. */
+export function countedExpenses(): SQL {
   return and(eq(transactions.type, TRANSACTION_TYPE.Debit), countedTransactions()) as SQL
 }
 
@@ -40,9 +42,10 @@ export interface TransactionSummary {
   amount: number
   type: Transaction['type']
   merchantName: string | null
+  categoryName: string | null
 }
 
-/** Date, amount, merchant and source of each transaction id that exists, deleted ones included. */
+/** Date, amount, merchant, category and source of each transaction id that exists, deleted ones included. */
 export async function fetchTransactionSummaries(
   db: AppDb,
   ids: readonly number[]
@@ -58,9 +61,11 @@ export async function fetchTransactionSummaries(
       amount: transactions.amount,
       type: transactions.type,
       merchantName: merchants.name,
+      categoryName: categories.name,
     })
     .from(transactions)
     .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
+    .leftJoin(categories, eq(transactions.categoryId, categories.id))
     .where(inArray(transactions.id, unique))
   return new Map(rows.map((row) => [row.id, row]))
 }
@@ -163,7 +168,7 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
     id: row.id,
     amount: row.amount,
     merchantId: row.merchantId,
-    merchantName: row.merchantName ?? 'Unknown',
+    merchantName: row.merchantName ?? UNKNOWN_MERCHANT,
     categoryId: row.categoryId,
     categoryName: row.categoryName ?? 'Uncategorized',
     categoryIcon: row.categoryIcon,
@@ -212,7 +217,7 @@ function toExpense(row: ListRow): Expense {
   return {
     id: row.id,
     amount: row.amount,
-    merchantName: row.merchantName ?? 'Unknown',
+    merchantName: row.merchantName ?? UNKNOWN_MERCHANT,
     categoryName: row.categoryName ?? 'Uncategorized',
     categoryIcon: row.categoryIcon,
     categoryColorSlot: row.categoryColorSlot,

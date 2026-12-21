@@ -26,6 +26,19 @@ function keyPaths(value: unknown, prefix = ''): string[] {
   return Object.entries(value).flatMap(([key, child]) => keyPaths(child, prefix ? `${prefix}.${key}` : key))
 }
 
+// WCAG's contrast ratio of two #rrggbb colours.
+function contrast(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const [red, green, blue] = [1, 3, 5].map((start) => {
+      const channel = parseInt(hex.slice(start, start + 2), 16) / 255
+      return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+  }
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (light + 0.05) / (dark + 0.05)
+}
+
 describe('themes', () => {
   it('registers light, dark and extraDark, in that order', () => {
     expect(themeNames).toEqual(['light', 'dark', 'extraDark'])
@@ -63,6 +76,12 @@ describe('themes', () => {
       })
     }
   )
+
+  // Large text needs 3:1 (WCAG 1.4.3): the empty 0 is drawn at 52 dp.
+  it.each(Object.entries(themes))('%s draws an empty amount in iconSubtle, 3:1 or more on the screen', (_, theme) => {
+    expect(theme.colors.amountPlaceholder).toBe(theme.colors.iconSubtle)
+    expect(contrast(theme.colors.amountPlaceholder, theme.colors.bgScreen)).toBeGreaterThanOrEqual(3)
+  })
 
   it.each(Object.entries(themes))('%s has shadows React Native can read', (_, theme) => {
     for (const { boxShadow } of Object.values(theme.elevation)) {
@@ -120,9 +139,9 @@ describe('themes', () => {
     }
   })
 
-  it('has 60 colours and 10 category slots in each theme', () => {
+  it('has 61 colours and 10 category slots in each theme', () => {
     for (const theme of Object.values(themes)) {
-      expect(Object.keys(theme.colors)).toHaveLength(60)
+      expect(Object.keys(theme.colors)).toHaveLength(61)
       expect(theme.categories).toHaveLength(10)
     }
   })

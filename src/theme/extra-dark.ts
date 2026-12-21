@@ -27,6 +27,7 @@ export const extraDark = {
     textMuted: '#b8b9bb', // supporting copy
     textSubtle, // meta, labels (≥4.5:1)
     iconSubtle, // chevrons, decorative icons only (≥3:1), never body text
+    amountPlaceholder: iconSubtle, // empty value in a large amount display (44 dp and up) only
     brand: '#494fdf',
     brandHover: '#4f55f1',
     brandPressed: '#3a40c4',

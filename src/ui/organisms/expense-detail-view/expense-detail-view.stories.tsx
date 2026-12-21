@@ -109,6 +109,9 @@ export const FromStatement: Story = { args: { expense: FROM_STATEMENT } }
 /** Typed in (#109): no message, no account. */
 export const Typed: Story = { args: { expense: TYPED } }
 
+/** Typed in without saying what it was: its category is the title. */
+export const TypedWithoutName: Story = { args: { expense: { ...TYPED, merchantId: null, merchantName: 'Unknown' } } }
+
 /** The bank is known but not the account. */
 export const BankOnly: Story = { args: { expense: { ...FROM_SMS, account: null } } }
 

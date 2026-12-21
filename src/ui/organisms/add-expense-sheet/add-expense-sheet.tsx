@@ -7,12 +7,19 @@ import { styles } from './add-expense-sheet.styles'
 export interface AddExpenseSheetProps {
   visible: boolean
   onClose: () => void
+  onTypeExpense: () => void
   onScanMessages: () => void
   onImportStatement: () => void
 }
 
-/** The ways to add an expense (05-Home-add-sheet). "Type it in" comes with #109. */
-export function AddExpenseSheet({ visible, onClose, onScanMessages, onImportStatement }: AddExpenseSheetProps) {
+/** The ways to add an expense (05-Home-add-sheet). */
+export function AddExpenseSheet({
+  visible,
+  onClose,
+  onTypeExpense,
+  onScanMessages,
+  onImportStatement,
+}: AddExpenseSheetProps) {
   return (
     <BottomSheet
       testID='add-expense-sheet'
@@ -21,6 +28,12 @@ export function AddExpenseSheet({ visible, onClose, onScanMessages, onImportStat
       label='Add an expense'
     >
       <View style={styles.options}>
+        <SheetOption
+          icon={SOURCES.manual.icon}
+          title='Type it in'
+          description='Cash, splits, anything the bank misses'
+          onPress={onTypeExpense}
+        />
         <SheetOption
           icon={SOURCES.sms.icon}
           title='Scan messages'

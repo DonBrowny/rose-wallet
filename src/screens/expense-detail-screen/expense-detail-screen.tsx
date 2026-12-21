@@ -7,12 +7,13 @@ import { useRestoreExpense } from '@/hooks/use-restore-expense'
 import type { Expense } from '@/types/expense'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { ExpenseDetailView } from '@/ui/organisms/expense-detail-view/expense-detail-view'
+import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 /** The merchant whose expenses the switch "Also use for all expenses from …" moves; null for none or Unknown. */
 export function switchMerchantId(expense: Pick<Expense, 'merchantId' | 'merchantName'>): number | null {
-  if (expense.merchantId == null || expense.merchantName === 'Unknown') return null
+  if (expense.merchantId == null || expense.merchantName === UNKNOWN_MERCHANT) return null
   return expense.merchantId
 }
 

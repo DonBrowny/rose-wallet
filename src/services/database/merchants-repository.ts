@@ -1,5 +1,5 @@
 import { merchantCategoryGroups, merchants, transactions, type Merchant } from '@/db/schema'
-import { and, count, eq, isNull, notExists, sql, sum } from 'drizzle-orm'
+import { and, count, eq, isNull, notExists, or, sql, sum } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
 export async function getOrCreateMerchantIdByName(db: AppDb, name: string): Promise<number> {
@@ -52,12 +52,16 @@ export async function getUncategorizedMerchants(db: AppDb): Promise<Uncategorize
     .sort((a, b) => b.total - a.total || a.merchantId - b.merchantId)
 }
 
-/** The merchant whose name is `name`, ignoring case and surrounding spaces. */
+/**
+ * The merchant whose name is `name`, ignoring surrounding spaces and the case of a to z: SQLite's lower() leaves
+ * other letters as they are, so "Élan" is found only as typed.
+ */
 export async function findMerchantByName(db: AppDb, name: string): Promise<Merchant | null> {
+  const trimmed = name.trim()
   const [row] = await db
     .select()
     .from(merchants)
-    .where(eq(sql`lower(${merchants.name})`, name.trim().toLowerCase()))
+    .where(or(eq(merchants.name, trimmed), eq(sql`lower(${merchants.name})`, trimmed.toLowerCase())))
     .orderBy(merchants.id)
   return row ?? null
 }

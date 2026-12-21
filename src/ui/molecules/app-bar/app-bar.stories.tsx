@@ -4,7 +4,7 @@ import { Segmented, type SegmentedOption } from '@/ui/atoms/segmented/segmented'
 import { StatusPill } from '@/ui/atoms/status-pill/status-pill'
 import { Text } from '@/ui/atoms/text/text'
 import type { Meta, StoryObj } from '@storybook/react-native'
-import { GalleryVerticalEnd, List, RefreshCw, Trash2 } from 'lucide-react-native'
+import { GalleryVerticalEnd, List, RefreshCw, Trash2, X } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
@@ -87,6 +87,15 @@ export const SubScreen: Story = {
           <View style={storyStyles.screen}>
             <AppBar
               title='Settings'
+              onBack={tap('Back')}
+            />
+          </View>
+        </StorySection>
+        <StorySection title='an x for back (11)'>
+          <View style={storyStyles.screen}>
+            <AppBar
+              title='New expense'
+              backIcon={X}
               onBack={tap('Back')}
             />
           </View>

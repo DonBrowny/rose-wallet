@@ -8,7 +8,7 @@ import { StyleSheet } from 'react-native'
 import { KeypadKey } from './keypad-key'
 import * as stories from './keypad-key.stories'
 
-const { Playground, States, Disabled, Keypad } = composeStories(stories)
+const { Playground, States, Disabled } = composeStories(stories)
 
 const theme = light
 
@@ -124,26 +124,10 @@ describe('KeypadKey', () => {
       ['Playground', Playground],
       ['States', States],
       ['Disabled', Disabled],
-      ['Keypad', Keypad],
     ])('renders %s', async (_, Story) => {
       await render(<Story />)
 
       expect(screen.toJSON()).toBeTruthy()
-    })
-
-    it('types and deletes an amount on the keypad', async () => {
-      await render(<Keypad />)
-
-      await fireEvent.press(screen.getByRole('button', { name: '4' }))
-      await fireEvent.press(screen.getByRole('button', { name: '8' }))
-      await fireEvent.press(screen.getByRole('button', { name: '0' }))
-      expect(screen.getByText('₹480')).toBeTruthy()
-
-      await fireEvent.press(screen.getByRole('button', { name: 'Delete' }))
-      expect(screen.getByText('₹48')).toBeTruthy()
-
-      await fireEvent(screen.getByRole('button', { name: 'Delete' }), 'longPress')
-      expect(screen.getByText('₹0')).toBeTruthy()
     })
   })
 })

@@ -125,6 +125,13 @@ describe('CategoryTile', () => {
       })
     })
 
+    it('is round at 20 dp, for a chip', async () => {
+      const { tile, letter } = await renderTile({ look: pets, size: 20 })
+
+      expect(tile).toMatchObject({ width: 20, height: 20, borderRadius: light.radius.chip })
+      expect(StyleSheet.flatten(letter?.props.style).fontSize).toBe(12)
+    })
+
     it.each(sizes)('draws the letter in the %s dp tile with its type token', async (size) => {
       const { letter } = await renderTile({ look: pets, size })
 

@@ -1,7 +1,7 @@
-import { categories } from '@/db/schema'
+import { categories, transactions, type NewTransaction } from '@/db/schema'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { asc } from 'drizzle-orm'
-import { setFavoriteCategories } from './categories-repository'
+import { getEntryCategories, setFavoriteCategories } from './categories-repository'
 
 let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('./db', () => ({
@@ -50,5 +50,62 @@ describe('categories repository', () => {
       { name: 'Pets', icon: null, colorSlot: 0, isFavorite: true },
       { name: 'Dairy', icon: null, colorSlot: 1, isFavorite: true },
     ])
+  })
+
+  describe('getEntryCategories', () => {
+    async function addCategories(names: string[], favorites: string[] = []) {
+      await local.db.insert(categories).values(names.map((name) => ({ name, isFavorite: favorites.includes(name) })))
+    }
+
+    async function spend(name: string, times: number, values: Partial<NewTransaction> = {}) {
+      const all = await local.db.select().from(categories)
+      const expense: NewTransaction = {
+        amount: 100,
+        type: 'debit',
+        categoryId: all.find((row) => row.name === name)?.id,
+        occurredAt: new Date(2026, 7, 18),
+        ...values,
+      }
+      await local.db.insert(transactions).values(Array.from({ length: times }, () => expense))
+    }
+
+    async function entryNames() {
+      return (await getEntryCategories()).map((category) => category.name)
+    }
+
+    const NAMES = ['Gym', 'Food', 'Health', 'Bills', 'Gifts', 'Transport', 'Pets', 'Groceries']
+    const HOME_STRIP = ['Food', 'Bills', 'Transport', 'Groceries']
+
+    it('gives the Home strip in its order, then the two others used most', async () => {
+      await addCategories(NAMES, HOME_STRIP)
+      await spend('Groceries', 4)
+      await spend('Pets', 3)
+      await spend('Gifts', 2)
+      await spend('Gym', 1)
+
+      expect(await entryNames()).toEqual([...HOME_STRIP, 'Pets', 'Gifts'])
+    })
+
+    it('counts only spending that is still there', async () => {
+      await addCategories(NAMES, HOME_STRIP)
+      await spend('Pets', 5, { deletedAt: new Date() })
+      await spend('Gifts', 5, { isTransfer: true })
+      await spend('Health', 5, { type: 'credit' })
+      await spend('Gym', 1)
+
+      expect(await entryNames()).toEqual([...HOME_STRIP, 'Gym', 'Health'])
+    })
+
+    it('fills up with the oldest categories when none is used', async () => {
+      await addCategories(NAMES, ['Food'])
+
+      expect(await entryNames()).toEqual(['Food', 'Gym', 'Health', 'Bills', 'Gifts', 'Transport'])
+    })
+
+    it('gives what there is when there are fewer than six', async () => {
+      await addCategories(['Food', 'Pets'], ['Pets'])
+
+      expect(await entryNames()).toEqual(['Pets', 'Food'])
+    })
   })
 })
