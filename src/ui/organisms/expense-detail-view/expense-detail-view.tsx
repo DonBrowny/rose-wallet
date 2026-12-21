@@ -7,6 +7,7 @@ import { ActionPair } from '@/ui/molecules/action-pair/action-pair'
 import { KeyValueList, type KeyValueItem } from '@/ui/molecules/key-value-list/key-value-list'
 import { SourceMessageCard } from '@/ui/molecules/source-message-card/source-message-card'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
+import { RecategoriseSheet, type RecategoriseState } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { expenseCategoryLook } from '@/utils/category/category-look'
 import { formatExpenseMoment } from '@/utils/date/format-expense-moment'
 import { expenseSourceText } from '@/utils/expense/expense-source-text'
@@ -26,6 +27,10 @@ export interface ExpenseDetailViewProps {
   onDelete: () => void
   onCancelDelete: () => void
   onConfirmDelete: () => void
+  /** Opens the Recategorise sheet. */
+  onRecategorise: () => void
+  /** The Recategorise sheet (60). */
+  recategorise: RecategoriseState
   onEdit: () => void
 }
 
@@ -47,7 +52,10 @@ function facts(expense: ExpenseDetail): KeyValueItem[] {
   ]
 }
 
-/** One expense (10, 58): what, how much, when, where it came from, and Edit. The bin asks first (61). */
+/**
+ * One expense (10, 58): what, how much, when, where it came from, Recategorise (60) and Edit. The bin asks
+ * first (61).
+ */
 export function ExpenseDetailView({
   expense,
   confirmingDelete = false,
@@ -55,6 +63,8 @@ export function ExpenseDetailView({
   onDelete,
   onCancelDelete,
   onConfirmDelete,
+  onRecategorise,
+  recategorise,
   onEdit,
 }: ExpenseDetailViewProps) {
   const amount = formatAmount(expense.amount)
@@ -135,6 +145,7 @@ export function ExpenseDetailView({
           ) : null}
           <ActionPair
             testID='expense-detail-actions'
+            secondary={{ label: 'Recategorise', onPress: onRecategorise, testID: 'expense-detail-recategorise' }}
             primary={{ label: 'Edit', onPress: onEdit, testID: 'expense-detail-edit' }}
             style={styles.actions}
           />
@@ -149,6 +160,11 @@ export function ExpenseDetailView({
         message={`Delete this expense of ₹${amount} from ${expense.merchantName}? It comes off your totals straight away.`}
         confirmLabel='Delete'
         destructive
+      />
+      <RecategoriseSheet
+        {...recategorise}
+        merchantName={expense.merchantName}
+        currentCategoryId={expense.categoryId ?? null}
       />
     </View>
   )

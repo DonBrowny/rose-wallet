@@ -1,15 +1,17 @@
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { OTHER_LOOK } from '@/utils/category/category-look'
 import * as stories from './expense-edit-view.stories'
 
-const { Playground, FromSms, FromStatement, Typed, NoAmount } = composeStories(stories)
+const { Playground, FromSms, FromStatement, Typed, NoAmount, Recategorise } = composeStories(stories)
 
 describe('ExpenseEditView', () => {
   it('fills Merchant, Category and Amount', async () => {
     await render(<FromSms />)
 
     expect(screen.getByTestId('edit-merchant').props.value).toBe('SUNRISE DAIRY')
-    expect(screen.getByTestId('edit-category').props.value).toBe('Other')
+    expect(screen.getByRole('button', { name: 'Category, Other' })).toBeTruthy()
     expect(screen.getByTestId('edit-amount').props.value).toBe('560')
     expect(screen.getByTestId('edit-amount').props.keyboardType).toBe('decimal-pad')
   })
@@ -53,14 +55,14 @@ describe('ExpenseEditView', () => {
 
   it('passes typing and taps on', async () => {
     const onChangeMerchant = jest.fn()
-    const onChangeCategory = jest.fn()
+    const onPressCategory = jest.fn()
     const onChangeAmount = jest.fn()
     const onSave = jest.fn()
     const onBack = jest.fn()
     await render(
       <FromSms
         onChangeMerchant={onChangeMerchant}
-        onChangeCategory={onChangeCategory}
+        onPressCategory={onPressCategory}
         onChangeAmount={onChangeAmount}
         onSave={onSave}
         onBack={onBack}
@@ -68,16 +70,25 @@ describe('ExpenseEditView', () => {
     )
 
     await fireEvent.changeText(screen.getByTestId('edit-merchant'), 'Sunrise Dairy')
-    await fireEvent.changeText(screen.getByTestId('edit-category'), 'Groceries')
+    await fireEvent.press(screen.getByTestId('edit-category'))
     await fireEvent.changeText(screen.getByTestId('edit-amount'), '600')
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
 
     expect(onChangeMerchant).toHaveBeenCalledWith('Sunrise Dairy')
-    expect(onChangeCategory).toHaveBeenCalledWith('Groceries')
+    expect(onPressCategory).toHaveBeenCalledTimes(1)
     expect(onChangeAmount).toHaveBeenCalledWith('600')
     expect(onSave).toHaveBeenCalledTimes(1)
     expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the Recategorise sheet over Edit for the merchant being edited, with the category chosen', async () => {
+    await render(<Recategorise category={{ id: 4, name: 'Bills', look: OTHER_LOOK }} />, {
+      wrapper: GestureHandlerRootView,
+    })
+
+    expect(screen.getByText('Recategorise · SUNRISE DAIRY')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Bills' }).props.accessibilityState).toEqual({ checked: true })
   })
 
   it('does not save while Save is off', async () => {

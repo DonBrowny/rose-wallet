@@ -1,10 +1,16 @@
-import { getOrCreateCategoryIdByName } from '@/services/database/category-names-repository'
-import { ensureMerchantCategoryGroup } from '@/services/database/merchant-category-groups-repository'
+import type { Category } from '@/db/schema'
+import { getFavoriteCategories } from '@/services/database/categories-repository'
+import { setMerchantCategory } from '@/services/database/merchant-category-groups-repository'
 import { getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
-import { fetchExpenseDetail, updateTransaction } from '@/services/database/transactions-repository'
+import {
+  countMerchantExpenses,
+  fetchExpenseDetail,
+  updateTransaction,
+} from '@/services/database/transactions-repository'
 import type { ExpenseDetail } from '@/types/expense'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { ExpenseEditScreen, parseAmount } from './expense-edit-screen'
 
 const mockRouter = { back: jest.fn() }
@@ -16,13 +22,15 @@ jest.mock('expo-router', () => ({
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/transactions-repository')
 jest.mock('@/services/database/merchants-repository')
-jest.mock('@/services/database/category-names-repository')
+jest.mock('@/services/database/categories-repository')
 jest.mock('@/services/database/merchant-category-groups-repository')
 
 const EXPENSE: ExpenseDetail = {
   id: 5,
   amount: 560,
+  merchantId: 3,
   merchantName: 'SUNRISE DAIRY',
+  categoryId: 9,
   categoryName: 'Other',
   categoryIcon: null,
   categoryColorSlot: null,
@@ -33,13 +41,19 @@ const EXPENSE: ExpenseDetail = {
   monthTotal: 62222,
 }
 
+const CATEGORIES: Category[] = [
+  { id: 9, name: 'Other', parentId: null, isFavorite: true, icon: null, colorSlot: 8 },
+  { id: 22, name: 'Groceries', parentId: null, isFavorite: true, icon: 'shopping-cart', colorSlot: 1 },
+]
+
 let queryClient: QueryClient
 
 beforeEach(() => {
   jest.clearAllMocks()
   jest.mocked(fetchExpenseDetail).mockResolvedValue(EXPENSE)
   jest.mocked(getOrCreateMerchantIdByName).mockResolvedValue(11)
-  jest.mocked(getOrCreateCategoryIdByName).mockResolvedValue(22)
+  jest.mocked(getFavoriteCategories).mockResolvedValue(CATEGORIES)
+  jest.mocked(countMerchantExpenses).mockResolvedValue(6)
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
 
@@ -47,9 +61,11 @@ afterEach(() => queryClient.clear())
 
 async function renderScreen(shown = true) {
   await render(
-    <QueryClientProvider client={queryClient}>
-      <ExpenseEditScreen />
-    </QueryClientProvider>
+    <GestureHandlerRootView>
+      <QueryClientProvider client={queryClient}>
+        <ExpenseEditScreen />
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   )
   if (shown) await screen.findByText('AD-ICICIT-S')
 }
@@ -73,28 +89,76 @@ describe('ExpenseEditScreen', () => {
     await renderScreen()
 
     expect(screen.getByTestId('edit-merchant').props.value).toBe('SUNRISE DAIRY')
-    expect(screen.getByTestId('edit-category').props.value).toBe('Other')
+    expect(screen.getByRole('button', { name: 'Category, Other' })).toBeTruthy()
     expect(screen.getByTestId('edit-amount').props.value).toBe('560')
     expect(screen.getByText('AD-ICICIT-S')).toBeTruthy()
   })
 
-  it('saves the merchant, category and amount, refreshes the lists, and goes back', async () => {
+  async function moveTo(name: string, allFromMerchant: boolean) {
+    await fireEvent.press(screen.getByTestId('edit-category'))
+    await screen.findByText('6 past expenses, and new ones as they arrive')
+    await fireEvent.press(screen.getByRole('radio', { name }))
+    if (allFromMerchant) await fireEvent.press(screen.getByRole('switch'))
+    await fireEvent.press(screen.getByTestId('recategorise-move'))
+  }
+
+  it('saves the merchant, the category chosen in the sheet and the amount, refreshes the lists, and goes back', async () => {
     const invalidate = jest.spyOn(queryClient, 'invalidateQueries')
     await renderScreen()
 
+    await moveTo('Groceries', false)
+    expect(screen.getByRole('button', { name: 'Category, Groceries' })).toBeTruthy()
+    // Nothing is saved before Save.
+    expect(updateTransaction).not.toHaveBeenCalled()
     await fireEvent.changeText(screen.getByTestId('edit-merchant'), ' Sunrise Dairy ')
-    await fireEvent.changeText(screen.getByTestId('edit-category'), 'Groceries')
     await fireEvent.changeText(screen.getByTestId('edit-amount'), '600')
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
     await act(async () => {})
 
     expect(getOrCreateMerchantIdByName).toHaveBeenCalledWith(undefined, 'Sunrise Dairy')
-    expect(getOrCreateCategoryIdByName).toHaveBeenCalledWith(undefined, 'Groceries')
     expect(updateTransaction).toHaveBeenCalledWith(undefined, { id: 5, amount: 600, merchantId: 11, categoryId: 22 })
-    expect(ensureMerchantCategoryGroup).toHaveBeenCalledWith(undefined, 11, 22)
+    // With the switch off, the merchant's other expenses and its category stay as they are.
+    expect(setMerchantCategory).not.toHaveBeenCalled()
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['expenses-by-month'] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['expense-detail'] })
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
+  })
+
+  it('with the switch on, moves every expense of the merchant on Save', async () => {
+    await renderScreen()
+
+    await moveTo('Groceries', true)
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+    await act(async () => {})
+
+    expect(updateTransaction).toHaveBeenCalledWith(undefined, { id: 5, amount: 560, merchantId: 11, categoryId: 22 })
+    expect(setMerchantCategory).toHaveBeenCalledWith(undefined, 11, 22, { moveAll: true })
+  })
+
+  it('leaves the switch out once the merchant is renamed, and moves only this expense', async () => {
+    await renderScreen()
+
+    await moveTo('Groceries', true)
+    await fireEvent.changeText(screen.getByTestId('edit-merchant'), 'Sunrise Milk Co')
+    await fireEvent.press(screen.getByTestId('edit-category'))
+    expect(screen.queryByRole('switch')).toBeNull()
+    await fireEvent.press(screen.getByTestId('recategorise-cancel'))
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+    await act(async () => {})
+
+    expect(updateTransaction).toHaveBeenCalledWith(undefined, { id: 5, amount: 560, merchantId: 11, categoryId: 22 })
+    expect(setMerchantCategory).not.toHaveBeenCalled()
+  })
+
+  it('keeps an uncategorized expense uncategorized when only the amount changes', async () => {
+    jest.mocked(fetchExpenseDetail).mockResolvedValue({ ...EXPENSE, categoryId: null, categoryName: 'Uncategorized' })
+    await renderScreen()
+
+    await fireEvent.changeText(screen.getByTestId('edit-amount'), '600')
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+    await act(async () => {})
+
+    expect(updateTransaction).toHaveBeenCalledWith(undefined, { id: 5, amount: 600, merchantId: 11, categoryId: null })
   })
 
   it('keeps Save off while the amount is not a number above zero', async () => {
@@ -108,16 +172,14 @@ describe('ExpenseEditScreen', () => {
     expect(mockRouter.back).not.toHaveBeenCalled()
   })
 
-  it('saves a cleared merchant as Unknown and a cleared category as Other, as before', async () => {
+  it('saves a cleared merchant as Unknown, as before', async () => {
     await renderScreen()
 
     await fireEvent.changeText(screen.getByTestId('edit-merchant'), '  ')
-    await fireEvent.changeText(screen.getByTestId('edit-category'), '')
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
     await act(async () => {})
 
     expect(getOrCreateMerchantIdByName).toHaveBeenCalledWith(undefined, 'Unknown')
-    expect(getOrCreateCategoryIdByName).toHaveBeenCalledWith(undefined, 'Other')
   })
 
   it('goes back without saving', async () => {

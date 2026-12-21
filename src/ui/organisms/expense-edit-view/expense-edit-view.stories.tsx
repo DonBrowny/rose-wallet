@@ -1,4 +1,6 @@
+import { STORY_PICKER_CATEGORIES } from '@/gallery/story-categories'
 import type { Expense } from '@/types/expense'
+import { OTHER_LOOK } from '@/utils/category/category-look'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
 import { ExpenseEditView } from './expense-edit-view'
@@ -37,15 +39,22 @@ const meta = {
   args: {
     expense: FROM_SMS,
     merchant: 'SUNRISE DAIRY',
-    category: 'Other',
+    category: { id: 11, name: 'Other', look: OTHER_LOOK },
     amount: '560',
     onChangeMerchant: noop,
-    onChangeCategory: noop,
+    onPressCategory: noop,
+    recategorise: {
+      visible: false,
+      categories: STORY_PICKER_CATEGORIES,
+      pastExpenseCount: 6,
+      onClose: noop,
+      onMove: noop,
+    },
     onChangeAmount: noop,
     onBack: noop,
     onSave: noop,
   },
-  parameters: { controls: { include: ['merchant', 'category', 'amount', 'saveDisabled'] } },
+  parameters: { controls: { include: ['merchant', 'amount', 'saveDisabled'] } },
   // A fixed height: the room Storybook leaves can change between two screenshots.
   decorators: [
     (Story) => (
@@ -77,3 +86,16 @@ export const Typed: Story = { args: { expense: { ...FROM_SMS, source: 'manual', 
 
 /** The amount was cleared: Save is off. */
 export const NoAmount: Story = { args: { amount: '', saveDisabled: true } }
+
+/** The Category field opened the Recategorise sheet (60) over Edit. */
+export const Recategorise: Story = {
+  args: {
+    recategorise: {
+      visible: true,
+      categories: STORY_PICKER_CATEGORIES,
+      pastExpenseCount: 6,
+      onClose: noop,
+      onMove: noop,
+    },
+  },
+}

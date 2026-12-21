@@ -1,7 +1,11 @@
 import { useGetExpenseDetail } from '@/hooks/use-get-expense-detail'
+import { useMerchantExpenseCount } from '@/hooks/use-merchant-expense-count'
+import { usePickerCategories } from '@/hooks/use-picker-categories'
 import { useUpdateExpense } from '@/hooks/use-update-expense'
+import { switchMerchantId } from '@/screens/expense-detail-screen/expense-detail-screen'
 import type { Expense } from '@/types/expense'
 import { ExpenseEditView } from '@/ui/organisms/expense-edit-view/expense-edit-view'
+import { expenseCategoryLook } from '@/utils/category/category-look'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
@@ -23,10 +27,25 @@ export function ExpenseEditScreen() {
 function ExpenseEditForm({ expense }: { expense: Expense }) {
   const router = useRouter()
   const updateExpense = useUpdateExpense()
+  const categories = usePickerCategories()
   const [merchant, setMerchant] = useState(expense.merchantName)
-  const [category, setCategory] = useState(expense.categoryName)
+  // Null until the sheet moves the expense: then the chosen category, and whether the merchant's follow.
+  const [moved, setMoved] = useState<{ categoryId: number; allFromMerchant: boolean } | null>(null)
+  const [recategorising, setRecategorising] = useState(false)
   const [amountText, setAmountText] = useState(String(expense.amount))
   const amount = parseAmount(amountText)
+  // The switch moves the saved merchant's expenses: it is left out once the merchant is renamed.
+  const isSameMerchant = merchant.trim() === expense.merchantName
+  const merchantId = isSameMerchant ? switchMerchantId(expense) : null
+  const pastExpenseCount = useMerchantExpenseCount(merchantId, expense.id).data
+
+  const categoryId = moved?.categoryId ?? expense.categoryId ?? null
+  const chosen = moved ? categories.find((category) => category.id === moved.categoryId) : undefined
+  const category = {
+    id: categoryId,
+    name: chosen?.name ?? expense.categoryName,
+    look: chosen?.look ?? expenseCategoryLook(expense),
+  }
 
   function save() {
     if (amount === null || updateExpense.isPending) return
@@ -35,7 +54,8 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
         id: expense.id,
         amount,
         merchantName: merchant.trim() || 'Unknown',
-        categoryName: category.trim() || 'Other',
+        categoryId,
+        allFromMerchant: !!moved?.allFromMerchant && merchantId !== null,
       },
       { onSuccess: () => router.back() }
     )
@@ -48,7 +68,14 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
       category={category}
       amount={amountText}
       onChangeMerchant={setMerchant}
-      onChangeCategory={setCategory}
+      onPressCategory={() => setRecategorising(true)}
+      recategorise={{
+        visible: recategorising,
+        categories,
+        pastExpenseCount: merchantId === null ? null : (pastExpenseCount ?? null),
+        onClose: () => setRecategorising(false),
+        onMove: (id, allFromMerchant) => setMoved({ categoryId: id, allFromMerchant }),
+      }}
       onChangeAmount={setAmountText}
       onBack={() => router.back()}
       onSave={save}

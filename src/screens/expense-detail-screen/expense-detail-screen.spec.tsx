@@ -1,9 +1,18 @@
-import { deleteTransaction, fetchExpenseDetail, restoreTransaction } from '@/services/database/transactions-repository'
+import type { Category } from '@/db/schema'
+import { getFavoriteCategories } from '@/services/database/categories-repository'
+import { recategoriseExpense } from '@/services/database/merchant-category-groups-repository'
+import {
+  countMerchantExpenses,
+  deleteTransaction,
+  fetchExpenseDetail,
+  restoreTransaction,
+} from '@/services/database/transactions-repository'
 import type { ExpenseDetail } from '@/types/expense'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { ExpenseDetailScreen } from './expense-detail-screen'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { ExpenseDetailScreen, switchMerchantId } from './expense-detail-screen'
 
 const mockRouter = { push: jest.fn(), back: jest.fn() }
 
@@ -13,11 +22,15 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/transactions-repository')
+jest.mock('@/services/database/categories-repository')
+jest.mock('@/services/database/merchant-category-groups-repository')
 
 const EXPENSE: ExpenseDetail = {
   id: 5,
   amount: 560,
+  merchantId: 3,
   merchantName: 'SUNRISE DAIRY',
+  categoryId: 9,
   categoryName: 'Other',
   categoryIcon: null,
   categoryColorSlot: null,
@@ -30,6 +43,11 @@ const EXPENSE: ExpenseDetail = {
   monthTotal: 62222,
 }
 
+const CATEGORIES: Category[] = [
+  { id: 9, name: 'Other', parentId: null, isFavorite: true, icon: null, colorSlot: 8 },
+  { id: 22, name: 'Groceries', parentId: null, isFavorite: true, icon: 'shopping-cart', colorSlot: 1 },
+]
+
 let queryClient: QueryClient
 
 beforeEach(() => {
@@ -37,6 +55,9 @@ beforeEach(() => {
   jest.mocked(fetchExpenseDetail).mockResolvedValue(EXPENSE)
   jest.mocked(deleteTransaction).mockResolvedValue()
   jest.mocked(restoreTransaction).mockResolvedValue()
+  jest.mocked(getFavoriteCategories).mockResolvedValue(CATEGORIES)
+  jest.mocked(countMerchantExpenses).mockResolvedValue(6)
+  jest.mocked(recategoriseExpense).mockResolvedValue()
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
 
@@ -44,13 +65,23 @@ afterEach(() => queryClient.clear())
 
 async function renderScreen(shown = true) {
   await render(
-    <QueryClientProvider client={queryClient}>
-      <ExpenseDetailScreen />
-      <ToastHost />
-    </QueryClientProvider>
+    <GestureHandlerRootView>
+      <QueryClientProvider client={queryClient}>
+        <ExpenseDetailScreen />
+        <ToastHost />
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   )
   if (shown) await screen.findByText('SUNRISE DAIRY')
 }
+
+describe('switchMerchantId', () => {
+  it('is the merchant, or null for no merchant and for Unknown', () => {
+    expect(switchMerchantId({ merchantId: 3, merchantName: 'SUNRISE DAIRY' })).toBe(3)
+    expect(switchMerchantId({ merchantId: null, merchantName: 'Unknown' })).toBeNull()
+    expect(switchMerchantId({ merchantId: 4, merchantName: 'Unknown' })).toBeNull()
+  })
+})
 
 describe('ExpenseDetailScreen', () => {
   it('loads the expense from the link', async () => {
@@ -131,5 +162,87 @@ describe('ExpenseDetailScreen', () => {
     await act(async () => {})
 
     expect(screen.getByLabelText('Couldn’t bring the expense back')).toBeTruthy()
+  })
+
+  async function openSheet() {
+    await fireEvent.press(screen.getByRole('button', { name: 'Recategorise' }))
+    await screen.findByText('6 past expenses, and new ones as they arrive')
+  }
+
+  it('opens Recategorise with the user’s categories, the current one chosen, and the merchant’s past expenses', async () => {
+    await renderScreen()
+    await openSheet()
+
+    expect(countMerchantExpenses).toHaveBeenCalledWith(undefined, 3, 5)
+    expect(screen.getByText('Recategorise · SUNRISE DAIRY')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Other' }).props.accessibilityState).toEqual({ checked: true })
+    expect(screen.getByRole('radio', { name: 'Groceries' })).toBeTruthy()
+  })
+
+  it('with the switch off, moves this expense only and refreshes every list and total', async () => {
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries')
+    await renderScreen()
+    await openSheet()
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Groceries' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Move to Groceries' }))
+    await act(async () => {})
+
+    expect(recategoriseExpense).toHaveBeenCalledWith(undefined, {
+      id: 5,
+      categoryId: 22,
+      merchantId: 3,
+      allFromMerchant: false,
+    })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['expenses-by-month'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['recent-expenses'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['merchant-expense-count'] })
+  })
+
+  it('with the switch on, moves every expense of the merchant', async () => {
+    await renderScreen()
+    await openSheet()
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Groceries' }))
+    await fireEvent.press(screen.getByRole('switch'))
+    await fireEvent.press(screen.getByRole('button', { name: 'Move to Groceries' }))
+    await act(async () => {})
+
+    expect(recategoriseExpense).toHaveBeenCalledWith(undefined, {
+      id: 5,
+      categoryId: 22,
+      merchantId: 3,
+      allFromMerchant: true,
+    })
+  })
+
+  it('leaves the switch out for an expense from no known merchant', async () => {
+    jest.mocked(fetchExpenseDetail).mockResolvedValue({ ...EXPENSE, merchantId: 4, merchantName: 'Unknown' })
+    await render(
+      <GestureHandlerRootView>
+        <QueryClientProvider client={queryClient}>
+          <ExpenseDetailScreen />
+        </QueryClientProvider>
+      </GestureHandlerRootView>
+    )
+    await screen.findByText('Unknown')
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Recategorise' }))
+
+    expect(screen.getByText('Recategorise · Unknown')).toBeTruthy()
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(countMerchantExpenses).not.toHaveBeenCalled()
+  })
+
+  it('says so when the move fails', async () => {
+    jest.mocked(recategoriseExpense).mockRejectedValue(new Error('disk'))
+    await renderScreen()
+    await openSheet()
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Groceries' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Move to Groceries' }))
+    await act(async () => {})
+
+    expect(screen.getByLabelText('Couldn’t move the expense')).toBeTruthy()
   })
 })
