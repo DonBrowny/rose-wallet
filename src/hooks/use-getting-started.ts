@@ -19,7 +19,7 @@ function getPatternProgress(reviewedCount: number, isDone: boolean): string | un
 
 function getExpenseProgress(transactionCount: number, isDone: boolean, isLocked: boolean): string | undefined {
   if (isDone) return undefined
-  if (isLocked) return 'Complete patterns first'
+  if (isLocked) return 'Review message formats first'
   return `${transactionCount}/${EXPENSE_TOUR_THRESHOLD} added`
 }
 

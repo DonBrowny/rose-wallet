@@ -37,7 +37,7 @@ describe('GettingStartedScreen', () => {
       patternStatus: 'pending',
       patternProgress: '0/2 reviewed',
       expenseStatus: 'locked',
-      expenseProgress: 'Complete patterns first',
+      expenseProgress: 'Review message formats first',
     })
   })
 
@@ -75,7 +75,7 @@ describe('GettingStartedScreen', () => {
     const { getByText } = await render(<GettingStartedScreen />)
 
     expect(getByText('Locked')).toBeTruthy()
-    expect(getByText('Complete patterns first')).toBeTruthy()
+    expect(getByText('Review message formats first')).toBeTruthy()
   })
 
   it('unlocks expense tour when pattern tour is completed', async () => {

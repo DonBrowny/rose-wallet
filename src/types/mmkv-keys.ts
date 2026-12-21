@@ -18,7 +18,6 @@ export const MMKV_KEYS = {
     LAST_SCANNED_AT: 'patterns.last_scanned_at',
     // V2: samples stored as ReviewTxn (flat sms fields); V1 held the legacy Transaction shape.
     DISCOVERY_SAMPLES_V2: 'patterns.discovery_samples_v2',
-    PATTERN_GUIDE_SEEN: 'patterns.pattern_guide_seen',
     REVIEW_GUIDE_SEEN: 'patterns.review_guide_seen',
   },
 } as const
