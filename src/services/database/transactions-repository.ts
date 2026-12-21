@@ -29,7 +29,8 @@ export function countedTransactions(): SQL {
   return and(isNull(transactions.deletedAt), eq(transactions.isTransfer, false)) as SQL
 }
 
-function countedExpenses(): SQL {
+/** The counted transactions that are spending: what every list, total and count shows. */
+export function countedExpenses(): SQL {
   return and(eq(transactions.type, TRANSACTION_TYPE.Debit), countedTransactions()) as SQL
 }
 

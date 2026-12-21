@@ -1,7 +1,8 @@
-import { categories, Category, merchantCategoryGroups, merchants } from '@/db/schema'
-import { eq, inArray } from 'drizzle-orm'
+import { categories, Category, merchantCategoryGroups, merchants, transactions } from '@/db/schema'
+import { and, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
 import { newCategoryLooks } from './category-names-repository'
 import { getDrizzleDb } from './db'
+import { countedExpenses } from './transactions-repository'
 
 export async function getAllCategories(): Promise<Category[]> {
   const db = getDrizzleDb()
@@ -11,6 +12,24 @@ export async function getAllCategories(): Promise<Category[]> {
 export async function getFavoriteCategories(): Promise<Category[]> {
   const db = getDrizzleDb()
   return db.select().from(categories).where(eq(categories.isFavorite, true))
+}
+
+const ENTRY_CATEGORY_COUNT = 6
+
+/** The categories New expense offers: the Home strip's, in its order, then the others with the most expenses. */
+export async function getEntryCategories(): Promise<Category[]> {
+  const db = getDrizzleDb()
+  return db
+    .select(getTableColumns(categories))
+    .from(categories)
+    .leftJoin(transactions, and(eq(transactions.categoryId, categories.id), countedExpenses()))
+    .groupBy(categories.id)
+    .orderBy(
+      desc(categories.isFavorite),
+      desc(sql`case when ${categories.isFavorite} then 0 else count(${transactions.id}) end`),
+      categories.id
+    )
+    .limit(ENTRY_CATEGORY_COUNT)
 }
 
 export async function setFavoriteCategories(categoryNames: string[]): Promise<Category[]> {
