@@ -40,9 +40,10 @@ export const styles = StyleSheet.create((theme, rt) => ({
   recent: {
     marginTop: 6,
   },
-  fab: {
+  // lift: how far a toast at the foot of the screen pushes it up.
+  fab: (lift: number) => ({
     position: 'absolute',
     right: theme.spacing.lg,
-    bottom: theme.spacing.xl + rt.insets.bottom,
-  },
+    bottom: theme.spacing.xl + rt.insets.bottom + lift,
+  }),
 }))

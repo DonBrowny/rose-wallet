@@ -27,10 +27,10 @@ tags:
     text: 'Swiggy, ₹486, Read from SMS, Food & dining'
 - assertVisible:
     id: 'expenses-row-1'
-    text: 'Uber, ₹312, Typed manually, Transportation'
+    text: 'Uber, ₹312, Typed in, Transportation'
 - assertVisible:
     id: 'expenses-row-2'
-    text: 'BigBasket, ₹1,240, Bank statement, Groceries'
+    text: 'BigBasket, ₹1,240, Read from statement, Groceries'
 # No filter: it is not designed yet.
 - assertNotVisible: '.*[Ff]ilter.*'
 
@@ -53,13 +53,13 @@ tags:
 # A typed expense: no account.
 - tapOn:
     id: 'expenses-row-1'
-- assertVisible: 'Source, Typed manually'
+- assertVisible: 'Source, Typed in'
 - assertNotVisible: 'Account, .*'
 - back
 # A statement expense: the date has no time.
 - tapOn:
     id: 'expenses-row-2'
-- assertVisible: 'Source, Bank statement'
+- assertVisible: 'Source, Read from statement'
 - assertVisible: '\w{3}, \d{1,2} \w{3} \d{4}'
 - assertNotVisible: '.* · \d{1,2}:\d{2} [AP]M'
 - back

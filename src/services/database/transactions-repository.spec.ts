@@ -1,4 +1,12 @@
-import { categories, merchants, smsMessages, TRANSACTION_TYPE, transactions, type NewTransaction } from '@/db/schema'
+import {
+  categories,
+  merchants,
+  smsMessages,
+  statementImports,
+  TRANSACTION_TYPE,
+  transactions,
+  type NewTransaction,
+} from '@/db/schema'
 import {
   openLocalSqliteDb,
   removeDbFile,
@@ -19,6 +27,7 @@ import {
   fetchRecentExpenses,
   getExpenseStats,
   insertTransaction,
+  restoreTransaction,
 } from './transactions-repository'
 
 // Real AES-GCM: the library's own Jest mock is Node's crypto, which 1.x follows.
@@ -205,6 +214,32 @@ describe('transactions repository', () => {
         narration: NARRATION,
         occurredAt: new Date(2026, 2, 10),
       })
+    })
+
+    it('names a statement row by the template it was imported with, and only a statement row', async () => {
+      const [imported] = await db
+        .insert(statementImports)
+        .values({ templateId: 'hdfc', templateName: 'HDFC savings', fileName: 'aug.xls' })
+        .returning({ id: statementImports.id })
+      const fromStatement = await addRow({
+        source: 'statement',
+        sourceId: imported.id,
+        occurredAt: new Date(2026, 2, 9),
+      })
+      const fromSms = await addRow({ smsId, sourceId: imported.id, occurredAt: new Date(2026, 2, 9) })
+
+      expect((await fetchExpenseById(db, fromStatement))?.statementName).toBe('HDFC savings')
+      expect((await fetchExpenseById(db, fromSms))?.statementName).toBeUndefined()
+    })
+
+    it('brings a deleted expense back', async () => {
+      const id = await addRow({ amount: 120, occurredAt: new Date(2026, 2, 3) })
+      await deleteTransaction(db, id)
+      expect(await fetchExpenseById(db, id)).toBeNull()
+
+      await restoreTransaction(db, id)
+
+      expect(await fetchExpenseById(db, id)).toMatchObject({ id, amount: 120 })
     })
 
     it("loads detail with the bank, the account and the total of the expense's month", async () => {

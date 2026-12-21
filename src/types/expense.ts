@@ -17,6 +17,8 @@ export interface Expense {
   smsBody?: string
   /** The statement narration, for a row that came from a statement (decrypted). */
   narration?: string
+  /** The name of the statement template the row was imported with ("HDFC savings"). Filled by fetchExpenseById only. */
+  statementName?: string
   /** The bank and the account's last digits, when known. Filled by fetchExpenseById only. */
   bank?: string | null
   account?: string | null

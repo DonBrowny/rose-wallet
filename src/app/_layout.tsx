@@ -2,6 +2,7 @@ import { ErrorBoundary } from '@/components/error-boundary'
 import { getDrizzleDb } from '@/services/database/db'
 import { appMigrations, runMigrations } from '@/services/migrations'
 import { DB_NAME } from '@/types/constants'
+import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { SheetHost } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TourGuideOverlay, TourGuideProvider } from '@wrack/react-native-tour-guide'
@@ -112,6 +113,8 @@ export default function Root() {
                       />
                     </Stack>
                   </SheetHost>
+                  {/* Over the screens and outside SheetHost, so TalkBack reaches a toast while a sheet is open. */}
+                  <ToastHost />
                   <StatusBar style={barStyle} />
                   <TourGuideOverlay />
                 </TourGuideProvider>

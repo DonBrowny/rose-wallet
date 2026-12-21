@@ -17,6 +17,12 @@ describe('ExpenseDetailView', () => {
     expect(screen.getByLabelText('Share of December, 0.9%')).toBeTruthy()
   })
 
+  it('draws the merchant as data, 19 in the body font (titleLg)', async () => {
+    await render(<FromSms />)
+
+    expect(screen.getByRole('header', { name: 'SUNRISE DAIRY' })).toHaveStyle({ fontSize: 19, lineHeight: 24 })
+  })
+
   it('shows the message it was read from, kept encrypted', async () => {
     await render(<FromSms />)
 
@@ -28,8 +34,8 @@ describe('ExpenseDetailView', () => {
   it('shows the statement line and no time for a statement expense', async () => {
     await render(<FromStatement />)
 
-    expect(screen.getByLabelText('Source, Bank statement')).toBeTruthy()
-    expect(screen.getByText('Read from this statement line')).toBeTruthy()
+    expect(screen.getByLabelText('Source, Read from statement')).toBeTruthy()
+    expect(screen.getByText('Parsed from this statement line')).toBeTruthy()
     expect(screen.getByText('UPI/DR/418211/BLUE TOKAI/HDFC/bluetokai@okhdfc')).toBeTruthy()
     expect(screen.getByText('Tue, 18 Aug 2026')).toBeTruthy()
     expect(screen.getByLabelText('Share of August, 1.2%')).toBeTruthy()
@@ -38,7 +44,7 @@ describe('ExpenseDetailView', () => {
   it('shows a typed expense with no message and no account', async () => {
     await render(<Typed />)
 
-    expect(screen.getByLabelText('Source, Typed manually')).toBeTruthy()
+    expect(screen.getByLabelText('Source, Typed in')).toBeTruthy()
     expect(screen.queryByTestId('expense-detail-message')).toBeNull()
     expect(screen.queryByText('Account')).toBeNull()
   })

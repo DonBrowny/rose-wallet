@@ -1,6 +1,7 @@
 # Screen test of Edit and Delete (#107) on the `standard` seed: editing the amount or merchant shows on detail, Home
-# and All expenses at once; deleting asks first and takes the expense out of every total at once. It changes the
-# seeded data, so it is marked `changes-data`: the runner gives it a fresh load of its own, after the other flows.
+# and All expenses at once; deleting asks first and takes the expense out of every total at once, and Undo brings it
+# back. It changes the seeded data, so it is marked `changes-data`: the runner gives it a fresh load of its own, after
+# the other flows.
 #
 #   pnpm test:screens expense-edit-seeded
 #
@@ -89,6 +90,22 @@ tags:
 - tapOn: 'Delete'
 - assertVisible: 'Today, ₹2,807'
 - assertNotVisible: 'Swiggy Instamart, .*'
+# The list says so, with an Undo that brings the expense back into every total.
+- assertVisible: 'Expense deleted'
+- tapOn: 'Undo'
+- assertVisible: 'Today, ₹3,393'
+- assertVisible:
+    id: 'expenses-row-0'
+    text: 'Swiggy Instamart, ₹586, .*'
+# Delete again, and leave it deleted: the toast goes by itself.
+- tapOn:
+    id: 'expenses-row-0'
+- tapOn: 'Delete expense'
+- tapOn: 'Delete'
+- assertVisible: 'Today, ₹2,807'
+- extendedWaitUntil:
+    notVisible: 'Expense deleted'
+    timeout: 15000
 - back
 - assertVisible:
     id: 'home-gauge-amount'

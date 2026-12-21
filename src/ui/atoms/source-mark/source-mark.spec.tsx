@@ -52,8 +52,8 @@ describe('SourceMark', () => {
     )
 
     expect(screen.getByText('14 Aug')).toBeTruthy()
-    expect(screen.queryByText('Bank statement')).toBeNull()
-    expect(screen.getByLabelText('Bank statement, 14 Aug')).toBeTruthy()
+    expect(screen.queryByText('Read from statement')).toBeNull()
+    expect(screen.getByLabelText('Read from statement, 14 Aug')).toBeTruthy()
   })
 
   it.each([

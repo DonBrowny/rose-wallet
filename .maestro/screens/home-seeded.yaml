@@ -41,13 +41,13 @@ tags:
     text: 'Swiggy, ₹486, Read from SMS, .*'
 - assertVisible:
     id: 'home-expense-1'
-    text: 'Uber, ₹312, Typed manually, .*'
+    text: 'Uber, ₹312, Typed in, .*'
 - assertVisible:
     id: 'home-expense-2'
-    text: 'BigBasket, ₹1,240, Bank statement, .*'
+    text: 'BigBasket, ₹1,240, Read from statement, .*'
 - assertVisible:
     id: 'home-expense-3'
-    text: 'Pet Planet, ₹899, Typed manually, .*'
+    text: 'Pet Planet, ₹899, Typed in, .*'
 - assertVisible:
     id: 'home-expense-4'
     text: 'Zepto, ₹356, Read from SMS, .*'

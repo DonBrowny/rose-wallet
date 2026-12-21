@@ -4,6 +4,7 @@ import { useGetRecentExpenses } from '@/hooks/use-get-recent-expenses'
 import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
 import { useSmsBanner } from '@/hooks/use-sms-banner'
 import { useToday } from '@/hooks/use-today'
+import { useToastInset } from '@/ui/molecules/toast/toast-host'
 import { AddExpenseSheet } from '@/ui/organisms/add-expense-sheet/add-expense-sheet'
 import { EditBudgetSheet } from '@/ui/organisms/edit-budget-sheet/edit-budget-sheet'
 import { HomeView } from '@/ui/organisms/home-view/home-view'
@@ -20,6 +21,7 @@ export function HomeScreen() {
   const recent = useGetRecentExpenses()
   const smsBanner = useSmsBanner(now)
   const [sheet, setSheet] = useState<'add' | 'budget' | null>(null)
+  const fabLift = useToastInset()
 
   const closeSheet = () => setSheet(null)
   const queries = [summary, categories, recent]
@@ -61,6 +63,7 @@ export function HomeScreen() {
         onScanMessages={scanMessages}
         onTypeExpense={() => router.push('/(shared)/manual-entry')}
         onImportStatement={importStatement}
+        fabLift={fabLift}
       />
       <AddExpenseSheet
         visible={sheet === 'add'}

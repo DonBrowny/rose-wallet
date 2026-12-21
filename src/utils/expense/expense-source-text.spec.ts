@@ -17,7 +17,7 @@ describe('expenseSourceText', () => {
     expect(expenseSourceText({ ...base, smsSender: 'AD-ICICIT-S', smsBody: 'Rs.560.00 spent' })).toEqual({
       kind: 'sms',
       text: 'Rs.560.00 spent',
-      sender: 'AD-ICICIT-S',
+      from: 'AD-ICICIT-S',
     })
   })
 
@@ -25,6 +25,12 @@ describe('expenseSourceText', () => {
     const expense: Expense = { ...base, source: 'statement', narration: 'UPI/DR/418211', smsBody: 'Rs.560.00 spent' }
 
     expect(expenseSourceText(expense)).toEqual({ kind: 'statement', text: 'UPI/DR/418211' })
+  })
+
+  it('names a statement line by its template', () => {
+    const expense: Expense = { ...base, source: 'statement', narration: 'UPI/DR/418211', statementName: 'HDFC savings' }
+
+    expect(expenseSourceText(expense)?.from).toBe('HDFC savings')
   })
 
   it('falls back to the linked SMS for a statement row without its line', () => {

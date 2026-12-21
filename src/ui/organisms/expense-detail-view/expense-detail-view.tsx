@@ -104,7 +104,7 @@ export function ExpenseDetailView({
             <Text variant='amountXl'>{amount}</Text>
           </View>
           <Text
-            variant='title'
+            variant='titleLg'
             accessibilityRole='header'
             style={styles.merchant}
           >
@@ -127,7 +127,7 @@ export function ExpenseDetailView({
             <SourceMessageCard
               testID='expense-detail-message'
               icon={message.kind === 'sms' ? MessageSquareText : Landmark}
-              heading={message.kind === 'sms' ? 'Parsed from this message' : 'Read from this statement line'}
+              heading={message.kind === 'sms' ? 'Parsed from this message' : 'Parsed from this statement line'}
               text={message.text}
               footnote='Kept encrypted on this phone'
               style={styles.message}

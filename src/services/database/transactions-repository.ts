@@ -2,6 +2,7 @@ import {
   categories,
   merchants,
   smsMessages,
+  statementImports,
   TRANSACTION_SOURCE,
   TRANSACTION_TYPE,
   transactions,
@@ -104,6 +105,11 @@ export async function deleteTransaction(db: AppDb, id: number): Promise<void> {
   await db.update(transactions).set({ deletedAt: now, updatedAt: now }).where(eq(transactions.id, id))
 }
 
+/** Undoes deleteTransaction. */
+export async function restoreTransaction(db: AppDb, id: number): Promise<void> {
+  await db.update(transactions).set({ deletedAt: null, updatedAt: new Date() }).where(eq(transactions.id, id))
+}
+
 // An encrypted column, decrypted; undefined when it is empty or cannot be decrypted, so the
 // expense still loads without that text.
 function readStored(enc: string | null): string | undefined {
@@ -125,11 +131,16 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
       account: transactions.account,
       smsSender: smsMessages.sender,
       smsBody: smsMessages.body,
+      statementName: statementImports.templateName,
     })
     .from(transactions)
     .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
     .leftJoin(smsMessages, eq(transactions.smsId, smsMessages.id))
+    .leftJoin(
+      statementImports,
+      and(eq(transactions.source, TRANSACTION_SOURCE.Statement), eq(transactions.sourceId, statementImports.id))
+    )
     .where(and(eq(transactions.id, id), isNull(transactions.deletedAt)))
     .limit(1)
 
@@ -149,6 +160,7 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
     smsSender: readStored(row.smsSender),
     smsBody: readStored(row.smsBody),
     narration: isStatement ? readStored(row.description) : undefined,
+    statementName: row.statementName ?? undefined,
     bank: row.bank,
     account: row.account,
   }

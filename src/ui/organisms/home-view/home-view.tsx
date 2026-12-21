@@ -51,6 +51,8 @@ export interface HomeViewProps {
   onScanMessages: () => void
   onTypeExpense: () => void
   onImportStatement: () => void
+  /** How far a toast at the foot of the screen lifts the add button (useToastInset). */
+  fabLift?: number
 }
 
 /**
@@ -78,6 +80,7 @@ export function HomeView({
   onScanMessages,
   onTypeExpense,
   onImportStatement,
+  fabLift = 0,
 }: HomeViewProps) {
   const days = monthDays(now)
   const left = daysLeft(days)
@@ -229,7 +232,7 @@ export function HomeView({
           testID='home-add'
           accessibilityLabel='Add an expense'
           onPress={onAdd}
-          style={styles.fab}
+          style={styles.fab(fabLift)}
         />
       )}
     </View>

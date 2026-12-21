@@ -105,11 +105,14 @@ describe('AllExpensesScreen', () => {
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
   })
 
-  it('says when the month has no expenses', async () => {
+  it('says when this month has no expenses yet, and when a past month had none', async () => {
     jest.mocked(fetchExpensesByMonth).mockResolvedValue([])
     await renderScreen()
+    expect(screen.getByText('No expenses yet in August')).toBeTruthy()
 
-    expect(screen.getByText('No expenses in August')).toBeTruthy()
+    mockParams = { year: '2026', month: '6' }
+    await renderScreen()
+    expect(screen.getByText('No expenses in July')).toBeTruthy()
   })
 
   it('offers Try again when loading fails, and loads again', async () => {
@@ -119,7 +122,7 @@ describe('AllExpensesScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }))
     await act(() => jest.advanceTimersByTimeAsync(10))
 
-    expect(screen.getByText('No expenses in August')).toBeTruthy()
+    expect(screen.getByText('No expenses yet in August')).toBeTruthy()
   })
 
   it.each([

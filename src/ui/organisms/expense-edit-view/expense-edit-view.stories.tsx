@@ -28,6 +28,7 @@ const FROM_STATEMENT: Expense = {
   smsSender: undefined,
   smsBody: undefined,
   narration: 'UPI/DR/418211/BLUE TOKAI/HDFC/bluetokai@okhdfc',
+  statementName: 'HDFC savings',
 }
 
 const meta = {
@@ -68,7 +69,7 @@ export const Playground: Story = {}
 /** Read from an SMS (59). */
 export const FromSms: Story = {}
 
-/** Read from a bank statement: the statement line, dated without a time. */
+/** Read from a bank statement: the statement line under the template's name, dated without a time. */
 export const FromStatement: Story = { args: { expense: FROM_STATEMENT, merchant: 'Blue Tokai Coffee' } }
 
 /** Typed in (#109): no message. */

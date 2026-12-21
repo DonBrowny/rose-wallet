@@ -44,15 +44,15 @@ describe('HomeView', () => {
   it('describes each expense by its source and day', async () => {
     await render(<Playground />)
     expect(screen.getByLabelText('Uber, ₹265, Read from SMS, Today · 8:40 AM')).toBeTruthy()
-    expect(screen.getByLabelText('BigBasket, ₹2,140, Bank statement, Yesterday')).toBeTruthy()
-    expect(screen.getByLabelText('Chai with Anjali, ₹120, Typed manually, Yesterday')).toBeTruthy()
+    expect(screen.getByLabelText('BigBasket, ₹2,140, Read from statement, Yesterday')).toBeTruthy()
+    expect(screen.getByLabelText('Chai with Anjali, ₹120, Typed in, Yesterday')).toBeTruthy()
     expect(screen.getByLabelText('Airtel broadband, ₹1,199, Read from SMS, Sat, 15 Aug')).toBeTruthy()
   })
 
   it('leaves the time out for a statement expense of today, and shows paise', async () => {
     const [first] = Playground.args.recent!
     await render(<Playground recent={[{ ...first, amount: 99.5, source: 'statement' }]} />)
-    expect(screen.getByLabelText('Blue Tokai Coffee, ₹99.50, Bank statement, Today')).toBeTruthy()
+    expect(screen.getByLabelText('Blue Tokai Coffee, ₹99.50, Read from statement, Today')).toBeTruthy()
   })
 
   it('calls the handler of everything that can be pressed', async () => {
@@ -158,6 +158,12 @@ describe('HomeView', () => {
     expect(screen.queryByTestId('home-sms-banner')).toBeNull()
   })
 
+  it('lifts the add button above a toast', async () => {
+    await render(<UnderPace fabLift={64} />)
+
+    expect(screen.getByTestId('home-add')).toHaveStyle({ bottom: 24 + 64 })
+  })
+
   it('shows the header and a skeleton while loading, and no add button', async () => {
     await render(<Loading />)
     expect(screen.getByText('August 2026')).toBeTruthy()
@@ -178,6 +184,6 @@ describe('HomeView', () => {
 
   it('renders long names and an expense with no category', async () => {
     await render(<LongContent />)
-    expect(screen.getByLabelText('Uber, ₹99.50, Typed manually, Today · 12:05 AM')).toBeTruthy()
+    expect(screen.getByLabelText('Uber, ₹99.50, Typed in, Today · 12:05 AM')).toBeTruthy()
   })
 })

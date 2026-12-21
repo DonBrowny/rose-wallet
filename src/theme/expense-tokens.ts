@@ -100,8 +100,8 @@ export type SourceKey = Extract<TransactionSource, 'sms' | 'manual' | 'statement
 /** Where an expense came from. Shown on every row: it is part of the offline promise. */
 export const SOURCES = {
   sms: { label: 'Read from SMS', icon: MessageSquareText },
-  manual: { label: 'Typed manually', icon: Pencil },
-  statement: { label: 'Bank statement', icon: Landmark },
+  manual: { label: 'Typed in', icon: Pencil },
+  statement: { label: 'Read from statement', icon: Landmark },
 } as const satisfies Record<SourceKey, SourceToken>
 
 /** The home meter, a half-circle arc. The gradient colours are theme.colors.gauge*. */

@@ -27,7 +27,7 @@ export interface SourceMessageCardDetailProps extends SourceMessageCardBaseProps
 /** On Edit expense (59): a solid card with who sent it and when. */
 export interface SourceMessageCardEditProps extends SourceMessageCardBaseProps {
   form: 'edit'
-  /** "AD-ICICIT-S", or "Bank statement". */
+  /** "AD-ICICIT-S", the statement template's name ("HDFC savings"), or "Bank statement". */
   title: string
   /** "14 Dec · 9:21 AM". */
   date: string

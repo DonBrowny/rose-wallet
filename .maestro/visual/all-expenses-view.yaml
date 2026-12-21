@@ -73,6 +73,27 @@ tags:
       CROP: all-expenses-frame
 - runFlow:
     file: _check-story.yaml
+    label: organisms-allexpensesview--empty-past-month in light
+    env:
+      STORY: organisms-allexpensesview--empty-past-month
+      THEME: light
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--empty-past-month in dark
+    env:
+      STORY: organisms-allexpensesview--empty-past-month
+      THEME: dark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--empty-past-month in extraDark
+    env:
+      STORY: organisms-allexpensesview--empty-past-month
+      THEME: extraDark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
     label: organisms-allexpensesview--loading in light
     env:
       STORY: organisms-allexpensesview--loading

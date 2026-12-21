@@ -1,5 +1,6 @@
 import { useGetExpensesByMonth } from '@/hooks/use-get-expenses-by-month'
 import { useToday } from '@/hooks/use-today'
+import { useToastInset } from '@/ui/molecules/toast/toast-host'
 import { AddExpenseSheet } from '@/ui/organisms/add-expense-sheet/add-expense-sheet'
 import { AllExpensesView } from '@/ui/organisms/all-expenses-view/all-expenses-view'
 import { monthExpensesTitle } from '@/utils/date/month-expenses-title'
@@ -24,6 +25,7 @@ export function AllExpensesScreen() {
   const { year, month } = monthFromParams(params) ?? { year: now.getFullYear(), month: now.getMonth() }
   const expenses = useGetExpensesByMonth(year, month)
   const [adding, setAdding] = useState(false)
+  const fabLift = useToastInset()
 
   function fromSheet(path: '/(shared)/add-expense' | '/(shared)/import-statement') {
     setAdding(false)
@@ -35,12 +37,14 @@ export function AllExpensesScreen() {
       <AllExpensesView
         title={monthExpensesTitle(year, month, now)}
         month={new Date(year, month, 1).toLocaleDateString('en-US', { month: 'long' })}
+        current={year === now.getFullYear() && month === now.getMonth()}
         days={expenses.data ? groupExpensesByDay(expenses.data, now) : undefined}
         failed={expenses.isLoadingError}
         onBack={() => router.back()}
         onOpenExpense={(id) => router.push({ pathname: '/(shared)/expense/[id]', params: { id } })}
         onAdd={() => setAdding(true)}
         onRetry={() => expenses.refetch()}
+        fabLift={fabLift}
       />
       <AddExpenseSheet
         visible={adding}

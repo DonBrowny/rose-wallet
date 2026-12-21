@@ -46,7 +46,7 @@ export const Forms: Story = {
       <StorySection title='Detail, statement'>
         <SourceMessageCard
           icon={Landmark}
-          heading='Read from this statement line'
+          heading='Parsed from this statement line'
           text={STATEMENT}
           footnote='Kept encrypted on this phone'
         />
@@ -66,7 +66,7 @@ export const Forms: Story = {
           <SourceMessageCard
             form='edit'
             icon={Landmark}
-            title='Bank statement · HDFC savings account statement'
+            title='HDFC savings account, Koramangala branch'
             date='14 Dec'
             text={STATEMENT}
             footnote='The line stays as it was imported; only this expense changes.'

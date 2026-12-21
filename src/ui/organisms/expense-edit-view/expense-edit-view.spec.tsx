@@ -27,9 +27,15 @@ describe('ExpenseEditView', () => {
     await render(<FromStatement />)
 
     expect(screen.getByText('From this statement')).toBeTruthy()
-    expect(screen.getByText('Bank statement')).toBeTruthy()
+    expect(screen.getByText('HDFC savings')).toBeTruthy()
     expect(screen.getByText('18 Aug')).toBeTruthy()
     expect(screen.getByText('UPI/DR/418211/BLUE TOKAI/HDFC/bluetokai@okhdfc')).toBeTruthy()
+  })
+
+  it('calls the statement "Bank statement" when its template is not known', async () => {
+    await render(<FromStatement expense={{ ...FromStatement.args.expense!, statementName: undefined }} />)
+
+    expect(screen.getByText('Bank statement')).toBeTruthy()
   })
 
   it('has no message for a typed expense', async () => {

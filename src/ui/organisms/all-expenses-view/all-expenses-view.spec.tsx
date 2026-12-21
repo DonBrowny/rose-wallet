@@ -1,8 +1,8 @@
 import { composeStories } from '@storybook/react'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import * as stories from './all-expenses-view.stories'
 
-const { Playground, CurrentMonth, PastMonth, Empty, Loading, Failed } = composeStories(stories)
+const { Playground, CurrentMonth, PastMonth, Empty, EmptyPastMonth, Loading, Failed } = composeStories(stories)
 
 describe('AllExpensesView', () => {
   it('shows the month in the bar', async () => {
@@ -24,8 +24,8 @@ describe('AllExpensesView', () => {
     await render(<CurrentMonth />)
 
     expect(screen.getByLabelText('Blue Tokai Coffee, ₹480, Read from SMS, Food & dining')).toBeTruthy()
-    expect(screen.getByLabelText('BigBasket, ₹2,140, Bank statement, Groceries')).toBeTruthy()
-    expect(screen.getByLabelText('Chai with Anjali, ₹120, Typed manually, Food & dining')).toBeTruthy()
+    expect(screen.getByLabelText('BigBasket, ₹2,140, Read from statement, Groceries')).toBeTruthy()
+    expect(screen.getByLabelText('Chai with Anjali, ₹120, Typed in, Food & dining')).toBeTruthy()
   })
 
   it('opens the expense a row is for', async () => {
@@ -68,18 +68,39 @@ describe('AllExpensesView', () => {
     expect(screen.getByTestId('expenses-day-2026-6-31')).toBeTruthy()
   })
 
-  it('says when a month has no expenses, and keeps the + button', async () => {
+  it('says when this month has no expenses yet, and keeps the + button', async () => {
     await render(<Empty />)
 
-    expect(screen.getByText('No expenses in August')).toBeTruthy()
+    expect(screen.getByText('No expenses yet in August')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Add expense' })).toBeTruthy()
   })
 
-  it('shows neither the list nor the empty state while loading', async () => {
-    await render(<Loading />)
+  it('says a past month had no expenses', async () => {
+    await render(<EmptyPastMonth />)
 
-    expect(screen.queryByTestId('expenses-list')).toBeNull()
-    expect(screen.queryByTestId('expenses-empty')).toBeNull()
+    expect(screen.getByText('No expenses in July')).toBeTruthy()
+  })
+
+  it('shows nothing while loading, then skeleton rows after 300 ms', async () => {
+    jest.useFakeTimers()
+    try {
+      await render(<Loading loadingDelay={undefined} />)
+
+      expect(screen.queryByTestId('expenses-list')).toBeNull()
+      expect(screen.queryByTestId('expenses-empty')).toBeNull()
+      await act(async () => jest.advanceTimersByTime(299))
+      expect(screen.queryByTestId('expenses-loading')).toBeNull()
+      await act(async () => jest.advanceTimersByTime(1))
+      expect(screen.getByLabelText('Loading expenses')).toBeTruthy()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('lifts the + button above a toast', async () => {
+    await render(<CurrentMonth fabLift={64} />)
+
+    expect(screen.getByTestId('expenses-add')).toHaveStyle({ bottom: 24 + 64 })
   })
 
   it('offers Try again when the expenses could not be loaded', async () => {
@@ -97,6 +118,7 @@ describe('AllExpensesView', () => {
     ['CurrentMonth', CurrentMonth],
     ['PastMonth', PastMonth],
     ['Empty', Empty],
+    ['EmptyPastMonth', EmptyPastMonth],
     ['Loading', Loading],
     ['Failed', Failed],
   ])('renders the %s story', async (_, Story) => {

@@ -16,13 +16,29 @@ export const styles = StyleSheet.create((theme, rt) => ({
     paddingTop: theme.spacing.md,
     marginBottom: theme.spacing.xxs,
   },
+  // Skeleton rows: a day header's label, then rows as tall as a compact ExpenseRow (12 above and below a 36 tile).
+  loadingLabel: {
+    marginTop: theme.spacing.md + 3,
+    marginBottom: theme.spacing.xs,
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    paddingVertical: 12,
+  },
+  loadingText: {
+    flex: 1,
+    gap: 7,
+  },
   state: {
     paddingTop: 120,
     paddingHorizontal: theme.spacing.xxl,
   },
-  fab: {
+  // lift: how far a toast at the foot of the screen pushes it up.
+  fab: (lift: number) => ({
     position: 'absolute',
     right: theme.spacing.lg,
-    bottom: theme.spacing.xl + rt.insets.bottom,
-  },
+    bottom: theme.spacing.xl + rt.insets.bottom + lift,
+  }),
 }))

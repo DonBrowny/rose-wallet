@@ -87,7 +87,7 @@ export function ExpenseEditView({
                 testID='edit-message'
                 form='edit'
                 icon={isSms ? MessageSquareText : Landmark}
-                title={isSms ? (source.sender ?? 'SMS') : 'Bank statement'}
+                title={source.from ?? (isSms ? 'SMS' : 'Bank statement')}
                 date={formatShortMoment(expense.occurredAt, isSms)}
                 text={source.text}
                 footnote={

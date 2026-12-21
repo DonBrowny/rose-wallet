@@ -71,13 +71,14 @@ const meta = {
   args: {
     title: 'August expenses',
     month: 'August',
+    current: true,
     days: groupExpensesByDay(AUGUST, NOW),
     onBack: noop,
     onOpenExpense: noop,
     onAdd: noop,
     onRetry: noop,
   },
-  parameters: { controls: { include: ['title', 'month', 'failed'] } },
+  parameters: { controls: { include: ['title', 'month', 'current', 'failed'] } },
   // A fixed height: the room Storybook leaves can change between two screenshots.
   decorators: [
     (Story) => (
@@ -103,14 +104,19 @@ export const CurrentMonth: Story = {}
 
 /** A month of another year, opened from History: every day by its date, long enough to scroll. */
 export const PastMonth: Story = {
-  args: { title: 'July 2025 expenses', month: 'July', days: groupExpensesByDay(manyDays(), NOW) },
+  args: { title: 'July 2025 expenses', month: 'July', current: false, days: groupExpensesByDay(manyDays(), NOW) },
 }
 
-/** A month with no expenses. */
+/** This month, with no expenses yet. */
 export const Empty: Story = { args: { days: [] } }
 
-/** Loading: only the bar and the add button. */
-export const Loading: Story = { args: { days: undefined } }
+/** A past month with no expenses. */
+export const EmptyPastMonth: Story = {
+  args: { title: 'July expenses', month: 'July', current: false, days: [] },
+}
+
+/** Loading, once it has taken longer than 300 ms: three skeleton rows. (Before that, only the bar and the add button.) */
+export const Loading: Story = { args: { days: undefined, loadingDelay: 0 } }
 
 /** The expenses could not be loaded. */
 export const Failed: Story = { args: { days: undefined, failed: true } }
