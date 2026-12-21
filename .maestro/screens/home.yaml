@@ -82,7 +82,7 @@ tags:
       - back
 # History and Categories. Settings has the tab bar until #113.
 - tapOn: 'History'
-- assertVisible: '(Average monthly spend|Spent this month|No expenses in the last six months)'
+- assertVisible: '(Average monthly spend, .*|Spent this month, .*|No expenses in the last six months)'
 - back
 - assertVisible:
     id: 'home-gauge'

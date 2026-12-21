@@ -24,7 +24,7 @@ tags:
 - tapOn:
     id: 'home-categories-action'
 - assertVisible: 'Categories'
-- assertVisible: '₹38,420.*across 6 categories'
+- assertVisible: '₹38,420 across 6 categories'
 - assertVisible:
     id: 'categories-row-0'
     text: 'Rent & home, ₹25,000, 65% of this month, 1 expense'
@@ -61,7 +61,7 @@ tags:
     element: 'History'
     direction: UP
 - tapOn: 'History'
-- assertVisible: '.*54,272.*Across the last 6 months · budget ₹60,000'
+- assertVisible: 'Average monthly spend, ₹54,272, Across the last 6 months · budget ₹60,000'
 - assertVisible: 'Bars past the line went over budget'
 - assertVisible:
     id: 'history-month-0'
