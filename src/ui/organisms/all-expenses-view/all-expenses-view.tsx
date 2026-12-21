@@ -1,4 +1,5 @@
 import { SOURCES } from '@/theme/expense-tokens'
+import { LOADING_DELAY, useAfterDelay } from '@/hooks/use-after-delay'
 import type { Expense } from '@/types/expense'
 import { Fab } from '@/ui/atoms/fab/fab'
 import { SkeletonBlock, SkeletonGroup } from '@/ui/atoms/skeleton-block/skeleton-block'
@@ -13,7 +14,6 @@ import type { ExpenseDay } from '@/utils/expense/group-expenses-by-day'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { FlashList } from '@shopify/flash-list'
 import { CircleAlert, ReceiptText, RotateCw } from 'lucide-react-native'
-import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { styles } from './all-expenses-view.styles'
 
@@ -37,9 +37,6 @@ export interface AllExpensesViewProps {
   /** ms before skeleton rows show while the days load; a quick load shows nothing. */
   loadingDelay?: number
 }
-
-/** How long the list shows nothing while it loads, before skeleton rows (design answer on #107). */
-export const LOADING_DELAY = 300
 
 type Item = { type: 'day'; day: ExpenseDay } | { type: 'expense'; expense: Expense; index: number }
 
@@ -145,13 +142,7 @@ export function AllExpensesView({
 
 /** Three skeleton rows, shown once the list has taken longer than `delay` to load. */
 function LoadingRows({ delay }: { delay: number }) {
-  const [shown, setShown] = useState(delay <= 0)
-
-  useEffect(() => {
-    if (shown) return
-    const timer = setTimeout(() => setShown(true), delay)
-    return () => clearTimeout(timer)
-  }, [delay, shown])
+  const shown = useAfterDelay(delay)
 
   if (!shown) return null
   return (
