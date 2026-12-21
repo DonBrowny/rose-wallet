@@ -2,16 +2,23 @@ import {
   categories,
   merchants,
   smsMessages,
+  statementImports,
   TRANSACTION_SOURCE,
   TRANSACTION_TYPE,
   transactions,
   type Transaction,
 } from '@/db/schema'
-import type { Expense, ExpenseMonthStats, InsertTransactionInput, UpdateTransactionInput } from '@/types/expense'
+import type {
+  Expense,
+  ExpenseDetail,
+  ExpenseMonthStats,
+  InsertTransactionInput,
+  UpdateTransactionInput,
+} from '@/types/expense'
 import { FilterOptions } from '@/types/filters'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
-import { and, between, count, desc, eq, gte, inArray, isNull, min, sum, type SQL } from 'drizzle-orm'
+import { and, between, count, desc, eq, gte, inArray, isNull, sum, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { categoryLookColumns } from './category-look-columns'
 
@@ -98,6 +105,11 @@ export async function deleteTransaction(db: AppDb, id: number): Promise<void> {
   await db.update(transactions).set({ deletedAt: now, updatedAt: now }).where(eq(transactions.id, id))
 }
 
+/** Undoes deleteTransaction. */
+export async function restoreTransaction(db: AppDb, id: number): Promise<void> {
+  await db.update(transactions).set({ deletedAt: null, updatedAt: new Date() }).where(eq(transactions.id, id))
+}
+
 // An encrypted column, decrypted; undefined when it is empty or cannot be decrypted, so the
 // expense still loads without that text.
 function readStored(enc: string | null): string | undefined {
@@ -115,13 +127,20 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
       occurredAt: transactions.occurredAt,
       source: transactions.source,
       description: transactions.description,
+      bank: transactions.bank,
+      account: transactions.account,
       smsSender: smsMessages.sender,
       smsBody: smsMessages.body,
+      statementName: statementImports.templateName,
     })
     .from(transactions)
     .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
     .leftJoin(smsMessages, eq(transactions.smsId, smsMessages.id))
+    .leftJoin(
+      statementImports,
+      and(eq(transactions.source, TRANSACTION_SOURCE.Statement), eq(transactions.sourceId, statementImports.id))
+    )
     .where(and(eq(transactions.id, id), isNull(transactions.deletedAt)))
     .limit(1)
 
@@ -141,7 +160,19 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
     smsSender: readStored(row.smsSender),
     smsBody: readStored(row.smsBody),
     narration: isStatement ? readStored(row.description) : undefined,
+    statementName: row.statementName ?? undefined,
+    bank: row.bank,
+    account: row.account,
   }
+}
+
+/** An expense with the total of its month, or null when it is gone. */
+export async function fetchExpenseDetail(db: AppDb, id: number): Promise<ExpenseDetail | null> {
+  const expense = await fetchExpenseById(db, id)
+  if (!expense) return null
+  const { start, end } = getMonthRange(expense.occurredAt.getFullYear(), expense.occurredAt.getMonth())
+  const { total } = await getExpenseStats(db, { filter: { startDate: start, endDate: end } })
+  return { ...expense, monthTotal: total }
 }
 
 const listColumns = {
@@ -202,15 +233,6 @@ export async function fetchExpensesByMonth(db: AppDb, year: number, month: numbe
     .orderBy(desc(transactions.occurredAt), desc(transactions.id))
 
   return result.map(toExpense)
-}
-
-/** When the earliest counted expense happened, or null when there are none. */
-export async function fetchEarliestExpenseDate(db: AppDb): Promise<Date | null> {
-  const [row] = await db
-    .select({ earliest: min(transactions.occurredAt) })
-    .from(transactions)
-    .where(countedExpenses())
-  return row?.earliest ?? null
 }
 
 export async function getExpenseStats(db: AppDb, options?: FilterOptions): Promise<ExpenseMonthStats> {

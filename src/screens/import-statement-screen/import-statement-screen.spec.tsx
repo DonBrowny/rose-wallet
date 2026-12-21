@@ -252,7 +252,7 @@ describe('ImportStatementScreen', () => {
     await fireEvent.press(getByText('See March 2026'))
 
     expect(router.replace).toHaveBeenCalledWith({
-      pathname: '/(shared)/expense-history',
+      pathname: '/(shared)/expenses',
       params: { year: '2026', month: '2' },
     })
   })

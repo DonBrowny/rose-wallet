@@ -29,6 +29,8 @@ export const typography = {
   letter: { font: 'display', weight: 500, fontSize: 16, lineHeight: 16, letterSpacing: 0 },
   /** 19 to 21 drawn. Card headings, counts, amounts in cards. */
   headingSm: { font: 'display', weight: 500, fontSize: 20, lineHeight: 24, letterSpacing: 0 },
+  /** 19 drawn, in the body font. The merchant on expense detail: data, not a heading. */
+  titleLg: { font: 'body', weight: 500, fontSize: 19, lineHeight: 24, letterSpacing: 0 },
   /** 14.5 to 17 drawn. App bar title, row titles. */
   title: { font: 'body', weight: 500, fontSize: 15, lineHeight: 18, letterSpacing: 0 },
   /** 13.3 to 14 drawn. Text, buttons. */

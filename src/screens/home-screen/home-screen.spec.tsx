@@ -1,5 +1,4 @@
 import type { Category } from '@/db/schema'
-import { useAppStore } from '@/hooks/use-store'
 import { getFavoriteCategories } from '@/services/database/categories-repository'
 import { fetchExpensesByMonth, fetchRecentExpenses } from '@/services/database/transactions-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
@@ -98,13 +97,12 @@ describe('HomeScreen', () => {
   })
 
   it('opens a recent expense, and the whole month', async () => {
-    const openExpense = jest.spyOn(useAppStore.getState(), 'openEditExpenseModal')
     await renderHome([expense(1, 480, TODAY), expense(2, 120, EARLIER)])
 
     await fireEvent.press(screen.getByLabelText(/^Merchant 1/))
-    expect(openExpense).toHaveBeenCalledWith(1)
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(shared)/expense/[id]', params: { id: 1 } })
     await fireEvent.press(screen.getByText('See all 2'))
-    expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/expense-history')
+    expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/expenses')
   })
 
   it('opens History and Settings from the header', async () => {

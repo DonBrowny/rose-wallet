@@ -1,0 +1,79 @@
+import type { Expense } from '@/types/expense'
+import type { Meta, StoryObj } from '@storybook/react-native'
+import { View } from 'react-native'
+import { ExpenseEditView } from './expense-edit-view'
+
+const noop = () => {}
+
+// 59-Expense-edit.
+const FROM_SMS: Expense = {
+  id: 1,
+  amount: 560,
+  merchantName: 'SUNRISE DAIRY',
+  categoryName: 'Other',
+  categoryIcon: null,
+  // Other has a slot like any category, and draws its neutral tile.
+  categoryColorSlot: 8,
+  occurredAt: new Date(2026, 11, 14, 9, 21),
+  source: 'sms',
+  smsSender: 'AD-ICICIT-S',
+  smsBody: 'Rs.560.00 spent on ICICI Bank Card XX9876 at SUNRISE DAIRY. Avl Limit Rs 50,000.00',
+}
+
+const FROM_STATEMENT: Expense = {
+  ...FROM_SMS,
+  merchantName: 'Blue Tokai Coffee',
+  source: 'statement',
+  occurredAt: new Date(2026, 7, 18),
+  smsSender: undefined,
+  smsBody: undefined,
+  narration: 'UPI/DR/418211/BLUE TOKAI/HDFC/bluetokai@okhdfc',
+  statementName: 'HDFC savings',
+}
+
+const meta = {
+  title: 'Organisms/ExpenseEditView',
+  component: ExpenseEditView,
+  args: {
+    expense: FROM_SMS,
+    merchant: 'SUNRISE DAIRY',
+    category: 'Other',
+    amount: '560',
+    onChangeMerchant: noop,
+    onChangeCategory: noop,
+    onChangeAmount: noop,
+    onBack: noop,
+    onSave: noop,
+  },
+  parameters: { controls: { include: ['merchant', 'category', 'amount', 'saveDisabled'] } },
+  // A fixed height: the room Storybook leaves can change between two screenshots.
+  decorators: [
+    (Story) => (
+      <View
+        testID='expense-edit-frame'
+        style={{ height: 700 }}
+      >
+        <Story />
+      </View>
+    ),
+  ],
+} satisfies Meta<typeof ExpenseEditView>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+/** Change the props in the controls panel. */
+export const Playground: Story = {}
+
+/** Read from an SMS (59). */
+export const FromSms: Story = {}
+
+/** Read from a bank statement: the statement line under the template's name, dated without a time. */
+export const FromStatement: Story = { args: { expense: FROM_STATEMENT, merchant: 'Blue Tokai Coffee' } }
+
+/** Typed in (#109): no message. */
+export const Typed: Story = { args: { expense: { ...FROM_SMS, source: 'manual', smsBody: undefined } } }
+
+/** The amount was cleared: Save is off. */
+export const NoAmount: Story = { args: { amount: '', saveDisabled: true } }

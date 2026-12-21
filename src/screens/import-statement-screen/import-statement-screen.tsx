@@ -332,7 +332,7 @@ export function ImportStatementScreen() {
             onOpenMonth={() => {
               if (!end) return
               router.replace({
-                pathname: '/(shared)/expense-history',
+                pathname: '/(shared)/expenses',
                 params: { year: String(end.getFullYear()), month: String(end.getMonth()) },
               })
             }}

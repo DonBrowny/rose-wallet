@@ -1,0 +1,119 @@
+# Screen test of Edit and Delete (#107) on the `standard` seed: editing the amount or merchant shows on detail, Home
+# and All expenses at once; deleting asks first and takes the expense out of every total at once, and Undo brings it
+# back. It changes the seeded data, so it is marked `changes-data`: the runner gives it a fresh load of its own, after
+# the other flows.
+#
+#   pnpm test:screens expense-edit-seeded
+#
+# seed: standard changes-data
+appId: com.rosewallet.app
+name: Edit and delete an expense on the standard seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '32,837'
+- scrollUntilVisible:
+    element:
+      id: 'home-expense-0'
+    direction: DOWN
+- tapOn:
+    id: 'home-expense-0'
+- assertVisible: 'Swiggy'
+
+# Edit: the fields start from the expense; Save only; Back leaves it unchanged.
+- tapOn:
+    id: 'expense-detail-edit'
+- assertVisible: 'Edit expense'
+- assertVisible:
+    id: 'edit-merchant'
+    text: 'Swiggy'
+- assertVisible:
+    id: 'edit-amount'
+    text: '486'
+- assertNotVisible: 'Delete'
+- tapOn:
+    id: 'edit-amount'
+- eraseText: 10
+- assertVisible:
+    id: 'edit-save'
+    enabled: false
+- inputText: '586'
+- tapOn:
+    id: 'edit-merchant'
+- eraseText: 10
+- inputText: 'Swiggy Instamart'
+- hideKeyboard
+- tapOn:
+    id: 'edit-save'
+# Back on detail, with the new amount and merchant.
+- assertVisible: '₹586'
+- assertVisible: 'Swiggy Instamart'
+- tapOn:
+    id: 'expense-detail-back'
+# Home follows at once: 32,837 + 100.
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '32,937'
+- assertVisible: 'Swiggy Instamart, ₹586, .*'
+- scrollUntilVisible:
+    element:
+      id: 'home-recent-action'
+    direction: DOWN
+- tapOn:
+    id: 'home-recent-action'
+- assertVisible:
+    id: 'expenses-row-0'
+    text: 'Swiggy Instamart, ₹586, .*'
+- assertVisible: 'Today, ₹3,393'
+
+# Delete: the bin asks first; Cancel keeps it.
+- tapOn:
+    id: 'expenses-row-0'
+- tapOn: 'Delete expense'
+- assertVisible: 'Delete expense\?'
+- assertVisible: 'Delete this expense of ₹586 from Swiggy Instamart\? It comes off your totals straight away.'
+- tapOn: 'Cancel'
+- assertNotVisible: 'Delete expense\?'
+- assertVisible: 'Swiggy Instamart'
+# Android Back closes the question without deleting.
+- tapOn: 'Delete expense'
+- back
+- assertNotVisible: 'Delete expense\?'
+- assertVisible: 'Swiggy Instamart'
+# Delete returns to the list, and the expense leaves every total at once.
+- tapOn: 'Delete expense'
+# Only the confirm button reads exactly "Delete"; the bin is "Delete expense".
+- tapOn: 'Delete'
+- assertVisible: 'Today, ₹2,807'
+- assertNotVisible: 'Swiggy Instamart, .*'
+# The list says so, with an Undo that brings the expense back into every total.
+- assertVisible: 'Expense deleted'
+- tapOn: 'Undo'
+- assertVisible: 'Today, ₹3,393'
+- assertVisible:
+    id: 'expenses-row-0'
+    text: 'Swiggy Instamart, ₹586, .*'
+# Delete again, and leave it deleted: the toast goes by itself.
+- tapOn:
+    id: 'expenses-row-0'
+- tapOn: 'Delete expense'
+- tapOn: 'Delete'
+- assertVisible: 'Today, ₹2,807'
+- extendedWaitUntil:
+    notVisible: 'Expense deleted'
+    timeout: 15000
+- back
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '32,351'
+- scrollUntilVisible:
+    element:
+      id: 'home-recent-action'
+    direction: DOWN
+- assertVisible:
+    id: 'home-recent-action'
+    text: 'See all 16'

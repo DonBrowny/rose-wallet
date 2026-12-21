@@ -1,4 +1,4 @@
-import { flowSeed, groupFlowsBySeed, isBaselineName, maestroArgs, selectFlows } from './maestro-cli'
+import { flowChangesSeed, flowSeed, groupFlowsBySeed, isBaselineName, maestroArgs, selectFlows } from './maestro-cli'
 
 describe('selectFlows', () => {
   const files = ['category-tile.yaml', '_check-story.yaml', 'budget-input.yaml', 'README.md', 'baselines']
@@ -73,6 +73,21 @@ describe('flowSeed', () => {
   it('does not read a seed line among the steps', () => {
     expect(flowSeed('appId: com.rosewallet.app\n---\n# seed: standard\n- back\n')).toBeUndefined()
   })
+
+  it('reads the seed of a flow that changes the data', () => {
+    expect(flowSeed('# seed: standard changes-data\nappId: com.rosewallet.app\n---\n- back\n')).toBe('standard')
+  })
+})
+
+describe('flowChangesSeed', () => {
+  it('is true for a seed line marked changes-data', () => {
+    expect(flowChangesSeed('# seed: standard changes-data\nappId: com.rosewallet.app\n---\n- back\n')).toBe(true)
+  })
+
+  it('is false for a plain seed line, or none', () => {
+    expect(flowChangesSeed('# seed: standard\nappId: com.rosewallet.app\n---\n- back\n')).toBe(false)
+    expect(flowChangesSeed('appId: com.rosewallet.app\n---\n- back\n')).toBe(false)
+  })
 })
 
 describe('groupFlowsBySeed', () => {
@@ -89,6 +104,19 @@ describe('groupFlowsBySeed', () => {
       { flows: ['home.yaml', 'home-states.yaml'] },
       { seed: 'pace-under', flows: ['home-pace-under.yaml'] },
       { seed: 'standard', flows: ['home-seeded.yaml', 'other-seeded.yaml'] },
+    ])
+  })
+
+  it('runs each flow that changes the data alone, on a fresh load, after the flows that share its seed', () => {
+    expect(
+      groupFlowsBySeed([
+        { name: 'expense-edit-seeded.yaml', seed: 'standard', changesData: true },
+        { name: 'expenses-seeded.yaml', seed: 'standard' },
+        { name: 'home-seeded.yaml', seed: 'standard' },
+      ])
+    ).toEqual([
+      { seed: 'standard', flows: ['expenses-seeded.yaml', 'home-seeded.yaml'] },
+      { seed: 'standard', flows: ['expense-edit-seeded.yaml'] },
     ])
   })
 

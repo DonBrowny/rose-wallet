@@ -1,0 +1,136 @@
+import { composeStories } from '@storybook/react'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import * as stories from './expense-detail-view.stories'
+
+const { Playground, FromSms, FromStatement, Typed, BankOnly, LongContent, DeleteDialog } = composeStories(stories)
+
+describe('ExpenseDetailView', () => {
+  it('shows the amount, merchant, date and time, and the facts of an SMS expense (58)', async () => {
+    await render(<FromSms />)
+
+    expect(screen.getByLabelText('₹560')).toBeTruthy()
+    expect(screen.getByText('SUNRISE DAIRY')).toBeTruthy()
+    expect(screen.getByText('Mon, 14 Dec 2026 · 9:21 AM')).toBeTruthy()
+    expect(screen.getByLabelText('Category, Other')).toBeTruthy()
+    expect(screen.getByLabelText('Source, Read from SMS')).toBeTruthy()
+    expect(screen.getByLabelText('Account, ICICI · XX9876')).toBeTruthy()
+    expect(screen.getByLabelText('Share of December, 0.9%')).toBeTruthy()
+  })
+
+  it('draws the merchant as data, 19 in the body font (titleLg)', async () => {
+    await render(<FromSms />)
+
+    expect(screen.getByRole('header', { name: 'SUNRISE DAIRY' })).toHaveStyle({ fontSize: 19, lineHeight: 24 })
+  })
+
+  it('shows the message it was read from, kept encrypted', async () => {
+    await render(<FromSms />)
+
+    expect(screen.getByText('Parsed from this message')).toBeTruthy()
+    expect(screen.getByText(/Rs\.560\.00 spent on ICICI Bank Card/)).toBeTruthy()
+    expect(screen.getByText('Kept encrypted on this phone')).toBeTruthy()
+  })
+
+  it('shows the statement line and no time for a statement expense', async () => {
+    await render(<FromStatement />)
+
+    expect(screen.getByLabelText('Source, Read from statement')).toBeTruthy()
+    expect(screen.getByText('Parsed from this statement line')).toBeTruthy()
+    expect(screen.getByText('UPI/DR/418211/BLUE TOKAI/HDFC/bluetokai@okhdfc')).toBeTruthy()
+    expect(screen.getByText('Tue, 18 Aug 2026')).toBeTruthy()
+    expect(screen.getByLabelText('Share of August, 1.2%')).toBeTruthy()
+  })
+
+  it('shows a typed expense with no message and no account', async () => {
+    await render(<Typed />)
+
+    expect(screen.getByLabelText('Source, Typed in')).toBeTruthy()
+    expect(screen.queryByTestId('expense-detail-message')).toBeNull()
+    expect(screen.queryByText('Account')).toBeNull()
+  })
+
+  it('shows what is known of the account', async () => {
+    await render(<BankOnly />)
+
+    expect(screen.getByLabelText('Account, ICICI')).toBeTruthy()
+  })
+
+  it('shows paise, and no message card when the text could not be read', async () => {
+    await render(<LongContent />)
+
+    expect(screen.getByLabelText('₹1,25,000.50')).toBeTruthy()
+    expect(screen.getByLabelText('Share of December, 50%')).toBeTruthy()
+    expect(screen.queryByTestId('expense-detail-message')).toBeNull()
+  })
+
+  it('has Edit as its only action until Recategorise is built (#108)', async () => {
+    await render(<FromSms />)
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Recategorise' })).toBeNull()
+  })
+
+  it('calls back for Back, the bin and Edit', async () => {
+    const onBack = jest.fn()
+    const onDelete = jest.fn()
+    const onEdit = jest.fn()
+    await render(
+      <FromSms
+        onBack={onBack}
+        onDelete={onDelete}
+        onEdit={onEdit}
+      />
+    )
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete expense' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit' }))
+
+    expect(onBack).toHaveBeenCalledTimes(1)
+    expect(onDelete).toHaveBeenCalledTimes(1)
+    expect(onEdit).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks before deleting, naming the amount and the merchant (61)', async () => {
+    const onConfirmDelete = jest.fn()
+    const onCancelDelete = jest.fn()
+    await render(
+      <DeleteDialog
+        onConfirmDelete={onConfirmDelete}
+        onCancelDelete={onCancelDelete}
+      />
+    )
+
+    expect(screen.getByText('Delete expense?')).toBeTruthy()
+    expect(
+      screen.getByText('Delete this expense of ₹560 from SUNRISE DAIRY? It comes off your totals straight away.')
+    ).toBeTruthy()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onCancelDelete).toHaveBeenCalledTimes(1)
+    expect(onConfirmDelete).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }))
+    expect(onConfirmDelete).toHaveBeenCalledTimes(1)
+  })
+
+  it('has no dialog until the bin is pressed', async () => {
+    await render(<FromSms />)
+
+    expect(screen.queryByText('Delete expense?')).toBeNull()
+  })
+
+  it.each([
+    ['Playground', Playground],
+    ['FromSms', FromSms],
+    ['FromStatement', FromStatement],
+    ['Typed', Typed],
+    ['BankOnly', BankOnly],
+    ['LongContent', LongContent],
+    ['DeleteDialog', DeleteDialog],
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
+
+    expect(screen.toJSON()).toBeTruthy()
+  })
+})

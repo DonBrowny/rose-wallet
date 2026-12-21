@@ -1,4 +1,12 @@
-import { categories, merchants, smsMessages, TRANSACTION_TYPE, transactions, type NewTransaction } from '@/db/schema'
+import {
+  categories,
+  merchants,
+  smsMessages,
+  statementImports,
+  TRANSACTION_TYPE,
+  transactions,
+  type NewTransaction,
+} from '@/db/schema'
 import {
   openLocalSqliteDb,
   removeDbFile,
@@ -13,12 +21,13 @@ import { storage } from '@/utils/mmkv/storage'
 import { eq } from 'drizzle-orm'
 import {
   deleteTransaction,
-  fetchEarliestExpenseDate,
   fetchExpenseById,
+  fetchExpenseDetail,
   fetchExpensesByMonth,
   fetchRecentExpenses,
   getExpenseStats,
   insertTransaction,
+  restoreTransaction,
 } from './transactions-repository'
 
 // Real AES-GCM: the library's own Jest mock is Node's crypto, which 1.x follows.
@@ -207,6 +216,55 @@ describe('transactions repository', () => {
       })
     })
 
+    it('names a statement row by the template it was imported with, and only a statement row', async () => {
+      const [imported] = await db
+        .insert(statementImports)
+        .values({ templateId: 'hdfc', templateName: 'HDFC savings', fileName: 'aug.xls' })
+        .returning({ id: statementImports.id })
+      const fromStatement = await addRow({
+        source: 'statement',
+        sourceId: imported.id,
+        occurredAt: new Date(2026, 2, 9),
+      })
+      const fromSms = await addRow({ smsId, sourceId: imported.id, occurredAt: new Date(2026, 2, 9) })
+
+      expect((await fetchExpenseById(db, fromStatement))?.statementName).toBe('HDFC savings')
+      expect((await fetchExpenseById(db, fromSms))?.statementName).toBeUndefined()
+    })
+
+    it('brings a deleted expense back', async () => {
+      const id = await addRow({ amount: 120, occurredAt: new Date(2026, 2, 3) })
+      await deleteTransaction(db, id)
+      expect(await fetchExpenseById(db, id)).toBeNull()
+
+      await restoreTransaction(db, id)
+
+      expect(await fetchExpenseById(db, id)).toMatchObject({ id, amount: 120 })
+    })
+
+    it("loads detail with the bank, the account and the total of the expense's month", async () => {
+      const shown = await addRow({ amount: 120, bank: 'HDFC', account: '4412', occurredAt: new Date(2026, 2, 3) })
+      await addRow({ amount: 380, occurredAt: new Date(2026, 2, 31, 23, 0) })
+      await addRow({ amount: 900, occurredAt: new Date(2026, 3, 1) })
+      await addRow({ amount: 50, occurredAt: new Date(2026, 2, 5), isTransfer: true })
+      const deleted = await addRow({ amount: 70, occurredAt: new Date(2026, 2, 6) })
+      await deleteTransaction(db, deleted)
+
+      expect(await fetchExpenseDetail(db, shown)).toMatchObject({
+        id: shown,
+        bank: 'HDFC',
+        account: '4412',
+        monthTotal: 500,
+      })
+      expect(await fetchExpenseDetail(db, deleted)).toBeNull()
+    })
+
+    it('loads detail with no bank or account as null', async () => {
+      const id = await addRow({ occurredAt: new Date(2026, 2, 3) })
+
+      expect(await fetchExpenseDetail(db, id)).toMatchObject({ bank: null, account: null, monthTotal: 100 })
+    })
+
     it('loads an expense whose SMS cannot be decrypted, without the SMS text', async () => {
       await db
         .update(smsMessages)
@@ -262,19 +320,6 @@ describe('transactions repository', () => {
         categoryIcon: 'shopping-cart',
         categoryColorSlot: 1,
       })
-    })
-
-    it('finds the date of the earliest counted expense', async () => {
-      expect(await fetchEarliestExpenseDate(db)).toBeNull()
-
-      await addRow({ occurredAt: new Date(2026, 2, 4) })
-      await addRow({ source: 'statement', occurredAt: new Date(2024, 11, 20) })
-      const deleted = await addRow({ occurredAt: new Date(2024, 5, 1) })
-      await deleteTransaction(db, deleted)
-      await addRow({ occurredAt: new Date(2024, 6, 1), isTransfer: true })
-      await addRow({ type: TRANSACTION_TYPE.Credit, occurredAt: new Date(2024, 7, 1) })
-
-      expect(await fetchEarliestExpenseDate(db)).toEqual(new Date(2024, 11, 20))
     })
 
     it('inserts with the multi-source columns and no SMS', async () => {

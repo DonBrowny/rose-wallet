@@ -1,0 +1,103 @@
+import { composeStories } from '@storybook/react'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import * as stories from './expense-edit-view.stories'
+
+const { Playground, FromSms, FromStatement, Typed, NoAmount } = composeStories(stories)
+
+describe('ExpenseEditView', () => {
+  it('fills Merchant, Category and Amount', async () => {
+    await render(<FromSms />)
+
+    expect(screen.getByTestId('edit-merchant').props.value).toBe('SUNRISE DAIRY')
+    expect(screen.getByTestId('edit-category').props.value).toBe('Other')
+    expect(screen.getByTestId('edit-amount').props.value).toBe('560')
+    expect(screen.getByTestId('edit-amount').props.keyboardType).toBe('decimal-pad')
+  })
+
+  it('shows the SMS with its sender and time, and that it does not change', async () => {
+    await render(<FromSms />)
+
+    expect(screen.getByText('From this SMS')).toBeTruthy()
+    expect(screen.getByText('AD-ICICIT-S')).toBeTruthy()
+    expect(screen.getByText('14 Dec · 9:21 AM')).toBeTruthy()
+    expect(screen.getByText('The message stays as it arrived; only this expense changes.')).toBeTruthy()
+  })
+
+  it('shows the statement line for a statement expense', async () => {
+    await render(<FromStatement />)
+
+    expect(screen.getByText('From this statement')).toBeTruthy()
+    expect(screen.getByText('HDFC savings')).toBeTruthy()
+    expect(screen.getByText('18 Aug')).toBeTruthy()
+    expect(screen.getByText('UPI/DR/418211/BLUE TOKAI/HDFC/bluetokai@okhdfc')).toBeTruthy()
+  })
+
+  it('calls the statement "Bank statement" when its template is not known', async () => {
+    await render(<FromStatement expense={{ ...FromStatement.args.expense!, statementName: undefined }} />)
+
+    expect(screen.getByText('Bank statement')).toBeTruthy()
+  })
+
+  it('has no message for a typed expense', async () => {
+    await render(<Typed />)
+
+    expect(screen.queryByTestId('edit-message')).toBeNull()
+  })
+
+  it('has Save and no Delete', async () => {
+    await render(<FromSms />)
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Delete/ })).toBeNull()
+  })
+
+  it('passes typing and taps on', async () => {
+    const onChangeMerchant = jest.fn()
+    const onChangeCategory = jest.fn()
+    const onChangeAmount = jest.fn()
+    const onSave = jest.fn()
+    const onBack = jest.fn()
+    await render(
+      <FromSms
+        onChangeMerchant={onChangeMerchant}
+        onChangeCategory={onChangeCategory}
+        onChangeAmount={onChangeAmount}
+        onSave={onSave}
+        onBack={onBack}
+      />
+    )
+
+    await fireEvent.changeText(screen.getByTestId('edit-merchant'), 'Sunrise Dairy')
+    await fireEvent.changeText(screen.getByTestId('edit-category'), 'Groceries')
+    await fireEvent.changeText(screen.getByTestId('edit-amount'), '600')
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
+
+    expect(onChangeMerchant).toHaveBeenCalledWith('Sunrise Dairy')
+    expect(onChangeCategory).toHaveBeenCalledWith('Groceries')
+    expect(onChangeAmount).toHaveBeenCalledWith('600')
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not save while Save is off', async () => {
+    const onSave = jest.fn()
+    await render(<NoAmount onSave={onSave} />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['Playground', Playground],
+    ['FromSms', FromSms],
+    ['FromStatement', FromStatement],
+    ['Typed', Typed],
+    ['NoAmount', NoAmount],
+  ])('renders the %s story', async (_, Story) => {
+    await render(<Story />)
+
+    expect(screen.toJSON()).toBeTruthy()
+  })
+})

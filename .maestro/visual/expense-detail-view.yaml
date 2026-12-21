@@ -1,0 +1,116 @@
+# Visual test of Expense detail (#107) in each of its states against its baselines. The delete question (61) is a
+# Modal over the gallery, which hides the story's render marker: Jest and expense-edit-seeded.yaml cover it.
+#
+#   pnpm test:visual expense-detail-view           compare
+#   pnpm test:visual:update expense-detail-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Expense detail looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--from-sms in light
+    env:
+      STORY: organisms-expensedetailview--from-sms
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--from-sms in dark
+    env:
+      STORY: organisms-expensedetailview--from-sms
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--from-sms in extraDark
+    env:
+      STORY: organisms-expensedetailview--from-sms
+      THEME: extraDark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--from-statement in light
+    env:
+      STORY: organisms-expensedetailview--from-statement
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--from-statement in dark
+    env:
+      STORY: organisms-expensedetailview--from-statement
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--from-statement in extraDark
+    env:
+      STORY: organisms-expensedetailview--from-statement
+      THEME: extraDark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--typed in light
+    env:
+      STORY: organisms-expensedetailview--typed
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--typed in dark
+    env:
+      STORY: organisms-expensedetailview--typed
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--typed in extraDark
+    env:
+      STORY: organisms-expensedetailview--typed
+      THEME: extraDark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--bank-only in light
+    env:
+      STORY: organisms-expensedetailview--bank-only
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--bank-only in dark
+    env:
+      STORY: organisms-expensedetailview--bank-only
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--bank-only in extraDark
+    env:
+      STORY: organisms-expensedetailview--bank-only
+      THEME: extraDark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--long-content in light
+    env:
+      STORY: organisms-expensedetailview--long-content
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--long-content in dark
+    env:
+      STORY: organisms-expensedetailview--long-content
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--long-content in extraDark
+    env:
+      STORY: organisms-expensedetailview--long-content
+      THEME: extraDark
+      CROP: expense-detail-frame

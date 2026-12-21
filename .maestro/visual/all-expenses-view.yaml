@@ -1,0 +1,136 @@
+# Visual test of All expenses (#107) in each of its states against its baselines.
+#
+#   pnpm test:visual all-expenses-view           compare
+#   pnpm test:visual:update all-expenses-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: All expenses looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--current-month in light
+    env:
+      STORY: organisms-allexpensesview--current-month
+      THEME: light
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--current-month in dark
+    env:
+      STORY: organisms-allexpensesview--current-month
+      THEME: dark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--current-month in extraDark
+    env:
+      STORY: organisms-allexpensesview--current-month
+      THEME: extraDark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--past-month in light
+    env:
+      STORY: organisms-allexpensesview--past-month
+      THEME: light
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--past-month in dark
+    env:
+      STORY: organisms-allexpensesview--past-month
+      THEME: dark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--past-month in extraDark
+    env:
+      STORY: organisms-allexpensesview--past-month
+      THEME: extraDark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--empty in light
+    env:
+      STORY: organisms-allexpensesview--empty
+      THEME: light
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--empty in dark
+    env:
+      STORY: organisms-allexpensesview--empty
+      THEME: dark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--empty in extraDark
+    env:
+      STORY: organisms-allexpensesview--empty
+      THEME: extraDark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--empty-past-month in light
+    env:
+      STORY: organisms-allexpensesview--empty-past-month
+      THEME: light
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--empty-past-month in dark
+    env:
+      STORY: organisms-allexpensesview--empty-past-month
+      THEME: dark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--empty-past-month in extraDark
+    env:
+      STORY: organisms-allexpensesview--empty-past-month
+      THEME: extraDark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--loading in light
+    env:
+      STORY: organisms-allexpensesview--loading
+      THEME: light
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--loading in dark
+    env:
+      STORY: organisms-allexpensesview--loading
+      THEME: dark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--loading in extraDark
+    env:
+      STORY: organisms-allexpensesview--loading
+      THEME: extraDark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--failed in light
+    env:
+      STORY: organisms-allexpensesview--failed
+      THEME: light
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--failed in dark
+    env:
+      STORY: organisms-allexpensesview--failed
+      THEME: dark
+      CROP: all-expenses-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-allexpensesview--failed in extraDark
+    env:
+      STORY: organisms-allexpensesview--failed
+      THEME: extraDark
+      CROP: all-expenses-frame

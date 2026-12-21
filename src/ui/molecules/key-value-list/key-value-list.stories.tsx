@@ -40,7 +40,7 @@ export const Lengths: Story = {
             items={[
               { label: 'Category', value: 'Rent & home' },
               { label: 'Account', value: 'State Bank of India savings · XX9876 · joint with Anjali' },
-              { label: 'Source', value: 'Bank statement' },
+              { label: 'Source', value: 'Read from statement' },
             ]}
           />
         </View>

@@ -52,9 +52,15 @@ export function isBaselineName(fileName: string): boolean {
  * (`pnpm device:data load <name>`) before the flow, which replaces the app's data. undefined for a flow
  * that works on any data.
  */
+const SEED_LINE = /^#\s*seed:\s*(\S+)(\s+changes-data)?\s*$/m
+
 export function flowSeed(content: string): string | undefined {
-  const header = content.split(/^---$/m)[0]
-  return /^#\s*seed:\s*(\S+)\s*$/m.exec(header)?.[1]
+  return SEED_LINE.exec(content.split(/^---$/m)[0])?.[1]
+}
+
+/** `# seed: standard changes-data`: the flow changes the seeded data, so it gets a fresh load of its own. */
+export function flowChangesSeed(content: string): boolean {
+  return Boolean(SEED_LINE.exec(content.split(/^---$/m)[0])?.[2])
 }
 
 export interface FlowGroup {
@@ -63,12 +69,24 @@ export interface FlowGroup {
   flows: string[]
 }
 
-/** The order to run flows in: those with no seed first, in one Maestro run, then one run per seed, by seed name. */
-export function groupFlowsBySeed(flows: readonly { name: string; seed?: string }[]): FlowGroup[] {
+/**
+ * The order to run flows in: those with no seed first, in one Maestro run, then one run per seed, by seed name.
+ * A flow that changes the seeded data runs alone, on a fresh load, after the seed's other flows.
+ */
+export function groupFlowsBySeed(
+  flows: readonly { name: string; seed?: string; changesData?: boolean }[]
+): FlowGroup[] {
   const unseeded = flows.filter((flow) => !flow.seed).map((flow) => flow.name)
   const seeds = [...new Set(flows.flatMap((flow) => (flow.seed ? [flow.seed] : [])))].sort()
   return [
     ...(unseeded.length ? [{ flows: unseeded }] : []),
-    ...seeds.map((seed) => ({ seed, flows: flows.filter((flow) => flow.seed === seed).map((flow) => flow.name) })),
+    ...seeds.flatMap((seed) => {
+      const ofSeed = flows.filter((flow) => flow.seed === seed)
+      const shared = ofSeed.filter((flow) => !flow.changesData).map((flow) => flow.name)
+      return [
+        ...(shared.length ? [{ seed, flows: shared }] : []),
+        ...ofSeed.filter((flow) => flow.changesData).map((flow) => ({ seed, flows: [flow.name] })),
+      ]
+    }),
   ]
 }

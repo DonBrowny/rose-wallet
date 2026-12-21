@@ -88,7 +88,7 @@ The Jest setup registers the themes, and the first (light) is active.
 ```
 
 - `variant`: a token of the type scale in `src/theme/scales.ts` (`amountXl`, `amountLg`, `headingXl`,
-  `headingLg`, `headingMd`, `letter`, `headingSm`, `title`, `body`, `caption`, `meta`, `label`, `mono`, `keypad`). Default `body`.
+  `headingLg`, `headingMd`, `letter`, `headingSm`, `titleLg`, `title`, `body`, `caption`, `meta`, `label`, `mono`, `keypad`). Default `body`.
 - `weight`: `regular` (the theme's body weight: 300 in Dark, 400 elsewhere), `medium` (500), `semibold` (600).
   Defaults to the token's own weight. The display fonts have no regular, so display text is at least 500.
 - `tone`: `primary` (default), `secondary`, `muted`, `subtle`, `brand` (`brandLink`), `positive`,

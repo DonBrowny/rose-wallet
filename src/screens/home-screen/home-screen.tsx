@@ -3,8 +3,8 @@ import { useGetMonthSummary } from '@/hooks/use-get-expenses-by-month'
 import { useGetRecentExpenses } from '@/hooks/use-get-recent-expenses'
 import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
 import { useSmsBanner } from '@/hooks/use-sms-banner'
-import { useAppStore } from '@/hooks/use-store'
 import { useToday } from '@/hooks/use-today'
+import { useToastInset } from '@/ui/molecules/toast/toast-host'
 import { AddExpenseSheet } from '@/ui/organisms/add-expense-sheet/add-expense-sheet'
 import { EditBudgetSheet } from '@/ui/organisms/edit-budget-sheet/edit-budget-sheet'
 import { HomeView } from '@/ui/organisms/home-view/home-view'
@@ -20,8 +20,8 @@ export function HomeScreen() {
   const categories = useGetFavoriteCategories()
   const recent = useGetRecentExpenses()
   const smsBanner = useSmsBanner(now)
-  const openExpense = useAppStore((state) => state.openEditExpenseModal)
   const [sheet, setSheet] = useState<'add' | 'budget' | null>(null)
+  const fabLift = useToastInset()
 
   const closeSheet = () => setSheet(null)
   const queries = [summary, categories, recent]
@@ -54,8 +54,8 @@ export function HomeScreen() {
         onSettings={() => router.navigate('/(tabs)/settings')}
         onEditBudget={() => setSheet('budget')}
         onAllCategories={openHistory}
-        onSeeAll={() => router.push('/(shared)/expense-history')}
-        onOpenExpense={openExpense}
+        onSeeAll={() => router.push('/(shared)/expenses')}
+        onOpenExpense={(id) => router.push({ pathname: '/(shared)/expense/[id]', params: { id } })}
         onAdd={() => setSheet('add')}
         onRetry={retry}
         onAllowSms={smsBanner.allow}
@@ -63,6 +63,7 @@ export function HomeScreen() {
         onScanMessages={scanMessages}
         onTypeExpense={() => router.push('/(shared)/manual-entry')}
         onImportStatement={importStatement}
+        fabLift={fabLift}
       />
       <AddExpenseSheet
         visible={sheet === 'add'}
