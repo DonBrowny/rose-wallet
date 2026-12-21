@@ -27,7 +27,7 @@ export function AllExpensesScreen() {
   const [adding, setAdding] = useState(false)
   const fabLift = useToastInset()
 
-  function fromSheet(path: '/(shared)/add-expense' | '/(shared)/import-statement') {
+  function fromSheet(path: '/(shared)/manual-entry' | '/(shared)/add-expense' | '/(shared)/import-statement') {
     setAdding(false)
     router.push(path)
   }
@@ -49,6 +49,7 @@ export function AllExpensesScreen() {
       <AddExpenseSheet
         visible={adding}
         onClose={() => setAdding(false)}
+        onTypeExpense={() => fromSheet('/(shared)/manual-entry')}
         onScanMessages={() => fromSheet('/(shared)/add-expense')}
         onImportStatement={() => fromSheet('/(shared)/import-statement')}
       />

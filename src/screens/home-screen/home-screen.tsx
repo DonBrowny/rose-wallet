@@ -28,6 +28,7 @@ export function HomeScreen() {
   const isLoaded = queries.every((query) => query.data !== undefined)
   const openHistory = () => router.navigate('/(tabs)/analytics')
 
+  const typeExpense = () => router.push('/(shared)/manual-entry')
   const scanMessages = () => router.push('/(shared)/add-expense')
   const importStatement = () => router.push('/(shared)/import-statement')
 
@@ -61,13 +62,14 @@ export function HomeScreen() {
         onAllowSms={smsBanner.allow}
         onDismissSms={smsBanner.dismiss}
         onScanMessages={scanMessages}
-        onTypeExpense={() => router.push('/(shared)/manual-entry')}
+        onTypeExpense={typeExpense}
         onImportStatement={importStatement}
         fabLift={fabLift}
       />
       <AddExpenseSheet
         visible={sheet === 'add'}
         onClose={closeSheet}
+        onTypeExpense={() => openFromSheet(typeExpense)}
         onScanMessages={() => openFromSheet(scanMessages)}
         onImportStatement={() => openFromSheet(importStatement)}
       />

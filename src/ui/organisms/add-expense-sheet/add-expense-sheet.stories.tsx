@@ -9,7 +9,7 @@ const noop = () => {}
 const meta = {
   title: 'Organisms/AddExpenseSheet',
   component: AddExpenseSheet,
-  args: { visible: false, onClose: noop, onScanMessages: noop, onImportStatement: noop },
+  args: { visible: false, onClose: noop, onTypeExpense: noop, onScanMessages: noop, onImportStatement: noop },
   argTypes: { visible: { control: false } },
 } satisfies Meta<typeof AddExpenseSheet>
 
@@ -31,6 +31,7 @@ export const Playground: Story = {
         <AddExpenseSheet
           visible={visible}
           onClose={close}
+          onTypeExpense={close}
           onScanMessages={close}
           onImportStatement={close}
         />
