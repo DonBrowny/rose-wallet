@@ -37,6 +37,22 @@ export interface ExpenseMonthStats {
   count: number
 }
 
+/** What the expenses of one calendar month add up to. `month` is 0-11. */
+export interface MonthTotal extends ExpenseMonthStats {
+  year: number
+  month: number
+}
+
+/** What a month's expenses in one category add up to. */
+export interface CategoryTotal extends ExpenseMonthStats {
+  /** Null for the expenses with no category. */
+  categoryId: number | null
+  /** 'Uncategorized' when there is no category. */
+  categoryName: string
+  categoryIcon: string | null
+  categoryColorSlot: number | null
+}
+
 export interface InsertTransactionInput extends Pick<
   NewTransaction,
   'amount' | 'currency' | 'type' | 'description' | 'source' | 'sourceId' | 'bank' | 'account' | 'refNumber'
