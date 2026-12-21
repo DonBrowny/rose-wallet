@@ -155,3 +155,45 @@ tags:
       STORY: organisms-homestripview--failed
       THEME: extraDark
       CROP: home-strip-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homestripview--no-categories in light
+    env:
+      STORY: organisms-homestripview--no-categories
+      THEME: light
+      CROP: home-strip-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homestripview--no-categories in dark
+    env:
+      STORY: organisms-homestripview--no-categories
+      THEME: dark
+      CROP: home-strip-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homestripview--no-categories in extraDark
+    env:
+      STORY: organisms-homestripview--no-categories
+      THEME: extraDark
+      CROP: home-strip-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homestripview--saving in light
+    env:
+      STORY: organisms-homestripview--saving
+      THEME: light
+      CROP: home-strip-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homestripview--saving in dark
+    env:
+      STORY: organisms-homestripview--saving
+      THEME: dark
+      CROP: home-strip-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homestripview--saving in extraDark
+    env:
+      STORY: organisms-homestripview--saving
+      THEME: extraDark
+      CROP: home-strip-frame

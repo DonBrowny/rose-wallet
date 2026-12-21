@@ -6,7 +6,8 @@ import { StyleSheet } from 'react-native'
 import { stripSize } from './home-strip-view'
 import * as stories from './home-strip-view.stories'
 
-const { Playground, Full, TwoChosen, NoneChosen, OwnNarrow, FewerThanFour, Loading, Failed } = composeStories(stories)
+const { Playground, Full, TwoChosen, NoneChosen, OwnNarrow, FewerThanFour, NoCategories, Saving, Loading, Failed } =
+  composeStories(stories)
 
 function option(name: string) {
   return screen.getByRole('checkbox', { name })
@@ -119,6 +120,7 @@ describe('HomeStripView', () => {
     await render(<FewerThanFour />)
 
     expect(screen.getByText('1 of 3 selected')).toBeTruthy()
+    expect(screen.getByText('Pick exactly three for quick access on Home and when you add an expense.')).toBeTruthy()
     expect(stripSize(STORY_PICKER_CATEGORIES.slice(0, 3))).toBe(3)
     expect(stripSize(STORY_PICKER_CATEGORIES)).toBe(4)
   })
@@ -138,5 +140,22 @@ describe('HomeStripView', () => {
 
     expect(onRetry).toHaveBeenCalledTimes(1)
     expect(saveButton().props.accessibilityState).toMatchObject({ disabled: true })
+  })
+
+  it('says there are no categories, with Save off', async () => {
+    await render(<NoCategories />)
+
+    expect(screen.getByText('No categories yet')).toBeTruthy()
+    expect(screen.queryByText(/selected$/)).toBeNull()
+    expect(saveButton().props.accessibilityState).toMatchObject({ disabled: true })
+  })
+
+  it('turns Save off while saving', async () => {
+    const onSave = jest.fn()
+    await render(<Saving onSave={onSave} />)
+
+    expect(saveButton().props.accessibilityState).toMatchObject({ disabled: true })
+    await fireEvent.press(saveButton())
+    expect(onSave).not.toHaveBeenCalled()
   })
 })

@@ -36,6 +36,7 @@ export function HomeStripScreen() {
       categories={isLoaded ? all.data?.map(toPickerCategory) : undefined}
       selected={selected}
       failed={all.isLoadingError || strip.isLoadingError}
+      saving={save.isPending}
       onToggle={toggle}
       onBack={() => router.back()}
       onCancel={() => router.back()}

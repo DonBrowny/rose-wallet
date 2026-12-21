@@ -6,7 +6,7 @@ import {
 } from '@/services/database/categories-repository'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { HomeStripScreen } from './home-strip-screen'
 
 const mockRouter = { back: jest.fn() }
@@ -76,6 +76,19 @@ describe('HomeStripScreen', () => {
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
   })
 
+  it('turns Save off while the save runs, so a second tap saves nothing twice', async () => {
+    jest.mocked(setHomeStripCategories).mockReturnValue(new Promise(() => {}))
+    await renderStrip()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState).toMatchObject({ disabled: true })
+    )
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+
+    expect(setHomeStripCategories).toHaveBeenCalledTimes(1)
+  })
+
   it('cancels without saving', async () => {
     await renderStrip()
 
@@ -91,8 +104,10 @@ describe('HomeStripScreen', () => {
     await renderStrip()
 
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
-    await act(async () => {})
 
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState).toMatchObject({ disabled: false })
+    )
     expect(showToast).toHaveBeenCalledWith({ message: 'Couldn’t save the home strip. Try again.', tone: 'warning' })
     expect(mockRouter.back).not.toHaveBeenCalled()
   })

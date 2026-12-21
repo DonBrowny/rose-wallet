@@ -21,7 +21,7 @@ const meta = {
     onSave: noop,
     onRetry: noop,
   },
-  parameters: { controls: { include: ['selected', 'failed'] } },
+  parameters: { controls: { include: ['selected', 'failed', 'saving'] } },
   // A fixed height: the room Storybook leaves can change between two screenshots.
   decorators: [
     (Story) => (
@@ -81,6 +81,12 @@ export const OwnNarrow: Story = {
 
 /** Fewer than four categories: all of them are needed. */
 export const FewerThanFour: Story = { args: { categories: STORY_PICKER_CATEGORIES.slice(0, 3), selected: [1] } }
+
+/** No categories at all. */
+export const NoCategories: Story = { args: { categories: [], selected: [] } }
+
+/** Four chosen and being saved: Save is off. */
+export const Saving: Story = { args: { saving: true } }
 
 /** The categories are loading: an empty page, Save off. */
 export const Loading: Story = { args: { categories: undefined, selected: [] } }

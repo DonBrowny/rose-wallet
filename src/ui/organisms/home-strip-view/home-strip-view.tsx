@@ -6,7 +6,7 @@ import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-
 import { CategoryOption } from '@/ui/molecules/category-option/category-option'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { rowsOf } from '@/utils/array/rows-of'
-import { Check, CircleAlert, RotateCw } from 'lucide-react-native'
+import { Check, CircleAlert, LayoutGrid, RotateCw } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import { HOME_STRIP_COLUMNS, HOME_STRIP_COUNT_ICON_SIZE, styles } from './home-strip-view.styles'
 
@@ -26,8 +26,12 @@ export interface HomeStripViewProps {
   onCancel: () => void
   /** Only when exactly four are chosen (all of them, with fewer than four categories). */
   onSave: () => void
+  /** The choice is being saved: Save is off, so a second tap saves nothing twice. */
+  saving?: boolean
   onRetry: () => void
 }
+
+const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four']
 
 /** How many have to be chosen: four, or every category when there are fewer. */
 export function stripSize(categories: PickerCategory[]): number {
@@ -42,6 +46,7 @@ export function HomeStripView({
   categories,
   selected,
   failed = false,
+  saving = false,
   onToggle,
   onBack,
   onCancel,
@@ -64,7 +69,7 @@ export function HomeStripView({
           tone='muted'
           paragraph
         >
-          Pick exactly four for quick access on Home and when you add an expense.
+          Pick exactly {COUNT_WORDS[needed]} for quick access on Home and when you add an expense.
         </Text>
         <View style={styles.status}>
           <View
@@ -151,6 +156,14 @@ export function HomeStripView({
           onAction={onRetry}
           style={styles.state}
         />
+      ) : categories?.length === 0 ? (
+        <EmptyState
+          testID='home-strip-empty'
+          icon={LayoutGrid}
+          title='No categories yet'
+          text='Categories you make show here, ready to put on Home.'
+          style={styles.state}
+        />
       ) : categories ? (
         body(categories)
       ) : (
@@ -162,7 +175,7 @@ export function HomeStripView({
         primary={{
           label: 'Save',
           onPress: onSave,
-          disabled: !categories || needed === 0 || chosen !== needed,
+          disabled: saving || !categories || needed === 0 || chosen !== needed,
           testID: 'home-strip-save',
         }}
       />

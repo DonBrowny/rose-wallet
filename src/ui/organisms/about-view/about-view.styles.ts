@@ -3,12 +3,11 @@ import { StyleSheet } from 'react-native-unistyles'
 // From design-handoff/html/screens/55-About.html: parts 14 apart, 16 below the bar and 20 from the sides. The app's
 // icon is a 52 dp actionPrimaryBg tile with a 26 dp icon; the name 14 to its right, the version 2 below it. The
 // features are a card padded 8 by 14, a 16 dp brandLink icon 10 before each line, 7 above and below it. The privacy
-// note is a surfaceInset well padded 13 by 14, its title 6 above the text.
+// note is a surfaceInset well padded 13 by 14, its title 6 above the text. 55 rounds the icon's tile 14; there is no
+// such token, so it takes radius.tile (12) until the design answer (question on #161).
 export const ABOUT_APP_ICON_SIZE = 26
 export const ABOUT_FEATURE_ICON_SIZE = 16
 const APP_ICON_TILE = 52
-// The app's icon is a logo, not an interface shape, so its corner is its own constant (as BrandMark's, #139).
-const APP_ICON_CORNER = 14
 
 export const styles = StyleSheet.create((theme, rt) => ({
   container: {
@@ -30,7 +29,7 @@ export const styles = StyleSheet.create((theme, rt) => ({
   appIcon: {
     width: APP_ICON_TILE,
     height: APP_ICON_TILE,
-    borderRadius: APP_ICON_CORNER,
+    borderRadius: theme.radius.tile,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: theme.colors.actionPrimaryBg,
