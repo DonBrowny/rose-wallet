@@ -1,7 +1,7 @@
 import type { Category } from '@/db/schema'
 import { getAllCategories } from '@/services/database/categories-repository'
 import { setMerchantCategory } from '@/services/database/merchant-category-groups-repository'
-import { getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
+import { findMerchantByName, getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
 import {
   countMerchantExpenses,
   fetchExpenseDetail,
@@ -233,6 +233,27 @@ describe('ExpenseEditScreen', () => {
 
       expect(getOrCreateMerchantIdByName).toHaveBeenCalledWith(undefined, 'Auto to office')
       expect(updateTransaction).toHaveBeenCalledWith(undefined, expect.objectContaining({ merchantId: 11 }))
+    })
+
+    it('finds the merchant whatever its capitals, as New expense does', async () => {
+      jest.mocked(findMerchantByName).mockResolvedValueOnce({ id: 4, name: 'Swiggy' })
+      await renderTyped(typed(null, 'Unknown'))
+
+      await fireEvent.changeText(screen.getByTestId('edit-merchant'), 'swiggy')
+      await save()
+
+      expect(findMerchantByName).toHaveBeenCalledWith(undefined, 'swiggy')
+      expect(updateTransaction).toHaveBeenCalledWith(undefined, expect.objectContaining({ merchantId: 4 }))
+    })
+
+    it('keeps a change of capitals', async () => {
+      await renderTyped(typed(3, 'auto to office'))
+
+      await fireEvent.changeText(screen.getByTestId('edit-merchant'), 'Auto to office')
+      await save()
+
+      expect(findMerchantByName).not.toHaveBeenCalled()
+      expect(getOrCreateMerchantIdByName).toHaveBeenCalledWith(undefined, 'Auto to office')
     })
   })
 

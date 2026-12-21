@@ -18,6 +18,7 @@ const {
   NoCategories,
   Naming,
   NamingNoAmount,
+  NamingNarrow,
   Saving,
   SaveFailed,
 } = composeStories(stories)
@@ -206,6 +207,7 @@ describe('ManualEntryView', () => {
     ['NoCategories', NoCategories, '₹480'],
     ['Naming', Naming, '₹480'],
     ['NamingNoAmount', NamingNoAmount, '₹0'],
+    ['NamingNarrow', NamingNarrow, '₹9,99,99,999.99'],
     ['Saving', Saving, '₹480'],
     ['SaveFailed', SaveFailed, '₹480'],
   ])('renders the %s story', async (_, Story, amount) => {

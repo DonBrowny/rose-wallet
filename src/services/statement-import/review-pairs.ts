@@ -1,6 +1,7 @@
 import type { TransactionSource, TransactionType } from '@/db/schema'
 import type { AppDb } from '@/services/database/app-db'
 import { fetchTransactionSummaries } from '@/services/database/transactions-repository'
+import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import { localDateFromCalendarDate } from '@/utils/date/local-date-from-calendar-date'
 import { merchantKeyFromNarration } from '@/utils/merchant/merchant-key-from-narration'
 import { merchantNameFromKey } from '@/utils/merchant/merchant-name-from-key'
@@ -57,7 +58,7 @@ export async function getReviewPairs(db: AppDb, plan: StatementImportPlan): Prom
           amount: match.amount,
           type: match.type,
           // An expense typed in without a name goes by its category, as in the lists.
-          merchant: match.merchantName ?? (match.source === 'manual' ? match.categoryName : null),
+          merchant: match.merchantName ?? (match.source === 'manual' ? (match.categoryName ?? UNKNOWN_MERCHANT) : null),
           source: match.source,
         },
       },

@@ -60,9 +60,23 @@ describe('ExpenseEditView', () => {
 
   it('does not cut a typed expense whose merchant has a longer name', async () => {
     const merchant = 'Sri Lakshmi Venkateswara Provision Stores and General Merchants'
-    await render(<Typed merchant={merchant} />)
-
+    const expense = { ...Typed.args.expense!, merchantName: merchant }
+    const { rerender } = await render(
+      <Typed
+        expense={expense}
+        merchant={merchant}
+      />
+    )
     expect(screen.getByLabelText('What was it?').props).toMatchObject({ value: merchant, maxLength: merchant.length })
+
+    // A deleted letter can be typed again.
+    await rerender(
+      <Typed
+        expense={expense}
+        merchant={merchant.slice(0, -1)}
+      />
+    )
+    expect(screen.getByLabelText('What was it?').props.maxLength).toBe(merchant.length)
   })
 
   it.each([

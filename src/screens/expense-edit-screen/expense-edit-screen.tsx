@@ -48,13 +48,17 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
     look: chosen?.look ?? expenseCategoryLook(expense),
   }
 
+  const isTyped = expense.source === 'manual'
+
   function save() {
     if (amount === null || updateExpense.isPending) return
     updateExpense.mutate(
       {
         id: expense.id,
         amount,
-        merchantName: merchant.trim() || (expense.source === 'manual' ? null : UNKNOWN_MERCHANT),
+        merchantName: merchant.trim() || (isTyped ? null : UNKNOWN_MERCHANT),
+        // A change of capitals only is a correction, and is kept.
+        ignoreCase: isTyped && merchant.trim().toLowerCase() !== expense.merchantName.toLowerCase(),
         categoryId,
         allFromMerchant: !!moved?.allFromMerchant && merchantId !== null,
       },

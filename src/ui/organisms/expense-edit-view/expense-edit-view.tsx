@@ -76,7 +76,7 @@ export function ExpenseEditView({
             testID='edit-merchant'
             {...(isTyped
               ? // A merchant found by name may be longer: the field must not cut it.
-                { ...NAME_FIELD, maxLength: Math.max(NAME_MAX_LENGTH, merchant.length) }
+                { ...NAME_FIELD, maxLength: Math.max(NAME_MAX_LENGTH, expense.merchantName.length) }
               : { label: 'Merchant' })}
             leadingIcon={Store}
             value={merchant}

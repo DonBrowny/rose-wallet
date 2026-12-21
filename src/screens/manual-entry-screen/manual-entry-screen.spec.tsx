@@ -5,7 +5,7 @@ import { saveTypedExpense } from '@/services/transaction-ingest/save-typed-expen
 import { hideToast, ToastHost } from '@/ui/molecules/toast/toast-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Keyboard } from 'react-native'
+import { AppState, Keyboard } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 import { ManualEntryScreen } from './manual-entry-screen'
 
@@ -170,6 +170,17 @@ describe('ManualEntryScreen', () => {
 
     await press('Amount, ₹0')
     expect(dismiss).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the time under the amount up to date while the screen is open', async () => {
+    const listen = jest.spyOn(AppState, 'addEventListener')
+    await renderScreen()
+    await press('5')
+    expect(screen.getByText('Today · 2:09 PM')).toBeTruthy()
+
+    jest.setSystemTime(new Date(2026, 11, 21, 14, 10))
+    await act(() => listen.mock.calls.forEach(([, listener]) => listener('active')))
+    expect(screen.getByText('Today · 2:10 PM')).toBeTruthy()
   })
 
   it('says it will be saved now, and saves it with the time of Save', async () => {
