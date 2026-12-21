@@ -83,7 +83,7 @@ const meta = {
     (Story) => (
       <View
         testID='all-expenses-frame'
-        style={{ height: 800 }}
+        style={{ height: 700 }}
       >
         <Story />
       </View>

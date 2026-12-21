@@ -16,6 +16,7 @@ import { loadSeed, resolveSerial } from '../device-data/device'
 import { findSeed } from '../device-data/seeds'
 import { MAESTRO_ENV, parsePort } from '../gallery/gallery-cli'
 import {
+  flowChangesSeed,
   flowSeed,
   groupFlowsBySeed,
   isBaselineName,
@@ -68,7 +69,10 @@ function runMaestro(args: string[], cwd: string): number {
 /** Screen flows: the ones on the app's own data in one run, then each seed's flows after loading the seed. */
 async function runScreens(jobDir: string, flows: string[], serial: string | undefined, port: number) {
   const groups = groupFlowsBySeed(
-    flows.map((name) => ({ name, seed: flowSeed(fs.readFileSync(path.join(jobDir, name), 'utf8')) }))
+    flows.map((name) => {
+      const content = fs.readFileSync(path.join(jobDir, name), 'utf8')
+      return { name, seed: flowSeed(content), changesData: flowChangesSeed(content) }
+    })
   )
   let status = 0
   for (const group of groups) {

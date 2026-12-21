@@ -12,7 +12,8 @@ const FROM_SMS: Expense = {
   merchantName: 'SUNRISE DAIRY',
   categoryName: 'Other',
   categoryIcon: null,
-  categoryColorSlot: null,
+  // Other has a slot like any category, and draws its neutral tile.
+  categoryColorSlot: 8,
   occurredAt: new Date(2026, 11, 14, 9, 21),
   source: 'sms',
   smsSender: 'AD-ICICIT-S',
@@ -49,7 +50,7 @@ const meta = {
     (Story) => (
       <View
         testID='expense-edit-frame'
-        style={{ height: 800 }}
+        style={{ height: 700 }}
       >
         <Story />
       </View>

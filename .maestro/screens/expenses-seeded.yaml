@@ -1,0 +1,83 @@
+# Screen test of All expenses and Expense detail (#107) on the `standard` seed (tools/device-data/seeds/standard.ts):
+# Home's "See all" opens this month by day, a row opens its detail with the right source, and Back (on screen
+# and Android's) returns to the same place in the list. Seeds have no message text, so no message card shows.
+#
+#   pnpm test:screens expenses-seeded
+#
+# seed: standard
+appId: com.rosewallet.app
+name: All expenses and detail on the standard seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- scrollUntilVisible:
+    element:
+      id: 'home-recent-action'
+    direction: DOWN
+- tapOn:
+    id: 'home-recent-action'
+- assertVisible: '\w+ expenses'
+- assertNotVisible: 'Expense History'
+# Today's five, with the day's total, newest first; each row names its category and its source.
+- assertVisible: 'Today, ₹3,293'
+- assertVisible:
+    id: 'expenses-row-0'
+    text: 'Swiggy, ₹486, Read from SMS, Food & dining'
+- assertVisible:
+    id: 'expenses-row-1'
+    text: 'Uber, ₹312, Typed manually, Transportation'
+- assertVisible:
+    id: 'expenses-row-2'
+    text: 'BigBasket, ₹1,240, Bank statement, Groceries'
+# No filter: it is not designed yet.
+- assertNotVisible: '.*[Ff]ilter.*'
+
+# An SMS expense: amount, account and share of the month (486 of 32,837).
+- tapOn:
+    id: 'expenses-row-0'
+- assertVisible: '₹486'
+- assertVisible: 'Swiggy'
+- assertVisible: 'Category, Food & dining'
+- assertVisible: 'Source, Read from SMS'
+- assertVisible: 'Account, HDFC · XX4821'
+- assertVisible: 'Share of \w+, 1.5%'
+- assertVisible: 'Edit'
+- assertNotVisible: 'Recategorise'
+- tapOn:
+    id: 'expense-detail-back'
+- assertVisible:
+    id: 'expenses-row-0'
+
+# A typed expense: no account.
+- tapOn:
+    id: 'expenses-row-1'
+- assertVisible: 'Source, Typed manually'
+- assertNotVisible: 'Account, .*'
+- back
+# A statement expense: the date has no time.
+- tapOn:
+    id: 'expenses-row-2'
+- assertVisible: 'Source, Bank statement'
+- assertVisible: '\w{3}, \d{1,2} \w{3} \d{4}'
+- assertNotVisible: '.* · \d{1,2}:\d{2} [AP]M'
+- back
+
+# Back returns to the same place in a scrolled list.
+- scrollUntilVisible:
+    element:
+      text: 'Cult Fit, ₹2,500, .*'
+    direction: DOWN
+- assertNotVisible:
+    id: 'expenses-row-0'
+- tapOn: 'Cult Fit, ₹2,500, .*'
+- assertVisible: 'Cult Fit'
+- back
+- assertVisible: 'Cult Fit, ₹2,500, .*'
+- assertNotVisible:
+    id: 'expenses-row-0'
+# And All expenses goes back to Home.
+- back
+- assertVisible:
+    id: 'home-add'

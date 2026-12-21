@@ -1,0 +1,94 @@
+# Visual test of Edit expense (#107) in each of its states against its baselines.
+#
+#   pnpm test:visual expense-edit-view           compare
+#   pnpm test:visual:update expense-edit-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Edit expense looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--from-sms in light
+    env:
+      STORY: organisms-expenseeditview--from-sms
+      THEME: light
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--from-sms in dark
+    env:
+      STORY: organisms-expenseeditview--from-sms
+      THEME: dark
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--from-sms in extraDark
+    env:
+      STORY: organisms-expenseeditview--from-sms
+      THEME: extraDark
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--from-statement in light
+    env:
+      STORY: organisms-expenseeditview--from-statement
+      THEME: light
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--from-statement in dark
+    env:
+      STORY: organisms-expenseeditview--from-statement
+      THEME: dark
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--from-statement in extraDark
+    env:
+      STORY: organisms-expenseeditview--from-statement
+      THEME: extraDark
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--typed in light
+    env:
+      STORY: organisms-expenseeditview--typed
+      THEME: light
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--typed in dark
+    env:
+      STORY: organisms-expenseeditview--typed
+      THEME: dark
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--typed in extraDark
+    env:
+      STORY: organisms-expenseeditview--typed
+      THEME: extraDark
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--no-amount in light
+    env:
+      STORY: organisms-expenseeditview--no-amount
+      THEME: light
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--no-amount in dark
+    env:
+      STORY: organisms-expenseeditview--no-amount
+      THEME: dark
+      CROP: expense-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expenseeditview--no-amount in extraDark
+    env:
+      STORY: organisms-expenseeditview--no-amount
+      THEME: extraDark
+      CROP: expense-edit-frame
