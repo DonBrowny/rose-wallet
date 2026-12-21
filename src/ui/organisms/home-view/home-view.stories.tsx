@@ -142,6 +142,9 @@ export const SmsOff: Story = {
   },
 }
 
+/** The banner of 04-Home: messages wait for review. */
+export const ToReview: Story = { args: { toReview: 3 } }
+
 /** 28-Home-error. */
 export const Failed: Story = { args: { summary: undefined, failed: true, categories: [], recent: [] } }
 

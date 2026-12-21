@@ -15,6 +15,7 @@ const {
   NoBudget,
   NoBudgetNoExpenses,
   SmsOff,
+  ToReview,
   Failed,
   NoExpenses,
   Loading,
@@ -158,6 +159,27 @@ describe('HomeView', () => {
     expect(onAllowSms).toHaveBeenCalledTimes(1)
     await fireEvent.press(screen.getByText('Not now'))
     expect(onDismissSms).toHaveBeenCalledTimes(1)
+  })
+
+  it('leads to the messages that wait for review', async () => {
+    const onScanMessages = jest.fn()
+    await render(<ToReview onScanMessages={onScanMessages} />)
+    await fireEvent.press(
+      screen.getByRole('button', { name: '3 messages read on-device, Review before they join your ledger' })
+    )
+    expect(onScanMessages).toHaveBeenCalledTimes(1)
+
+    await screen.rerender(<ToReview toReview={1} />)
+    expect(screen.getByText('1 message read on-device')).toBeTruthy()
+    expect(screen.getByText('Review before it joins your ledger')).toBeTruthy()
+
+    await screen.rerender(<ToReview toReview={0} />)
+    expect(screen.queryByTestId('home-review-banner')).toBeNull()
+  })
+
+  it.each([OverBudgetSmsOff, SmsOff])('keeps the messages for review behind the other banners', async (Story) => {
+    await render(<Story toReview={3} />)
+    expect(screen.queryByTestId('home-review-banner')).toBeNull()
   })
 
   it('shows one banner at a time, the budget first', async () => {

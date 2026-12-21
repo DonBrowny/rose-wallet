@@ -3,6 +3,7 @@ import { useGetMonthSummary } from '@/hooks/use-get-expenses-by-month'
 import { useGetRecentExpenses } from '@/hooks/use-get-recent-expenses'
 import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
 import { useSmsBanner } from '@/hooks/use-sms-banner'
+import { useSMSTransactions } from '@/hooks/use-sms-transactions'
 import { useToday } from '@/hooks/use-today'
 import { useToastInset } from '@/ui/molecules/toast/toast-host'
 import { AddExpenseSheet } from '@/ui/organisms/add-expense-sheet/add-expense-sheet'
@@ -20,6 +21,7 @@ export function HomeScreen() {
   const categories = useGetFavoriteCategories()
   const recent = useGetRecentExpenses()
   const smsBanner = useSmsBanner(now)
+  const toReview = useSMSTransactions(now)
   const [sheet, setSheet] = useState<'add' | 'budget' | null>(null)
   const fabLift = useToastInset()
 
@@ -50,6 +52,7 @@ export function HomeScreen() {
         categories={categories.data ?? []}
         recent={recent.data ?? []}
         smsOff={smsBanner.visible}
+        toReview={toReview.data?.length}
         onHistory={() => router.push('/(shared)/history')}
         onSettings={() => router.navigate('/(tabs)/settings')}
         onEditBudget={() => setSheet('budget')}
