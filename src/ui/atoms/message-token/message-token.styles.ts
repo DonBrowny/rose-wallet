@@ -1,7 +1,15 @@
 import { StyleSheet } from 'react-native-unistyles'
 
-/** The values a message can have tagged. They are drawn alike, as the screens draw them. */
-export type MessageTag = 'amount' | 'merchant'
+/**
+ * The values a message can have tagged. The amount and the merchant are drawn alike, as the screens draw them.
+ * any is what may differ from one message of a format to the next: only in a template.
+ */
+export type MessageTag = 'amount' | 'merchant' | 'any'
+
+export interface MessageValues {
+  amount?: string
+  merchant?: string
+}
 
 export interface MessagePart {
   text: string
@@ -54,10 +62,10 @@ export function messageItems(parts: MessagePart[]): MessageItem[] {
  * The parts of a message with the given values tagged: the first place each value appears. A value
  * that is not in the message, or that overlaps a value tagged before it, is left untagged.
  */
-export function tagMessage(body: string, values: Partial<Record<MessageTag, string>>): MessagePart[] {
+export function tagMessage(body: string, values: MessageValues): MessagePart[] {
   const spans: { tag: MessageTag; start: number; end: number }[] = []
 
-  for (const [tag, value] of Object.entries(values) as [MessageTag, string | undefined][]) {
+  for (const [tag, value] of Object.entries(values) as [keyof MessageValues, string | undefined][]) {
     if (!value) continue
     const start = body.indexOf(value)
     if (start < 0) continue
@@ -102,21 +110,30 @@ export const styles = StyleSheet.create((theme) => ({
         }
       : {}),
   }),
+  // A word wider than the message (a web address, a long merchant) wraps inside it.
   word: {
     flexDirection: 'row',
     alignItems: 'center',
+    maxWidth: '100%',
+  },
+  run: {
+    flexShrink: 1,
   },
   lineBreak: {
     width: '100%',
     height: 0,
   },
-  tag: {
+  // In a template a tag has an edge (16, 18): brandEdge, or lineStrong and no fill for "any value".
+  tag: (tag: MessageTag, template: boolean) => ({
+    flexShrink: 1,
     paddingVertical: 1,
-    paddingHorizontal: 4,
+    paddingHorizontal: template ? 6 : 4,
     borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.surfaceSelected,
-  },
-  tagText: {
-    color: theme.colors.brandOnSelected,
-  },
+    borderWidth: template ? 1 : 0,
+    borderColor: tag === 'any' ? theme.colors.lineStrong : theme.colors.brandEdge,
+    backgroundColor: tag === 'any' ? undefined : theme.colors.surfaceSelected,
+  }),
+  tagText: (tag: MessageTag) => ({
+    color: tag === 'any' ? theme.colors.textSubtle : theme.colors.brandOnSelected,
+  }),
 }))

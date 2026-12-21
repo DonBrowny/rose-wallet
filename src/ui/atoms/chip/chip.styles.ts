@@ -3,10 +3,10 @@ import { StyleSheet } from 'react-native-unistyles'
 
 /**
  * l (44 high) is the onboarding category picker, m (38) the board's chip, preset (38, smaller text and
- * padding) the budget presets on onboarding and the budget sheet, s (30) the filters and the category
- * picker under the review card.
+ * padding) the budget presets on onboarding and the budget sheet, filter (34) the filters over a list, s (30)
+ * the category picker under the review card.
  */
-export type ChipSize = 'l' | 'm' | 'preset' | 's'
+export type ChipSize = 'l' | 'm' | 'preset' | 'filter' | 's'
 
 /** choice: a chip the user selects. add: the dashed "Add your own" chip, which is never selected. */
 export type ChipKind = 'choice' | 'add'
@@ -25,14 +25,15 @@ interface ChipMetrics {
 }
 
 // From design-handoff/html: l from screens/03-Onboarding-categories (13.5 px text), m from the Atoms
-// board and screens/06-Home-budget-sheet (12.5 to 13 px; 8/14 padding, at least 38 high), s from
-// screens/13-SMS-review and the board's filters (12 px). preset is the design decision of 2026-12-18
+// board and screens/06-Home-budget-sheet (12.5 to 13 px; 8/14 padding, at least 38 high), filter from
+// screens/16-Message-formats (the board draws filters 30 high; the screens win), s from screens/13-SMS-review (12 px). preset is the design decision of 2026-12-18
 // (design-request/DESIGN-TODO.md, item 9) for the budget presets on 02 and 06: meta text and 12 at
 // the sides, 38 high, so ₹40,000 · ₹60,000 · ₹85,000 · ₹1,20,000 fit in one row on most phones.
 export const CHIP_METRICS: Record<ChipSize, ChipMetrics> = {
   l: { height: 44, paddingHorizontal: 15, paddingStartWithIcon: 12, gap: 8, iconSize: 17, text: 'body' },
   m: { height: 38, paddingHorizontal: 14, paddingStartWithIcon: 14, gap: 7, iconSize: 15, text: 'caption' },
   preset: { height: 38, paddingHorizontal: 12, paddingStartWithIcon: 12, gap: 7, iconSize: 15, text: 'meta' },
+  filter: { height: 34, paddingHorizontal: 12, paddingStartWithIcon: 12, gap: 7, iconSize: 13, text: 'meta' },
   s: { height: 30, paddingHorizontal: 11, paddingStartWithIcon: 11, gap: 6, iconSize: 13, text: 'meta' },
 }
 

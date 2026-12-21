@@ -26,7 +26,7 @@ function hasDigit(token: string | undefined): boolean {
  * word, so "you may call" is not volatile. Other word tokens are structural and must
  * match — "debited" drifting to "credited" is a different message, not the same template.
  */
-function isVolatileAt(tokens: readonly string[], index: number): boolean {
+export function isVolatileAt(tokens: readonly string[], index: number): boolean {
   const token = tokens[index]
   if (hasDigit(token)) return true
   const word = token.replace(/^[([{]+|[)\]},;:!?]+$/g, '')

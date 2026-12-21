@@ -3,7 +3,7 @@ import { Surface } from '@/ui/atoms/surface/surface'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { MessageToken } from './message-token'
-import { tagMessage } from './message-token.styles'
+import { tagMessage, type MessagePart } from './message-token.styles'
 
 // Messages from the Atoms board and design-handoff/html/screens (13, 16, 18).
 const BOARD = tagMessage('HDFC Bank: Rs.480.00 debited from a/c XX4412 to BLUE TOKAI. Ref 55210934', {
@@ -26,6 +26,23 @@ const LINES = tagMessage('Txn of INR 1,299.00 on ICICI Card XX0042\nat AMAZON PA
   merchant: 'AMAZON PAY',
 })
 
+const TEMPLATE: MessagePart[] = [
+  { text: 'HDFC Bank: Rs ' },
+  { text: 'Amount', tag: 'amount' },
+  { text: ' spent on Card ' },
+  { text: 'any value', tag: 'any' },
+  { text: ' at ' },
+  { text: 'Merchant', tag: 'merchant' },
+  { text: '. Avl bal Rs ' },
+  { text: 'any value', tag: 'any' },
+]
+
+const LONG_MERCHANT = 'THE GREAT INDIAN GROCERY AND GENERAL STORES PRIVATE LIMITED KORAMANGALA'
+const LONG = tagMessage(
+  `Rs.480.00 paid to ${LONG_MERCHANT}. Not you? https://example.com/report/a-payment-you-did-not-make/480`,
+  { amount: '480.00', merchant: LONG_MERCHANT }
+)
+
 const meta = {
   title: 'Atoms/MessageToken',
   component: MessageToken,
@@ -45,6 +62,12 @@ type Story = StoryObj<typeof meta>
 
 /** Change the props in the controls panel. */
 export const Playground: Story = {}
+
+/** A format's template (16, 18): named slots with an edge, "any value" without a fill. */
+export const Template: Story = { args: { parts: TEMPLATE, template: true } }
+
+/** A merchant and a web address wider than the message wrap inside it. */
+export const LongWords: Story = { args: { parts: LONG } }
 
 /** Tagged and untagged messages in the well, and a message on a card without one. */
 export const Messages: Story = {

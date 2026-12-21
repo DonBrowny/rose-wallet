@@ -207,6 +207,7 @@ describe('Chip', () => {
     ['l', 44, typography.body.fontSize],
     ['m', 38, typography.caption.fontSize],
     ['preset', 38, typography.meta.fontSize],
+    ['filter', 34, typography.meta.fontSize],
     ['s', 30, typography.meta.fontSize],
   ] as const)('draws size %s %i high with its type token', async (size, height, fontSize) => {
     await render(
@@ -220,17 +221,20 @@ describe('Chip', () => {
     expect(labelStyle('Bills').fontSize).toBe(fontSize)
   })
 
-  it.each(['l', 'm', 'preset', 's'] as ChipSize[])('takes taps over at least 44 dp in size %s', async (size) => {
-    await render(
-      <Chip
-        size={size}
-        label='Bills'
-      />
-    )
+  it.each(['l', 'm', 'preset', 'filter', 's'] as ChipSize[])(
+    'takes taps over at least 44 dp in size %s',
+    async (size) => {
+      await render(
+        <Chip
+          size={size}
+          label='Bills'
+        />
+      )
 
-    const { hitSlop } = screen.getByRole('button', { name: 'Bills' }).props
-    expect(CHIP_METRICS[size].height + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET)
-  })
+      const { hitSlop } = screen.getByRole('button', { name: 'Bills' }).props
+      expect(CHIP_METRICS[size].height + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET)
+    }
+  )
 
   // Design decision of 2026-12-18 (DESIGN-TODO item 9): the budget presets on 02 and 06 are 38 high,
   // 12 at the sides, in meta. m keeps 14 at the sides and caption.
