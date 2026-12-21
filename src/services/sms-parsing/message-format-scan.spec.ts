@@ -164,6 +164,16 @@ describe('a rescan', () => {
     expect(await local.db.select().from(patternSmsGroup)).toHaveLength(2)
   })
 
+  it('reads the messages once when it is asked for twice at the same time', async () => {
+    jest.setSystemTime(NOW + DAY)
+    arrive(card('2,140.00', 'BIGBASKET'), 0, 'VM-ICICIT-S')
+
+    await Promise.all([scan(), scan()])
+
+    expect(readRanges()).toHaveLength(2)
+    expect(await local.db.select().from(patternSmsGroup)).toHaveLength(3)
+  })
+
   it('keeps the time of the last scan when it fails, so nothing is skipped', async () => {
     jest.setSystemTime(NOW + DAY)
     jest.mocked(SMSService.getTransactionalSMS).mockResolvedValueOnce({

@@ -67,13 +67,22 @@ async function storeDrafts(drafts: DistinctPattern[]): Promise<number> {
   return inserted.length
 }
 
+let running: Promise<{ formatsFound: number }> | undefined
+
 export class PatternDiscoveryService {
   /**
    * Reads the SMS that arrived since the last scan, links each to its pattern, and turns the
    * transaction-candidates that match none into needs-review patterns (see draftPatterns).
-   * A pattern that exists already is never changed.
+   * A pattern that exists already is never changed. A call while a scan runs joins that scan.
    */
-  static async scan(): Promise<{ formatsFound: number }> {
+  static scan(): Promise<{ formatsFound: number }> {
+    running ??= this.runScan().finally(() => {
+      running = undefined
+    })
+    return running
+  }
+
+  private static async runScan(): Promise<{ formatsFound: number }> {
     const endTimestamp = Date.now()
     const { candidates } = await SmsSyncService.syncWithQueue({ startTimestamp: await scanStart(), endTimestamp })
 
