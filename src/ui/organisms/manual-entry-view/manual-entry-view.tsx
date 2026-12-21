@@ -123,7 +123,7 @@ export function ManualEntryView({
           style={styles.keypad}
         />
       )}
-      <View style={styles.footer}>
+      <View style={styles.footer(isKeyboardShown)}>
         <Button
           testID='entry-save'
           label='Save expense'

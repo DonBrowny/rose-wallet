@@ -43,9 +43,10 @@ export const styles = StyleSheet.create((theme, rt) => ({
   keypad: {
     paddingHorizontal: theme.spacing.sm,
   },
-  footer: {
+  // The phone's keyboard covers the navigation bar, so above it the foot has no inset.
+  footer: (isKeyboardShown: boolean) => ({
     paddingTop: FOOTER_PADDING_TOP,
     paddingHorizontal: theme.spacing.lg,
-    paddingBottom: FOOTER_PADDING_BOTTOM + rt.insets.bottom,
-  },
+    paddingBottom: FOOTER_PADDING_BOTTOM + (isKeyboardShown ? 0 : rt.insets.bottom),
+  }),
 }))
