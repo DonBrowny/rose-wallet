@@ -1,0 +1,178 @@
+# Visual test of Categories (#110) in each of its states against its baselines.
+#
+#   pnpm test:visual categories-view           compare
+#   pnpm test:visual:update categories-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Categories looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--month in light
+    env:
+      STORY: organisms-categoriesview--month
+      THEME: light
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--month in dark
+    env:
+      STORY: organisms-categoriesview--month
+      THEME: dark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--month in extraDark
+    env:
+      STORY: organisms-categoriesview--month
+      THEME: extraDark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--own-and-neutral in light
+    env:
+      STORY: organisms-categoriesview--own-and-neutral
+      THEME: light
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--own-and-neutral in dark
+    env:
+      STORY: organisms-categoriesview--own-and-neutral
+      THEME: dark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--own-and-neutral in extraDark
+    env:
+      STORY: organisms-categoriesview--own-and-neutral
+      THEME: extraDark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--one-category in light
+    env:
+      STORY: organisms-categoriesview--one-category
+      THEME: light
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--one-category in dark
+    env:
+      STORY: organisms-categoriesview--one-category
+      THEME: dark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--one-category in extraDark
+    env:
+      STORY: organisms-categoriesview--one-category
+      THEME: extraDark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--many in light
+    env:
+      STORY: organisms-categoriesview--many
+      THEME: light
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--many in dark
+    env:
+      STORY: organisms-categoriesview--many
+      THEME: dark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--many in extraDark
+    env:
+      STORY: organisms-categoriesview--many
+      THEME: extraDark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--large-narrow in light
+    env:
+      STORY: organisms-categoriesview--large-narrow
+      THEME: light
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--large-narrow in dark
+    env:
+      STORY: organisms-categoriesview--large-narrow
+      THEME: dark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--large-narrow in extraDark
+    env:
+      STORY: organisms-categoriesview--large-narrow
+      THEME: extraDark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--empty in light
+    env:
+      STORY: organisms-categoriesview--empty
+      THEME: light
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--empty in dark
+    env:
+      STORY: organisms-categoriesview--empty
+      THEME: dark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--empty in extraDark
+    env:
+      STORY: organisms-categoriesview--empty
+      THEME: extraDark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--loading in light
+    env:
+      STORY: organisms-categoriesview--loading
+      THEME: light
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--loading in dark
+    env:
+      STORY: organisms-categoriesview--loading
+      THEME: dark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--loading in extraDark
+    env:
+      STORY: organisms-categoriesview--loading
+      THEME: extraDark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--failed in light
+    env:
+      STORY: organisms-categoriesview--failed
+      THEME: light
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--failed in dark
+    env:
+      STORY: organisms-categoriesview--failed
+      THEME: dark
+      CROP: categories-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoriesview--failed in extraDark
+    env:
+      STORY: organisms-categoriesview--failed
+      THEME: extraDark
+      CROP: categories-frame

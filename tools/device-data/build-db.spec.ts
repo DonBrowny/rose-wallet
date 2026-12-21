@@ -2,7 +2,12 @@ import * as schema from '@/db/schema'
 import { getFavoriteCategories } from '@/services/database/categories-repository'
 import { getDrizzleDb } from '@/services/database/db'
 import { fetchMessageFormats } from '@/services/database/message-formats-repository'
-import { fetchExpensesByMonth, fetchRecentExpenses } from '@/services/database/transactions-repository'
+import {
+  fetchCategoryTotals,
+  fetchExpensesByMonth,
+  fetchMonthlyTotals,
+  fetchRecentExpenses,
+} from '@/services/database/transactions-repository'
 import { recomputeStaleGroupingPatterns } from '@/services/migrations/normalizer-recompute-migration'
 import { paceState } from '@/theme/pace'
 import { monthDays } from '@/utils/date/month-days'
@@ -21,6 +26,7 @@ import { SEEDS } from './seeds'
 import { BEFORE_CATEGORY_LOOKS, legacyCategories } from './seeds/legacy-categories'
 import { messageFormats } from './seeds/message-formats'
 import { PACE_BUDGET, paceAhead, paceOn, paceUnder, splitAmount } from './seeds/pace'
+import { sixMonths } from './seeds/six-months'
 import { standard } from './seeds/standard'
 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
@@ -128,6 +134,37 @@ describe('standard seed, read by the app', () => {
     const db = build(standard, now)
     const { latest } = db.prepare('SELECT max(occurred_at) AS latest FROM transactions').get() as { latest: number }
     expect(latest * 1000).toBeLessThanOrEqual(now.getTime())
+  })
+})
+
+describe('six-months seed, read by the app', () => {
+  it.each(DAYS.map((day) => [day.toString(), day] as const))('gives History the same months on %s', async (_, now) => {
+    const app = asAppDb(build(sixMonths, now))
+    const months = await fetchMonthlyTotals(app, now, 6)
+
+    // The income, the transfers, the deleted expenses and the seventh month back are not in them.
+    expect(months.map(({ total }) => total)).toEqual([54200, 61840, 49300, 58750, 63120, 38420])
+    expect(months.map(({ count }) => count)).toEqual([2, 2, 2, 2, 2, 7])
+    for (const { year, month, total, count } of months) {
+      const expenses = await fetchExpensesByMonth(app, year, month)
+      expect(expenses.reduce((sum, { amount }) => sum + amount, 0)).toBe(total)
+      expect(expenses).toHaveLength(count)
+    }
+  })
+
+  it('gives Categories groups that add up to the month', async () => {
+    const app = asAppDb(build(sixMonths, MID_MONTH))
+    const totals = await fetchCategoryTotals(app, MID_MONTH.getFullYear(), MID_MONTH.getMonth())
+
+    expect(totals.map(({ categoryName, total, count }) => [categoryName, total, count])).toEqual([
+      ['Rent & home', 25000, 1],
+      ['Groceries', 6340, 1],
+      ['Bills', 2499.5, 1],
+      ['Uncategorized', 2100.5, 1],
+      ['Food & dining', 2000, 2],
+      ['Pets', 480, 1],
+    ])
+    expect(totals.reduce((sum, { total }) => sum + total, 0)).toBe(38420)
   })
 })
 

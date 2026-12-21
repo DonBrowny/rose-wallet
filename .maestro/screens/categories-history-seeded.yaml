@@ -1,0 +1,102 @@
+# Screen test of Categories and History (#110) on the `six-months` seed (tools/device-data/seeds/six-months.ts):
+# Home's "All" opens this month by category, its History icon the last six months, and a month its expenses. Back on
+# the screen and Android's Back return the same way. Month names move with the date, so patterns match them.
+#
+#   pnpm test:screens categories-history-seeded
+#
+# seed: six-months
+appId: com.rosewallet.app
+name: Categories and History on the six-months seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '38,420'
+
+# Categories: the same total as Home, and rows that add up to it. No income, transfer or deleted expense.
+- scrollUntilVisible:
+    element:
+      id: 'home-categories-action'
+    direction: DOWN
+- tapOn:
+    id: 'home-categories-action'
+- assertVisible: 'Categories'
+- assertVisible: '₹38,420.*across 6 categories'
+- assertVisible:
+    id: 'categories-row-0'
+    text: 'Rent & home, ₹25,000, 65% of this month, 1 expense'
+- assertVisible:
+    id: 'categories-row-1'
+    text: 'Groceries, ₹6,340, 17% of this month, 1 expense'
+- assertVisible:
+    id: 'categories-row-2'
+    text: 'Bills, ₹2,499.50, 7% of this month, 1 expense'
+- assertVisible:
+    id: 'categories-row-3'
+    text: 'Uncategorized, ₹2,100.50, 5% of this month, 1 expense'
+- assertVisible:
+    id: 'categories-row-4'
+    text: 'Food & dining, ₹2,000, 5% of this month, 2 expenses'
+- assertVisible:
+    id: 'categories-row-5'
+    text: 'Pets, ₹480, 1% of this month, 1 expense'
+- assertNotVisible:
+    id: 'categories-row-6'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'home-add'
+- tapOn:
+    id: 'home-categories-action'
+- assertVisible:
+    id: 'categories-list'
+- back
+- assertVisible:
+    id: 'home-add'
+
+# History: the average, and a row for each month against the budget.
+- scrollUntilVisible:
+    element: 'History'
+    direction: UP
+- tapOn: 'History'
+- assertVisible: '.*54,272.*Across the last 6 months · budget ₹60,000'
+- assertVisible: 'Bars past the line went over budget'
+- assertVisible:
+    id: 'history-month-0'
+    text: '\w+ \d{4}, ₹54,200 of ₹60,000, 2 expenses · under by ₹5,800'
+- assertVisible:
+    id: 'history-month-1'
+    text: '\w+ \d{4}, ₹61,840 of ₹60,000, 2 expenses · over by ₹1,840, ₹7,640 more than the month before'
+- scrollUntilVisible:
+    element: 'Six months of history, held on this phone.'
+    direction: DOWN
+- assertVisible:
+    id: 'history-month-5'
+    text: '\w+ \d{4}, ₹38,420 of ₹60,000, In progress · \d+ days? left, ₹24,700 less than the month before'
+# #111 turns the export on.
+- assertNotVisible: '.*Export.*'
+
+# A month row opens that month, with the same total: 25,000 and 38,120 make last month's 63,120.
+- tapOn:
+    id: 'history-month-4'
+- assertVisible: '\w+( \d{4})? expenses'
+- assertVisible: '.*, ₹38,120'
+- assertVisible: '.*, ₹25,000'
+- assertVisible:
+    id: 'expenses-row-1'
+- assertNotVisible:
+    id: 'expenses-row-2'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'history-month-4'
+- tapOn:
+    id: 'history-month-5'
+- assertVisible: 'Today, ₹480'
+- back
+- assertVisible:
+    id: 'history-month-5'
+- back
+- assertVisible:
+    id: 'home-add'

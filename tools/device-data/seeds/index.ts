@@ -5,10 +5,12 @@ import { legacyCategories } from './legacy-categories'
 import { messageFormats } from './message-formats'
 import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
+import { sixMonths } from './six-months'
 import { standard } from './standard'
 
 export const SEEDS: readonly Seed[] = [
   standard,
+  sixMonths,
   noBudget,
   empty,
   paceUnder,

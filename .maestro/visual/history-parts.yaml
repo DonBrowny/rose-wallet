@@ -1,0 +1,100 @@
+# Visual test of The parts of Categories and History (#110) in each of its states against its baselines.
+#
+#   pnpm test:visual history-parts           compare
+#   pnpm test:visual:update history-parts    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: The parts of Categories and History looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryrow--looks in light
+    env:
+      STORY: molecules-categoryrow--looks
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryrow--looks in dark
+    env:
+      STORY: molecules-categoryrow--looks
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryrow--looks in extraDark
+    env:
+      STORY: molecules-categoryrow--looks
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryrow--long-text in light
+    env:
+      STORY: molecules-categoryrow--long-text
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryrow--long-text in dark
+    env:
+      STORY: molecules-categoryrow--long-text
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryrow--long-text in extraDark
+    env:
+      STORY: molecules-categoryrow--long-text
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-monthrow--states in light
+    env:
+      STORY: molecules-monthrow--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-monthrow--states in dark
+    env:
+      STORY: molecules-monthrow--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-monthrow--states in extraDark
+    env:
+      STORY: molecules-monthrow--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-monthrow--long-text in light
+    env:
+      STORY: molecules-monthrow--long-text
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-monthrow--long-text in dark
+    env:
+      STORY: molecules-monthrow--long-text
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-monthrow--long-text in extraDark
+    env:
+      STORY: molecules-monthrow--long-text
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-monthchart--far-over in light
+    env:
+      STORY: organisms-monthchart--far-over
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-monthchart--far-over in dark
+    env:
+      STORY: organisms-monthchart--far-over
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-monthchart--far-over in extraDark
+    env:
+      STORY: organisms-monthchart--far-over
+      THEME: extraDark
