@@ -5,7 +5,6 @@ import { DB_NAME } from '@/types/constants'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { SheetHost } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { TourGuideOverlay, TourGuideProvider } from '@wrack/react-native-tour-guide'
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator'
 import { Stack } from 'expo-router'
 import { SQLiteProvider } from 'expo-sqlite'
@@ -94,30 +93,27 @@ export default function Root() {
                 options={{ enableChangeListener: true }}
                 useSuspense
               >
-                <TourGuideProvider>
-                  {/* BottomSheet (src/ui) presents its sheets here: above the screens, under the tour. While
-                      a sheet is open, TalkBack cannot reach the screens. */}
-                  <SheetHost>
-                    <Stack screenOptions={{ headerShown: false }}>
-                      <Stack.Screen
-                        name='index'
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name='(shared)'
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name='onboarding'
-                        options={{ headerShown: false }}
-                      />
-                    </Stack>
-                  </SheetHost>
-                  {/* Over the screens and outside SheetHost, so TalkBack reaches a toast while a sheet is open. */}
-                  <ToastHost />
-                  <StatusBar style={barStyle} />
-                  <TourGuideOverlay />
-                </TourGuideProvider>
+                {/* BottomSheet (src/ui) presents its sheets here: above the screens. While a sheet is open,
+                    TalkBack cannot reach the screens. */}
+                <SheetHost>
+                  <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Screen
+                      name='index'
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name='(shared)'
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name='onboarding'
+                      options={{ headerShown: false }}
+                    />
+                  </Stack>
+                </SheetHost>
+                {/* Over the screens and outside SheetHost, so TalkBack reaches a toast while a sheet is open. */}
+                <ToastHost />
+                <StatusBar style={barStyle} />
               </SQLiteProvider>
             </QueryClientProvider>
           </KeyboardProvider>
