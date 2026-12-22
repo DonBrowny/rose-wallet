@@ -1,9 +1,8 @@
-import { STORY_PICKER_CATEGORIES } from '@/gallery/story-categories'
-import { CATEGORIES } from '@/theme/expense-tokens'
+import { STORY_PICKER_CATEGORIES, STORY_SEARCH_CATEGORIES } from '@/gallery/story-categories'
 import { Button } from '@/ui/atoms/button/button'
 import { Text } from '@/ui/atoms/text/text'
 import { BehindSheets } from '@/ui/organisms/bottom-sheet/sheet-host'
-import { OTHER_LOOK, tokenLook } from '@/utils/category/category-look'
+import { OTHER_LOOK } from '@/utils/category/category-look'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
 import { RecategoriseSheet, type PickerCategory } from './recategorise-sheet'
@@ -15,6 +14,8 @@ const PICKER_CATEGORIES = STORY_PICKER_CATEGORIES
 const OTHER: PickerCategory = { id: 11, name: 'Other', look: OTHER_LOOK }
 
 const PETS: PickerCategory = { id: 12, name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 2 } }
+
+const PET_CARE_LOOK: PickerCategory['look'] = { kind: 'letter', letter: 'P', slot: 7 }
 
 /** Makes the category at once, as the screen's database would, with the next id. */
 async function createCategory(name: string): Promise<PickerCategory> {
@@ -40,6 +41,7 @@ const meta = {
     onCreateCategory: { control: false },
     startNaming: { control: false },
     startCreated: { control: false },
+    startQuery: { control: false },
   },
 } satisfies Meta<typeof RecategoriseSheet>
 
@@ -86,17 +88,43 @@ export const FirstFromMerchant: Story = { args: { pastExpenseCount: 0 } }
 /** An expense with no merchant: no switch. */
 export const NoMerchant: Story = { args: { merchantName: 'Unknown', pastExpenseCount: null } }
 
-/** The expense is in Other, which is in the grid too, and the user has more categories than fit in three rows. */
-export const ManyCategories: Story = {
+/** The expense is in Other, which is in the grid too, with twelve categories: the most the grid shows. */
+export const TwelveCategories: Story = {
   args: {
     currentCategoryId: OTHER.id,
-    categories: [
-      ...PICKER_CATEGORIES,
-      OTHER,
-      { ...PETS, look: { kind: 'letter', letter: 'P', slot: 3 } },
-      { id: 13, name: 'Personal care', look: tokenLook(CATEGORIES.shop) },
-    ],
+    categories: [...PICKER_CATEGORIES, OTHER, { ...PETS, look: { kind: 'letter', letter: 'P', slot: 3 } }],
   },
+}
+
+/** Thirteen categories: the search in place of the grid, the recent ones before typing, Other (chosen) first. */
+export const Search: Story = {
+  args: { categories: STORY_SEARCH_CATEGORIES, currentCategoryId: OTHER.id, merchantName: 'SUNRISE DAIRY' },
+}
+
+/** 71: "Pet care" typed. Create it first, then Pets and Personal care; the button creates and moves. */
+export const SearchTyping: Story = { args: { ...Search.args, startQuery: 'Pet care' } }
+
+/** A name a category has, in other capitals: no Create, and the button still moves. */
+export const SearchExactName: Story = { args: { ...Search.args, startQuery: 'PETS' } }
+
+/** Nothing close and nothing to create: a line says so. */
+export const SearchNothingFound: Story = { args: { ...Search.args, startQuery: 'Uncategorized' } }
+
+/** "Pet care" just made from the search: chosen, first among the recent ones, with its line. */
+export const SearchCreated: Story = {
+  args: {
+    ...Search.args,
+    categories: [...STORY_SEARCH_CATEGORIES, { id: 14, name: 'Pet care', look: PET_CARE_LOOK, expenseCount: 0 }],
+    startCreated: { id: 14, name: 'Pet care', look: PET_CARE_LOOK, expenseCount: 0 },
+  },
+}
+
+/** Making the category failed: the search stays, with the line that says so. */
+export const SearchCreateFailed: Story = { args: { ...Search.args, startQuery: 'Pet care', startFailed: true } }
+
+/** A screen with no way to make categories: matches only, and Move. */
+export const SearchWithoutCreate: Story = {
+  args: { ...Search.args, startQuery: 'Pet care', onCreateCategory: undefined },
 }
 
 /** An expense with no category: nothing is chosen and Move waits for a choice. */
