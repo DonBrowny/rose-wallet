@@ -150,6 +150,12 @@ tags:
 - tapOn:
     id: 'builder-name'
 - inputText: 'Coastal savings'
+# The keyboard covers the Bank field
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: 'builder-bank'
+    direction: DOWN
 - tapOn:
     id: 'builder-bank'
 - inputText: 'Sample Coastal Bank'
