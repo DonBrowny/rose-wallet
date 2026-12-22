@@ -37,7 +37,7 @@ describe('AboutView', () => {
 
     expect(screen.getByRole('header', { name: 'Privacy' })).toBeTruthy()
     expect(screen.getByText(ABOUT_PRIVACY)).toBeTruthy()
-    expect(screen.queryByText(/CSV file/)).toBeNull()
+    expect(ABOUT_PRIVACY).toMatch(/Export it as a CSV file from History, or delete it at any moment from Settings\.$/)
     expect(getIcon(ShieldCheck)).toBeTruthy()
   })
 

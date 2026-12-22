@@ -9,7 +9,7 @@ import { InfoNote } from './info-note'
 import * as stories from './info-note.stories'
 import { INFO_NOTE_ICON_SIZE } from './info-note.styles'
 
-const { Playground, Variants } = composeStories(stories)
+const { Playground, Variants, LinkStates } = composeStories(stories)
 
 describe('InfoNote', () => {
   it('draws the text in meta, textMuted, as a paragraph', async () => {
@@ -37,7 +37,7 @@ describe('InfoNote', () => {
     expect(icon.props.stroke).toBe(light.colors.brandLink)
   })
 
-  it('ends with a link in brandLink that calls onLinkPress', async () => {
+  it('ends with a link in brandLink, and the whole card calls onLinkPress', async () => {
     const onLinkPress = jest.fn()
     await render(
       <InfoNote
@@ -48,16 +48,53 @@ describe('InfoNote', () => {
       />
     )
 
-    const link = screen.getByTestId('note-link')
-    expect(link.props.accessibilityRole).toBe('link')
-    expect(StyleSheet.flatten(link.props.style)).toMatchObject({
+    expect(StyleSheet.flatten(screen.getByTestId('note-link-label').props.style)).toMatchObject({
       color: light.colors.brandLink,
       fontFamily: light.fonts.body[500],
     })
+    const link = screen.getByRole('link', { name: 'Six months of history, held on this phone. Export as CSV' })
+    expect(link).toBe(screen.getByTestId('note-link'))
 
     await fireEvent.press(link)
 
     expect(onLinkPress).toHaveBeenCalledTimes(1)
+  })
+
+  it('draws the pressed card in statePressedBg', async () => {
+    await render(
+      <InfoNote
+        testID='note'
+        text='Held on this phone.'
+        linkLabel='Export as CSV'
+        onLinkPress={jest.fn()}
+        showPressed
+      />
+    )
+
+    expect(StyleSheet.flatten(screen.getByTestId('note').props.style).backgroundColor).toBe(light.colors.statePressedBg)
+  })
+
+  it('draws a disabled link in textSubtle, and does nothing on a press', async () => {
+    const onLinkPress = jest.fn()
+    await render(
+      <InfoNote
+        testID='note'
+        text='Held on this phone.'
+        linkLabel='Exporting…'
+        onLinkPress={onLinkPress}
+        linkDisabled
+        showPressed
+      />
+    )
+
+    const link = screen.getByTestId('note-link')
+    expect(link.props.accessibilityState).toMatchObject({ disabled: true })
+    expect(StyleSheet.flatten(screen.getByTestId('note-link-label').props.style).color).toBe(light.colors.textSubtle)
+    expect(StyleSheet.flatten(screen.getByTestId('note').props.style).backgroundColor).toBe(light.colors.surface1)
+
+    await fireEvent.press(link)
+
+    expect(onLinkPress).not.toHaveBeenCalled()
   })
 
   it('has no link without onLinkPress', async () => {
@@ -70,6 +107,7 @@ describe('InfoNote', () => {
     )
 
     expect(screen.queryByTestId('note-link')).toBeNull()
+    expect(screen.queryByText(/Export as CSV/)).toBeNull()
   })
 
   it.each([
@@ -95,6 +133,7 @@ describe('InfoNote', () => {
   it.each([
     ['Playground', Playground],
     ['Variants', Variants],
+    ['LinkStates', LinkStates],
   ])('renders the %s story', async (_, Story) => {
     await render(<Story />)
 

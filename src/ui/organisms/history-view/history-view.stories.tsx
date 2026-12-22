@@ -25,8 +25,9 @@ const meta = {
     onBack: noop,
     onOpenMonth: noop,
     onRetry: noop,
+    onExport: noop,
   },
-  parameters: { controls: { include: ['budget', 'failed'] } },
+  parameters: { controls: { include: ['budget', 'failed', 'isExporting'] } },
   // A fixed height: the room Storybook leaves can change between two screenshots.
   decorators: [
     (Story) => (
@@ -80,7 +81,10 @@ export const LargeNarrow: Story = {
   decorators: [narrow],
 }
 
-/** Nothing spent in any of the six months. */
+/** The export runs (the share sheet is about to open, or open): the link reads "Exporting…" and does nothing. */
+export const Exporting: Story = { args: { isExporting: true } }
+
+/** Nothing spent in any of the six months. The note keeps the export: older expenses and money in may be there. */
 export const Empty: Story = { args: { totals: lastSix(NONE, NONE, NONE, NONE, NONE, NONE) } }
 
 /** Loading, once it has taken longer than 300 ms. (Before that, only the bar.) */

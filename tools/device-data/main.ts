@@ -12,7 +12,7 @@ import { parseArgs } from 'util'
 import { parsePort } from '../gallery/gallery-cli'
 import { runCheck } from './check-runner'
 import { CHECKS, findCheck } from './checks'
-import { copyDatabaseOut, loadSeed, resolveSerial } from './device'
+import { copyDatabaseOut, copyFilesOut, deviceClock, loadSeed, resolveSerial } from './device'
 import { readJournal } from './migrations'
 import { findSeed, SEEDS } from './seeds'
 
@@ -53,10 +53,13 @@ function check(name: string | undefined, serial: string): number {
     return 2
   }
   const found = findCheck(name)
+  // Dates in the app's files are in the device's time zone: deviceClock sets TZ to it.
+  deviceClock(serial)
   const file = copyDatabaseOut(serial)
+  const files = found.files ? copyFilesOut(serial, found.files) : {}
   const db = new DatabaseSync(file)
   try {
-    const { lines, passed } = runCheck(found, db)
+    const { lines, passed } = runCheck(found, db, files)
     for (const line of lines) console.log(line)
     return passed ? 0 : 1
   } finally {

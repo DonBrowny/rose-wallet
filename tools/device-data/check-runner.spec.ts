@@ -83,6 +83,18 @@ describe('runCheck', () => {
     })
   })
 
+  it('hands the check the files copied off the device', () => {
+    const check: Check = {
+      name: 'files',
+      description: '',
+      setup: '',
+      files: 'cache/exports',
+      run: (_, files) => [expectEqual('a file', files, { 'a.csv': 'x' })],
+    }
+    expect(runCheck(check, db, { 'a.csv': 'x' }).passed).toBe(true)
+    expect(runCheck(check, db).passed).toBe(false)
+  })
+
   it('fails a check with no assertions', () => {
     expect(runCheck({ name: 'empty', description: '', setup: '', run: () => [] }, db).passed).toBe(false)
   })
