@@ -4,6 +4,8 @@
 #
 #   pnpm test:screens settings-reset
 #
+# Run after history-export-seeded, then `pnpm device:data check exports-removed`: Reset also deletes the exported CSV.
+#
 # seed: standard changes-data
 appId: com.rosewallet.app
 name: Reset app on the standard seed

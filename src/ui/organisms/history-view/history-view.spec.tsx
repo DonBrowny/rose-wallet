@@ -2,8 +2,19 @@ import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import * as stories from './history-view.stories'
 
-const { Playground, SixMonths, FirstMonth, ThreeMonths, NoBudget, CurrentOver, LargeNarrow, Empty, Loading, Failed } =
-  composeStories(stories)
+const {
+  Playground,
+  SixMonths,
+  FirstMonth,
+  ThreeMonths,
+  NoBudget,
+  CurrentOver,
+  LargeNarrow,
+  Exporting,
+  Empty,
+  Loading,
+  Failed,
+} = composeStories(stories)
 
 const hidden = { includeHiddenElements: true }
 
@@ -64,10 +75,48 @@ describe('HistoryView', () => {
     expect(onBack).toHaveBeenCalledTimes(1)
   })
 
-  it('says the history is held on this phone, without the export link', async () => {
-    await render(<SixMonths />)
+  it('says the history is held on this phone, and exports it from the link', async () => {
+    const onExport = jest.fn()
+    await render(<SixMonths onExport={onExport} />)
 
-    expect(screen.getByText('Six months of history, held on this phone.')).toBeTruthy()
+    expect(screen.getByText('Six months of history, held on this phone.', { exact: false })).toBeTruthy()
+    await fireEvent.press(
+      screen.getByRole('link', { name: 'Six months of history, held on this phone. Export as CSV' })
+    )
+
+    expect(onExport).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers the export with fewer than six months too', async () => {
+    await render(<FirstMonth />)
+
+    expect(screen.getByRole('link', { name: 'Your history is held on this phone. Export as CSV' })).toBeTruthy()
+  })
+
+  it('says it is exporting, and does not start a second export', async () => {
+    const onExport = jest.fn()
+    await render(<Exporting onExport={onExport} />)
+
+    const link = screen.getByRole('link', { name: 'Six months of history, held on this phone. Exporting…' })
+    expect(link.props.accessibilityState).toMatchObject({ disabled: true })
+    await fireEvent.press(link)
+
+    expect(onExport).not.toHaveBeenCalled()
+  })
+
+  it('offers the export from the empty state too: older expenses and money in are exported', async () => {
+    const onExport = jest.fn()
+    await render(<Empty onExport={onExport} />)
+
+    expect(screen.getByText('No expenses in the last six months')).toBeTruthy()
+    await fireEvent.press(screen.getByRole('link', { name: 'Your history is held on this phone. Export as CSV' }))
+
+    expect(onExport).toHaveBeenCalledTimes(1)
+  })
+
+  it('has no export link without onExport', async () => {
+    await render(<SixMonths onExport={undefined} />)
+
     expect(screen.queryByText(/Export/)).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
   })
@@ -83,7 +132,7 @@ describe('HistoryView', () => {
     expect(screen.getByText('Each new month adds a bar, up to six')).toBeTruthy()
     expect(screen.queryByText('baseline')).toBeNull()
     expect(rows()).toEqual(['August 2026, ₹38,420 of ₹60,000, In progress · 14 days left'])
-    expect(screen.getByText('Your history is held on this phone.')).toBeTruthy()
+    expect(screen.getByText('Your history is held on this phone.', { exact: false })).toBeTruthy()
   })
 
   it('counts a month with nothing spent between two others', async () => {

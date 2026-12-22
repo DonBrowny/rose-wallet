@@ -153,3 +153,18 @@ export function copyDatabaseOut(serial: string): string {
   if (!fs.existsSync(file)) throw new Error(`The app has no database at ${DB_PATH}. Load a seed first.`)
   return file
 }
+
+/** The text of each file in a folder of the app's data folder (`cache/exports`); none when the folder is missing. */
+export function copyFilesOut(serial: string, folder: string): Record<string, string> {
+  // `ls` of a missing folder prints its error and still exits 0 through adb: list only a folder that is there.
+  const names = runAs(serial, `if [ -d ${folder} ]; then ls ${folder}; fi`).split(/\r?\n/).filter(Boolean)
+  return Object.fromEntries(
+    names.map((name) => {
+      const result = spawnSync('adb', ['-s', serial, 'exec-out', 'run-as', APP_ID, 'cat', `${folder}/${name}`], {
+        maxBuffer: 1 << 30,
+      })
+      if (result.status !== 0) throw new Error(`Could not copy ${folder}/${name}: ${result.stderr.toString()}`)
+      return [name, result.stdout.toString('utf8')]
+    })
+  )
+}

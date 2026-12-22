@@ -10,12 +10,17 @@ export interface Assertion {
   actual?: unknown
 }
 
+/** Files copied out of the app's data folder for a check: name to text. */
+export type DeviceFiles = Readonly<Record<string, string>>
+
 export interface Check {
   name: string
   description: string
   /** The seed and --at to load first (for the docs and the usage text). */
   setup: string
-  run: (db: DatabaseSync) => Assertion[]
+  /** A folder in the app's data folder (`cache/exports`) whose files the check reads, besides the database. */
+  files?: string
+  run: (db: DatabaseSync, files: DeviceFiles) => Assertion[]
 }
 
 /**
@@ -78,10 +83,14 @@ export function formatResults(check: string, assertions: readonly Assertion[]): 
 }
 
 /** Runs a check. An error thrown by the check is one failed assertion, not a crash. */
-export function runCheck(check: Check, db: DatabaseSync): { lines: string[]; passed: boolean } {
+export function runCheck(
+  check: Check,
+  db: DatabaseSync,
+  files: DeviceFiles = {}
+): { lines: string[]; passed: boolean } {
   let assertions: Assertion[]
   try {
-    assertions = check.run(db)
+    assertions = check.run(db, files)
   } catch (error) {
     assertions = [{ name: 'runs', pass: false, expected: 'no error', actual: (error as Error).message }]
   }

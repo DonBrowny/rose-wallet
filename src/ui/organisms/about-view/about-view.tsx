@@ -20,9 +20,9 @@ const FEATURES = [
   { icon: Braces, text: 'Learns each bank’s message formats' },
 ]
 
-// 55 ends with "Export it as a CSV file or delete it at any moment"; the export arrives with #111.
+// 55 ends with "Export it as a CSV file or delete it at any moment"; the app says where each is.
 export const ABOUT_PRIVACY =
-  'Rose has no internet permission. Everything is stored on this phone. Message text and statement descriptions are stored encrypted and never leave it. Delete it at any moment from Settings.'
+  'Rose has no internet permission. Everything is stored on this phone. Message text and statement descriptions are stored encrypted and never leave it. Export it as a CSV file from History, or delete it at any moment from Settings.'
 
 /** About Rose Wallet (55): the app's name and version, what it does, and how it keeps the data private. */
 export function AboutView({ version, onBack }: AboutViewProps) {

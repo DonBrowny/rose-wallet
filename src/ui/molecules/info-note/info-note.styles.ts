@@ -11,13 +11,17 @@ export type InfoNoteTone = 'default' | 'inset'
 // weight 500. The board and 12-Settings pad the note 13 by 14.
 export const INFO_NOTE_ICON_SIZE = 15
 
-export const styles = StyleSheet.create(() => ({
+export const styles = StyleSheet.create((theme) => ({
   note: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 11,
     paddingVertical: 13,
     paddingHorizontal: 14,
+  },
+  // The whole card is the link's touch target, pressed like a row.
+  pressed: {
+    backgroundColor: theme.colors.statePressedBg,
   },
   icon: {
     marginTop: 2,

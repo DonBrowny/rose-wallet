@@ -21,7 +21,7 @@ import {
 } from '@/utils/expense/month-history'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { CircleAlert, History, Lock, RotateCw } from 'lucide-react-native'
-import { ScrollView, View } from 'react-native'
+import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native'
 import { styles } from './history-view.styles'
 
 export interface HistoryViewProps {
@@ -36,6 +36,10 @@ export interface HistoryViewProps {
   /** `month` is 0-11. */
   onOpenMonth: (year: number, month: number) => void
   onRetry: () => void
+  /** Exports every expense as a CSV: the link at the end of the note. No link without it. */
+  onExport?: () => void
+  /** The export runs: the link reads "Exporting…" and does nothing. */
+  isExporting?: boolean
   /** ms before the skeleton shows while the months load; a quick load shows nothing. */
   loadingDelay?: number
 }
@@ -49,9 +53,26 @@ export function HistoryView({
   onBack,
   onOpenMonth,
   onRetry,
+  onExport,
+  isExporting = false,
   loadingDelay = LOADING_DELAY,
 }: HistoryViewProps) {
   const budgetText = budget ? formatCurrency(Math.round(budget)) : undefined
+
+  /** The privacy note, with the export at its end. */
+  function note(text: string, style: StyleProp<ViewStyle>) {
+    return (
+      <InfoNote
+        testID='history-note'
+        icon={Lock}
+        text={text}
+        linkLabel={isExporting ? 'Exporting…' : 'Export as CSV'}
+        onLinkPress={onExport}
+        linkDisabled={isExporting}
+        style={style}
+      />
+    )
+  }
 
   function body({ months, average }: MonthHistory) {
     const isFirstMonth = months.length === 1
@@ -119,16 +140,12 @@ export function HistoryView({
             />
           ))}
         </View>
-        <InfoNote
-          testID='history-note'
-          icon={Lock}
-          text={
-            months.length === HISTORY_MONTHS
-              ? 'Six months of history, held on this phone.'
-              : 'Your history is held on this phone.'
-          }
-          style={styles.note}
-        />
+        {note(
+          months.length === HISTORY_MONTHS
+            ? 'Six months of history, held on this phone.'
+            : 'Your history is held on this phone.',
+          styles.note
+        )}
       </ScrollView>
     )
   }
@@ -152,14 +169,21 @@ export function HistoryView({
 
     const history = summarizeHistory(totals, budget)
     if (history.months.length > 0) return body(history)
+    // The export has everything, so it stays: older expenses and money in may be there to export.
     return (
-      <EmptyState
-        testID='history-empty'
-        icon={History}
-        title='No expenses in the last six months'
-        text='Once you spend, each month shows up here, next to your budget.'
-        style={styles.state}
-      />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.emptyContent}
+      >
+        <EmptyState
+          testID='history-empty'
+          icon={History}
+          title='No expenses in the last six months'
+          text='Once you spend, each month shows up here, next to your budget.'
+          style={styles.state}
+        />
+        {note('Your history is held on this phone.', styles.emptyNote)}
+      </ScrollView>
     )
   }
 
