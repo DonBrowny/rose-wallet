@@ -320,6 +320,25 @@ describe('BottomSheet', () => {
     expect(queryAllByHostType('TextInput').filter((node) => node.props.testOnly_bottomSheetTextInput)).toHaveLength(1)
   })
 
+  // The library's portal passes the sheet's content on one commit late: the field keeps what is typed until then.
+  it('keeps the keys typed in a TextField before its new value comes back', async () => {
+    const onChangeText = jest.fn()
+    await renderSheet(
+      {},
+      <TextField
+        testID='field'
+        value=''
+        onChangeText={onChangeText}
+      />
+    )
+
+    await fireEvent.changeText(screen.getByTestId('field'), 'P')
+    await fireEvent.changeText(screen.getByTestId('field'), 'Pe')
+
+    expect(screen.getByTestId('field').props.value).toBe('Pe')
+    expect(onChangeText.mock.calls).toEqual([['P'], ['Pe']])
+  })
+
   it('sets the label in the label token, textSubtle, and the title in headingSm', async () => {
     await renderSheet({ label: 'Add an expense', title: 'Move to a category' })
 

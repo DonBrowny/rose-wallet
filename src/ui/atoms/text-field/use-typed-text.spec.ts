@@ -1,5 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native'
-import { useTypedText } from './use-typed-text'
+import { SETTLE_MS, useTypedText } from './use-typed-text'
+
+beforeEach(() => jest.useFakeTimers())
+afterEach(() => jest.useRealTimers())
+
+/** No key for long enough. */
+const settle = () => act(() => jest.advanceTimersByTime(SETTLE_MS))
 
 async function setUp(value = '') {
   const onChangeText = jest.fn()
@@ -69,5 +75,54 @@ describe('useTypedText', () => {
     await answer('P')
 
     expect(text()).toBe('P')
+  })
+
+  it('takes a Clear after a text typed, deleted and typed again was answered once', async () => {
+    const { text, type, answer } = await setUp()
+
+    await type('x')
+    await type('')
+    await type('x')
+    await answer('x')
+    await settle()
+    await answer('')
+
+    expect(text()).toBe('')
+  })
+
+  it('takes a Clear that looks like an answer once no key has come for a while', async () => {
+    const { text, type, answer } = await setUp()
+
+    await type('x')
+    await type('')
+    await type('x')
+    await answer('x')
+    await answer('')
+    await settle()
+
+    expect(text()).toBe('')
+  })
+
+  it('goes back to the owner’s value when it never changed: a choice made before the first key was answered', async () => {
+    const { text, type } = await setUp()
+
+    await type('x')
+    await settle()
+
+    expect(text()).toBe('')
+  })
+
+  it('waits from the last key, not from the first', async () => {
+    const { text, type, answer } = await setUp()
+
+    await type('P')
+    await act(() => jest.advanceTimersByTime(SETTLE_MS - 1))
+    await type('Pe')
+    await act(() => jest.advanceTimersByTime(SETTLE_MS - 1))
+    expect(text()).toBe('Pe')
+
+    await answer('Pe')
+    await settle()
+    expect(text()).toBe('Pe')
   })
 })
