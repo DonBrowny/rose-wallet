@@ -80,18 +80,19 @@ export const styles = StyleSheet.create((theme, rt) => ({
     borderColor: theme.colors.lineDefault,
     backgroundColor: theme.colors.surfaceInset,
   },
-  // A run of words with no space between them stays on one line, unless it is wider than the message.
-  run: {
+  // A run of words with no space between them stays on one line, unless it is wider than the message. A run
+  // whose last word is joined to the next run covers the gap between them.
+  run: (joinsNext: boolean) => ({
     flexDirection: 'row',
     flexWrap: 'wrap',
     maxWidth: '100%',
-  },
+    marginRight: joinsNext ? -WORD_GAP : 0,
+  }),
   word: ({ tagged, joinsBefore, joinsAfter, startsRun, endsRun }: WordLook, pressed: boolean) => ({
     maxWidth: '100%',
     paddingVertical: 4,
     paddingLeft: startsRun ? WORD_PADDING : 0,
     paddingRight: !endsRun ? 0 : joinsAfter ? WORD_PADDING + WORD_GAP : WORD_PADDING,
-    marginRight: endsRun && joinsAfter ? -WORD_GAP : 0,
     borderTopLeftRadius: joinsBefore ? 0 : theme.radius.sm,
     borderBottomLeftRadius: joinsBefore ? 0 : theme.radius.sm,
     borderTopRightRadius: joinsAfter ? 0 : theme.radius.sm,

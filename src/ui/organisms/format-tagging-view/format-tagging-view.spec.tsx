@@ -79,11 +79,13 @@ describe('FormatTaggingView', () => {
 
     expect(rowValue('merchant')).toHaveTextContent('BLUE TOKAI')
     expect(word('BLUE, merchant')).toHaveStyle({
-      marginRight: -3,
+      paddingRight: 8,
       borderTopRightRadius: 0,
       backgroundColor: light.colors.surfaceSelected,
     })
-    expect(word('TOKAI., merchant')).toHaveStyle({ marginRight: 0, borderTopLeftRadius: 0 })
+    expect(word('TOKAI., merchant')).toHaveStyle({ paddingRight: 5, borderTopLeftRadius: 0 })
+    expect(screen.getByTestId('tagging-run-11')).toHaveStyle({ marginRight: -3 })
+    expect(screen.getByTestId('tagging-run-12')).toHaveStyle({ marginRight: 0 })
     expect(word('to')).not.toHaveStyle({ backgroundColor: light.colors.surfaceSelected })
   })
 

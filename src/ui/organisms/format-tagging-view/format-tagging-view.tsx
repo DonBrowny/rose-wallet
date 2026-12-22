@@ -330,7 +330,8 @@ function Example({ example, index, total, tags, active, now, sender, onTapWord, 
         {wordRuns(words).map((run) => (
           <View
             key={run[0]}
-            style={styles.run}
+            testID={`tagging-run-${run[0]}`}
+            style={styles.run(joinsMerchant(run[run.length - 1], tags))}
           >
             {run.map((at) => (
               <Word
@@ -376,6 +377,11 @@ function Example({ example, index, total, tags, active, now, sender, onTapWord, 
   )
 }
 
+/** Whether a word is a merchant word that is joined to the next one. */
+function joinsMerchant(index: number, { merchant }: ExampleTags): boolean {
+  return isInRange(index, merchant) && index < merchant!.to
+}
+
 /** The words by the runs of text between spaces they make up, as indexes. */
 function wordRuns(words: readonly MessageWord[]): number[][] {
   const runs: number[][] = []
@@ -399,7 +405,7 @@ function Word({ index, words, tags, active, onPress }: WordProps) {
   const look = {
     tagged: isAmount || isMerchant,
     joinsBefore: isMerchant && index > tags.merchant!.from,
-    joinsAfter: isMerchant && index < tags.merchant!.to,
+    joinsAfter: joinsMerchant(index, tags),
     startsRun: index === 0 || !words[index - 1].joinsNext,
     endsRun: !word.joinsNext,
   }
