@@ -72,4 +72,10 @@ describe('onboardingChoice', () => {
       { name: 'Dairy', look: { kind: 'letter', letter: 'D', slot: 3 } },
     ])
   })
+
+  it('offers an added name once after it is saved', () => {
+    const { offered } = onboardingChoice([category(0, 'Fuel'), category(1, 'Pets')], ['Pets'])
+
+    expect(offered.map(({ name }) => name)).toEqual(['Fuel', 'Pets'])
+  })
 })
