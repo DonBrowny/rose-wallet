@@ -98,10 +98,6 @@ function assignRole(
 }
 
 /**
- * Start the builder on a statement's first sheet. When editing, the template's header row
- * is chosen and its columns assigned if the statement has them.
- */
-/**
  * The builder's first state. With `startAt: 'columns'` it opens at the columns step when the base template's
  * header row is in the file, to fix the template that could not read it; otherwise at the header row step.
  */

@@ -409,10 +409,13 @@ export const useStatementImportStore = create<StatementImportState>()((set, get)
       guard(async () => {
         const { templateTarget, sheetRows, purpose, file } = get()
         if (!templateTarget || !sheetRows || !file) return 'failed' as const
+        const id = run
 
         // An undefined copyOf is left out of the stored JSON
         const toSave = { ...template, copyOf: copyOfFor(templateTarget) }
         const saved = await saveUserTemplate(getDrizzleDb(), toSave, templateTarget.rowId)
+        // Back while saving: the template is kept, but the flow stays where the user went
+        if (id !== run) return 'failed' as const
         if (purpose === 'template') {
           set({ sheetRows: null })
           return 'saved' as const
@@ -424,7 +427,7 @@ export const useStatementImportStore = create<StatementImportState>()((set, get)
           return 'failed' as const
         }
         set({ sheetRows: null })
-        await plan(run, { template: saved, fileName: file.name, rows: parsed.rows, meta: parsed.meta })
+        await plan(id, { template: saved, fileName: file.name, rows: parsed.rows, meta: parsed.meta })
         return 'importing' as const
       }, 'failed' as const),
 

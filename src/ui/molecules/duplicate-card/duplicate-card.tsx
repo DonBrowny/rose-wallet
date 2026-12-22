@@ -1,5 +1,5 @@
 import type { TransactionSource } from '@/db/schema'
-import type { SourceKey } from '@/theme/expense-tokens'
+import { SOURCES, type SourceKey } from '@/theme/expense-tokens'
 import { Icon } from '@/ui/atoms/icon/icon'
 import { SourceMark } from '@/ui/atoms/source-mark/source-mark'
 import { Surface } from '@/ui/atoms/surface/surface'
@@ -41,7 +41,7 @@ function Side({ title, side, showSource }: { title: string; side: DuplicateSide;
   return (
     <View
       accessible
-      accessibilityLabel={`${title}: ${merchant}, ${formatCurrency(side.amount, true)}, ${date}`}
+      accessibilityLabel={`${title}: ${merchant}, ${formatCurrency(side.amount, true)}, ${date}${source ? `, ${SOURCES[source].label}` : ''}`}
       style={styles.side}
     >
       <Text variant='label'>{title}</Text>

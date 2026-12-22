@@ -60,6 +60,15 @@ type Story = StoryObj<typeof meta>
 /** Rename, pick a category or merge. New merchants (37). */
 export const Playground: Story = { render: () => <Interactive /> }
 
+/** Every change fails, as when the database can't be written: tap a category to see the error under the card. */
+export const Failing: Story = {
+  args: {
+    onRename: () => Promise.reject(new Error('Could not save')),
+    onCategorize: () => Promise.reject(new Error('Could not save')),
+    onMerge: () => Promise.reject(new Error('Could not save')),
+  },
+}
+
 /** Renaming, a category chosen, a merge suggestion, merged, a category off the quick list, and long names. */
 export const States: Story = {
   render: () => (

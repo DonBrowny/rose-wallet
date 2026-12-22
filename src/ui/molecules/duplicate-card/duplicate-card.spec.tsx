@@ -13,7 +13,7 @@ const STATEMENT: DuplicateSide = {
   occurredAt: new Date(2026, 11, 6),
   source: 'statement',
 }
-const EXISTING: DuplicateSide = { merchant: 'Caf', amount: 450.5, occurredAt: new Date(2026, 11, 5), source: 'sms' }
+const EXISTING: DuplicateSide = { merchant: 'Café', amount: 450.5, occurredAt: new Date(2026, 11, 5), source: 'sms' }
 
 async function renderCard(different: boolean, onChange = jest.fn()) {
   await render(
@@ -33,7 +33,7 @@ describe('DuplicateCard', () => {
     await renderCard(false)
 
     expect(screen.getByLabelText('Statement: Riverside, ₹450.50, 6 Dec 2026')).toBeTruthy()
-    expect(screen.getByLabelText('In Rose: Caf, ₹450.50, 5 Dec 2026')).toBeTruthy()
+    expect(screen.getByLabelText('In Rose: Café, ₹450.50, 5 Dec 2026, Read from SMS')).toBeTruthy()
     expect(screen.getByText('Read from SMS', { includeHiddenElements: true })).toBeTruthy()
   })
 

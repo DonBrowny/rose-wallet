@@ -4,7 +4,7 @@ import { MerchantCard, type MerchantCardProps } from './merchant-card'
 import * as stories from './merchant-card.stories'
 import { QUICK_CATEGORIES } from './merchant-card.stories'
 
-const { Playground, States } = composeStories(stories)
+const { Failing, Playground, States } = composeStories(stories)
 
 function props(overrides: Partial<MerchantCardProps> = {}): MerchantCardProps {
   return {
@@ -23,6 +23,14 @@ function props(overrides: Partial<MerchantCardProps> = {}): MerchantCardProps {
 }
 
 describe('MerchantCard', () => {
+  it('says so when a change fails, in the Failing story', async () => {
+    await render(<Failing />)
+
+    await fireEvent.press(screen.getByTestId('merchant-category-Groceries'))
+
+    expect(await screen.findByText('That didn’t work. Try again.')).toBeTruthy()
+  })
+
   it('shows the name, the count and total, and the four quick categories', async () => {
     await render(<MerchantCard {...props()} />)
 

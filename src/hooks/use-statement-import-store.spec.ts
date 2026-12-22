@@ -220,6 +220,27 @@ describe('useStatementImportStore', () => {
     expect(store().plan?.summary.inserts).toBe(0)
   })
 
+  it('stays at Start when Back is pressed while the template saves', async () => {
+    await local.db.delete(statementTemplates)
+    pickReturns(CSV)
+    await store().pickFile()
+    const template = buildTemplate(
+      null,
+      { type: 'choose-header-row', rowIndex: 3 },
+      { type: 'choose-date-format', format: 'dd/MM/yyyy' },
+      { type: 'edit', field: 'name', value: 'Savings' },
+      { type: 'edit', field: 'bank', value: 'Fixture Bank' }
+    )
+
+    const saving = store().saveTemplate(template)
+    store().cancel()
+
+    expect(await saving).toBe('failed')
+    expect(store().step).toEqual({ kind: 'pick', notice: null })
+    expect(store().plan).toBeNull()
+    expect(await local.db.select().from(transactions)).toHaveLength(0)
+  })
+
   it('edits a default as a copy that replaces it, leaving the default as it was', async () => {
     await local.db.delete(statementTemplates)
     const builtIn: StatementTemplate = { ...FIXTURE_TEMPLATE, id: 'fixture-default', name: 'Fixture default' }
