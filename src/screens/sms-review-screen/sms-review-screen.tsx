@@ -14,10 +14,19 @@ import { hideToast, showToast } from '@/ui/molecules/toast/toast-host'
 import { SmsReviewView, type ReviewMode } from '@/ui/organisms/sms-review-view/sms-review-view'
 import { OTHER_LOOK } from '@/utils/category/category-look'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
+import type { UseQueryResult } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 
 const OTHER = 'Other'
+
+/**
+ * There is a result, or this screen's first read has ended without one. Not isError: a query with no result is pending
+ * again each time it is tried, and that would hide the cards.
+ */
+function hasDataOrFailed({ data, isFetchedAfterMount }: Pick<UseQueryResult, 'data' | 'isFetchedAfterMount'>): boolean {
+  return data !== undefined || isFetchedAfterMount
+}
 
 /** The spends found in messages, to add to the ledger or skip. */
 export function SmsReviewScreen() {
@@ -26,9 +35,9 @@ export function SmsReviewScreen() {
   const { granted, allow } = useSmsAccess(now)
   const { data: queue, isLoadingError, refetch } = useSMSTransactions(now)
   const { data: formats } = useMessageFormats()
-  const { data: merchantCategories, isFetched: hasReadMerchants } = useMerchantCategories()
-  const { isFetched: hasReadCategories } = useGetAllCategories()
-  const { isFetched: hasReadUsage } = useCategoryUsage()
+  const merchantCategories = useMerchantCategories()
+  const categoryList = useGetAllCategories()
+  const usage = useCategoryUsage()
   const categories = usePickerCategories()
   const createCategory = useCreatePickerCategory()
   const { add, skip, undo, canUndo } = useReviewActions()
@@ -46,7 +55,7 @@ export function SmsReviewScreen() {
   }
 
   function toSpend(txn: ReviewTxn): ReviewSpend {
-    const categoryId = picked[txn.smsId] ?? merchantCategories?.get(txn.merchantRaw)
+    const categoryId = picked[txn.smsId] ?? merchantCategories.data?.get(txn.merchantRaw)
     return {
       id: txn.smsId,
       merchant: txn.merchantRaw || UNKNOWN_MERCHANT,
@@ -78,10 +87,11 @@ export function SmsReviewScreen() {
     if (await allow()) refetch()
   }
 
-  // Waits for the categories and when each was last used, so that a card does not change its category or its chips
-  // while it is looked at. Only for the first result or error of each: a read that failed is "pending" again every
-  // time it is tried, which would hide the cards.
-  const isReady = queue && granted !== undefined && hasReadCategories && hasReadUsage && hasReadMerchants
+  // Waits for what a card starts from, so that it does not change its category or its chips while it is looked at.
+  // Without the category list every spend would be filed under Other, so there is no card before there is one. The
+  // merchants' categories and the last uses only suggest: a card goes without them once reading them has failed here.
+  const isReady =
+    queue && granted !== undefined && categoryList.data && hasDataOrFailed(merchantCategories) && hasDataOrFailed(usage)
 
   return (
     <SmsReviewView
@@ -106,8 +116,11 @@ export function SmsReviewScreen() {
         }
       }
       onOpenFormats={() => router.push('/(shared)/patterns')}
-      failed={isLoadingError}
-      onRetry={() => refetch()}
+      failed={isLoadingError || categoryList.isLoadingError}
+      onRetry={() => {
+        refetch()
+        categoryList.refetch()
+      }}
       smsOff={granted === false}
       onAllowSms={allowSms}
       onBack={() => router.back()}

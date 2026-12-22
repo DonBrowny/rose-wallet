@@ -1,6 +1,14 @@
 import { EXPENSES_BY_MONTH_QUERY_KEY } from '@/hooks/use-get-expenses-by-month'
 import { RECENT_EXPENSES_QUERY_KEY } from '@/hooks/use-get-recent-expenses'
-import { categories, PATTERN_STATUS, patterns, smsMessages, transactions } from '@/db/schema'
+import {
+  categories,
+  merchantCategoryGroups as merchantLinks,
+  merchants,
+  PATTERN_STATUS,
+  patterns,
+  smsMessages,
+  transactions,
+} from '@/db/schema'
 import * as categoriesRepository from '@/services/database/categories-repository'
 import * as categoryEdits from '@/services/database/category-edits-repository'
 import * as merchantCategoryGroups from '@/services/database/merchant-category-groups-repository'
@@ -17,6 +25,7 @@ import { setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { eq } from 'drizzle-orm'
 import { Alert } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import type { SMSMessage } from 'rose-sms-reader'
@@ -101,6 +110,57 @@ async function renderScreen() {
   )
   await settle()
 }
+
+/** Files a merchant under a category, as adding an expense of it does. */
+async function fileUnder(merchant: string, category: string) {
+  const [{ id: merchantId }] = await local.db.insert(merchants).values({ name: merchant }).returning()
+  const [{ id: categoryId }] = await local.db.select().from(categories).where(eq(categories.name, category))
+  await local.db.insert(merchantLinks).values({ merchantId, categoryId })
+}
+
+/** Ten more categories, so that the chips are the recent ones, with Shop 7 used last and Shop 5 before it. */
+async function addShops() {
+  const shops = await local.db
+    .insert(categories)
+    .values(Array.from({ length: 10 }, (_, index) => ({ name: `Shop ${index}` })))
+    .returning()
+  const used = [shops[5], shops[7]].map(({ id }, index) => {
+    const at = new Date(2026, 0, index + 1)
+    return {
+      amount: 90,
+      type: 'debit' as const,
+      source: 'manual' as const,
+      categoryId: id,
+      occurredAt: at,
+      updatedAt: at,
+    }
+  })
+  await local.db.insert(transactions).values(used)
+}
+
+const chips = () =>
+  screen.getAllByTestId(/^review-category-\d+$/).map(({ props }) => props.accessibilityLabel as string)
+
+// The three reads a card waits for, to make slow or to break.
+const { getAllCategories } = categoriesRepository
+const { getCategoryUsage } = categoryEdits
+const { getCategoryIdsByMerchantName } = merchantCategoryGroups
+const spyOnCategories = () => jest.spyOn(categoriesRepository, 'getAllCategories')
+const spyOnUsage = () => jest.spyOn(categoryEdits, 'getCategoryUsage')
+const spyOnMerchants = () => jest.spyOn(merchantCategoryGroups, 'getCategoryIdsByMerchantName')
+const later = (ms = 100) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+const slowCategories = () => spyOnCategories().mockImplementation(async () => (await later(), getAllCategories()))
+const slowUsage = () => spyOnUsage().mockImplementation(async () => (await later(), getCategoryUsage()))
+const slowMerchants = () =>
+  spyOnMerchants().mockImplementation(async (db) => (await later(), getCategoryIdsByMerchantName(db)))
+const broken = async () => {
+  await later(20)
+  throw new Error('disk I/O error')
+}
+
+/** Waits for the first moment a card shows. */
+const cardShows = () => waitFor(() => expect(screen.getByTestId('review-card')).toBeTruthy(), { interval: 1 })
+const errorShows = () => waitFor(() => expect(screen.getByText('Something went wrong')).toBeTruthy())
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }))
 const left = () => screen.getByTestId('review-count').children.join('')
@@ -210,33 +270,13 @@ it('files the next spend of a merchant as the last one', async () => {
 })
 
 it('keeps the chips of a card in place, past 12 categories, from the first moment it shows', async () => {
-  const shops = await local.db
-    .insert(categories)
-    .values(Array.from({ length: 10 }, (_, index) => ({ name: `Shop ${index}` })))
-    .returning()
-  const usedAt = (index: number, day: number) => {
-    const at = new Date(2026, 0, day)
-    return {
-      amount: 90,
-      type: 'debit' as const,
-      source: 'manual' as const,
-      categoryId: shops[index].id,
-      occurredAt: at,
-      updatedAt: at,
-    }
-  }
-  await local.db.insert(transactions).values([usedAt(5, 1), usedAt(7, 2)])
+  await addShops()
   arrive(upi('250.00', 'swiggy@icici'), 2)
   arrive(upi('480.00', 'bluetokai@hdfc'), 1)
-  // A slow read of when each category was used, so that it ends after the card shows, unless the card waits for it.
-  const read = categoryEdits.getCategoryUsage
-  jest
-    .spyOn(categoryEdits, 'getCategoryUsage')
-    .mockImplementation(async () => (await new Promise((resolve) => setTimeout(resolve, 100)), read()))
-  const chips = () =>
-    screen.getAllByTestId(/^review-category-\d+$/).map(({ props }) => props.accessibilityLabel as string)
+  // It ends after the card shows, unless the card waits for it.
+  slowUsage()
   await renderScreen()
-  await waitFor(() => expect(left()).toBe('2 left'), { interval: 1 })
+  await cardShows()
   // The first card too: Other, chosen, then the two used last.
   expect(chips()).toEqual(['Other', 'Shop 7', 'Shop 5', 'Food'])
 
@@ -249,23 +289,121 @@ it('keeps the chips of a card in place, past 12 categories, from the first momen
   const atFirst = chips()
   expect(atFirst).toContain('Shop 9')
 
-  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 150)))
+  await act(() => later(150))
   expect(chips()).toEqual(atFirst)
 })
 
+describe('the reads a card waits for', () => {
+  beforeEach(async () => {
+    await fileUnder('swiggy@icici', 'Food')
+    arrive(upi('250.00', 'swiggy@icici'), 1)
+  })
+
+  it.each([
+    ['categories', slowCategories],
+    ['merchants’ categories', slowMerchants],
+  ])('shows no card before the %s are read', async (_, slow) => {
+    slow()
+    await renderScreen()
+    expect(screen.getByTestId('review-loading')).toBeTruthy()
+
+    await cardShows()
+    expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+  })
+
+  it.each([
+    ['categories', spyOnCategories, slowCategories, errorShows],
+    ['merchants’ categories', spyOnMerchants, slowMerchants, cardShows],
+  ])('waits for the %s again when it opens after a visit where they failed', async (_, spyOnRead, slow, ends) => {
+    spyOnRead().mockImplementation(broken)
+    await renderScreen()
+    await ends()
+    await screen.unmount()
+
+    slow()
+    await renderScreen()
+    await cardShows()
+    expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+    await review('Add', 0)
+    expect(await spent()).toEqual([[250, 'Food']])
+  })
+
+  it('waits for the last uses again when it opens after a visit where they failed', async () => {
+    await addShops()
+    spyOnUsage().mockImplementation(broken)
+    await renderScreen()
+    await cardShows()
+    await screen.unmount()
+
+    slowUsage()
+    await renderScreen()
+    await cardShows()
+    // Food, chosen, is among the four already, so it keeps its place.
+    expect(chips()).toEqual(['Shop 7', 'Shop 5', 'Food', 'Bills'])
+  })
+
+  it('opens on what an earlier visit read, though the categories and last uses are not read again', async () => {
+    queryClient.setDefaultOptions({ queries: { retry: false, gcTime: Infinity, staleTime: Infinity } })
+    await renderScreen()
+    await cardShows()
+    await screen.unmount()
+
+    const reads = [spyOnCategories(), spyOnUsage()]
+    await renderScreen()
+    await cardShows()
+    expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+    reads.forEach((read) => expect(read).not.toHaveBeenCalled())
+  })
+
+  it('shows the error and no card when the categories cannot be read, until Try again reads them', async () => {
+    spyOnCategories().mockImplementation(broken)
+    await renderScreen()
+    await errorShows()
+    expect(screen.queryByTestId('review-card')).toBeNull()
+    expect(screen.queryByText(/disk/)).toBeNull()
+
+    // It fails again: the error again, not an endless wait.
+    await press('Try again')
+    await act(() => later(50))
+    await errorShows()
+
+    // It works, slowly: no card before the list is there. The messages are read again too.
+    slowCategories()
+    const messageReads = jest.mocked(SMSService.getTransactionalSMS).mock.calls.length
+    await press('Try again')
+    await settle()
+    expect(screen.queryByTestId('review-card')).toBeNull()
+    await cardShows()
+    expect(SMSService.getTransactionalSMS).toHaveBeenCalledTimes(messageReads + 1)
+    expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+
+    // Never saved under Other, and the merchant stays under Food.
+    await review('Add', 0)
+    expect(await spent()).toEqual([[250, 'Food']])
+    expect([...(await getCategoryIdsByMerchantName(local.db)).values()]).toEqual([1])
+  })
+
+  it('keeps the cards and their categories when the category list fails to load again', async () => {
+    arrive(upi('480.00', 'bluetokai@hdfc'), 0)
+    await renderScreen()
+    spyOnCategories().mockImplementation(broken)
+    await review('Add', 1)
+    await act(() => later(50))
+
+    expect(screen.queryByText('Something went wrong')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+  })
+})
+
 it.each([
-  ['the categories', () => jest.spyOn(categoriesRepository, 'getAllCategories')],
-  ['the last uses', () => jest.spyOn(categoryEdits, 'getCategoryUsage')],
-  ['the merchants’ categories', () => jest.spyOn(merchantCategoryGroups, 'getCategoryIdsByMerchantName')],
+  ['the last uses', spyOnUsage],
+  ['the merchants’ categories', spyOnMerchants],
 ])('keeps the cards while %s, never read yet, fail to load again', async (_, spyOnRead) => {
   arrive(upi('250.00', 'swiggy@icici'), 2)
   arrive(upi('480.00', 'bluetokai@hdfc'), 1)
-  spyOnRead().mockImplementation(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    throw new Error('disk I/O error')
-  })
+  spyOnRead().mockImplementation(broken)
   await renderScreen()
-  await waitFor(() => expect(left()).toBe('2 left'), { interval: 1 })
+  await cardShows()
 
   let sawLoading = false
   await layOutCard('review-card')
