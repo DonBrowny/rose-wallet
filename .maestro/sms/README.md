@@ -1,0 +1,14 @@
+# Messages for screen flows
+
+Sets of bank messages that `pnpm test:screens` sends to the emulator as real SMS before a flow with a `# sms: <set>`
+line in its header (see "Messages a flow reads" in `CLAUDE.md`). `<set>.json` is a list of `{ "sender", "body" }`, sent
+in that order.
+
+**Made-up data only**: invented names, zeroed account, reference and phone numbers. The app reads only senders like
+`AD-HDFCBK-S` (`src/utils/sms/is-transactional-sender.ts`). The messages stay in the emulator's inbox, and a later run
+adds them again: a flow must work with more messages, and more formats, than its set has.
+
+| Set                  | Messages                                                                                                                                           |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bank-messages.json` | The layouts of HDFC, SBI and ICICI: four spends and one credit, and four the app must leave out (a friend, a declined payment, a bill due, an OTP) |
+| `two-formats.json`   | Two payments and two card spends of a made-up bank, in layouts no bank uses, so a flow finds their two formats by "Rose Test" in the text          |

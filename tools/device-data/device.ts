@@ -77,6 +77,7 @@ function inboxCount(serial: string): number {
  * One at a time, each waiting for the one before: they arrive in the order given, the last one newest.
  */
 export async function sendSms(serial: string, messages: readonly TestSms[]): Promise<void> {
+  if (!serial.startsWith('emulator-')) throw new Error(`Only an emulator can be sent messages, not ${serial}.`)
   for (const { sender, body } of messages) {
     const before = inboxCount(serial)
     // The emulator console takes one line, and reads \n as a line break.
