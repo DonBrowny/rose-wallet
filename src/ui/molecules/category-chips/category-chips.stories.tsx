@@ -1,4 +1,9 @@
-import { STORY_ENTRY_CATEGORIES, STORY_OWN_CATEGORIES, STORY_PICKER_CATEGORIES } from '@/gallery/story-categories'
+import {
+  STORY_ENTRY_CATEGORIES,
+  STORY_OWN_CATEGORIES,
+  STORY_PICKER_CATEGORIES,
+  STORY_SEARCH_CATEGORIES,
+} from '@/gallery/story-categories'
 import { StoryScroll } from '@/gallery/story-layout'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
@@ -139,4 +144,42 @@ export const Created: Story = {
     selectedId: PETS.id,
     startCreated: PETS,
   },
+}
+
+/** Twelve categories with "+ New": every chip shows, "+ New" last. */
+export const TwelveWithNew: Story = {
+  args: { ...WithNew.args, categories: STORY_SEARCH_CATEGORIES.slice(0, 12), selectedId: 11 },
+}
+
+/**
+ * Thirteen categories with "+ New": the four used most lately and "Search" in place of "+ New". Tap Search, type, and
+ * choose or create.
+ */
+export const Search: Story = {
+  args: { ...WithNew.args, categories: STORY_SEARCH_CATEGORIES, selectedId: 2 },
+  render: WithNew.render,
+}
+
+/** Thirteen, with a category not used lately chosen: it comes first, then three recent ones. */
+export const SearchChosenNotRecent: Story = {
+  args: { ...Search.args, selectedId: 13 },
+  render: WithNew.render,
+}
+
+/** The search open with "Pet care" typed: Create first, then up to three close matches. */
+export const SearchTyping: Story = {
+  args: { ...Search.args, startQuery: 'Pet care' },
+  render: WithNew.render,
+}
+
+/** The search open, nothing typed yet: only the field. */
+export const SearchEmpty: Story = {
+  args: { ...Search.args, startQuery: '' },
+  render: WithNew.render,
+}
+
+/** Making the category from the search failed: the search stays, with the line that says so. */
+export const SearchCreateFailed: Story = {
+  args: { ...Search.args, startQuery: 'Pet care', startFailed: true },
+  render: WithNew.render,
 }

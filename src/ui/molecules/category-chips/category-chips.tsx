@@ -1,17 +1,24 @@
 import { Chip } from '@/ui/atoms/chip/chip'
 import { Text } from '@/ui/atoms/text/text'
 import { CategoryAddedNote } from '@/ui/molecules/category-added-note/category-added-note'
+import { CategorySearch } from '@/ui/molecules/category-search/category-search'
 import { NewCategoryField } from '@/ui/molecules/new-category-field/new-category-field'
 import { SectionLabel } from '@/ui/molecules/section-label/section-label'
 import type { CategoryLook } from '@/utils/category/category-look'
+import { recentCategories, usesCategorySearch } from '@/utils/category/category-search'
+import { Search } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { NAMING_CHIP_COUNT, styles } from './category-chips.styles'
+import { NAMING_CHIP_COUNT, SEARCH_RESULT_ROWS, styles } from './category-chips.styles'
 
 export interface CategoryChipsCategory {
   id: number
   name: string
   look: CategoryLook
+  /** Counted expenses, for the search past 12 categories. */
+  expenseCount?: number
+  /** When an expense was last filed under it, in ms: past 12 categories, the chips are the recent ones. */
+  lastUsed?: number | null
 }
 
 export interface CategoryChipsProps {
@@ -32,11 +39,21 @@ export interface CategoryChipsProps {
   startCreated?: CategoryChipsCategory
   /** Opens with the line that says the category could not be made: for the gallery. */
   startFailed?: boolean
-  /** Each chip gets `${testID}-${id}`; "+ New" `-new`, the name field `-name`, the line after it `-added`. */
+  /** Past 12 categories, opens with the search open and this typed: for the gallery. */
+  startQuery?: string
+  /**
+   * Each chip gets `${testID}-${id}`; "+ New" `-new`, the name field `-name`, the line after it `-added`. Past 12
+   * categories, "Search" `-search` and the search `-find` (see CategorySearch).
+   */
   testID?: string
 }
 
-/** A few categories to pick one from (11-Manual-entry, 13-SMS-review), and "+ New" last (66). */
+/**
+ * A few categories to pick one from (11-Manual-entry, 13-SMS-review), and "+ New" last (66).
+ *
+ * With "+ New" and more than 12 categories, the chips are the four used most lately (the chosen one among them) and
+ * "Search" takes the place of "+ New": it opens the search of 71 under the chips, where "Create “…”" does what ✓ does.
+ */
 export function CategoryChips({
   categories,
   selectedId,
@@ -46,6 +63,7 @@ export function CategoryChips({
   startNaming,
   startCreated,
   startFailed = false,
+  startQuery,
   testID = 'category',
 }: CategoryChipsProps) {
   const [naming, setNaming] = useState(startNaming !== undefined)
@@ -54,11 +72,18 @@ export function CategoryChips({
   const [created, setCreated] = useState<CategoryChipsCategory | null>(startCreated ?? null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(startFailed)
+  const [searching, setSearching] = useState(startQuery !== undefined)
+  const [query, setQuery] = useState(startQuery ?? '')
+  // Set once a category is made with "+ New", so the thirteenth does not swap the chips for the search.
+  const [keepAll, setKeepAll] = useState(false)
   const shown = created && !categories.some(({ id }) => id === created.id) ? [...categories, created] : categories
+  const searchMode = !!onCreateCategory && !keepAll && usesCategorySearch(shown.length)
 
   function choose(id: number) {
     setNaming(false)
     setDraft('')
+    setSearching(false)
+    setQuery('')
     onSelect(id)
   }
 
@@ -66,6 +91,7 @@ export function CategoryChips({
     if (!onCreateCategory || busy) return
     setBusy(true)
     setFailed(false)
+    if (!searchMode) setKeepAll(true)
     try {
       const category = await onCreateCategory(name)
       setCreated(category)
@@ -83,8 +109,12 @@ export function CategoryChips({
     if (existing) choose(existing.id)
   }
 
-  // While a name is typed, the first row stays in reach above the keyboard (67).
-  const chips = naming ? shown.slice(0, NAMING_CHIP_COUNT) : shown
+  // While a name is typed, the first row stays in reach above the keyboard (67). Past 12, the recent ones.
+  const chips = searchMode
+    ? recentCategories(shown, selectedId, NAMING_CHIP_COUNT)
+    : naming
+      ? shown.slice(0, NAMING_CHIP_COUNT)
+      : shown
 
   return (
     <View style={styles.container(size)}>
@@ -102,7 +132,21 @@ export function CategoryChips({
             onPress={() => choose(id)}
           />
         ))}
-        {onCreateCategory && !naming ? (
+        {searchMode && !searching ? (
+          <Chip
+            testID={`${testID}-search`}
+            size={size}
+            kind='new'
+            icon={Search}
+            label='Search'
+            accessibilityLabel='Search or add a category'
+            onPress={() => {
+              setFailed(false)
+              setSearching(true)
+            }}
+          />
+        ) : null}
+        {onCreateCategory && !searchMode && !naming ? (
           <Chip
             testID={`${testID}-new`}
             size={size}
@@ -116,7 +160,22 @@ export function CategoryChips({
           />
         ) : null}
       </View>
-      {naming ? (
+      {searching && searchMode ? (
+        <CategorySearch
+          testID={`${testID}-find`}
+          query={query}
+          onChangeQuery={setQuery}
+          categories={shown}
+          selectedId={selectedId}
+          onChoose={choose}
+          onCreate={create}
+          showRecent={false}
+          rows={SEARCH_RESULT_ROWS}
+          autoFocus={startQuery === undefined}
+          testOnly_focused={startQuery !== undefined}
+          style={styles.after}
+        />
+      ) : naming ? (
         <NewCategoryField
           testID={`${testID}-name`}
           value={draft}

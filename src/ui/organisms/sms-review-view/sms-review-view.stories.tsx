@@ -1,5 +1,5 @@
 import { LONG, NOW, SPENDS, SWIGGY, UNKNOWN } from '@/gallery/sample-spends'
-import { STORY_PICKER_CATEGORIES } from '@/gallery/story-categories'
+import { STORY_PICKER_CATEGORIES, STORY_SEARCH_CATEGORIES } from '@/gallery/story-categories'
 import type { ReviewSpend } from '@/types/review-spend'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import type { Meta, StoryObj } from '@storybook/react-native'
@@ -156,4 +156,12 @@ export const CategoryCreated: Story = {
     spends: SPENDS.map((spend, index) => (index === 0 ? { ...spend, category: PETS } : spend)),
     startChips: { startCreated: PETS },
   },
+}
+
+/** Thirteen categories: under the card, the four used most lately and "Search" in place of "+ New". */
+export const ManyCategories: Story = { args: { categories: STORY_SEARCH_CATEGORIES } }
+
+/** Thirteen categories, "Search" pressed and "Pet care" typed: Create first, then the close matches. */
+export const SearchingCategory: Story = {
+  args: { categories: STORY_SEARCH_CATEGORIES, startChips: { startQuery: 'Pet care' } },
 }
