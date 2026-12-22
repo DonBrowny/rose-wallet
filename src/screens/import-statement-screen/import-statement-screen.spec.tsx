@@ -7,6 +7,8 @@ import React from 'react'
 import { BackHandler } from 'react-native'
 import { defaultTemplates } from '@/utils/statement/default-templates'
 import { iciciCreditCardRows } from '@/utils/statement/fixtures/statement-fixtures'
+import type { StatementTemplate } from '@/utils/statement/types'
+import { initTemplateBuilder } from '@/utils/statement-template-builder/template-builder-state'
 import { ImportStatementScreen } from './import-statement-screen'
 
 let mockParams: { template?: string } = {}
@@ -159,81 +161,140 @@ describe('ImportStatementScreen', () => {
     expect(actions.pickFile).toHaveBeenLastCalledWith({ template: { templateId: 'hdfc-savings' } })
   })
 
-  it('builds a template when no template fits, then imports with it', async () => {
+  function buildFrom(base: StatementTemplate | null = null, startAt?: 'columns') {
     useStatementImportStore.setState({
-      step: { kind: 'build-template' },
+      step: startAt ? { kind: 'build-template', startAt } : { kind: 'build-template' },
       sheetRows: iciciCreditCardRows,
-      templateTarget: { base: null, rowId: null },
+      templateTarget: { base, rowId: null },
+      builder: initTemplateBuilder(iciciCreditCardRows, base, startAt),
     })
+  }
+
+  async function nameAndSave(saveLabel: string) {
+    await fireEvent.changeText(screen.getByTestId('builder-name'), 'Rewards card')
+    await fireEvent.changeText(screen.getByTestId('builder-bank'), 'Example Bank')
+    await act(async () => await fireEvent.press(screen.getByText(saveLabel)))
+  }
+
+  it('builds a template when no template fits, then imports with it', async () => {
+    buildFrom()
     const { invalidate } = await renderScreen()
 
-    expect(screen.getByText(/doesn't know this statement's layout yet/)).toBeTruthy()
-    await fireEvent.press(screen.getByTestId('statement-row-3'))
-    await fireEvent.press(screen.getByText('Next'))
-    await fireEvent.press(screen.getByText('Next'))
-    await fireEvent.changeText(screen.getByPlaceholderText('e.g. Savings account'), 'Rewards card')
-    await fireEvent.changeText(screen.getByPlaceholderText('e.g. Example Bank'), 'Example Bank')
-    await act(async () => await fireEvent.press(screen.getByText('Save and import')))
+    expect(screen.getByText(/doesn’t know this bank’s layout yet/)).toBeTruthy()
+    expect(screen.getByLabelText('Step 1 of 3 · Header row')).toBeTruthy()
+    expect(screen.getByTestId('builder-next').props.accessibilityState).toMatchObject({ disabled: true })
+    await fireEvent.press(screen.getByTestId('builder-grid-row-3'))
+    await fireEvent.press(screen.getByTestId('builder-next'))
+    expect(screen.getByText('Credits end with')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('builder-next'))
+    expect(screen.getByText('Rose read 4 transactions')).toBeTruthy()
+    expect(screen.getByText('Name the template and its bank.')).toBeTruthy()
+    await nameAndSave('Save and import')
 
-    expect(actions.saveTemplate).toHaveBeenCalledWith(expect.objectContaining({ name: 'Rewards card' }))
+    expect(actions.saveTemplate).toHaveBeenCalledWith({
+      id: 'new-template',
+      name: 'Rewards card',
+      bank: 'Example Bank',
+      columns: [
+        { role: 'date', header: 'Transaction Date', format: 'dd-MM-yyyy' },
+        { role: 'narration', header: 'Details' },
+        { role: 'amount', header: 'Amount (INR)', crMarker: 'Cr.', drMarker: 'Dr.' },
+      ],
+    })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['statement-templates'] })
     expect(router.back).not.toHaveBeenCalled()
+  })
+
+  it('moves a role from one column to another with the role sheet, and the checklist follows', async () => {
+    buildFrom()
+    await renderScreen()
+    await fireEvent.press(screen.getByTestId('builder-grid-row-3'))
+    await fireEvent.press(screen.getByTestId('builder-next'))
+    expect(screen.getByTestId('builder-needs-description').props.accessibilityLabel).toBe('Description, done, Details')
+
+    // Description is on Details (column 2); choose it for Transaction Date (column 1)
+    await fireEvent.press(screen.getByTestId('builder-column-1-role'))
+    await fireEvent.press(screen.getByRole('radio', { name: /^Description, Now on Details/ }))
+    await fireEvent.press(screen.getByTestId('builder-role-sheet-done'))
+
+    expect(screen.getByRole('button', { name: 'Transaction Date: Description. Change' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Details: not used. Change' })).toBeTruthy()
+    expect(screen.getByTestId('builder-needs-description').props.accessibilityLabel).toBe(
+      'Description, done, Transaction Date'
+    )
+    expect(screen.getByTestId('builder-needs-date').props.accessibilityLabel).toBe('Date, not done, mark a column')
+    expect(screen.getByText('Mark the date column.')).toBeTruthy()
+    expect(screen.getByTestId('builder-next').props.accessibilityState).toMatchObject({ disabled: true })
+  })
+
+  it('steps back through the builder with Back and Android Back, keeping the marks', async () => {
+    buildFrom()
+    await renderScreen()
+    await fireEvent.press(screen.getByTestId('builder-grid-row-3'))
+    await fireEvent.press(screen.getByTestId('builder-next'))
+    await fireEvent.press(screen.getByTestId('builder-column-2-role'))
+    await fireEvent.press(screen.getByRole('radio', { name: /^Reference/ }))
+    await fireEvent.press(screen.getByTestId('builder-role-sheet-done'))
+    await fireEvent.press(screen.getByTestId('builder-column-2-role'))
+    await fireEvent.press(screen.getByRole('radio', { name: /^Description/ }))
+    await fireEvent.press(screen.getByTestId('builder-role-sheet-done'))
+    await fireEvent.press(screen.getByTestId('builder-next'))
+    expect(screen.getByLabelText('Step 3 of 3 · Check and name')).toBeTruthy()
+
+    // On-screen Back: the columns; Android Back: the header row, still chosen; then Start
+    await fireEvent.press(screen.getByTestId('builder-back'))
+    expect(screen.getByLabelText('Step 2 of 3 · Columns')).toBeTruthy()
+    expect(await pressAndroidBack()).toBe(true)
+    expect(screen.getByLabelText('Step 1 of 3 · Header row')).toBeTruthy()
+    expect(screen.getByTestId('builder-grid-row-3').props.accessibilityState).toEqual({ selected: true })
+    await fireEvent.press(screen.getByTestId('builder-next'))
+    await fireEvent.press(screen.getByTestId('builder-next'))
+    expect(screen.getByLabelText('Step 3 of 3 · Check and name')).toBeTruthy()
+    expect(await pressAndroidBack()).toBe(true)
+    expect(await pressAndroidBack()).toBe(true)
+    expect(await pressAndroidBack()).toBe(true)
+    expect(screen.getByText('Choose file')).toBeTruthy()
   })
 
   it('goes back to the templates once a template built from the list is saved', async () => {
     mockParams = { template: 'new' }
     actions.saveTemplate.mockResolvedValueOnce('saved')
-    useStatementImportStore.setState({
-      step: { kind: 'build-template' },
-      purpose: 'template',
-      sheetRows: iciciCreditCardRows,
-      templateTarget: { base: null, rowId: null },
-    })
+    buildFrom()
+    useStatementImportStore.setState({ purpose: 'template' })
     await renderScreen()
 
-    await fireEvent.press(screen.getByTestId('statement-row-3'))
-    await fireEvent.press(screen.getByText('Next'))
-    await fireEvent.press(screen.getByText('Next'))
-    await fireEvent.changeText(screen.getByPlaceholderText('e.g. Savings account'), 'Rewards card')
-    await fireEvent.changeText(screen.getByPlaceholderText('e.g. Example Bank'), 'Example Bank')
-    await act(async () => await fireEvent.press(screen.getByText('Save template')))
+    await fireEvent.press(screen.getByTestId('builder-grid-row-3'))
+    await fireEvent.press(screen.getByTestId('builder-next'))
+    await fireEvent.press(screen.getByTestId('builder-next'))
+    await nameAndSave('Save')
 
     expect(router.back).toHaveBeenCalled()
   })
 
   it('cancels building a template by picking another file, or by leaving when editing', async () => {
-    useStatementImportStore.setState({
-      step: { kind: 'build-template' },
-      sheetRows: iciciCreditCardRows,
-      templateTarget: { base: null, rowId: null },
-    })
+    buildFrom()
     const { unmount } = await renderScreen()
     await fireEvent.press(screen.getByText('Choose another file'))
     expect(actions.pickFile).toHaveBeenCalledWith({ template: undefined })
     await unmount()
 
     mockParams = { template: 'new' }
-    useStatementImportStore.setState({
-      ...actions,
-      step: { kind: 'build-template' },
-      sheetRows: iciciCreditCardRows,
-      templateTarget: { base: null, rowId: null },
-    })
+    useStatementImportStore.setState(actions)
+    buildFrom()
     await renderScreen()
     await fireEvent.press(screen.getByText('Cancel'))
     expect(router.back).toHaveBeenCalled()
   })
 
   it('opens the builder at the columns step to edit the template that failed', async () => {
-    const base = defaultTemplates.find((template) => template.id === 'icici-credit-card')!
-    useStatementImportStore.setState({
-      step: { kind: 'build-template', startAt: 'columns' },
-      sheetRows: iciciCreditCardRows,
-      templateTarget: { base, rowId: null },
-    })
+    buildFrom(
+      defaultTemplates.find((template) => template.id === 'icici-credit-card')!,
+      'columns'
+    )
     await renderScreen()
 
     expect(screen.getByText('What is in each column?')).toBeTruthy()
+    expect(screen.getAllByText('Detected')).toHaveLength(3)
   })
 
   it('shows the file being read with the three steps', async () => {
