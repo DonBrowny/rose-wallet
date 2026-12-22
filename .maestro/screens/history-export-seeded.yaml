@@ -1,6 +1,6 @@
 # Screen test of Export as CSV (#111) on the `csv-export` seed (tools/device-data/seeds/csv-export.ts): History's
 # note ends with "Export as CSV"; a tap opens Android's share sheet with the file, and closing it says how many rows
-# went out: 7, as no deleted expense or transfer goes. Afterwards `pnpm device:data check csv-export` reads the file the
+# the file has: 7, as no deleted expense or transfer goes. Afterwards `pnpm device:data check csv-export` reads the file the
 # app left against the database: the header, a row per counted transaction, names with commas, quotes and line
 # breaks whole, and no deleted expense or transfer.
 #
@@ -32,7 +32,7 @@ tags:
     visible: '.*rose-wallet-expenses-\d{4}-\d{2}-\d{2}\.csv.*'
     timeout: 10000
 - back
-- assertVisible: 'Exported 7 rows as CSV'
+- assertVisible: 'CSV ready: 7 rows'
 - assertVisible:
     id: 'history-note-link'
     text: 'Your history is held on this phone. Export as CSV'

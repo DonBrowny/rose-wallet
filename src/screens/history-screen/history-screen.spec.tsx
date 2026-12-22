@@ -98,7 +98,7 @@ describe('HistoryScreen', () => {
     await act(() => jest.advanceTimersByTimeAsync(10))
 
     expect(exportExpensesCsv).toHaveBeenCalledWith(undefined, expect.any(Date))
-    expect(screen.getByLabelText('Exported 48 rows as CSV')).toBeTruthy()
+    expect(screen.getByLabelText('CSV ready: 48 rows')).toBeTruthy()
   })
 
   it('says plainly when the export fails', async () => {

@@ -27,7 +27,7 @@ describe('useExportCsv', () => {
 
     await act(async () => result.current.exportCsv())
 
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith({ message: 'Exported 1,520 rows as CSV' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith({ message: 'CSV ready: 1,520 rows' }))
     expect(exportExpensesCsv).toHaveBeenCalledWith('db', expect.any(Date))
     expect(result.current.isExporting).toBe(false)
   })
@@ -67,7 +67,7 @@ describe('useExportCsv', () => {
 
 describe('exportedMessage', () => {
   it('counts one row and many', () => {
-    expect(exportedMessage(1)).toBe('Exported 1 row as CSV')
-    expect(exportedMessage(123456)).toBe('Exported 1,23,456 rows as CSV')
+    expect(exportedMessage(1)).toBe('CSV ready: 1 row')
+    expect(exportedMessage(123456)).toBe('CSV ready: 1,23,456 rows')
   })
 })
