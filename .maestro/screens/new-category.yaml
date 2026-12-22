@@ -63,17 +63,13 @@ tags:
 - assertVisible:
     id: 'recategorise-create-move'
     enabled: false
-# Maestro's fast typing can lose a key in a sheet: type again until the field holds the name.
-- retry:
-    maxRetries: 3
-    commands:
-      - waitForAnimationToEnd:
-          timeout: 3000
-      - eraseText: 20
-      - inputText: 'Dairy'
-      - assertVisible:
-          id: 'recategorise-name-input'
-          text: 'Dairy'
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 20
+- inputText: 'Dairy'
+- assertVisible:
+    id: 'recategorise-name-input'
+    text: 'Dairy'
 - assertVisible: 'New categories get a letter and a free colour. Pick an icon later in Settings.'
 - assertVisible:
     id: 'recategorise-create-move'

@@ -55,17 +55,13 @@ tags:
     direction: DOWN
 - tapOn:
     id: 'recategorise-new'
-# Maestro's fast typing can lose a key in a sheet: type again until the field holds the name.
-- retry:
-    maxRetries: 3
-    commands:
-      - waitForAnimationToEnd:
-          timeout: 3000
-      - eraseText: 20
-      - inputText: 'Dairy'
-      - assertVisible:
-          id: 'recategorise-name-input'
-          text: 'Dairy'
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 20
+- inputText: 'Dairy'
+- assertVisible:
+    id: 'recategorise-name-input'
+    text: 'Dairy'
 - assertVisible: '5/20'
 - assertVisible: 'New categories get a letter and a free colour. Pick an icon later in Settings.'
 - tapOn:
@@ -96,17 +92,13 @@ tags:
 # "PETS" is the seed's Pets: never offered as Create; choosing it moves the expense there, and makes no second one.
 - tapOn:
     id: 'recategorise-search-input'
-# Maestro's fast typing can lose a key in a sheet: type again until the field holds the name.
-- retry:
-    maxRetries: 3
-    commands:
-      - waitForAnimationToEnd:
-          timeout: 3000
-      - eraseText: 20
-      - inputText: 'PETS'
-      - assertVisible:
-          id: 'recategorise-search-input'
-          text: 'PETS'
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 20
+- inputText: 'PETS'
+- assertVisible:
+    id: 'recategorise-search-input'
+    text: 'PETS'
 - assertNotVisible:
     id: 'recategorise-search-create'
 - assertVisible: 'Close matches'
@@ -127,16 +119,13 @@ tags:
     id: 'expense-detail-recategorise'
 - tapOn:
     id: 'recategorise-search-input'
-- retry:
-    maxRetries: 3
-    commands:
-      - waitForAnimationToEnd:
-          timeout: 3000
-      - eraseText: 20
-      - inputText: 'Pet care'
-      - assertVisible:
-          id: 'recategorise-search-input'
-          text: 'Pet care'
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 20
+- inputText: 'Pet care'
+- assertVisible:
+    id: 'recategorise-search-input'
+    text: 'Pet care'
 - assertVisible: 'Create “Pet care”'
 - assertVisible: 'Pets, Your category · 3 expenses'
 - hideKeyboard

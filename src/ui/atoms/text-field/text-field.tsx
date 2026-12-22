@@ -27,6 +27,7 @@ import {
 } from 'react-native'
 import { withUnistyles } from 'react-native-unistyles'
 import { inputColorProps, styles, type TextFieldState } from './text-field.styles'
+import { useTypedText } from './use-typed-text'
 
 // A TextInput takes its placeholder, cursor and selection colours as props. withUnistyles maps them
 // from the theme, and updates them when the theme changes.
@@ -34,11 +35,24 @@ export const ThemedTextInput = withUnistyles(TextInput, inputColorProps)
 // @gorhom/bottom-sheet 5.2.14 declares the ref of BottomSheetTextInput as Gesture Handler's `TextInput`, which React
 // Native 0.88's types make the component, not an instance (gorhom/react-native-bottom-sheet#2816). At run time the
 // ref is the React Native TextInput inside the sheet's input, so it is typed as that here. Nothing else changes.
-const SheetTextInput = BottomSheetTextInput as MemoExoticComponent<
+const GorhomTextInput = BottomSheetTextInput as MemoExoticComponent<
   ForwardRefExoticComponent<
     Omit<ComponentProps<typeof BottomSheetTextInput>, 'ref'> & RefAttributes<ComponentRef<typeof TextInput>>
   >
 >
+
+// Its value reaches it late, through the sheet's portal: useTypedText keeps the keys typed meanwhile.
+function SheetTextInput({ value, onChangeText, ...rest }: ComponentProps<typeof GorhomTextInput>) {
+  const { text, changeText } = useTypedText(value, onChangeText)
+
+  return (
+    <GorhomTextInput
+      {...rest}
+      value={text}
+      onChangeText={changeText}
+    />
+  )
+}
 // Inside a BottomSheet the field types into the sheet's own input, so the sheet moves up with the keyboard.
 export const ThemedSheetTextInput = withUnistyles(SheetTextInput, inputColorProps)
 
