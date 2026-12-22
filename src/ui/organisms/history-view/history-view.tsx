@@ -36,6 +36,10 @@ export interface HistoryViewProps {
   /** `month` is 0-11. */
   onOpenMonth: (year: number, month: number) => void
   onRetry: () => void
+  /** Exports every expense as a CSV: the link at the end of the note. No link without it. */
+  onExport?: () => void
+  /** The export runs: the link reads "Exporting…" and does nothing. */
+  isExporting?: boolean
   /** ms before the skeleton shows while the months load; a quick load shows nothing. */
   loadingDelay?: number
 }
@@ -49,6 +53,8 @@ export function HistoryView({
   onBack,
   onOpenMonth,
   onRetry,
+  onExport,
+  isExporting = false,
   loadingDelay = LOADING_DELAY,
 }: HistoryViewProps) {
   const budgetText = budget ? formatCurrency(Math.round(budget)) : undefined
@@ -127,6 +133,9 @@ export function HistoryView({
               ? 'Six months of history, held on this phone.'
               : 'Your history is held on this phone.'
           }
+          linkLabel={isExporting ? 'Exporting…' : 'Export as CSV'}
+          onLinkPress={onExport}
+          linkDisabled={isExporting}
           style={styles.note}
         />
       </ScrollView>

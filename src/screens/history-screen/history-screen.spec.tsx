@@ -1,8 +1,10 @@
 import { fetchMonthlyTotals } from '@/services/database/transactions-repository'
+import { exportExpensesCsv } from '@/services/export/export-expenses-csv'
 import type { MonthTotal } from '@/types/expense'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { HistoryScreen } from './history-screen'
 
@@ -14,6 +16,7 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/transactions-repository')
+jest.mock('@/services/export/export-expenses-csv', () => ({ exportExpensesCsv: jest.fn() }))
 
 const NOW = new Date(2026, 0, 18, 9, 30)
 const MONTHS: MonthTotal[] = [
@@ -40,6 +43,7 @@ async function renderScreen() {
   await render(
     <QueryClientProvider client={queryClient}>
       <HistoryScreen />
+      <ToastHost />
     </QueryClientProvider>
   )
   await act(() => jest.advanceTimersByTimeAsync(10))
@@ -83,5 +87,29 @@ describe('HistoryScreen', () => {
     await act(() => jest.advanceTimersByTimeAsync(10))
 
     expect(screen.getByTestId('history-month-1')).toBeTruthy()
+  })
+
+  it('exports every expense from the link, and says how many rows went out', async () => {
+    jest.mocked(fetchMonthlyTotals).mockResolvedValue(MONTHS)
+    jest.mocked(exportExpensesCsv).mockResolvedValue(48)
+    await renderScreen()
+
+    await fireEvent.press(screen.getByTestId('history-note-link'))
+    await act(() => jest.advanceTimersByTimeAsync(10))
+
+    expect(exportExpensesCsv).toHaveBeenCalledWith(undefined, expect.any(Date))
+    expect(screen.getByLabelText('Exported 48 rows as CSV')).toBeTruthy()
+  })
+
+  it('says plainly when the export fails', async () => {
+    jest.mocked(fetchMonthlyTotals).mockResolvedValue(MONTHS)
+    jest.mocked(exportExpensesCsv).mockRejectedValue(new Error('disk full'))
+    await renderScreen()
+
+    await fireEvent.press(screen.getByTestId('history-note-link'))
+    await act(() => jest.advanceTimersByTimeAsync(10))
+
+    expect(screen.getByLabelText('Couldn’t export your expenses. Try again.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Export as CSV$/ })).toBeTruthy()
   })
 })

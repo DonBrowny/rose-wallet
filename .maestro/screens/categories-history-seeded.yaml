@@ -70,13 +70,16 @@ tags:
     id: 'history-month-1'
     text: '\w+ \d{4}, ₹61,840 of ₹60,000, 2 expenses · over by ₹1,840, ₹7,640 more than the month before'
 - scrollUntilVisible:
-    element: 'Six months of history, held on this phone.'
+    element:
+      id: 'history-note-link'
     direction: DOWN
 - assertVisible:
     id: 'history-month-5'
     text: '\w+ \d{4}, ₹38,420 of ₹60,000, In progress · \d+ days? left, ₹24,700 less than the month before'
-# #111 turns the export on.
-- assertNotVisible: '.*Export.*'
+# The note ends with the export (#111; history-export-seeded.yaml exports).
+- assertVisible:
+    id: 'history-note-link'
+    text: 'Six months of history, held on this phone. Export as CSV'
 
 # A month row opens that month, with the same total: 25,000 and 38,120 make last month's 63,120.
 - tapOn:
