@@ -196,37 +196,47 @@ function Start({ notice, mode, actions }: { notice: string | null; mode: ImportM
           ? 'Pick an Excel or CSV statement downloaded from your bank. Rose reads it on this phone and keeps only the transactions, never the file.'
           : 'Pick an Excel or CSV statement from the bank this template is for. Rose learns the layout from it on this phone; nothing is imported.'}
       </Intro>
-      <Surface
-        tone='inset'
-        dashed
-        radius='lg'
-        style={styles.dropZone}
-      >
-        <Icon
-          icon={FileUp}
-          color='brandLink'
-          size={DROP_ZONE_ICON_SIZE}
-        />
-        <Text
-          variant='title'
-          align='center'
+      {importing ? (
+        <Surface
+          tone='inset'
+          dashed
+          radius='lg'
+          style={styles.dropZone}
         >
-          Choose an Excel or CSV file
-        </Text>
-        <Text
-          variant='meta'
-          tone='subtle'
-        >
-          .xls · .xlsx · .csv
-        </Text>
+          <Icon
+            icon={FileUp}
+            color='brandLink'
+            size={DROP_ZONE_ICON_SIZE}
+          />
+          <Text
+            variant='title'
+            align='center'
+          >
+            Choose an Excel or CSV file
+          </Text>
+          <Text
+            variant='meta'
+            tone='subtle'
+          >
+            .xls · .xlsx · .csv
+          </Text>
+          <Button
+            testID='import-choose-file'
+            label='Choose file'
+            fullWidth
+            onPress={actions.onChooseFile}
+            style={styles.chooseFile}
+          />
+        </Surface>
+      ) : (
+        // 50: a template only needs a file to learn from, so the button stands alone.
         <Button
           testID='import-choose-file'
           label='Choose file'
           fullWidth
           onPress={actions.onChooseFile}
-          style={styles.chooseFile}
         />
-      </Surface>
+      )}
       {notice ? (
         <Text
           testID='import-notice'

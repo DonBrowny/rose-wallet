@@ -39,11 +39,17 @@ describe('ImportStatementView', () => {
   })
 
   it('titles the flow from Statement templates by what it does', async () => {
-    await show({ kind: 'start', notice: null }, 'new-template')
+    const { a } = await show({ kind: 'start', notice: null }, 'new-template')
     expect(screen.getByText('New template')).toBeTruthy()
     expect(screen.getByText('Pick a statement')).toBeTruthy()
     expect(screen.queryByTestId('import-past')).toBeNull()
     expect(screen.queryByTestId('import-templates')).toBeNull()
+    // 50: the button alone, without the drop zone of an import
+    expect(screen.queryByText('Choose an Excel or CSV file')).toBeNull()
+    await fireEvent.press(screen.getByTestId('import-choose-file'))
+    await fireEvent.press(screen.getByTestId('import-browse'))
+    expect(a.onChooseFile).toHaveBeenCalledTimes(1)
+    expect(a.onBrowseAllFiles).toHaveBeenCalledTimes(1)
   })
 
   it('starts with a file to choose and three links', async () => {
