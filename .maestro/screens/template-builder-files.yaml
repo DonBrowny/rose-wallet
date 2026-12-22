@@ -178,8 +178,8 @@ tags:
       visible:
         id: 'import-step-merchants'
     commands:
-      # The on-screen Done: after a template is saved, Android Back did not reach the app on a freshly booted
-      # Pixel_9 (see the pull request). import-statement-seeded checks Android Back on this step.
+      # The on-screen Done: after Save and import, Android Back doesn't reach the app on the Pixel_9, on main's
+      # builder too (see #119's pull request). import-statement-seeded checks Android Back on this step.
       - tapOn:
           id: 'import-merchants-done'
 - extendedWaitUntil:
