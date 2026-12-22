@@ -6,7 +6,7 @@ import {
   UNION_LONG_STATEMENT,
   UNION_STATEMENT,
 } from '@/gallery/sample-statements'
-import { QUICK_CATEGORIES } from '@/ui/molecules/merchant-card/merchant-card.stories'
+import { ALL_CATEGORIES, QUICK_CATEGORIES } from '@/ui/molecules/merchant-card/merchant-card.stories'
 import { BehindSheets } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { ImportStatementView } from '@/ui/organisms/import-statement-view/import-statement-view'
 import { NOOP_ACTIONS } from '@/ui/organisms/import-statement-view/import-statement-view.stories'
@@ -109,6 +109,7 @@ const meta = {
     <ImportStatementView
       step={{ kind: 'builder', builder: args }}
       quickCategories={QUICK_CATEGORIES}
+      allCategories={ALL_CATEGORIES}
       actions={NOOP_ACTIONS}
       animate={false}
     />
