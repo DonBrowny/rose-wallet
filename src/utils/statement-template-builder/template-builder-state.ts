@@ -73,6 +73,8 @@ function withAmountMarkers(state: TemplateBuilderState): TemplateBuilderState {
 }
 
 function chooseHeaderRow(state: TemplateBuilderState, rowIndex: number): TemplateBuilderState {
+  // The row already chosen keeps the marks; another row starts them again from its labels
+  if (rowIndex === state.headerRowIndex) return state
   const row = Array.from(state.rows[rowIndex] ?? [])
   const roles = rolesForRow(row, state.base)
   return withAmountMarkers({ ...state, headerRowIndex: rowIndex, roles, detected: roles })

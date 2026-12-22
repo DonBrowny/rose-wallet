@@ -206,6 +206,12 @@ describe('template builder', () => {
       expect(state.roles).toEqual({ date: 0, ref: 1, debit: 4, credit: 5 })
     })
 
+    it('keeps the marks when the chosen row is chosen again, and starts them again for another row', () => {
+      const marked = run(start, { type: 'assign-role', columnIndex: 1, role: 'ref' })
+      expect(run(marked, { type: 'choose-header-row', rowIndex: marked.headerRowIndex! }).roles).toEqual(marked.roles)
+      expect(run(marked, { type: 'choose-header-row', rowIndex: 0 }).roles).not.toEqual(marked.roles)
+    })
+
     it("says when the date column's values are not dates", () => {
       const state = run(start, { type: 'assign-role', columnIndex: 1, role: 'date' })
       const inference = dateFormatInference(state)
