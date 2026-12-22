@@ -72,6 +72,9 @@ export const DeleteCopy: Story = { args: { confirmingDelete: HDFC_COPY } }
 /** Deleting a template of the user's own: nothing takes over. */
 export const DeleteOwn: Story = { args: { confirmingDelete: UNION_TEMPLATE } }
 
+/** While a template is deleted, its buttons wait. */
+export const Deleting: Story = { args: { deletingRowId: UNION_TEMPLATE.rowId } }
+
 /** No templates of the user's own yet: every built-in one can be copied. */
 export const NoneYet: Story = { args: { templates: templateList([]) } }
 

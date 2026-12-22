@@ -5,7 +5,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { deleteTemplateMessage } from './statement-templates-view'
 import * as stories from './statement-templates-view.stories'
 
-const { Playground, Templates, DeleteCopy, DeleteOwn, NoneYet, Narrow, Loading, Failed } = composeStories(stories)
+const { Playground, Templates, DeleteCopy, DeleteOwn, Deleting, NoneYet, Narrow, Loading, Failed } =
+  composeStories(stories)
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
 
@@ -100,6 +101,14 @@ describe('StatementTemplatesView', () => {
       'Rose keeps using your other copy of the built-in HDFC savings account. Expenses already imported stay.'
     )
     expect(deleteTemplateMessage(TEMPLATES, copyOf(7, 'gone-template'))).toMatch(/^Rose stops recognising/)
+  })
+
+  it('holds the buttons of the template being deleted', async () => {
+    await render(<Deleting />)
+
+    expect(screen.getByRole('button', { name: 'Delete Union Bank savings' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Edit Union Bank savings' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Delete HDFC savings account mine' })).toBeEnabled()
   })
 
   it('says when the user has no templates of their own', async () => {

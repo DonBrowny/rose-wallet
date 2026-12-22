@@ -23,6 +23,8 @@ export interface StatementTemplatesViewProps {
   failed?: boolean
   /** The template whose Delete was tapped: the dialog asks about it. */
   confirmingDelete?: UserStatementTemplate | null
+  /** The row id of the template being deleted: its buttons wait. */
+  deletingRowId?: number | null
   onBack: () => void
   onNew: () => void
   /** Edit one of the user's templates, by its template id. */
@@ -119,6 +121,7 @@ export function StatementTemplatesView(props: StatementTemplatesViewProps) {
 
 function TemplateList({
   templates,
+  deletingRowId,
   onNew,
   onEdit,
   onEditCopy,
@@ -168,6 +171,7 @@ function TemplateList({
               key={entry.rowId}
               entry={entry}
               replaces={replacedName(templates, entry)}
+              deleting={deletingRowId === entry.rowId}
               onEdit={() => onEdit(entry.template.id)}
               onDelete={() => onDelete(entry)}
             />
@@ -205,11 +209,12 @@ interface TemplateCardProps {
   entry: UserStatementTemplate
   /** The built-in template this copy replaces. */
   replaces: string | null
+  deleting: boolean
   onEdit: () => void
   onDelete: () => void
 }
 
-function TemplateCard({ entry, replaces, onEdit, onDelete }: TemplateCardProps) {
+function TemplateCard({ entry, replaces, deleting, onEdit, onDelete }: TemplateCardProps) {
   const { name, bank } = entry.template
   const testID = `templates-user-${entry.rowId}`
   return (
@@ -250,6 +255,7 @@ function TemplateCard({ entry, replaces, onEdit, onDelete }: TemplateCardProps) 
           kind='secondary'
           size='sm'
           accessibilityLabel={`Edit ${name}`}
+          disabled={deleting}
           onPress={onEdit}
           style={styles.button}
         />
@@ -259,6 +265,7 @@ function TemplateCard({ entry, replaces, onEdit, onDelete }: TemplateCardProps) 
           kind='danger'
           size='sm'
           accessibilityLabel={`Delete ${name}`}
+          disabled={deleting}
           onPress={onDelete}
           style={styles.button}
         />

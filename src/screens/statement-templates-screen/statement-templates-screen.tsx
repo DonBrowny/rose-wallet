@@ -29,6 +29,7 @@ export function StatementTemplatesScreen() {
       templates={data}
       failed={isLoadingError}
       confirmingDelete={confirming}
+      deletingRowId={remove.isPending ? remove.variables : null}
       onBack={() => router.back()}
       onNew={() => openBuilder('new')}
       onEdit={openBuilder}
