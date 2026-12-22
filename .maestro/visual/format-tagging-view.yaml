@@ -323,3 +323,45 @@ tags:
       STORY: organisms-formattaggingview--narrow
       THEME: extraDark
       CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--gone in light
+    env:
+      STORY: organisms-formattaggingview--gone
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--gone in dark
+    env:
+      STORY: organisms-formattaggingview--gone
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--gone in extraDark
+    env:
+      STORY: organisms-formattaggingview--gone
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--joined-words in light
+    env:
+      STORY: organisms-formattaggingview--joined-words
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--joined-words in dark
+    env:
+      STORY: organisms-formattaggingview--joined-words
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--joined-words in extraDark
+    env:
+      STORY: organisms-formattaggingview--joined-words
+      THEME: extraDark
+      CROP: format-tagging-frame
