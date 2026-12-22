@@ -26,9 +26,9 @@ export function SmsReviewScreen() {
   const { granted, allow } = useSmsAccess(now)
   const { data: queue, isLoadingError, refetch } = useSMSTransactions(now)
   const { data: formats } = useMessageFormats()
-  const { data: merchantCategories, isError: hasNoSuggestions } = useMerchantCategories()
-  const { isPending: areCategoriesPending } = useGetAllCategories()
-  const { isPending: isUsagePending } = useCategoryUsage()
+  const { data: merchantCategories, isFetched: hasReadMerchants } = useMerchantCategories()
+  const { isFetched: hasReadCategories } = useGetAllCategories()
+  const { isFetched: hasReadUsage } = useCategoryUsage()
   const categories = usePickerCategories()
   const createCategory = useCreatePickerCategory()
   const { add, skip, undo, canUndo } = useReviewActions()
@@ -79,13 +79,9 @@ export function SmsReviewScreen() {
   }
 
   // Waits for the categories and when each was last used, so that a card does not change its category or its chips
-  // while it is looked at.
-  const isReady =
-    queue &&
-    granted !== undefined &&
-    !areCategoriesPending &&
-    !isUsagePending &&
-    (merchantCategories || hasNoSuggestions)
+  // while it is looked at. Only for the first result or error of each: a read that failed is "pending" again every
+  // time it is tried, which would hide the cards.
+  const isReady = queue && granted !== undefined && hasReadCategories && hasReadUsage && hasReadMerchants
 
   return (
     <SmsReviewView

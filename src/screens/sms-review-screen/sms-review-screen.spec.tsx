@@ -209,7 +209,22 @@ it('files the next spend of a merchant as the last one', async () => {
 })
 
 it('keeps the chips of a card in place, past 12 categories, from the first moment it shows', async () => {
-  await local.db.insert(categories).values(Array.from({ length: 10 }, (_, index) => ({ name: `Shop ${index}` })))
+  const shops = await local.db
+    .insert(categories)
+    .values(Array.from({ length: 10 }, (_, index) => ({ name: `Shop ${index}` })))
+    .returning()
+  const usedAt = (index: number, day: number) => {
+    const at = new Date(2026, 0, day)
+    return {
+      amount: 90,
+      type: 'debit' as const,
+      source: 'manual' as const,
+      categoryId: shops[index].id,
+      occurredAt: at,
+      updatedAt: at,
+    }
+  }
+  await local.db.insert(transactions).values([usedAt(5, 1), usedAt(7, 2)])
   arrive(upi('250.00', 'swiggy@icici'), 2)
   arrive(upi('480.00', 'bluetokai@hdfc'), 1)
   // A slow read of when each category was used, so that it ends after the card shows, unless the card waits for it.
@@ -221,6 +236,8 @@ it('keeps the chips of a card in place, past 12 categories, from the first momen
     screen.getAllByTestId(/^review-category-\d+$/).map(({ props }) => props.accessibilityLabel as string)
   await renderScreen()
   await waitFor(() => expect(left()).toBe('2 left'), { interval: 1 })
+  // The first card too: Other, chosen, then the two used last.
+  expect(chips()).toEqual(['Other', 'Shop 7', 'Shop 5', 'Food'])
 
   await press('Search or add a category')
   await fireEvent.changeText(screen.getByTestId('review-category-find-input'), 'Shop 9')
@@ -233,6 +250,33 @@ it('keeps the chips of a card in place, past 12 categories, from the first momen
 
   await act(() => new Promise<void>((resolve) => setTimeout(resolve, 150)))
   expect(chips()).toEqual(atFirst)
+})
+
+it.each([
+  ['the last uses', () => jest.spyOn(categoryEdits, 'getCategoryUsage')],
+  ['the merchants’ categories', () => jest.spyOn(merchantCategoryGroups, 'getCategoryIdsByMerchantName')],
+])('keeps the cards while %s, never read yet, fail to load again', async (_, spyOnRead) => {
+  arrive(upi('250.00', 'swiggy@icici'), 2)
+  arrive(upi('480.00', 'bluetokai@hdfc'), 1)
+  spyOnRead().mockImplementation(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    throw new Error('disk I/O error')
+  })
+  await renderScreen()
+  await waitFor(() => expect(left()).toBe('2 left'), { interval: 1 })
+
+  let sawLoading = false
+  await layOutCard('review-card')
+  await press('Add')
+  // From Add to the next card, the loading state never shows.
+  await waitFor(
+    () => {
+      if (screen.queryByTestId('review-loading')) sawLoading = true
+      expect(left()).toBe('1 left')
+    },
+    { interval: 1 }
+  )
+  expect(sawLoading).toBe(false)
 })
 
 it('takes back from the list with the toast, to where it was, until the screen closes', async () => {
