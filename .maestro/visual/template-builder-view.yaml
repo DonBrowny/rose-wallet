@@ -96,6 +96,48 @@ tags:
       CROP: builder-frame
 - runFlow:
     file: _check-story.yaml
+    label: organisms-templatebuilderview--header-long in light
+    env:
+      STORY: organisms-templatebuilderview--header-long
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-long in dark
+    env:
+      STORY: organisms-templatebuilderview--header-long
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-long in extraDark
+    env:
+      STORY: organisms-templatebuilderview--header-long
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-narrow in light
+    env:
+      STORY: organisms-templatebuilderview--header-narrow
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-narrow in dark
+    env:
+      STORY: organisms-templatebuilderview--header-narrow
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-narrow in extraDark
+    env:
+      STORY: organisms-templatebuilderview--header-narrow
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
     label: organisms-templatebuilderview--columns in light
     env:
       STORY: organisms-templatebuilderview--columns
@@ -176,6 +218,27 @@ tags:
     label: organisms-templatebuilderview--date-format in extraDark
     env:
       STORY: organisms-templatebuilderview--date-format
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--date-format-answered in light
+    env:
+      STORY: organisms-templatebuilderview--date-format-answered
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--date-format-answered in dark
+    env:
+      STORY: organisms-templatebuilderview--date-format-answered
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--date-format-answered in extraDark
+    env:
+      STORY: organisms-templatebuilderview--date-format-answered
       THEME: extraDark
       CROP: builder-frame
 - runFlow:

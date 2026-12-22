@@ -22,6 +22,19 @@ export const UNION_AMBIGUOUS_STATEMENT: StatementCell[][] = UNION_STATEMENT.map(
   row[0] === '14-05-2026' ? ['11-05-2026', ...row.slice(1)] : row
 )
 
+/** More rows than the header row step shows at first, so it offers to show more. */
+export const UNION_LONG_STATEMENT: StatementCell[][] = [
+  ...UNION_STATEMENT,
+  ...Array.from({ length: 24 }, (_, i) => [
+    `${String(15 + (i % 14)).padStart(2, '0')}-05-2026`,
+    `UPI/SAMPLE SHOP ${i + 1}/5000000001${String(i).padStart(2, '0')}`,
+    `5000000001${String(i).padStart(2, '0')}`,
+    `${(i + 1) * 25}.00`,
+    '',
+    '',
+  ]),
+]
+
 /** 46: one Amount column whose values end in Cr. or Dr. */
 export const AMOUNT_STATEMENT: StatementCell[][] = [
   ['Sample Federal Bank'],

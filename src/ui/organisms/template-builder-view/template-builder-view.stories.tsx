@@ -3,6 +3,7 @@ import {
   EIGHT_COLUMN_STATEMENT,
   LONG_STATEMENT,
   UNION_AMBIGUOUS_STATEMENT,
+  UNION_LONG_STATEMENT,
   UNION_STATEMENT,
 } from '@/gallery/sample-statements'
 import { QUICK_CATEGORIES } from '@/ui/molecules/merchant-card/merchant-card.stories'
@@ -146,6 +147,21 @@ export const HeaderNoCandidates: Story = {
   },
 }
 
+/** A long statement: the first 20 rows, then Show more rows at the end of the page. */
+export const HeaderLong: Story = { args: { step: builderStep(UNION_LONG_STATEMENT, UNION_HEADER) } }
+
+/** The header row step 360 dp wide: Choose another file beside Next. */
+export const HeaderNarrow: Story = {
+  args: { step: builderStep(UNION_STATEMENT, UNION_HEADER) },
+  decorators: [
+    (Story) => (
+      <View style={{ flex: 1, width: 360 }}>
+        <Story />
+      </View>
+    ),
+  ],
+}
+
 /** Editing a template from Statement templates: its header row is chosen, and the other button is Cancel. */
 export const HeaderEditing: Story = {
   args: {
@@ -175,6 +191,16 @@ export const ColumnsDone: Story = { args: { step: builderStep(UNION_STATEMENT, U
 
 /** 45: the dates fit day first and month first, so Next waits for the answer. */
 export const DateFormat: Story = { args: { step: builderStep(UNION_AMBIGUOUS_STATEMENT, UNION_HEADER, TO_COLUMNS) } }
+
+/** 45 answered: day first ticked, and Next goes on. */
+export const DateFormatAnswered: Story = {
+  args: {
+    step: builderStep(UNION_AMBIGUOUS_STATEMENT, UNION_HEADER, TO_COLUMNS, {
+      type: 'choose-date-format',
+      format: 'dd-MM-yyyy',
+    }),
+  },
+}
 
 /** 46: one Amount column, with what credits and debits end with. */
 export const Amount: Story = {
