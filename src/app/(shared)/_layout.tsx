@@ -1,19 +1,6 @@
-import { AppBarHeader } from '@/ui/molecules/app-bar/app-bar'
 import { Stack } from 'expo-router'
 
-// Every screen has the AppBar as its header. Screens built from the redesign draw it themselves (headerShown off);
-// Past imports and Statement templates, not rebuilt yet, get it here, titled like their Settings rows.
+// Every screen draws its own AppBar.
 export default function SharedLayout() {
-  return (
-    <Stack screenOptions={{ headerShown: false, header: (props) => <AppBarHeader {...props} /> }}>
-      <Stack.Screen
-        name='statement-imports'
-        options={{ headerShown: true, title: 'Past imports' }}
-      />
-      <Stack.Screen
-        name='statement-templates'
-        options={{ headerShown: true, title: 'Statement templates' }}
-      />
-    </Stack>
-  )
+  return <Stack screenOptions={{ headerShown: false }} />
 }

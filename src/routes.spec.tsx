@@ -2,7 +2,7 @@ import { applySettingWrites } from '@/dev/seed-settings'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { router } from 'expo-router'
-import { act, fireEvent, getMockContext, renderRouter, screen, testRouter } from 'expo-router/testing-library'
+import { act, getMockContext, renderRouter, screen, testRouter } from 'expo-router/testing-library'
 import { Text } from 'react-native'
 
 // The real route files and layouts in src/app, with each screen replaced by its name. This spec is not in src/app
@@ -140,19 +140,6 @@ describe('routes', () => {
     expect(await screen.findByText(name)).toBeOnTheScreen()
     expect(app.getPathname()).toBe(path)
     await act(() => router.back())
-    expect(await screen.findByText('Home')).toBeOnTheScreen()
-    expect(app.getPathname()).toBe('/')
-  })
-
-  // Import a statement draws its own AppBar (ImportStatementView), with the Back rule of each step
-  it.each([
-    ['/statement-imports', 'Past imports'],
-    ['/statement-templates', 'Statement templates'],
-  ])('gives %s the AppBar, titled %s, whose Back goes to Home', async (path, title) => {
-    const app = await open(path)
-
-    expect(await screen.findByRole('header', { name: title })).toBeOnTheScreen()
-    await act(() => fireEvent.press(screen.getByRole('button', { name: 'Back' })))
     expect(await screen.findByText('Home')).toBeOnTheScreen()
     expect(app.getPathname()).toBe('/')
   })
