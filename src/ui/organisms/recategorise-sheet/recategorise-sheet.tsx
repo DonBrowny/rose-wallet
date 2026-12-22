@@ -41,6 +41,10 @@ export interface RecategoriseSheetProps {
   onCreateCategory?: (name: string) => Promise<PickerCategory>
   /** Opens with "+ New" pressed and this name typed: for the gallery. */
   startNaming?: string
+  /** Opens as if this category had just been made here and chosen, with its line: for the gallery. */
+  startCreated?: PickerCategory
+  /** Opens with the line that says the category could not be made: for the gallery. */
+  startFailed?: boolean
 }
 
 /** The sheet's state and data, as a screen passes them to the view the sheet opens over. */
@@ -75,15 +79,17 @@ export function RecategoriseSheet({
   onMove,
   onCreateCategory,
   startNaming,
+  startCreated,
+  startFailed = false,
 }: RecategoriseSheetProps) {
-  const [chosenId, setChosenId] = useState<number | null>(null)
+  const [chosenId, setChosenId] = useState<number | null>(startCreated?.id ?? null)
   const [allFromMerchant, setAllFromMerchant] = useState(false)
   const [naming, setNaming] = useState(startNaming !== undefined)
   const [draft, setDraft] = useState(startNaming ?? '')
   // The category made here, until the screen's list has it, and for the line that says it was added.
-  const [created, setCreated] = useState<PickerCategory | null>(null)
+  const [created, setCreated] = useState<PickerCategory | null>(startCreated ?? null)
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState(startFailed)
   const shown = created && !categories.some(({ id }) => id === created.id) ? [...categories, created] : categories
   const selectedId = chosenId ?? currentCategoryId
   const selected = shown.find((category) => category.id === selectedId)
@@ -225,10 +231,14 @@ export function RecategoriseSheet({
           names={shown.map(({ name }) => name)}
           onCreate={create}
           onUse={chooseExisting}
-          preview={newCategoryLook(
-            draft,
-            shown.map(({ look }) => look)
-          )}
+          preview={
+            draft.trim()
+              ? newCategoryLook(
+                  draft,
+                  shown.map(({ look }) => look)
+                )
+              : undefined
+          }
           autoFocus={startNaming === undefined}
           style={styles.naming}
         />

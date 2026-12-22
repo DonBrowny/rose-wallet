@@ -6,8 +6,18 @@ import { Car } from 'lucide-react-native'
 import { CategoryChips } from './category-chips'
 import * as stories from './category-chips.stories'
 
-const { Playground, EachSelected, OwnCategories, Small, WithNew, NamingCloseMatch, NamingNew, NamingEmpty, Created } =
-  composeStories(stories)
+const {
+  Playground,
+  EachSelected,
+  OwnCategories,
+  Small,
+  WithNew,
+  NamingCloseMatch,
+  NamingNew,
+  NamingEmpty,
+  Created,
+  CreateFailed,
+} = composeStories(stories)
 
 const PETS = { id: 40, name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 6 } } as const
 
@@ -182,6 +192,13 @@ describe('CategoryChips', () => {
 
       expect(screen.getByText('Rose couldn’t add the category. Try again.')).toBeTruthy()
       expect(onSelect).not.toHaveBeenCalled()
+    })
+
+    it('says so when the category could not be made', async () => {
+      await render(<CreateFailed />)
+
+      expect(screen.getByTestId('category-create-failed')).toBeTruthy()
+      expect(screen.getByTestId('category-name-input')).toBeTruthy()
     })
 
     it('shows the made category chosen, with its line (68)', async () => {

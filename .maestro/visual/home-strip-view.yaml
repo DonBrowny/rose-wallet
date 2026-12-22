@@ -239,3 +239,24 @@ tags:
       STORY: organisms-homestripview--added
       THEME: extraDark
       CROP: home-strip-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homestripview--add-failed in light
+    env:
+      STORY: organisms-homestripview--add-failed
+      THEME: light
+      CROP: home-strip-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homestripview--add-failed in dark
+    env:
+      STORY: organisms-homestripview--add-failed
+      THEME: dark
+      CROP: home-strip-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homestripview--add-failed in extraDark
+    env:
+      STORY: organisms-homestripview--add-failed
+      THEME: extraDark
+      CROP: home-strip-frame

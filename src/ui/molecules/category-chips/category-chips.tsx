@@ -30,6 +30,8 @@ export interface CategoryChipsProps {
   startNaming?: string
   /** Opens as if this category had just been made here, with its line (68): for the gallery. */
   startCreated?: CategoryChipsCategory
+  /** Opens with the line that says the category could not be made: for the gallery. */
+  startFailed?: boolean
   /** Each chip gets `${testID}-${id}`; "+ New" `-new`, the name field `-name`, the line after it `-added`. */
   testID?: string
 }
@@ -43,6 +45,7 @@ export function CategoryChips({
   onCreateCategory,
   startNaming,
   startCreated,
+  startFailed = false,
   testID = 'category',
 }: CategoryChipsProps) {
   const [naming, setNaming] = useState(startNaming !== undefined)
@@ -50,7 +53,7 @@ export function CategoryChips({
   // The category made here, until the list has it, and for the line that says it was added.
   const [created, setCreated] = useState<CategoryChipsCategory | null>(startCreated ?? null)
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState(startFailed)
   const shown = created && !categories.some(({ id }) => id === created.id) ? [...categories, created] : categories
 
   function choose(id: number) {

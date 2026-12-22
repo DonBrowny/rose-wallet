@@ -39,6 +39,7 @@ const meta = {
     categories: { control: false },
     onCreateCategory: { control: false },
     startNaming: { control: false },
+    startCreated: { control: false },
   },
 } satisfies Meta<typeof RecategoriseSheet>
 
@@ -115,6 +116,12 @@ export const NamingCloseMatch: Story = { args: { startNaming: 'Grocery' } }
 
 /** Naming the longest name a category can have. */
 export const NamingLongName: Story = { args: { startNaming: 'Kids school uniforms' } }
+
+/** Pets just made with ✓: chosen, with its line, and Move names it. */
+export const Created: Story = { args: { categories: [...PICKER_CATEGORIES, PETS], startCreated: PETS } }
+
+/** The category could not be made: the field stays, with the line that says so. */
+export const CreateFailed: Story = { args: { startNaming: 'Dairy', startFailed: true } }
 
 /** A screen with no way to make categories: no "+ New". */
 export const WithoutNew: Story = { args: { onCreateCategory: undefined } }

@@ -176,3 +176,45 @@ tags:
       STORY: organisms-recategorisesheet--naming-close-match
       THEME: extraDark
       CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--created in light
+    env:
+      STORY: organisms-recategorisesheet--created
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--created in dark
+    env:
+      STORY: organisms-recategorisesheet--created
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--created in extraDark
+    env:
+      STORY: organisms-recategorisesheet--created
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--create-failed in light
+    env:
+      STORY: organisms-recategorisesheet--create-failed
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--create-failed in dark
+    env:
+      STORY: organisms-recategorisesheet--create-failed
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--create-failed in extraDark
+    env:
+      STORY: organisms-recategorisesheet--create-failed
+      THEME: extraDark
+      CROP: recategorise-sheet

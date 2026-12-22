@@ -16,6 +16,8 @@ const {
   NamingEmpty,
   NamingCloseMatch,
   NamingLongName,
+  Created,
+  CreateFailed,
   WithoutNew,
 } = composeStories(stories)
 
@@ -234,8 +236,24 @@ describe('RecategoriseSheet', () => {
       expect(screen.queryByTestId('recategorise-name-input')).toBeNull()
     })
 
+    it('shows the made category chosen, with its line, and Move names it', async () => {
+      await show(<Created />)
+
+      expect(screen.getByRole('radio', { name: 'Pets' }).props.accessibilityState).toEqual({ checked: true })
+      expect(screen.getByTestId('recategorise-added')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Move to Pets' })).toBeTruthy()
+    })
+
+    it('says so when the category could not be made', async () => {
+      await show(<CreateFailed />)
+
+      expect(screen.getByText('Rose couldn’t add the category. Try again.')).toBeTruthy()
+      expect(screen.getByTestId('recategorise-name-input')).toBeTruthy()
+    })
+
     it('cannot make an empty name, and holds 20 characters', async () => {
       await show(<NamingEmpty />)
+      expect(screen.queryByTestId('recategorise-name-preview')).toBeNull()
       expect(screen.getByTestId('recategorise-create-move').props.accessibilityState).toMatchObject({
         disabled: true,
       })

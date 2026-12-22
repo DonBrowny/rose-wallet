@@ -120,6 +120,11 @@ export const Added: Story = {
   },
 }
 
+/** "Add your own" could not make the category: the name stays, with the line that says so. */
+export const AddFailed: Story = {
+  args: { categories: SIX, selected: [2, 5], startName: 'Pets', startCreateFailed: true },
+}
+
 /** The categories could not be loaded. */
 export const Failed: Story = { args: { categories: undefined, selected: [], failed: true } }
 

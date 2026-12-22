@@ -116,3 +116,21 @@ tags:
     env:
       STORY: molecules-categorychips--created
       THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--create-failed in light
+    env:
+      STORY: molecules-categorychips--create-failed
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--create-failed in dark
+    env:
+      STORY: molecules-categorychips--create-failed
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--create-failed in extraDark
+    env:
+      STORY: molecules-categorychips--create-failed
+      THEME: extraDark

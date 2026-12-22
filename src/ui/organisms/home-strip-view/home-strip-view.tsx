@@ -34,6 +34,8 @@ export interface HomeStripViewProps {
   startName?: string
   /** Opens as if this category had just been made here, with its line: for the gallery. */
   startAdded?: string
+  /** Opens with the line that says the category could not be made: for the gallery. */
+  startCreateFailed?: boolean
   onBack: () => void
   onCancel: () => void
   /** Only when exactly four are chosen (all of them, with fewer than four categories). */
@@ -67,11 +69,12 @@ export function HomeStripView({
   onRetry,
   startName,
   startAdded,
+  startCreateFailed = false,
 }: HomeStripViewProps) {
   const [draft, setDraft] = useState(startName ?? '')
   const [added, setAdded] = useState<string | null>(startAdded ?? null)
   const [busy, setBusy] = useState(false)
-  const [createFailed, setCreateFailed] = useState(false)
+  const [createFailed, setCreateFailed] = useState(startCreateFailed)
   const needed = categories ? stripSize(categories) : HOME_STRIP_SIZE
   const chosen = categories?.filter((category) => selected.includes(category.id)).length ?? 0
   const full = chosen >= needed

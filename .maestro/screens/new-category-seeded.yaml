@@ -55,7 +55,7 @@ tags:
 - tapOn:
     id: 'recategorise-new'
 - inputText: 'Dairy'
-- assertVisible: '5 of 20 characters'
+- assertVisible: '5/20'
 - assertVisible: 'New categories get a letter and a free colour. Pick an icon later in Settings.'
 - tapOn:
     id: 'recategorise-name-confirm'

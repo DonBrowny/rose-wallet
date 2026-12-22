@@ -20,6 +20,7 @@ const {
   AddingName,
   AddingCloseMatch,
   Added,
+  AddFailed,
 } = composeStories(stories)
 
 function option(name: string) {
@@ -251,6 +252,13 @@ describe('HomeStripView', () => {
 
       expect(option('Pets').props.accessibilityState).toMatchObject({ checked: true })
       expect(screen.getByTestId('home-strip-added')).toBeTruthy()
+    })
+
+    it('shows the line for a category that could not be made', async () => {
+      await render(<AddFailed />)
+
+      expect(screen.getByTestId('home-strip-add-failed')).toBeTruthy()
+      expect(screen.getByTestId('home-strip-add-input').props.value).toBe('Pets')
     })
   })
 })

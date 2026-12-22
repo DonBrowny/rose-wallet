@@ -22,7 +22,7 @@ tags:
     id: 'category-name-confirm'
     enabled: false
 - inputText: 'grocery'
-- assertVisible: '7 of 20 characters'
+- assertVisible: '7/20'
 - assertVisible: 'Groceries already exists.'
 - tapOn:
     id: 'category-name-match-use'
@@ -34,7 +34,7 @@ tags:
 - tapOn:
     id: 'category-new'
 - inputText: 'Kids school uniforms and books'
-- assertVisible: '20 of 20 characters'
+- assertVisible: '20/20'
 - eraseText: 30
 - inputText: 'Pets'
 - tapOn:

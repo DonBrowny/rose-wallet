@@ -126,6 +126,11 @@ export const NamingEmpty: Story = {
   args: { ...WithNew.args, startNaming: '' },
 }
 
+/** The category could not be made: the field stays, with the line that says so. */
+export const CreateFailed: Story = {
+  args: { ...WithNew.args, startNaming: 'Pets', startFailed: true },
+}
+
 /** 68: Pets just made, chosen, with its line. It is not on the Home strip. */
 export const Created: Story = {
   args: {
