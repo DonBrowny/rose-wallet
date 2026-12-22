@@ -152,7 +152,6 @@ export function CategorySearch({
                 <Text
                   variant='meta'
                   tone='subtle'
-                  numberOfLines={1}
                   style={styles.subtitle}
                 >
                   New category · gets {builtInLook(create) ? 'its icon' : 'a letter'} and a free colour
