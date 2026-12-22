@@ -11,7 +11,7 @@ import {
   type Ref,
   type RefObject,
 } from 'react'
-import { AccessibilityInfo, BackHandler, Pressable, View } from 'react-native'
+import { AccessibilityInfo, BackHandler, PixelRatio, Pressable, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { UnistylesRuntime, withUnistyles } from 'react-native-unistyles'
 import { scrimProps, styles, type AnchorRadius } from './coachmark-layer.styles'
@@ -91,6 +91,21 @@ function isSame(a: Measured | undefined, b: Measured): boolean {
   )
 }
 
+interface TipHeight {
+  content: string
+  height: number
+}
+
+/**
+ * The tallest a tip with this content has measured. Android rounds a height to whole pixels by where the view is, so
+ * the same tip can be a pixel taller on one side of its element than on the other. The height picks the side: with the
+ * last one measured, the tip could go back and forth for ever. The tallest only grows, so the side settles, whatever
+ * the size of a pixel.
+ */
+function tallestTip(current: TipHeight | undefined, next: TipHeight): TipHeight {
+  return current?.content === next.content && current.height >= next.height ? current : next
+}
+
 /**
  * A step of the tour over a screen (63, 64): the screen dimmed, one element left clear with a ring round it, and a tip
  * that points at it. Render it last in a view that fills the screen, and hide what is before it from TalkBack. A tap on
@@ -113,7 +128,9 @@ export function CoachmarkLayer({
   const tipRef = useRef<ViewRef>(null)
   const contentRef = useRef<ViewRef>(null)
   const [measured, setMeasured] = useState<Measured>()
-  const [tipHeight, setTipHeight] = useState<number>()
+  const [tallest, setTallest] = useState<TipHeight>()
+  // What the tip's height depends on, besides the side it is on.
+  const content = [tip.title, tip.text, tip.nextLabel, measured?.layer.width, PixelRatio.getFontScale()].join('|')
 
   const measure = useCallback(() => {
     measureNow(layerRef.current, (layer) =>
@@ -125,8 +142,8 @@ export function CoachmarkLayer({
         setMeasured((current) => (isSame(current, next) ? current : next))
       })
     )
-    measureNow(tipRef.current, ({ height }) => setTipHeight(height))
-  }, [anchor])
+    measureNow(tipRef.current, ({ height }) => setTallest((current) => tallestTip(current, { content, height })))
+  }, [anchor, content])
 
   // On every render: whatever moved the element rendered the screen, and this with it. The tip's own height is known a
   // render after the element, all before the first frame is drawn.
@@ -150,7 +167,7 @@ export function CoachmarkLayer({
     if (isShown && contentRef.current) AccessibilityInfo.sendAccessibilityEvent(contentRef.current, 'focus')
   }, [isShown])
 
-  const place = measured && placeCoachmark(measured.anchor, measured.layer, UnistylesRuntime.insets, tipHeight)
+  const place = measured && placeCoachmark(measured.anchor, measured.layer, UnistylesRuntime.insets, tallest?.height)
   const Scrim = SCRIMS[anchorRadius]
   const child = (name: string) => (testID ? `${testID}-${name}` : undefined)
 

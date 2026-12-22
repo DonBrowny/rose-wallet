@@ -1,4 +1,4 @@
-import { answerMeasure, type ScreenBox } from '@/test-utils/answer-measure'
+import { answerMeasure } from '@/test-utils/answer-measure'
 import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
@@ -8,7 +8,7 @@ import * as stories from './coachmark-layer.stories'
 const { UnderCard, OverAddButton, UnderCardNarrow, OverAddButtonNarrow, LittleRoom } = composeStories(stories)
 
 let backListeners: Parameters<typeof BackHandler.addEventListener>[1][] = []
-let boxes: Record<string, ScreenBox | undefined>
+let boxes: Parameters<typeof answerMeasure>[0]
 let stopMeasuring: () => void
 
 beforeEach(() => {
@@ -67,6 +67,61 @@ describe('CoachmarkLayer', () => {
     boxes['coachmark-tip'] = { x: 20, y: 0, width: 372, height: 160 }
     await rerender(<UnderCard />)
     expect(styleOf('coachmark-tip')).toMatchObject({ top: 434 })
+    expect(styleOf('coachmark-tip').bottom).toBeUndefined()
+  })
+
+  describe('where the tip fits below by less than a pixel', () => {
+    // Android rounds a height to whole pixels by where the view is, so the same tip can be a pixel higher below its
+    // element than above it: at 3.5 px a dp, 180.15 above and 180.44 below.
+    const heights = { above: 180.15, below: 180.44 }
+    /** An element with this much room for a tip below it, and more above. */
+    const withRoomBelow = (room: number) => ({ x: 20, y: 100 + 640 - 8 - 14 - room - 140, width: 372, height: 140 })
+
+    function measureBySide({ above, below }: typeof heights) {
+      boxes['coachmark-tip'] = ({ bottom }) => ({
+        x: 20,
+        y: 0,
+        width: 372,
+        height: bottom === undefined ? below : above,
+      })
+    }
+
+    beforeEach(() => measureBySide(heights))
+
+    it('settles above, coming from above', async () => {
+      boxes['coachmark-element'] = withRoomBelow(180.37)
+      await render(<UnderCard />)
+
+      expect(styleOf('coachmark-tip').top).toBeUndefined()
+    })
+
+    it('settles above, coming from below', async () => {
+      boxes['coachmark-element'] = withRoomBelow(200)
+      const { rerender } = await render(<UnderCard />)
+      expect(styleOf('coachmark-tip').bottom).toBeUndefined()
+
+      boxes['coachmark-element'] = withRoomBelow(180.37)
+      await rerender(<UnderCard />)
+      expect(styleOf('coachmark-tip').top).toBeUndefined()
+    })
+
+    it('settles too where a pixel is more than a dp', async () => {
+      measureBySide({ above: 180, below: 181.34 })
+      boxes['coachmark-element'] = withRoomBelow(181)
+      await render(<UnderCard />)
+
+      expect(styleOf('coachmark-tip').top).toBeUndefined()
+    })
+  })
+
+  it('measures a tip with another text anew', async () => {
+    boxes['coachmark-element'] = { x: 20, y: 380, width: 372, height: 140 }
+    boxes['coachmark-tip'] = { x: 20, y: 0, width: 372, height: 240 }
+    const { rerender } = await render(<UnderCard />)
+    expect(styleOf('coachmark-tip').top).toBeUndefined()
+
+    boxes['coachmark-tip'] = { x: 20, y: 0, width: 372, height: 120 }
+    await rerender(<UnderCard text='Short.' />)
     expect(styleOf('coachmark-tip').bottom).toBeUndefined()
   })
 
