@@ -1,3 +1,4 @@
+import { ALL_CATEGORIES_QUERY_KEY } from '@/hooks/use-categories'
 import { EXPENSES_BY_MONTH_QUERY_KEY } from '@/hooks/use-get-expenses-by-month'
 import { RECENT_EXPENSES_QUERY_KEY } from '@/hooks/use-get-recent-expenses'
 import {
@@ -385,11 +386,15 @@ describe('the reads a card waits for', () => {
 
   it('keeps the cards and their categories when the category list fails to load again', async () => {
     arrive(upi('480.00', 'bluetokai@hdfc'), 0)
+    // In place before the screen renders: the query keeps the function it was given then.
+    const read = spyOnCategories().mockImplementationOnce(getAllCategories).mockImplementation(broken)
     await renderScreen()
-    spyOnCategories().mockImplementation(broken)
+    expect(read).toHaveBeenCalledTimes(1)
     await review('Add', 1)
     await act(() => later(50))
 
+    expect(read).toHaveBeenCalledTimes(2)
+    expect(queryClient.getQueryState(ALL_CATEGORIES_QUERY_KEY)?.status).toBe('error')
     expect(screen.queryByText('Something went wrong')).toBeNull()
     expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
   })
