@@ -145,6 +145,22 @@ describe('CategoryEditScreen', () => {
     expect(createStyledCategory).toHaveBeenCalledTimes(1)
   })
 
+  it('deletes once, however fast Delete is tapped twice', async () => {
+    mockId = '4'
+    await renderScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete category' }))
+
+    const button = screen.getByRole('button', { name: 'Delete' })
+    await act(async () => {
+      fireEvent.press(button)
+      fireEvent.press(button)
+    })
+
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith({ message: 'Gym deleted.' }))
+    expect(deleteCategory).toHaveBeenCalledTimes(1)
+    expect(showToast).toHaveBeenCalledTimes(1)
+  })
+
   it('stays with a toast when the delete fails', async () => {
     jest.mocked(deleteCategory).mockRejectedValueOnce(new Error('locked'))
     await renderScreen()

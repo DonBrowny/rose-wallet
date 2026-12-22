@@ -161,6 +161,14 @@ describe('CategoryEditView', () => {
     expect(onSave).toHaveBeenCalledWith({ name: 'Weekend trips with family', icon: 'plane', colorSlot: 0 })
   })
 
+  it('says why Save is off while a name made before the limit is still too long', async () => {
+    await render(<LongNarrow />)
+
+    await fireEvent.changeText(nameInput(), 'Weekend trips with fam')
+    expect(screen.getByText('Up to 20 characters.')).toBeTruthy()
+    expect(save().props.accessibilityState).toMatchObject({ disabled: true })
+  })
+
   it('limits a name to 20 characters', async () => {
     await render(<Yours />)
 

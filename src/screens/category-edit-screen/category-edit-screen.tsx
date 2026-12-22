@@ -59,6 +59,7 @@ export function CategoryEditScreen() {
   // Shown while the screen goes back after a delete, when the list no longer has it.
   const [deleted, setDeleted] = useState<EditedCategory>()
   const saving = useRef(false)
+  const deleting = useRef(false)
   const isLoaded = all.data !== undefined && usage.data !== undefined
   const edited = isLoaded ? toEditedCategory(all.data ?? [], usage.data ?? [], id) : undefined
   const category = edited ?? deleted
@@ -88,9 +89,14 @@ export function CategoryEditScreen() {
   }
 
   function deleteCategory() {
-    if (id === null || !edited) return
+    // A second tap on Delete before the dialog closes would fail on a category already gone.
+    if (id === null || !edited || remove.isPending || deleting.current) return
+    deleting.current = true
     const { name, count } = edited
     remove.mutate(id, {
+      onSettled: () => {
+        deleting.current = false
+      },
       onSuccess: () => {
         setDeleted(edited)
         router.back()

@@ -297,6 +297,8 @@ function Form({
 function nameError(problem: CategoryNameProblem | null): string | undefined {
   if (problem?.kind === 'taken') return `${problem.takenBy} already exists.`
   if (problem?.kind === 'reserved') return 'Rose keeps this name for expenses with no category of their own.'
+  // Only a name made before the limit can be longer: the field stops a new one at 20.
+  if (problem?.kind === 'tooLong') return `Up to ${CATEGORY_NAME_MAX_LENGTH} characters.`
   return undefined
 }
 
