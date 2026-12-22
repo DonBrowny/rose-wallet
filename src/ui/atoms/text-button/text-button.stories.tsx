@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { TextButton } from './text-button'
 import type { TextButtonTone } from './text-button.styles'
 
-const tones: TextButtonTone[] = ['brand', 'destructive']
+const tones: TextButtonTone[] = ['brand', 'muted', 'destructive']
 
 const meta = {
   title: 'Atoms/TextButton',
@@ -43,7 +43,7 @@ export const Playground: Story = {
   },
 }
 
-/** brand in brandLink, destructive in dangerOnBg. */
+/** brand in brandLink, muted in textMuted, destructive in dangerOnBg. */
 export const Tones: Story = {
   render: () => (
     <StoryScroll>
@@ -51,6 +51,12 @@ export const Tones: Story = {
         <TextButton
           icon={Pencil}
           label='Edit a copy'
+        />
+      </StorySection>
+      <StorySection title='muted'>
+        <TextButton
+          tone='muted'
+          label='Skip tour'
         />
       </StorySection>
       <StorySection title='destructive'>
@@ -64,7 +70,7 @@ export const Tones: Story = {
   ),
 }
 
-/** Default, pressed and disabled side by side, in both tones. */
+/** Default, pressed and disabled side by side, in every tone. */
 export const States: Story = {
   render: () => (
     <StoryScroll>

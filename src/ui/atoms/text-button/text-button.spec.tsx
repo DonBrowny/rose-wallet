@@ -89,6 +89,17 @@ describe('TextButton', () => {
     )
   })
 
+  it('draws the muted tone in textMuted', async () => {
+    await render(
+      <TextButton
+        tone='muted'
+        label='Skip tour'
+      />
+    )
+
+    expect(labelStyle('Skip tour').color).toBe(colors.textMuted)
+  })
+
   it('dims when pressed, but not when disabled', async () => {
     await render(
       <>

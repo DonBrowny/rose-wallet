@@ -9,7 +9,7 @@ export interface TextButtonProps {
   onPress?: () => void
   /** A Lucide icon before the label, in the label's colour. */
   icon?: LucideIcon
-  /** brand (default) in brandLink; destructive in dangerOnBg. */
+  /** brand (default) in brandLink; muted in textMuted; destructive in dangerOnBg. */
   tone?: TextButtonTone
   disabled?: boolean
   /** Draws the pressed state without a touch: for the gallery, to compare states side by side. */

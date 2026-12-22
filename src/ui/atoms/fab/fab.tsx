@@ -1,9 +1,12 @@
 import { Icon } from '@/ui/atoms/icon/icon'
 import { Plus, type LucideIcon } from 'lucide-react-native'
-import { Pressable, type StyleProp, type ViewStyle } from 'react-native'
+import type { ComponentRef, Ref } from 'react'
+import { Pressable, type StyleProp, type View, type ViewStyle } from 'react-native'
 import { FAB_ICON_SIZE, styles } from './fab.styles'
 
 export interface FabProps {
+  /** The button, to measure it: the tour points at it. */
+  ref?: Ref<ComponentRef<typeof View>>
   /** What the button does, read by TalkBack. Required: the button has no text. */
   accessibilityLabel: string
   onPress?: () => void
@@ -18,9 +21,10 @@ export interface FabProps {
 }
 
 /** The floating action button: 60 × 60 in actionPrimaryBg, with radius.fab and elevation.fab. */
-export function Fab({ accessibilityLabel, onPress, icon = Plus, showPressed = false, testID, style }: FabProps) {
+export function Fab({ ref, accessibilityLabel, onPress, icon = Plus, showPressed = false, testID, style }: FabProps) {
   return (
     <Pressable
+      ref={ref}
       testID={testID}
       accessibilityRole='button'
       accessibilityLabel={accessibilityLabel}
