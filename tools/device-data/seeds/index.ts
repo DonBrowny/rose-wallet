@@ -2,6 +2,7 @@
 import type { Seed } from '../seed-types'
 import { csvExport } from './csv-export'
 import { empty } from './empty'
+import { freshInstall } from './fresh-install'
 import { legacyCategories } from './legacy-categories'
 import { messageFormats } from './message-formats'
 import { noBudget } from './no-budget'
@@ -20,6 +21,7 @@ export const SEEDS: readonly Seed[] = [
   legacyCategories,
   messageFormats,
   csvExport,
+  freshInstall,
 ]
 
 export function findSeed(name: string): Seed {

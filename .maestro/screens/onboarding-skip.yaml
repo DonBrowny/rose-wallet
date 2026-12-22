@@ -1,0 +1,54 @@
+# Screen test of onboarding (#114) on a new install (the `fresh-install` seed) with SMS access allowed: no line about
+# the SMS prompt and no prompt, "Skip for now" on the budget, and no categories chosen. Home then asks for a budget.
+#
+#   pnpm test:screens onboarding-skip
+#
+# seed: fresh-install changes-data
+appId: com.rosewallet.app
+name: Onboarding on a new install, budget skipped
+tags:
+  - screens
+  - seeded
+---
+- openLink: 'rosewallet:///'
+- runFlow:
+    when:
+      visible: 'Toggle element inspector'
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-start'
+    timeout: 30000
+- assertNotVisible:
+    id: 'onboarding-sms-note'
+- tapOn:
+    id: 'onboarding-start'
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-budget'
+    timeout: 10000
+- assertNotVisible: 'Don.t allow'
+- tapOn: 'Skip for now'
+- assertVisible:
+    id: 'onboarding-categories'
+- tapOn: 'Food & dining'
+- tapOn: 'Groceries'
+- tapOn: 'Transport'
+- tapOn: 'Bills'
+- assertVisible:
+    id: 'onboarding-categories-text'
+    text: '.*0 of 4 selected'
+- tapOn: 'Start tracking'
+- extendedWaitUntil:
+    visible: 'Skip tour'
+    timeout: 10000
+- tapOn: 'Skip tour'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+- assertVisible:
+    id: 'home-budget-prompt'
+- assertNotVisible:
+    id: 'home-sms-banner'

@@ -1,0 +1,60 @@
+# Screen test of "Show onboarding again" (#114) on the `standard` seed: onboarding starts from what is saved (the
+# ₹60,000 budget, the user's own categories with the four on the Home strip chosen), asks nothing about SMS access
+# (allowed), and ends on Home with every expense still there.
+#
+#   pnpm test:screens onboarding-replay
+#
+# seed: standard changes-data
+appId: com.rosewallet.app
+name: Onboarding shown again keeps the data
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- assertVisible: '.*of ₹60,000 budget.*'
+- assertVisible: 'Food & dining, ₹2,081, 6% of this month'
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-onboarding'
+    direction: DOWN
+- tapOn:
+    id: 'settings-onboarding'
+- assertVisible:
+    id: 'onboarding-start'
+- assertNotVisible:
+    id: 'onboarding-sms-note'
+- tapOn:
+    id: 'onboarding-start'
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-budget'
+    timeout: 10000
+- assertVisible:
+    id: 'onboarding-budget-input-amount'
+    text: '60,000'
+- tapOn:
+    id: 'onboarding-budget-input-preset-40000'
+# Skipped: the saved budget stays.
+- tapOn: 'Skip for now'
+- assertVisible:
+    id: 'onboarding-categories'
+# The user's own twelve, not the design's ten; the four on the strip chosen.
+- assertVisible:
+    id: 'onboarding-categories-text'
+    text: '.*4 of 4 selected'
+- assertVisible: 'Pets'
+- assertVisible: 'Transportation'
+- assertNotVisible: 'Learning'
+- tapOn: 'Pets'
+- tapOn: 'Health'
+- tapOn: 'Start tracking'
+# Getting started was seen: straight to Home, with the expenses and the budget as they were.
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 10000
+- assertNotVisible: 'Skip tour'
+- assertVisible: '.*of ₹60,000 budget.*'
+- assertVisible: 'Food & dining, ₹2,081, 6% of this month'
