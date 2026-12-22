@@ -73,7 +73,7 @@ describe('template builder', () => {
       // Every day in the fixture is 12 or less
       const inference = dateFormatInference(state)
       expect(inference).toEqual({ kind: 'ambiguous', formats: ['dd/MM/yy', 'MM/dd/yy'] })
-      expect(columnStepProblems(state, inference)).toEqual(['Choose how the dates are written.'])
+      expect(columnStepProblems(state, inference)).toEqual(['Pick how the dates are written.'])
       expect(run(state, { type: 'go-to', step: 'save' }).step).toBe('columns')
 
       state = run(state, { type: 'choose-date-format', format: 'dd/MM/yy' }, { type: 'go-to', step: 'save' })
@@ -128,6 +128,7 @@ describe('template builder', () => {
       })
       expect(dryRunTemplate(state)).toEqual({
         ok: false,
+        lead: null,
         problems: expect.arrayContaining([expect.stringContaining('date')]),
       })
     })
@@ -180,8 +181,29 @@ describe('template builder', () => {
       expect(columnStepProblems(state, dateFormatInference(state))).toEqual([
         'Mark the date column.',
         'Mark the description column.',
-        'Mark the debit column too.',
+        'Mark the debit column, or one Amount column.',
       ])
+    })
+
+    it('needs the credit column with the debit column, as the checklist does', () => {
+      const state = run(
+        start,
+        { type: 'choose-date-format', format: 'dd/MM/yy' },
+        { type: 'assign-role', columnIndex: 5, role: null }
+      )
+      expect(columnStepProblems(state, dateFormatInference(state))).toEqual([
+        'Mark the credit column, or one Amount column.',
+      ])
+      const none = run(state, { type: 'assign-role', columnIndex: 4, role: null })
+      expect(columnStepProblems(none, dateFormatInference(none))).toEqual([
+        'Mark the debit and credit columns, or one Amount column.',
+      ])
+    })
+
+    it('remembers what the app marked, while the user changes the roles', () => {
+      const state = run(start, { type: 'assign-role', columnIndex: 1, role: 'ref' })
+      expect(state.detected).toEqual({ date: 0, narration: 1, ref: 2, debit: 4, credit: 5 })
+      expect(state.roles).toEqual({ date: 0, ref: 1, debit: 4, credit: 5 })
     })
 
     it("says when the date column's values are not dates", () => {
