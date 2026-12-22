@@ -13,17 +13,21 @@ export function HomeStripScreen() {
   const createCategory = useCreatePickerCategory()
   // The user's choice; until the first tap, the categories on the strip now.
   const [chosen, setChosen] = useState<number[]>()
-  const selected = chosen ?? strip.data?.map((category) => category.id) ?? []
+  const stripIds = strip.data?.map((category) => category.id) ?? []
+  const selected = chosen ?? stripIds
   const isLoaded = all.data !== undefined && strip.data !== undefined
 
   function toggle(id: number) {
     setChosen(selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id])
   }
 
-  // A new category is chosen at once while there is room; it reaches the strip only on Save.
+  // A new category is chosen at once while there is room; it reaches the strip only on Save. Taps made while it is
+  // being created count.
   async function create(name: string) {
     const { id } = await createCategory(name)
-    if (!selected.includes(id) && selected.length < HOME_STRIP_SIZE) setChosen([...selected, id])
+    setChosen((current = stripIds) =>
+      current.includes(id) || current.length >= HOME_STRIP_SIZE ? current : [...current, id]
+    )
   }
 
   function retry() {

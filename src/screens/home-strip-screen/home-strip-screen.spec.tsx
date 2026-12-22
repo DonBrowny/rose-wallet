@@ -97,6 +97,29 @@ describe('HomeStripScreen', () => {
     expect(screen.getByText('4 of 4 selected')).toBeTruthy()
   })
 
+  it('keeps a tap made while the category is being made', async () => {
+    let finish: () => void = () => {}
+    jest.mocked(createCategory).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = () => {
+            jest.mocked(getAllCategories).mockResolvedValue([...ALL, PETS])
+            resolve(PETS)
+          }
+        })
+    )
+    await renderStrip()
+    await fireEvent.changeText(screen.getByTestId('home-strip-add-input'), 'Pets')
+    await fireEvent.press(screen.getByRole('button', { name: 'Add category' }))
+
+    await fireEvent.press(option('Bills'))
+    await act(async () => finish())
+    await screen.findByRole('checkbox', { name: 'Pets' })
+
+    expect(option('Bills').props.accessibilityState).toMatchObject({ checked: false })
+    expect(option('Pets').props.accessibilityState).toEqual({ checked: true })
+  })
+
   it('starts with the categories on the strip chosen', async () => {
     await renderStrip()
 
