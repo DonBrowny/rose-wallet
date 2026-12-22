@@ -25,6 +25,9 @@ export const styles = StyleSheet.create((theme) => ({
   note: {
     marginTop: 14,
   },
+  naming: {
+    marginTop: theme.spacing.sm,
+  },
   problem: {
     marginTop: 26,
     alignItems: 'flex-start',

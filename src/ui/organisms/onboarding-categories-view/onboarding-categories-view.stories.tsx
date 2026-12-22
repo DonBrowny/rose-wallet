@@ -34,6 +34,7 @@ const meta = {
     failed: false,
     saving: false,
     onToggle: noop,
+    onAdd: noop,
     onBack: noop,
     onFinish: noop,
     onRetry: noop,
@@ -63,18 +64,24 @@ const narrow: Decorator = (Story) => (
   </View>
 )
 
-/** Tap to choose and clear: the others fade while four are chosen. */
+/** Tap to choose and clear: the others fade while four are chosen. "Add your own" adds one, chosen if there is room. */
 export const Playground: Story = {
   render: function PlaygroundStory(args) {
     const [selected, setSelected] = useState(args.selected)
+    const [categories, setCategories] = useState(args.categories ?? [])
 
     return (
       <OnboardingCategoriesView
         {...args}
+        categories={categories}
         selected={selected}
         onToggle={(name) =>
           setSelected((names) => (names.includes(name) ? names.filter((other) => other !== name) : [...names, name]))
         }
+        onAdd={(name) => {
+          setCategories((current) => [...current, { name, look: { kind: 'letter', letter: name[0], slot: 0 } }])
+          setSelected((names) => (names.length < 4 ? [...names, name] : names))
+        }}
       />
     )
   },
@@ -103,6 +110,21 @@ export const Saving: Story = { args: { saving: true } }
 
 /** The categories are loading: none shown, Start tracking off. */
 export const Loading: Story = { args: { categories: undefined, selected: [] } }
+
+/** "Add your own" pressed and "Grocery" typed: Groceries is offered first. */
+export const NamingCloseMatch: Story = { args: { selected: ['Health'], startNaming: 'Grocery' } }
+
+/** "Add your own" pressed and a new name typed. */
+export const NamingNew: Story = { args: { selected: ['Health'], startNaming: 'Pets' } }
+
+/** Pets just added by its letter, chosen, with its line. */
+export const Added: Story = {
+  args: {
+    categories: [...TEN, { name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 0 } }],
+    selected: ['Health', 'Pets'],
+    startAdded: 'Pets',
+  },
+}
 
 /** The categories could not be loaded. */
 export const Failed: Story = { args: { categories: undefined, selected: [], failed: true } }

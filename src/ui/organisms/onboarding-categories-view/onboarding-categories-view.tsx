@@ -2,9 +2,12 @@ import { Button } from '@/ui/atoms/button/button'
 import { Chip } from '@/ui/atoms/chip/chip'
 import { Text } from '@/ui/atoms/text/text'
 import { TextButton } from '@/ui/atoms/text-button/text-button'
+import { CategoryAddedNote } from '@/ui/molecules/category-added-note/category-added-note'
+import { NewCategoryField } from '@/ui/molecules/new-category-field/new-category-field'
 import { OnboardingPage } from '@/ui/organisms/onboarding-page/onboarding-page'
 import type { CategoryLook } from '@/utils/category/category-look'
 import { ArrowLeft, RotateCw } from 'lucide-react-native'
+import { useState } from 'react'
 import { View } from 'react-native'
 import { styles } from './onboarding-categories-view.styles'
 
@@ -28,6 +31,15 @@ export interface OnboardingCategoriesViewProps {
   failed?: boolean
   /** A tap on a category: choose it, or clear it. */
   onToggle: (name: string) => void
+  /**
+   * "Add your own" (#122): a name no category offered has, ignoring capitals. It is offered last and chosen while
+   * fewer than four are; it is saved with the rest on Start tracking.
+   */
+  onAdd: (name: string) => void
+  /** Opens with "Add your own" pressed and this name typed: for the gallery. */
+  startNaming?: string
+  /** Opens as if this name had just been added, with its line: for the gallery. */
+  startAdded?: string
   onBack: () => void
   /** "Start tracking": saves the choice and ends onboarding. */
   onFinish: () => void
@@ -38,20 +50,44 @@ export interface OnboardingCategoriesViewProps {
 
 /**
  * Onboarding's categories step (03-Onboarding-categories): pick up to four for the Home strip. While four are
- * chosen the others fade, until one is cleared. "Add your own" comes with #122.
+ * chosen the others fade, until one is cleared. "Add your own", last, names a new one (#122).
  */
 export function OnboardingCategoriesView({
   categories,
   selected,
   failed = false,
   onToggle,
+  onAdd,
   onBack,
   onFinish,
   saving = false,
   onRetry,
+  startNaming,
+  startAdded,
 }: OnboardingCategoriesViewProps) {
+  const [naming, setNaming] = useState(startNaming !== undefined)
+  const [draft, setDraft] = useState(startNaming ?? '')
+  const [added, setAdded] = useState<string | null>(startAdded ?? null)
   const chosen = categories?.filter((category) => selected.includes(category.name)).length ?? 0
   const full = chosen >= ONBOARDING_MAX_CATEGORIES
+
+  function stopNaming() {
+    setNaming(false)
+    setDraft('')
+  }
+
+  function add(name: string) {
+    onAdd(name)
+    setAdded(name)
+    stopNaming()
+  }
+
+  // "Use Groceries": the one offered is chosen, if there is room.
+  function chooseExisting(name: string) {
+    if (!selected.includes(name) && !full) onToggle(name)
+    setAdded(null)
+    stopNaming()
+  }
 
   return (
     <OnboardingPage
@@ -151,7 +187,35 @@ export function OnboardingCategoriesView({
                 />
               )
             })}
+            {naming ? null : (
+              <Chip
+                testID='onboarding-add-category'
+                label='Add your own'
+                size='l'
+                kind='add'
+                accessibilityLabel='Add your own category'
+                onPress={() => setNaming(true)}
+              />
+            )}
           </View>
+          {naming ? (
+            <NewCategoryField
+              testID='onboarding-new-category'
+              value={draft}
+              onChangeText={setDraft}
+              names={categories.map(({ name }) => name)}
+              onCreate={add}
+              onUse={chooseExisting}
+              autoFocus={startNaming === undefined}
+              style={styles.naming}
+            />
+          ) : added && categories.some(({ name }) => name === added) ? (
+            <CategoryAddedNote
+              testID='onboarding-category-added'
+              name={added}
+              style={styles.note}
+            />
+          ) : null}
           {full ? (
             <Text
               testID='onboarding-full-note'

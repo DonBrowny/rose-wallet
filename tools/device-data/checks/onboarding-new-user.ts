@@ -1,6 +1,6 @@
 // What onboarding saves for a new user (#114), after .maestro/screens/onboarding.yaml:
 //   pnpm device:data load fresh-install, the flow, then pnpm device:data check onboarding-new-user
-// The design's ten, each with its own icon and colour, and the four the flow chose on the Home strip.
+// The design's ten, each with its own icon and colour, Pets added by the flow, and the four it chose on the Home strip.
 import type { DatabaseSync } from 'node:sqlite'
 import { expectEqual, type Check } from '../check-runner'
 
@@ -17,12 +17,15 @@ export const ONBOARDING_TEN = [
   { name: 'Learning', icon: 'book-open', slot: 9 },
 ]
 
-/** The Home strip onboarding.yaml leaves: the first four with Bills swapped for Health. */
-export const ONBOARDING_STRIP = ['Food & dining', 'Groceries', 'Transport', 'Health']
+/** Added with "Add your own" (#122): its letter, on the slot used least (all ten are taken once), so the first. */
+export const ONBOARDING_ADDED = { name: 'Pets', icon: null, slot: 0 }
+
+/** The Home strip onboarding.yaml leaves: the first four with Bills swapped for Health, then Health for Pets. */
+export const ONBOARDING_STRIP = ['Food & dining', 'Groceries', 'Transport', 'Pets']
 
 export const onboardingNewUser: Check = {
   name: 'onboarding-new-user',
-  description: 'After onboarding on a new install: the ten categories with their looks, four on the Home strip.',
+  description: 'After onboarding on a new install: the ten categories and Pets with their looks, four on the strip.',
   setup: 'load fresh-install, then run .maestro/screens/onboarding.yaml',
   run: (db: DatabaseSync) => {
     const rows = db
@@ -32,9 +35,9 @@ export const onboardingNewUser: Check = {
 
     return [
       expectEqual(
-        'the ten, in order, each with its icon and colour',
+        'the ten and Pets, in order, each with its icon or letter and colour',
         rows.map(({ name, icon, slot }) => ({ name, icon, slot })),
-        ONBOARDING_TEN
+        [...ONBOARDING_TEN, ONBOARDING_ADDED]
       ),
       expectEqual(
         'the four chosen on the Home strip',
