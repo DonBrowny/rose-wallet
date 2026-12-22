@@ -35,7 +35,7 @@ const narrow: Decorator = (Story) => (
 /** Change the props in the controls panel. */
 export const Playground: Story = {}
 
-/** A new install: SMS access not allowed yet, so a line says Rose asks for it next (01). */
+/** A new install: SMS access not allowed yet, so a line says Android may ask for it next (01). */
 export const AsksForSms: Story = {}
 
 /** SMS access already allowed (onboarding shown again from Settings): no line about it. */

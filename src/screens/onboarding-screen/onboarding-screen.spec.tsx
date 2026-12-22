@@ -121,7 +121,7 @@ async function toCategories() {
 
 describe('OnboardingScreen', () => {
   describe('privacy', () => {
-    it('says Rose asks for SMS access next, while it is not allowed', async () => {
+    it('says Android may ask for SMS access next, while it is not allowed', async () => {
       await renderOnboarding()
 
       expect(await screen.findByTestId('onboarding-sms-note')).toBeTruthy()
