@@ -253,6 +253,34 @@ describe('CategoryChips', () => {
       expect(chipLabels().slice(0, 4)).toEqual(['Groceries', 'Food & dining', 'Transport', 'Bills'])
     })
 
+    it('keeps the chips in place when the last uses change under them', async () => {
+      const chips = (categories = STORY_SEARCH_CATEGORIES) => (
+        <CategoryChips
+          categories={categories}
+          selectedId={2}
+          onSelect={jest.fn()}
+          onCreateCategory={jest.fn()}
+        />
+      )
+      await render(chips())
+      const before = chipLabels()
+
+      // Pets was used just now: the expense saved from the card before.
+      await screen.rerender(
+        chips(STORY_SEARCH_CATEGORIES.map((c) => (c.name === 'Pets' ? { ...c, lastUsed: Date.UTC(2027, 0, 1) } : c)))
+      )
+
+      expect(chipLabels()).toEqual(before)
+    })
+
+    it('keeps a chosen category not used lately in its place when another chip is chosen', async () => {
+      await render(<SearchChosenNotRecent />)
+      const before = chipLabels()
+      await fireEvent.press(screen.getByTestId('category-2'))
+      expect(selected()).toEqual(['Groceries'])
+      expect(chipLabels()).toEqual(before)
+    })
+
     it('opens the search from "Search", with nothing listed until a letter is typed', async () => {
       await render(<Search />)
       await fireEvent.press(screen.getByTestId('category-search'))
@@ -326,6 +354,12 @@ describe('CategoryChips', () => {
     it('shows the failed line in its story', async () => {
       await render(<SearchCreateFailed />)
       expect(screen.getByTestId('category-create-failed')).toBeTruthy()
+    })
+
+    it('drops the failed line once a category is chosen', async () => {
+      await render(<SearchCreateFailed />)
+      await fireEvent.press(screen.getByTestId('category-find-option-12'))
+      expect(screen.queryByTestId('category-create-failed')).toBeNull()
     })
 
     it('keeps every chip when "+ New" makes the thirteenth', async () => {

@@ -1,6 +1,7 @@
 import { EXPENSES_BY_MONTH_QUERY_KEY } from '@/hooks/use-get-expenses-by-month'
 import { RECENT_EXPENSES_QUERY_KEY } from '@/hooks/use-get-recent-expenses'
 import { categories, PATTERN_STATUS, patterns, smsMessages, transactions } from '@/db/schema'
+import * as categoryEdits from '@/services/database/category-edits-repository'
 import * as merchantCategoryGroups from '@/services/database/merchant-category-groups-repository'
 import { fetchExpensesByMonth } from '@/services/database/transactions-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
@@ -14,7 +15,7 @@ import { SheetHost } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { Alert } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import type { SMSMessage } from 'rose-sms-reader'
@@ -205,6 +206,33 @@ it('files the next spend of a merchant as the last one', async () => {
   // From the first moment it shows: a swipe right away files it there too.
   await waitFor(() => expect(left()).toBe('1 left'), { interval: 1 })
   expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+})
+
+it('keeps the chips of a card in place, past 12 categories, from the first moment it shows', async () => {
+  await local.db.insert(categories).values(Array.from({ length: 10 }, (_, index) => ({ name: `Shop ${index}` })))
+  arrive(upi('250.00', 'swiggy@icici'), 2)
+  arrive(upi('480.00', 'bluetokai@hdfc'), 1)
+  // A slow read of when each category was used, so that it ends after the card shows, unless the card waits for it.
+  const read = categoryEdits.getCategoryUsage
+  jest
+    .spyOn(categoryEdits, 'getCategoryUsage')
+    .mockImplementation(async () => (await new Promise((resolve) => setTimeout(resolve, 100)), read()))
+  const chips = () =>
+    screen.getAllByTestId(/^review-category-\d+$/).map(({ props }) => props.accessibilityLabel as string)
+  await renderScreen()
+  await waitFor(() => expect(left()).toBe('2 left'), { interval: 1 })
+
+  await press('Search or add a category')
+  await fireEvent.changeText(screen.getByTestId('review-category-find-input'), 'Shop 9')
+  await fireEvent.press(screen.getByRole('radio', { name: /^Shop 9,/ }))
+  await layOutCard('review-card')
+  await press('Add')
+  await waitFor(() => expect(left()).toBe('1 left'), { interval: 1 })
+  const atFirst = chips()
+  expect(atFirst).toContain('Shop 9')
+
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 150)))
+  expect(chips()).toEqual(atFirst)
 })
 
 it('takes back from the list with the toast, to where it was, until the screen closes', async () => {

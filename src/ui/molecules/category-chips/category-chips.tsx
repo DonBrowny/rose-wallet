@@ -80,6 +80,7 @@ export function CategoryChips({
   const searchMode = !!onCreateCategory && !keepAll && usesCategorySearch(shown.length)
 
   function choose(id: number) {
+    setFailed(false)
     setNaming(false)
     setDraft('')
     setSearching(false)
@@ -109,12 +110,21 @@ export function CategoryChips({
     if (existing) choose(existing.id)
   }
 
-  // While a name is typed, the first row stays in reach above the keyboard (67). Past 12, the recent ones.
-  const chips = searchMode
-    ? recentCategories(shown, selectedId, NAMING_CHIP_COUNT)
-    : naming
-      ? shown.slice(0, NAMING_CHIP_COUNT)
-      : shown
+  // Past 12, the recent ones, as they were when the chips first showed: a chip never moves under a finger because the
+  // last uses changed. Only a choice from the search adds one, first.
+  const [recentIds, setRecentIds] = useState(() =>
+    recentCategories(shown, selectedId, NAMING_CHIP_COUNT).map(({ id }) => id)
+  )
+  const kept = recentIds.flatMap((id) => shown.find((category) => category.id === id) ?? [])
+  const others = shown.filter(({ id }) => !recentIds.includes(id))
+  const recent = [...kept, ...recentCategories(others, null, NAMING_CHIP_COUNT - kept.length)]
+  const chosen = others.find(({ id }) => id === selectedId)
+  if (searchMode && chosen) {
+    setRecentIds([chosen.id, ...recentIds].slice(0, NAMING_CHIP_COUNT))
+  }
+
+  // While a name is typed, the first row stays in reach above the keyboard (67).
+  const chips = searchMode ? recent : naming ? shown.slice(0, NAMING_CHIP_COUNT) : shown
 
   return (
     <View style={styles.container(size)}>

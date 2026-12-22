@@ -1,5 +1,6 @@
 import { PATTERN_STATUS } from '@/db/schema'
 import { useGetAllCategories } from '@/hooks/use-categories'
+import { useCategoryUsage } from '@/hooks/use-category-usage'
 import { useMerchantCategories } from '@/hooks/use-merchant-categories'
 import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
@@ -27,6 +28,7 @@ export function SmsReviewScreen() {
   const { data: formats } = useMessageFormats()
   const { data: merchantCategories, isError: hasNoSuggestions } = useMerchantCategories()
   const { isPending: areCategoriesPending } = useGetAllCategories()
+  const { isPending: isUsagePending } = useCategoryUsage()
   const categories = usePickerCategories()
   const createCategory = useCreatePickerCategory()
   const { add, skip, undo, canUndo } = useReviewActions()
@@ -76,8 +78,14 @@ export function SmsReviewScreen() {
     if (await allow()) refetch()
   }
 
-  // Waits for the categories, so that a card does not change its category while it is looked at.
-  const isReady = queue && granted !== undefined && !areCategoriesPending && (merchantCategories || hasNoSuggestions)
+  // Waits for the categories and when each was last used, so that a card does not change its category or its chips
+  // while it is looked at.
+  const isReady =
+    queue &&
+    granted !== undefined &&
+    !areCategoriesPending &&
+    !isUsagePending &&
+    (merchantCategories || hasNoSuggestions)
 
   return (
     <SmsReviewView
