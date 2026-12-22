@@ -40,15 +40,22 @@ export interface CoachmarkPlace {
 }
 
 /**
- * Where a tip goes for an element: on the side with more room, and never higher than that room, so it cannot cover the
- * element. The arrow points at the middle of a small element (the add button), and near the left of a wide one (a card).
+ * Where a tip goes for an element: under it when it fits there, as 63 draws it, or else on the side with more room. It
+ * is never higher than the room on its side, so it cannot cover the element. `tipHeight` is undefined until the tip has
+ * been measured: then the side with more room is the first guess. The arrow points at the middle of a small element (the add button), and near the left of a wide one (a card).
  */
-export function placeCoachmark(anchor: Box, layer: Size, insets: { top: number; bottom: number }): CoachmarkPlace {
+export function placeCoachmark(
+  anchor: Box,
+  layer: Size,
+  insets: { top: number; bottom: number },
+  tipHeight?: number
+): CoachmarkPlace {
   const tipTop = anchor.y + anchor.height + GAP.below
   const tipFoot = anchor.y - GAP.above
   const roomBelow = layer.height - insets.bottom - TIP_END_MARGIN - tipTop
   const roomAbove = tipFoot - insets.top - TIP_END_MARGIN
-  const side: CoachmarkSide = roomBelow >= roomAbove ? 'below' : 'above'
+  const fitsBelow = tipHeight !== undefined && tipHeight <= roomBelow
+  const side: CoachmarkSide = fitsBelow || roomBelow >= roomAbove ? 'below' : 'above'
 
   const tipWidth = layer.width - 2 * TIP_MARGIN
   const middle = anchor.x + anchor.width / 2 - TIP_MARGIN - ARROW_SIZE / 2

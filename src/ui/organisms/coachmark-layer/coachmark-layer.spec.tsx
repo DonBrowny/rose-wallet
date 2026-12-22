@@ -58,6 +58,25 @@ describe('CoachmarkLayer', () => {
     expect(screen.getByText('2/2')).toBeTruthy()
   })
 
+  it('puts the tip under the element once its height is known to fit there', async () => {
+    boxes['coachmark-element'] = { x: 20, y: 380, width: 372, height: 140 }
+    const { rerender } = await render(<UnderCard />)
+    // 280 above it, 220 below.
+    expect(styleOf('coachmark-tip').bottom).toBe(378)
+
+    boxes['coachmark-tip'] = { x: 20, y: 0, width: 372, height: 160 }
+    await rerender(<UnderCard />)
+    expect(styleOf('coachmark-tip')).toMatchObject({ top: 434 })
+    expect(styleOf('coachmark-tip').bottom).toBeUndefined()
+  })
+
+  it('draws the ring over the shadow of the tip', async () => {
+    await render(<UnderCard />)
+
+    const order = screen.getAllByTestId(/^coachmark-(tip|ring|anchor)$/).map(({ props }) => props.testID)
+    expect(order).toEqual(['coachmark-tip', 'coachmark-ring', 'coachmark-anchor'])
+  })
+
   it('calls the element, Next and Skip, and nothing for a tap beside them', async () => {
     const handlers = { onAnchorPress: jest.fn(), onNext: jest.fn(), onSkip: jest.fn() }
     await render(<UnderCard {...handlers} />)

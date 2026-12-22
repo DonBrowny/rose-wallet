@@ -4,6 +4,8 @@ import { Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'rea
 import { BUTTON_HIT_SLOP, styles, type CoachmarkSide } from './coachmark.styles'
 
 export interface CoachmarkProps {
+  /** The whole tip, to measure it. */
+  ref?: Ref<ComponentRef<typeof View>>
   title: string
   text: string
   /** This tip's place in the tour, from 1. */
@@ -29,6 +31,7 @@ export interface CoachmarkProps {
 
 /** A tip of the tour (63, 64): an inverted tooltip with an arrow, a title, a text, its step, Skip and Next. */
 export function Coachmark({
+  ref,
   title,
   text,
   step,
@@ -47,6 +50,7 @@ export function Coachmark({
 
   return (
     <View
+      ref={ref}
       testID={testID}
       style={[styles.tip, style]}
     >

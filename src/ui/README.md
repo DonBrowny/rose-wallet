@@ -254,8 +254,8 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
 - **Tour tips**: `CoachmarkLayer` dims a screen round one element, rings it and points a `Coachmark` at it (63, 64).
   It lies in the screen, not in a Modal: render it last in a view that fills the screen, give it a ref to the element
   (`Fab` and `MessageFormatCard` take one), and hide what is before it from TalkBack
-  (`importantForAccessibility='no-hide-descendants'`). The tip goes on the side with more room and is never higher than
-  that room, so it cannot cover the element. A list places its rows after the view has rendered: call the layer's
+  (`importantForAccessibility='no-hide-descendants'`). The tip goes under the element when it fits there, or else on the
+  side with more room, and is never higher than that room, so it cannot cover the element. A list places its rows after the view has rendered: call the layer's
   `measure()` from `onCommitLayoutEffect`.
 - **Loading.** `SkeletonBlock`s go in a `SkeletonGroup` with a label ("Loading your month"): TalkBack
   skips the blocks and announces the label once.

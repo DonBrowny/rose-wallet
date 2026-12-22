@@ -57,6 +57,16 @@ describe('placeCoachmark', () => {
     expect(placeCoachmark({ x: 340, y: 100, width: 20, height: 20 }, layer, INSETS).arrowLeft).toBe(290)
   })
 
+  it('goes under the element as soon as it fits there, also with more room above', () => {
+    const layer = { width: 412, height: 700 }
+    // 194 dp below the card, 208 above it.
+    const anchor = firstCard(412, 258, 202)
+
+    expect(placeCoachmark(anchor, layer, INSETS)).toMatchObject({ side: 'above', maxHeight: 208 })
+    expect(placeCoachmark(anchor, layer, INSETS, 194)).toMatchObject({ side: 'below', maxHeight: 194 })
+    expect(placeCoachmark(anchor, layer, INSETS, 195)).toMatchObject({ side: 'above', maxHeight: 208 })
+  })
+
   it('has no negative height where there is no room at all', () => {
     const anchor = { x: 0, y: 0, width: 360, height: 640 }
 

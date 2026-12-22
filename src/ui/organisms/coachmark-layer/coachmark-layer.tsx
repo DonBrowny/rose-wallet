@@ -110,8 +110,10 @@ export function CoachmarkLayer({
   ...tip
 }: CoachmarkLayerProps) {
   const layerRef = useRef<ViewRef>(null)
+  const tipRef = useRef<ViewRef>(null)
   const contentRef = useRef<ViewRef>(null)
   const [measured, setMeasured] = useState<Measured>()
+  const [tipHeight, setTipHeight] = useState<number>()
 
   const measure = useCallback(() => {
     measureNow(layerRef.current, (layer) =>
@@ -123,9 +125,11 @@ export function CoachmarkLayer({
         setMeasured((current) => (isSame(current, next) ? current : next))
       })
     )
+    measureNow(tipRef.current, ({ height }) => setTipHeight(height))
   }, [anchor])
 
-  // On every render: whatever moved the element rendered the screen, and this with it.
+  // On every render: whatever moved the element rendered the screen, and this with it. The tip's own height is known a
+  // render after the element, all before the first frame is drawn.
   useLayoutEffect(measure)
   useImperativeHandle(ref, () => ({ measure }), [measure])
 
@@ -146,7 +150,7 @@ export function CoachmarkLayer({
     if (isShown && contentRef.current) AccessibilityInfo.sendAccessibilityEvent(contentRef.current, 'focus')
   }, [isShown])
 
-  const place = measured && placeCoachmark(measured.anchor, measured.layer, UnistylesRuntime.insets)
+  const place = measured && placeCoachmark(measured.anchor, measured.layer, UnistylesRuntime.insets, tipHeight)
   const Scrim = SCRIMS[anchorRadius]
   const child = (name: string) => (testID ? `${testID}-${name}` : undefined)
 
@@ -164,14 +168,8 @@ export function CoachmarkLayer({
       {measured && place ? (
         <>
           <Scrim {...measured} />
-          <View
-            testID={child('ring')}
-            pointerEvents='none'
-            style={styles.ring(measured.anchor, anchorRadius)}
-          >
-            <View style={styles.ringGap(anchorRadius)} />
-          </View>
           <Coachmark
+            ref={tipRef}
             {...tip}
             testID={child('tip')}
             onSkip={onSkip}
@@ -180,6 +178,14 @@ export function CoachmarkLayer({
             contentRef={contentRef}
             style={styles.tip(place)}
           />
+          {/* Over the tip's shadow, as 64 draws it. */}
+          <View
+            testID={child('ring')}
+            pointerEvents='none'
+            style={styles.ring(measured.anchor, anchorRadius)}
+          >
+            <View style={styles.ringGap(anchorRadius)} />
+          </View>
           <Pressable
             testID={child('anchor')}
             accessibilityRole='button'
