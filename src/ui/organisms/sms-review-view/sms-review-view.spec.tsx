@@ -20,7 +20,11 @@ const {
   Failed,
   Narrow,
   NarrowList,
+  NamingCategory,
+  CategoryCreated,
 } = composeStories(stories)
+
+const PETS = { id: 40, name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 6 } } as const
 
 function renderView(element: ReactElement) {
   return render(element, { wrapper: GestureHandlerRootView })
@@ -147,5 +151,53 @@ describe('SmsReviewView', () => {
     expect(within(screen.getByTestId('review-item-1')).getByText('₹99.50')).toBeTruthy()
     await press('Back')
     expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  describe('a new category', () => {
+    it('is made from "+ New" under the card, and chosen for that card', async () => {
+      const onCreateCategory = jest.fn().mockResolvedValue(PETS)
+      const onSelectCategory = jest.fn()
+      await renderView(
+        <Cards
+          onCreateCategory={onCreateCategory}
+          onSelectCategory={onSelectCategory}
+        />
+      )
+
+      await press('New category')
+      await fireEvent.changeText(screen.getByTestId('review-category-name-input'), 'Pets')
+      await fireEvent.press(screen.getByTestId('review-category-name-confirm'))
+
+      expect(onCreateCategory).toHaveBeenCalledWith('Pets')
+      expect(onSelectCategory).toHaveBeenCalledWith(expect.objectContaining({ merchant: 'Swiggy Instamart' }), PETS.id)
+    })
+
+    it('is made from "+ New" in the list’s sheet, and moves that spend to it', async () => {
+      const onCreateCategory = jest.fn().mockResolvedValue(PETS)
+      const onSelectCategory = jest.fn()
+      await renderView(
+        <List
+          onCreateCategory={onCreateCategory}
+          onSelectCategory={onSelectCategory}
+        />
+      )
+
+      await press('Category for Apollo Pharmacy, Health')
+      await press('New category')
+      await fireEvent.changeText(screen.getByTestId('recategorise-name-input'), 'Pets')
+      await fireEvent.press(screen.getByTestId('recategorise-create-move'))
+
+      expect(onCreateCategory).toHaveBeenCalledWith('Pets')
+      expect(onSelectCategory).toHaveBeenCalledWith(expect.objectContaining({ merchant: 'Apollo Pharmacy' }), PETS.id)
+    })
+
+    it('shows the naming state (67) and the made category with its line (68)', async () => {
+      await renderView(<NamingCategory />)
+      expect(screen.getByText('Groceries already exists.')).toBeTruthy()
+
+      await renderView(<CategoryCreated />)
+      expect(screen.getByRole('button', { name: 'Pets', selected: true })).toBeTruthy()
+      expect(screen.getByText('Pets added. Change its icon or colour any time in Settings › Categories.')).toBeTruthy()
+    })
   })
 })

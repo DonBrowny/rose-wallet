@@ -1,12 +1,20 @@
 import { LONG, NOW, SPENDS, SWIGGY, UNKNOWN } from '@/gallery/sample-spends'
 import { STORY_PICKER_CATEGORIES } from '@/gallery/story-categories'
 import type { ReviewSpend } from '@/types/review-spend'
+import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { SmsReviewView } from './sms-review-view'
 
 const noop = () => {}
+
+const PETS: PickerCategory = { id: 12, name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 6 } }
+
+/** Makes the category at once, as the screen's database would. */
+async function createCategory(name: string): Promise<PickerCategory> {
+  return { ...PETS, id: 99, name, look: { kind: 'letter', letter: name[0].toUpperCase(), slot: 6 } }
+}
 
 const meta = {
   title: 'Organisms/SmsReviewView',
@@ -19,6 +27,7 @@ const meta = {
     categories: STORY_PICKER_CATEGORIES,
     onMode: noop,
     onSelectCategory: noop,
+    onCreateCategory: createCategory,
     onAdd: async () => false,
     onSkip: async () => false,
     onUndo: noop,
@@ -136,3 +145,15 @@ export const Narrow: Story = {
 
 /** The same in the list. */
 export const NarrowList: Story = { args: { spends: [LONG, UNKNOWN], mode: 'list' }, decorators: narrow }
+
+/** 67: "+ New" pressed on the top card and "Grocery" typed: four chips stay, and Groceries is offered first. */
+export const NamingCategory: Story = { args: { startChips: { startNaming: 'Grocery' } } }
+
+/** 68: Pets just made from "+ New", chosen for the top card, with its line. */
+export const CategoryCreated: Story = {
+  args: {
+    categories: [...STORY_PICKER_CATEGORIES, PETS],
+    spends: SPENDS.map((spend, index) => (index === 0 ? { ...spend, category: PETS } : spend)),
+    startChips: { startCreated: PETS },
+  },
+}

@@ -161,7 +161,7 @@ function Banners({ formats, onOpenFormats, smsOff, onAllowSms }: SmsReviewViewPr
 }
 
 function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
-  const { spends, now, categories, onSelectCategory, onAdd, onSkip } = props
+  const { spends, now, categories, onSelectCategory, onCreateCategory, onAdd, onSkip } = props
   const [picking, setPicking] = useState<ReviewSpend | null>(null)
   const [isPickerOpen, setIsPickerOpen] = useState(false)
 
@@ -202,6 +202,7 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
         pastExpenseCount={null}
         onClose={() => setIsPickerOpen(false)}
         onMove={(categoryId) => picking && onSelectCategory(picking, categoryId)}
+        onCreateCategory={onCreateCategory}
       />
     </>
   )
