@@ -3,7 +3,7 @@ import type { StatementCell } from '@/utils/statement/types'
 // Made-up statements for the template builder's stories (#119). Every name, number and amount is invented.
 // Gallery-only: never import it from app code.
 
-/** 40 to 45: six columns under four lines of details; every day is 12 or less, so the dates fit two formats. */
+/** 40 to 44 and 47: six columns under four lines of details. */
 export const UNION_STATEMENT: StatementCell[][] = [
   ['Sample Union Bank'],
   ['Account statement'],
@@ -14,17 +14,22 @@ export const UNION_STATEMENT: StatementCell[][] = [
   ['02-05-2026', 'UPI/SAMPLE BAKERY/500000000001', '500000000001', '180.00', '', '9,820.00'],
   ['06-05-2026', 'NEFT SAMPLE EMPLOYER SALARY', '500000000002', '', '42,000.00', '51,820.00'],
   ['09-05-2026', 'POS SAMPLE BOOKSTORE', '500000000003', '640.00', '', '51,180.00'],
-  ['11-05-2026', 'UPI/SAMPLE CAB CO/500000000004', '500000000004', '312.00', '', '50,868.00'],
+  ['14-05-2026', 'UPI/SAMPLE CAB CO/500000000004', '500000000004', '312.00', '', '50,868.00'],
 ]
+
+/** 45: the same, with every day 12 or less, so the dates fit day first and month first. */
+export const UNION_AMBIGUOUS_STATEMENT: StatementCell[][] = UNION_STATEMENT.map((row) =>
+  row[0] === '14-05-2026' ? ['11-05-2026', ...row.slice(1)] : row
+)
 
 /** 46: one Amount column whose values end in Cr. or Dr. */
 export const AMOUNT_STATEMENT: StatementCell[][] = [
   ['Sample Federal Bank'],
-  ['Txn Date', 'Narration', 'Chq/Ref No', 'Amount', 'Balance'],
-  ['02/05/2026', 'UPI-SAMPLE BAKERY', '500000000001', '180.00 Dr.', '9,820.00 Cr.'],
-  ['06/05/2026', 'NEFT-SAMPLE EMPLOYER SALARY', '500000000002', '42,000.00 Cr.', '51,820.00 Cr.'],
-  ['09/05/2026', 'POS-SAMPLE BOOKSTORE', '500000000003', '640.00 Dr.', '51,180.00 Cr.'],
-  ['14/05/2026', 'UPI-SAMPLE CAB CO', '500000000004', '312.00 Dr.', '50,868.00 Cr.'],
+  ['Txn Date', 'Narration', 'Amount', 'Chq/Ref No', 'Balance'],
+  ['02/05/2026', 'UPI-SAMPLE BAKERY', '180.00 Dr.', '500000000001', '9,820.00 Cr.'],
+  ['06/05/2026', 'NEFT-SAMPLE EMPLOYER SALARY', '42,000.00 Cr.', '500000000002', '51,820.00 Cr.'],
+  ['09/05/2026', 'POS-SAMPLE BOOKSTORE', '640.00 Dr.', '500000000003', '51,180.00 Cr.'],
+  ['14/05/2026', 'UPI-SAMPLE CAB CO', '312.00 Dr.', '500000000004', '50,868.00 Cr.'],
 ]
 
 /** Eight columns, which must fit 393 dp wide without the page scrolling sideways. */

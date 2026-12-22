@@ -1,4 +1,10 @@
-import { AMOUNT_STATEMENT, EIGHT_COLUMN_STATEMENT, LONG_STATEMENT, UNION_STATEMENT } from '@/gallery/sample-statements'
+import {
+  AMOUNT_STATEMENT,
+  EIGHT_COLUMN_STATEMENT,
+  LONG_STATEMENT,
+  UNION_AMBIGUOUS_STATEMENT,
+  UNION_STATEMENT,
+} from '@/gallery/sample-statements'
 import { QUICK_CATEGORIES } from '@/ui/molecules/merchant-card/merchant-card.stories'
 import { BehindSheets } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { ImportStatementView } from '@/ui/organisms/import-statement-view/import-statement-view'
@@ -50,7 +56,6 @@ function builderStep(rows: StatementCell[][], ...actions: TemplateBuilderAction[
 }
 
 const UNION_HEADER: TemplateBuilderAction = { type: 'choose-header-row', rowIndex: 5 }
-const DAY_FIRST: TemplateBuilderAction = { type: 'choose-date-format', format: 'dd-MM-yyyy' }
 const TO_COLUMNS: TemplateBuilderAction = { type: 'go-to', step: 'columns' }
 const TO_SAVE: TemplateBuilderAction = { type: 'go-to', step: 'save' }
 const NAMED: TemplateBuilderAction[] = [
@@ -125,8 +130,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Step through the builder with the 40 to 48 statement. */
-export const Playground: Story = { render: () => <Interactive rows={UNION_STATEMENT} /> }
+/** Step through the builder with the 45 statement, whose dates fit two formats. */
+export const Playground: Story = { render: () => <Interactive rows={UNION_AMBIGUOUS_STATEMENT} /> }
 
 /** 40: no row chosen yet; the header-like row has a dashed outline, and Next waits. */
 export const Header: Story = {}
@@ -154,7 +159,7 @@ export const HeaderEditing: Story = {
 /** 42: Rose marked four columns; Cr Amount is not used, so money in is missing. */
 export const Columns: Story = {
   args: {
-    step: builderStep(UNION_STATEMENT, UNION_HEADER, DAY_FIRST, TO_COLUMNS, {
+    step: builderStep(UNION_STATEMENT, UNION_HEADER, TO_COLUMNS, {
       type: 'assign-role',
       columnIndex: 4,
       role: null,
@@ -166,10 +171,10 @@ export const Columns: Story = {
 export const RoleSheet: Story = { args: { ...Columns.args, initialRoleSheet: 4 } }
 
 /** 44: everything Rose needs is marked. */
-export const ColumnsDone: Story = { args: { step: builderStep(UNION_STATEMENT, UNION_HEADER, DAY_FIRST, TO_COLUMNS) } }
+export const ColumnsDone: Story = { args: { step: builderStep(UNION_STATEMENT, UNION_HEADER, TO_COLUMNS) } }
 
 /** 45: the dates fit day first and month first, so Next waits for the answer. */
-export const DateFormat: Story = { args: { step: builderStep(UNION_STATEMENT, UNION_HEADER, TO_COLUMNS) } }
+export const DateFormat: Story = { args: { step: builderStep(UNION_AMBIGUOUS_STATEMENT, UNION_HEADER, TO_COLUMNS) } }
 
 /** 46: one Amount column, with what credits and debits end with. */
 export const Amount: Story = {
@@ -217,7 +222,7 @@ export const EightColumnsHeader: Story = {
 
 /** Long column names and values, 360 dp wide. */
 export const Narrow: Story = {
-  args: { step: builderStep(LONG_STATEMENT, { type: 'choose-header-row', rowIndex: 1 }, DAY_FIRST, TO_COLUMNS) },
+  args: { step: builderStep(LONG_STATEMENT, { type: 'choose-header-row', rowIndex: 1 }, TO_COLUMNS) },
   decorators: [
     (Story) => (
       <View style={{ flex: 1, width: 360 }}>
@@ -229,12 +234,12 @@ export const Narrow: Story = {
 
 /** 47: the first rows read, money in with a plus, named. */
 export const Preview: Story = {
-  args: { step: builderStep(UNION_STATEMENT, UNION_HEADER, DAY_FIRST, TO_COLUMNS, TO_SAVE, ...NAMED) },
+  args: { step: builderStep(UNION_STATEMENT, UNION_HEADER, TO_COLUMNS, TO_SAVE, ...NAMED) },
 }
 
 /** No name or bank yet: Save waits, and the line above the buttons says why. */
 export const PreviewUnnamed: Story = {
-  args: { step: builderStep(UNION_STATEMENT, UNION_HEADER, DAY_FIRST, TO_COLUMNS, TO_SAVE) },
+  args: { step: builderStep(UNION_STATEMENT, UNION_HEADER, TO_COLUMNS, TO_SAVE) },
 }
 
 /** Saving: the button waits. Editing a template from Statement templates, it says Save. */
@@ -275,7 +280,6 @@ export const PreviewNarrow: Story = {
     step: builderStep(
       LONG_STATEMENT,
       { type: 'choose-header-row', rowIndex: 1 },
-      DAY_FIRST,
       TO_COLUMNS,
       TO_SAVE,
       { type: 'edit', field: 'name', value: 'State Bank of Sample Nagar joint savings account' },
