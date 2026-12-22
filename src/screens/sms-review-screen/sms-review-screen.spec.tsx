@@ -1,6 +1,7 @@
 import { EXPENSES_BY_MONTH_QUERY_KEY } from '@/hooks/use-get-expenses-by-month'
 import { RECENT_EXPENSES_QUERY_KEY } from '@/hooks/use-get-recent-expenses'
 import { categories, PATTERN_STATUS, patterns, smsMessages, transactions } from '@/db/schema'
+import * as categoriesRepository from '@/services/database/categories-repository'
 import * as categoryEdits from '@/services/database/category-edits-repository'
 import * as merchantCategoryGroups from '@/services/database/merchant-category-groups-repository'
 import { fetchExpensesByMonth } from '@/services/database/transactions-repository'
@@ -253,6 +254,7 @@ it('keeps the chips of a card in place, past 12 categories, from the first momen
 })
 
 it.each([
+  ['the categories', () => jest.spyOn(categoriesRepository, 'getAllCategories')],
   ['the last uses', () => jest.spyOn(categoryEdits, 'getCategoryUsage')],
   ['the merchants’ categories', () => jest.spyOn(merchantCategoryGroups, 'getCategoryIdsByMerchantName')],
 ])('keeps the cards while %s, never read yet, fail to load again', async (_, spyOnRead) => {
