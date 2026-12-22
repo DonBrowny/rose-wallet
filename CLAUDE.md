@@ -141,10 +141,12 @@ The app uses Zustand where state outlives a screen (`src/hooks/use-statement-imp
 
 File-based routing using Expo Router with the following structure:
 
-- `src/app/_layout.tsx`: Root layout with SQLite provider, migrations, and tour guide
-- `src/app/(tabs)/`: Bottom tab navigation (home, analytics, settings)
-- `src/app/(shared)/`: Shared modal screens (pattern-review, add-expense, patterns)
+- `src/app/_layout.tsx`: Root layout with SQLite provider, migrations, and tour guide. One stack, no tab bar. Its `unstable_settings.anchor` keeps Home under every screen, also one opened cold from a link, so Back always ends on Home.
+- `src/app/index.tsx`: Home, the first screen (`/`). Before the first run is finished it redirects to onboarding or getting started.
+- `src/app/(shared)/`: every screen opened from Home, at its own path: `settings`, `settings/about`, `history`, `categories`, `expenses`, `add-expense` and the rest. `rosewallet://<path>` opens each one.
+- `src/app/analytics.tsx`: the old Analytics tab's path, redirects to History.
 - `src/app/onboarding.tsx`: First-run onboarding flow
+- `src/routes.spec.tsx` renders the real route files (outside `src/app`, because every file there is a route).
 
 ### UI & Styling
 
