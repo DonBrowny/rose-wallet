@@ -1,0 +1,98 @@
+# Smoke test of a release build (#99): no Metro, and no INTERNET permission in a beta or production build.
+# From a fresh install it goes through onboarding (Reanimated's step animations, the bundled fonts), reads the
+# phone's messages into message formats, and imports a statement through the system file picker.
+#
+# Not run by `pnpm test:screens`. Before it, on the Pixel_9:
+#   1. build and install the release APK:
+#        EAS_BUILD_PROFILE=beta npx expo prebuild --platform android --clean
+#        cd android && EAS_BUILD_PROFILE=beta ./gradlew :app:assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
+#   2. if the phone has no bank messages yet, send three with invented data, from the same sender:
+#        adb emu sms send HDFCBK 'Amt Sent Rs.120.00 From HDFC Bank A/C *0000 To DEMO SHOP On 15-12 Ref 000000000001 Not You? Call 00000000000/SMS BLOCK UPI to 0000000000'
+#      (twice more with other amounts and payees)
+#   3. push a statement with invented data, in the SBI layout (Date, Details, Debit, Credit), as invented-statement.csv:
+#        adb push invented-statement.csv /sdcard/Download/
+# Then: MAESTRO_CLI_NO_ANALYTICS=1 maestro test .maestro/release/smoke.yaml
+# Afterwards, prebuild again without EAS_BUILD_PROFILE (npx expo prebuild --platform android --clean) before
+# `pnpm android`: it reuses android/, and a development build without INTERNET can't reach Metro.
+appId: com.rosewallet.app
+name: Release build smoke test
+tags:
+  - release
+---
+- launchApp:
+    clearState: true
+    permissions:
+      sms: allow
+- extendedWaitUntil:
+    visible: 'Get Started'
+    timeout: 60000
+- takeScreenshot: release-smoke-1-intro
+- tapOn: 'Get Started'
+- extendedWaitUntil:
+    visible: 'Privacy & Data Security'
+    timeout: 10000
+- tapOn: 'Next'
+
+# Four categories: preselected when the database has favourites, else tapped.
+- runFlow:
+    when:
+      notVisible: 'Enter amount'
+    commands:
+      - tapOn: 'Transportation'
+      - tapOn: 'Food'
+      - tapOn: 'Groceries'
+      - tapOn: 'Utilities'
+      - tapOn: 'Next'
+- tapOn: 'Monthly Budget'
+- eraseText
+- inputText: '30000'
+- hideKeyboard
+- tapOn: 'Finish'
+- extendedWaitUntil:
+    visible: 'Skip tour'
+    timeout: 10000
+- tapOn: 'Skip tour'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+- takeScreenshot: release-smoke-2-home
+
+# SMS reading: the phone's bank messages are grouped into formats.
+- openLink: 'rosewallet:///patterns'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-summary'
+    timeout: 60000
+- assertVisible: '[1-9]\d* messages? grouped into [1-9]\d* formats?.*'
+- takeScreenshot: release-smoke-3-formats
+- back
+
+# Statement import through the system file picker.
+- openLink: 'rosewallet:///import-statement'
+- tapOn: 'Choose file'
+- runFlow:
+    when:
+      notVisible: 'invented-statement.csv'
+    commands:
+      - tapOn: 'Show roots'
+      - tapOn: 'Downloads'
+- tapOn: 'invented-statement.csv'
+- extendedWaitUntil:
+    visible: 'Import'
+    timeout: 30000
+- takeScreenshot: release-smoke-4-summary
+- tapOn: 'Import'
+- extendedWaitUntil:
+    visible: 'New merchants'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Done'
+- tapOn: 'Done'
+- extendedWaitUntil:
+    visible: 'Statement imported'
+    timeout: 30000
+- assertVisible:
+    id: 'done-added'
+    text: '[1-9]\d*'
+- takeScreenshot: release-smoke-5-imported

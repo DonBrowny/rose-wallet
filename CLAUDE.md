@@ -306,6 +306,11 @@ Profiles in `eas.json`:
 - `beta`: Play Store Beta track (AAB, auto-submit)
 - `production`: Play Store Production (AAB, auto-increment versionCode)
 
+Permissions:
+
+- `beta` and `production` builds declare only `READ_SMS` (and AndroidX's own `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`): `android.blockedPermissions` in `app.config.ts` removes the network, storage, overlay and vibrate permissions that Expo and the libraries add, when `EAS_BUILD_PROFILE` is one of them. Other builds keep them, because a development build loads its code from Metro. Check a build with `aapt2 dump permissions <apk>`.
+- `.maestro/release/smoke.yaml` smoke-tests an installed release build (onboarding, SMS reading, statement import). Its header says how to build one locally, what to put on the device first, and to prebuild again without the profile afterwards. Never run `eas build` for this: a store profile raises the version and submits it.
+
 Version management:
 
 - `versionName` synced with `package.json` version via `app.config.ts`
