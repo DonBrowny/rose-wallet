@@ -1,6 +1,7 @@
 # Screen test of a new category from a picker (#122) on the `standard` seed. From Recategorise on detail: "+ New",
-# a name with its preview, ✓ makes Dairy and chooses it, and Move moves Swiggy's ₹486 there. Again: "PETS" offers the
-# Pets the seed has, and "Create and move" moves the expense to it without making a second. From Settings › Home strip
+# a name with its preview, ✓ makes Dairy and chooses it, and Move moves Swiggy's ₹486 there. Dairy is the thirteenth
+# category, so the sheet is now the search (#124): "PETS" is never offered as Create and moves the expense to the
+# seed's Pets; "Pet care" is, and "Create and move" makes it and moves the expense there. From Settings › Home strip
 # categories: "Add your own" makes Coffee, which stays off the strip while four are chosen; "groceries" offers
 # Groceries. Android Back closes the sheet. It changes the seeded data, so it is marked `changes-data`. Afterwards
 # `pnpm device:data check new-category` checks the database.
@@ -79,15 +80,22 @@ tags:
 - assertNotVisible: 'Move to a category'
 - assertVisible: 'Category, Dairy'
 
-# "PETS" is the seed's Pets: offered first, and "Create and move" makes no second one.
+# Dairy made the thirteenth category: the grid becomes the search (#124). Before typing, the recent ones, Dairy (just
+# used, and the expense's own) first and chosen.
 - tapOn:
     id: 'expense-detail-recategorise'
-- scrollUntilVisible:
-    element:
-      id: 'recategorise-new'
-    direction: DOWN
-- tapOn:
+- assertVisible:
+    id: 'recategorise-search-input'
+- assertNotVisible:
     id: 'recategorise-new'
+- assertVisible: 'Recent'
+- assertVisible:
+    text: 'Dairy, Your category · 1 expense'
+    checked: true
+
+# "PETS" is the seed's Pets: never offered as Create; choosing it moves the expense there, and makes no second one.
+- tapOn:
+    id: 'recategorise-search-input'
 # Maestro's fast typing can lose a key in a sheet: type again until the field holds the name.
 - retry:
     maxRetries: 3
@@ -97,16 +105,45 @@ tags:
       - eraseText: 20
       - inputText: 'PETS'
       - assertVisible:
-          id: 'recategorise-name-input'
+          id: 'recategorise-search-input'
           text: 'PETS'
-- assertVisible: 'Pets already exists.'
+- assertNotVisible:
+    id: 'recategorise-search-create'
+- assertVisible: 'Close matches'
+- tapOn: 'Pets, Your category · 2 expenses'
+- hideKeyboard
 - assertVisible:
-    id: 'recategorise-name-match-use'
+    id: 'recategorise-move'
+    text: 'Move to Pets'
+    enabled: true
+- tapOn:
+    id: 'recategorise-move'
+- assertNotVisible: 'Move to a category'
+- assertVisible: 'Category, Pets'
+
+# "Pet care" is new: "Create “Pet care”" first, Pets among the close matches, and "Create and move" makes it and moves
+# the expense, as "+ New" does.
+- tapOn:
+    id: 'expense-detail-recategorise'
+- tapOn:
+    id: 'recategorise-search-input'
+- retry:
+    maxRetries: 3
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - eraseText: 20
+      - inputText: 'Pet care'
+      - assertVisible:
+          id: 'recategorise-search-input'
+          text: 'Pet care'
+- assertVisible: 'Create “Pet care”'
+- assertVisible: 'Pets, Your category · 3 expenses'
 - hideKeyboard
 - tapOn:
     id: 'recategorise-create-move'
 - assertNotVisible: 'Move to a category'
-- assertVisible: 'Category, Pets'
+- assertVisible: 'Category, Pet care'
 - tapOn:
     id: 'expense-detail-back'
 

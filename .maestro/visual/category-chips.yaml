@@ -134,3 +134,111 @@ tags:
     env:
       STORY: molecules-categorychips--create-failed
       THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--twelve-with-new in light
+    env:
+      STORY: molecules-categorychips--twelve-with-new
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--twelve-with-new in dark
+    env:
+      STORY: molecules-categorychips--twelve-with-new
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--twelve-with-new in extraDark
+    env:
+      STORY: molecules-categorychips--twelve-with-new
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search in light
+    env:
+      STORY: molecules-categorychips--search
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search in dark
+    env:
+      STORY: molecules-categorychips--search
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search in extraDark
+    env:
+      STORY: molecules-categorychips--search
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search-chosen-not-recent in light
+    env:
+      STORY: molecules-categorychips--search-chosen-not-recent
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search-chosen-not-recent in dark
+    env:
+      STORY: molecules-categorychips--search-chosen-not-recent
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search-chosen-not-recent in extraDark
+    env:
+      STORY: molecules-categorychips--search-chosen-not-recent
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search-typing in light
+    env:
+      STORY: molecules-categorychips--search-typing
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search-typing in dark
+    env:
+      STORY: molecules-categorychips--search-typing
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search-typing in extraDark
+    env:
+      STORY: molecules-categorychips--search-typing
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search-empty in light
+    env:
+      STORY: molecules-categorychips--search-empty
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search-empty in dark
+    env:
+      STORY: molecules-categorychips--search-empty
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search-empty in extraDark
+    env:
+      STORY: molecules-categorychips--search-empty
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search-create-failed in light
+    env:
+      STORY: molecules-categorychips--search-create-failed
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search-create-failed in dark
+    env:
+      STORY: molecules-categorychips--search-create-failed
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--search-create-failed in extraDark
+    env:
+      STORY: molecules-categorychips--search-create-failed
+      THEME: extraDark
