@@ -1,0 +1,123 @@
+import type { Category } from '@/db/schema'
+import {
+  getAllCategories,
+  getFavoriteCategories,
+  setHomeStripCategories,
+} from '@/services/database/categories-repository'
+import { showToast } from '@/ui/molecules/toast/toast-host'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { HomeStripScreen } from './home-strip-screen'
+
+const mockRouter = { back: jest.fn() }
+
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter }))
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
+jest.mock('@/services/database/categories-repository')
+jest.mock('@/ui/molecules/toast/toast-host', () => ({
+  ...jest.requireActual('@/ui/molecules/toast/toast-host'),
+  showToast: jest.fn(),
+}))
+
+const NAMES = ['Food & dining', 'Groceries', 'Transport', 'Bills', 'Shopping', 'Health']
+
+function category(index: number): Category {
+  return { id: index + 1, name: NAMES[index], parentId: null, isFavorite: index < 4, icon: null, colorSlot: index }
+}
+
+const ALL = NAMES.map((_, index) => category(index))
+
+let queryClient: QueryClient
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  jest.mocked(getAllCategories).mockResolvedValue(ALL)
+  jest.mocked(getFavoriteCategories).mockResolvedValue(ALL.slice(0, 4))
+  jest.mocked(setHomeStripCategories).mockResolvedValue([])
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
+})
+
+afterEach(() => {
+  queryClient.clear()
+})
+
+async function renderStrip() {
+  await render(
+    <QueryClientProvider client={queryClient}>
+      <HomeStripScreen />
+    </QueryClientProvider>
+  )
+  await screen.findByTestId(/^home-strip-(list|error)$/)
+}
+
+function option(name: string) {
+  return screen.getByRole('checkbox', { name })
+}
+
+describe('HomeStripScreen', () => {
+  it('starts with the categories on the strip chosen', async () => {
+    await renderStrip()
+
+    expect(option('Food & dining').props.accessibilityState).toEqual({ checked: true })
+    expect(option('Bills').props.accessibilityState).toEqual({ checked: true })
+    expect(option('Shopping').props.accessibilityState).toEqual({ checked: false, disabled: true })
+    expect(screen.getByText('4 of 4 selected')).toBeTruthy()
+  })
+
+  it('saves the four chosen, and goes back', async () => {
+    await renderStrip()
+
+    await fireEvent.press(option('Groceries'))
+    await fireEvent.press(option('Health'))
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+    await act(async () => {})
+
+    expect(jest.mocked(setHomeStripCategories).mock.calls[0][0]).toEqual([1, 3, 4, 6])
+    expect(mockRouter.back).toHaveBeenCalledTimes(1)
+  })
+
+  it('turns Save off while the save runs, so a second tap saves nothing twice', async () => {
+    jest.mocked(setHomeStripCategories).mockReturnValue(new Promise(() => {}))
+    await renderStrip()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState).toMatchObject({ disabled: true })
+    )
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+
+    expect(setHomeStripCategories).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancels without saving', async () => {
+    await renderStrip()
+
+    await fireEvent.press(option('Groceries'))
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(setHomeStripCategories).not.toHaveBeenCalled()
+    expect(mockRouter.back).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays, and says so, when the save fails', async () => {
+    jest.mocked(setHomeStripCategories).mockRejectedValue(new Error('disk I/O error'))
+    await renderStrip()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState).toMatchObject({ disabled: false })
+    )
+    expect(showToast).toHaveBeenCalledWith({ message: 'Couldn’t save the home strip. Try again.', tone: 'warning' })
+    expect(mockRouter.back).not.toHaveBeenCalled()
+  })
+
+  it('offers Try again when the categories cannot be read, and loads them again', async () => {
+    jest.mocked(getAllCategories).mockRejectedValueOnce(new Error('disk I/O error'))
+    await renderStrip()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('checkbox', { name: 'Groceries' })).toBeTruthy()
+  })
+})

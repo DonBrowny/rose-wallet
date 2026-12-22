@@ -2,7 +2,7 @@ import { Category } from '@/db/schema'
 import {
   getAllCategories,
   getFavoriteCategories,
-  setFavoriteCategories,
+  setHomeStripCategories,
 } from '@/services/database/categories-repository'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -24,11 +24,12 @@ export function useGetFavoriteCategories() {
   })
 }
 
-export function useSetFavoriteCategories() {
+/** Saves the four categories of the Home strip (57), by id. */
+export function useSetHomeStripCategories() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: setFavoriteCategories,
+    mutationFn: setHomeStripCategories,
     onSuccess: (data) => {
       queryClient.setQueryData(FAVORITE_CATEGORIES_QUERY_KEY, data)
       queryClient.invalidateQueries({ queryKey: ALL_CATEGORIES_QUERY_KEY })

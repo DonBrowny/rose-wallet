@@ -1,3 +1,4 @@
+import { rowsOf } from '@/utils/array/rows-of'
 import type { CategoryLook } from '@/utils/category/category-look'
 import { CategoryOption } from '@/ui/molecules/category-option/category-option'
 import { ToggleRow } from '@/ui/molecules/toggle-row/toggle-row'
@@ -39,12 +40,6 @@ export type RecategoriseState = Pick<
 export function pastExpensesLine(count: number): string {
   if (count === 0) return 'New ones as they arrive'
   return `${count} past expense${count === 1 ? '' : 's'}, and new ones as they arrive`
-}
-
-function rowsOf<T>(items: T[], size: number): T[][] {
-  const rows: T[][] = []
-  for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size))
-  return rows
 }
 
 /**

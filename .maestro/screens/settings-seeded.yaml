@@ -1,0 +1,188 @@
+# Screen test of Settings, About and Home strip categories (#112) on the `standard` seed
+# (tools/device-data/seeds/standard.ts). Each row opens its screen, and the on-screen Back and Android's Back both
+# return to Settings. Saving four home strip categories changes the strip on Home; Cancel changes nothing. It ends
+# with "Show the tour again" and "Show onboarding again", which leave Settings for good.
+# Saving the strip and showing onboarding again change the data, so the flow gets a fresh load of its own.
+#
+#   pnpm test:screens settings-seeded
+#
+# seed: standard changes-data
+appId: com.rosewallet.app
+name: Settings on the standard seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- tapOn: 'Settings'
+- assertVisible:
+    id: 'settings-list'
+- assertVisible: 'Monthly budget, ₹60,000 · resets on the 1st'
+- assertVisible: 'Categories, 4 on your home strip'
+# The seed has no message formats, so nothing to review.
+- assertVisible: 'Message formats, How each bank’s SMS is read'
+# The loader allows SMS access.
+- assertVisible: 'SMS access, On · tap to manage in Android settings, On'
+# The theme picker waits for the dark themes (#125).
+- assertNotVisible: 'Theme'
+- assertNotVisible: 'Appearance'
+
+# Settings has no tab bar: Back and Android's Back both go to Home.
+- tapOn: 'Back'
+- assertVisible:
+    id: 'home-add'
+- tapOn: 'Settings'
+- assertVisible:
+    id: 'settings-list'
+- back
+- assertVisible:
+    id: 'home-add'
+- tapOn: 'Settings'
+
+# Monthly budget opens the edit-budget sheet; Back closes it.
+- tapOn:
+    id: 'settings-budget'
+- assertVisible:
+    id: 'edit-budget-sheet'
+- back
+- assertNotVisible:
+    id: 'edit-budget-sheet'
+- assertVisible:
+    id: 'settings-list'
+
+# Message formats (rebuilt in #116), with its own Back.
+- tapOn:
+    id: 'settings-formats'
+- assertVisible: 'Message formats'
+- assertNotVisible:
+    id: 'settings-list'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'settings-list'
+- tapOn:
+    id: 'settings-formats'
+- assertNotVisible:
+    id: 'settings-list'
+- back
+- assertVisible:
+    id: 'settings-list'
+
+# The statement screens are not rebuilt yet (#118 to #120): they keep their old header.
+- scrollUntilVisible:
+    element:
+      id: 'settings-past-imports'
+    direction: DOWN
+- assertVisible: 'Past imports, 1 file · undo it'
+- tapOn:
+    id: 'settings-import'
+- assertVisible: 'Import Statement'
+- back
+- assertVisible:
+    id: 'settings-import'
+- tapOn:
+    id: 'settings-templates'
+- assertVisible: 'Statement Templates'
+- back
+- assertVisible:
+    id: 'settings-templates'
+- tapOn:
+    id: 'settings-past-imports'
+- assertVisible: 'Past Imports'
+- back
+- assertVisible:
+    id: 'settings-past-imports'
+
+# About: the version from the app config, and back.
+- scrollUntilVisible:
+    element:
+      id: 'settings-reset'
+    direction: DOWN
+- assertVisible: 'Rose Wallet has no account, no server and no internet permission. Message text is stored encrypted, and nothing you see here can leave the phone.'
+- tapOn:
+    id: 'settings-about'
+- assertVisible: 'About Rose Wallet'
+- assertVisible:
+    id: 'about-version'
+    text: 'Rose Wallet, version \d+\.\d+\.\d+'
+- assertVisible: 'Learns each bank’s message formats'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'settings-about'
+- tapOn:
+    id: 'settings-about'
+- assertVisible:
+    id: 'about-version'
+- back
+- assertVisible:
+    id: 'settings-about'
+
+# Home strip categories: Cancel and Back change nothing.
+- scrollUntilVisible:
+    element:
+      id: 'settings-categories'
+    direction: UP
+- tapOn:
+    id: 'settings-categories'
+- assertVisible: 'Home strip categories'
+- assertVisible: '4 of 4 selected'
+- tapOn: 'Pets'
+- assertVisible: '3 of 4 selected'
+- tapOn: 'Cancel'
+- assertVisible:
+    id: 'settings-list'
+- tapOn:
+    id: 'settings-categories'
+- assertVisible: '4 of 4 selected'
+- tapOn: 'Pets'
+- back
+- assertVisible:
+    id: 'settings-list'
+- tapOn:
+    id: 'settings-categories'
+- assertVisible: '4 of 4 selected'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'settings-list'
+
+# Save is off until four are chosen; then the strip on Home changes.
+- tapOn:
+    id: 'settings-categories'
+- tapOn: 'Pets'
+- assertVisible:
+    id: 'home-strip-save'
+    enabled: false
+- tapOn: 'Shopping'
+- assertVisible: '4 of 4 selected'
+- tapOn: 'Save'
+- assertVisible:
+    id: 'settings-list'
+- assertVisible: 'Categories, 4 on your home strip'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'home-add'
+- assertVisible: 'Shopping, ₹2,199, \d+% of this month'
+- assertVisible: 'Food & dining, ₹2,081, \d+% of this month'
+- assertNotVisible: 'Pets, ₹899, \d+% of this month'
+
+# Show the tour again: the getting-started checklist (#121 rebuilds it).
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-tour'
+    direction: DOWN
+- tapOn:
+    id: 'settings-tour'
+- assertVisible: 'Getting Started'
+- tapOn: 'Skip tour'
+- assertVisible:
+    id: 'home-add'
+
+# Show onboarding again: back to the start (#114 rebuilds it).
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-onboarding'
+    direction: DOWN
+- tapOn:
+    id: 'settings-onboarding'
+- assertVisible: 'Hi, I am Rose'

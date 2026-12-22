@@ -54,3 +54,13 @@ export async function setFavoriteCategories(categoryNames: string[]): Promise<Ca
 
   return getFavoriteCategories()
 }
+
+/** Puts exactly these categories on the Home strip, and takes every other off it. */
+export async function setHomeStripCategories(ids: number[]): Promise<Category[]> {
+  const db = getDrizzleDb()
+  await db.transaction(async (tx) => {
+    await tx.update(categories).set({ isFavorite: false }).where(eq(categories.isFavorite, true))
+    await tx.update(categories).set({ isFavorite: true }).where(inArray(categories.id, ids))
+  })
+  return getFavoriteCategories()
+}

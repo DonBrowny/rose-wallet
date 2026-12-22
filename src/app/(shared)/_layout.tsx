@@ -46,6 +46,10 @@ export default function SharedLayout() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
+        name='home-strip'
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
         name='expense/[id]/index'
         options={{ headerShown: false }}
       />

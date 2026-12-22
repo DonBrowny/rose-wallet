@@ -7,7 +7,7 @@ import { StyleSheet } from 'react-native'
 import { CategoryOption } from './category-option'
 import * as stories from './category-option.stories'
 
-const { Playground, States } = composeStories(stories)
+const { Playground, States, Multiple } = composeStories(stories)
 const { colors } = light
 
 describe('CategoryOption', () => {
@@ -58,5 +58,34 @@ describe('CategoryOption', () => {
     await render(<Playground />)
     await fireEvent.press(screen.getByRole('radio', { name: 'Groceries' }))
     expect(screen.getByRole('radio', { name: 'Groceries' }).props.accessibilityState).toEqual({ checked: true })
+  })
+
+  it('is a checkbox when several can be chosen', async () => {
+    await render(<Multiple />)
+
+    const chosen = screen.getByRole('checkbox', { name: 'Food & dining' })
+    expect(chosen.props.accessibilityState).toEqual({ checked: true })
+    expect(screen.getByTestId('category-option-multiple-chosen-check')).toBeTruthy()
+    expect(StyleSheet.flatten(chosen.props.style).opacity).toBe(1)
+  })
+
+  it('fades a dimmed option, says it is disabled and ignores a tap', async () => {
+    const onPress = jest.fn()
+    await render(
+      <CategoryOption
+        testID='dimmed'
+        name='Shopping'
+        look={tokenLook(CATEGORIES.shop)}
+        multiple
+        dimmed
+        onPress={onPress}
+      />
+    )
+
+    const option = screen.getByTestId('dimmed')
+    expect(option.props.accessibilityState).toEqual({ checked: false, disabled: true })
+    expect(StyleSheet.flatten(option.props.style).opacity).toBe(0.55)
+    await fireEvent.press(option)
+    expect(onPress).not.toHaveBeenCalled()
   })
 })

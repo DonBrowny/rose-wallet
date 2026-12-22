@@ -11,6 +11,10 @@ export interface CategoryOptionProps {
   look: CategoryLook
   /** The chosen category: a brand edge and a check. */
   selected?: boolean
+  /** One of several that can be chosen at once (57-Categories-edit): a checkbox to TalkBack, not a radio. */
+  multiple?: boolean
+  /** Faded and not pressable: no more can be chosen until one is cleared. */
+  dimmed?: boolean
   onPress?: () => void
   /** Draws the pressed state without a touch: for the gallery, to compare states side by side. */
   showPressed?: boolean
@@ -20,11 +24,16 @@ export interface CategoryOptionProps {
   style?: StyleProp<ViewStyle>
 }
 
-/** One category in a picker grid (60-Expense-recategorise): its tile over its name, and a check when chosen. */
+/**
+ * One category in a picker grid (60-Expense-recategorise, 57-Categories-edit): its tile over its name, and a check
+ * when chosen.
+ */
 export function CategoryOption({
   name,
   look,
   selected = false,
+  multiple = false,
+  dimmed = false,
   onPress,
   showPressed = false,
   testID,
@@ -33,11 +42,12 @@ export function CategoryOption({
   return (
     <Pressable
       testID={testID}
-      accessibilityRole='radio'
+      accessibilityRole={multiple ? 'checkbox' : 'radio'}
       accessibilityLabel={name}
-      accessibilityState={{ checked: selected }}
+      accessibilityState={dimmed ? { checked: selected, disabled: true } : { checked: selected }}
+      disabled={dimmed || undefined}
       onPress={onPress}
-      style={({ pressed }) => [styles.option(selected, pressed || showPressed), style]}
+      style={({ pressed }) => [styles.option(selected, pressed || showPressed, dimmed), style]}
     >
       <CategoryTile look={look} />
       <Text

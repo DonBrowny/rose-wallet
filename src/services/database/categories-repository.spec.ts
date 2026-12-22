@@ -1,7 +1,7 @@
 import { categories, transactions, type NewTransaction } from '@/db/schema'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { asc } from 'drizzle-orm'
-import { getEntryCategories, setFavoriteCategories } from './categories-repository'
+import { getEntryCategories, setFavoriteCategories, setHomeStripCategories } from './categories-repository'
 
 let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('./db', () => ({
@@ -50,6 +50,30 @@ describe('categories repository', () => {
       { name: 'Pets', icon: null, colorSlot: 0, isFavorite: true },
       { name: 'Dairy', icon: null, colorSlot: 1, isFavorite: true },
     ])
+  })
+
+  describe('setHomeStripCategories', () => {
+    it('puts exactly the chosen categories on the strip, and changes nothing else', async () => {
+      await setFavoriteCategories(['Food', 'Groceries', 'Transportation', 'Bills'])
+      await setFavoriteCategories(['Food', 'Groceries', 'Transportation', 'Bills', 'Pets', 'Gifts'])
+      await setFavoriteCategories(['Food', 'Groceries', 'Transportation', 'Bills'])
+      const before = await stored()
+
+      const strip = await setHomeStripCategories([2, 4, 5, 6])
+
+      expect(strip.map((category) => category.name)).toEqual(['Groceries', 'Bills', 'Pets', 'Gifts'])
+      expect(await stored()).toEqual(
+        before.map((category, index) => ({ ...category, isFavorite: [2, 4, 5, 6].includes(index + 1) }))
+      )
+    })
+
+    it('ignores an id that no longer exists', async () => {
+      await setFavoriteCategories(['Food', 'Groceries'])
+
+      const strip = await setHomeStripCategories([2, 99])
+
+      expect(strip.map((category) => category.name)).toEqual(['Groceries'])
+    })
   })
 
   describe('getEntryCategories', () => {

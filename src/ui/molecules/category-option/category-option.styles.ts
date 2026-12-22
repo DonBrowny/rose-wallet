@@ -8,6 +8,8 @@ import { StyleSheet } from 'react-native-unistyles'
 const MIN_HEIGHT = 72
 const CHECK_SIZE = 18
 export const CATEGORY_OPTION_CHECK_ICON_SIZE = 11
+// 57-Categories-edit fades the options that cannot be chosen while four are.
+const DIMMED_OPACITY = 0.55
 
 function edge(selected: boolean) {
   const width = selected ? 2 : 1
@@ -15,8 +17,9 @@ function edge(selected: boolean) {
 }
 
 export const styles = StyleSheet.create((theme) => ({
-  option: (selected: boolean, pressed: boolean) => ({
+  option: (selected: boolean, pressed: boolean, dimmed: boolean) => ({
     ...edge(selected),
+    opacity: dimmed ? DIMMED_OPACITY : 1,
     alignItems: 'center',
     gap: 7,
     minHeight: MIN_HEIGHT,
