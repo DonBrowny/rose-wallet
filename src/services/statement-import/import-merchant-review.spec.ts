@@ -90,6 +90,17 @@ describe('import merchant review', () => {
     expect(await categoryOf(item.merchantId)).toEqual(['Groceries', 'Groceries'])
   })
 
+  it('files the merchant under an existing category typed in other capitals, by its stored name', async () => {
+    const report = await importStatement(db, statement([upi('2026-03-01', 120, 'SUNRISE DAIRY')]), OPTIONS)
+    const [item] = merchantReviewItems(report)
+    await categorizeMerchant(db, item, 'Groceries')
+
+    const update = await categorizeMerchant(db, item, 'groceries')
+
+    expect(update.categoryName).toBe('Groceries')
+    expect(await categoryOf(item.merchantId)).toEqual(['Groceries'])
+  })
+
   it('merges into an existing merchant and gives the moved rows its category', async () => {
     const [existing] = await db.insert(merchants).values({ name: 'Sunrise Dairy Farms' }).returning()
     const [groceries] = await db.insert(categories).values({ name: 'Groceries' }).returning()

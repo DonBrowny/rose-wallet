@@ -1,6 +1,6 @@
 import { categories } from '@/db/schema'
 import type { AppDb } from '@/services/database/app-db'
-import { getOrCreateCategoryIdByName } from '@/services/database/category-names-repository'
+import { getOrCreateCategory } from '@/services/database/category-names-repository'
 import { mergeMerchants } from '@/services/database/merchant-aliases-repository'
 import { getMerchantCategoryIds, setMerchantCategory } from '@/services/database/merchant-category-groups-repository'
 import { findMerchantByName, updateMerchantName } from '@/services/database/merchants-repository'
@@ -65,12 +65,13 @@ export async function categorizeMerchant(
   const trimmed = categoryName.trim()
   if (!trimmed) throw new Error('categorizeMerchant: the category name is empty')
 
-  const categoryId = await getOrCreateCategoryIdByName(db, trimmed)
-  await setMerchantCategory(db, merchant.merchantId, categoryId)
+  // "groceries" files it under Groceries, and the card shows that name.
+  const category = await getOrCreateCategory(db, trimmed)
+  await setMerchantCategory(db, merchant.merchantId, category.id)
   return {
     merchantId: merchant.merchantId,
     name: merchant.name,
-    categoryName: trimmed,
+    categoryName: category.name,
     mergedInto: merchant.mergedInto ?? null,
   }
 }

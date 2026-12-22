@@ -1,7 +1,12 @@
 import { categories, transactions, type NewTransaction } from '@/db/schema'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { asc } from 'drizzle-orm'
-import { getEntryCategories, saveOnboardingCategories, setHomeStripCategories } from './categories-repository'
+import {
+  createCategory,
+  getEntryCategories,
+  saveOnboardingCategories,
+  setHomeStripCategories,
+} from './categories-repository'
 
 let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('./db', () => ({
@@ -124,6 +129,14 @@ describe('categories repository', () => {
       expect(await stored()).toEqual([{ name: 'Pets', icon: null, colorSlot: 0, isFavorite: true }])
     })
 
+    it('does not make an offered name that exists in other capitals', async () => {
+      await setFavoriteCategories(['Groceries'])
+
+      await saveOnboardingCategories(['groceries', 'Pets', 'PETS'], ['Pets'])
+
+      expect((await stored()).map(({ name }) => name)).toEqual(['Groceries', 'Pets'])
+    })
+
     it('saves nothing when it fails half way', async () => {
       await setFavoriteCategories(['Food'])
       const before = await stored()
@@ -138,6 +151,25 @@ describe('categories repository', () => {
 
       expect(await stored()).toEqual(before)
       spy.mockRestore()
+    })
+  })
+
+  describe('createCategory', () => {
+    it('makes a new name with its letter on the next free slot, off the Home strip', async () => {
+      await setFavoriteCategories(['Food & dining', 'Groceries'])
+
+      const pets = await createCategory(' Pets ')
+
+      expect(pets).toMatchObject({ name: 'Pets', icon: null, colorSlot: 2, isFavorite: false })
+      expect(await stored()).toHaveLength(3)
+    })
+
+    it('gives back the existing category for its name in other capitals, and makes no second', async () => {
+      await setFavoriteCategories(['Groceries'])
+      const [groceries] = await local.db.select().from(categories)
+
+      expect(await createCategory('GROCERIES')).toEqual(groceries)
+      expect(await stored()).toHaveLength(1)
     })
   })
 
