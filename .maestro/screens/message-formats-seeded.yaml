@@ -65,17 +65,33 @@ env:
     id: 'formats-card-0'
 - tapOn: 'Back'
 
-# Needs review: the tagging screen. The seed has no messages, so it says so, and can be closed.
+# Needs review: the tagging screen. The seed has no messages, so it says so, and can be left with either Back.
 - tapOn:
     id: 'formats-filter-needsReview'
 - tapOn:
     id: 'formats-card-0'
-- assertVisible: 'This message format has no messages to review.'
-- assertVisible: 'Not an expense'
+- assertVisible: 'No messages to tag'
+- assertVisible:
+    id: 'tagging-status'
+- assertVisible:
+    id: 'tagging-not-expense'
+- back
 - tapOn:
-    id: 'close-btn'
+    id: 'formats-card-0'
+- assertVisible: 'No messages to tag'
+- tapOn: 'Back'
+
+# In use: Redo opens the tagging screen without "Not an expense".
 - tapOn:
     id: 'formats-filter-inUse'
+- tapOn:
+    id: 'formats-card-0'
+- tapOn: 'Redo'
+- assertVisible: 'No messages to tag'
+- assertNotVisible:
+    id: 'tagging-not-expense'
+- back
+- back
 
 # Stop using, then Undo.
 - tapOn:
