@@ -1,0 +1,191 @@
+# Screen test of the template builder (#119) with the made-up .maestro/files/statements/rose-test-new-layout.csv, on
+# the empty seed. No built-in template reads it, so the builder opens:
+# - Header row (40, 41): Next waits for a row.
+# - Columns (42 to 45): the dates fit two formats, so the date question shows and Next waits for it. Date moved to
+#   Value Date with the role sheet moves away from Txn Date, and the checklist follows; it is moved back. All eight
+#   columns are cards: the last is reached by scrolling down, not sideways.
+# - Preview (47): the four rows, money in with a plus. Android Back returns to the columns and then the header row,
+#   with the marks kept.
+# - Save and import: Before importing, then the import.
+# Then `pnpm device:data check template-builder` checks the template saved and the rows imported.
+#
+#   pnpm test:screens template-builder-files
+#
+# seed: empty
+# files: statements
+appId: com.rosewallet.app
+name: Build a template for a new layout, then import with it
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-import.yaml
+- tapOn:
+    id: 'import-choose-file'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: rose-test-new-layout.csv
+
+# Header row
+- extendedWaitUntil:
+    visible:
+      id: 'builder-step-header'
+    timeout: 20000
+- assertVisible: 'Import a statement'
+- assertVisible: 'Step 1 of 3 · Header row'
+- assertVisible: 'Which row names the columns?'
+- assertVisible: '.*Rose doesn.t know this bank.s layout yet.*'
+- assertVisible: '8 columns'
+- assertVisible:
+    id: 'builder-next'
+    enabled: false
+# The row is wider than the screen: tap its first cell
+- tapOn: 'Txn Date'
+- assertVisible:
+    id: 'builder-grid-row-4'
+    selected: true
+- tapOn:
+    id: 'builder-next'
+
+# Columns: the date question
+- extendedWaitUntil:
+    visible:
+      id: 'builder-step-columns'
+    timeout: 5000
+- assertVisible: 'Step 2 of 3 · Columns'
+- assertVisible: 'How are the dates written?'
+- assertVisible: 'Pick how the dates are written.'
+- assertVisible:
+    id: 'builder-next'
+    enabled: false
+- assertVisible: 'Date, not done, Txn Date · pick the format below'
+# Date moves to Value Date, and back
+- tapOn:
+    id: 'builder-column-1-role'
+- extendedWaitUntil:
+    visible: 'What is in “Value Date”?'
+    timeout: 5000
+- assertVisible: 'Date, Now on Txn Date · choosing it moves it here'
+- tapOn:
+    id: 'builder-role-sheet-date'
+- tapOn:
+    id: 'builder-role-sheet-done'
+- extendedWaitUntil:
+    notVisible: 'What is in “Value Date”?'
+    timeout: 5000
+- assertVisible: 'Value Date: Date. Change'
+- assertVisible: 'Txn Date: not used. Change'
+- assertVisible: 'Date, not done, Value Date · pick the format below'
+- tapOn:
+    id: 'builder-column-0-role'
+- extendedWaitUntil:
+    visible: 'What is in “Txn Date”?'
+    timeout: 5000
+- tapOn:
+    id: 'builder-role-sheet-date'
+- tapOn:
+    id: 'builder-role-sheet-done'
+- extendedWaitUntil:
+    notVisible: 'What is in “Txn Date”?'
+    timeout: 5000
+- assertVisible: 'Txn Date: Date. Change'
+- assertVisible: 'Value Date: not used. Change'
+# The answer
+- tapOn: 'Day first · 02/05/2026, is 2 May 2026'
+- assertVisible: 'Date, done, Txn Date'
+- assertVisible: 'Money in and out, done, Withdrawals · Deposits'
+- assertVisible:
+    id: 'builder-next'
+    enabled: true
+- assertNotVisible:
+    id: 'builder-problem'
+# Eight columns, one under another
+- scrollUntilVisible:
+    element:
+      id: 'builder-column-7'
+    direction: DOWN
+    timeout: 10000
+- assertVisible: 'Balance: not used. Change'
+- tapOn:
+    id: 'builder-next'
+
+# Preview
+- extendedWaitUntil:
+    visible: 'Rose read 4 transactions'
+    timeout: 5000
+- assertVisible: 'Step 3 of 3 · Check and name'
+- assertVisible: 'NEFT SAMPLE EMPLOYER SALARY MAY'
+- assertVisible: '+₹42,000.00'
+- assertVisible: '−₹180.00'
+- assertVisible: 'Name the template and its bank.'
+- assertVisible:
+    id: 'builder-save'
+    enabled: false
+# Android Back: the columns, then the header row, marks kept
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'builder-step-columns'
+    timeout: 5000
+- assertVisible: 'Date, done, Txn Date'
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'builder-step-header'
+    timeout: 5000
+- assertVisible:
+    id: 'builder-grid-row-4'
+    selected: true
+- tapOn:
+    id: 'builder-next'
+- tapOn:
+    id: 'builder-next'
+- extendedWaitUntil:
+    visible: 'Rose read 4 transactions'
+    timeout: 5000
+
+# Name it, save and import
+- tapOn:
+    id: 'builder-name'
+- inputText: 'Coastal savings'
+- tapOn:
+    id: 'builder-bank'
+- inputText: 'Sample Coastal Bank'
+- hideKeyboard
+- assertVisible:
+    id: 'builder-save'
+    text: 'Save and import'
+    enabled: true
+- tapOn:
+    id: 'builder-save'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-before'
+    timeout: 20000
+- assertVisible: 'Coastal savings.*'
+- assertVisible:
+    id: 'import-continue'
+    text: 'Import 4'
+- tapOn:
+    id: 'import-continue'
+- extendedWaitUntil:
+    visible: 'New merchants|Statement imported'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: 'import-step-merchants'
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-done'
+    timeout: 5000
+- assertVisible: 'Statement imported'
+- assertVisible: 'Coastal savings · .*'
+- tapOn:
+    id: 'import-done'
+- assertVisible:
+    id: 'home-add'

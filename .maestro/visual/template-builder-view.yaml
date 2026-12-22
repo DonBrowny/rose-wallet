@@ -1,0 +1,432 @@
+# Visual test of TemplateBuilderView (#119) against its baselines: every state of the template builder's three steps
+# (40 to 48) under the import flow's app bar, with eight columns 393 dp wide and long text 360 dp wide. Cropped to
+# the story's fixed frame; the role sheet (43) to the sheet.
+#
+#   pnpm test:visual template-builder-view           compare
+#   pnpm test:visual:update template-builder-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: TemplateBuilderView looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header in light
+    env:
+      STORY: organisms-templatebuilderview--header
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header in dark
+    env:
+      STORY: organisms-templatebuilderview--header
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header in extraDark
+    env:
+      STORY: organisms-templatebuilderview--header
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-selected in light
+    env:
+      STORY: organisms-templatebuilderview--header-selected
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-selected in dark
+    env:
+      STORY: organisms-templatebuilderview--header-selected
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-selected in extraDark
+    env:
+      STORY: organisms-templatebuilderview--header-selected
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-no-candidates in light
+    env:
+      STORY: organisms-templatebuilderview--header-no-candidates
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-no-candidates in dark
+    env:
+      STORY: organisms-templatebuilderview--header-no-candidates
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-no-candidates in extraDark
+    env:
+      STORY: organisms-templatebuilderview--header-no-candidates
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-editing in light
+    env:
+      STORY: organisms-templatebuilderview--header-editing
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-editing in dark
+    env:
+      STORY: organisms-templatebuilderview--header-editing
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--header-editing in extraDark
+    env:
+      STORY: organisms-templatebuilderview--header-editing
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--columns in light
+    env:
+      STORY: organisms-templatebuilderview--columns
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--columns in dark
+    env:
+      STORY: organisms-templatebuilderview--columns
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--columns in extraDark
+    env:
+      STORY: organisms-templatebuilderview--columns
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--role-sheet in light
+    env:
+      STORY: organisms-templatebuilderview--role-sheet
+      THEME: light
+      CROP: builder-role-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--role-sheet in dark
+    env:
+      STORY: organisms-templatebuilderview--role-sheet
+      THEME: dark
+      CROP: builder-role-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--role-sheet in extraDark
+    env:
+      STORY: organisms-templatebuilderview--role-sheet
+      THEME: extraDark
+      CROP: builder-role-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--columns-done in light
+    env:
+      STORY: organisms-templatebuilderview--columns-done
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--columns-done in dark
+    env:
+      STORY: organisms-templatebuilderview--columns-done
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--columns-done in extraDark
+    env:
+      STORY: organisms-templatebuilderview--columns-done
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--date-format in light
+    env:
+      STORY: organisms-templatebuilderview--date-format
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--date-format in dark
+    env:
+      STORY: organisms-templatebuilderview--date-format
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--date-format in extraDark
+    env:
+      STORY: organisms-templatebuilderview--date-format
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--amount in light
+    env:
+      STORY: organisms-templatebuilderview--amount
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--amount in dark
+    env:
+      STORY: organisms-templatebuilderview--amount
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--amount in extraDark
+    env:
+      STORY: organisms-templatebuilderview--amount
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--nothing-marked in light
+    env:
+      STORY: organisms-templatebuilderview--nothing-marked
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--nothing-marked in dark
+    env:
+      STORY: organisms-templatebuilderview--nothing-marked
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--nothing-marked in extraDark
+    env:
+      STORY: organisms-templatebuilderview--nothing-marked
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--unreadable-dates in light
+    env:
+      STORY: organisms-templatebuilderview--unreadable-dates
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--unreadable-dates in dark
+    env:
+      STORY: organisms-templatebuilderview--unreadable-dates
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--unreadable-dates in extraDark
+    env:
+      STORY: organisms-templatebuilderview--unreadable-dates
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--eight-columns in light
+    env:
+      STORY: organisms-templatebuilderview--eight-columns
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--eight-columns in dark
+    env:
+      STORY: organisms-templatebuilderview--eight-columns
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--eight-columns in extraDark
+    env:
+      STORY: organisms-templatebuilderview--eight-columns
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--eight-columns-header in light
+    env:
+      STORY: organisms-templatebuilderview--eight-columns-header
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--eight-columns-header in dark
+    env:
+      STORY: organisms-templatebuilderview--eight-columns-header
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--eight-columns-header in extraDark
+    env:
+      STORY: organisms-templatebuilderview--eight-columns-header
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--narrow in light
+    env:
+      STORY: organisms-templatebuilderview--narrow
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--narrow in dark
+    env:
+      STORY: organisms-templatebuilderview--narrow
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--narrow in extraDark
+    env:
+      STORY: organisms-templatebuilderview--narrow
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview in light
+    env:
+      STORY: organisms-templatebuilderview--preview
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview in dark
+    env:
+      STORY: organisms-templatebuilderview--preview
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview in extraDark
+    env:
+      STORY: organisms-templatebuilderview--preview
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-unnamed in light
+    env:
+      STORY: organisms-templatebuilderview--preview-unnamed
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-unnamed in dark
+    env:
+      STORY: organisms-templatebuilderview--preview-unnamed
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-unnamed in extraDark
+    env:
+      STORY: organisms-templatebuilderview--preview-unnamed
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-saving in light
+    env:
+      STORY: organisms-templatebuilderview--preview-saving
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-saving in dark
+    env:
+      STORY: organisms-templatebuilderview--preview-saving
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-saving in extraDark
+    env:
+      STORY: organisms-templatebuilderview--preview-saving
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-warnings in light
+    env:
+      STORY: organisms-templatebuilderview--preview-warnings
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-warnings in dark
+    env:
+      STORY: organisms-templatebuilderview--preview-warnings
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-warnings in extraDark
+    env:
+      STORY: organisms-templatebuilderview--preview-warnings
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-error in light
+    env:
+      STORY: organisms-templatebuilderview--preview-error
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-error in dark
+    env:
+      STORY: organisms-templatebuilderview--preview-error
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-error in extraDark
+    env:
+      STORY: organisms-templatebuilderview--preview-error
+      THEME: extraDark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-narrow in light
+    env:
+      STORY: organisms-templatebuilderview--preview-narrow
+      THEME: light
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-narrow in dark
+    env:
+      STORY: organisms-templatebuilderview--preview-narrow
+      THEME: dark
+      CROP: builder-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-templatebuilderview--preview-narrow in extraDark
+    env:
+      STORY: organisms-templatebuilderview--preview-narrow
+      THEME: extraDark
+      CROP: builder-frame

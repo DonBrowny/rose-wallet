@@ -1,0 +1,128 @@
+# Visual test of the parts of the template builder (#119) against their baselines: the header row grid, the
+# "Rose needs" checklist, the column card in each state, and the role sheet.
+#
+#   pnpm test:visual template-builder-parts           compare
+#   pnpm test:visual:update template-builder-parts    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Template builder parts look
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-headerrowgrid--states in light
+    env:
+      STORY: molecules-headerrowgrid--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-headerrowgrid--states in dark
+    env:
+      STORY: molecules-headerrowgrid--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-headerrowgrid--states in extraDark
+    env:
+      STORY: molecules-headerrowgrid--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-needschecklist--states in light
+    env:
+      STORY: molecules-needschecklist--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-needschecklist--states in dark
+    env:
+      STORY: molecules-needschecklist--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-needschecklist--states in extraDark
+    env:
+      STORY: molecules-needschecklist--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-columnrolecard--states in light
+    env:
+      STORY: molecules-columnrolecard--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-columnrolecard--states in dark
+    env:
+      STORY: molecules-columnrolecard--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-columnrolecard--states in extraDark
+    env:
+      STORY: molecules-columnrolecard--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-columnrolesheet--open in light
+    env:
+      STORY: organisms-columnrolesheet--open
+      THEME: light
+      CROP: role-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-columnrolesheet--open in dark
+    env:
+      STORY: organisms-columnrolesheet--open
+      THEME: dark
+      CROP: role-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-columnrolesheet--open in extraDark
+    env:
+      STORY: organisms-columnrolesheet--open
+      THEME: extraDark
+      CROP: role-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-columnrolesheet--amount-elsewhere in light
+    env:
+      STORY: organisms-columnrolesheet--amount-elsewhere
+      THEME: light
+      CROP: role-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-columnrolesheet--amount-elsewhere in dark
+    env:
+      STORY: organisms-columnrolesheet--amount-elsewhere
+      THEME: dark
+      CROP: role-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-columnrolesheet--amount-elsewhere in extraDark
+    env:
+      STORY: organisms-columnrolesheet--amount-elsewhere
+      THEME: extraDark
+      CROP: role-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-columnrolesheet--long-name in light
+    env:
+      STORY: organisms-columnrolesheet--long-name
+      THEME: light
+      CROP: role-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-columnrolesheet--long-name in dark
+    env:
+      STORY: organisms-columnrolesheet--long-name
+      THEME: dark
+      CROP: role-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-columnrolesheet--long-name in extraDark
+    env:
+      STORY: organisms-columnrolesheet--long-name
+      THEME: extraDark
+      CROP: role-sheet
