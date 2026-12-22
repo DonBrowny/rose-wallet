@@ -94,7 +94,7 @@ describe('ImportStatementScreen', () => {
     mockParams = { template: 'new' }
     const { getByText, queryByText, rerender } = await renderScreen()
 
-    expect(mockScreenOptions).toHaveBeenLastCalledWith({ headerTitle: 'New Template' })
+    expect(mockScreenOptions).toHaveBeenLastCalledWith({ title: 'New template' })
     expect(queryByText('Past imports')).toBeNull()
     await fireEvent.press(getByText('Choose file'))
     expect(actions.pickFile).toHaveBeenLastCalledWith({ template: { templateId: null } })
@@ -105,7 +105,7 @@ describe('ImportStatementScreen', () => {
         <ImportStatementScreen />
       </QueryClientProvider>
     )
-    expect(mockScreenOptions).toHaveBeenLastCalledWith({ headerTitle: 'Edit Template' })
+    expect(mockScreenOptions).toHaveBeenLastCalledWith({ title: 'Edit template' })
     await fireEvent.press(getByText('Choose file'))
     expect(actions.pickFile).toHaveBeenLastCalledWith({ template: { templateId: 'hdfc-savings' } })
   })

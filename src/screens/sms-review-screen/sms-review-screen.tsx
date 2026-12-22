@@ -105,7 +105,7 @@ export function SmsReviewScreen() {
       smsOff={granted === false}
       onAllowSms={allowSms}
       onBack={() => router.back()}
-      onHome={() => router.dismissTo('/(tabs)')}
+      onHome={() => router.dismissTo('/')}
     />
   )
 }

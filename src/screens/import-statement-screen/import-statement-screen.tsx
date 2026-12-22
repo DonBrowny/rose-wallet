@@ -343,10 +343,10 @@ export function ImportStatementScreen() {
     }
   }
 
-  const title = templateMode ? (templateMode.templateId ? 'Edit Template' : 'New Template') : null
+  const title = templateMode ? (templateMode.templateId ? 'Edit template' : 'New template') : null
   return (
     <>
-      {title && <Stack.Screen options={{ headerTitle: title }} />}
+      {title && <Stack.Screen options={{ title }} />}
       {renderStep()}
     </>
   )

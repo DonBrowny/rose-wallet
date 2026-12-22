@@ -38,7 +38,7 @@ export function ManualEntryScreen() {
     saveExpense.mutate(
       { amount: Number(amount), categoryId, isCategoryPicked: pickedId !== null, name, occurredAt: new Date() },
       // Not called once the user has left: they stay where they went.
-      { onSuccess: () => router.dismissTo('/(tabs)') }
+      { onSuccess: () => router.dismissTo('/') }
     )
   }
 

@@ -26,7 +26,7 @@ jest.mock('@/utils/mmkv/storage', () => ({
 describe('GettingStartedScreen', () => {
   const mockRouter = {
     push: jest.fn(),
-    replace: jest.fn(),
+    dismissTo: jest.fn(),
   }
 
   beforeEach(() => {
@@ -125,7 +125,7 @@ describe('GettingStartedScreen', () => {
     await fireEvent.press(getByText('Skip tour'))
 
     expect(mockStorage.set).toHaveBeenCalledWith('app.getting_started_seen', true)
-    expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)')
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/')
   })
 
   it('shows congratulations screen when all tasks are completed', async () => {

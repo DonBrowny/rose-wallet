@@ -67,7 +67,8 @@ tags:
 - assertVisible:
     id: 'settings-list'
 
-# The statement screens are not rebuilt yet (#118 to #120): they keep their old header.
+# The statement screens are not rebuilt yet (#118 to #120), but have the AppBar (#113): its Back and Android's Back
+# both return to Settings.
 - scrollUntilVisible:
     element:
       id: 'settings-past-imports'
@@ -75,22 +76,36 @@ tags:
 - assertVisible: 'Past imports, 1 file · undo it'
 - tapOn:
     id: 'settings-import'
-- assertVisible: 'Import Statement'
+- assertNotVisible:
+    id: 'settings-list'
+- assertVisible: 'Import a statement'
 - back
 - assertVisible:
     id: 'settings-import'
 - tapOn:
     id: 'settings-templates'
-- assertVisible: 'Statement Templates'
+- assertNotVisible:
+    id: 'settings-list'
+- assertVisible: 'Statement templates'
 - back
 - assertVisible:
     id: 'settings-templates'
 - tapOn:
     id: 'settings-past-imports'
-- assertVisible: 'Past Imports'
+- assertNotVisible:
+    id: 'settings-list'
+- assertVisible: 'Past imports'
 - back
 - assertVisible:
     id: 'settings-past-imports'
+- tapOn:
+    id: 'settings-templates'
+- assertNotVisible:
+    id: 'settings-list'
+- assertVisible: 'Statement templates'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'settings-templates'
 
 # About: the version from the app config, and back.
 - scrollUntilVisible:
@@ -164,7 +179,8 @@ tags:
 - assertVisible: 'Food & dining, ₹2,081, \d+% of this month'
 - assertNotVisible: 'Pets, ₹899, \d+% of this month'
 
-# Show the tour again: the getting-started checklist (#121 rebuilds it).
+# Show the tour again: the getting-started checklist (#121 rebuilds it). It opens on top of Settings, so Android's Back
+# comes back to Settings; "Skip tour" goes to Home.
 - tapOn: 'Settings'
 - scrollUntilVisible:
     element:
@@ -173,11 +189,18 @@ tags:
 - tapOn:
     id: 'settings-tour'
 - assertVisible: 'Getting Started'
+- back
+- assertVisible:
+    id: 'settings-tour'
+- tapOn:
+    id: 'settings-tour'
+- assertVisible: 'Getting Started'
 - tapOn: 'Skip tour'
 - assertVisible:
     id: 'home-add'
 
-# Show onboarding again: back to the start (#114 rebuilds it).
+# Show onboarding again: back to the start (#114 rebuilds it). Android's Back goes to the step before, as its own Back
+# button does, and from the first step back to Settings.
 - tapOn: 'Settings'
 - scrollUntilVisible:
     element:
@@ -186,3 +209,10 @@ tags:
 - tapOn:
     id: 'settings-onboarding'
 - assertVisible: 'Hi, I am Rose'
+- tapOn: 'Get Started'
+- assertNotVisible: 'Hi, I am Rose'
+- back
+- assertVisible: 'Hi, I am Rose'
+- back
+- assertVisible:
+    id: 'settings-onboarding'

@@ -54,7 +54,7 @@ export function HomeScreen() {
         smsOff={smsBanner.visible}
         toReview={toReview.data?.length}
         onHistory={() => router.push('/(shared)/history')}
-        onSettings={() => router.navigate('/(tabs)/settings')}
+        onSettings={() => router.push('/(shared)/settings')}
         onEditBudget={() => setSheet('budget')}
         onAllCategories={() => router.push('/(shared)/categories')}
         onSeeAll={() => router.push('/(shared)/expenses')}

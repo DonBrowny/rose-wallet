@@ -1,6 +1,6 @@
 import { storage } from '@/utils/mmkv/storage'
-import { Redirect, useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { useCallback, useState } from 'react'
 import { Text } from 'react-native'
 
 // Dev only, like the gallery route: Metro hides this file and src/dev from a release build (metro.config.js), and
@@ -25,12 +25,18 @@ function save(params: Params): { done: boolean; error?: string } {
 }
 
 // `rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&budget=60000` saves the settings a device-test seed
-// needs (`pnpm device:data load`), then opens the app at its start, which reads them.
+// needs (`pnpm device:data load`), then goes back to the app's start, which reads them. Back, not a redirect: the start
+// is already under this screen (the root layout's anchor), and a redirect would put a second one on top.
 export default function SeedSettingsRoute() {
   const params = useLocalSearchParams<Params>()
   // Saved once, before the first render returns, so the start route reads the new settings.
   const [result] = useState(() => save(params))
 
-  if (!seedSettings || result.done) return <Redirect href='/' />
+  if (!seedSettings || result.done) return <GoToStart />
   return <Text testID='seed-settings-problem'>{result.error}</Text>
+}
+
+function GoToStart() {
+  useFocusEffect(useCallback(() => router.dismissTo('/'), []))
+  return null
 }

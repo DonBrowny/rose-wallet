@@ -1,0 +1,99 @@
+# Screen test of the navigation without a tab bar (#113) on the `standard` seed: Home is the hub, the old links open
+# the right screen, the on-screen Back and Android's Back both end on Home, Back on Home leaves the app, and the
+# gallery link still works. Each row of Settings is in settings-seeded.yaml; Categories and History in
+# categories-history-seeded.yaml.
+#
+#   pnpm test:screens navigation-seeded
+#
+# seed: standard
+appId: com.rosewallet.app
+name: Navigation on the standard seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+# No tab bar and no floating button over it (its label was "Add expense"; Home's own is "Add an expense").
+- assertNotVisible: 'Add expense'
+- assertVisible:
+    id: 'home-add'
+
+# History and Settings open from the Home header; both Backs come back.
+- tapOn: 'History'
+- assertVisible:
+    id: 'history-list'
+- assertNotVisible: 'Add expense'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'home-add'
+- tapOn: 'History'
+- assertVisible:
+    id: 'history-list'
+- back
+- assertVisible:
+    id: 'home-add'
+- tapOn: 'Settings'
+- assertVisible:
+    id: 'settings-list'
+- assertNotVisible: 'Add expense'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'home-add'
+
+# The old links open their screens, on top of Home.
+- openLink: 'rosewallet:///settings'
+- assertVisible:
+    id: 'settings-list'
+- back
+- assertVisible:
+    id: 'home-add'
+# The ticket's form of the link, with two slashes.
+- openLink: 'rosewallet://settings'
+- assertVisible:
+    id: 'settings-list'
+- back
+- assertVisible:
+    id: 'home-add'
+- openLink: 'rosewallet:///settings/about'
+- assertVisible:
+    id: 'about-version'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'home-add'
+- openLink: 'rosewallet:///expenses'
+- assertVisible: '\w+ expenses'
+- back
+- assertVisible:
+    id: 'home-add'
+# The Analytics tab is gone: its link opens History.
+- openLink: 'rosewallet:///analytics'
+- assertVisible:
+    id: 'history-list'
+- back
+- assertVisible:
+    id: 'home-add'
+
+# A statement screen, not rebuilt yet, has the AppBar: its Back goes back.
+- openLink: 'rosewallet:///statement-imports'
+- assertNotVisible:
+    id: 'home-add'
+- assertVisible: 'Past imports'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'home-add'
+
+# The dev-only gallery still opens from its link.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-aboutview--about
+      THEME: light
+- back
+- assertVisible:
+    id: 'home-add'
+
+# Back on Home leaves the app.
+- back
+- assertNotVisible:
+    id: 'home-add'
+- runFlow: ../common/open-home.yaml

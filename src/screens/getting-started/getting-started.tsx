@@ -21,7 +21,7 @@ export function GettingStartedScreen() {
 
   const completeOnboarding = () => {
     storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, true)
-    router.replace('/(tabs)')
+    router.dismissTo('/')
   }
 
   useEffect(() => {

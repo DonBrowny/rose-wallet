@@ -18,6 +18,10 @@ import migrations from '../drizzle/migrations'
 
 const db = getDrizzleDb()
 
+// Home (`index`) sits under every screen, also one opened cold from a link such as `rosewallet://settings`, so Back
+// always has somewhere to go: the on-screen Back and Android's Back both end on Home.
+export const unstable_settings = { anchor: 'index' }
+
 const ONE_MINUTE = 1000 * 60
 
 const queryClient = new QueryClient({
@@ -97,10 +101,6 @@ export default function Root() {
                     <Stack screenOptions={{ headerShown: false }}>
                       <Stack.Screen
                         name='index'
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name='(tabs)'
                         options={{ headerShown: false }}
                       />
                       <Stack.Screen
