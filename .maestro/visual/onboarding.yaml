@@ -1,0 +1,393 @@
+# Visual test of onboarding (#114): the privacy, budget and categories steps in each of their states, against their
+# baselines. The screen flows (screens/onboarding*.yaml) test the real screen.
+#
+#   pnpm test:visual onboarding           compare
+#   pnpm test:visual:update onboarding    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Onboarding looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingprivacyview--asks-for-sms in light
+    env:
+      STORY: organisms-onboardingprivacyview--asks-for-sms
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingprivacyview--asks-for-sms in dark
+    env:
+      STORY: organisms-onboardingprivacyview--asks-for-sms
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingprivacyview--asks-for-sms in extraDark
+    env:
+      STORY: organisms-onboardingprivacyview--asks-for-sms
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingprivacyview--sms-allowed in light
+    env:
+      STORY: organisms-onboardingprivacyview--sms-allowed
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingprivacyview--sms-allowed in dark
+    env:
+      STORY: organisms-onboardingprivacyview--sms-allowed
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingprivacyview--sms-allowed in extraDark
+    env:
+      STORY: organisms-onboardingprivacyview--sms-allowed
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingprivacyview--starting in light
+    env:
+      STORY: organisms-onboardingprivacyview--starting
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingprivacyview--starting in dark
+    env:
+      STORY: organisms-onboardingprivacyview--starting
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingprivacyview--starting in extraDark
+    env:
+      STORY: organisms-onboardingprivacyview--starting
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingprivacyview--narrow in light
+    env:
+      STORY: organisms-onboardingprivacyview--narrow
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingprivacyview--narrow in dark
+    env:
+      STORY: organisms-onboardingprivacyview--narrow
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingprivacyview--narrow in extraDark
+    env:
+      STORY: organisms-onboardingprivacyview--narrow
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--default in light
+    env:
+      STORY: organisms-onboardingbudgetview--default
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--default in dark
+    env:
+      STORY: organisms-onboardingbudgetview--default
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--default in extraDark
+    env:
+      STORY: organisms-onboardingbudgetview--default
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--own-amount in light
+    env:
+      STORY: organisms-onboardingbudgetview--own-amount
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--own-amount in dark
+    env:
+      STORY: organisms-onboardingbudgetview--own-amount
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--own-amount in extraDark
+    env:
+      STORY: organisms-onboardingbudgetview--own-amount
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--largest in light
+    env:
+      STORY: organisms-onboardingbudgetview--largest
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--largest in dark
+    env:
+      STORY: organisms-onboardingbudgetview--largest
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--largest in extraDark
+    env:
+      STORY: organisms-onboardingbudgetview--largest
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--smallest in light
+    env:
+      STORY: organisms-onboardingbudgetview--smallest
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--smallest in dark
+    env:
+      STORY: organisms-onboardingbudgetview--smallest
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--smallest in extraDark
+    env:
+      STORY: organisms-onboardingbudgetview--smallest
+      THEME: extraDark
+      CROP: onboarding-frame
+# A fresh app every so often: after many story links, stories stop showing (common/restart-app.yaml).
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--saved-larger in light
+    env:
+      STORY: organisms-onboardingbudgetview--saved-larger
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--saved-larger in dark
+    env:
+      STORY: organisms-onboardingbudgetview--saved-larger
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--saved-larger in extraDark
+    env:
+      STORY: organisms-onboardingbudgetview--saved-larger
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--narrow in light
+    env:
+      STORY: organisms-onboardingbudgetview--narrow
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--narrow in dark
+    env:
+      STORY: organisms-onboardingbudgetview--narrow
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingbudgetview--narrow in extraDark
+    env:
+      STORY: organisms-onboardingbudgetview--narrow
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--full in light
+    env:
+      STORY: organisms-onboardingcategoriesview--full
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--full in dark
+    env:
+      STORY: organisms-onboardingcategoriesview--full
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--full in extraDark
+    env:
+      STORY: organisms-onboardingcategoriesview--full
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--two-chosen in light
+    env:
+      STORY: organisms-onboardingcategoriesview--two-chosen
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--two-chosen in dark
+    env:
+      STORY: organisms-onboardingcategoriesview--two-chosen
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--two-chosen in extraDark
+    env:
+      STORY: organisms-onboardingcategoriesview--two-chosen
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--none-chosen in light
+    env:
+      STORY: organisms-onboardingcategoriesview--none-chosen
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--none-chosen in dark
+    env:
+      STORY: organisms-onboardingcategoriesview--none-chosen
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--none-chosen in extraDark
+    env:
+      STORY: organisms-onboardingcategoriesview--none-chosen
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--own-narrow in light
+    env:
+      STORY: organisms-onboardingcategoriesview--own-narrow
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--own-narrow in dark
+    env:
+      STORY: organisms-onboardingcategoriesview--own-narrow
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--own-narrow in extraDark
+    env:
+      STORY: organisms-onboardingcategoriesview--own-narrow
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--many in light
+    env:
+      STORY: organisms-onboardingcategoriesview--many
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--many in dark
+    env:
+      STORY: organisms-onboardingcategoriesview--many
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--many in extraDark
+    env:
+      STORY: organisms-onboardingcategoriesview--many
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--saving in light
+    env:
+      STORY: organisms-onboardingcategoriesview--saving
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--saving in dark
+    env:
+      STORY: organisms-onboardingcategoriesview--saving
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--saving in extraDark
+    env:
+      STORY: organisms-onboardingcategoriesview--saving
+      THEME: extraDark
+      CROP: onboarding-frame
+# A fresh app every so often: after many story links, stories stop showing (common/restart-app.yaml).
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--loading in light
+    env:
+      STORY: organisms-onboardingcategoriesview--loading
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--loading in dark
+    env:
+      STORY: organisms-onboardingcategoriesview--loading
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--loading in extraDark
+    env:
+      STORY: organisms-onboardingcategoriesview--loading
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--failed in light
+    env:
+      STORY: organisms-onboardingcategoriesview--failed
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--failed in dark
+    env:
+      STORY: organisms-onboardingcategoriesview--failed
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--failed in extraDark
+    env:
+      STORY: organisms-onboardingcategoriesview--failed
+      THEME: extraDark
+      CROP: onboarding-frame
