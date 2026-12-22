@@ -68,6 +68,10 @@ env:
     id: 'formats-filter-inUse'
 - tapOn:
     id: 'formats-card-0'
+# The toast about the first format lies over this screen's buttons until it goes, after 8 s.
+- extendedWaitUntil:
+    notVisible: 'Format ignored'
+    timeout: 20000
 - tapOn:
     id: 'format-stop-using'
 - extendedWaitUntil:

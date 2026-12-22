@@ -6,6 +6,10 @@ name: Approve a message format
 ---
 - runFlow: _find-format.yaml
 - tapOn: '.*, Needs review, .*${TEXT}.*'
+# The toast of a format approved just before lies over the buttons until it goes.
+- extendedWaitUntil:
+    notVisible: 'Format in use'
+    timeout: 15000
 - extendedWaitUntil:
     visible:
       id: 'tagging-next'
