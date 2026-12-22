@@ -56,10 +56,12 @@ tags:
     id: 'settings-reset'
 - tapOn: 'Reset'
 - extendedWaitUntil:
-    visible: 'Hi, I am Rose'
+    visible:
+      id: 'onboarding-start'
     timeout: 60000
 # Started again with nothing: onboarding comes back after a restart too.
 - runFlow: ../common/restart-app.yaml
 - extendedWaitUntil:
-    visible: 'Hi, I am Rose'
+    visible:
+      id: 'onboarding-start'
     timeout: 30000

@@ -199,8 +199,8 @@ tags:
 - assertVisible:
     id: 'home-add'
 
-# Show onboarding again: back to the start (#114 rebuilds it). Android's Back goes to the step before, as its own Back
-# button does, and from the first step back to Settings.
+# Show onboarding again: back to the start. Android's Back goes to the step before, as its own Back button does, and
+# from the first page back to Settings. onboarding-replay-seeded.yaml goes through to the end.
 - tapOn: 'Settings'
 - scrollUntilVisible:
     element:
@@ -208,11 +208,15 @@ tags:
     direction: DOWN
 - tapOn:
     id: 'settings-onboarding'
-- assertVisible: 'Hi, I am Rose'
-- tapOn: 'Get Started'
-- assertNotVisible: 'Hi, I am Rose'
+- assertVisible:
+    id: 'onboarding-start'
+- tapOn:
+    id: 'onboarding-start'
+- assertVisible:
+    id: 'onboarding-budget'
 - back
-- assertVisible: 'Hi, I am Rose'
+- assertVisible:
+    id: 'onboarding-start'
 - back
 - assertVisible:
     id: 'settings-onboarding'

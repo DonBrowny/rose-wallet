@@ -22,3 +22,17 @@ export async function allowSmsAccess(): Promise<boolean> {
   if (result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN && !willPrompt) await Linking.openSettings()
   return result === PermissionsAndroid.RESULTS.GRANTED
 }
+
+/**
+ * Onboarding's ask: the system prompt once, if SMS access is not allowed yet, and never the app's settings. Resolves
+ * to whether it is granted; a refusal, or a prompt Android no longer shows, is false.
+ */
+export async function askSmsAccess(): Promise<boolean> {
+  const permission = PermissionsAndroid.PERMISSIONS.READ_SMS
+  try {
+    if (await PermissionsAndroid.check(permission)) return true
+    return (await PermissionsAndroid.request(permission)) === PermissionsAndroid.RESULTS.GRANTED
+  } catch {
+    return false
+  }
+}

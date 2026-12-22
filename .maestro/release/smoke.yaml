@@ -1,5 +1,5 @@
 # Smoke test of a release build (#99): no Metro, and no INTERNET permission in a beta or production build.
-# From a fresh install it goes through onboarding (Reanimated's step animations, the bundled fonts), reads the
+# From a fresh install it goes through onboarding (the slider's gestures, the bundled fonts), reads the
 # phone's messages into message formats, and imports a statement through the system file picker.
 #
 # Not run by `pnpm test:screens`. Before it, on the Pixel_9:
@@ -24,30 +24,20 @@ tags:
     permissions:
       sms: allow
 - extendedWaitUntil:
-    visible: 'Get Started'
+    visible: 'Set up in 30 seconds'
     timeout: 60000
-- takeScreenshot: release-smoke-1-intro
-- tapOn: 'Get Started'
+- takeScreenshot: release-smoke-1-privacy
+- tapOn: 'Set up in 30 seconds'
 - extendedWaitUntil:
-    visible: 'Privacy & Data Security'
+    visible: 'Continue'
     timeout: 10000
-- tapOn: 'Next'
-
-# Four categories: preselected when the database has favourites, else tapped.
-- runFlow:
-    when:
-      notVisible: 'Enter amount'
-    commands:
-      - tapOn: 'Transportation'
-      - tapOn: 'Food'
-      - tapOn: 'Groceries'
-      - tapOn: 'Utilities'
-      - tapOn: 'Next'
-- tapOn: 'Monthly Budget'
-- eraseText
-- inputText: '30000'
-- hideKeyboard
-- tapOn: 'Finish'
+- tapOn: '₹40,000'
+- tapOn: 'Continue'
+# The design's ten, the first four chosen: preselected for a new install.
+- extendedWaitUntil:
+    visible: 'Start tracking'
+    timeout: 10000
+- tapOn: 'Start tracking'
 - extendedWaitUntil:
     visible: 'Skip tour'
     timeout: 10000

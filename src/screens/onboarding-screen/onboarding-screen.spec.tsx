@@ -1,99 +1,51 @@
-import * as categoriesRepository from '@/services/database/categories-repository'
-import * as useCategories from '@/hooks/use-categories'
-import * as smsPermission from '@/services/sms-parsing/sms-permission-service'
+import type { Category } from '@/db/schema'
+import { getAllCategories, saveOnboardingCategories } from '@/services/database/categories-repository'
+import { askSmsAccess } from '@/services/sms-parsing/allow-sms-access'
+import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { showToast } from '@/ui/molecules/toast/toast-host'
 import { storage } from '@/utils/mmkv/storage'
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
-import React from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { BackHandler } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { OnboardingScreen } from './onboarding-screen'
 
-// Mock useGetFavoriteCategories hook
-jest.spyOn(useCategories, 'useGetFavoriteCategories').mockReturnValue({ data: undefined } as any)
+const mockRouter = { replace: jest.fn(), dismissTo: jest.fn() }
 
-// Mock the ESM native module to avoid transform issues in Jest
-jest.mock('rose-sms-reader', () => ({
-  checkSMSPermission: jest.fn(async () => ({ granted: true, canAskAgain: true, message: 'ok' })),
-  requestSMSPermission: jest.fn(async () => ({ granted: true, canAskAgain: true, message: 'ok' })),
-  isAvailable: jest.fn(async () => true),
-  readSMS: jest.fn(async () => []),
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter }))
+// 22 December 2026: a month of 31 days.
+jest.mock('@/hooks/use-today', () => ({ useToday: () => new Date(2026, 11, 22) }))
+jest.mock('rose-sms-reader', () => ({}))
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
+jest.mock('@/services/database/categories-repository')
+jest.mock('@/services/sms-parsing/allow-sms-access')
+jest.mock('@/services/sms-parsing/sms-permission-service', () => ({
+  SMSPermissionService: { checkPermission: jest.fn() },
+}))
+jest.mock('@/ui/molecules/toast/toast-host', () => ({
+  ...jest.requireActual('@/ui/molecules/toast/toast-host'),
+  showToast: jest.fn(),
 }))
 
-// Mock MMKV storage module
-jest.mock('@/utils/mmkv/storage', () => ({
-  storage: { set: jest.fn(), getBoolean: jest.fn(() => undefined) },
-}))
-jest.mock('@/hooks/use-monthly-budget', () => ({
-  useMonthlyBudget: () => ({ monthlyBudget: 50000, setMonthlyBudget: jest.fn() }),
-}))
+const TEN = [
+  'Food & dining',
+  'Groceries',
+  'Transport',
+  'Bills',
+  'Shopping',
+  'Health',
+  'Entertainment',
+  'Rent & home',
+  'Gifts',
+  'Learning',
+]
 
-// Mock categories repository
-jest.spyOn(categoriesRepository, 'setFavoriteCategories').mockResolvedValue([])
-
-jest.spyOn(smsPermission.SMSPermissionService, 'requestPermissionWithExplanation').mockResolvedValue({
-  granted: true,
-  canAskAgain: true,
-  message: 'ok',
-} as any)
-
-// expo-router's exports cannot be spied on since expo-router 58, so the module is mocked.
-const mockReplace = jest.fn()
-const mockDismissTo = jest.fn()
-jest.mock('expo-router', () => ({
-  ...jest.requireActual('expo-router'),
-  useRouter: () => ({ replace: mockReplace, dismissTo: mockDismissTo }),
-}))
-
-async function finishAllSteps() {
-  const { getByText, getByLabelText } = await render(<OnboardingScreen />)
-
-  // Step 0 -> Step 1 (Privacy)
-  await act(async () => {
-    await fireEvent.press(getByText('Get Started'))
-  })
-
-  // Step 1 -> Step 2 (Categories)
-  await act(async () => {
-    await fireEvent.press(getByText('Next'))
-  })
-
-  // Now on step 2: categories selection
-  expect(getByText('Quick Categories')).toBeTruthy()
-
-  // Select 4 categories
-  await act(async () => {
-    await fireEvent.press(getByText('Transportation'))
-  })
-  await act(async () => {
-    await fireEvent.press(getByText('Food'))
-  })
-  await act(async () => {
-    await fireEvent.press(getByText('Groceries'))
-  })
-  await act(async () => {
-    await fireEvent.press(getByText('Utilities'))
-  })
-
-  // Step 2 -> Step 3 (Budget)
-  await act(async () => {
-    await fireEvent.press(getByText('Next'))
-  })
-
-  // Wait for categories to be saved and step to advance
-  await waitFor(() => {
-    expect(getByText('Set Your Monthly Budget')).toBeTruthy()
-  })
-
-  const input = getByLabelText('Monthly Budget')
-  await act(async () => {
-    await fireEvent.changeText(input, '4500')
-  })
-
-  await act(async () => {
-    await fireEvent.press(getByText('Finish'))
-  })
+function category(id: number, name: string, isFavorite: boolean): Category {
+  return { id, name, parentId: null, isFavorite, icon: null, colorSlot: id }
 }
 
+// Android's Back: the listeners from the last added, until one returns true. Resolves to whether one did.
 let backListeners: Parameters<typeof BackHandler.addEventListener>[1][] = []
 
 async function pressAndroidBack() {
@@ -104,64 +56,296 @@ async function pressAndroidBack() {
   return handled
 }
 
+function setSmsAccess(granted: boolean) {
+  jest.mocked(SMSPermissionService.checkPermission).mockResolvedValue({ granted, canAskAgain: true, message: '' })
+}
+
+let queryClient: QueryClient
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  storage.clearAll()
+  setSmsAccess(false)
+  jest.mocked(askSmsAccess).mockResolvedValue(false)
+  jest.mocked(getAllCategories).mockResolvedValue([])
+  jest.mocked(saveOnboardingCategories).mockResolvedValue([])
+  queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
+  })
+  backListeners = []
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, listener) => {
+    backListeners.push(listener)
+    return { remove: () => (backListeners = backListeners.filter((other) => other !== listener)) }
+  })
+})
+
+afterEach(() => {
+  queryClient.clear()
+})
+
+async function renderOnboarding() {
+  await render(
+    <GestureHandlerRootView>
+      <QueryClientProvider client={queryClient}>
+        <OnboardingScreen />
+      </QueryClientProvider>
+    </GestureHandlerRootView>
+  )
+}
+
+function button(name: string) {
+  return screen.getByRole('button', { name })
+}
+
+async function press(name: string) {
+  await fireEvent.press(button(name))
+  await act(async () => {})
+}
+
+/** One step up on the slider, as TalkBack's increment does: ₹2,500 more. */
+async function raiseBudget() {
+  await fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+}
+
+async function toBudget() {
+  await renderOnboarding()
+  await press('Set up in 30 seconds')
+  await screen.findByText('Step 1 of 2')
+}
+
+async function toCategories() {
+  await toBudget()
+  await press('Continue')
+  await screen.findByTestId('onboarding-category-list')
+}
+
 describe('OnboardingScreen', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-    jest.mocked(storage.getBoolean).mockReturnValue(undefined)
-    backListeners = []
-    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, listener) => {
-      backListeners.push(listener)
-      return { remove: () => (backListeners = backListeners.filter((other) => other !== listener)) }
+  describe('privacy', () => {
+    it('says Android may ask for SMS access next, while it is not allowed', async () => {
+      await renderOnboarding()
+
+      expect(await screen.findByTestId('onboarding-sms-note')).toBeTruthy()
+      expect(screen.getByText('No internet permission requested')).toBeTruthy()
+    })
+
+    it('says nothing about SMS access once it is allowed', async () => {
+      setSmsAccess(true)
+      await renderOnboarding()
+      await act(async () => {})
+
+      expect(screen.queryByTestId('onboarding-sms-note')).toBeNull()
+    })
+
+    it('asks once when the button is tapped twice in a row', async () => {
+      await renderOnboarding()
+
+      await act(async () => {
+        const start = button('Set up in 30 seconds')
+        fireEvent.press(start)
+        fireEvent.press(start)
+      })
+
+      expect(askSmsAccess).toHaveBeenCalledTimes(1)
+    })
+
+    it('asks for SMS access on the way to the budget, and goes on when it is refused', async () => {
+      await toBudget()
+
+      expect(askSmsAccess).toHaveBeenCalledTimes(1)
+      expect(screen.getByText('What can you spend\nthis month?')).toBeTruthy()
     })
   })
 
-  it('goes to the step before on Android Back, as the on-screen Back does, and leaves from the first', async () => {
-    const { getByText } = await render(<OnboardingScreen />)
-    await act(async () => {
-      await fireEvent.press(getByText('Get Started'))
+  describe('budget', () => {
+    it('offers ₹60,000 when no budget is saved, with what it means a day this month', async () => {
+      await toBudget()
+
+      expect(screen.getByTestId('onboarding-budget-input-amount')).toHaveTextContent('60,000')
+      expect(screen.getByText('≈ ₹1,935 a day across 31 days')).toBeTruthy()
     })
 
-    expect(await pressAndroidBack()).toBe(true)
-    expect(getByText('Hi, I am Rose')).toBeTruthy()
-    expect(await pressAndroidBack()).toBe(false)
-  })
+    it('starts from the saved budget when onboarding is shown again', async () => {
+      storage.set(MMKV_KEYS.BUDGET.MONTHLY_BUDGET, 85000)
+      await toBudget()
 
-  it('renders first step and advances with Get Started', async () => {
-    const { getByText } = await render(<OnboardingScreen />)
-    expect(getByText('Hi, I am Rose')).toBeTruthy()
-
-    // Advance from step 0 using Get Started
-    await act(async () => {
-      await fireEvent.press(getByText('Get Started'))
+      expect(screen.getByTestId('onboarding-budget-input-amount')).toHaveTextContent('85,000')
     })
-    // Now privacy step
-    expect(getByText('Privacy & Data Security')).toBeTruthy()
-  })
 
-  it('requests permission on privacy step Next', async () => {
-    const { getByText } = await render(<OnboardingScreen />)
-    await act(async () => {
-      await fireEvent.press(getByText('Get Started'))
+    it('follows the slider', async () => {
+      await toBudget()
+
+      await raiseBudget()
+
+      expect(screen.getByTestId('onboarding-budget-input-amount')).toHaveTextContent('62,500')
+      expect(screen.getByText('≈ ₹2,016 a day across 31 days')).toBeTruthy()
     })
-    await act(async () => {
-      await fireEvent.press(getByText('Next'))
+  })
+
+  describe('categories', () => {
+    it('offers a new user the design’s ten, the first four chosen', async () => {
+      await toCategories()
+
+      for (const name of TEN) expect(button(name)).toBeTruthy()
+      expect(button('Food & dining').props.accessibilityState).toMatchObject({ selected: true })
+      expect(button('Shopping').props.accessibilityState).toMatchObject({ selected: false, disabled: true })
+      expect(screen.getByTestId('onboarding-count')).toHaveTextContent('4 of 4 selected')
+      expect(screen.getByTestId('onboarding-full-note')).toBeTruthy()
     })
-    await waitFor(() => expect(smsPermission.SMSPermissionService.requestPermissionWithExplanation).toHaveBeenCalled())
+
+    it('takes four at most: one cleared lets another in', async () => {
+      await toCategories()
+
+      await press('Bills')
+      expect(screen.queryByTestId('onboarding-full-note')).toBeNull()
+      expect(button('Shopping').props.accessibilityState).toMatchObject({ disabled: false })
+      await press('Shopping')
+
+      expect(button('Shopping').props.accessibilityState).toMatchObject({ selected: true })
+      expect(button('Bills').props.accessibilityState).toMatchObject({ selected: false, disabled: true })
+    })
+
+    it('offers an existing user their own categories, with those on the strip chosen', async () => {
+      jest
+        .mocked(getAllCategories)
+        .mockResolvedValue([category(1, 'Pets', true), category(2, 'Fuel', false), category(3, 'Rent', true)])
+      await toCategories()
+
+      expect(screen.queryByText('Food & dining')).toBeNull()
+      expect(button('Pets').props.accessibilityState).toMatchObject({ selected: true })
+      expect(button('Fuel').props.accessibilityState).toMatchObject({ selected: false })
+      expect(screen.getByTestId('onboarding-count')).toHaveTextContent('2 of 4 selected')
+    })
+
+    it('shows a problem and tries again when the categories cannot be loaded', async () => {
+      jest.mocked(getAllCategories).mockRejectedValueOnce(new Error('disk'))
+      await toBudget()
+      await press('Continue')
+
+      expect(await screen.findByTestId('onboarding-categories-error')).toBeTruthy()
+      expect(button('Start tracking').props.accessibilityState).toMatchObject({ disabled: true })
+      await press('Try again')
+
+      expect(await screen.findByTestId('onboarding-category-list')).toBeTruthy()
+      expect(button('Start tracking').props.accessibilityState).toMatchObject({ disabled: false })
+    })
   })
 
-  it('completes all steps and finishes onboarding', async () => {
-    await finishAllSteps()
+  describe('Start tracking', () => {
+    it('saves the ten, the four chosen, the budget and the flag, then opens getting started', async () => {
+      await toCategories()
 
-    expect(storage.set).toHaveBeenCalledWith(MMKV_KEYS.APP.ONBOARDING_COMPLETED, true)
-    expect(mockReplace).toHaveBeenCalledWith('/(shared)/getting-started')
+      await press('Start tracking')
+
+      expect(saveOnboardingCategories).toHaveBeenCalledWith(TEN, TEN.slice(0, 4))
+      expect(storage.getNumber(MMKV_KEYS.BUDGET.MONTHLY_BUDGET)).toBe(60000)
+      expect(storage.getBoolean(MMKV_KEYS.APP.ONBOARDING_COMPLETED)).toBe(true)
+      expect(mockRouter.replace).toHaveBeenCalledWith('/(shared)/getting-started')
+    })
+
+    it('can save no categories at all', async () => {
+      await toCategories()
+      for (const name of TEN.slice(0, 4)) await press(name)
+
+      await press('Start tracking')
+
+      expect(saveOnboardingCategories).toHaveBeenCalledWith(TEN, [])
+    })
+
+    it('saves no budget after Skip for now', async () => {
+      await toBudget()
+      await press('Skip for now')
+      await screen.findByTestId('onboarding-category-list')
+
+      await press('Start tracking')
+
+      expect(storage.getNumber(MMKV_KEYS.BUDGET.MONTHLY_BUDGET)).toBeUndefined()
+      expect(storage.getBoolean(MMKV_KEYS.APP.ONBOARDING_COMPLETED)).toBe(true)
+    })
+
+    it('keeps the saved budget after Skip for now, and lands on Home when shown again', async () => {
+      storage.set(MMKV_KEYS.BUDGET.MONTHLY_BUDGET, 85000)
+      storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, true)
+      jest.mocked(getAllCategories).mockResolvedValue([category(1, 'Pets', true)])
+      await toBudget()
+      await raiseBudget()
+      await press('Skip for now')
+      await screen.findByTestId('onboarding-category-list')
+
+      await press('Start tracking')
+
+      expect(saveOnboardingCategories).toHaveBeenCalledWith(['Pets'], ['Pets'])
+      expect(storage.getNumber(MMKV_KEYS.BUDGET.MONTHLY_BUDGET)).toBe(85000)
+      expect(mockRouter.dismissTo).toHaveBeenCalledWith('/')
+    })
+
+    it('saves nothing before Start tracking', async () => {
+      await toBudget()
+      await raiseBudget()
+      await press('Continue')
+      await screen.findByTestId('onboarding-category-list')
+      await press('Back')
+      await press('Back')
+
+      expect(saveOnboardingCategories).not.toHaveBeenCalled()
+      expect(storage.getNumber(MMKV_KEYS.BUDGET.MONTHLY_BUDGET)).toBeUndefined()
+      expect(storage.getBoolean(MMKV_KEYS.APP.ONBOARDING_COMPLETED)).toBeUndefined()
+    })
+
+    it('stays, says so, and is not done when the save fails', async () => {
+      jest.mocked(saveOnboardingCategories).mockRejectedValue(new Error('disk full'))
+      await toCategories()
+
+      await press('Start tracking')
+
+      await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'warning' })))
+      expect(storage.getBoolean(MMKV_KEYS.APP.ONBOARDING_COMPLETED)).toBeUndefined()
+      expect(storage.getNumber(MMKV_KEYS.BUDGET.MONTHLY_BUDGET)).toBeUndefined()
+      expect(mockRouter.replace).not.toHaveBeenCalled()
+      expect(button('Start tracking')).toBeTruthy()
+    })
+
+    it('turns off while saving, so a second tap saves nothing twice', async () => {
+      jest.mocked(saveOnboardingCategories).mockReturnValue(new Promise(() => {}))
+      await toCategories()
+
+      await fireEvent.press(button('Start tracking'))
+      await waitFor(() => expect(button('Start tracking').props.accessibilityState).toMatchObject({ disabled: true }))
+      await fireEvent.press(button('Start tracking'))
+
+      expect(saveOnboardingCategories).toHaveBeenCalledTimes(1)
+    })
   })
 
-  it('goes back to Home when getting started was already seen', async () => {
-    jest.mocked(storage.getBoolean).mockImplementation((key) => key === MMKV_KEYS.APP.GETTING_STARTED_SEEN)
+  describe('Back', () => {
+    it('goes to the step before, on screen', async () => {
+      await toCategories()
 
-    await finishAllSteps()
+      await press('Back')
+      expect(screen.getByText('Step 1 of 2')).toBeTruthy()
+      await press('Back')
+      expect(button('Set up in 30 seconds')).toBeTruthy()
+    })
 
-    expect(mockDismissTo).toHaveBeenCalledWith('/')
-    expect(mockReplace).not.toHaveBeenCalled()
+    it('goes to the step before on Android Back too, and leaves from the first page', async () => {
+      await toCategories()
+
+      expect(await pressAndroidBack()).toBe(true)
+      expect(screen.getByText('Step 1 of 2')).toBeTruthy()
+      expect(await pressAndroidBack()).toBe(true)
+      expect(button('Set up in 30 seconds')).toBeTruthy()
+      expect(await pressAndroidBack()).toBe(false)
+    })
+
+    it('keeps the choices made on the way back and forth', async () => {
+      await toCategories()
+      await press('Bills')
+      await press('Back')
+      await raiseBudget()
+      await press('Continue')
+
+      expect(button('Bills').props.accessibilityState).toMatchObject({ selected: false })
+      await press('Back')
+      expect(screen.getByTestId('onboarding-budget-input-amount')).toHaveTextContent('62,500')
+    })
   })
 })

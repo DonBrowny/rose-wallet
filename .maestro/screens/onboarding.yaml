@@ -1,0 +1,127 @@
+# Screen test of onboarding (#114) on a new install (the `fresh-install` seed), with SMS access refused: the three
+# steps in order, Back on screen and Android's Back, the SMS prompt refused without blocking anything, a budget from a
+# preset, four categories with one swapped, and Home at the end with its "SMS access off" banner.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+#   pnpm test:screens onboarding
+#
+# Then `pnpm device:data check onboarding-new-user`: the ten categories and the four on the Home strip.
+#
+# seed: fresh-install changes-data
+appId: com.rosewallet.app
+name: Onboarding on a new install, SMS access refused
+tags:
+  - screens
+  - seeded
+env:
+  METRO_PORT: '8081'
+---
+- launchApp:
+    permissions:
+      sms: deny
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-start'
+    timeout: 120000
+
+# Privacy: the promises, and the line about the SMS prompt.
+- assertVisible: 'No internet permission requested'
+- assertVisible: 'No analytics, no crash reporting, no ads'
+- assertVisible: 'Stored only on this phone — yours to export or wipe'
+- assertVisible:
+    id: 'onboarding-sms-note'
+- tapOn:
+    id: 'onboarding-start'
+# Refused. Android may no longer show the prompt after an earlier run refused it twice.
+- runFlow:
+    when:
+      visible: 'Don.t allow'
+    commands:
+      - tapOn: 'Don.t allow'
+
+# Budget: ₹60,000 to start, then a preset.
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-budget'
+    timeout: 10000
+- assertVisible: 'STEP 1 OF 2'
+- assertVisible:
+    id: 'onboarding-budget-input-amount'
+    text: '60,000'
+- assertVisible: '≈ ₹[\d,]+ a day across \d+ days'
+- assertVisible: 'Skip for now'
+# Android's Back goes to the step before, as the on-screen Back does.
+- back
+- assertVisible:
+    id: 'onboarding-start'
+- tapOn:
+    id: 'onboarding-start'
+- runFlow:
+    when:
+      visible: 'Don.t allow'
+    commands:
+      - tapOn: 'Don.t allow'
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-budget'
+    timeout: 10000
+- tapOn:
+    id: 'onboarding-budget-input-preset-85000'
+- assertVisible:
+    id: 'onboarding-budget-input-amount'
+    text: '85,000'
+- tapOn: 'Continue'
+
+# Categories: the design's ten, the first four chosen; four is the most.
+- assertVisible:
+    id: 'onboarding-categories'
+- assertVisible: 'STEP 2 OF 2'
+- assertVisible:
+    id: 'onboarding-categories-text'
+    text: '.*4 of 4 selected'
+- assertVisible: 'Four is the maximum. Remove one to swap it out.'
+- assertVisible: 'Food & dining'
+- assertVisible: 'Learning'
+- assertNotVisible: 'Add your own'
+- tapOn: 'Bills'
+- assertVisible:
+    id: 'onboarding-categories-text'
+    text: '.*3 of 4 selected'
+- assertNotVisible: 'Four is the maximum. Remove one to swap it out.'
+- tapOn: 'Health'
+- assertVisible:
+    id: 'onboarding-categories-text'
+    text: '.*4 of 4 selected'
+# Back and forth keeps the budget and the choice.
+- tapOn:
+    id: 'onboarding-categories-back'
+- assertVisible:
+    id: 'onboarding-budget-input-amount'
+    text: '85,000'
+- tapOn: 'Continue'
+- assertVisible:
+    id: 'onboarding-categories-text'
+    text: '.*4 of 4 selected'
+- tapOn: 'Start tracking'
+
+# Getting started (#121 moves it onto Home), then Home, with the banner for the refused SMS access.
+- extendedWaitUntil:
+    visible: 'Skip tour'
+    timeout: 10000
+- tapOn: 'Skip tour'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+- assertVisible:
+    id: 'home-sms-banner'
+- assertVisible: '.*of ₹85,000 budget.*'
+# Done for good: a restart opens on Home.
+- runFlow: ../common/restart-app.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+- assertNotVisible:
+    id: 'onboarding-start'

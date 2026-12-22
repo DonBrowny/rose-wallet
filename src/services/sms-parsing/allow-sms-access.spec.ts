@@ -1,5 +1,5 @@
 import { Linking, PermissionsAndroid, TurboModuleRegistry, type PermissionStatus, type TurboModule } from 'react-native'
-import { allowSmsAccess } from './allow-sms-access'
+import { allowSmsAccess, askSmsAccess } from './allow-sms-access'
 
 const { GRANTED, DENIED, NEVER_ASK_AGAIN } = PermissionsAndroid.RESULTS
 
@@ -18,5 +18,39 @@ describe('allowSmsAccess', () => {
     expect(await allowSmsAccess()).toBe(granted)
     expect(request).toHaveBeenCalledWith('android.permission.READ_SMS')
     expect(openSettings).toHaveBeenCalledTimes(settingsOpened)
+  })
+})
+
+describe('askSmsAccess', () => {
+  beforeEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('asks nothing when access is allowed already', async () => {
+    jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(true)
+    const request = jest.spyOn(PermissionsAndroid, 'request')
+
+    expect(await askSmsAccess()).toBe(true)
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it.each<[PermissionStatus, boolean]>([
+    [GRANTED, true],
+    [DENIED, false],
+    [NEVER_ASK_AGAIN, false],
+  ])('shows the prompt, and answers %s as %s, never opening the settings', async (answer, granted) => {
+    jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(false)
+    const request = jest.spyOn(PermissionsAndroid, 'request').mockResolvedValue(answer)
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockReset().mockResolvedValue()
+
+    expect(await askSmsAccess()).toBe(granted)
+    expect(request).toHaveBeenCalledWith('android.permission.READ_SMS')
+    expect(openSettings).not.toHaveBeenCalled()
+  })
+
+  it('takes a failing prompt as no', async () => {
+    jest.spyOn(PermissionsAndroid, 'check').mockRejectedValue(new Error('no activity'))
+
+    expect(await askSmsAccess()).toBe(false)
   })
 })

@@ -2,6 +2,7 @@ import { Category } from '@/db/schema'
 import {
   getAllCategories,
   getFavoriteCategories,
+  saveOnboardingCategories,
   setHomeStripCategories,
 } from '@/services/database/categories-repository'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -30,6 +31,20 @@ export function useSetHomeStripCategories() {
 
   return useMutation({
     mutationFn: setHomeStripCategories,
+    onSuccess: (data) => {
+      queryClient.setQueryData(FAVORITE_CATEGORIES_QUERY_KEY, data)
+      queryClient.invalidateQueries({ queryKey: ALL_CATEGORIES_QUERY_KEY })
+    },
+  })
+}
+
+/** Saves onboarding's choice: the offered categories that are new, and the chosen ones on the Home strip. */
+export function useSaveOnboardingCategories() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ offered, chosen }: { offered: string[]; chosen: string[] }) =>
+      saveOnboardingCategories(offered, chosen),
     onSuccess: (data) => {
       queryClient.setQueryData(FAVORITE_CATEGORIES_QUERY_KEY, data)
       queryClient.invalidateQueries({ queryKey: ALL_CATEGORIES_QUERY_KEY })

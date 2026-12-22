@@ -21,6 +21,11 @@ export interface ButtonProps {
   size?: ButtonSize
   /** A Lucide icon before the label, in the label's colour. */
   icon?: LucideIcon
+  /**
+   * Draws only the icon, 18 from each side (onboarding's Back, 02 and 03). The label is not drawn: TalkBack
+   * reads it.
+   */
+  iconOnly?: boolean
   /** Stretch across the parent. A button in a row of two takes `style={{ flex: 1 }}` instead. */
   fullWidth?: boolean
   disabled?: boolean
@@ -42,6 +47,7 @@ export function Button({
   kind = 'primary',
   size = 'md',
   icon,
+  iconOnly = false,
   fullWidth = false,
   disabled = false,
   showPressed = false,
@@ -54,13 +60,16 @@ export function Button({
     <Pressable
       testID={testID}
       accessibilityRole='button'
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? (iconOnly ? label : undefined)}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       hitSlop={buttonHitSlop(size)}
-      style={({ pressed }) => [styles.container(kind, size, pressed || showPressed, disabled, fullWidth), style]}
+      style={({ pressed }) => [
+        styles.container(kind, size, pressed || showPressed, disabled, fullWidth, iconOnly),
+        style,
+      ]}
     >
       {({ pressed }) => {
         const color = buttonContentColor(kind, pressed || showPressed, disabled)
@@ -75,14 +84,16 @@ export function Button({
                 size={BUTTON_ICON_SIZE}
               />
             ) : null}
-            <Text
-              variant={labelVariant(size)}
-              weight='medium'
-              numberOfLines={1}
-              style={styles.label(color)}
-            >
-              {label}
-            </Text>
+            {iconOnly ? null : (
+              <Text
+                variant={labelVariant(size)}
+                weight='medium'
+                numberOfLines={1}
+                style={styles.label(color)}
+              >
+                {label}
+              </Text>
+            )}
           </>
         )
       }}
