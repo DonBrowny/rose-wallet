@@ -1,6 +1,29 @@
 import type { ExpoConfig } from 'expo/config'
 import pkg from './package.json'
 
+/** The build profiles that go to the Play Store. They run the bundled code, so they never reach a network. */
+const STORE_PROFILES = ['beta', 'production']
+
+/**
+ * Permissions Expo and the libraries declare that a store build does not use. The statement picker and the
+ * CSV export go through the system's file picker and share sheet, which need no storage permission. expo-image
+ * (Glide) watches the network only when it may. Development builds keep them all: they load the code from Metro,
+ * and the dev menu draws over other apps.
+ */
+const STORE_BLOCKED_PERMISSIONS = [
+  'android.permission.INTERNET',
+  'android.permission.ACCESS_NETWORK_STATE',
+  'android.permission.READ_EXTERNAL_STORAGE',
+  'android.permission.WRITE_EXTERNAL_STORAGE',
+  'android.permission.SYSTEM_ALERT_WINDOW',
+  'android.permission.VIBRATE',
+]
+
+/** The permissions removed from the merged manifest of a build made with the given EAS profile. */
+export function blockedPermissions(profile: string | undefined): string[] {
+  return profile && STORE_PROFILES.includes(profile) ? STORE_BLOCKED_PERMISSIONS : []
+}
+
 const config: ExpoConfig = {
   name: 'Rose Wallet',
   slug: 'rose-wallet',
@@ -19,6 +42,7 @@ const config: ExpoConfig = {
       backgroundColor: '#ffffff',
     },
     package: 'com.rosewallet.app',
+    blockedPermissions: blockedPermissions(process.env.EAS_BUILD_PROFILE),
   },
   web: {
     bundler: 'metro',
