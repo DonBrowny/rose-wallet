@@ -6,11 +6,7 @@ import {
   fixtureTextRows,
 } from '@/utils/statement-file/fixtures/statement-sheet-fixture'
 import { dryRunTemplate, savableTemplate } from '@/utils/statement-template-builder/dry-run-template'
-import {
-  initTemplateBuilder,
-  templateBuilderReducer,
-  type TemplateBuilderAction,
-} from '@/utils/statement-template-builder/template-builder-state'
+import type { TemplateBuilderAction } from '@/utils/statement-template-builder/template-builder-state'
 import type { StatementTemplate } from '@/utils/statement/types'
 import * as fs from 'fs'
 import * as path from 'path'
@@ -58,11 +54,12 @@ function store() {
   return useStatementImportStore.getState()
 }
 
-/** What the user does on the builder screens, applied to the sheet the store holds. */
+/** What the user does on the builder screens, through the store's builder, which starts from the template edited. */
 function buildTemplate(base: StatementTemplate | null, ...actions: TemplateBuilderAction[]): StatementTemplate {
-  const rows = store().sheetRows
-  if (!rows) throw new Error('expected the sheet to build from')
-  const state = actions.reduce(templateBuilderReducer, initTemplateBuilder(rows, base))
+  expect(store().builder?.base ?? null).toEqual(base)
+  for (const action of actions) store().updateBuilder(action)
+  const state = store().builder
+  if (!state) throw new Error('expected the builder')
   const template = savableTemplate(state, dryRunTemplate(state))
   if (!template) throw new Error(`expected a template, got ${JSON.stringify(dryRunTemplate(state))}`)
   return template
@@ -304,6 +301,22 @@ describe('useStatementImportStore', () => {
     await store().submitPassword(FIXTURE_PASSWORD)
     expect(store().step).toEqual({ kind: 'build-template' })
     expect(store().sheetRows?.length).toBeGreaterThan(0)
+    expect(store().builder).toMatchObject({ step: 'header', base: null, headerRowIndex: null })
+  })
+
+  it('keeps the builder marks in the store, and forgets them on reset', async () => {
+    await local.db.delete(statementTemplates)
+    pickReturns(CSV)
+    await store().pickFile()
+
+    store().updateBuilder({ type: 'choose-header-row', rowIndex: 3 })
+    store().updateBuilder({ type: 'go-to', step: 'columns' })
+    expect(store().builder).toMatchObject({ step: 'columns', headerRowIndex: 3 })
+    store().reset()
+    expect(store().builder).toBeNull()
+    // Nothing to change without a builder
+    store().updateBuilder({ type: 'go-to', step: 'header' })
+    expect(store().builder).toBeNull()
   })
 
   it('says when the template to edit no longer exists', async () => {
@@ -422,6 +435,8 @@ describe('useStatementImportStore', () => {
     expect(store()).toMatchObject({
       step: { kind: 'build-template', startAt: 'columns' },
       templateTarget: { rowId: row.id, base: { name: 'Other bank' } },
+      // The header row of Other bank is not in the file, so the builder starts at the header row
+      builder: { step: 'header', base: { name: 'Other bank' } },
     })
   })
 

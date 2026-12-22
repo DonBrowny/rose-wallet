@@ -28,6 +28,12 @@ import {
   saveUserTemplate,
 } from '@/services/statement-import/statement-templates'
 import { encryptText } from '@/utils/crypto/secure-text'
+import {
+  initTemplateBuilder,
+  templateBuilderReducer,
+  type TemplateBuilderAction,
+  type TemplateBuilderState,
+} from '@/utils/statement-template-builder/template-builder-state'
 import { parseStatementRows } from '@/utils/statement/parse-statement-rows'
 import { defaultTemplates } from '@/utils/statement/default-templates'
 import type { StatementCell, StatementParseError, StatementTemplate } from '@/utils/statement/types'
@@ -87,6 +93,8 @@ interface StatementImportState {
   /** The file's first sheet, while a template is built from it. */
   sheetRows: StatementCell[][] | null
   templateTarget: TemplateTarget | null
+  /** The template builder's marks, on the build-template step. Back steps through it, so it lives here. */
+  builder: TemplateBuilderState | null
   plan: StatementImportPlan | null
   reviewPairs: ReviewPair[]
   /** Positions in plan.rows of reviewed pairs the user marked as different transactions. */
@@ -107,6 +115,8 @@ interface StatementImportState {
   buildNewTemplate(): Promise<void>
   /** From the error step: open the template that could not read the file at its columns step. */
   editFailedTemplate(): Promise<void>
+  /** A change in the template builder: a row chosen, a role marked, a step taken. */
+  updateBuilder(action: TemplateBuilderAction): void
   /** Stop while reading or checking, back to the start. Nothing is added. Ignored while importing. */
   cancel(): void
   /**
@@ -141,6 +151,7 @@ const INITIAL = {
   file: null,
   sheetRows: null,
   templateTarget: null,
+  builder: null as TemplateBuilderState | null,
   plan: null,
   reviewPairs: [],
   separate: [],
@@ -215,7 +226,13 @@ export const useStatementImportStore = create<StatementImportState>()((set, get)
     const rows = await readFirstSheet(id)
     if (!rows) return
     pending = null
-    set({ sheetRows: rows, step: { kind: 'build-template' }, ...(templateTarget ? { templateTarget } : {}) })
+    const target = templateTarget ?? get().templateTarget
+    set({
+      sheetRows: rows,
+      step: { kind: 'build-template' },
+      builder: initTemplateBuilder(rows, target?.base ?? null),
+      ...(templateTarget ? { templateTarget } : {}),
+    })
   }
 
   async function prepare(id: number, options: { templateId?: string } = {}): Promise<void> {
@@ -263,6 +280,7 @@ export const useStatementImportStore = create<StatementImportState>()((set, get)
           sheetRows: result.rows,
           templateTarget: { base: null, rowId: null },
           step: { kind: 'build-template' },
+          builder: initTemplateBuilder(result.rows, null),
         })
       case 'unknown-template':
         pending = null
@@ -396,8 +414,17 @@ export const useStatementImportStore = create<StatementImportState>()((set, get)
         const templateTarget = await resolveTemplateTarget(step.templateId)
         if (id !== run) return
         if (!templateTarget) return set({ step: { kind: 'error', message: TEMPLATE_GONE } })
-        set({ templateTarget, step: { kind: 'build-template', startAt: 'columns' } })
+        set({
+          templateTarget,
+          step: { kind: 'build-template', startAt: 'columns' },
+          builder: initTemplateBuilder(sheetRows, templateTarget.base, 'columns'),
+        })
       }, undefined),
+
+    updateBuilder: (action) => {
+      const { builder } = get()
+      if (builder) set({ builder: templateBuilderReducer(builder, action) })
+    },
 
     cancel: () => {
       const { kind } = get().step

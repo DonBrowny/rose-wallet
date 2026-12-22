@@ -1,6 +1,8 @@
 import { ALL_CATEGORIES, QUICK_CATEGORIES } from '@/ui/molecules/merchant-card/merchant-card.stories'
 import type { Meta, StoryObj } from '@storybook/react-native'
-import { Text } from '@/ui/atoms/text/text'
+import { UNION_STATEMENT } from '@/gallery/sample-statements'
+import { headerStepModel } from '@/utils/statement-template-builder/template-builder-model'
+import { initTemplateBuilder } from '@/utils/statement-template-builder/template-builder-state'
 import { View } from 'react-native'
 import {
   ImportStatementView,
@@ -247,15 +249,27 @@ export const FailedUnreadable: Story = {
   }),
 }
 
-/** The template builder (#119) in the body. */
-// A React node is no arg: Storybook walks args to infer their types
+/** The template builder in the body: its first step (40). Every builder state is in Organisms/TemplateBuilderView. */
 export const Builder: Story = {
-  render: (args) => (
-    <ImportStatementView
-      {...args}
-      step={{ kind: 'builder', content: <Text>The template builder</Text> }}
-    />
-  ),
+  args: step({
+    kind: 'builder',
+    builder: {
+      step: { kind: 'header', model: headerStepModel(initTemplateBuilder(UNION_STATEMENT, null)) },
+      intro: 'Rose doesn’t know this bank’s layout yet. Tap the row with the column names.',
+      leaveLabel: 'Choose another file',
+      saveLabel: 'Save and import',
+      actions: {
+        onSelectRow: noop,
+        onNext: noop,
+        onBack: noop,
+        onLeave: noop,
+        onAssignRole: noop,
+        onChooseDateFormat: noop,
+        onEditField: noop,
+        onSave: noop,
+      },
+    },
+  }),
 }
 
 /** Long names and large numbers, 360 dp wide. */

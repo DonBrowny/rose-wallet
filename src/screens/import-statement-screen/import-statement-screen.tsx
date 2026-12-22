@@ -1,4 +1,3 @@
-import { TemplateBuilder } from '@/components/template-builder/template-builder'
 import { invalidateExpenseQueries } from '@/hooks/invalidate-expense-queries'
 import { ALL_CATEGORIES_QUERY_KEY } from '@/hooks/use-categories'
 import { useEntryCategories } from '@/hooks/use-entry-categories'
@@ -27,11 +26,22 @@ import { formatDateRange } from '@/utils/date/format-date-range'
 import { localDateFromCalendarDate } from '@/utils/date/local-date-from-calendar-date'
 import { formatMaskedAccount } from '@/utils/formatter/format-masked-account'
 import { importBackAction } from '@/utils/statement-import/import-back'
+import {
+  dryRunTemplate,
+  savableTemplate,
+  type TemplateDryRun,
+} from '@/utils/statement-template-builder/dry-run-template'
+import {
+  columnsStepModel,
+  headerStepModel,
+  saveStepModel,
+} from '@/utils/statement-template-builder/template-builder-model'
+import type { TemplateBuilderState } from '@/utils/statement-template-builder/template-builder-state'
 import { statementFileKind } from '@/utils/statement-file/statement-file-kind'
-import type { StatementCell, StatementTemplate } from '@/utils/statement/types'
+import type { StatementCell } from '@/utils/statement/types'
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BackHandler } from 'react-native'
 
 const ORIGINS: Record<TemplateOrigin, string> = {
@@ -164,15 +174,30 @@ function viewStep(state: FlowState, builder: () => ImportViewStep): ImportViewSt
   }
 }
 
-function builderIntro(purpose: StatementFlowPurpose, target: TemplateTarget): string {
-  if (purpose === 'import') {
-    return target.base
-      ? 'Check the layout against this file and change what differs.'
-      : "Rose doesn't know this statement's layout yet. Set it up once from this file, and Rose recognises the next statement from this bank."
-  }
-  return target.base
-    ? 'Check the layout against this file and change what differs.'
-    : 'Rose learns the layout from this file, and recognises statements like it from then on.'
+function builderIntro(purpose: StatementFlowPurpose, target: TemplateTarget | null): string {
+  if (target?.base)
+    return 'Check the layout against this file and change what differs. Tap the row with the column names.'
+  return purpose === 'import'
+    ? 'Rose doesn’t know this bank’s layout yet. Set it up once from this file, and Rose reads the next statement from this bank by itself. Tap the row with the column names.'
+    : 'Rose learns the layout from this file, and reads statements like it by itself from then on. Tap the row with the column names.'
+}
+
+/** What the template reads, on the preview step. Typing the name or bank does not read the file again. */
+function useDryRun(builder: TemplateBuilderState | null): TemplateDryRun | null {
+  const toRun = builder?.step === 'save' ? builder : null
+  return useMemo(
+    () => (toRun ? dryRunTemplate({ ...toRun, name: '', bank: '' }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the name and bank are left out on purpose
+    [
+      toRun?.rows,
+      toRun?.base,
+      toRun?.headerRowIndex,
+      toRun?.roles,
+      toRun?.chosenDateFormat,
+      toRun?.crMarker,
+      toRun?.drMarker,
+    ]
+  )
 }
 
 /**
@@ -187,8 +212,12 @@ export function ImportStatementScreen() {
   const quickCategories = useEntryCategories().slice(0, 4)
   const allCategories = usePickerCategories()
   const state = useStatementImportStore()
-  const { step, purpose } = state
-  const back = importBackAction(step, purpose)
+  const { step, purpose, builder } = state
+  const [saving, setSaving] = useState(false)
+  // While the builder saves, Back waits: the save would move the flow on from wherever Back went. Checking for
+  // duplicates, which the save starts, still goes back to Start.
+  const back = saving && step.kind === 'build-template' ? 'ignore' : importBackAction(step, purpose, builder?.step)
+  const dryRun = useDryRun(builder)
 
   // Nothing of an unfinished import outlives the screen: no bytes, no password, no plan
   useEffect(() => () => useStatementImportStore.getState().reset(), [])
@@ -199,6 +228,8 @@ export function ImportStatementScreen() {
     if (action === 'start') return store.cancel()
     if (action === 'summary') return store.backToSummary()
     if (action === 'done') return store.finishMerchantReview()
+    if (action === 'builder-header') return store.updateBuilder({ type: 'go-to', step: 'header' })
+    if (action === 'builder-columns') return store.updateBuilder({ type: 'go-to', step: 'columns' })
   }
 
   // Android Back does what the on-screen Back does. Leaving is left to the navigator.
@@ -228,11 +259,18 @@ export function ImportStatementScreen() {
     state.pickFile({ template: templateMode })
   }
 
-  async function saveTemplate(template: StatementTemplate) {
-    const result = await state.saveTemplate(template)
-    if (result === 'failed') return
-    queryClient.invalidateQueries({ queryKey: STATEMENT_TEMPLATES_QUERY_KEY })
-    if (result === 'saved') router.back()
+  async function saveTemplate() {
+    const template = builder && dryRun ? savableTemplate(builder, dryRun) : null
+    if (!template || saving) return
+    setSaving(true)
+    try {
+      const result = await state.saveTemplate(template)
+      if (result === 'failed') return
+      queryClient.invalidateQueries({ queryKey: STATEMENT_TEMPLATES_QUERY_KEY })
+      if (result === 'saved') router.back()
+    } finally {
+      setSaving(false)
+    }
   }
 
   const actions: ImportActions = {
@@ -274,29 +312,39 @@ export function ImportStatementScreen() {
     onEditTemplate: () => state.editFailedTemplate(),
   }
 
-  function builder(): ImportViewStep {
-    const { sheetRows, templateTarget } = state
-    if (step.kind !== 'build-template' || !sheetRows || !templateTarget) return { kind: 'builder', content: null }
+  function builderStep(): ImportViewStep {
+    if (!builder) return { kind: 'working', stage: 0, file: fileChip(state.file) }
+    const update = state.updateBuilder
     return {
       kind: 'builder',
-      content: (
-        <TemplateBuilder
-          rows={sheetRows}
-          base={templateTarget.base}
-          startAt={step.startAt}
-          intro={builderIntro(purpose, templateTarget)}
-          saveLabel={templateMode ? 'Save template' : 'Save and import'}
-          cancelLabel={templateMode ? 'Cancel' : 'Choose another file'}
-          onSave={saveTemplate}
-          onCancel={templateMode ? () => router.back() : chooseAnother}
-        />
-      ),
+      builder: {
+        step:
+          builder.step === 'header'
+            ? { kind: 'header', model: headerStepModel(builder) }
+            : builder.step === 'columns' || !dryRun
+              ? { kind: 'columns', model: columnsStepModel(builder) }
+              : { kind: 'save', model: saveStepModel(builder, dryRun) },
+        intro: builderIntro(purpose, state.templateTarget),
+        leaveLabel: templateMode ? 'Cancel' : 'Choose another file',
+        saveLabel: templateMode ? 'Save' : 'Save and import',
+        saving,
+        actions: {
+          onSelectRow: (rowIndex) => update({ type: 'choose-header-row', rowIndex }),
+          onNext: () => update({ type: 'go-to', step: builder.step === 'header' ? 'columns' : 'save' }),
+          onBack: () => goBack(),
+          onLeave: templateMode ? () => router.back() : chooseAnother,
+          onAssignRole: (columnIndex, role) => update({ type: 'assign-role', columnIndex, role }),
+          onChooseDateFormat: (format) => update({ type: 'choose-date-format', format }),
+          onEditField: (field, value) => update({ type: 'edit', field, value }),
+          onSave: saveTemplate,
+        },
+      },
     }
   }
 
   return (
     <ImportStatementView
-      step={viewStep(state, builder)}
+      step={viewStep(state, builderStep)}
       mode={mode}
       quickCategories={quickCategories}
       allCategories={allCategories}

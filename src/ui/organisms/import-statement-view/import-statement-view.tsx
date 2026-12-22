@@ -16,6 +16,10 @@ import { MerchantCard, type MerchantCardCategory } from '@/ui/molecules/merchant
 import { ProgressSteps } from '@/ui/molecules/progress-steps/progress-steps'
 import { RadioList, type RadioOption } from '@/ui/molecules/radio-list/radio-list'
 import { KEYBOARD_ROOM } from '@/ui/molecules/close-match-note/close-match-note'
+import {
+  TemplateBuilderView,
+  type TemplateBuilderViewProps,
+} from '@/ui/organisms/template-builder-view/template-builder-view'
 import { Check, FileUp, FolderOpen, History, Info, Lock, Pencil, Plus, Sheet, TriangleAlert } from 'lucide-react-native'
 import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
@@ -83,8 +87,8 @@ export type ImportViewStep =
     }
   /** 39. */
   | { kind: 'failed'; file: ImportFile | null; message: string; canEditTemplate: boolean }
-  /** The template builder steps (#119), drawn by the caller. */
-  | { kind: 'builder'; content: ReactNode }
+  /** The template builder steps (40 to 48). */
+  | { kind: 'builder'; builder: TemplateBuilderViewProps }
 
 /** import: importing a statement. new-template, edit-template: from Statement templates. */
 export type ImportMode = 'import' | 'new-template' | 'edit-template'
@@ -638,7 +642,7 @@ function body(step: ImportViewStep, props: ImportStatementViewProps, local: Loca
       }
 
     case 'builder':
-      return { content: step.content }
+      return { content: <TemplateBuilderView {...step.builder} /> }
   }
 }
 

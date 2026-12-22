@@ -9,3 +9,6 @@ runs (`pnpm test:screens import-statement`). Every name, account number and amou
   `rose-test-password`. Its layout is no built-in template's, so it opens the template builder.
 - `rose-test-broken.xlsx`: the first half of a small made-up spreadsheet, as a download that stopped halfway leaves it,
   so the spreadsheet reader rejects it.
+- `rose-test-new-layout.csv`: a layout no built-in template reads, with eight columns (Txn Date, Value Date,
+  Particulars, Chq / Ref, Branch, Withdrawals, Deposits, Balance) and days of 12 or less, so the template builder
+  asks how the dates are written (`pnpm test:screens template-builder`). 4 rows: 3 spent, 1 received.

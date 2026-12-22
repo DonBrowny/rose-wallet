@@ -21,6 +21,8 @@ export interface TemplateBuilderState {
   step: TemplateBuilderStep
   headerRowIndex: number | null
   roles: StatementColumnIndex
+  /** The roles the app marked when the header row was chosen: from the base template, or guessed from the labels. */
+  detected: StatementColumnIndex
   /** The user's pick when the date samples fit two formats. */
   chosenDateFormat: string | null
   crMarker: string
@@ -71,8 +73,11 @@ function withAmountMarkers(state: TemplateBuilderState): TemplateBuilderState {
 }
 
 function chooseHeaderRow(state: TemplateBuilderState, rowIndex: number): TemplateBuilderState {
+  // The row already chosen keeps the marks; another row starts them again from its labels
+  if (rowIndex === state.headerRowIndex) return state
   const row = Array.from(state.rows[rowIndex] ?? [])
-  return withAmountMarkers({ ...state, headerRowIndex: rowIndex, roles: rolesForRow(row, state.base) })
+  const roles = rolesForRow(row, state.base)
+  return withAmountMarkers({ ...state, headerRowIndex: rowIndex, roles, detected: roles })
 }
 
 function assignRole(
@@ -112,6 +117,7 @@ export function initTemplateBuilder(
     step: 'header',
     headerRowIndex: null,
     roles: {},
+    detected: {},
     chosenDateFormat: base?.columns.find((column) => column.role === 'date')?.format ?? null,
     crMarker: DEFAULT_CR_MARKER,
     drMarker: '',
@@ -142,23 +148,24 @@ export function resolvedDateFormat(state: TemplateBuilderState, inference: DateF
   return null
 }
 
-/** What still stops the user from leaving the columns step, in words for the user. */
+/**
+ * What still stops the user from leaving the columns step, in words for the user, in checklist order (DESIGN_SPEC
+ * §6.2): the date, the description, and money in and out, done with Debit and Credit or with one Amount column.
+ */
 export function columnStepProblems(state: TemplateBuilderState, inference: DateFormatInference | null): string[] {
   const { roles } = state
   const problems: string[] = []
   if (roles.date === undefined) problems.push('Mark the date column.')
-  if (roles.narration === undefined) problems.push('Mark the description column.')
-  if (roles.debit === undefined && roles.amount === undefined) {
-    problems.push(
-      roles.credit === undefined
-        ? 'Mark the debit and credit columns, or the one amount column.'
-        : 'Mark the debit column too.'
-    )
-  }
   if (inference?.kind === 'ambiguous' && resolvedDateFormat(state, inference) === null) {
-    problems.push('Choose how the dates are written.')
+    problems.push('Pick how the dates are written.')
   }
   if (inference?.kind === 'unknown') problems.push("Rose can't read the dates in the date column.")
+  if (roles.narration === undefined) problems.push('Mark the description column.')
+  if (roles.amount === undefined && (roles.debit === undefined || roles.credit === undefined)) {
+    if (roles.debit !== undefined) problems.push('Mark the credit column, or one Amount column.')
+    else if (roles.credit !== undefined) problems.push('Mark the debit column, or one Amount column.')
+    else problems.push('Mark the debit and credit columns, or one Amount column.')
+  }
   return problems
 }
 

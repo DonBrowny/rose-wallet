@@ -72,7 +72,7 @@ tags:
     id: 'import-open'
 # No built-in template fits: the template builder (#119), under the same app bar
 - extendedWaitUntil:
-    visible: '.*Rose doesn.t know this statement.s layout yet.*'
+    visible: '.*Rose doesn.t know this bank.s layout yet.*'
     timeout: 30000
 - assertVisible: 'Import a statement'
 - tapOn: 'Back'
@@ -101,7 +101,7 @@ tags:
 - tapOn:
     id: 'import-new-template'
 - extendedWaitUntil:
-    visible: '.*Rose doesn.t know this statement.s layout yet.*'
+    visible: '.*Rose doesn.t know this bank.s layout yet.*'
     timeout: 20000
 - back
 - extendedWaitUntil:

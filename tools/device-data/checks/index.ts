@@ -7,6 +7,7 @@ import { newCategory } from './new-category'
 import { onboardingNewUser } from './onboarding-new-user'
 import { recategoriseMerchant } from './recategorise-merchant'
 import { statementImport } from './statement-import'
+import { templateBuilder } from './template-builder'
 
 export const CHECKS: readonly Check[] = [
   categoryLooks,
@@ -16,6 +17,7 @@ export const CHECKS: readonly Check[] = [
   statementImport,
   onboardingNewUser,
   newCategory,
+  templateBuilder,
 ]
 
 export function findCheck(name: string): Check {

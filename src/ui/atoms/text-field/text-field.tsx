@@ -4,12 +4,14 @@ import { styles as textStyles } from '@/ui/atoms/text/text.styles'
 import { BottomSheetTextInput, useBottomSheetInternal } from '@gorhom/bottom-sheet'
 import { CircleAlert, type LucideIcon } from 'lucide-react-native'
 import {
+  useImperativeHandle,
   useRef,
   useState,
   type ComponentProps,
   type ComponentRef,
   type ForwardRefExoticComponent,
   type MemoExoticComponent,
+  type Ref,
   type RefAttributes,
 } from 'react'
 import {
@@ -62,6 +64,13 @@ export interface TextFieldProps extends Omit<
   style?: StyleProp<ViewStyle>
   /** For stories and tests: draws the focused edge without focus, like Pressable's testOnly_pressed. */
   testOnly_focused?: boolean
+  /** Lets a form move the focus here, as the next field after another one. */
+  ref?: Ref<TextFieldHandle>
+}
+
+/** What a form can do with the field. */
+export interface TextFieldHandle {
+  focus: () => void
 }
 
 /** A labelled text input: 48 high, a lineStrong edge that turns brand when focused and danger on error. */
@@ -77,9 +86,11 @@ export function TextField({
   onBlur,
   accessibilityLabel,
   accessibilityHint,
+  ref,
   ...rest
 }: TextFieldProps) {
   const inputRef = useRef<Focusable | null>(null)
+  useImperativeHandle(ref, () => ({ focus: () => inputRef.current?.focus() }))
   const [isFocused, setIsFocused] = useState(false)
   const Input = useIsInBottomSheet() ? ThemedSheetTextInput : ThemedTextInput
 
