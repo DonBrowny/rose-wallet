@@ -6,7 +6,7 @@
 #   1. build and install the release APK:
 #        EAS_BUILD_PROFILE=beta npx expo prebuild --platform android --clean
 #        cd android && EAS_BUILD_PROFILE=beta ./gradlew :app:assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
-#   2. send three bank messages with invented data, from the same sender:
+#   2. if the phone has no bank messages yet, send three with invented data, from the same sender:
 #        adb emu sms send HDFCBK 'Amt Sent Rs.120.00 From HDFC Bank A/C *0000 To DEMO SHOP On 15-12 Ref 000000000001 Not You? Call 00000000000/SMS BLOCK UPI to 0000000000'
 #      (twice more with other amounts and payees)
 #   3. push a statement with invented data, in the SBI layout (Date, Details, Debit, Credit), as invented-statement.csv:
@@ -43,7 +43,8 @@ tags:
       - tapOn: 'Groceries'
       - tapOn: 'Utilities'
       - tapOn: 'Next'
-- tapOn: 'Enter amount'
+- tapOn: 'Monthly Budget'
+- eraseText
 - inputText: '30000'
 - hideKeyboard
 - tapOn: 'Finish'
@@ -57,13 +58,13 @@ tags:
     timeout: 30000
 - takeScreenshot: release-smoke-2-home
 
-# SMS reading: the three messages make one format.
+# SMS reading: the phone's bank messages are grouped into formats.
 - openLink: 'rosewallet:///patterns'
 - extendedWaitUntil:
     visible:
       id: 'formats-summary'
     timeout: 60000
-- assertVisible: '3 messages grouped into 1 format.*'
+- assertVisible: '[1-9]\d* messages? grouped into [1-9]\d* formats?.*'
 - takeScreenshot: release-smoke-3-formats
 - back
 
