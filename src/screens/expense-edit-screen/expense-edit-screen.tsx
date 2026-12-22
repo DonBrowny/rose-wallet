@@ -1,6 +1,6 @@
 import { useGetExpenseDetail } from '@/hooks/use-get-expense-detail'
 import { useMerchantExpenseCount } from '@/hooks/use-merchant-expense-count'
-import { usePickerCategories } from '@/hooks/use-picker-categories'
+import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
 import { useUpdateExpense } from '@/hooks/use-update-expense'
 import { switchMerchantId } from '@/screens/expense-detail-screen/expense-detail-screen'
 import type { Expense } from '@/types/expense'
@@ -29,6 +29,7 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
   const router = useRouter()
   const updateExpense = useUpdateExpense()
   const categories = usePickerCategories()
+  const createCategory = useCreatePickerCategory()
   const [merchant, setMerchant] = useState(isTypedWithoutName(expense) ? '' : expense.merchantName)
   // Null until the sheet moves the expense: then the chosen category, and whether the merchant's follow.
   const [moved, setMoved] = useState<{ categoryId: number; allFromMerchant: boolean } | null>(null)
@@ -79,6 +80,7 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
         categories,
         pastExpenseCount: merchantId === null ? null : (pastExpenseCount ?? null),
         onClose: () => setRecategorising(false),
+        onCreateCategory: createCategory,
         onMove: (id, allFromMerchant) => setMoved({ categoryId: id, allFromMerchant }),
       }}
       onChangeAmount={setAmountText}

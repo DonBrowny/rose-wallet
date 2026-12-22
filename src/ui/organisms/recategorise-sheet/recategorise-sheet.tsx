@@ -1,8 +1,14 @@
-import { rowsOf } from '@/utils/array/rows-of'
-import type { CategoryLook } from '@/utils/category/category-look'
+import { Text } from '@/ui/atoms/text/text'
+import { CategoryAddedNote } from '@/ui/molecules/category-added-note/category-added-note'
 import { CategoryOption } from '@/ui/molecules/category-option/category-option'
+import { NewCategoryField } from '@/ui/molecules/new-category-field/new-category-field'
+import { NewCategoryOption } from '@/ui/molecules/new-category-option/new-category-option'
 import { ToggleRow } from '@/ui/molecules/toggle-row/toggle-row'
 import { BottomSheet } from '@/ui/organisms/bottom-sheet/bottom-sheet'
+import { rowsOf } from '@/utils/array/rows-of'
+import type { CategoryLook } from '@/utils/category/category-look'
+import { closeCategoryMatch } from '@/utils/category/close-category-match'
+import { newCategoryLook } from '@/utils/category/next-color-slot'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { RECATEGORISE_COLUMNS, styles } from './recategorise-sheet.styles'
@@ -28,13 +34,22 @@ export interface RecategoriseSheetProps {
   onClose: () => void
   /** "Move to …": the chosen category, and whether the merchant's other and new expenses follow. */
   onMove: (categoryId: number, allFromMerchant: boolean) => void
+  /**
+   * Makes a category from "+ New" (69, 70), or gives back the one with that name in other capitals. Left out, the grid
+   * has no "+ New".
+   */
+  onCreateCategory?: (name: string) => Promise<PickerCategory>
+  /** Opens with "+ New" pressed and this name typed: for the gallery. */
+  startNaming?: string
 }
 
 /** The sheet's state and data, as a screen passes them to the view the sheet opens over. */
 export type RecategoriseState = Pick<
   RecategoriseSheetProps,
-  'visible' | 'categories' | 'pastExpenseCount' | 'onClose' | 'onMove'
+  'visible' | 'categories' | 'pastExpenseCount' | 'onClose' | 'onMove' | 'onCreateCategory'
 >
+
+type Cell = PickerCategory | 'new'
 
 /** "6 past expenses, and new ones as they arrive". */
 export function pastExpensesLine(count: number): string {
@@ -46,6 +61,9 @@ export function pastExpensesLine(count: number): string {
  * Move an expense to another category (60-Expense-recategorise): the grid of categories with the current
  * one chosen, the switch "Also use for all expenses from <merchant>" (off), Cancel and "Move to <category>".
  * Nothing changes until Move. Move is off until a different category is chosen or the switch is on.
+ *
+ * "+ New", last in the grid (69), names a new category (70): the grid keeps its first row, the field takes the
+ * rest, and the button becomes "Create and move". ✓ makes it and chooses it, with a line to say so.
  */
 export function RecategoriseSheet({
   visible,
@@ -55,16 +73,30 @@ export function RecategoriseSheet({
   pastExpenseCount,
   onClose,
   onMove,
+  onCreateCategory,
+  startNaming,
 }: RecategoriseSheetProps) {
   const [chosenId, setChosenId] = useState<number | null>(null)
   const [allFromMerchant, setAllFromMerchant] = useState(false)
+  const [naming, setNaming] = useState(startNaming !== undefined)
+  const [draft, setDraft] = useState(startNaming ?? '')
+  // The category made here, until the screen's list has it, and for the line that says it was added.
+  const [created, setCreated] = useState<PickerCategory | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const shown = created && !categories.some(({ id }) => id === created.id) ? [...categories, created] : categories
   const selectedId = chosenId ?? currentCategoryId
-  const selected = categories.find((category) => category.id === selectedId)
+  const selected = shown.find((category) => category.id === selectedId)
   const canMove = !!selected && (selected.id !== currentCategoryId || allFromMerchant)
+  const canCreate = draft.trim().length > 0 && !busy
 
   function close() {
     setChosenId(null)
     setAllFromMerchant(false)
+    setNaming(false)
+    setDraft('')
+    setCreated(null)
+    setFailed(false)
     onClose()
   }
 
@@ -73,6 +105,50 @@ export function RecategoriseSheet({
     onMove(selected.id, allFromMerchant)
     close()
   }
+
+  function choose(id: number) {
+    setChosenId(id)
+    setNaming(false)
+    setDraft('')
+  }
+
+  function chooseExisting(name: string) {
+    const existing = shown.find((category) => category.name === name)
+    if (existing) choose(existing.id)
+  }
+
+  async function create(name: string): Promise<PickerCategory | null> {
+    if (!onCreateCategory || busy) return null
+    setBusy(true)
+    setFailed(false)
+    try {
+      const category = await onCreateCategory(name)
+      setCreated(category)
+      choose(category.id)
+      return category
+    } catch (error) {
+      console.warn('Making the category failed', error)
+      setFailed(true)
+      return null
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function createAndMove() {
+    if (!canCreate) return
+    const match = closeCategoryMatch(
+      draft,
+      shown.map(({ name }) => name)
+    )
+    const existing = match?.exact ? shown.find(({ name }) => name === match.name) : undefined
+    const category = existing ?? (await create(draft.trim()))
+    if (!category) return
+    onMove(category.id, allFromMerchant)
+    close()
+  }
+
+  const cells: Cell[] = naming ? shown.slice(0, RECATEGORISE_COLUMNS) : onCreateCategory ? [...shown, 'new'] : shown
 
   return (
     <BottomSheet
@@ -84,38 +160,54 @@ export function RecategoriseSheet({
       scrollable
       actions={{
         secondary: { label: 'Cancel', onPress: close, testID: 'recategorise-cancel' },
-        primary: {
-          label: selected ? `Move to ${selected.name}` : 'Move',
-          onPress: move,
-          disabled: !canMove,
-          testID: 'recategorise-move',
-        },
+        primary: naming
+          ? {
+              label: 'Create and move',
+              onPress: createAndMove,
+              disabled: !canCreate,
+              testID: 'recategorise-create-move',
+            }
+          : {
+              label: selected ? `Move to ${selected.name}` : 'Move',
+              onPress: move,
+              disabled: !canMove,
+              testID: 'recategorise-move',
+            },
       }}
     >
       <View
         accessibilityRole='radiogroup'
         style={styles.grid}
       >
-        {rowsOf(categories, RECATEGORISE_COLUMNS).map((row) => (
+        {rowsOf(cells, RECATEGORISE_COLUMNS).map((row) => (
           <View
-            key={row[0].id}
+            key={cellKey(row[0])}
             style={styles.row}
           >
             {/* Equal cells, the last row's empty ones included, so every row keeps the columns' width. */}
             {Array.from({ length: RECATEGORISE_COLUMNS }, (_, index) => {
-              const category = row[index]
+              const cell = row[index]
               return (
                 <View
-                  key={category?.id ?? `empty-${index}`}
+                  key={cell ? cellKey(cell) : `empty-${index}`}
                   style={styles.cell}
                 >
-                  {category ? (
+                  {cell === 'new' ? (
+                    <NewCategoryOption
+                      testID='recategorise-new'
+                      onPress={() => {
+                        setFailed(false)
+                        setNaming(true)
+                      }}
+                      style={styles.option}
+                    />
+                  ) : cell ? (
                     <CategoryOption
-                      testID={`recategorise-option-${category.id}`}
-                      name={category.name}
-                      look={category.look}
-                      selected={category.id === selectedId}
-                      onPress={() => setChosenId(category.id)}
+                      testID={`recategorise-option-${cell.id}`}
+                      name={cell.name}
+                      look={cell.look}
+                      selected={cell.id === selectedId}
+                      onPress={() => choose(cell.id)}
                       style={styles.option}
                     />
                   ) : null}
@@ -125,6 +217,39 @@ export function RecategoriseSheet({
           </View>
         ))}
       </View>
+      {naming ? (
+        <NewCategoryField
+          testID='recategorise-name'
+          value={draft}
+          onChangeText={setDraft}
+          names={shown.map(({ name }) => name)}
+          onCreate={create}
+          onUse={chooseExisting}
+          preview={newCategoryLook(
+            draft,
+            shown.map(({ look }) => look)
+          )}
+          autoFocus={startNaming === undefined}
+          style={styles.naming}
+        />
+      ) : created && created.id === selectedId ? (
+        <CategoryAddedNote
+          testID='recategorise-added'
+          name={created.name}
+          style={styles.added}
+        />
+      ) : null}
+      {failed ? (
+        <Text
+          testID='recategorise-create-failed'
+          variant='meta'
+          tone='danger'
+          accessibilityLiveRegion='polite'
+          style={styles.added}
+        >
+          Rose couldn’t add the category. Try again.
+        </Text>
+      ) : null}
       {pastExpenseCount === null ? null : (
         <ToggleRow
           testID='recategorise-all'
@@ -137,4 +262,8 @@ export function RecategoriseSheet({
       )}
     </BottomSheet>
   )
+}
+
+function cellKey(cell: Cell): string {
+  return cell === 'new' ? 'new' : String(cell.id)
 }

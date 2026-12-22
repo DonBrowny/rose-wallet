@@ -22,4 +22,11 @@ export const styles = StyleSheet.create((theme) => ({
   switch: {
     marginTop: 14,
   },
+  // 70: the field 12 under the grid. 68: the line 10 under the picker.
+  naming: {
+    marginTop: theme.spacing.sm,
+  },
+  added: {
+    marginTop: 10,
+  },
 }))
