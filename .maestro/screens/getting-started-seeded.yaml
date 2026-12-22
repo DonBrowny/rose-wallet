@@ -71,25 +71,10 @@ tags:
 
 # A format of this flow's own messages, wherever it is in the list: its amounts and merchants are read, so every
 # example is one tap. Then Approve.
-- scrollUntilVisible:
-    element: '.*, Needs review, .*Rose Test Bank.*'
-    direction: DOWN
-    centerElement: true
-- tapOn: '.*, Needs review, .*Rose Test Bank.*'
-- extendedWaitUntil:
-    visible:
-      id: 'tagging-next'
-    timeout: 10000
-- repeat:
-    while:
-      visible: 'Next example'
-    commands:
-      - tapOn: 'Next example'
-- tapOn: 'Approve'
-- extendedWaitUntil:
-    visible:
-      id: 'formats-list'
-    timeout: 10000
+- runFlow:
+    file: _approve-format.yaml
+    env:
+      TEXT: 'Rose Test Bank'
 - tapOn: 'Back'
 # Home has read the new messages by now, or does so soon: its banner about them moves the card down.
 - extendedWaitUntil:

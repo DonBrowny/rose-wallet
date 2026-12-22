@@ -6,8 +6,9 @@
 #   1. build and install the release APK:
 #        EAS_BUILD_PROFILE=beta npx expo prebuild --platform android --clean
 #        cd android && EAS_BUILD_PROFILE=beta ./gradlew :app:assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
-#   2. if the phone has no bank messages yet, send three with invented data, from the same sender:
-#        adb emu sms send HDFCBK 'Amt Sent Rs.120.00 From HDFC Bank A/C *0000 To DEMO SHOP On 15-12 Ref 000000000001 Not You? Call 00000000000/SMS BLOCK UPI to 0000000000'
+#   2. if the phone has no bank messages yet, send three with invented data, from the same sender (the app reads only
+#      senders like AD-HDFCBK-S):
+#        adb emu sms send AD-HDFCBK-S 'Amt Sent Rs.120.00 From HDFC Bank A/C *0000 To DEMO SHOP On 15-12 Ref 000000000001 Not You? Call 00000000000/SMS BLOCK UPI to 0000000000'
 #      (twice more with other amounts and payees)
 #   3. push a statement with invented data, in the SBI layout (Date, Details, Debit, Credit), as invented-statement.csv:
 #        adb push invented-statement.csv /sdcard/Download/
