@@ -1,4 +1,5 @@
 import * as schema from '@/db/schema'
+import { categorizeMerchant, merchantReviewItems } from '@/services/statement-import/import-merchant-review'
 import { commitStatementImport, planStatementImport } from '@/services/statement-import/import-statement'
 import { prepareStatement } from '@/services/statement-import/prepare-statement'
 import { loadStatementTemplates } from '@/services/statement-import/statement-templates'
@@ -34,8 +35,8 @@ describe('statement-import', () => {
     fs.rmSync(dir, { recursive: true, force: true })
   })
 
-  /** What the app's import services write for the file, as the screen runs them. */
-  async function importNormal() {
+  /** What the app's import services write for the file, as the screen runs them; then the flow's new category. */
+  async function importNormal({ stationery = true } = {}) {
     const app = drizzle(expoSqliteOn(db) as never, { schema }) as never
     const prepared = await prepareStatement({
       bytes: new Uint8Array(fs.readFileSync(NORMAL)),
@@ -45,7 +46,16 @@ describe('statement-import', () => {
     })
     if (prepared.status !== 'ready') throw new Error(`expected the file to be ready, got ${prepared.status}`)
     const plan = await planStatementImport(app, prepared.input)
-    await commitStatementImport(app, plan, { separate: [] }, { encryptNarration: (text) => `enc:${btoa(text)}` })
+    const result = await commitStatementImport(
+      app,
+      plan,
+      { separate: [] },
+      { encryptNarration: (text) => `enc:${btoa(text)}` }
+    )
+    if (result.status !== 'committed' || !stationery) return
+    const merchants = merchantReviewItems(result.report)
+    await categorizeMerchant(app, merchants[0], 'Groceries')
+    await categorizeMerchant(app, merchants[1], 'Stationery')
   }
 
   it('passes on what the import services write for the file', async () => {
@@ -60,7 +70,15 @@ describe('statement-import', () => {
     expect(runCheck(statementImport, db, {}).passed).toBe(false)
 
     await importNormal()
-    await importNormal()
+    await importNormal({ stationery: false })
     expect(runCheck(statementImport, db, {}).lines).toContain('FAIL statement-import: the statement is imported once')
+  })
+
+  it('fails when no new category was made', async () => {
+    await importNormal({ stationery: false })
+
+    expect(runCheck(statementImport, db, {}).lines).toContain(
+      'FAIL statement-import: Stationery is made once, by its letter on the next free slot, off the Home strip'
+    )
   })
 })

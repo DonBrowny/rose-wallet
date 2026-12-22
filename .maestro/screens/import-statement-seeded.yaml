@@ -1,8 +1,9 @@
 # Screen test of the statement import flow (#118) with the made-up normal statement (.maestro/files/statements), on
 # the empty seed: Back on Start leaves; Before importing shows the file, its template and the counts, and Android
-# Back there returns to Start with nothing added; Import 6 leads to New merchants, where a quick category is given;
+# Back there returns to Start with nothing added; Import 6 leads to New merchants, where a quick category is given
+# and a new one is made from "Another category" (#122);
 # Android Back there is Done, so Statement imported shows what was added; Done returns Home. Afterwards
-# `pnpm device:data check statement-import` checks the six transactions in the database.
+# `pnpm device:data check statement-import` checks the six transactions and the new category in the database.
 #
 #   pnpm test:screens import-statement-seeded
 #   pnpm device:data check statement-import
@@ -83,6 +84,28 @@ tags:
 - assertVisible:
     id: 'import-merchant-0-category-Groceries'
     selected: true
+# "Another category" (#122) on the second: a close match first, then + makes Stationery and files it there
+- scrollUntilVisible:
+    element:
+      id: 'import-merchant-1-other-input'
+    direction: DOWN
+- assertVisible:
+    id: 'import-merchant-1-other-add'
+    enabled: false
+- tapOn:
+    id: 'import-merchant-1-other-input'
+- inputText: 'grocery'
+- assertVisible: 'Groceries already exists.'
+- eraseText: 20
+- inputText: 'Stationery'
+- assertVisible: 'Tap \+ to add “Stationery” as a new category and use it here\. A close match shows as you type\.'
+- tapOn:
+    id: 'import-merchant-1-other-add'
+- hideKeyboard
+- assertVisible:
+    id: 'import-merchant-1-category-Stationery'
+    selected: true
+- assertVisible: 'Stationery added\. Change its icon or colour any time in Settings › Categories\.'
 # Android Back is Done here
 - back
 

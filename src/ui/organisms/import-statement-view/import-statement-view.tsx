@@ -121,6 +121,8 @@ export interface ImportStatementViewProps {
   mode?: ImportMode
   /** The categories offered on each new merchant. */
   quickCategories: MerchantCardCategory[]
+  /** Every category, for the close match on "Another category" and the look of one not among the quick four. */
+  allCategories: MerchantCardCategory[]
   actions: ImportActions
   /** The running step's ring turns, and the password field takes the focus. False holds both still, for screenshots. */
   animate?: boolean
@@ -358,7 +360,7 @@ function beforeNote(counts: ImportCounts): string {
 }
 
 function body(step: ImportViewStep, props: ImportStatementViewProps, local: LocalForms): Body {
-  const { actions, mode = 'import', quickCategories, animate = true } = props
+  const { actions, mode = 'import', quickCategories, allCategories, animate = true } = props
   switch (step.kind) {
     case 'start':
       return {
@@ -539,6 +541,7 @@ function body(step: ImportViewStep, props: ImportStatementViewProps, local: Loca
                 testID={`import-merchant-${index}`}
                 {...merchant}
                 categories={quickCategories}
+                allCategories={allCategories}
                 onRename={(name) => actions.onRenameMerchant(index, name)}
                 onCategorize={(name) => actions.onCategorizeMerchant(index, name)}
                 onMerge={() => actions.onMergeMerchant(index)}

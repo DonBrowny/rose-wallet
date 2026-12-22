@@ -5,6 +5,8 @@ import { IconButton } from '@/ui/atoms/icon-button/icon-button'
 import { Surface } from '@/ui/atoms/surface/surface'
 import { Text } from '@/ui/atoms/text/text'
 import { TextField } from '@/ui/atoms/text-field/text-field'
+import { CategoryAddedNote } from '@/ui/molecules/category-added-note/category-added-note'
+import { CategoryNameField } from '@/ui/molecules/category-name-field/category-name-field'
 import type { CategoryLook } from '@/utils/category/category-look'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { Check, GitMerge, Pencil, Search } from 'lucide-react-native'
@@ -27,6 +29,8 @@ export interface MerchantCardProps {
   categoryName: string | null
   /** The quick categories, in the order shown. */
   categories: MerchantCardCategory[]
+  /** Every category there is: for the close match as a name is typed, and the look of one not among the quick four. */
+  allCategories: MerchantCardCategory[]
   /** A merchant already in Rose it probably is: "Sunrise Dairy". Null when there is none. */
   suggestion: string | null
   /** The merchant it was merged into, once merged. */
@@ -36,10 +40,21 @@ export interface MerchantCardProps {
   onMerge: () => Promise<void>
   /** Opens with the name being edited: for the gallery. */
   startRenaming?: boolean
-  /** Parts get `${testID}-rename`, `-name-input`, `-save-name`, `-merge`, `-other`, `-category-${name}`. */
+  /** Opens with this typed in "Another category": for the gallery. */
+  startOther?: string
+  /** Opens as if this category had just been made here, with its line: for the gallery. */
+  startAdded?: string
+  /**
+   * Parts get `${testID}-rename`, `-name-input`, `-save-name`, `-merge`, `-category-${name}`; "Another category"
+   * `-other-input`, its + `-other-add`, its close match `-other-match`; the line after a new category `-added`.
+   */
   testID?: string
   /** Layout only: margins. */
   style?: StyleProp<ViewStyle>
+}
+
+function otherHint(name: string): string {
+  return `Tap + to add “${name}” as a new category and use it here. A close match shows as you type.`
 }
 
 function countLine(count: number, total: number): string {
@@ -48,7 +63,8 @@ function countLine(count: number, total: number): string {
 
 /**
  * A merchant the import left without a category (37): rename it, give it one of four quick categories or
- * another by name, or merge it into the merchant it probably is.
+ * another by name, or merge it into the merchant it probably is. A name no category has makes a new one with +;
+ * one close to an existing name offers that first.
  */
 export function MerchantCard({
   name,
@@ -56,18 +72,22 @@ export function MerchantCard({
   total,
   categoryName,
   categories,
+  allCategories,
   suggestion,
   mergedInto,
   onRename,
   onCategorize,
   onMerge,
   startRenaming = false,
+  startOther = '',
+  startAdded,
   testID = 'merchant',
   style,
 }: MerchantCardProps) {
   const [renaming, setRenaming] = useState(startRenaming)
   const [draft, setDraft] = useState(name)
-  const [other, setOther] = useState('')
+  const [other, setOther] = useState(startOther)
+  const [added, setAdded] = useState<string | null>(startAdded ?? null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -96,14 +116,16 @@ export function MerchantCard({
     if (await run(() => onRename(trimmed))) setRenaming(false)
   }
 
-  async function useOther() {
-    const trimmed = other.trim()
-    if (!trimmed) return
-    if (await run(() => onCategorize(trimmed))) setOther('')
+  async function fileUnder(category: string, isNew: boolean) {
+    if (!(await run(() => onCategorize(category)))) return
+    setOther('')
+    setAdded(isNew ? category : null)
   }
 
   const known = categories.some((category) => category.name === categoryName)
-  const shown = categoryName && !known ? [...categories, { name: categoryName, look: null }] : categories
+  const current = allCategories.find((category) => category.name === categoryName)
+  const shown =
+    categoryName && !known ? [...categories, { name: categoryName, look: current?.look ?? null }] : categories
 
   return (
     <Surface
@@ -224,24 +246,31 @@ export function MerchantCard({
             selected={category === categoryName}
             disabled={busy}
             onPress={() => {
-              if (category !== categoryName) run(() => onCategorize(category))
+              if (category !== categoryName) fileUnder(category, false)
             }}
           />
         ))}
       </View>
 
-      <TextField
+      <CategoryNameField
         testID={`${testID}-other`}
-        accessibilityLabel='Another category'
         placeholder='Another category'
         leadingIcon={Search}
         value={other}
         onChangeText={setOther}
-        onSubmitEditing={useOther}
-        returnKeyType='done'
+        names={allCategories.map((category) => category.name)}
+        onCreate={(category) => fileUnder(category, true)}
+        onUse={(category) => fileUnder(category, false)}
+        hint={otherHint}
         disabled={busy}
-        hint={other.trim() ? `Press done to file it under “${other.trim()}”.` : undefined}
       />
+
+      {added && added === categoryName ? (
+        <CategoryAddedNote
+          testID={`${testID}-added`}
+          name={added}
+        />
+      ) : null}
 
       {failed ? (
         <Text
