@@ -1,0 +1,160 @@
+# Screen test of the getting-started card and the tour (#121) for a new user, with real SMS. The runner delivers the
+# messages of .maestro/sms/two-formats.json to the emulator, and the app finds their formats in the phone's inbox:
+# the card with nothing done, both tips with Next, Got it and Skip, a format approved and one ignored, two expenses
+# typed in, All done, and Close, which removes the card for good.
+# The inbox keeps the messages of earlier runs, so there may be more than two formats.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+#   pnpm test:screens getting-started
+#
+# seed: getting-started changes-data
+# sms: two-formats
+appId: com.rosewallet.app
+name: Getting started, with real SMS
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-expenses-start'
+    direction: DOWN
+    centerElement: true
+- assertVisible: '0 of 2 done'
+- assertVisible: '.*0/2 reviewed'
+- assertVisible: '.*0/2 added'
+
+# Start on the first task: Message formats scans the inbox, and the tip points at the first format.
+- tapOn:
+    id: 'getting-started-formats-start'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-tour-tip'
+    timeout: 60000
+- assertVisible: 'Tip 1 of 2: About message formats.*'
+- assertVisible:
+    id: 'formats-tour-anchor'
+
+# Next goes to the add button on Home; Got it closes the tip, and the card stays.
+- tapOn:
+    id: 'formats-tour-tip-next'
+- extendedWaitUntil:
+    visible:
+      id: 'home-tour-tip'
+    timeout: 10000
+- assertVisible: 'Tip 2 of 2: Add an expense.*'
+- tapOn: 'Got it'
+- assertNotVisible:
+    id: 'home-tour-tip'
+- assertVisible: '0 of 2 done'
+
+# Android's Back closes a tip first, and leaves the screen after that.
+- tapOn:
+    id: 'getting-started-formats-start'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-tour-tip'
+    timeout: 10000
+- back
+- assertNotVisible:
+    id: 'formats-tour-tip'
+- assertVisible:
+    id: 'formats-list'
+
+# The first format: its amounts and merchants are read, so every example is one tap. Then Approve.
+- tapOn:
+    id: 'formats-card-0'
+- extendedWaitUntil:
+    visible:
+      id: 'tagging-next'
+    timeout: 10000
+- repeat:
+    while:
+      visible: 'Next example'
+    commands:
+      - tapOn: 'Next example'
+- tapOn: 'Approve'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-list'
+    timeout: 10000
+- tapOn: 'Back'
+- assertVisible: '.*1/2 reviewed'
+
+# The second: a tap on the card the tip points at opens it. Not an expense counts as a review too.
+- tapOn:
+    id: 'getting-started-formats-start'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-tour-tip'
+    timeout: 10000
+- tapOn:
+    id: 'formats-tour-anchor'
+- extendedWaitUntil:
+    visible:
+      id: 'tagging-not-expense'
+    timeout: 10000
+- tapOn:
+    id: 'tagging-not-expense'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-list'
+    timeout: 10000
+- assertNotVisible:
+    id: 'formats-tour-tip'
+- tapOn: 'Back'
+- assertVisible: '1 of 2 done'
+- assertVisible: 'Review 2 message formats, Done'
+
+# Start on the second task points at the add button. Skip closes the tip only.
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-expenses-start'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'getting-started-expenses-start'
+- assertVisible:
+    id: 'home-tour-tip'
+- tapOn:
+    id: 'home-tour-tip-skip'
+- assertNotVisible:
+    id: 'home-tour-tip'
+- assertVisible: '1 of 2 done'
+
+# A tap on the button it points at opens the add sheet.
+- tapOn:
+    id: 'getting-started-expenses-start'
+- tapOn:
+    id: 'home-tour-anchor'
+- tapOn: 'Type it in'
+- runFlow:
+    file: _type-expense.yaml
+    env:
+      AMOUNT_DIGIT: '5'
+- scrollUntilVisible:
+    element: '.*1/2 added'
+    direction: DOWN
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Type it in'
+- runFlow:
+    file: _type-expense.yaml
+    env:
+      AMOUNT_DIGIT: '7'
+
+# All done, and Close removes the card, also after a restart.
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-close'
+    direction: DOWN
+- assertVisible: 'All done!.*'
+- tapOn:
+    id: 'getting-started-close'
+- assertNotVisible:
+    id: 'getting-started'
+- runFlow: ../common/restart-app.yaml
+- runFlow: ../common/open-home.yaml
+- assertNotVisible:
+    id: 'getting-started'

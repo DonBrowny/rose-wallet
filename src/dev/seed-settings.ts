@@ -28,7 +28,10 @@ export function seedSettingsWrites({ onboarding, gettingStarted, budget }: SeedS
     writes.push({ key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: flag('onboarding', onboarding) })
   }
   if (gettingStarted !== undefined) {
-    writes.push({ key: MMKV_KEYS.APP.GETTING_STARTED_SEEN, value: flag('gettingStarted', gettingStarted) })
+    const seen = flag('gettingStarted', gettingStarted)
+    writes.push({ key: MMKV_KEYS.APP.GETTING_STARTED_SEEN, value: seen })
+    // A first tour, whatever "Show the tour again" an earlier run left.
+    if (!seen) writes.push({ key: MMKV_KEYS.APP.GETTING_STARTED_SEEN_AT, remove: true })
   }
   if (budget === 'none') {
     writes.push({ key: MMKV_KEYS.BUDGET.MONTHLY_BUDGET, remove: true })

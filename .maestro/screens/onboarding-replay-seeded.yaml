@@ -50,11 +50,12 @@ tags:
 - tapOn: 'Pets'
 - tapOn: 'Health'
 - tapOn: 'Start tracking'
-# Getting started was seen: straight to Home, with the expenses and the budget as they were.
+# Getting started was seen, so its card stays away: straight to Home, with the expenses and the budget as they were.
 - extendedWaitUntil:
     visible:
       id: 'home-add'
     timeout: 10000
-- assertNotVisible: 'Skip tour'
+- assertNotVisible:
+    id: 'getting-started'
 - assertVisible: '.*of ₹60,000 budget.*'
 - assertVisible: 'Food & dining, ₹2,081, 6% of this month'

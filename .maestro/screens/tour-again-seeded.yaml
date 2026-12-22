@@ -1,0 +1,127 @@
+# Screen test of "Show the tour again" (#121) on the `message-formats` seed: the card comes back to Home with nothing
+# done, and a restarted tour can be finished with the formats found before it. Reviews count from the restart: one
+# format is ignored from the tagging screen, one in use is stopped. Then two expenses, All done and Close. A second
+# restart is skipped, and the card stays away. SMS access is off until then, so no scan of the phone's messages adds a
+# format.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+#   pnpm test:screens tour-again
+#
+# seed: message-formats changes-data
+appId: com.rosewallet.app
+name: The tour, shown again
+tags:
+  - screens
+  - seeded
+env:
+  METRO_PORT: '8081'
+---
+- launchApp:
+    permissions:
+      sms: deny
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- assertNotVisible:
+    id: 'getting-started'
+
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-tour'
+    direction: DOWN
+- tapOn:
+    id: 'settings-tour'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-formats-start'
+    direction: DOWN
+    centerElement: true
+# One format was in use and one ignored before the restart: neither counts.
+- assertVisible: '0 of 2 done'
+- assertVisible: '.*0/2 reviewed'
+
+- tapOn:
+    id: 'getting-started-formats-start'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-tour-tip'
+    timeout: 10000
+- tapOn:
+    id: 'formats-tour-anchor'
+- extendedWaitUntil:
+    visible:
+      id: 'tagging-not-expense'
+    timeout: 10000
+- tapOn:
+    id: 'tagging-not-expense'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-list'
+    timeout: 10000
+- tapOn:
+    id: 'formats-filter-inUse'
+- tapOn:
+    id: 'formats-card-0'
+- tapOn:
+    id: 'format-stop-using'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-list'
+    timeout: 10000
+- tapOn: 'Back'
+- assertVisible: 'Review 2 message formats, Done'
+
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Type it in'
+- runFlow:
+    file: _type-expense.yaml
+    env:
+      AMOUNT_DIGIT: '5'
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Type it in'
+- runFlow:
+    file: _type-expense.yaml
+    env:
+      AMOUNT_DIGIT: '7'
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-close'
+    direction: DOWN
+- tapOn:
+    id: 'getting-started-close'
+- assertNotVisible:
+    id: 'getting-started'
+
+# Again, and skipped this time.
+- scrollUntilVisible:
+    element: 'Settings'
+    direction: UP
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-tour'
+    direction: DOWN
+- tapOn:
+    id: 'settings-tour'
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-skip'
+    direction: DOWN
+- assertVisible: '0 of 2 done'
+- tapOn:
+    id: 'getting-started-skip'
+- assertNotVisible:
+    id: 'getting-started'
+- runFlow: ../common/restart-app.yaml
+- runFlow: ../common/open-home.yaml
+- assertNotVisible:
+    id: 'getting-started'

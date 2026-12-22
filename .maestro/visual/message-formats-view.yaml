@@ -282,3 +282,45 @@ tags:
       STORY: organisms-messageformatsview--narrow
       THEME: extraDark
       CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--tour in light
+    env:
+      STORY: organisms-messageformatsview--tour
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--tour in dark
+    env:
+      STORY: organisms-messageformatsview--tour
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--tour in extraDark
+    env:
+      STORY: organisms-messageformatsview--tour
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--tour-narrow in light
+    env:
+      STORY: organisms-messageformatsview--tour-narrow
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--tour-narrow in dark
+    env:
+      STORY: organisms-messageformatsview--tour-narrow
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--tour-narrow in extraDark
+    env:
+      STORY: organisms-messageformatsview--tour-narrow
+      THEME: extraDark
+      CROP: message-formats-frame

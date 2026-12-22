@@ -1,0 +1,18 @@
+# From New expense: types AMOUNT_DIGIT and a zero, and saves it. Ends on Home.
+appId: com.rosewallet.app
+name: Type and save an expense
+# AMOUNT_DIGIT comes from runFlow's env.
+---
+- tapOn:
+    id: 'keypad-${AMOUNT_DIGIT}'
+- tapOn:
+    id: 'keypad-0'
+- assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹${AMOUNT_DIGIT}0'
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 10000

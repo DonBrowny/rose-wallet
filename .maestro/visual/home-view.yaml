@@ -344,3 +344,150 @@ tags:
       STORY: organisms-homeview--to-review
       THEME: extraDark
       CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started in light
+    env:
+      STORY: organisms-homeview--getting-started
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started in dark
+    env:
+      STORY: organisms-homeview--getting-started
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started in extraDark
+    env:
+      STORY: organisms-homeview--getting-started
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started-new-user in light
+    env:
+      STORY: organisms-homeview--getting-started-new-user
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started-new-user in dark
+    env:
+      STORY: organisms-homeview--getting-started-new-user
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started-new-user in extraDark
+    env:
+      STORY: organisms-homeview--getting-started-new-user
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started-no-budget-sms-off in light
+    env:
+      STORY: organisms-homeview--getting-started-no-budget-sms-off
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started-no-budget-sms-off in dark
+    env:
+      STORY: organisms-homeview--getting-started-no-budget-sms-off
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started-no-budget-sms-off in extraDark
+    env:
+      STORY: organisms-homeview--getting-started-no-budget-sms-off
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started-done in light
+    env:
+      STORY: organisms-homeview--getting-started-done
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started-done in dark
+    env:
+      STORY: organisms-homeview--getting-started-done
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started-done in extraDark
+    env:
+      STORY: organisms-homeview--getting-started-done
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--tour-add in light
+    env:
+      STORY: organisms-homeview--tour-add
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--tour-add in dark
+    env:
+      STORY: organisms-homeview--tour-add
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--tour-add in extraDark
+    env:
+      STORY: organisms-homeview--tour-add
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started-narrow in light
+    env:
+      STORY: organisms-homeview--getting-started-narrow
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started-narrow in dark
+    env:
+      STORY: organisms-homeview--getting-started-narrow
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--getting-started-narrow in extraDark
+    env:
+      STORY: organisms-homeview--getting-started-narrow
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--tour-add-narrow in light
+    env:
+      STORY: organisms-homeview--tour-add-narrow
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--tour-add-narrow in dark
+    env:
+      STORY: organisms-homeview--tour-add-narrow
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--tour-add-narrow in extraDark
+    env:
+      STORY: organisms-homeview--tour-add-narrow
+      THEME: extraDark
+      CROP: home-view-frame

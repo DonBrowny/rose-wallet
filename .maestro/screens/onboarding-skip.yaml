@@ -41,13 +41,21 @@ tags:
     text: '.*0 of 4 selected'
 - tapOn: 'Start tracking'
 - extendedWaitUntil:
-    visible: 'Skip tour'
-    timeout: 10000
-- tapOn: 'Skip tour'
-- extendedWaitUntil:
     visible:
       id: 'home-add'
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-skip'
+    direction: DOWN
+- tapOn:
+    id: 'getting-started-skip'
+- assertNotVisible:
+    id: 'getting-started'
+- scrollUntilVisible:
+    element:
+      id: 'home-budget-prompt'
+    direction: UP
 - assertVisible:
     id: 'home-budget-prompt'
 - assertNotVisible:

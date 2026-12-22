@@ -136,15 +136,23 @@ env:
     text: '.*4 of 4 selected'
 - tapOn: 'Start tracking'
 
-# Getting started (#121 moves it onto Home), then Home, with the banner for the refused SMS access.
-- extendedWaitUntil:
-    visible: 'Skip tour'
-    timeout: 10000
-- tapOn: 'Skip tour'
+# Home, with the banner for the refused SMS access, and the getting-started card (#121), which is skipped.
 - extendedWaitUntil:
     visible:
       id: 'home-add'
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-skip'
+    direction: DOWN
+- tapOn:
+    id: 'getting-started-skip'
+- assertNotVisible:
+    id: 'getting-started'
+- scrollUntilVisible:
+    element:
+      id: 'home-gauge'
+    direction: UP
 - assertVisible:
     id: 'home-sms-banner'
 - assertVisible: '.*of ₹85,000 budget.*'
@@ -156,3 +164,5 @@ env:
     timeout: 30000
 - assertNotVisible:
     id: 'onboarding-start'
+- assertNotVisible:
+    id: 'getting-started'

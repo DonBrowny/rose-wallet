@@ -39,13 +39,17 @@ tags:
     timeout: 10000
 - tapOn: 'Start tracking'
 - extendedWaitUntil:
-    visible: 'Skip tour'
-    timeout: 10000
-- tapOn: 'Skip tour'
-- extendedWaitUntil:
     visible:
       id: 'home-add'
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-skip'
+    direction: DOWN
+- tapOn:
+    id: 'getting-started-skip'
+- assertNotVisible:
+    id: 'getting-started'
 - takeScreenshot: release-smoke-2-home
 
 # SMS reading: the phone's bank messages are grouped into formats.
