@@ -9,7 +9,7 @@ import type { MessageFormat } from '@/types/message-format'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { MessageFormatsView } from '@/ui/organisms/message-formats-view/message-formats-view'
 import type { FormatFilter } from '@/utils/message-format/format-filter'
-import { useRouter } from 'expo-router'
+import { useIsFocused, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 
 /**
@@ -23,7 +23,9 @@ export function MessageFormatsScreen() {
   const { data: formats, isLoadingError, refetch } = useMessageFormats()
   const { state, lastScannedAt, scan } = useFormatScan()
   const [filter, setFilter] = useState<FormatFilter>('all')
-  const isTipShown = useTourStore(({ tip }) => tip === 'formats')
+  // As on Home: under another screen, a tip would take Android's Back unseen.
+  const isFocused = useIsFocused()
+  const isTipShown = useTourStore(({ tip }) => tip === 'formats') && isFocused
   useRefetchOnFocus(refetch)
 
   // Left before the tip was seen, for example with no formats yet: it does not wait for the next visit.

@@ -11,12 +11,16 @@ import { settle } from '@/test-utils/settle'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { BackHandler } from 'react-native'
 import { MessageFormatsScreen } from './message-formats-screen'
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() }
 
+let mockIsFocused = true
+
 jest.mock('expo-router', () => ({
+  useIsFocused: () => mockIsFocused,
   useRouter: () => mockRouter,
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }))
@@ -43,6 +47,7 @@ function setAccess(granted: boolean) {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockIsFocused = true
   jest.spyOn(console, 'warn').mockImplementation(() => {})
   storage.clearAll()
   storage.set(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT, LAST_SCAN)
@@ -245,6 +250,20 @@ describe('MessageFormatsScreen', () => {
       found = [DEBIT]
       await renderScreen()
 
+      expect(screen.getByTestId('formats-tour-tip')).toBeTruthy()
+    })
+
+    it('leaves Android Back alone while another screen is on top, and shows the tip after it', async () => {
+      const listen = jest.spyOn(BackHandler, 'addEventListener').mockClear()
+      mockIsFocused = false
+      await renderScreen()
+      expect(cards()).toHaveLength(3)
+      expect(screen.queryByTestId('formats-tour')).toBeNull()
+      expect(listen).not.toHaveBeenCalled()
+
+      mockIsFocused = true
+      await act(async () => showTip('add'))
+      await act(async () => showTip('formats'))
       expect(screen.getByTestId('formats-tour-tip')).toBeTruthy()
     })
 
