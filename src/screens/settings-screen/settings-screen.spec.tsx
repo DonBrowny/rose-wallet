@@ -100,7 +100,7 @@ describe('SettingsScreen', () => {
     ['settings-import', '/(shared)/import-statement'],
     ['settings-templates', '/(shared)/statement-templates'],
     ['settings-past-imports', '/(shared)/statement-imports'],
-    ['settings-about', '/(tabs)/settings/about'],
+    ['settings-about', '/(shared)/settings/about'],
   ])('%s opens %s', async (testID, href) => {
     await renderSettings()
 

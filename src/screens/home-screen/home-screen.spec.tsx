@@ -13,7 +13,7 @@ import { AppState, type AppStateStatus } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { HomeScreen } from './home-screen'
 
-const mockRouter = { push: jest.fn(), navigate: jest.fn() }
+const mockRouter = { push: jest.fn() }
 
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
@@ -127,7 +127,7 @@ describe('HomeScreen', () => {
     await fireEvent.press(screen.getByLabelText('History'))
     expect(mockRouter.push).toHaveBeenLastCalledWith('/(shared)/history')
     await fireEvent.press(screen.getByLabelText('Settings'))
-    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/(tabs)/settings')
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/(shared)/settings')
   })
 
   it.each([

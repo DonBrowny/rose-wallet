@@ -76,7 +76,7 @@ describe('ManualEntryScreen', () => {
     })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['expenses-by-month'] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: RECENT_EXPENSES_QUERY_KEY })
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(tabs)')
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/')
     expect(screen.getByText('Expense saved')).toBeTruthy()
     // A second tap while the screen leaves does not save it again.
     expect(screen.getByRole('button', { name: 'Save expense' })).toBeDisabled()

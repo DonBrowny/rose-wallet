@@ -72,7 +72,7 @@ export function OnboardingScreen() {
       router.replace('/(shared)/getting-started')
       return
     }
-    router.replace('/(tabs)')
+    router.dismissTo('/')
   }
 
   return (

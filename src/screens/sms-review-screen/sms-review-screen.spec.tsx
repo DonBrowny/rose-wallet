@@ -279,7 +279,7 @@ it('leads to the message formats and home', async () => {
   await press('Message formats, 1 of 2 formats still needs your review')
   expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/patterns')
   await press('Back to home')
-  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(tabs)')
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/')
   await press('Back')
   expect(mockRouter.back).toHaveBeenCalledTimes(1)
 })

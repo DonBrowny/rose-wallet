@@ -84,7 +84,7 @@ export function SettingsScreen() {
         onPastImports={() => router.push('/(shared)/statement-imports')}
         onOnboarding={showOnboarding}
         onTour={showTour}
-        onAbout={() => router.push('/(tabs)/settings/about')}
+        onAbout={() => router.push('/(shared)/settings/about')}
         onReset={() => setOpen('reset')}
         onCloseReset={close}
         onConfirmReset={reset}

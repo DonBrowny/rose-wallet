@@ -37,12 +37,68 @@ jest.spyOn(smsPermission.SMSPermissionService, 'requestPermissionWithExplanation
 
 // expo-router's exports cannot be spied on since expo-router 58, so the module is mocked.
 const mockReplace = jest.fn()
+const mockDismissTo = jest.fn()
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, dismissTo: mockDismissTo }),
 }))
 
+async function finishAllSteps() {
+  const { getByText, getByLabelText } = await render(<OnboardingScreen />)
+
+  // Step 0 -> Step 1 (Privacy)
+  await act(async () => {
+    await fireEvent.press(getByText('Get Started'))
+  })
+
+  // Step 1 -> Step 2 (Categories)
+  await act(async () => {
+    await fireEvent.press(getByText('Next'))
+  })
+
+  // Now on step 2: categories selection
+  expect(getByText('Quick Categories')).toBeTruthy()
+
+  // Select 4 categories
+  await act(async () => {
+    await fireEvent.press(getByText('Transportation'))
+  })
+  await act(async () => {
+    await fireEvent.press(getByText('Food'))
+  })
+  await act(async () => {
+    await fireEvent.press(getByText('Groceries'))
+  })
+  await act(async () => {
+    await fireEvent.press(getByText('Utilities'))
+  })
+
+  // Step 2 -> Step 3 (Budget)
+  await act(async () => {
+    await fireEvent.press(getByText('Next'))
+  })
+
+  // Wait for categories to be saved and step to advance
+  await waitFor(() => {
+    expect(getByText('Set Your Monthly Budget')).toBeTruthy()
+  })
+
+  const input = getByLabelText('Monthly Budget')
+  await act(async () => {
+    await fireEvent.changeText(input, '4500')
+  })
+
+  await act(async () => {
+    await fireEvent.press(getByText('Finish'))
+  })
+}
+
 describe('OnboardingScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.mocked(storage.getBoolean).mockReturnValue(undefined)
+  })
+
   it('renders first step and advances with Get Started', async () => {
     const { getByText } = await render(<OnboardingScreen />)
     expect(getByText('Hi, I am Rose')).toBeTruthy()
@@ -67,55 +123,18 @@ describe('OnboardingScreen', () => {
   })
 
   it('completes all steps and finishes onboarding', async () => {
-    const { getByText, getByLabelText } = await render(<OnboardingScreen />)
-
-    // Step 0 -> Step 1 (Privacy)
-    await act(async () => {
-      await fireEvent.press(getByText('Get Started'))
-    })
-
-    // Step 1 -> Step 2 (Categories)
-    await act(async () => {
-      await fireEvent.press(getByText('Next'))
-    })
-
-    // Now on step 2: categories selection
-    expect(getByText('Quick Categories')).toBeTruthy()
-
-    // Select 4 categories
-    await act(async () => {
-      await fireEvent.press(getByText('Transportation'))
-    })
-    await act(async () => {
-      await fireEvent.press(getByText('Food'))
-    })
-    await act(async () => {
-      await fireEvent.press(getByText('Groceries'))
-    })
-    await act(async () => {
-      await fireEvent.press(getByText('Utilities'))
-    })
-
-    // Step 2 -> Step 3 (Budget)
-    await act(async () => {
-      await fireEvent.press(getByText('Next'))
-    })
-
-    // Wait for categories to be saved and step to advance
-    await waitFor(() => {
-      expect(getByText('Set Your Monthly Budget')).toBeTruthy()
-    })
-
-    const input = getByLabelText('Monthly Budget')
-    await act(async () => {
-      await fireEvent.changeText(input, '4500')
-    })
-
-    await act(async () => {
-      await fireEvent.press(getByText('Finish'))
-    })
+    await finishAllSteps()
 
     expect(storage.set).toHaveBeenCalledWith(MMKV_KEYS.APP.ONBOARDING_COMPLETED, true)
     expect(mockReplace).toHaveBeenCalledWith('/(shared)/getting-started')
+  })
+
+  it('goes back to Home when getting started was already seen', async () => {
+    jest.mocked(storage.getBoolean).mockImplementation((key) => key === MMKV_KEYS.APP.GETTING_STARTED_SEEN)
+
+    await finishAllSteps()
+
+    expect(mockDismissTo).toHaveBeenCalledWith('/')
+    expect(mockReplace).not.toHaveBeenCalled()
   })
 })
