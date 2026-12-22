@@ -1,5 +1,6 @@
 // Every seed, by name. To add one: write it in this folder (see seed-types.ts) and list it here.
 import type { Seed } from '../seed-types'
+import { csvExport } from './csv-export'
 import { empty } from './empty'
 import { legacyCategories } from './legacy-categories'
 import { messageFormats } from './message-formats'
@@ -18,6 +19,7 @@ export const SEEDS: readonly Seed[] = [
   paceAhead,
   legacyCategories,
   messageFormats,
+  csvExport,
 ]
 
 export function findSeed(name: string): Seed {

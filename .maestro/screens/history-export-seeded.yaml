@@ -1,0 +1,42 @@
+# Screen test of Export as CSV (#111) on the `csv-export` seed (tools/device-data/seeds/csv-export.ts): History's
+# note ends with "Export as CSV"; a tap opens Android's share sheet with the file, and closing it says how many rows
+# went out: 7, as no deleted expense or transfer goes. Afterwards `pnpm device:data check csv-export` reads the file the
+# app left against the database: the header, a row per counted transaction, names with commas, quotes and line
+# breaks whole, and no deleted expense or transfer.
+#
+#   pnpm test:screens history-export-seeded
+#   pnpm device:data check csv-export
+#
+# seed: csv-export
+appId: com.rosewallet.app
+name: Export as CSV from History on the csv-export seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- tapOn: 'History'
+# Three months: the seed's expense from eight months ago is older than History shows, but it is exported.
+- assertVisible: 'Average monthly spend, .*, Across the last 3 months · budget ₹60,000'
+- scrollUntilVisible:
+    element:
+      id: 'history-note-link'
+    direction: DOWN
+- assertVisible:
+    id: 'history-note-link'
+    text: 'Your history is held on this phone. Export as CSV'
+- tapOn:
+    id: 'history-note-link'
+# Android's share sheet, with the file.
+- extendedWaitUntil:
+    visible: '.*rose-wallet-expenses-\d{4}-\d{2}-\d{2}\.csv.*'
+    timeout: 10000
+- back
+- assertVisible: 'Exported 7 rows as CSV'
+- assertVisible:
+    id: 'history-note-link'
+    text: 'Your history is held on this phone. Export as CSV'
+# Back on the screen and Android's Back still leave History.
+- back
+- assertVisible:
+    id: 'home-add'
