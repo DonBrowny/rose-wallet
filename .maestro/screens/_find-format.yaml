@@ -10,4 +10,3 @@ name: Find a message format
 - scrollUntilVisible:
     element: '.*, Needs review, .*${TEXT}.*'
     direction: DOWN
-    centerElement: true
