@@ -1,0 +1,518 @@
+# Visual test of ImportStatementView (#118) against its baselines: every step of the statement import flow (19,
+# 29 to 39, 20), the changed-meanwhile notes, and long names and large numbers 360 dp wide. The template builder
+# steps are #119's. Cropped to the story's fixed frame.
+#
+#   pnpm test:visual import-statement-view           compare
+#   pnpm test:visual:update import-statement-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: ImportStatementView looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--start in light
+    env:
+      STORY: organisms-importstatementview--start
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--start in dark
+    env:
+      STORY: organisms-importstatementview--start
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--start in extraDark
+    env:
+      STORY: organisms-importstatementview--start
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--start-notice in light
+    env:
+      STORY: organisms-importstatementview--start-notice
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--start-notice in dark
+    env:
+      STORY: organisms-importstatementview--start-notice
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--start-notice in extraDark
+    env:
+      STORY: organisms-importstatementview--start-notice
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--template-start in light
+    env:
+      STORY: organisms-importstatementview--template-start
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--template-start in dark
+    env:
+      STORY: organisms-importstatementview--template-start
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--template-start in extraDark
+    env:
+      STORY: organisms-importstatementview--template-start
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--reading in light
+    env:
+      STORY: organisms-importstatementview--reading
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--reading in dark
+    env:
+      STORY: organisms-importstatementview--reading
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--reading in extraDark
+    env:
+      STORY: organisms-importstatementview--reading
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--checking in light
+    env:
+      STORY: organisms-importstatementview--checking
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--checking in dark
+    env:
+      STORY: organisms-importstatementview--checking
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--checking in extraDark
+    env:
+      STORY: organisms-importstatementview--checking
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--importing in light
+    env:
+      STORY: organisms-importstatementview--importing
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--importing in dark
+    env:
+      STORY: organisms-importstatementview--importing
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--importing in extraDark
+    env:
+      STORY: organisms-importstatementview--importing
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--password in light
+    env:
+      STORY: organisms-importstatementview--password
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--password in dark
+    env:
+      STORY: organisms-importstatementview--password
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--password in extraDark
+    env:
+      STORY: organisms-importstatementview--password
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--password-wrong in light
+    env:
+      STORY: organisms-importstatementview--password-wrong
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--password-wrong in dark
+    env:
+      STORY: organisms-importstatementview--password-wrong
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--password-wrong in extraDark
+    env:
+      STORY: organisms-importstatementview--password-wrong
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--cant-open in light
+    env:
+      STORY: organisms-importstatementview--cant-open
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--cant-open in dark
+    env:
+      STORY: organisms-importstatementview--cant-open
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--cant-open in extraDark
+    env:
+      STORY: organisms-importstatementview--cant-open
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--which in light
+    env:
+      STORY: organisms-importstatementview--which
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--which in dark
+    env:
+      STORY: organisms-importstatementview--which
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--which in extraDark
+    env:
+      STORY: organisms-importstatementview--which
+      THEME: extraDark
+      CROP: import-frame
+# A fresh app halfway: after many story links in one app process, stories stop showing.
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--before-review in light
+    env:
+      STORY: organisms-importstatementview--before-review
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--before-review in dark
+    env:
+      STORY: organisms-importstatementview--before-review
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--before-review in extraDark
+    env:
+      STORY: organisms-importstatementview--before-review
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--before-import in light
+    env:
+      STORY: organisms-importstatementview--before-import
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--before-import in dark
+    env:
+      STORY: organisms-importstatementview--before-import
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--before-import in extraDark
+    env:
+      STORY: organisms-importstatementview--before-import
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--before-nothing-new in light
+    env:
+      STORY: organisms-importstatementview--before-nothing-new
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--before-nothing-new in dark
+    env:
+      STORY: organisms-importstatementview--before-nothing-new
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--before-nothing-new in extraDark
+    env:
+      STORY: organisms-importstatementview--before-nothing-new
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--before-changed in light
+    env:
+      STORY: organisms-importstatementview--before-changed
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--before-changed in dark
+    env:
+      STORY: organisms-importstatementview--before-changed
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--before-changed in extraDark
+    env:
+      STORY: organisms-importstatementview--before-changed
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--duplicates in light
+    env:
+      STORY: organisms-importstatementview--duplicates
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--duplicates in dark
+    env:
+      STORY: organisms-importstatementview--duplicates
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--duplicates in extraDark
+    env:
+      STORY: organisms-importstatementview--duplicates
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--duplicates-one in light
+    env:
+      STORY: organisms-importstatementview--duplicates-one
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--duplicates-one in dark
+    env:
+      STORY: organisms-importstatementview--duplicates-one
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--duplicates-one in extraDark
+    env:
+      STORY: organisms-importstatementview--duplicates-one
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--duplicates-changed in light
+    env:
+      STORY: organisms-importstatementview--duplicates-changed
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--duplicates-changed in dark
+    env:
+      STORY: organisms-importstatementview--duplicates-changed
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--duplicates-changed in extraDark
+    env:
+      STORY: organisms-importstatementview--duplicates-changed
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--merchants in light
+    env:
+      STORY: organisms-importstatementview--merchants
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--merchants in dark
+    env:
+      STORY: organisms-importstatementview--merchants
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--merchants in extraDark
+    env:
+      STORY: organisms-importstatementview--merchants
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--done in light
+    env:
+      STORY: organisms-importstatementview--done
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--done in dark
+    env:
+      STORY: organisms-importstatementview--done
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--done in extraDark
+    env:
+      STORY: organisms-importstatementview--done
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--done-nothing-new in light
+    env:
+      STORY: organisms-importstatementview--done-nothing-new
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--done-nothing-new in dark
+    env:
+      STORY: organisms-importstatementview--done-nothing-new
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--done-nothing-new in extraDark
+    env:
+      STORY: organisms-importstatementview--done-nothing-new
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--failed in light
+    env:
+      STORY: organisms-importstatementview--failed
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--failed in dark
+    env:
+      STORY: organisms-importstatementview--failed
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--failed in extraDark
+    env:
+      STORY: organisms-importstatementview--failed
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--failed-unreadable in light
+    env:
+      STORY: organisms-importstatementview--failed-unreadable
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--failed-unreadable in dark
+    env:
+      STORY: organisms-importstatementview--failed-unreadable
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--failed-unreadable in extraDark
+    env:
+      STORY: organisms-importstatementview--failed-unreadable
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--narrow in light
+    env:
+      STORY: organisms-importstatementview--narrow
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--narrow in dark
+    env:
+      STORY: organisms-importstatementview--narrow
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--narrow in extraDark
+    env:
+      STORY: organisms-importstatementview--narrow
+      THEME: extraDark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--narrow-merchants in light
+    env:
+      STORY: organisms-importstatementview--narrow-merchants
+      THEME: light
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--narrow-merchants in dark
+    env:
+      STORY: organisms-importstatementview--narrow-merchants
+      THEME: dark
+      CROP: import-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-importstatementview--narrow-merchants in extraDark
+    env:
+      STORY: organisms-importstatementview--narrow-merchants
+      THEME: extraDark
+      CROP: import-frame

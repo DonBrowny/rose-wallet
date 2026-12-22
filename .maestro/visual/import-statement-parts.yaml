@@ -1,0 +1,138 @@
+# Visual test of the parts of the statement import flow (#118) against their baselines: the file chip, the progress
+# steps, the radio list, the count list, the two-sided duplicate card, the new-merchant card, and the empty state's
+# tones.
+#
+#   pnpm test:visual import-statement-parts           compare
+#   pnpm test:visual:update import-statement-parts    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Statement import parts look
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-filechip--lengths in light
+    env:
+      STORY: molecules-filechip--lengths
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-filechip--lengths in dark
+    env:
+      STORY: molecules-filechip--lengths
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-filechip--lengths in extraDark
+    env:
+      STORY: molecules-filechip--lengths
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-progresssteps--steps in light
+    env:
+      STORY: molecules-progresssteps--steps
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-progresssteps--steps in dark
+    env:
+      STORY: molecules-progresssteps--steps
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-progresssteps--steps in extraDark
+    env:
+      STORY: molecules-progresssteps--steps
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-radiolist--states in light
+    env:
+      STORY: molecules-radiolist--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-radiolist--states in dark
+    env:
+      STORY: molecules-radiolist--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-radiolist--states in extraDark
+    env:
+      STORY: molecules-radiolist--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-countlist--variants in light
+    env:
+      STORY: molecules-countlist--variants
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-countlist--variants in dark
+    env:
+      STORY: molecules-countlist--variants
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-countlist--variants in extraDark
+    env:
+      STORY: molecules-countlist--variants
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-duplicatecard--states in light
+    env:
+      STORY: molecules-duplicatecard--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-duplicatecard--states in dark
+    env:
+      STORY: molecules-duplicatecard--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-duplicatecard--states in extraDark
+    env:
+      STORY: molecules-duplicatecard--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-merchantcard--states in light
+    env:
+      STORY: molecules-merchantcard--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-merchantcard--states in dark
+    env:
+      STORY: molecules-merchantcard--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-merchantcard--states in extraDark
+    env:
+      STORY: molecules-merchantcard--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-emptystate--tones in light
+    env:
+      STORY: molecules-emptystate--tones
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-emptystate--tones in dark
+    env:
+      STORY: molecules-emptystate--tones
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-emptystate--tones in extraDark
+    env:
+      STORY: molecules-emptystate--tones
+      THEME: extraDark

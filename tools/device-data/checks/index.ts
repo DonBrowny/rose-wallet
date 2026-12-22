@@ -4,8 +4,15 @@ import { categoryLooks } from './category-looks'
 import { csvExport } from './csv-export'
 import { exportsRemoved } from './exports-removed'
 import { recategoriseMerchant } from './recategorise-merchant'
+import { statementImport } from './statement-import'
 
-export const CHECKS: readonly Check[] = [categoryLooks, recategoriseMerchant, csvExport, exportsRemoved]
+export const CHECKS: readonly Check[] = [
+  categoryLooks,
+  recategoriseMerchant,
+  csvExport,
+  exportsRemoved,
+  statementImport,
+]
 
 export function findCheck(name: string): Check {
   const check = CHECKS.find((candidate) => candidate.name === name)

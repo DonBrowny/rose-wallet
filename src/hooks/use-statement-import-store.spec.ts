@@ -173,8 +173,8 @@ describe('useStatementImportStore', () => {
     expect(step).toEqual({
       kind: 'choose-template',
       templates: [
-        { id: '1', name: 'Fixture Bank', bank: 'Fixture Bank' },
-        { id: '2', name: 'Fixture copy', bank: 'Fixture Bank' },
+        { id: '1', name: 'Fixture Bank', bank: 'Fixture Bank', origin: 'own' },
+        { id: '2', name: 'Fixture copy', bank: 'Fixture Bank', origin: 'own' },
       ],
     })
 
@@ -218,6 +218,27 @@ describe('useStatementImportStore', () => {
     expect(store().step).toEqual({ kind: 'summary', changed: false })
     expect(store().plan?.input.template.id).toBe(String(saved.id))
     expect(store().plan?.summary.inserts).toBe(0)
+  })
+
+  it('stays at Start when Back is pressed while the template saves', async () => {
+    await local.db.delete(statementTemplates)
+    pickReturns(CSV)
+    await store().pickFile()
+    const template = buildTemplate(
+      null,
+      { type: 'choose-header-row', rowIndex: 3 },
+      { type: 'choose-date-format', format: 'dd/MM/yyyy' },
+      { type: 'edit', field: 'name', value: 'Savings' },
+      { type: 'edit', field: 'bank', value: 'Fixture Bank' }
+    )
+
+    const saving = store().saveTemplate(template)
+    store().cancel()
+
+    expect(await saving).toBe('failed')
+    expect(store().step).toEqual({ kind: 'pick', notice: null })
+    expect(store().plan).toBeNull()
+    expect(await local.db.select().from(transactions)).toHaveLength(0)
   })
 
   it('edits a default as a copy that replaces it, leaving the default as it was', async () => {
@@ -305,12 +326,111 @@ describe('useStatementImportStore', () => {
     expect(mockRead).not.toHaveBeenCalled()
   })
 
+  it('stops reading when cancelled: nothing is planned or added', async () => {
+    let finishRead: (bytes: Uint8Array) => void = () => {}
+    mockPick.mockResolvedValueOnce({ kind: 'picked', file: { uri: 'content://x', name: 'statement.csv' } })
+    mockRead.mockReturnValueOnce(new Promise<Uint8Array>((resolve) => (finishRead = resolve)))
+
+    const picking = store().pickFile()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(store().step).toEqual({ kind: 'reading' })
+    store().cancel()
+    finishRead(CSV)
+    await picking
+
+    expect(store().step).toEqual({ kind: 'pick', notice: null })
+    expect(store().plan).toBeNull()
+  })
+
+  it('stops checking for duplicates when cancelled: nothing is added', async () => {
+    const unsubscribe = useStatementImportStore.subscribe((state) => {
+      if (state.step.kind === 'planning') state.cancel()
+    })
+    pickReturns(CSV)
+
+    await store().pickFile()
+    unsubscribe()
+
+    expect(store()).toMatchObject({ step: { kind: 'pick', notice: null }, plan: null, rowCount: null })
+    expect(await local.db.select().from(statementImports)).toHaveLength(0)
+    expect(await local.db.select().from(transactions)).toHaveLength(0)
+  })
+
+  it('keeps importing when cancelled while importing', async () => {
+    pickReturns(CSV)
+    await store().pickFile()
+    expect(store().rowCount).toBe(5)
+    const unsubscribe = useStatementImportStore.subscribe((state) => {
+      if (state.step.kind === 'importing') state.cancel()
+    })
+
+    expect(await store().continueFromSummary()).toBe('committed')
+    unsubscribe()
+
+    expect(store().step).toEqual({ kind: 'merchants' })
+    expect(await local.db.select().from(transactions)).toHaveLength(5)
+  })
+
+  it('builds a new template from the same file when none of the templates that fit is right', async () => {
+    await local.db.insert(statementTemplates).values({
+      name: 'Fixture copy',
+      bank: null,
+      definition: JSON.stringify(FIXTURE_TEMPLATE),
+    })
+    pickReturns(CSV)
+    await store().pickFile()
+
+    await store().buildNewTemplate()
+
+    expect(store()).toMatchObject({
+      step: { kind: 'build-template' },
+      purpose: 'import',
+      templateTarget: { base: null, rowId: null },
+    })
+    expect(store().sheetRows?.length).toBeGreaterThan(0)
+    expect(mockRead).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the template that could not read the file at its columns step', async () => {
+    await local.db.insert(statementTemplates).values({
+      name: 'Fixture copy',
+      bank: null,
+      definition: JSON.stringify(FIXTURE_TEMPLATE),
+    })
+    const wrong: StatementTemplate = {
+      ...FIXTURE_TEMPLATE,
+      id: 'other',
+      name: 'Other bank',
+      columns: FIXTURE_TEMPLATE.columns.map((column) => ({ ...column, header: `${column.header} X` })),
+    }
+    const [row] = await local.db
+      .insert(statementTemplates)
+      .values({ name: wrong.name, bank: null, definition: JSON.stringify(wrong) })
+      .returning()
+    pickReturns(CSV)
+    await store().pickFile()
+
+    await store().chooseTemplate(String(row.id))
+    expect(store().step).toEqual({
+      kind: 'error',
+      message: expect.stringMatching(/couldn’t find the columns of Other bank/),
+      templateId: String(row.id),
+    })
+    expect(store().sheetRows?.length).toBeGreaterThan(0)
+
+    await store().editFailedTemplate()
+    expect(store()).toMatchObject({
+      step: { kind: 'build-template', startAt: 'columns' },
+      templateTarget: { rowId: row.id, base: { name: 'Other bank' } },
+    })
+  })
+
   it('says so when the file cannot be read', async () => {
     pickReturns(new Uint8Array())
 
     await store().pickFile()
 
-    expect(store().step).toEqual({ kind: 'pick', notice: 'This file could not be read as a bank statement.' })
+    expect(store().step).toEqual({ kind: 'error', message: expect.stringMatching(/couldn’t read this file/) })
   })
 
   it('shows an error step when something fails', async () => {
@@ -319,7 +439,7 @@ describe('useStatementImportStore', () => {
 
     await store().pickFile()
 
-    expect(store().step).toEqual({ kind: 'error', message: 'Permission denied' })
+    expect(store().step).toEqual({ kind: 'error', message: expect.stringMatching(/^Something went wrong/) })
   })
 
   it('reviews possible duplicates and inserts the ones marked different', async () => {
@@ -337,6 +457,19 @@ describe('useStatementImportStore', () => {
 
     expect(await store().commit()).toBe('committed')
     expect(store().report).toMatchObject({ inserted: 5, separated: 1 })
+  })
+
+  it('goes back from the review to the summary, keeping the answers', async () => {
+    await addCafeSms()
+    pickReturns(CSV)
+    await store().pickFile()
+    await store().continueFromSummary()
+    store().setSeparate(1, true)
+
+    store().backToSummary()
+
+    expect(store()).toMatchObject({ step: { kind: 'summary', changed: false }, separate: [1] })
+    expect(await store().continueFromSummary()).toBe('review')
   })
 
   it('links a reviewed pair by default', async () => {
@@ -401,6 +534,61 @@ describe('useStatementImportStore', () => {
     await store().rename(1, 'Renamed')
     expect(store().merchants[0].name).toBe('Renamed')
     expect(store().merchants[1]).toMatchObject({ name: 'Renamed', importedName: second.name })
+  })
+
+  describe('the made-up statements of the device tests (.maestro/files/statements)', () => {
+    const file = (name: string) =>
+      new Uint8Array(fs.readFileSync(path.join(__dirname, '../../.maestro/files/statements', name)))
+
+    beforeEach(async () => {
+      // Only the built-in templates, as on a fresh phone
+      await local.db.delete(statementTemplates)
+    })
+
+    it('imports the normal file with the built-in SBI template', async () => {
+      pickReturns(file('rose-test-normal.csv'), 'rose-test-normal.csv')
+      await store().pickFile()
+
+      expect(store().step).toEqual({ kind: 'summary', changed: false })
+      expect(store().plan?.input.template.id).toBe('sbi-savings')
+      expect(store().plan?.summary).toMatchObject({ rowCount: 6, inserts: 6, toReview: 0 })
+      expect(await store().continueFromSummary()).toBe('committed')
+      expect(store().report).toMatchObject({ inserted: 6 })
+    })
+
+    it('asks for the password of the protected file, then builds a template for its layout', async () => {
+      pickReturns(file('rose-test-protected.xlsx'), 'rose-test-protected.xlsx')
+      await store().pickFile()
+      expect(store().step).toEqual({ kind: 'password', wrongPassword: false })
+
+      await store().submitPassword('wrong')
+      expect(store().step).toEqual({ kind: 'password', wrongPassword: true })
+      await store().submitPassword(FIXTURE_PASSWORD)
+      expect(store().step).toEqual({ kind: 'build-template' })
+    })
+
+    it('asks which template reads the file that fits two', async () => {
+      pickReturns(file('rose-test-two-templates.csv'), 'rose-test-two-templates.csv')
+      await store().pickFile()
+
+      expect(store().step).toEqual({
+        kind: 'choose-template',
+        templates: [
+          { id: 'hdfc-savings', name: 'HDFC savings account', bank: 'HDFC', origin: 'built-in' },
+          { id: 'sbi-savings', name: 'SBI savings account', bank: 'SBI', origin: 'built-in' },
+        ],
+      })
+      await store().chooseTemplate('hdfc-savings')
+      expect(store().plan?.summary).toMatchObject({ rowCount: 2, inserts: 2 })
+    })
+
+    it('fails on the broken file without adding anything', async () => {
+      pickReturns(file('rose-test-broken.xlsx'), 'rose-test-broken.xlsx')
+      await store().pickFile()
+
+      expect(store().step).toEqual({ kind: 'error', message: expect.stringMatching(/couldn’t read this file/) })
+      expect(await local.db.select().from(transactions)).toHaveLength(0)
+    })
   })
 
   it('starts over on reset', async () => {

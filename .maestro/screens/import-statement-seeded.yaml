@@ -1,0 +1,101 @@
+# Screen test of the statement import flow (#118) with the made-up normal statement (.maestro/files/statements), on
+# the empty seed: Back on Start leaves; Before importing shows the file, its template and the counts, and Android
+# Back there returns to Start with nothing added; Import 6 leads to New merchants, where a quick category is given;
+# Android Back there is Done, so Statement imported shows what was added; Done returns Home. Afterwards
+# `pnpm device:data check statement-import` checks the six transactions in the database.
+#
+#   pnpm test:screens import-statement-seeded
+#   pnpm device:data check statement-import
+#
+# seed: empty changes-data
+# files: statements
+appId: com.rosewallet.app
+name: Import the normal statement on the empty seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-import.yaml
+- assertVisible: 'Import a statement'
+- assertVisible: 'Import a bank statement'
+- assertVisible:
+    id: 'import-choose-file'
+- assertVisible: 'Past imports'
+- assertVisible: 'Statement templates'
+# Back on Start leaves the flow
+- tapOn: 'Back'
+- assertVisible:
+    id: 'home-add'
+- runFlow: _open-import.yaml
+
+# Before importing (34): no duplicates on an empty phone
+- tapOn:
+    id: 'import-choose-file'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: rose-test-normal.csv
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-before'
+    timeout: 20000
+- assertVisible: 'Before importing'
+- assertVisible: 'rose-test-normal.csv'
+- assertVisible: 'SBI savings account.*'
+- assertVisible: '.*9876'
+- assertVisible: 'Nov 2026|.*Nov.*2026.*'
+- assertVisible: 'New ones are added. Ones already in Rose are skipped.'
+- assertVisible:
+    id: 'import-continue'
+    text: 'Import 6'
+# Android Back: Start again, nothing added
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 5000
+
+# Again, and import
+- tapOn:
+    id: 'import-choose-file'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: rose-test-normal.csv
+- extendedWaitUntil:
+    visible:
+      id: 'import-continue'
+    timeout: 20000
+- tapOn:
+    id: 'import-continue'
+
+# New merchants (37): a quick category for the first
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-merchants'
+    timeout: 20000
+- assertVisible: 'New merchants'
+- assertVisible:
+    id: 'import-merchant-0'
+- tapOn:
+    id: 'import-merchant-0-category-Groceries'
+- assertVisible:
+    id: 'import-merchant-0-category-Groceries'
+    selected: true
+# Android Back is Done here
+- back
+
+# Statement imported (38)
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-done'
+    timeout: 5000
+- assertVisible: 'Statement imported'
+- assertVisible: 'SBI savings account · .*'
+- assertVisible: 'Added'
+- assertVisible: 'See November 2026'
+- tapOn:
+    id: 'import-done'
+- assertVisible:
+    id: 'home-add'

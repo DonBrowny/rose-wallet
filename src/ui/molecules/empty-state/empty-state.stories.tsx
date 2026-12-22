@@ -1,6 +1,6 @@
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
 import type { Meta, StoryObj } from '@storybook/react-native'
-import { CircleAlert, FileUp, History, RotateCw } from 'lucide-react-native'
+import { Check, CircleAlert, FileUp, History, RotateCw, TriangleAlert } from 'lucide-react-native'
 import { EmptyState } from './empty-state'
 
 function noop() {}
@@ -107,6 +107,30 @@ export const ButtonWidths: Story = {
           actionLabel='Import a bank or card statement'
           actionIcon={FileUp}
           onAction={noop}
+        />
+      </StorySection>
+    </StoryScroll>
+  ),
+}
+
+/** The tile's tones: positive for a success (38), warning for a failure (39). */
+export const Tones: Story = {
+  render: () => (
+    <StoryScroll>
+      <StorySection title='Positive'>
+        <EmptyState
+          icon={Check}
+          tone='positive'
+          title='Statement imported'
+          text='HDFC savings account mine · 1 – 14 Dec 2026'
+        />
+      </StorySection>
+      <StorySection title='Warning'>
+        <EmptyState
+          icon={TriangleAlert}
+          tone='warning'
+          title='Couldn’t import this statement'
+          text='Rose stopped before adding anything.'
         />
       </StorySection>
     </StoryScroll>

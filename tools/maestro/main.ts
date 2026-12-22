@@ -7,16 +7,18 @@
 // [flows]: comma-separated prefixes of flow file names ("category-tile"); every flow when left out.
 // The dev build must already be running on the device, on Metro (see "Component gallery" in CLAUDE.md).
 // A screen flow with a `# seed: <name>` line runs on that seed: it is loaded first (see "Seed data" in CLAUDE.md).
+// One with a `# files: <folder>` line gets the files of .maestro/files/<folder> in the device's Downloads first.
 import { spawnSync } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { parseArgs } from 'util'
-import { loadSeed, resolveSerial } from '../device-data/device'
+import { loadSeed, pushFiles, resolveSerial } from '../device-data/device'
 import { findSeed } from '../device-data/seeds'
 import { MAESTRO_ENV, parsePort } from '../gallery/gallery-cli'
 import {
   flowChangesSeed,
+  flowFiles,
   flowSeed,
   groupFlowsBySeed,
   isBaselineName,
@@ -38,6 +40,7 @@ const USAGE = `Usage:
 [flows] is a comma-separated list of flow name prefixes (category-tile); all flows when left out.
 
 A screen flow with a "# seed: <name>" line runs on that seed, loaded first: this replaces the app's data.
+One with a "# files: <folder>" line gets the files of .maestro/files/<folder> in the device's Downloads first.
 
 Options:
   -s, --serial <serial>   The device. Default: ANDROID_SERIAL, else the only device online.
@@ -68,11 +71,14 @@ function runMaestro(args: string[], cwd: string): number {
 
 /** Screen flows: the ones on the app's own data in one run, then each seed's flows after loading the seed. */
 async function runScreens(jobDir: string, flows: string[], serial: string | undefined, port: number) {
+  const contents = flows.map((name) => ({ name, content: fs.readFileSync(path.join(jobDir, name), 'utf8') }))
+  const folders = [...new Set(contents.flatMap(({ content }) => flowFiles(content)))]
+  for (const folder of folders) {
+    const names = pushFiles(resolveSerial(serial), path.join(MAESTRO_DIR, 'files', folder))
+    console.log(`Copied ${names.join(', ')} to the device's Downloads`)
+  }
   const groups = groupFlowsBySeed(
-    flows.map((name) => {
-      const content = fs.readFileSync(path.join(jobDir, name), 'utf8')
-      return { name, seed: flowSeed(content), changesData: flowChangesSeed(content) }
-    })
+    contents.map(({ name, content }) => ({ name, seed: flowSeed(content), changesData: flowChangesSeed(content) }))
   )
   let status = 0
   for (const group of groups) {

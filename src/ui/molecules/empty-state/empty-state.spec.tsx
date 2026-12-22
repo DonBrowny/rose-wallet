@@ -9,7 +9,7 @@ import { EmptyState } from './empty-state'
 import * as stories from './empty-state.stories'
 import { EMPTY_STATE_BUTTON_MIN_WIDTH, EMPTY_STATE_TEXT_MAX_WIDTH } from './empty-state.styles'
 
-const { Playground, Empty, ErrorState, TextOnly, ButtonWidths } = composeStories(stories)
+const { Playground, Empty, ErrorState, TextOnly, ButtonWidths, Tones } = composeStories(stories)
 
 describe('EmptyState', () => {
   it('draws a 56 dp neutral tile, the title as a header in headingMd and the text in body, textMuted', async () => {
@@ -39,6 +39,24 @@ describe('EmptyState', () => {
       textAlign: 'center',
       maxWidth: EMPTY_STATE_TEXT_MAX_WIDTH,
     })
+  })
+
+  it.each([
+    ['positive', 'positiveFill'],
+    ['warning', 'warningFill'],
+  ] as const)('draws the tile in its %s tone', async (tone, fill) => {
+    await render(
+      <EmptyState
+        testID='state'
+        icon={History}
+        tone={tone}
+        title='Done'
+      />
+    )
+
+    expect(
+      StyleSheet.flatten(screen.getByTestId('state-tile', { includeHiddenElements: true }).props.style).backgroundColor
+    ).toBe(light.colors[fill])
   })
 
   it('gives the title, text and footnote the panel width, not the width of their words', async () => {
@@ -132,6 +150,7 @@ describe('EmptyState', () => {
     ['ErrorState', ErrorState],
     ['TextOnly', TextOnly],
     ['ButtonWidths', ButtonWidths],
+    ['Tones', Tones],
   ])('renders the %s story', async (_, Story) => {
     await render(<Story />)
 

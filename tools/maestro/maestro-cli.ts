@@ -63,6 +63,17 @@ export function flowChangesSeed(content: string): boolean {
   return Boolean(SEED_LINE.exec(content.split(/^---$/m)[0])?.[2])
 }
 
+/**
+ * The folders of `.maestro/files` a flow needs on the device: its `# files: <name>[,<name>]` line, before the `---`.
+ * The runner copies them to the Downloads folder first, where the system file picker finds them.
+ */
+const FILES_LINE = /^#\s*files:\s*(\S+)\s*$/m
+
+export function flowFiles(content: string): string[] {
+  const names = FILES_LINE.exec(content.split(/^---$/m)[0])?.[1]
+  return names ? names.split(',').filter(Boolean) : []
+}
+
 export interface FlowGroup {
   /** Load this seed first. undefined: run on the data the app has. */
   seed?: string

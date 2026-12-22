@@ -1,0 +1,167 @@
+# Screen test of the statement import flow (#118) with the made-up statements that do not import straight away
+# (.maestro/files/statements), on the empty seed. Nothing is added.
+# - Protected: Password needed, Open disabled until something is typed, the wrong password's error, then the right
+#   one opens the template builder (no built-in template fits); its Back returns to Start.
+# - Two templates: Which statement is this?; "None of these? Make a new template" opens the builder, Android Back
+#   returns to Start; again, Next with the first template leads to Before importing, and Cancel returns to Start.
+# - Broken: Couldn't import this statement, without Edit the template; Choose another file opens the picker.
+# - Android Back on Password returns to Start, and on Start leaves.
+#
+#   pnpm test:screens import-statement-files
+#
+# seed: empty
+# files: statements
+appId: com.rosewallet.app
+name: Statements that need a password, fit two templates or are broken
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-import.yaml
+
+# Password (30, 31)
+- tapOn:
+    id: 'import-choose-file'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: rose-test-protected.xlsx
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-password'
+    timeout: 20000
+- assertVisible: 'Password needed'
+- assertVisible: 'Often your customer ID or date of birth, as the bank set it.'
+- assertVisible:
+    id: 'import-open'
+    enabled: false
+# Android Back: Start
+- hideKeyboard
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 5000
+- tapOn:
+    id: 'import-choose-file'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: rose-test-protected.xlsx
+- extendedWaitUntil:
+    visible:
+      id: 'import-password'
+    timeout: 20000
+- tapOn:
+    id: 'import-password'
+- inputText: 'not-the-password'
+- assertVisible:
+    id: 'import-open'
+    enabled: true
+- tapOn:
+    id: 'import-open'
+- extendedWaitUntil:
+    visible: 'That password is not correct.'
+    timeout: 20000
+- tapOn:
+    id: 'import-password'
+- eraseText: 30
+- inputText: 'rose-test-password'
+- tapOn:
+    id: 'import-open'
+# No built-in template fits: the template builder (#119), under the same app bar
+- extendedWaitUntil:
+    visible: '.*Rose doesn.t know this statement.s layout yet.*'
+    timeout: 30000
+- assertVisible: 'Import a statement'
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 5000
+
+# Which statement is this? (33)
+- tapOn:
+    id: 'import-choose-file'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: rose-test-two-templates.csv
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-which'
+    timeout: 20000
+- assertVisible: 'Which statement is this?'
+- assertVisible: 'HDFC savings account'
+- assertVisible: 'SBI savings account'
+- assertVisible:
+    id: 'import-template-hdfc-savings'
+    checked: true
+- tapOn:
+    id: 'import-new-template'
+- extendedWaitUntil:
+    visible: '.*Rose doesn.t know this statement.s layout yet.*'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 5000
+- tapOn:
+    id: 'import-choose-file'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: rose-test-two-templates.csv
+- extendedWaitUntil:
+    visible:
+      id: 'import-next'
+    timeout: 20000
+- tapOn:
+    id: 'import-next'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-before'
+    timeout: 20000
+- assertVisible: 'HDFC savings account.*'
+- assertVisible:
+    id: 'import-continue'
+    text: 'Import 2'
+- tapOn:
+    id: 'import-before-cancel'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 5000
+
+# Import failed (39): a file Rose cannot read has no template to edit
+- tapOn:
+    id: 'import-choose-file'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: rose-test-broken.xlsx
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-failed'
+    timeout: 20000
+- assertVisible: 'Couldn’t import this statement'
+- assertVisible: '.*couldn’t read this file as a bank statement.*'
+- assertNotVisible:
+    id: 'import-edit-template'
+# Choose another file: the picker again; leaving it shows Start
+- tapOn:
+    id: 'import-another'
+- extendedWaitUntil:
+    visible: '.*Downloads.*|.*Recent.*|.*Files.*'
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 5000
+# Android Back on Start leaves
+- back
+- assertVisible:
+    id: 'home-add'
