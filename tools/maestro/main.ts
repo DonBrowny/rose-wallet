@@ -8,18 +8,20 @@
 // The dev build must already be running on the device, on Metro (see "Component gallery" in CLAUDE.md).
 // A screen flow with a `# seed: <name>` line runs on that seed: it is loaded first (see "Seed data" in CLAUDE.md).
 // One with a `# files: <folder>` line gets the files of .maestro/files/<folder> in the device's Downloads first.
+// One with a `# sms: <name>` line gets the messages of .maestro/sms/<name>.json sent to the emulator first.
 import { spawnSync } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { parseArgs } from 'util'
-import { loadSeed, pushFiles, resolveSerial } from '../device-data/device'
+import { loadSeed, pushFiles, resolveSerial, sendSms, type TestSms } from '../device-data/device'
 import { findSeed } from '../device-data/seeds'
 import { MAESTRO_ENV, parsePort } from '../gallery/gallery-cli'
 import {
   flowChangesSeed,
   flowFiles,
   flowSeed,
+  flowSms,
   groupFlowsBySeed,
   isBaselineName,
   maestroArgs,
@@ -41,6 +43,7 @@ const USAGE = `Usage:
 
 A screen flow with a "# seed: <name>" line runs on that seed, loaded first: this replaces the app's data.
 One with a "# files: <folder>" line gets the files of .maestro/files/<folder> in the device's Downloads first.
+One with a "# sms: <name>" line gets the messages of .maestro/sms/<name>.json sent to the emulator first.
 
 Options:
   -s, --serial <serial>   The device. Default: ANDROID_SERIAL, else the only device online.
@@ -91,6 +94,14 @@ async function runScreens(jobDir: string, flows: string[], serial: string | unde
         console.log(`SKIPPED ${group.flows.join(', ')}: ${expectation.skip}`)
         continue
       }
+    }
+    for (const { name, content } of contents) {
+      const set = group.flows.includes(name) ? flowSms(content) : undefined
+      if (!set) continue
+      device = resolveSerial(serial)
+      const messages: TestSms[] = JSON.parse(fs.readFileSync(path.join(MAESTRO_DIR, 'sms', `${set}.json`), 'utf8'))
+      await sendSms(device, messages)
+      console.log(`Sent ${messages.length} messages (${set}) to ${device}`)
     }
     console.log(`Running ${group.flows.join(', ')} from .maestro/screens`)
     status = runMaestro(maestroArgs({ flows: group.flows, serial: device, port }), jobDir) || status

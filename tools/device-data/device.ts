@@ -16,6 +16,7 @@ const READ_SMS = 'android.permission.READ_SMS'
 const READY_TIMEOUT_MS = 240_000
 /** How often the settings link is sent again until the app answers: a link sent while the bundle loads is lost. */
 const RESEND_MS = 15_000
+const SMS_TIMEOUT_MS = 30_000
 
 function adb(serial: string, args: string[], input?: Buffer): string {
   return execFileSync('adb', ['-s', serial, ...args], {
@@ -56,6 +57,38 @@ export function pushFiles(serial: string, folder: string): string[] {
     ])
   }
   return names
+}
+
+/** A message for the emulator's inbox. Made-up data only. */
+export interface TestSms {
+  /** As the phone shows it: a bank's sender ID (`AD-HDFCBK-S`) or a phone number. */
+  sender: string
+  body: string
+}
+
+/** How many messages the inbox holds. Reads their ids only, never their text. */
+function inboxCount(serial: string): number {
+  const rows = adb(serial, ['shell', 'content query --uri content://sms/inbox --projection _id'])
+  return rows.split('\n').filter((line) => line.startsWith('Row:')).length
+}
+
+/**
+ * Sends messages to the emulator as a phone network does, so they arrive through Android into the inbox the app reads.
+ * One at a time, each waiting for the one before: they arrive in the order given, the last one newest.
+ */
+export async function sendSms(serial: string, messages: readonly TestSms[]): Promise<void> {
+  for (const { sender, body } of messages) {
+    const before = inboxCount(serial)
+    // The emulator console takes one line, and reads \n as a line break.
+    const answer = adb(serial, ['emu', 'sms', 'send', sender, body.replace(/\n/g, '\\n')])
+    if (!answer.includes('OK'))
+      throw new Error(`The emulator did not take the message from ${sender}: ${answer.trim()}`)
+    const sent = Date.now()
+    while (inboxCount(serial) <= before) {
+      if (Date.now() - sent > SMS_TIMEOUT_MS) throw new Error(`The message from ${sender} did not reach the inbox.`)
+      await sleep(500)
+    }
+  }
 }
 
 async function metroIsRunning(port: number): Promise<boolean> {

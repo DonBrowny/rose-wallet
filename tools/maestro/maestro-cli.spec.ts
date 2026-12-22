@@ -2,6 +2,7 @@ import {
   flowChangesSeed,
   flowFiles,
   flowSeed,
+  flowSms,
   groupFlowsBySeed,
   isBaselineName,
   maestroArgs,
@@ -107,6 +108,17 @@ describe('flowFiles', () => {
   it('is empty with no files line, or one among the steps', () => {
     expect(flowFiles('appId: com.rosewallet.app\n---\n- back\n')).toEqual([])
     expect(flowFiles('appId: com.rosewallet.app\n---\n# files: statements\n')).toEqual([])
+  })
+})
+
+describe('flowSms', () => {
+  it('reads the sms line of the header', () => {
+    expect(flowSms('# sms: bank-messages\nappId: com.rosewallet.app\n---\n- back\n')).toBe('bank-messages')
+  })
+
+  it('is undefined with no sms line, or one among the steps', () => {
+    expect(flowSms('appId: com.rosewallet.app\n---\n- back\n')).toBeUndefined()
+    expect(flowSms('appId: com.rosewallet.app\n---\n# sms: bank-messages\n')).toBeUndefined()
   })
 })
 

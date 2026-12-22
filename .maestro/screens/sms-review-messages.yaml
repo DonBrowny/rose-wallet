@@ -1,0 +1,194 @@
+# Screen test of the SMS review with real messages, past 12 categories (#124). The runner sends the messages of
+# .maestro/sms/bank-messages.json to the emulator, so they arrive through Android, and the app reads, sorts and reads
+# out each one itself: an HDFC UPI payment, an ICICI card spend, an SBI UPI payment and an HDFC debit card spend become
+# cards, newest first. An OTP, money in, a card bill reminder, a declined payment and a friend's message lie between
+# them, and none is a card: after each Add, the next spend must be on top.
+# Under a card: the four most recent categories and "Search" in place of "+ New". The search makes Pet care and chooses
+# Gym; in the list, the sheet's search makes Crafts; the last card takes a recent chip. Home and detail then show each
+# expense under its category. Older messages of the emulator's inbox may follow these four; the flow leaves them.
+#
+#   pnpm test:screens sms-review-messages
+#
+# seed: many-categories changes-data
+# sms: bank-messages
+appId: com.rosewallet.app
+name: SMS review of real messages, with the category search
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Scan messages'
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 60000
+
+# HDFC UPI. No category is known for the merchant: Other, chosen, then the three used last.
+- assertVisible: '₹215'
+- assertVisible: 'HAPPY TAILS'
+- scrollUntilVisible:
+    element:
+      id: 'review-category-search'
+    direction: DOWN
+- assertVisible:
+    text: 'Other'
+    selected: true
+- assertVisible:
+    text: 'Food & dining'
+    selected: false
+- assertVisible: 'Transportation'
+- assertVisible: 'Groceries'
+- assertNotVisible: 'Personal care'
+- assertNotVisible:
+    id: 'review-category-new'
+# "PETS" is never offered as Create. "Pet care" is: it is made and chosen for this card.
+- tapOn:
+    id: 'review-category-search'
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 20
+- inputText: 'PETS'
+- assertVisible:
+    id: 'review-category-find-input'
+    text: 'PETS'
+- assertVisible: 'Pets, Your category · 2 expenses'
+- assertNotVisible:
+    id: 'review-category-find-create'
+- eraseText: 20
+- inputText: 'Pet care'
+- assertVisible:
+    id: 'review-category-find-input'
+    text: 'Pet care'
+- tapOn:
+    id: 'review-category-find-create'
+- assertVisible: 'Pet care added\. Change its icon or colour any time in Settings › Categories\.'
+- assertVisible:
+    text: 'Pet care'
+    selected: true
+- scrollUntilVisible:
+    element:
+      id: 'review-add'
+    direction: DOWN
+- tapOn:
+    id: 'review-add'
+
+# ICICI card. An existing category from the search: Gym.
+- extendedWaitUntil:
+    visible: 'BOOK NOOK'
+    timeout: 15000
+- assertVisible: '₹1,349'
+- scrollUntilVisible:
+    element:
+      id: 'review-category-search'
+    direction: DOWN
+- assertVisible:
+    text: 'Pet care'
+    selected: false
+- tapOn:
+    id: 'review-category-search'
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 20
+- inputText: 'gym'
+- assertVisible:
+    id: 'review-category-find-input'
+    text: 'gym'
+- assertNotVisible:
+    id: 'review-category-find-create'
+- tapOn: 'Gym, Your category · 2 expenses'
+- assertVisible:
+    text: 'Gym'
+    selected: true
+- scrollUntilVisible:
+    element:
+      id: 'review-add'
+    direction: DOWN
+- tapOn:
+    id: 'review-add'
+
+# SBI UPI, in the list: the category opens the sheet, which is the search too.
+- extendedWaitUntil:
+    visible: 'SUNNY CRAFTS'
+    timeout: 15000
+- tapOn: 'List view'
+- tapOn: 'Category for SUNNY CRAFTS, Other'
+- assertVisible:
+    id: 'recategorise-search-input'
+- assertVisible: 'Recent'
+- tapOn:
+    id: 'recategorise-search-input'
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 20
+- inputText: 'Crafts'
+- assertVisible:
+    id: 'recategorise-search-input'
+    text: 'Crafts'
+- hideKeyboard
+- tapOn:
+    id: 'recategorise-create-move'
+- assertVisible: 'Category for SUNNY CRAFTS, Crafts'
+- tapOn: 'Add SUNNY CRAFTS, ₹475'
+- extendedWaitUntil:
+    visible: 'Added SUNNY CRAFTS'
+    timeout: 15000
+
+# HDFC debit card, back in the cards: a recent chip.
+- tapOn: 'Card view'
+- assertVisible: 'GREEN LEAF CAFE'
+- assertVisible: '₹640'
+- scrollUntilVisible:
+    element:
+      id: 'review-add'
+    direction: DOWN
+- tapOn:
+    text: 'Crafts'
+    enabled: true
+- assertVisible:
+    text: 'Crafts'
+    selected: true
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    notVisible: 'GREEN LEAF CAFE'
+    timeout: 15000
+- back
+
+# The four are saved, newest first, each under its category.
+- scrollUntilVisible:
+    element:
+      id: 'home-expense-3'
+    direction: DOWN
+- assertVisible:
+    id: 'home-expense-0'
+    text: 'HAPPY TAILS, ₹215, Read from SMS, .*'
+- assertVisible:
+    id: 'home-expense-1'
+    text: 'BOOK NOOK, ₹1,349, Read from SMS, .*'
+- assertVisible:
+    id: 'home-expense-2'
+    text: 'SUNNY CRAFTS, ₹475, Read from SMS, .*'
+- assertVisible:
+    id: 'home-expense-3'
+    text: 'GREEN LEAF CAFE, ₹640, Read from SMS, .*'
+- tapOn:
+    id: 'home-expense-0'
+- assertVisible: 'Category, Pet care'
+- tapOn:
+    id: 'expense-detail-back'
+- tapOn:
+    id: 'home-expense-1'
+- assertVisible: 'Category, Gym'
+- tapOn:
+    id: 'expense-detail-back'
+- tapOn:
+    id: 'home-expense-2'
+- assertVisible: 'Category, Crafts'
+- tapOn:
+    id: 'expense-detail-back'
+- tapOn:
+    id: 'home-expense-3'
+- assertVisible: 'Category, Crafts'

@@ -1,0 +1,38 @@
+[
+  {
+    "sender": "AD-HDFCBK-S",
+    "body": "Thank you for using Debit Card ending 0000 for Rs.640.00 in DEMO CITY at GREEN LEAF CAFE on 2026-12-01:09:10:11 Avl bal: Rs.10000.00"
+  },
+  {
+    "sender": "5550100",
+    "body": "Hi, I paid Rs.900.00 to DEMO FRIEND for dinner. Send me your half when you can."
+  },
+  {
+    "sender": "AD-HDFCBK-S",
+    "body": "TXN DECLINED: Rs.150.00 on 01-12-26 at 09:12 on HDFC Bank Debit Card xx0000. Reason: Online Usage disabled."
+  },
+  {
+    "sender": "JM-SBIUPI-S",
+    "body": "Dear UPI user A/C X0000 debited by 475.0 on date 01Dec26 trf to SUNNY CRAFTS Refno 000000000003. If not u? call 0000000000. -SBI"
+  },
+  {
+    "sender": "JM-SBIUPI-S",
+    "body": "Dear SBI User, your A/c X0000-credited by Rs.99 on 01Dec26 transfer from DEMO SENDER Ref No 000000000004 -SBI"
+  },
+  {
+    "sender": "VM-ICICIT-T",
+    "body": "Pay Total Amount Due of Rs 2,500.00 or Minimum Amount Due of Rs 125.00 by 30-Dec-26 towards ICICI Bank Credit Card XX0000. Ignore if paid."
+  },
+  {
+    "sender": "VM-ICICIT-T",
+    "body": "INR 1,349.00 spent on ICICI Bank Card XX0000 on 01-Dec-26 at BOOK NOOK. Avl Lmt: INR 50,000.00. To dispute,call 00000000/SMS BLOCK 0000 to 0000000000"
+  },
+  {
+    "sender": "AD-HDFCBK-S",
+    "body": "000000 is your OTP for a payment of Rs.215.00 on HDFC Bank Card xx0000. NEVER share OTP"
+  },
+  {
+    "sender": "AD-HDFCBK-S",
+    "body": "Sent Rs.215.00\nFrom HDFC Bank A/C *0000\nTo HAPPY TAILS\nOn 01/12/26\nRef 000000000001\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000"
+  }
+]
