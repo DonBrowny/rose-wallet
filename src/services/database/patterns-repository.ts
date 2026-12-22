@@ -11,7 +11,7 @@ import { FilterOptions } from '@/types/filters'
 import type { DistinctPattern } from '@/types/sms/transaction'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { NORMALIZER_VERSION } from '@/utils/pattern/normalize-sms-template'
-import { eq, gte, sql } from 'drizzle-orm'
+import { and, count, eq, gte, ne, sql } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
 
 /** Stores new patterns and returns them. One that exists already keeps its template and its status. */
@@ -138,4 +138,16 @@ export async function fetchPatterns(options?: FilterOptions): Promise<DistinctPa
     patternType: row.type,
     status: row.status,
   }))
+}
+
+/**
+ * How many formats the user has reviewed: approved or ignored. `since` counts only those reviewed from then on,
+ * whenever they were found: a review sets updated_at.
+ */
+export async function countReviewedFormats(since?: Date): Promise<number> {
+  const [row] = await getDrizzleDb()
+    .select({ count: count() })
+    .from(patterns)
+    .where(and(ne(patterns.status, PATTERN_STATUS.NeedsReview), since ? gte(patterns.updatedAt, since) : undefined))
+  return row?.count ?? 0
 }

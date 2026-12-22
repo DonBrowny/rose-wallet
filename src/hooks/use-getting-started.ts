@@ -1,13 +1,11 @@
 import { getDrizzleDb } from '@/services/database/db'
 import { ChecklistStatus } from '@/components/checklist-item/checklist-item'
 import { EXPENSE_TOUR_THRESHOLD, PATTERN_TOUR_THRESHOLD } from '@/constants/tour'
-import { PATTERN_STATUS } from '@/db/schema'
-import { fetchPatterns } from '@/services/database/patterns-repository'
-import { getExpenseStats } from '@/services/database/transactions-repository'
+import { countReviewedFormats } from '@/services/database/patterns-repository'
+import { countExpensesAdded } from '@/services/database/transactions-repository'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
 
 export const GETTING_STARTED_PATTERNS_QUERY_KEY = 'getting-started-patterns'
 export const GETTING_STARTED_TRANSACTIONS_QUERY_KEY = 'getting-started-transactions'
@@ -41,22 +39,15 @@ export function useGettingStarted() {
   const startDate = parseStartDate(lastSeenDate)
   const startDateKey = startDate?.getTime() ?? null
 
-  const { data: patterns } = useQuery({
+  const { data: reviewedCount = 0 } = useQuery({
     queryKey: [GETTING_STARTED_PATTERNS_QUERY_KEY, startDateKey],
-    queryFn: () => fetchPatterns({ filter: { startDate } }),
+    queryFn: () => countReviewedFormats(startDate),
   })
 
-  const { data: expenseStats } = useQuery({
+  const { data: transactionCount = 0 } = useQuery({
     queryKey: [GETTING_STARTED_TRANSACTIONS_QUERY_KEY, startDateKey],
-    queryFn: () => getExpenseStats(getDrizzleDb(), { filter: { startDate } }),
+    queryFn: () => countExpensesAdded(getDrizzleDb(), startDate),
   })
-
-  const transactionCount = expenseStats?.count ?? 0
-
-  const reviewedCount = useMemo(() => {
-    if (!patterns) return 0
-    return patterns.filter((p) => p.status !== PATTERN_STATUS.NeedsReview).length
-  }, [patterns])
 
   const patternTourDone = reviewedCount >= PATTERN_TOUR_THRESHOLD
   const expenseTourDone = transactionCount >= EXPENSE_TOUR_THRESHOLD
