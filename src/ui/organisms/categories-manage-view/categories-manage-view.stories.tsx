@@ -96,7 +96,7 @@ export const NothingOnStrip: Story = {
   args: { categories: BUILT_IN.map((category) => ({ ...category, onStrip: false })) },
 }
 
-/** Only categories of the user's own and Other: no Built in list header without built-in ones. */
+/** Only categories of the user's own and Other: Other alone under Built in. */
 export const OnlyYours: Story = { args: { categories: [PETS, DAIRY, BUILT_IN[6]] } }
 
 /** The longest names, large counts and a strip of long names, on a phone 360 dp wide. */

@@ -95,10 +95,10 @@ tags:
 - eraseText: 20
 - inputText: 'groceries'
 - assertVisible: 'Groceries already exists.'
+- hideKeyboard
 - assertVisible:
     id: 'category-edit-save'
     enabled: false
-- hideKeyboard
 - tapOn: 'Back'
 - assertVisible: 'Climbing, 2 expenses'
 

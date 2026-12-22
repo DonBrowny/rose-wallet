@@ -84,7 +84,7 @@ describe('CategoriesManageView', () => {
     expect(screen.getByText('Tap one to rename it, or change its icon and colour.')).toBeTruthy()
   })
 
-  it('leaves out Built in when only Other is', async () => {
+  it('lists Other alone under Built in when there is no built-in category', async () => {
     await render(<OnlyYours />)
 
     expect(rowNames('categories-manage-built-in')).toEqual(['Other'])

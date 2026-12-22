@@ -61,18 +61,25 @@ tags:
 - eraseText: 30
 - inputText: 'DAIRY'
 - assertVisible: 'Dairy already exists.'
+# Save is in the footer, under the keyboard.
+- hideKeyboard
 - assertVisible:
     id: 'category-edit-save'
     enabled: false
+- tapOn:
+    id: 'category-edit-name'
 - eraseText: 10
+- hideKeyboard
 - assertVisible:
     id: 'category-edit-save'
     enabled: false
+- tapOn:
+    id: 'category-edit-name'
 - inputText: 'Cats'
+- hideKeyboard
 - assertVisible:
     id: 'category-edit-save'
     enabled: true
-- hideKeyboard
 
 # Delete asks first; Cancel and Android Back close the dialog.
 - scrollUntilVisible:

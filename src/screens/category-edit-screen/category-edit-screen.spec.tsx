@@ -9,7 +9,7 @@ import {
 } from '@/services/database/category-edits-repository'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { CategoryEditScreen, toEditedCategory } from './category-edit-screen'
 
 const mockRouter = { back: jest.fn() }
@@ -114,6 +114,35 @@ describe('CategoryEditScreen', () => {
     expect(showToast).toHaveBeenCalledWith({ message: 'Pets deleted. Its expenses are in Other.' })
     // The list read again without Pets: the screen keeps showing it while it goes back.
     expect(screen.queryByText('This category is gone')).toBeNull()
+  })
+
+  it('says only that it is deleted when it had no expenses', async () => {
+    mockId = '4'
+    await renderScreen()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete category' }))
+    expect(screen.getByText('It has no expenses.')).toBeTruthy()
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith({ message: 'Gym deleted.' }))
+  })
+
+  it('makes a new category once, however fast Save is tapped twice', async () => {
+    mockId = 'new'
+    let finish: (category: Category) => void = () => {}
+    jest.mocked(createStyledCategory).mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    await renderScreen()
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Dairy')
+
+    const button = screen.getByRole('button', { name: 'Save' })
+    await act(async () => {
+      fireEvent.press(button)
+      fireEvent.press(button)
+    })
+    finish(category(9, 'Dairy'))
+
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1))
+    expect(createStyledCategory).toHaveBeenCalledTimes(1)
   })
 
   it('stays with a toast when the delete fails', async () => {

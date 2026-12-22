@@ -22,16 +22,18 @@ export const styles = StyleSheet.create((theme, rt) => ({
     gap: 14,
     padding: 14,
   },
+  // Both shrink from their own width; the chip, at ten times the rate, gives up its room before the name does.
   previewText: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
     minWidth: 0,
   },
   previewSubtitle: {
     marginTop: 2,
   },
-  // The chip gives way to the name: a long one ends in an ellipsis.
   previewChip: {
-    flexShrink: 1,
+    flexShrink: 10,
+    minWidth: 96,
     maxWidth: '45%',
   },
   iconsLabel: {

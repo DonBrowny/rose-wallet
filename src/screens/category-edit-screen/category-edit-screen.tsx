@@ -16,7 +16,7 @@ import {
 import { categoryKind } from '@/utils/category/category-kind'
 import { nextColorSlot, usedColorSlots } from '@/utils/category/next-color-slot'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 /** The route's id for "+ New". */
 export const NEW_CATEGORY_ID = 'new'
@@ -58,6 +58,7 @@ export function CategoryEditScreen() {
   const remove = useDeleteCategory()
   // Shown while the screen goes back after a delete, when the list no longer has it.
   const [deleted, setDeleted] = useState<EditedCategory>()
+  const saving = useRef(false)
   const isLoaded = all.data !== undefined && usage.data !== undefined
   const edited = isLoaded ? toEditedCategory(all.data ?? [], usage.data ?? [], id) : undefined
   const category = edited ?? deleted
@@ -67,7 +68,13 @@ export function CategoryEditScreen() {
   }
 
   function save(edit: CategoryEdit) {
+    // Two quick taps come before Save turns off: the second would make the category twice.
+    if (saving.current) return
+    saving.current = true
     const options = {
+      onSettled: () => {
+        saving.current = false
+      },
       onSuccess: () => router.back(),
       onError: (error: Error) =>
         failedToast(
@@ -82,12 +89,12 @@ export function CategoryEditScreen() {
 
   function deleteCategory() {
     if (id === null || !edited) return
-    const { name } = edited
+    const { name, count } = edited
     remove.mutate(id, {
       onSuccess: () => {
         setDeleted(edited)
         router.back()
-        showToast({ message: `${name} deleted. Its expenses are in Other.` })
+        showToast({ message: count > 0 ? `${name} deleted. Its expenses are in Other.` : `${name} deleted.` })
       },
       onError: () => failedToast('Couldn’t delete the category. Try again.'),
     })
