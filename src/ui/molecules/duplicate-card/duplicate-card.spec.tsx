@@ -37,6 +37,14 @@ describe('DuplicateCard', () => {
     expect(screen.getByText('Read from SMS', { includeHiddenElements: true })).toBeTruthy()
   })
 
+  it('keeps each amount on one line, shrinking it on a narrow phone', async () => {
+    await renderCard(false)
+
+    for (const amount of screen.getAllByText('₹450.50', { includeHiddenElements: true })) {
+      expect(amount.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true })
+    }
+  })
+
   it('chooses Same transaction by default, and reports the choice tapped', async () => {
     const onChange = await renderCard(false)
 

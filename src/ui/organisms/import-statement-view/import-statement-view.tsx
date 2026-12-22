@@ -18,6 +18,7 @@ import { RadioList, type RadioOption } from '@/ui/molecules/radio-list/radio-lis
 import { Check, FileUp, FolderOpen, History, Info, Lock, Pencil, Plus, Sheet, TriangleAlert } from 'lucide-react-native'
 import { useState, type ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { DROP_ZONE_ICON_SIZE, NOTE_ICON_SIZE, styles } from './import-statement-view.styles'
 
 /** The file being imported, as the file chip shows it. */
@@ -121,7 +122,7 @@ export interface ImportStatementViewProps {
   /** The categories offered on each new merchant. */
   quickCategories: MerchantCardCategory[]
   actions: ImportActions
-  /** The running step's ring turns. False holds it still, for screenshots. */
+  /** The running step's ring turns, and the password field takes the focus. False holds both still, for screenshots. */
   animate?: boolean
   testID?: string
 }
@@ -257,7 +258,13 @@ function Start({ notice, mode, actions }: { notice: string | null; mode: ImportM
   )
 }
 
-function passwordForm(fileName: string, wrong: boolean, actions: ImportActions, local: LocalForms): Body {
+function passwordForm(
+  fileName: string,
+  wrong: boolean,
+  actions: ImportActions,
+  local: LocalForms,
+  autoFocus: boolean
+): Body {
   const { password, setPassword } = local
   const open = () => {
     if (password) actions.onSubmitPassword(password)
@@ -280,7 +287,7 @@ function passwordForm(fileName: string, wrong: boolean, actions: ImportActions, 
           label='Password'
           leadingIcon={Lock}
           secureTextEntry
-          autoFocus
+          autoFocus={autoFocus}
           autoCapitalize='none'
           autoCorrect={false}
           value={password}
@@ -412,7 +419,7 @@ function body(step: ImportViewStep, props: ImportStatementViewProps, local: Loca
       }
 
     case 'password':
-      return passwordForm(step.fileName, step.wrong, actions, local)
+      return passwordForm(step.fileName, step.wrong, actions, local, animate)
 
     case 'cant-open':
       return {
@@ -645,10 +652,11 @@ interface LocalForms {
  */
 export function ImportStatementView(props: ImportStatementViewProps) {
   const { step, mode = 'import', actions, testID = 'import' } = props
-  // Keyed by step, so a form's own state starts again when its step comes back
+  // Keyed by step, so a form's own state starts again when its step comes back. The footer rises with the keyboard.
   return (
-    <View
+    <KeyboardAvoidingView
       testID={testID}
+      behavior='padding'
       style={styles.container}
     >
       <AppBar
@@ -659,7 +667,7 @@ export function ImportStatementView(props: ImportStatementViewProps) {
         key={step.kind}
         {...props}
       />
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 
@@ -675,6 +683,7 @@ function StepBody(props: ImportStatementViewProps) {
       <ScrollView
         testID={`import-step-${step.kind}`}
         keyboardShouldPersistTaps='handled'
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         style={styles.scroll}
       >

@@ -50,7 +50,7 @@ const PAIRS: ImportPair[] = [
   {
     position: 3,
     statement: { merchant: 'Riverside Eatery', amount: 450.5, occurredAt: new Date(2026, 11, 6), source: 'statement' },
-    existing: { merchant: 'Caf Riverside', amount: 450.5, occurredAt: new Date(2026, 11, 5), source: 'sms' },
+    existing: { merchant: 'Café Riverside', amount: 450.5, occurredAt: new Date(2026, 11, 5), source: 'sms' },
     different: false,
   },
   {
@@ -247,8 +247,14 @@ export const FailedUnreadable: Story = {
 }
 
 /** The template builder (#119) in the body. */
+// A React node is no arg: Storybook walks args to infer their types
 export const Builder: Story = {
-  args: step({ kind: 'builder', content: <Text>The template builder</Text> }),
+  render: (args) => (
+    <ImportStatementView
+      {...args}
+      step={{ kind: 'builder', content: <Text>The template builder</Text> }}
+    />
+  ),
 }
 
 /** Long names and large numbers, 360 dp wide. */

@@ -12,7 +12,7 @@ const STATEMENT: DuplicateSide = {
   source: 'statement',
 }
 const EXISTING: DuplicateSide = {
-  merchant: 'Caf Riverside',
+  merchant: 'Café Riverside',
   amount: 450.5,
   occurredAt: new Date(2026, 11, 5),
   source: 'sms',

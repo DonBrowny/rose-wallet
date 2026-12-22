@@ -53,9 +53,12 @@ function Side({ title, side, showSource }: { title: string; side: DuplicateSide;
         {merchant}
       </Text>
       <View style={styles.amount}>
+        {/* A large amount shrinks to one line on a narrow phone instead of breaking inside the number */}
         <Text
           variant='headingSm'
           tabular
+          numberOfLines={1}
+          adjustsFontSizeToFit
         >
           {formatCurrency(side.amount, true)}
         </Text>
