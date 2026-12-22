@@ -4,18 +4,26 @@ export const ROW_ICON_SIZE = 16
 export const ROW_STATE_ICON_SIZE = 15
 export const SENDER_ICON_SIZE = 16
 
-/** How a word of the message is drawn: on its own, or tagged and joined to the tagged word before or after it. */
+/**
+ * How a word of the message is drawn: tagged or not, joined to the tagged word before or after it, and whether
+ * it starts or ends a run of text between spaces ("swiggy@ybl(UPI" is two words with no space between them).
+ */
 export interface WordLook {
   tagged: boolean
   joinsBefore: boolean
   joinsAfter: boolean
+  startsRun: boolean
+  endsRun: boolean
 }
 
 // The gap between two words, which a tagged word covers to join the next one.
 const WORD_GAP = 3
 const WORD_PADDING = 5
-// A word is 25 high: the touch reaches 44 above and below it, into the 5 between two lines.
-export const WORD_HIT_SLOP = { top: 10, bottom: 10, left: 1, right: 1 }
+// A word is 25 high, and lines are 5 apart: the touch reaches 2 above and below it, and 1 into the gap at
+// each side, so two words never share a touch. The screen draws words too close together for 44.
+export function wordHitSlop({ startsRun, endsRun }: WordLook) {
+  return { top: 2, bottom: 2, left: startsRun ? 1 : 0, right: endsRun ? 1 : 0 }
+}
 
 // From design-handoff/html/screens/17-Format-detail.html. The screen draws only the first step, with no word
 // tagged; a tagged word is drawn as the screens draw a value in a message (13, 16, 18): surfaceSelected in
@@ -72,12 +80,18 @@ export const styles = StyleSheet.create((theme, rt) => ({
     borderColor: theme.colors.lineDefault,
     backgroundColor: theme.colors.surfaceInset,
   },
-  word: ({ tagged, joinsBefore, joinsAfter }: WordLook, pressed: boolean) => ({
+  // A run of words with no space between them stays on one line, unless it is wider than the message.
+  run: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    maxWidth: '100%',
+  },
+  word: ({ tagged, joinsBefore, joinsAfter, startsRun, endsRun }: WordLook, pressed: boolean) => ({
     maxWidth: '100%',
     paddingVertical: 4,
-    paddingLeft: WORD_PADDING,
-    paddingRight: joinsAfter ? WORD_PADDING + WORD_GAP : WORD_PADDING,
-    marginRight: joinsAfter ? -WORD_GAP : 0,
+    paddingLeft: startsRun ? WORD_PADDING : 0,
+    paddingRight: !endsRun ? 0 : joinsAfter ? WORD_PADDING + WORD_GAP : WORD_PADDING,
+    marginRight: endsRun && joinsAfter ? -WORD_GAP : 0,
     borderTopLeftRadius: joinsBefore ? 0 : theme.radius.sm,
     borderBottomLeftRadius: joinsBefore ? 0 : theme.radius.sm,
     borderTopRightRadius: joinsAfter ? 0 : theme.radius.sm,

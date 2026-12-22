@@ -136,6 +136,7 @@ describe('the tagging screen', () => {
     expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled()
 
     await press('Previous example')
+    expect(screen.queryByText('Rose couldn’t learn this format')).toBeNull()
     await press('Previous example')
     expect(screen.getByTestId('tagging-row-merchant-value')).toHaveTextContent('BLUE TOKAI')
 
@@ -145,6 +146,33 @@ describe('the tagging screen', () => {
     await settle()
     expect(updatePatternTemplateByName).toHaveBeenCalledTimes(2)
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes the approval error away when a tap changes the example', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    jest.mocked(updatePatternTemplateByName).mockRejectedValueOnce(new Error('disk full'))
+    await renderRoute()
+    await tagThreeExamples()
+    await press('Approve')
+    await settle()
+    expect(screen.getByText('Rose couldn’t learn this format')).toBeTruthy()
+
+    await press('Amount, ₹75.50')
+    expect(screen.queryByText('Rose couldn’t learn this format')).toBeNull()
+  })
+
+  it('offers to try again when the format cannot be read', async () => {
+    jest.mocked(fetchMessageFormat).mockRejectedValueOnce(new Error('disk')).mockResolvedValue(TO_TAG)
+    await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PatternReviewRoute />
+      </QueryClientProvider>
+    )
+    await settle()
+
+    await press('Try again')
+    await settle()
+    expect(screen.getByText('Example 1 of 3')).toBeTruthy()
   })
 
   it('goes to the example before with Android Back, and leaves from the first', async () => {
@@ -194,7 +222,8 @@ describe('the tagging screen', () => {
     )
     await settle()
 
-    expect(screen.getByText('Something went wrong')).toBeTruthy()
+    expect(screen.getByText('This format is gone')).toBeTruthy()
+    expect(screen.queryByText('Try again')).toBeNull()
     await press('Back')
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
   })

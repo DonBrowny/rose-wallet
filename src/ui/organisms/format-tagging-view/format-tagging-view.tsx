@@ -36,13 +36,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native'
 import { Pressable, ScrollView, View } from 'react-native'
-import {
-  ROW_ICON_SIZE,
-  ROW_STATE_ICON_SIZE,
-  SENDER_ICON_SIZE,
-  styles,
-  WORD_HIT_SLOP,
-} from './format-tagging-view.styles'
+import { ROW_ICON_SIZE, ROW_STATE_ICON_SIZE, SENDER_ICON_SIZE, styles, wordHitSlop } from './format-tagging-view.styles'
 
 /** A message to tag. */
 export interface TaggingMessage {
@@ -55,8 +49,10 @@ export interface TaggingMessage {
 export interface FormatTaggingViewProps {
   /** Undefined while it loads. */
   format?: MessageFormatDetail
-  /** The format could not be loaded, or is gone. */
+  /** The format could not be loaded. */
   failed?: boolean
+  /** The format no longer exists. */
+  gone?: boolean
   onRetry: () => void
   /** Up to three messages of the format. */
   examples: TaggingMessage[]
@@ -96,7 +92,14 @@ const PROMPTS: Record<TagField | 'done', { title: string; text: string }> = {
  * Teaching Rose a format (17): the user taps the amount, then the merchant's words, in up to three of its
  * messages. What the app already read is tagged, so a correct example needs only Next.
  */
-export function FormatTaggingView({ format, failed = false, onRetry, onBack, ...rest }: FormatTaggingViewProps) {
+export function FormatTaggingView({
+  format,
+  failed = false,
+  gone = false,
+  onRetry,
+  onBack,
+  ...rest
+}: FormatTaggingViewProps) {
   if (format) {
     return (
       <Tagging
@@ -113,7 +116,15 @@ export function FormatTaggingView({ format, failed = false, onRetry, onBack, ...
         title='Message format'
         onBack={onBack}
       />
-      {failed ? (
+      {gone ? (
+        <EmptyState
+          testID='tagging-gone'
+          icon={MessageSquareOff}
+          title='This format is gone'
+          text='Rose no longer has this message format. Go back to the list.'
+          style={styles.state}
+        />
+      ) : failed ? (
         <EmptyState
           testID='tagging-error'
           icon={CircleAlert}
@@ -157,7 +168,7 @@ function Tagging({
   onPick,
   onNext,
   onNotExpense,
-}: Omit<FormatTaggingViewProps, 'failed' | 'onRetry'> & { format: MessageFormatDetail }) {
+}: Omit<FormatTaggingViewProps, 'failed' | 'gone' | 'onRetry'> & { format: MessageFormatDetail }) {
   const example = examples[index]
   const total = examples.length
   const isLast = index === total - 1
@@ -291,7 +302,11 @@ function Example({ example, index, total, tags, active, now, sender, onTapWord, 
       >
         {`Example ${index + 1} of ${total}`}
       </Text>
-      <View style={styles.prompt}>
+      <View
+        testID='tagging-prompt-region'
+        accessibilityLiveRegion='polite'
+        style={styles.prompt}
+      >
         <Text
           testID='tagging-prompt'
           variant='headingSm'
@@ -312,16 +327,22 @@ function Example({ example, index, total, tags, active, now, sender, onTapWord, 
         testID='tagging-message'
         style={styles.message}
       >
-        {words.map((word, at) => (
-          <Word
-            key={at}
-            word={word}
-            index={at}
-            words={words}
-            tags={tags}
-            active={active}
-            onPress={onTapWord}
-          />
+        {wordRuns(words).map((run) => (
+          <View
+            key={run[0]}
+            style={styles.run}
+          >
+            {run.map((at) => (
+              <Word
+                key={at}
+                index={at}
+                words={words}
+                tags={tags}
+                active={active}
+                onPress={onTapWord}
+              />
+            ))}
+          </View>
         ))}
       </View>
       <Text
@@ -355,20 +376,32 @@ function Example({ example, index, total, tags, active, now, sender, onTapWord, 
   )
 }
 
+/** The words by the runs of text between spaces they make up, as indexes. */
+function wordRuns(words: readonly MessageWord[]): number[][] {
+  const runs: number[][] = []
+  words.forEach((word, index) => {
+    if (index === 0 || !words[index - 1].joinsNext) runs.push([])
+    runs[runs.length - 1].push(index)
+  })
+  return runs
+}
+
 interface WordProps extends Pick<FormatTaggingViewProps, 'tags' | 'active'> {
-  word: MessageWord
   index: number
   words: MessageWord[]
   onPress: (index: number) => void
 }
 
-function Word({ word, index, words, tags, active, onPress }: WordProps) {
+function Word({ index, words, tags, active, onPress }: WordProps) {
+  const word = words[index]
   const isAmount = index === tags.amount
   const isMerchant = isInRange(index, tags.merchant)
   const look = {
     tagged: isAmount || isMerchant,
     joinsBefore: isMerchant && index > tags.merchant!.from,
     joinsAfter: isMerchant && index < tags.merchant!.to,
+    startsRun: index === 0 || !words[index - 1].joinsNext,
+    endsRun: !word.joinsNext,
   }
   const enabled = active !== undefined && canTag(words, tags, active, index)
   const tag = isAmount ? 'amount' : isMerchant ? 'merchant' : undefined
@@ -380,7 +413,7 @@ function Word({ word, index, words, tags, active, onPress }: WordProps) {
       accessibilityLabel={tag ? `${word.text}, ${tag}` : word.text}
       accessibilityState={{ selected: look.tagged, disabled: !enabled }}
       disabled={!enabled}
-      hitSlop={WORD_HIT_SLOP}
+      hitSlop={wordHitSlop(look)}
       onPress={() => onPress(index)}
       style={({ pressed }) => styles.word(look, pressed)}
     >

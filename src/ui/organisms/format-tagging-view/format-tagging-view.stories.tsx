@@ -37,7 +37,7 @@ const meta = {
     onNext: noop,
     onNotExpense: noop,
   },
-  parameters: { controls: { include: ['index', 'active', 'saving', 'approveFailed'] } },
+  parameters: { controls: { include: ['index', 'active', 'saving', 'approveFailed', 'failed', 'gone'] } },
   // A fixed size: the room Storybook leaves can change between two screenshots.
   decorators: [
     (Story) => (
@@ -116,9 +116,25 @@ export const Loading: Story = {
   args: { format: undefined },
 }
 
-/** The format could not be loaded, or is gone. */
+/** The format could not be loaded. */
 export const LoadFailed: Story = {
   args: { format: undefined, failed: true },
+}
+
+/** The format no longer exists: only Back. */
+export const Gone: Story = {
+  args: { format: undefined, gone: true },
+}
+
+const UPI = 'Rs.250.00 debited from A/c XX4412 to VPA swiggy@ybl(UPI Ref No 412345678901). Not you? Call 18002586161'
+
+/** Words joined by punctuation are tapped apart: the merchant is "swiggy@ybl", without "(UPI". */
+export const JoinedWords: Story = {
+  args: {
+    examples: [{ ...EXAMPLES[0], body: UPI }],
+    tags: prefillTags(UPI, messageWords(UPI), { amount: 250, merchant: 'swiggy@ybl' }),
+    active: undefined,
+  },
 }
 
 /** A long sender, a merchant and a web address wider than the message, and a large amount. */

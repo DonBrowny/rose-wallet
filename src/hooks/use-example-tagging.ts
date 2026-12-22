@@ -9,7 +9,7 @@ import {
   type TagField,
   type TagValues,
 } from '@/utils/message-format/example-tags'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
 /** A message to tag, with what the app already read from it. */
 export interface TaggingExample {
@@ -47,9 +47,18 @@ export function useExampleTagging(examples: readonly TaggingExample[]) {
     }))
   }
 
-  function go(to: number) {
-    setState((current) => ({ ...current, index: Math.max(0, Math.min(examples.length - 1, to)), picked: undefined }))
-  }
+  const last = examples.length - 1
+  const go = useCallback(
+    (step: number) =>
+      setState((current) => ({
+        ...current,
+        index: Math.max(0, Math.min(last, current.index + step)),
+        picked: undefined,
+      })),
+    [last]
+  )
+  const next = useCallback(() => go(1), [go])
+  const back = useCallback(() => go(-1), [go])
 
   /** What each example's tags stand for. */
   function values(): TagValues[] {
@@ -62,8 +71,8 @@ export function useExampleTagging(examples: readonly TaggingExample[]) {
     active,
     tap,
     pick: (field: TagField) => setState((current) => ({ ...current, picked: field })),
-    next: () => go(index + 1),
-    back: () => go(index - 1),
+    next,
+    back,
     values,
   }
 }

@@ -27,7 +27,8 @@ export function FormatTaggingScreen() {
   if (!format) {
     return (
       <FormatTaggingView
-        failed={!isLoading && (failed || format === null)}
+        failed={failed}
+        gone={!isLoading && format === null}
         onRetry={retry}
         examples={[]}
         index={0}
@@ -69,15 +70,25 @@ function Tagging({ format, samples, now }: TaggingProps) {
   const { index, back } = tagging
   const isNew = format.status === PATTERN_STATUS.NeedsReview
 
+  // A change to the taps, or another example, takes the approval error away.
+  function changing<A extends unknown[]>(action: (...args: A) => void) {
+    return (...args: A) => {
+      setApproveFailed(false)
+      action(...args)
+    }
+  }
+
   function goBack() {
-    if (index > 0) back()
-    else router.back()
+    if (index === 0) return router.back()
+    setApproveFailed(false)
+    back()
   }
 
   // Android Back does what the on-screen Back does: the example before, and out of the screen from the first.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (index === 0) return false
+      setApproveFailed(false)
       back()
       return true
     })
@@ -120,9 +131,9 @@ function Tagging({ format, samples, now }: TaggingProps) {
       saving={saving}
       approveFailed={approveFailed}
       onBack={goBack}
-      onTapWord={tagging.tap}
-      onPick={tagging.pick}
-      onNext={index === samples.length - 1 ? approve : tagging.next}
+      onTapWord={changing(tagging.tap)}
+      onPick={changing(tagging.pick)}
+      onNext={index === samples.length - 1 ? approve : changing(tagging.next)}
       onNotExpense={isNew ? ignore : undefined}
     />
   )

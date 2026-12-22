@@ -18,6 +18,8 @@ const {
   NoMessages,
   Loading,
   LoadFailed,
+  Gone,
+  JoinedWords,
   LongMessage,
   Narrow,
   Interactive,
@@ -191,13 +193,46 @@ describe('FormatTaggingView', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
+  it('says when the format is gone, with only Back', async () => {
+    const onBack = jest.fn()
+    await render(<Gone onBack={onBack} />)
+
+    expect(screen.getByText('This format is gone')).toBeTruthy()
+    expect(screen.queryByText('Try again')).toBeNull()
+    await press('Back')
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('splits words joined by punctuation, and draws them with no space between', async () => {
+    const onTapWord = jest.fn()
+    await render(
+      <JoinedWords
+        active='merchant'
+        onTapWord={onTapWord}
+      />
+    )
+
+    expect(rowValue('merchant')).toHaveTextContent('swiggy@ybl')
+    expect(word('swiggy@ybl, merchant')).toHaveStyle({ paddingLeft: 5, paddingRight: 0 })
+    expect(word('(UPI')).toHaveStyle({ paddingLeft: 0, paddingRight: 5 })
+    await press('(UPI')
+    expect(onTapWord).toHaveBeenCalledTimes(1)
+  })
+
+  it('announces a new prompt to TalkBack', async () => {
+    await render(<AmountStep />)
+
+    expect(screen.getByTestId('tagging-prompt-region')).toHaveProp('accessibilityLiveRegion', 'polite')
+  })
+
   it('shows a long message and a large amount, also at 360 dp', async () => {
     await render(<LongMessage />)
     expect(rowValue('amount')).toHaveTextContent('₹1,23,45,678.90')
     expect(rowValue('merchant')).toHaveTextContent(/^THE GREAT INDIAN GROCERY/)
 
     await render(<Narrow />)
-    expect(word(/^https:\/\/example\.com/)).toBeTruthy()
+    expect(word('https://')).toBeTruthy()
+    expect(word('example.com/')).toBeTruthy()
   })
 
   it('tags three examples with TalkBack: each word and row is a labelled button', async () => {
