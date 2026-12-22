@@ -8,7 +8,7 @@ import { View } from 'react-native'
 import { PROMISE_ICON_SIZE, styles } from './onboarding-privacy-view.styles'
 
 export interface OnboardingPrivacyViewProps {
-  /** SMS access is not allowed yet: a line above the button says that Rose asks for it next. */
+  /** SMS access is not allowed yet: a line above the button says why Android may ask for it next. */
   smsNote: boolean
   /** "Set up in 30 seconds". */
   onStart: () => void
@@ -37,7 +37,8 @@ export function OnboardingPrivacyView({ smsNote, onStart, starting = false }: On
               tone='muted'
               paragraph
             >
-              Next, Rose asks to read your SMS, to find expenses in bank messages. You can say no and add them yourself.
+              Next, Android may ask you to let Rose read your SMS, to find expenses in bank messages. You can say no and
+              add them yourself.
             </Text>
           ) : null}
           <Button

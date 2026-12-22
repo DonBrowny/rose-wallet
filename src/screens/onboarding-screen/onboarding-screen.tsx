@@ -12,7 +12,7 @@ import { OnboardingPrivacyView } from '@/ui/organisms/onboarding-privacy-view/on
 import { monthDays } from '@/utils/date/month-days'
 import { storage } from '@/utils/mmkv/storage'
 import { useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BackHandler } from 'react-native'
 import { onboardingChoice } from './onboarding-choice'
 
@@ -33,6 +33,8 @@ export function OnboardingScreen() {
   const [step, setStep] = useState<Step>('privacy')
   const sms = useSmsAccess(now)
   const [asking, setAsking] = useState(false)
+  // Set at once, unlike the state: a second tap in the same frame asks nothing twice.
+  const askingRef = useRef(false)
   const { monthlyBudget, setMonthlyBudget } = useMonthlyBudget()
   const [budget, setBudget] = useState(monthlyBudget ?? DEFAULT_BUDGET)
   const [budgetSkipped, setBudgetSkipped] = useState(false)
@@ -56,8 +58,11 @@ export function OnboardingScreen() {
 
   // SMS access is asked for here, whatever the answer: Home shows its banner if it was refused.
   async function start() {
+    if (askingRef.current) return
+    askingRef.current = true
     setAsking(true)
     await askSmsAccess()
+    askingRef.current = false
     setAsking(false)
     setStep('budget')
   }

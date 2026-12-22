@@ -97,7 +97,6 @@ export function OnboardingCategoriesView({
         variant='body'
         tone='muted'
         paragraph
-        accessibilityLiveRegion='polite'
         style={styles.text}
       >
         Pick up to {COUNT_WORDS[ONBOARDING_MAX_CATEGORIES]}. These sit at the top of every picker and get their own

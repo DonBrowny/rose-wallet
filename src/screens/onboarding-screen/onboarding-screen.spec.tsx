@@ -136,6 +136,18 @@ describe('OnboardingScreen', () => {
       expect(screen.queryByTestId('onboarding-sms-note')).toBeNull()
     })
 
+    it('asks once when the button is tapped twice in a row', async () => {
+      await renderOnboarding()
+
+      await act(async () => {
+        const start = button('Set up in 30 seconds')
+        fireEvent.press(start)
+        fireEvent.press(start)
+      })
+
+      expect(askSmsAccess).toHaveBeenCalledTimes(1)
+    })
+
     it('asks for SMS access on the way to the budget, and goes on when it is refused', async () => {
       await toBudget()
 

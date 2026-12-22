@@ -19,7 +19,7 @@ describe('OnboardingPrivacyView', () => {
 
   it('says SMS access is asked for next only while it is not allowed', async () => {
     await render(<AsksForSms />)
-    expect(screen.getByTestId('onboarding-sms-note')).toHaveTextContent(/Rose asks to read your SMS/)
+    expect(screen.getByTestId('onboarding-sms-note')).toHaveTextContent(/Android may ask you to let Rose read your SMS/)
 
     await render(<SmsAllowed />)
     expect(screen.queryByTestId('onboarding-sms-note')).toBeNull()

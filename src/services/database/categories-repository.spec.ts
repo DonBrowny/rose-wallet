@@ -89,13 +89,25 @@ describe('categories repository', () => {
       expect(strip.map((category) => category.name)).toEqual(['Groceries', 'Health'])
     })
 
-    it('keeps an existing user’s categories and looks, adds none, and moves the strip', async () => {
+    it('keeps an existing user’s categories, their ids and expenses, adds none, and moves the strip', async () => {
       await setFavoriteCategories(['Food', 'Pets', 'Fuel', 'Rent'])
-      const before = await stored()
+      const rows = () => local.db.select().from(categories).orderBy(asc(categories.id))
+      const before = await rows()
+      const pets = before.find((row) => row.name === 'Pets')?.id
+      await local.db.insert(transactions).values({
+        amount: 450,
+        type: 'debit',
+        categoryId: pets,
+        occurredAt: new Date(2026, 11, 20),
+      })
 
       await saveOnboardingCategories(['Food', 'Pets', 'Fuel', 'Rent'], ['Fuel'])
 
-      expect(await stored()).toEqual(before.map((row) => ({ ...row, isFavorite: row.name === 'Fuel' })))
+      expect(await rows()).toEqual(before.map((row) => ({ ...row, isFavorite: row.name === 'Fuel' })))
+      const expenses = await local.db.select().from(transactions)
+      expect(expenses.map(({ amount, categoryId }) => ({ amount, categoryId }))).toEqual([
+        { amount: 450, categoryId: pets },
+      ])
     })
 
     it('can take every category off the strip', async () => {
