@@ -44,6 +44,12 @@ function words(name: string): string[] {
     .filter(Boolean)
 }
 
+/** The words to match on: without the "and" (or "&") that joins others, which would find every "Food & dining". */
+function matchWords(name: string): string[] {
+  const all = words(name)
+  return all.length > 1 ? all.filter((word) => word !== 'and') : all
+}
+
 /** A typed word finds a word of the name that starts with it, or, from three letters, has it inside. */
 function wordMatches(typed: string, word: string): boolean {
   return word.startsWith(typed) || (typed.length >= 3 && word.includes(typed))
@@ -56,7 +62,7 @@ function wordMatches(typed: string, word: string): boolean {
  */
 function score(typed: string, typedWords: readonly string[], name: string): number[] | null {
   if (sameCategoryName(typed, name)) return [3]
-  const nameWords = words(name)
+  const nameWords = matchWords(name)
   const found = typedWords.map((typedWord) => nameWords.some((word) => wordMatches(typedWord, word)))
   const count = found.filter(Boolean).length
   if (count === 0) return null
@@ -91,7 +97,7 @@ export function searchCategories<T extends SearchableCategory>(
   const trimmed = typed.trim()
   if (!trimmed) return { create: null, matches: [] }
   const names = categories.map(({ name }) => name)
-  const typedWords = words(trimmed)
+  const typedWords = matchWords(trimmed)
   const scored = categories
     .map((category, index) => ({ category, index, score: score(trimmed, typedWords, category.name) }))
     .filter((entry): entry is { category: T; index: number; score: number[] } => entry.score !== null)
