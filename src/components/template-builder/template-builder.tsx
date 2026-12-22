@@ -16,14 +16,25 @@ interface TemplateBuilderProps {
   cancelLabel: string
   onSave: (template: StatementTemplate) => Promise<void>
   onCancel: () => void
+  /** columns opens the builder at the columns step, when the base template's header row is in the file. */
+  startAt?: 'header' | 'columns'
 }
 
 /**
  * Build a statement template from a real file, without typing header labels: pick the
  * header row, say what each column holds, check what the template reads, then save.
  */
-export function TemplateBuilder({ rows, base, intro, saveLabel, cancelLabel, onSave, onCancel }: TemplateBuilderProps) {
-  const [state, dispatch] = useReducer(templateBuilderReducer, null, () => initTemplateBuilder(rows, base))
+export function TemplateBuilder({
+  rows,
+  base,
+  intro,
+  saveLabel,
+  cancelLabel,
+  onSave,
+  onCancel,
+  startAt,
+}: TemplateBuilderProps) {
+  const [state, dispatch] = useReducer(templateBuilderReducer, null, () => initTemplateBuilder(rows, base, startAt))
 
   switch (state.step) {
     case 'header':

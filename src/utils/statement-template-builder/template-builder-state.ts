@@ -101,7 +101,15 @@ function assignRole(
  * Start the builder on a statement's first sheet. When editing, the template's header row
  * is chosen and its columns assigned if the statement has them.
  */
-export function initTemplateBuilder(rows: StatementCell[][], base: StatementTemplate | null): TemplateBuilderState {
+/**
+ * The builder's first state. With `startAt: 'columns'` it opens at the columns step when the base template's
+ * header row is in the file, to fix the template that could not read it; otherwise at the header row step.
+ */
+export function initTemplateBuilder(
+  rows: StatementCell[][],
+  base: StatementTemplate | null,
+  startAt: 'header' | 'columns' = 'header'
+): TemplateBuilderState {
   const state: TemplateBuilderState = {
     rows,
     base,
@@ -115,7 +123,9 @@ export function initTemplateBuilder(rows: StatementCell[][], base: StatementTemp
     bank: base?.bank ?? '',
   }
   const match = base ? findHeaderRow(rows, base.columns) : null
-  return match ? chooseHeaderRow(state, match.rowIndex) : state
+  if (!match) return state
+  const chosen = chooseHeaderRow(state, match.rowIndex)
+  return startAt === 'columns' ? { ...chosen, step: 'columns' } : chosen
 }
 
 /** How the date column's values are written, or null with no date column. */

@@ -36,6 +36,20 @@ function expectedRows(rows: StatementCell[][], template: StatementTemplate) {
 }
 
 describe('template builder', () => {
+  describe('starting at the columns step', () => {
+    it('opens at the columns step when the base template finds its header row', () => {
+      const base = defaultTemplate('hdfc-savings')
+      const state = initTemplateBuilder(hdfcSavingsRows, base, 'columns')
+      expect(state.step).toBe('columns')
+      expect(state.headerRowIndex).toBe(initTemplateBuilder(hdfcSavingsRows, base).headerRowIndex)
+    })
+
+    it('stays on the header step when the header row is not in the file', () => {
+      expect(initTemplateBuilder(iciciCreditCardRows, defaultTemplate('hdfc-savings'), 'columns').step).toBe('header')
+      expect(initTemplateBuilder(hdfcSavingsRows, null, 'columns').step).toBe('header')
+    })
+  })
+
   describe('a new template', () => {
     it('starts on the header step with nothing chosen', () => {
       const state = initTemplateBuilder(hdfcSavingsRows, null)
