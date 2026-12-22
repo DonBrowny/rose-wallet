@@ -1,7 +1,9 @@
 export const MMKV_KEYS = {
   APP: {
     ONBOARDING_COMPLETED: 'app.onboarding_completed',
+    /** The getting-started card on Home was skipped, or closed when done. */
     GETTING_STARTED_SEEN: 'app.getting_started_seen',
+    /** When "Show the tour again" was last tapped, in ms as a string: its tasks count from then on. */
     GETTING_STARTED_SEEN_AT: 'app.getting_started_seen_at',
     SMS_SECRET: 'app.sms_secret',
   },
@@ -18,7 +20,6 @@ export const MMKV_KEYS = {
     LAST_SCANNED_AT: 'patterns.last_scanned_at',
     // V2: samples stored as ReviewTxn (flat sms fields); V1 held the legacy Transaction shape.
     DISCOVERY_SAMPLES_V2: 'patterns.discovery_samples_v2',
-    REVIEW_GUIDE_SEEN: 'patterns.review_guide_seen',
   },
 } as const
 

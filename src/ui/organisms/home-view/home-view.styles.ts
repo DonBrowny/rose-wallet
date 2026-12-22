@@ -2,6 +2,10 @@ import { StyleSheet } from 'react-native-unistyles'
 
 // From design-handoff/html/screens/04-Home.html.
 export const styles = StyleSheet.create((theme, rt) => ({
+  // Fills the screen: the tour's layer covers it, under the status bar too.
+  screen: {
+    flex: 1,
+  },
   container: {
     flex: 1,
     paddingTop: rt.insets.top,
@@ -19,6 +23,10 @@ export const styles = StyleSheet.create((theme, rt) => ({
     marginBottom: 10,
   },
   banner: {
+    marginTop: theme.spacing.sm,
+  },
+  // 62: as far under the strip as a banner.
+  gettingStarted: {
     marginTop: theme.spacing.sm,
   },
   skeleton: {

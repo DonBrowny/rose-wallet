@@ -1,6 +1,7 @@
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo } from 'react-native'
+import { answerMeasure } from '@/test-utils/answer-measure'
 import * as stories from './home-view.stories'
 
 const {
@@ -21,6 +22,13 @@ const {
   Loading,
   LongContent,
   WithoutName,
+  GettingStarted,
+  GettingStartedNewUser,
+  GettingStartedNoBudgetSmsOff,
+  GettingStartedDone,
+  TourAdd,
+  GettingStartedNarrow,
+  TourAddNarrow,
 } = composeStories(stories)
 
 describe('HomeView', () => {
@@ -215,5 +223,120 @@ describe('HomeView', () => {
   it('renders long names and an expense with no category', async () => {
     await render(<LongContent />)
     expect(screen.getByLabelText('Uber, ₹99.50, Typed in, Today · 12:05 AM')).toBeTruthy()
+  })
+
+  describe('getting started', () => {
+    /** The test IDs of the blocks of Home, from the top. */
+    const order = () =>
+      screen
+        .getAllByTestId(/^(home-gauge|home-budget-prompt|home-sms-banner|getting-started|home-ways-in|home-recent)$/)
+        .map(({ props }) => props.testID)
+
+    it('has the card under the strip and over the lists', async () => {
+      await render(<GettingStarted />)
+
+      expect(order()).toEqual(['home-gauge', 'getting-started', 'home-recent'])
+      expect(screen.getByText('1 of 2 done')).toBeTruthy()
+    })
+
+    it('has it over the ways to add an expense for a new user', async () => {
+      await render(<GettingStartedNewUser />)
+
+      expect(order()).toEqual(['home-gauge', 'getting-started', 'home-ways-in'])
+    })
+
+    it('has it under a banner, and with no budget too', async () => {
+      await render(<GettingStartedNoBudgetSmsOff />)
+
+      expect(order()).toEqual(['home-budget-prompt', 'home-sms-banner', 'getting-started', 'home-ways-in'])
+    })
+
+    it('says All done once both tasks are', async () => {
+      await render(<GettingStartedDone />)
+
+      expect(screen.getByText('All done!')).toBeTruthy()
+      expect(screen.getByTestId('getting-started-close')).toBeTruthy()
+    })
+
+    it('is not there without its progress', async () => {
+      await render(<Playground />)
+
+      expect(screen.queryByTestId('getting-started')).toBeNull()
+    })
+
+    it('renders at 360 dp wide', async () => {
+      await render(<GettingStartedNarrow />)
+
+      expect(screen.getByTestId('getting-started')).toBeTruthy()
+    })
+  })
+
+  describe('the tip at the add button', () => {
+    let stopMeasuring: () => void
+
+    beforeEach(() => {
+      stopMeasuring = answerMeasure({
+        'home-tour': { x: 0, y: 0, width: 412, height: 915 },
+        'home-add': { x: 332, y: 807, width: 60, height: 60 },
+      })
+    })
+
+    afterEach(() => stopMeasuring())
+
+    it('ends with Got it, and with Skip', async () => {
+      const onEnd = jest.fn()
+      const onAdd = jest.fn()
+      await render(
+        <TourAdd
+          tour={{ onEnd }}
+          onAdd={onAdd}
+        />
+      )
+      expect(screen.getByText('2/2')).toBeTruthy()
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Got it' }))
+      await fireEvent.press(screen.getByRole('button', { name: 'Skip' }))
+
+      expect(onEnd).toHaveBeenCalledTimes(2)
+      expect(onAdd).not.toHaveBeenCalled()
+    })
+
+    it('ends and opens the add sheet on a tap on the button it points at', async () => {
+      const onEnd = jest.fn()
+      const onAdd = jest.fn()
+      await render(
+        <TourAdd
+          tour={{ onEnd }}
+          onAdd={onAdd}
+        />
+      )
+
+      // The button behind the tip is hidden from TalkBack: only the tip's own is found.
+      await fireEvent.press(screen.getByRole('button', { name: 'Add an expense' }))
+
+      expect(onEnd).toHaveBeenCalledTimes(1)
+      expect(onAdd).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves only the tip to TalkBack', async () => {
+      await render(<TourAdd />)
+
+      expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull()
+      expect(screen.getByLabelText(/^Tip 2 of 2: Add an expense/)).toBeTruthy()
+    })
+
+    it('waits while Home loads, and does not show over an error', async () => {
+      const { rerender } = await render(<TourAdd summary={undefined} />)
+      expect(screen.queryByTestId('home-tour')).toBeNull()
+
+      await rerender(<TourAdd failed />)
+      expect(screen.queryByTestId('home-tour')).toBeNull()
+    })
+
+    it('renders at 360 dp wide', async () => {
+      await render(<TourAddNarrow />)
+
+      expect(screen.getByTestId('home-tour-tip')).toBeTruthy()
+    })
   })
 })

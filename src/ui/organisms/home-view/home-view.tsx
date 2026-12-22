@@ -1,3 +1,4 @@
+import { TOUR_STEPS } from '@/constants/tour'
 import { daysLeft, paceState, safePerDay, type Budget } from '@/theme/pace'
 import type { Expense } from '@/types/expense'
 import { Fab } from '@/ui/atoms/fab/fab'
@@ -11,6 +12,11 @@ import { SectionLabel } from '@/ui/molecules/section-label/section-label'
 import { SmsAccessBanner } from '@/ui/molecules/sms-access-banner/sms-access-banner'
 import { BudgetGauge } from '@/ui/organisms/budget-gauge/budget-gauge'
 import { BudgetPrompt } from '@/ui/organisms/budget-prompt/budget-prompt'
+import { CoachmarkLayer, type ViewRef } from '@/ui/organisms/coachmark-layer/coachmark-layer'
+import {
+  GettingStartedCard,
+  type GettingStartedCardProps,
+} from '@/ui/organisms/getting-started-card/getting-started-card'
 import { HomeSkeleton } from '@/ui/organisms/home-skeleton/home-skeleton'
 import { WaysInCard } from '@/ui/organisms/ways-in-card/ways-in-card'
 import { categoryLook, expenseCategoryLook, type CategoryLookSource } from '@/utils/category/category-look'
@@ -21,7 +27,7 @@ import { monthDays } from '@/utils/date/month-days'
 import type { MonthSummary } from '@/utils/expense/summarize-month'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { CircleAlert, MessageSquareText, RotateCw } from 'lucide-react-native'
-import { useEffect } from 'react'
+import { useEffect, useRef, type ComponentRef } from 'react'
 import { AccessibilityInfo, ScrollView, View } from 'react-native'
 import { styles } from './home-view.styles'
 
@@ -41,6 +47,13 @@ export interface HomeViewProps {
   smsOff?: boolean
   /** How many spends wait for review. The banner shows when there is no other. */
   toReview?: number
+  /** The getting-started card, until the user skips or closes it. */
+  gettingStarted?: Omit<GettingStartedCardProps, 'testID' | 'style'>
+  /** The tour's tip at the add button shows (64). */
+  tour?: {
+    /** Got it, Skip, Android's Back, or a tap on the add button, which also calls onAdd. */
+    onEnd: () => void
+  }
   onHistory: () => void
   onSettings: () => void
   onEditBudget: () => void
@@ -60,7 +73,8 @@ export interface HomeViewProps {
 
 /**
  * Home (04-Home): the month's budget meter, the daily strip, the top categories and recent expenses. Also its
- * states: no expenses yet, no budget, over budget, loading, SMS access off and an error (23 to 28).
+ * states: no expenses yet, no budget, over budget, loading, SMS access off and an error (23 to 28), and the
+ * getting-started card with the tour's tip at the add button (62, 64, 65).
  */
 export function HomeView({
   now,
@@ -71,6 +85,8 @@ export function HomeView({
   recent,
   smsOff = false,
   toReview = 0,
+  gettingStarted,
+  tour,
   onHistory,
   onSettings,
   onEditBudget,
@@ -86,9 +102,18 @@ export function HomeView({
   onImportStatement,
   fabLift = 0,
 }: HomeViewProps) {
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+  const addRef = useRef<ViewRef>(null)
+  const isReady = !failed && summary !== undefined
+  const hasCard = gettingStarted !== undefined
   const days = monthDays(now)
   const left = daysLeft(days)
   const month = now.toLocaleDateString('en-US', { month: 'long' })
+
+  // "Show the tour again" comes back to a Home that may be scrolled down, past the card it brings back.
+  useEffect(() => {
+    if (hasCard) scrollRef.current?.scrollTo({ y: 0, animated: false })
+  }, [hasCard])
 
   function body({ total, count, today, categoryTotals }: MonthSummary) {
     const pace = paceState({ spent: total, budget, ...days })
@@ -155,6 +180,13 @@ export function HomeView({
             style={styles.banner}
           />
         ) : null}
+        {gettingStarted ? (
+          <GettingStartedCard
+            {...gettingStarted}
+            testID='getting-started'
+            style={styles.gettingStarted}
+          />
+        ) : null}
         {recent.length === 0 ? (
           <WaysInCard
             testID='home-ways-in'
@@ -218,36 +250,63 @@ export function HomeView({
   }
 
   return (
-    <View style={styles.container}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
+    <View style={styles.screen}>
+      <View
+        style={styles.container}
+        // Behind the tour's tip, TalkBack reads only the tip.
+        importantForAccessibility={tour && isReady ? 'no-hide-descendants' : 'auto'}
       >
-        <AppBar
-          form='home'
-          month={now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-          onHistory={onHistory}
-          onSettings={onSettings}
-        />
-        {failed ? (
-          <HomeError onRetry={onRetry} />
-        ) : summary ? (
-          body(summary)
-        ) : (
-          <HomeSkeleton
-            testID='home-loading'
-            style={styles.skeleton}
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.content}
+        >
+          <AppBar
+            form='home'
+            month={now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+            onHistory={onHistory}
+            onSettings={onSettings}
           />
-        )}
-      </ScrollView>
-      {failed || !summary ? null : (
-        <Fab
-          testID='home-add'
-          accessibilityLabel='Add an expense'
-          onPress={onAdd}
-          style={styles.fab(fabLift)}
+          {failed ? (
+            <HomeError onRetry={onRetry} />
+          ) : summary ? (
+            body(summary)
+          ) : (
+            <HomeSkeleton
+              testID='home-loading'
+              style={styles.skeleton}
+            />
+          )}
+        </ScrollView>
+        {isReady ? (
+          <Fab
+            ref={addRef}
+            testID='home-add'
+            accessibilityLabel='Add an expense'
+            onPress={onAdd}
+            style={styles.fab(fabLift)}
+          />
+        ) : null}
+      </View>
+      {tour && isReady ? (
+        <CoachmarkLayer
+          testID='home-tour'
+          anchor={addRef}
+          anchorRadius='fab'
+          anchorLabel='Add an expense'
+          title='Add an expense'
+          text='Tap + to type one in: cash, a split bill, anything the bank doesn’t message you about.'
+          step={2}
+          steps={TOUR_STEPS}
+          nextLabel='Got it'
+          onNext={tour.onEnd}
+          onSkip={tour.onEnd}
+          onAnchorPress={() => {
+            tour.onEnd()
+            onAdd()
+          }}
         />
-      )}
+      ) : null}
     </View>
   )
 }

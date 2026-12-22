@@ -92,14 +92,24 @@ export const Empty: Story = { args: { formats: [] } }
 /** The formats could not be loaded, or the first scan failed. */
 export const Failed: Story = { args: { formats: undefined, failed: true } }
 
+const TOUR = { onNext: noop, onEnd: noop }
+
+/** 63-Tour-formats: the tip at the first format. */
+export const Tour: Story = { args: { tour: TOUR } }
+
+/** The tour with no formats yet: the tip waits for one. */
+export const TourEmpty: Story = { args: { formats: [], tour: TOUR } }
+
+const narrow: Story['decorators'] = [
+  (Story) => (
+    <View style={{ flex: 1, width: 360 }}>
+      <Story />
+    </View>
+  ),
+]
+
+/** 360 dp wide, with a long first message. */
+export const TourNarrow: Story = { args: { formats: [LONG, ...FORMATS], tour: TOUR }, decorators: narrow }
+
 /** 360 dp wide: the filters scroll sideways; a long sender, merchant and web address, and a large count. */
-export const Narrow: Story = {
-  args: { formats: [LONG, ...FORMATS], filter: 'inUse' },
-  decorators: [
-    (Story) => (
-      <View style={{ flex: 1, width: 360 }}>
-        <Story />
-      </View>
-    ),
-  ],
-}
+export const Narrow: Story = { args: { formats: [LONG, ...FORMATS], filter: 'inUse' }, decorators: narrow }

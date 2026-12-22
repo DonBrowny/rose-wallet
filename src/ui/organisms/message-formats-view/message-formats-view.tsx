@@ -1,3 +1,4 @@
+import { TOUR_STEPS } from '@/constants/tour'
 import type { MessageFormat } from '@/types/message-format'
 import { Chip } from '@/ui/atoms/chip/chip'
 import { IconButton } from '@/ui/atoms/icon-button/icon-button'
@@ -9,10 +10,13 @@ import { Banner } from '@/ui/molecules/banner/banner'
 import { EmptyState, type EmptyStateProps } from '@/ui/molecules/empty-state/empty-state'
 import { MessageFormatCard } from '@/ui/molecules/message-format-card/message-format-card'
 import { ScanSummaryCard } from '@/ui/molecules/scan-summary-card/scan-summary-card'
+import { CoachmarkLayer, type CoachmarkLayerHandle, type ViewRef } from '@/ui/organisms/coachmark-layer/coachmark-layer'
 import { formatScanTime } from '@/utils/message-format/format-dates'
 import { filterFormats, FORMAT_FILTERS, type FormatFilter } from '@/utils/message-format/format-filter'
+import { formatHeading } from '@/utils/message-format/format-kind'
 import { FlashList } from '@shopify/flash-list'
 import { CircleAlert, MessageSquareOff, MessageSquareText, RefreshCw, RotateCw } from 'lucide-react-native'
+import { useCallback, useRef, type RefObject } from 'react'
 import { ScrollView, View } from 'react-native'
 import { RESCAN_ICON_SIZE, styles } from './message-formats-view.styles'
 
@@ -34,6 +38,12 @@ export interface MessageFormatsViewProps {
   onRetry: () => void
   onAllowSms: () => void
   onOpen: (format: MessageFormat) => void
+  /** The tour's tip at the first format shows, once there is one (63). */
+  tour?: {
+    onNext: () => void
+    /** Skip, Android's Back, or a tap on the format, which also calls onOpen. */
+    onEnd: () => void
+  }
 }
 
 const FILTER_LABELS: Record<FormatFilter, string> = { all: 'All', ...STATUS_LABELS }
@@ -47,65 +57,98 @@ const NONE_IN_FILTER: Record<FormatFilter, string> = {
 
 /** The message formats Rose found (16): what was scanned, filters with their counts, and a card for each format. */
 export function MessageFormatsView(props: MessageFormatsViewProps) {
-  const { formats, scanning = false, failed = false, smsOff = false, onBack, onRescan } = props
+  const { formats, scanning = false, failed = false, smsOff = false, onBack, onRescan, onOpen, tour } = props
+  const firstCardRef = useRef<ViewRef>(null)
+  const tipRef = useRef<CoachmarkLayerHandle>(null)
+  // The list places its cards after this view has rendered, and moves them when its header changes.
+  const measureTip = useCallback(() => tipRef.current?.measure(), [])
+  const first = tour && formats ? filterFormats(formats, props.filter)[0] : undefined
 
   return (
-    <View style={styles.container}>
-      <AppBar
-        title='Message formats'
-        onBack={onBack}
-        right={
-          <IconButton
-            testID='formats-rescan'
-            icon={RefreshCw}
-            iconSize={RESCAN_ICON_SIZE}
-            color='textSubtle'
-            accessibilityLabel='Rescan messages'
-            disabled={scanning || !formats}
-            onPress={onRescan}
-            style={styles.rescan}
+    <View style={styles.screen}>
+      <View
+        style={styles.container}
+        // Behind the tour's tip, TalkBack reads only the tip.
+        importantForAccessibility={first ? 'no-hide-descendants' : 'auto'}
+      >
+        <AppBar
+          title='Message formats'
+          onBack={onBack}
+          right={
+            <IconButton
+              testID='formats-rescan'
+              icon={RefreshCw}
+              iconSize={RESCAN_ICON_SIZE}
+              color='textSubtle'
+              accessibilityLabel='Rescan messages'
+              disabled={scanning || !formats}
+              onPress={onRescan}
+              style={styles.rescan}
+            />
+          }
+        />
+        {formats?.length ? (
+          <FormatList
+            {...props}
+            formats={formats}
+            firstCardRef={firstCardRef}
+            onLaidOut={measureTip}
           />
-        }
-      />
-      {formats?.length ? (
-        <FormatList
-          {...props}
-          formats={formats}
+        ) : scanning ? (
+          <LoadingCards label='Looking for formats in your messages' />
+        ) : smsOff && formats ? (
+          <State
+            testID='formats-sms-off'
+            icon={MessageSquareOff}
+            title='SMS access is off'
+            text='Rose finds formats by reading your bank messages on this phone. Allow SMS access to start.'
+            actionLabel='Allow SMS access'
+            onAction={props.onAllowSms}
+          />
+        ) : failed ? (
+          <State
+            testID='formats-error'
+            icon={CircleAlert}
+            title='Something went wrong'
+            text='Rose couldn’t get your message formats. Your messages are safe on this phone. Try again, and if it keeps happening, restart the app.'
+            actionLabel='Try again'
+            actionIcon={RotateCw}
+            onAction={props.onRetry}
+          />
+        ) : formats ? (
+          <State
+            testID='formats-empty'
+            icon={MessageSquareText}
+            title='No message formats yet'
+            text='Rose found no bank messages with an amount. Scan again after a few arrive.'
+            actionLabel='Scan again'
+            actionIcon={RotateCw}
+            onAction={onRescan}
+          />
+        ) : (
+          <LoadingCards label='Loading your message formats' />
+        )}
+      </View>
+      {tour && first ? (
+        <CoachmarkLayer
+          ref={tipRef}
+          testID='formats-tour'
+          anchor={firstCardRef}
+          anchorRadius='md'
+          anchorLabel={formatHeading(first).title}
+          title='About message formats'
+          text='Each card groups bank SMS that share one layout. Teach Rose to read one, and every message like it is read the same way.'
+          step={1}
+          steps={TOUR_STEPS}
+          nextLabel='Next'
+          onNext={tour.onNext}
+          onSkip={tour.onEnd}
+          onAnchorPress={() => {
+            tour.onEnd()
+            onOpen(first)
+          }}
         />
-      ) : scanning ? (
-        <LoadingCards label='Looking for formats in your messages' />
-      ) : smsOff && formats ? (
-        <State
-          testID='formats-sms-off'
-          icon={MessageSquareOff}
-          title='SMS access is off'
-          text='Rose finds formats by reading your bank messages on this phone. Allow SMS access to start.'
-          actionLabel='Allow SMS access'
-          onAction={props.onAllowSms}
-        />
-      ) : failed ? (
-        <State
-          testID='formats-error'
-          icon={CircleAlert}
-          title='Something went wrong'
-          text='Rose couldn’t get your message formats. Your messages are safe on this phone. Try again, and if it keeps happening, restart the app.'
-          actionLabel='Try again'
-          actionIcon={RotateCw}
-          onAction={props.onRetry}
-        />
-      ) : formats ? (
-        <State
-          testID='formats-empty'
-          icon={MessageSquareText}
-          title='No message formats yet'
-          text='Rose found no bank messages with an amount. Scan again after a few arrive.'
-          actionLabel='Scan again'
-          actionIcon={RotateCw}
-          onAction={onRescan}
-        />
-      ) : (
-        <LoadingCards label='Loading your message formats' />
-      )}
+      ) : null}
     </View>
   )
 }
@@ -129,7 +172,13 @@ function FormatList({
   smsOff,
   onAllowSms,
   onOpen,
-}: MessageFormatsViewProps & { formats: MessageFormat[] }) {
+  firstCardRef,
+  onLaidOut,
+}: MessageFormatsViewProps & {
+  formats: MessageFormat[]
+  firstCardRef: RefObject<ViewRef | null>
+  onLaidOut: () => void
+}) {
   return (
     <FlashList
       testID='formats-list'
@@ -137,6 +186,7 @@ function FormatList({
       keyExtractor={({ id }) => String(id)}
       renderItem={({ item, index }) => (
         <MessageFormatCard
+          ref={index === 0 ? firstCardRef : undefined}
           testID={`formats-card-${index}`}
           format={item}
           now={now}
@@ -144,6 +194,7 @@ function FormatList({
         />
       )}
       extraData={now}
+      onCommitLayoutEffect={onLaidOut}
       // Formats a scan adds come first: by default the list would scroll past them to stay where it was.
       maintainVisibleContentPosition={{ disabled: true }}
       ItemSeparatorComponent={Gap}

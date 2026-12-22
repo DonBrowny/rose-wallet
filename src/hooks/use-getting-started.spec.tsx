@@ -1,5 +1,6 @@
 import { PATTERN_STATUS, patterns, transactions, type PatternStatus } from '@/db/schema'
 import { setMessageFormatStatus } from '@/services/database/message-formats-repository'
+import { deleteTransaction } from '@/services/database/transactions-repository'
 import { PatternApprovalService } from '@/services/sms-parsing/pattern-approval-service'
 import { saveTypedExpense } from '@/services/transaction-ingest/save-typed-expense'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
@@ -10,7 +11,7 @@ import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import React from 'react'
-import { useGettingStarted } from './use-getting-started'
+import { restartGettingStarted, useGettingStarted } from './use-getting-started'
 import { invalidateFormatQueries } from './use-message-formats'
 
 jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
@@ -65,8 +66,6 @@ async function addFormats(...statuses: PatternStatus[]) {
   )
 }
 
-const restartTour = () => storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN_AT, Date.now().toString())
-
 function renderGettingStarted() {
   return renderHook(() => useGettingStarted(), {
     wrapper: ({ children }: { children: React.ReactNode }) => (
@@ -75,29 +74,86 @@ function renderGettingStarted() {
   })
 }
 
-describe('after "Show the tour again"', () => {
-  it('counts the formats reviewed after the restart, also those found before it', async () => {
-    await addFormats(PATTERN_STATUS.NeedsReview, PATTERN_STATUS.Approved, PATTERN_STATUS.Approved)
-    restartTour()
-    const { result } = await renderGettingStarted()
-    await waitFor(() => expect(result.current.patternProgress).toBe('0/2 reviewed'))
+async function progress(expected: { formatsReviewed: number; expensesAdded: number }) {
+  const { result } = await renderGettingStarted()
+  await waitFor(() => expect(result.current.progress).toEqual(expected))
+  return result
+}
 
-    // One tagged for the first time, one in use that is now ignored.
-    await PatternApprovalService.approve('format-1', [SAMPLE])
-    await setMessageFormatStatus(2, PATTERN_STATUS.Rejected)
-    await act(() => invalidateFormatQueries(queryClient))
+describe('useGettingStarted', () => {
+  it('counts every reviewed format, in use or ignored, and every expense of a first tour', async () => {
+    await addFormats(PATTERN_STATUS.NeedsReview, PATTERN_STATUS.Approved, PATTERN_STATUS.Rejected)
+    await saveTypedExpense(local.db, { ...EXPENSE, occurredAt: LAST_WEEK })
 
-    await waitFor(() => expect(result.current.patternTourDone).toBe(true))
+    await progress({ formatsReviewed: 2, expensesAdded: 1 })
   })
 
-  it('counts an expense added after the restart, also one from a day before it', async () => {
-    await saveTypedExpense(local.db, { ...EXPENSE, occurredAt: LAST_WEEK })
-    await local.db.update(transactions).set({ createdAt: LAST_WEEK })
-    restartTour()
-    await saveTypedExpense(local.db, { ...EXPENSE, occurredAt: LAST_WEEK })
-    await saveTypedExpense(local.db, { ...EXPENSE, occurredAt: new Date() })
+  it('leaves out money in, own transfers and deleted expenses', async () => {
+    const id = await saveTypedExpense(local.db, { ...EXPENSE, occurredAt: LAST_WEEK })
+    await deleteTransaction(local.db, id)
+    await local.db.insert(transactions).values([
+      { amount: 10, type: 'credit' },
+      { amount: 10, type: 'debit', isTransfer: true },
+    ])
 
-    const { result } = await renderGettingStarted()
-    await waitFor(() => expect(result.current.expenseTourDone).toBe(true))
+    await progress({ formatsReviewed: 0, expensesAdded: 0 })
+  })
+
+  it('shows nothing once dismissed, also after the app starts again', async () => {
+    const result = await progress({ formatsReviewed: 0, expensesAdded: 0 })
+
+    await act(async () => result.current.dismiss())
+    expect(result.current.progress).toBeUndefined()
+
+    queryClient.clear()
+    const { result: later } = await renderGettingStarted()
+    await act(async () => {})
+    expect(later.current.progress).toBeUndefined()
+  })
+
+  describe('after "Show the tour again"', () => {
+    it('starts both tasks from nothing, on a Home that is already open', async () => {
+      await addFormats(PATTERN_STATUS.Approved, PATTERN_STATUS.Approved)
+      await saveTypedExpense(local.db, { ...EXPENSE, occurredAt: LAST_WEEK })
+      await local.db.update(transactions).set({ createdAt: LAST_WEEK })
+      storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, true)
+      const { result } = await renderGettingStarted()
+
+      await act(async () => restartGettingStarted())
+
+      await waitFor(() => expect(result.current.progress).toEqual({ formatsReviewed: 0, expensesAdded: 0 }))
+    })
+
+    it('counts the formats reviewed after the restart, also those found before it', async () => {
+      await addFormats(PATTERN_STATUS.NeedsReview, PATTERN_STATUS.Approved, PATTERN_STATUS.Approved)
+      restartGettingStarted()
+      const result = await progress({ formatsReviewed: 0, expensesAdded: 0 })
+
+      // One tagged for the first time, one in use that is now ignored.
+      await PatternApprovalService.approve('format-1', [SAMPLE])
+      await setMessageFormatStatus(2, PATTERN_STATUS.Rejected)
+      await act(() => invalidateFormatQueries(queryClient))
+
+      await waitFor(() => expect(result.current.progress?.formatsReviewed).toBe(2))
+    })
+
+    it('can be finished when every format is in use: teaching one again counts', async () => {
+      await addFormats(PATTERN_STATUS.Approved, PATTERN_STATUS.Approved)
+      restartGettingStarted()
+      await PatternApprovalService.approve('format-1', [SAMPLE])
+      await PatternApprovalService.approve('format-2', [SAMPLE])
+
+      await progress({ formatsReviewed: 2, expensesAdded: 0 })
+    })
+
+    it('counts an expense added after the restart, also one from a day before it', async () => {
+      await saveTypedExpense(local.db, { ...EXPENSE, occurredAt: LAST_WEEK })
+      await local.db.update(transactions).set({ createdAt: LAST_WEEK })
+      restartGettingStarted()
+      await saveTypedExpense(local.db, { ...EXPENSE, occurredAt: LAST_WEEK })
+      await saveTypedExpense(local.db, { ...EXPENSE, occurredAt: new Date() })
+
+      await progress({ formatsReviewed: 0, expensesAdded: 2 })
+    })
   })
 })

@@ -231,7 +231,7 @@ describe('OnboardingScreen', () => {
   })
 
   describe('Start tracking', () => {
-    it('saves the ten, the four chosen, the budget and the flag, then opens getting started', async () => {
+    it('saves the ten, the four chosen, the budget and the flag, then opens Home', async () => {
       await toCategories()
 
       await press('Start tracking')
@@ -239,7 +239,9 @@ describe('OnboardingScreen', () => {
       expect(saveOnboardingCategories).toHaveBeenCalledWith(TEN, TEN.slice(0, 4))
       expect(storage.getNumber(MMKV_KEYS.BUDGET.MONTHLY_BUDGET)).toBe(60000)
       expect(storage.getBoolean(MMKV_KEYS.APP.ONBOARDING_COMPLETED)).toBe(true)
-      expect(mockRouter.replace).toHaveBeenCalledWith('/(shared)/getting-started')
+      expect(mockRouter.dismissTo).toHaveBeenCalledWith('/')
+      // Home shows the getting-started card.
+      expect(storage.getBoolean(MMKV_KEYS.APP.GETTING_STARTED_SEEN)).toBeFalsy()
     })
 
     it('saves a name added with "Add your own", chosen at once while there is room', async () => {

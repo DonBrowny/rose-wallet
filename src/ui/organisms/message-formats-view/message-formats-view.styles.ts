@@ -4,6 +4,10 @@ export const RESCAN_ICON_SIZE = 18
 
 // From design-handoff/html/screens/16-Message-formats.html.
 export const styles = StyleSheet.create((theme, rt) => ({
+  // Fills the screen: the tour's layer covers it, under the status bar too.
+  screen: {
+    flex: 1,
+  },
   container: {
     flex: 1,
     paddingTop: rt.insets.top,

@@ -2,6 +2,7 @@ import { FORMATS, WALLET } from '@/gallery/sample-formats'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { answerMeasure } from '@/test-utils/answer-measure'
 import * as stories from './message-formats-view.stories'
 
 const {
@@ -19,6 +20,9 @@ const {
   Empty,
   Failed,
   Narrow,
+  Tour,
+  TourEmpty,
+  TourNarrow,
 } = composeStories(stories)
 
 const cards = () => screen.queryAllByTestId(/^formats-card-\d+$/)
@@ -160,5 +164,63 @@ describe('MessageFormatsView', () => {
     await render(<Narrow />)
 
     expect(screen.getByText(/^1,29,734 messages grouped into 8 formats\./)).toBeTruthy()
+  })
+
+  describe('the tip at the first format', () => {
+    let stopMeasuring: () => void
+
+    beforeEach(() => {
+      stopMeasuring = answerMeasure({
+        'formats-tour': { x: 0, y: 0, width: 412, height: 915 },
+        'formats-card-0': { x: 20, y: 250, width: 372, height: 190 },
+      })
+    })
+
+    afterEach(() => stopMeasuring())
+
+    it('points at the first card, and says what a format is', async () => {
+      await render(<Tour />)
+
+      expect(StyleSheet.flatten(screen.getByTestId('formats-tour-ring').props.style)).toMatchObject({ top: 244 })
+      expect(screen.getByText('1/2')).toBeTruthy()
+      expect(screen.getByLabelText(/^Tip 1 of 2: About message formats/)).toBeTruthy()
+      // Only the tip is left to TalkBack.
+      expect(screen.queryByRole('button', { name: 'Rescan messages' })).toBeNull()
+    })
+
+    it('goes on, ends, and opens the format it points at', async () => {
+      const tour = { onNext: jest.fn(), onEnd: jest.fn() }
+      const onOpen = jest.fn()
+      await render(
+        <Tour
+          tour={tour}
+          onOpen={onOpen}
+        />
+      )
+
+      await press('Next')
+      expect(tour.onNext).toHaveBeenCalledTimes(1)
+      expect(tour.onEnd).not.toHaveBeenCalled()
+      await press('Skip')
+      expect(tour.onEnd).toHaveBeenCalledTimes(1)
+      expect(onOpen).not.toHaveBeenCalled()
+
+      await fireEvent.press(screen.getByTestId('formats-tour-anchor'))
+      expect(tour.onEnd).toHaveBeenCalledTimes(2)
+      expect(onOpen).toHaveBeenCalledWith(FORMATS[0])
+    })
+
+    it('waits for a format', async () => {
+      await render(<TourEmpty />)
+
+      expect(screen.queryByTestId('formats-tour')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy()
+    })
+
+    it('renders at 360 dp wide', async () => {
+      await render(<TourNarrow />)
+
+      expect(screen.getByTestId('formats-tour-tip')).toBeTruthy()
+    })
   })
 })

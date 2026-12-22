@@ -1,9 +1,18 @@
 import type { Category } from '@/db/schema'
+import { invalidateExpenseQueries } from '@/hooks/invalidate-expense-queries'
+import { restartGettingStarted } from '@/hooks/use-getting-started'
+import { endTour, useTourStore } from '@/hooks/use-tour-store'
 import { getFavoriteCategories } from '@/services/database/categories-repository'
-import { fetchExpensesByMonth, fetchRecentExpenses } from '@/services/database/transactions-repository'
+import {
+  countExpensesAdded,
+  fetchExpensesByMonth,
+  fetchRecentExpenses,
+} from '@/services/database/transactions-repository'
+import { countReviewedFormats } from '@/services/database/patterns-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
 import { SmsSyncService, type SyncResult } from '@/services/sms-parsing/sms-sync-service'
+import { answerMeasure } from '@/test-utils/answer-measure'
 import type { Expense } from '@/types/expense'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
@@ -15,12 +24,16 @@ import { HomeScreen } from './home-screen'
 
 const mockRouter = { push: jest.fn() }
 
+let mockIsFocused = true
+
 jest.mock('expo-router', () => ({
+  useIsFocused: () => mockIsFocused,
   useRouter: () => mockRouter,
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/categories-repository')
+jest.mock('@/services/database/patterns-repository')
 jest.mock('@/services/database/transactions-repository')
 jest.mock('@/services/sms-parsing/allow-sms-access')
 jest.mock('@/services/sms-parsing/sms-sync-service', () => ({
@@ -62,6 +75,9 @@ beforeEach(() => {
   storage.set(MMKV_KEYS.BUDGET.MONTHLY_BUDGET, 60000)
   storage.remove(MMKV_KEYS.SMS.BANNER_DISMISSED_AT)
   storage.remove(MMKV_KEYS.SMS.BANNER_DISMISS_COUNT)
+  storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, true)
+  mockIsFocused = true
+  endTour()
   setSmsAccess(true)
   setQueue(0)
   jest.mocked(getFavoriteCategories).mockResolvedValue([food, bills])
@@ -242,5 +258,110 @@ describe('HomeScreen', () => {
     expect(screen.getByText('September 2026')).toBeTruthy()
     expect(screen.getByText('Fresh month · 30 days to go')).toBeTruthy()
     expect(fetchExpensesByMonth).toHaveBeenLastCalledWith(undefined, 2026, 8)
+  })
+
+  describe('getting started', () => {
+    let stopMeasuring: () => void
+
+    beforeEach(() => {
+      storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, false)
+      setProgress(0, 0)
+      stopMeasuring = answerMeasure({
+        'home-tour': { x: 0, y: 0, width: 412, height: 915 },
+        'home-add': { x: 332, y: 807, width: 60, height: 60 },
+      })
+    })
+
+    afterEach(() => stopMeasuring())
+
+    function setProgress(formats: number, expenses: number) {
+      jest.mocked(countReviewedFormats).mockResolvedValue(formats)
+      jest.mocked(countExpensesAdded).mockResolvedValue(expenses)
+    }
+
+    const press = (testID: string) => fireEvent.press(screen.getByTestId(testID))
+
+    it('shows a new user both tasks, and follows them as they are done', async () => {
+      await renderHome([])
+      expect(screen.getByText('0/2 reviewed')).toBeTruthy()
+      expect(screen.getByText('0/2 added')).toBeTruthy()
+
+      setProgress(0, 2)
+      await act(async () => invalidateExpenseQueries(queryClient))
+      await act(() => jest.advanceTimersByTimeAsync(10))
+
+      expect(screen.getByText('1 of 2 done')).toBeTruthy()
+      expect(screen.getByLabelText('Add 2 expenses, Done')).toBeTruthy()
+    })
+
+    it('opens Message formats with its tip on Start', async () => {
+      await renderHome([])
+      await press('getting-started-formats-start')
+
+      expect(useTourStore.getState().tip).toBe('formats')
+      expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/patterns')
+      expect(screen.queryByTestId('home-tour')).toBeNull()
+    })
+
+    it('points at the add button on the other Start; a tap on it opens the add sheet', async () => {
+      await renderHome([])
+      await press('getting-started-expenses-start')
+      expect(screen.getByTestId('home-tour-tip')).toBeTruthy()
+
+      await press('home-tour-anchor')
+
+      expect(screen.queryByTestId('home-tour')).toBeNull()
+      expect(screen.getByText('Type it in')).toBeTruthy()
+    })
+
+    it.each(['home-tour-tip-next', 'home-tour-tip-skip'])('keeps the card after %s', async (button) => {
+      await renderHome([])
+      await press('getting-started-expenses-start')
+      await press(button)
+
+      expect(screen.queryByTestId('home-tour')).toBeNull()
+      expect(screen.getByTestId('getting-started')).toBeTruthy()
+    })
+
+    it('does not show its tip while another screen is on top', async () => {
+      mockIsFocused = false
+      await renderHome([])
+      await press('getting-started-expenses-start')
+
+      expect(screen.queryByTestId('home-tour')).toBeNull()
+    })
+
+    it('goes with Skip tour, and does not come back by itself', async () => {
+      await renderHome([])
+      await press('getting-started-skip')
+      expect(screen.queryByTestId('getting-started')).toBeNull()
+
+      await screen.unmount()
+      await renderHome([])
+      expect(screen.queryByTestId('getting-started')).toBeNull()
+    })
+
+    it('says All done, and Close removes it for good', async () => {
+      setProgress(2, 2)
+      await renderHome([])
+      expect(screen.getByText('All done!')).toBeTruthy()
+
+      await press('getting-started-close')
+
+      expect(screen.queryByTestId('getting-started')).toBeNull()
+      expect(storage.getBoolean(MMKV_KEYS.APP.GETTING_STARTED_SEEN)).toBe(true)
+    })
+
+    it('comes back on an open Home after "Show the tour again", counting from then', async () => {
+      storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, true)
+      await renderHome([])
+      expect(screen.queryByTestId('getting-started')).toBeNull()
+
+      await act(async () => restartGettingStarted())
+      await act(() => jest.advanceTimersByTimeAsync(10))
+
+      expect(screen.getByTestId('getting-started')).toBeTruthy()
+      expect(countReviewedFormats).toHaveBeenLastCalledWith(new Date(Date.now() - 10))
+    })
   })
 })

@@ -4,6 +4,7 @@ import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus'
 import { useSmsAccess } from '@/hooks/use-sms-access'
 import { useToday } from '@/hooks/use-today'
+import { endTour, hideTip, showTip, useTourStore } from '@/hooks/use-tour-store'
 import type { MessageFormat } from '@/types/message-format'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { MessageFormatsView } from '@/ui/organisms/message-formats-view/message-formats-view'
@@ -22,7 +23,11 @@ export function MessageFormatsScreen() {
   const { data: formats, isLoadingError, refetch } = useMessageFormats()
   const { state, lastScannedAt, scan } = useFormatScan()
   const [filter, setFilter] = useState<FormatFilter>('all')
+  const isTipShown = useTourStore(({ tip }) => tip === 'formats')
   useRefetchOnFocus(refetch)
+
+  // Left before the tip was seen, for example with no formats yet: it does not wait for the next visit.
+  useEffect(() => () => hideTip('formats'), [])
 
   const isScanDue =
     granted === true &&
@@ -48,6 +53,11 @@ export function MessageFormatsScreen() {
     }
   }
 
+  function nextTip() {
+    showTip('add')
+    router.dismissTo('/')
+  }
+
   return (
     <MessageFormatsView
       // Without formats, what to show depends on SMS access.
@@ -64,6 +74,7 @@ export function MessageFormatsScreen() {
       onRetry={() => (isLoadingError ? refetch() : rescan())}
       onAllowSms={rescan}
       onOpen={open}
+      tour={isTipShown ? { onNext: nextTip, onEnd: endTour } : undefined}
     />
   )
 }
