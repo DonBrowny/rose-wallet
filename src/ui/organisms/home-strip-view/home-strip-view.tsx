@@ -8,9 +8,11 @@ import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-
 import { CategoryOption } from '@/ui/molecules/category-option/category-option'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { rowsOf } from '@/utils/array/rows-of'
+import { KEYBOARD_ROOM } from '@/ui/molecules/close-match-note/close-match-note'
 import { Check, CircleAlert, LayoutGrid, RotateCw } from 'lucide-react-native'
 import { useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { HOME_STRIP_COLUMNS, HOME_STRIP_COUNT_ICON_SIZE, styles } from './home-strip-view.styles'
 
 /** How many categories the Home strip holds. */
@@ -105,10 +107,14 @@ export function HomeStripView({
 
   function body(list: PickerCategory[]) {
     return (
-      <ScrollView
+      <KeyboardAwareScrollView
         testID='home-strip-list'
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
+        // A field stays above the keyboard, with room under it for its close match or line, and the buttons
+        // under it take the first tap.
+        keyboardShouldPersistTaps='handled'
+        bottomOffset={KEYBOARD_ROOM}
       >
         <Text
           variant='caption'
@@ -206,7 +212,7 @@ export function HomeStripView({
             name={added}
           />
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     )
   }
 

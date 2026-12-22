@@ -9,6 +9,9 @@ import {
   styles,
 } from './close-match-note.styles'
 
+/** The room a scroll view keeps between a focused name field and the keyboard: this note fits under the field. */
+export const KEYBOARD_ROOM = 96
+
 export interface CloseMatchNoteProps {
   /** The existing category's name: "Groceries". */
   name: string

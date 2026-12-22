@@ -16,6 +16,8 @@ export function StoryScroll({ children }: StoryScrollProps) {
       style={styles.scroll}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
+      // As in the screens: a button under a focused field takes the first tap.
+      keyboardShouldPersistTaps='handled'
     >
       {children}
     </ScrollView>
