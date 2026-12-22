@@ -1,76 +1,22 @@
-import { useHeaderOptions } from '@/hooks/use-header-options'
-import { useScreenHeaderOptions } from '@/hooks/use-screen-header-options'
+import { AppBarHeader } from '@/ui/molecules/app-bar/app-bar'
 import { Stack } from 'expo-router'
 
+// Every screen has the AppBar as its header. Screens built from the redesign draw it themselves (headerShown off);
+// the statement screens, not rebuilt yet, get it here, titled like their Settings rows.
 export default function SharedLayout() {
-  const headerOptions = useHeaderOptions()
-  const gettingStartedOptions = useScreenHeaderOptions({ title: 'Getting Started', headerShown: false })
-  const importStatementOptions = useScreenHeaderOptions({ title: 'Import Statement' })
-  const statementImportsOptions = useScreenHeaderOptions({ title: 'Past Imports' })
-  const statementTemplatesOptions = useScreenHeaderOptions({ title: 'Statement Templates' })
-
   return (
-    <Stack screenOptions={headerOptions}>
-      <Stack.Screen
-        name='getting-started'
-        options={gettingStartedOptions}
-      />
-      {/* Redesigned screens draw their own app bar. */}
-      <Stack.Screen
-        name='add-expense'
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name='expenses'
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name='patterns'
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name='pattern-review'
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name='message-format/[id]'
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name='categories'
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name='history'
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name='home-strip'
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name='expense/[id]/index'
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name='expense/[id]/edit'
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name='manual-entry'
-        options={{ headerShown: false }}
-      />
+    <Stack screenOptions={{ headerShown: false, header: (props) => <AppBarHeader {...props} /> }}>
       <Stack.Screen
         name='import-statement'
-        options={importStatementOptions}
+        options={{ headerShown: true, title: 'Import a statement' }}
       />
       <Stack.Screen
         name='statement-imports'
-        options={statementImportsOptions}
+        options={{ headerShown: true, title: 'Past imports' }}
       />
       <Stack.Screen
         name='statement-templates'
-        options={statementTemplatesOptions}
+        options={{ headerShown: true, title: 'Statement templates' }}
       />
     </Stack>
   )
