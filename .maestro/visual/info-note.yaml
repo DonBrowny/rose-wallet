@@ -1,0 +1,47 @@
+# Visual test of the info note (#111: the whole note is the link's touch target) against its baselines: with and
+# without an icon and a link, and the link at rest, pressed and disabled while it runs.
+#
+#   pnpm test:visual info-note           compare
+#   pnpm test:visual:update info-note    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Info note looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-infonote--variants in light
+    env:
+      STORY: molecules-infonote--variants
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-infonote--variants in dark
+    env:
+      STORY: molecules-infonote--variants
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-infonote--variants in extraDark
+    env:
+      STORY: molecules-infonote--variants
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-infonote--link-states in light
+    env:
+      STORY: molecules-infonote--link-states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-infonote--link-states in dark
+    env:
+      STORY: molecules-infonote--link-states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-infonote--link-states in extraDark
+    env:
+      STORY: molecules-infonote--link-states
+      THEME: extraDark
