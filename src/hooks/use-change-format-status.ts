@@ -14,14 +14,14 @@ export function useChangeFormatStatus() {
   const queryClient = useQueryClient()
   const changing = useRef(false)
 
-  async function set(id: number, status: PatternStatus): Promise<boolean> {
+  async function set(id: number, status: PatternStatus, reviewedAt?: Date): Promise<{ reviewedBefore?: Date } | null> {
     try {
-      await setMessageFormatStatus(id, status)
+      const reviewedBefore = await setMessageFormatStatus(id, status, reviewedAt)
       void invalidateFormatQueries(queryClient)
-      return true
+      return { reviewedBefore }
     } catch {
       showToast({ message: 'Couldn’t change this format', tone: 'warning' })
-      return false
+      return null
     }
   }
 
@@ -34,7 +34,9 @@ export function useChangeFormatStatus() {
     changing.current = true
     const changed = await set(id, to)
     changing.current = false
-    if (changed) showToast({ message, action: { label: 'Undo', onPress: () => set(id, status) } })
-    return changed
+    if (!changed) return false
+    // Undo puts the time of the last review back too: getting started counts reviews by it.
+    showToast({ message, action: { label: 'Undo', onPress: () => set(id, status, changed.reviewedBefore) } })
+    return true
   }
 }

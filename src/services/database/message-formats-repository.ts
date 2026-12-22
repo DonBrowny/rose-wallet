@@ -103,8 +103,18 @@ export async function fetchMessageFormat(id: number): Promise<MessageFormatDetai
   }
 }
 
-/** Changes a format's status. One that leaves Ignored gets the messages back that were held back with it. */
-export async function setMessageFormatStatus(id: number, status: PatternStatus): Promise<void> {
+/**
+ * Changes a format's status. One that leaves Ignored gets the messages back that were held back with it.
+ * Resolves to when the format was reviewed before: Undo passes it back as `reviewedAt`, so a change that was taken
+ * back is no review.
+ */
+export async function setMessageFormatStatus(
+  id: number,
+  status: PatternStatus,
+  reviewedAt?: Date
+): Promise<Date | undefined> {
+  const [before] = await getDrizzleDb().select({ at: patterns.updatedAt }).from(patterns).where(eq(patterns.id, id))
+
   // Every held back message returns: the next sync holds back those of the formats that are still ignored. It comes
   // first, so that a format whose status then fails to change is still ignored, and nothing is lost.
   if (status !== PATTERN_STATUS.Rejected) {
@@ -113,5 +123,6 @@ export async function setMessageFormatStatus(id: number, status: PatternStatus):
       .set({ matchStatus: SMS_MATCH_STATUS.Unmatched })
       .where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.FormatIgnored))
   }
-  await updatePatternStatusById(id, status)
+  await updatePatternStatusById(id, status, reviewedAt)
+  return before?.at
 }

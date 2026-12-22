@@ -191,16 +191,18 @@ describe('the tagging screen', () => {
   })
 
   it('ignores a new format with "Not an expense", goes back, and Undo returns it to Needs review', async () => {
+    const REVIEWED_AT = new Date(2026, 7, 1)
+    jest.mocked(setMessageFormatStatus).mockResolvedValue(REVIEWED_AT)
     await renderRoute()
     await press('Not an expense')
     await settle()
 
-    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(1, 'rejected')
+    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(1, 'rejected', undefined)
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
 
     await press('Undo')
     await settle()
-    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(1, 'needs-review')
+    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(1, 'needs-review', REVIEWED_AT)
   })
 
   it('tags a format in use again, without "Not an expense"', async () => {

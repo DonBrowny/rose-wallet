@@ -6,11 +6,14 @@ import { saveTypedExpense } from '@/services/transaction-ingest/save-typed-expen
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import type { ReviewTxn } from '@/types/sms-parsing'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native'
+import { eq } from 'drizzle-orm'
 import React from 'react'
+import { useChangeFormatStatus } from './use-change-format-status'
 import { restartGettingStarted, useGettingStarted } from './use-getting-started'
 import { invalidateFormatQueries } from './use-message-formats'
 
@@ -66,12 +69,12 @@ async function addFormats(...statuses: PatternStatus[]) {
   )
 }
 
+const wrapper = ({ children }: { children: React.ReactNode }) => (
+  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+)
+
 function renderGettingStarted() {
-  return renderHook(() => useGettingStarted(), {
-    wrapper: ({ children }: { children: React.ReactNode }) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    ),
-  })
+  return renderHook(() => useGettingStarted(), { wrapper })
 }
 
 async function progress(expected: { formatsReviewed: number; expensesAdded: number }) {
@@ -135,6 +138,22 @@ describe('useGettingStarted', () => {
       await act(() => invalidateFormatQueries(queryClient))
 
       await waitFor(() => expect(result.current.progress?.formatsReviewed).toBe(2))
+    })
+
+    it('does not count a change that was taken back with Undo', async () => {
+      await addFormats(PATTERN_STATUS.Approved, PATTERN_STATUS.Approved)
+      restartGettingStarted()
+      const result = await progress({ formatsReviewed: 0, expensesAdded: 0 })
+      const { result: change } = await renderHook(() => useChangeFormatStatus(), { wrapper })
+      await render(<ToastHost />)
+
+      await act(() => change.current({ id: 1, status: PATTERN_STATUS.Approved }, PATTERN_STATUS.Rejected, 'Ignored'))
+      await waitFor(() => expect(result.current.progress?.formatsReviewed).toBe(1))
+      await fireEvent.press(screen.getByRole('button', { name: 'Undo' }))
+
+      await waitFor(() => expect(result.current.progress?.formatsReviewed).toBe(0))
+      const [format] = await local.db.select().from(patterns).where(eq(patterns.id, 1))
+      expect(format.status).toBe(PATTERN_STATUS.Approved)
     })
 
     it('can be finished when every format is in use: teaching one again counts', async () => {

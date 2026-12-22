@@ -38,9 +38,10 @@ export async function insertNewPatterns(distinct: DistinctPattern[]): Promise<Pi
     .returning({ id: patterns.id, name: patterns.name })
 }
 
-export async function updatePatternStatusById(id: number, status: PatternStatus) {
+/** `updatedAt` is when the user reviewed the pattern: now, or the earlier time when a change is taken back. */
+export async function updatePatternStatusById(id: number, status: PatternStatus, updatedAt: Date = new Date()) {
   const db = getDrizzleDb()
-  await db.update(patterns).set({ status, updatedAt: new Date() }).where(eq(patterns.id, id))
+  await db.update(patterns).set({ status, updatedAt }).where(eq(patterns.id, id))
 }
 
 export async function updatePatternTemplateByName(name: string, extractionPattern: string) {
