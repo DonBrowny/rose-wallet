@@ -1,4 +1,6 @@
+import { readFileSync } from 'fs'
 import config, { blockedPermissions } from './app.config'
+import eas from './eas.json'
 
 describe('blockedPermissions', () => {
   it.each(['beta', 'production'])(
@@ -12,6 +14,13 @@ describe('blockedPermissions', () => {
         'android.permission.SYSTEM_ALERT_WINDOW',
         'android.permission.VIBRATE',
       ])
+    }
+  )
+
+  it.each(Object.keys(eas.submit))(
+    'blocks the internet permission in %s, which eas.json submits to the Play Store',
+    (profile) => {
+      expect(blockedPermissions(profile)).toContain('android.permission.INTERNET')
     }
   )
 
@@ -32,6 +41,7 @@ describe('app config', () => {
     setProfile(buildProfile)
     let loaded = config
     jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       loaded = require('./app.config').default
     })
     return loaded
@@ -43,5 +53,13 @@ describe('app config', () => {
 
   it('keeps the internet permission in a local development build', () => {
     expect(loadConfig(undefined).android?.blockedPermissions).toEqual([])
+  })
+})
+
+describe('SMS module manifest', () => {
+  it('asks for no internet permission', () => {
+    const manifest = readFileSync('modules/rose-sms-reader/android/src/main/AndroidManifest.xml', 'utf8')
+    expect(manifest).toContain('android.permission.READ_SMS')
+    expect(manifest).not.toContain('android.permission.INTERNET')
   })
 })

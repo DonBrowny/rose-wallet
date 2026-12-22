@@ -12,6 +12,8 @@
 #   3. push a statement with invented data, in the SBI layout (Date, Details, Debit, Credit), as invented-statement.csv:
 #        adb push invented-statement.csv /sdcard/Download/
 # Then: MAESTRO_CLI_NO_ANALYTICS=1 maestro test .maestro/release/smoke.yaml
+# Afterwards, prebuild again without EAS_BUILD_PROFILE (npx expo prebuild --platform android --clean) before
+# `pnpm android`: it reuses android/, and a development build without INTERNET can't reach Metro.
 appId: com.rosewallet.app
 name: Release build smoke test
 tags:
