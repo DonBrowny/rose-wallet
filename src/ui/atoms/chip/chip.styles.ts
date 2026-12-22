@@ -8,8 +8,11 @@ import { StyleSheet } from 'react-native-unistyles'
  */
 export type ChipSize = 'l' | 'm' | 'preset' | 'filter' | 's'
 
-/** choice: a chip the user selects. add: the dashed "Add your own" chip, which is never selected. */
-export type ChipKind = 'choice' | 'add'
+/**
+ * choice: a chip the user selects. add: the dashed "Add your own" chip (03), which is never selected. new: the dashed
+ * "+ New" at the end of a category picker (66), in brandLink.
+ */
+export type ChipKind = 'choice' | 'add' | 'new'
 
 // The smallest touch target (rule 5 of the design spec). A chip shorter than this gets the rest as hitSlop.
 export const MIN_TOUCH_TARGET = 44
@@ -77,7 +80,7 @@ export const styles = StyleSheet.create((theme) => ({
       paddingEnd: metrics.paddingHorizontal,
       borderRadius: theme.radius.chip,
       borderWidth: 1,
-      borderStyle: kind === 'add' ? 'dashed' : 'solid',
+      borderStyle: kind === 'choice' ? 'solid' : 'dashed',
       borderColor: isSelected ? theme.colors.brandEdge : theme.colors.lineStrong,
       backgroundColor,
       opacity: disabled ? DISABLED_OPACITY : 1,
@@ -88,14 +91,15 @@ export const styles = StyleSheet.create((theme) => ({
     marginStart: -3,
   },
   // The type comes from Text. The icon takes the same colour (see chipIconColor).
-  label: (selected: boolean) => ({
+  label: (selected: boolean, kind: ChipKind = 'choice') => ({
     // A label too long for the row ends in an ellipsis.
     flexShrink: 1,
-    color: selected ? theme.colors.brandOnSelected : theme.colors.textMuted,
+    color: kind === 'new' ? theme.colors.brandLink : selected ? theme.colors.brandOnSelected : theme.colors.textMuted,
   }),
 }))
 
-/** The icon follows the label: brandOnSelected when selected, textMuted otherwise. */
-export function chipIconColor(selected: boolean) {
+/** The icon follows the label: brandOnSelected when selected, brandLink on the new kind, textMuted otherwise. */
+export function chipIconColor(selected: boolean, kind: ChipKind = 'choice') {
+  if (kind === 'new') return 'brandLink' as const
   return selected ? ('brandOnSelected' as const) : ('textMuted' as const)
 }

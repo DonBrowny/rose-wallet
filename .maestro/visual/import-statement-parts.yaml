@@ -136,3 +136,21 @@ tags:
     env:
       STORY: molecules-emptystate--tones
       THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-merchantcard--another-category in light
+    env:
+      STORY: molecules-merchantcard--another-category
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-merchantcard--another-category in dark
+    env:
+      STORY: molecules-merchantcard--another-category
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-merchantcard--another-category in extraDark
+    env:
+      STORY: molecules-merchantcard--another-category
+      THEME: extraDark

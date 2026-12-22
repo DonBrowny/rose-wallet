@@ -2,12 +2,13 @@
 # access it explains it and offers to allow it, with no error; refused, it stays. Android Back and the on-screen Back
 # both return to Home. With access it reads the phone's messages: seeds have none, so what it finds depends on the
 # emulator's inbox. With nothing to review it says so and leads home; with a card, Skip and Undo leave the data as it
-# was, and the view switches to the list and back. Jest and the stories cover the cards and the list in full.
+# was, the view switches to the list and back, and "+ New" makes Dairy for the card (#122). Jest and the stories cover
+# the cards and the list in full.
 # It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
 #
 #   pnpm test:screens sms-review-seeded
 #
-# seed: empty
+# seed: empty changes-data
 appId: com.rosewallet.app
 name: SMS review on its seed
 tags:
@@ -118,6 +119,25 @@ env:
       - tapOn: 'Card view'
       - assertVisible:
           id: 'review-card'
+      # "+ New" under the card (#122): "groceries" offers Groceries; Dairy is made and chosen for this card.
+      - scrollUntilVisible:
+          element:
+            id: 'review-category-new'
+          direction: DOWN
+      - tapOn:
+          id: 'review-category-new'
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - inputText: 'groceries'
+      - assertVisible: 'Groceries already exists.'
+      - eraseText: 20
+      - inputText: 'Dairy'
+      - tapOn:
+          id: 'review-category-name-confirm'
+      - assertVisible:
+          text: 'Dairy'
+          selected: true
+      - assertVisible: 'Dairy added\. Change its icon or colour any time in Settings › Categories\.'
       - back
       - assertVisible:
           id: 'home-add'

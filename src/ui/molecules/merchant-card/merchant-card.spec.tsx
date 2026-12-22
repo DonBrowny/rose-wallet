@@ -2,9 +2,9 @@ import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { MerchantCard, type MerchantCardProps } from './merchant-card'
 import * as stories from './merchant-card.stories'
-import { QUICK_CATEGORIES } from './merchant-card.stories'
+import { ALL_CATEGORIES, QUICK_CATEGORIES } from './merchant-card.stories'
 
-const { Failing, Playground, States } = composeStories(stories)
+const { Failing, Playground, States, AnotherCategory } = composeStories(stories)
 
 function props(overrides: Partial<MerchantCardProps> = {}): MerchantCardProps {
   return {
@@ -13,6 +13,7 @@ function props(overrides: Partial<MerchantCardProps> = {}): MerchantCardProps {
     total: 1120,
     categoryName: null,
     categories: QUICK_CATEGORIES,
+    allCategories: QUICK_CATEGORIES,
     suggestion: 'Sunrise Dairy',
     mergedInto: null,
     onRename: jest.fn().mockResolvedValue(undefined),
@@ -47,17 +48,66 @@ describe('MerchantCard', () => {
     expect(p.onCategorize).toHaveBeenCalledWith('Groceries')
   })
 
-  it('files it under another category typed by name, and shows a chip for it', async () => {
+  it('makes a new category from "Another category" with +, and shows a chip and a line for it', async () => {
     const p = props()
     const { rerender } = await render(<MerchantCard {...p} />)
 
-    await fireEvent.changeText(screen.getByTestId('merchant-other'), ' Stationery ')
-    expect(screen.getByText('Press done to file it under “Stationery”.')).toBeTruthy()
-    await fireEvent(screen.getByTestId('merchant-other'), 'submitEditing')
+    await fireEvent.changeText(screen.getByTestId('merchant-other-input'), ' Stationery ')
+    expect(
+      screen.getByText('Tap + to add “Stationery” as a new category and use it here. A close match shows as you type.')
+    ).toBeTruthy()
+    await fireEvent.press(screen.getByRole('button', { name: 'Add category' }))
     expect(p.onCategorize).toHaveBeenCalledWith('Stationery')
+    expect(screen.getByTestId('merchant-other-input').props.value).toBe('')
 
-    await rerender(<MerchantCard {...props({ categoryName: 'Stationery' })} />)
+    await rerender(<MerchantCard {...props({ ...p, categoryName: 'Stationery' })} />)
     expect(screen.getByTestId('merchant-category-Stationery')).toBeTruthy()
+    expect(
+      screen.getByText('Stationery added. Change its icon or colour any time in Settings › Categories.')
+    ).toBeTruthy()
+  })
+
+  it('offers a close match as a name is typed, and "Use" files it there', async () => {
+    const p = props({ allCategories: ALL_CATEGORIES })
+    await render(<MerchantCard {...p} />)
+
+    await fireEvent.changeText(screen.getByTestId('merchant-other-input'), 'Helth')
+    await fireEvent.press(screen.getByRole('button', { name: 'Use Health' }))
+
+    expect(p.onCategorize).toHaveBeenCalledWith('Health')
+    expect(screen.queryByText(/added\. Change its icon/)).toBeNull()
+  })
+
+  it('files a name typed in other capitals under the existing category, by its own name', async () => {
+    const p = props({ allCategories: ALL_CATEGORIES })
+    await render(<MerchantCard {...p} />)
+
+    await fireEvent.changeText(screen.getByTestId('merchant-other-input'), 'SHOPPING')
+    await fireEvent(screen.getByTestId('merchant-other-input'), 'submitEditing')
+
+    expect(p.onCategorize).toHaveBeenCalledWith('Shopping')
+  })
+
+  it('cannot file under an empty name, and stops at 20 characters', async () => {
+    const p = props()
+    await render(<MerchantCard {...p} />)
+
+    await fireEvent.changeText(screen.getByTestId('merchant-other-input'), '   ')
+    expect(screen.getByRole('button', { name: 'Add category' })).toBeDisabled()
+    expect(screen.getByTestId('merchant-other-input').props.maxLength).toBe(20)
+  })
+
+  it('draws a category off the quick list with its own look', async () => {
+    await render(<MerchantCard {...props({ allCategories: ALL_CATEGORIES, categoryName: 'Stationery' })} />)
+
+    expect(screen.getByText('S', { includeHiddenElements: true })).toBeTruthy()
+  })
+
+  it('renders the AnotherCategory story', async () => {
+    await render(<AnotherCategory />)
+
+    expect(screen.getByText('Stationery already exists.')).toBeTruthy()
+    expect(screen.getByTestId('merchant-added')).toBeTruthy()
   })
 
   it('renames it, and leaves the name alone when nothing changed', async () => {

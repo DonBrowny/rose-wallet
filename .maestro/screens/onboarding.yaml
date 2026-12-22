@@ -1,11 +1,12 @@
 # Screen test of onboarding (#114) on a new install (the `fresh-install` seed), with SMS access refused: the three
 # steps in order, Back on screen and Android's Back, the SMS prompt refused without blocking anything, a budget from a
-# preset, four categories with one swapped, and Home at the end with its "SMS access off" banner.
+# preset, four categories with one swapped, Pets added with "Add your own" (#122) and swapped in, and Home at the end
+# with its "SMS access off" banner.
 # It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
 #
 #   pnpm test:screens onboarding
 #
-# Then `pnpm device:data check onboarding-new-user`: the ten categories and the four on the Home strip.
+# Then `pnpm device:data check onboarding-new-user`: the ten categories and Pets, and the four on the Home strip.
 #
 # seed: fresh-install changes-data
 appId: com.rosewallet.app
@@ -83,7 +84,6 @@ env:
 - assertVisible: 'Four is the maximum. Remove one to swap it out.'
 - assertVisible: 'Food & dining'
 - assertVisible: 'Learning'
-- assertNotVisible: 'Add your own'
 - tapOn: 'Bills'
 - assertVisible:
     id: 'onboarding-categories-text'
@@ -93,6 +93,37 @@ env:
 - assertVisible:
     id: 'onboarding-categories-text'
     text: '.*4 of 4 selected'
+# "Add your own" (#122): Pets is offered last, not chosen while four are. "PETS" offers it, and adds no second.
+- tapOn:
+    id: 'onboarding-add-category'
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: 'Pets'
+- tapOn:
+    id: 'onboarding-new-category-confirm'
+- assertVisible: 'Pets added. Change its icon or colour any time in Settings › Categories.'
+- assertVisible:
+    text: 'Pets'
+    selected: false
+- tapOn:
+    id: 'onboarding-add-category'
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: 'PETS'
+- assertVisible: 'Pets already exists.'
+- tapOn:
+    id: 'onboarding-new-category-confirm'
+- assertNotVisible:
+    id: 'onboarding-new-category-input'
+- assertVisible:
+    id: 'onboarding-categories-text'
+    text: '.*4 of 4 selected'
+# Health makes room for Pets.
+- tapOn: 'Health'
+- tapOn: 'Pets'
+- assertVisible:
+    text: 'Pets'
+    selected: true
 # Back and forth keeps the budget and the choice.
 - tapOn:
     id: 'onboarding-categories-back'

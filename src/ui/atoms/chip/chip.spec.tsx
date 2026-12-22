@@ -8,7 +8,7 @@ import { Chip } from './chip'
 import * as stories from './chip.stories'
 import { CHIP_METRICS, MIN_TOUCH_TARGET, type ChipSize } from './chip.styles'
 
-const { Playground, Category, Letter, Filter, AmountPreset, AddYourOwn, Pressed, Disabled, Selection } =
+const { Playground, Category, Letter, Filter, AmountPreset, AddYourOwn, New, Pressed, Disabled, Selection } =
   composeStories(stories)
 
 const theme = light
@@ -203,6 +203,22 @@ describe('Chip', () => {
     expect(screen.getByRole('button', { name: 'Add your own' })).not.toBeSelected()
   })
 
+  it('draws the new kind dashed, with a plus and a medium label in brandLink, never selected', async () => {
+    await render(
+      <Chip
+        testID='new'
+        kind='new'
+        label='New'
+        selected
+      />
+    )
+
+    expect(chipStyle('New')).toMatchObject({ borderStyle: 'dashed', backgroundColor: undefined })
+    expect(labelStyle('New')).toMatchObject({ color: theme.colors.brandLink, fontFamily: theme.fonts.body[500] })
+    expect(screen.getAllByTestId('new-icon', { includeHiddenElements: true }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'New' })).not.toBeSelected()
+  })
+
   it.each([
     ['l', 44, typography.body.fontSize],
     ['m', 38, typography.caption.fontSize],
@@ -304,6 +320,7 @@ describe('Chip', () => {
     ['Filter', Filter],
     ['AmountPreset', AmountPreset],
     ['AddYourOwn', AddYourOwn],
+    ['New', New],
     ['Pressed', Pressed],
     ['Disabled', Disabled],
     ['Selection', Selection],

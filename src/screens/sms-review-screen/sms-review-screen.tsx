@@ -2,7 +2,7 @@ import { PATTERN_STATUS } from '@/db/schema'
 import { useGetAllCategories } from '@/hooks/use-categories'
 import { useMerchantCategories } from '@/hooks/use-merchant-categories'
 import { useMessageFormats } from '@/hooks/use-message-formats'
-import { usePickerCategories } from '@/hooks/use-picker-categories'
+import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
 import { useReviewActions } from '@/hooks/use-review-actions'
 import { useSmsAccess } from '@/hooks/use-sms-access'
 import { useSMSTransactions } from '@/hooks/use-sms-transactions'
@@ -28,6 +28,7 @@ export function SmsReviewScreen() {
   const { data: merchantCategories, isError: hasNoSuggestions } = useMerchantCategories()
   const { isPending: areCategoriesPending } = useGetAllCategories()
   const categories = usePickerCategories()
+  const createCategory = useCreatePickerCategory()
   const { add, skip, undo, canUndo } = useReviewActions()
   const [mode, setMode] = useState<ReviewMode>('cards')
   // The categories picked here, by message.
@@ -86,6 +87,7 @@ export function SmsReviewScreen() {
       onMode={setMode}
       categories={categories}
       onSelectCategory={({ id }, categoryId) => setPicked((current) => ({ ...current, [id]: categoryId }))}
+      onCreateCategory={createCategory}
       onAdd={(spend) => review(spend, 'add')}
       onSkip={(spend) => review(spend, 'skip')}
       canUndo={canUndo}

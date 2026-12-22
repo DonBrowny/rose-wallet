@@ -5,7 +5,20 @@ import { StyleSheet } from 'react-native'
 import { OnboardingCategoriesView } from './onboarding-categories-view'
 import * as stories from './onboarding-categories-view.stories'
 
-const { Playground, Full, TwoChosen, NoneChosen, OwnNarrow, Many, Saving, Loading, Failed } = composeStories(stories)
+const {
+  Playground,
+  Full,
+  TwoChosen,
+  NoneChosen,
+  OwnNarrow,
+  Many,
+  Saving,
+  Loading,
+  Failed,
+  NamingCloseMatch,
+  NamingNew,
+  Added,
+} = composeStories(stories)
 
 function chip(name: string) {
   return screen.getByRole('button', { name })
@@ -47,6 +60,7 @@ describe('OnboardingCategoriesView', () => {
       categories: [{ name: 'Pets', look: { kind: 'letter' as const, letter: 'P', slot: 3 } }],
       selected: [],
       onToggle: jest.fn(),
+      onAdd: jest.fn(),
       onBack: jest.fn(),
       onFinish: jest.fn(),
       onRetry: jest.fn(),
@@ -67,12 +81,6 @@ describe('OnboardingCategoriesView', () => {
 
     expect(screen.getByTestId('onboarding-category-5-tile', { includeHiddenElements: true })).toBeTruthy()
     expect(chip('Pets').props.accessibilityState).toMatchObject({ selected: true })
-  })
-
-  it('has no "Add your own" yet (#122)', async () => {
-    await render(<Full />)
-
-    expect(screen.queryByText('Add your own')).toBeNull()
   })
 
   it.each([
@@ -119,5 +127,86 @@ describe('OnboardingCategoriesView', () => {
     await render(<Many />)
 
     expect(chip('Charity')).toBeTruthy()
+  })
+
+  describe('Add your own', () => {
+    it('is the last chip, also while four are chosen', async () => {
+      await render(<Full />)
+
+      expect(screen.getByRole('button', { name: 'Add your own category' })).toBeEnabled()
+    })
+
+    it('names a new category and adds it', async () => {
+      const onAdd = jest.fn()
+      await render(<TwoChosen onAdd={onAdd} />)
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Add your own category' }))
+      await fireEvent.changeText(screen.getByTestId('onboarding-new-category-input'), ' Pets ')
+      await fireEvent.press(screen.getByTestId('onboarding-new-category-confirm'))
+
+      expect(onAdd).toHaveBeenCalledWith('Pets')
+      expect(screen.queryByTestId('onboarding-new-category-input')).toBeNull()
+    })
+
+    it('adds one in the Playground story, chosen while there is room, with its line', async () => {
+      await render(<Playground />)
+      await fireEvent.press(chip('Bills'))
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Add your own category' }))
+      await fireEvent.changeText(screen.getByTestId('onboarding-new-category-input'), 'Pets')
+      await fireEvent.press(screen.getByTestId('onboarding-new-category-confirm'))
+
+      expect(chip('Pets')).toBeSelected()
+      expect(screen.getByTestId('onboarding-count')).toHaveTextContent('4 of 4 selected')
+      expect(screen.getByText('Pets added. Change its icon or colour any time in Settings › Categories.')).toBeTruthy()
+    })
+
+    it('offers a close match, and "Use" chooses the one offered without adding', async () => {
+      const onAdd = jest.fn()
+      const onToggle = jest.fn()
+      await render(
+        <NamingCloseMatch
+          onAdd={onAdd}
+          onToggle={onToggle}
+        />
+      )
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Use Groceries' }))
+
+      expect(onToggle).toHaveBeenCalledWith('Groceries')
+      expect(onAdd).not.toHaveBeenCalled()
+    })
+
+    it('never adds a name offered in other capitals', async () => {
+      const onAdd = jest.fn()
+      const onToggle = jest.fn()
+      await render(
+        <NamingNew
+          startNaming='HEALTH'
+          onAdd={onAdd}
+          onToggle={onToggle}
+        />
+      )
+
+      await fireEvent.press(screen.getByTestId('onboarding-new-category-confirm'))
+
+      expect(onAdd).not.toHaveBeenCalled()
+      // Health is chosen already: it stays so.
+      expect(onToggle).not.toHaveBeenCalled()
+    })
+
+    it('cannot add an empty name, and stops at 20 characters', async () => {
+      await render(<NamingNew startNaming='' />)
+
+      expect(screen.getByRole('button', { name: 'Create category' })).toBeDisabled()
+      expect(screen.getByTestId('onboarding-new-category-input').props.maxLength).toBe(20)
+    })
+
+    it('shows the added category chosen, with its line', async () => {
+      await render(<Added />)
+
+      expect(chip('Pets')).toBeSelected()
+      expect(screen.getByTestId('onboarding-category-added')).toBeTruthy()
+    })
   })
 })

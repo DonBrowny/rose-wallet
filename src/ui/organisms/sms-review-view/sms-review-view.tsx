@@ -12,6 +12,7 @@ import { REVIEW_CARD_HEIGHT } from '@/ui/molecules/review-card/review-card.style
 import { ReviewListCard } from '@/ui/molecules/review-list-card/review-list-card'
 import { RecategoriseSheet } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { ReviewDeck, type ReviewDeckProps } from '@/ui/organisms/review-deck/review-deck'
+import { KEYBOARD_ROOM } from '@/ui/molecules/close-match-note/close-match-note'
 import { FlashList } from '@shopify/flash-list'
 import {
   Braces,
@@ -24,7 +25,8 @@ import {
   RotateCw,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { CLEAR_ICON_SIZE, styles } from './sms-review-view.styles'
 
 export type ReviewMode = 'cards' | 'list'
@@ -74,9 +76,13 @@ export function SmsReviewView(props: SmsReviewViewProps) {
       )
     }
     return (
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
+        // A field stays above the keyboard, with room under it for its close match or line, and the buttons
+        // under it take the first tap.
+        keyboardShouldPersistTaps='handled'
+        bottomOffset={KEYBOARD_ROOM}
       >
         <Banners {...props} />
         <View style={styles.count}>
@@ -105,7 +111,7 @@ export function SmsReviewView(props: SmsReviewViewProps) {
         ) : (
           <Clear onHome={props.onHome} />
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     )
   }
 
@@ -161,7 +167,7 @@ function Banners({ formats, onOpenFormats, smsOff, onAllowSms }: SmsReviewViewPr
 }
 
 function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
-  const { spends, now, categories, onSelectCategory, onAdd, onSkip } = props
+  const { spends, now, categories, onSelectCategory, onCreateCategory, onAdd, onSkip } = props
   const [picking, setPicking] = useState<ReviewSpend | null>(null)
   const [isPickerOpen, setIsPickerOpen] = useState(false)
 
@@ -202,6 +208,7 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
         pastExpenseCount={null}
         onClose={() => setIsPickerOpen(false)}
         onMove={(categoryId) => picking && onSelectCategory(picking, categoryId)}
+        onCreateCategory={onCreateCategory}
       />
     </>
   )

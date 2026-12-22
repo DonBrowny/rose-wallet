@@ -1,6 +1,8 @@
 import { TemplateBuilder } from '@/components/template-builder/template-builder'
 import { invalidateExpenseQueries } from '@/hooks/invalidate-expense-queries'
+import { ALL_CATEGORIES_QUERY_KEY } from '@/hooks/use-categories'
 import { useEntryCategories } from '@/hooks/use-entry-categories'
+import { usePickerCategories } from '@/hooks/use-picker-categories'
 import { STATEMENT_IMPORTS_QUERY_KEY } from '@/hooks/use-statement-imports'
 import {
   useStatementImportStore,
@@ -183,6 +185,7 @@ export function ImportStatementScreen() {
   const mode: ImportMode = !templateMode ? 'import' : templateMode.templateId ? 'edit-template' : 'new-template'
   const queryClient = useQueryClient()
   const quickCategories = useEntryCategories().slice(0, 4)
+  const allCategories = usePickerCategories()
   const state = useStatementImportStore()
   const { step, purpose } = state
   const back = importBackAction(step, purpose)
@@ -249,7 +252,11 @@ export function ImportStatementScreen() {
     onSetDifferent: (position, different) => state.setSeparate(position, different),
     onConfirmDuplicates: async () => afterCommit(await state.commit()),
     onRenameMerchant: (index, name) => changeMerchant(state.rename(index, name)),
-    onCategorizeMerchant: (index, name) => changeMerchant(state.categorize(index, name)),
+    onCategorizeMerchant: async (index, name) => {
+      await changeMerchant(state.categorize(index, name))
+      // The name may be a new category.
+      queryClient.invalidateQueries({ queryKey: ALL_CATEGORIES_QUERY_KEY })
+    },
     onMergeMerchant: (index) => {
       const into = state.merchants[index]?.suggestions[0]
       return into ? changeMerchant(state.merge(index, into)) : Promise.resolve()
@@ -292,6 +299,7 @@ export function ImportStatementScreen() {
       step={viewStep(state, builder)}
       mode={mode}
       quickCategories={quickCategories}
+      allCategories={allCategories}
       actions={actions}
     />
   )

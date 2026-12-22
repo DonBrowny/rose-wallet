@@ -1,6 +1,8 @@
 // After .maestro/screens/import-statement-seeded.yaml (#118) on the empty seed: the made-up statement
 // .maestro/files/statements/rose-test-normal.csv was imported once, with the built-in SBI savings template. Its six
-// rows are in Rose as statement transactions, and the import is recorded with its counts.
+// rows are in Rose as statement transactions, and the import is recorded with its counts. Stationery, made from
+// "Another category" (#122), is a new category by its letter on the next free slot, off the Home strip, and the
+// second merchant's transactions are in it.
 //   pnpm test:screens import-statement-seeded
 //   pnpm device:data check statement-import
 import type { DatabaseSync } from 'node:sqlite'
@@ -50,6 +52,27 @@ export const statementImport: Check = {
         'its six rows are statement transactions, with their dates, amounts and directions',
         rows.map(({ day, amount, type, source }) => ({ day, amount, type, source })),
         NORMAL_ROWS.map((row) => ({ ...row, source: 'statement' }))
+      ),
+      expectEqual(
+        'Stationery is made once, by its letter on the next free slot, off the Home strip',
+        db
+          .prepare(
+            "SELECT icon, color_slot AS slot, is_favorite AS favorite FROM categories WHERE lower(name) = 'stationery'"
+          )
+          .all()
+          .map((row) => ({ ...row })),
+        [{ icon: null, slot: 3, favorite: 0 }]
+      ),
+      expectEqual(
+        'a merchant’s transactions are in Stationery',
+        (
+          db
+            .prepare(
+              "SELECT count(*) AS n FROM transactions t JOIN categories c ON c.id = t.category_id WHERE c.name = 'Stationery'"
+            )
+            .get() as { n: number }
+        ).n > 0,
+        true
       ),
       expectEqual(
         'their text is stored encrypted',

@@ -14,12 +14,21 @@ export const QUICK_CATEGORIES: MerchantCardCategory[] = [
   { name: 'Bills', look: tokenLook(CATEGORIES.bills) },
 ]
 
+/** Every category there is: the quick four, a few more and a category of the user's own. */
+export const ALL_CATEGORIES: MerchantCardCategory[] = [
+  ...QUICK_CATEGORIES,
+  { name: 'Shopping', look: tokenLook(CATEGORIES.shop) },
+  { name: 'Health', look: tokenLook(CATEGORIES.health) },
+  { name: 'Stationery', look: { kind: 'letter', letter: 'S', slot: 3 } },
+]
+
 const done = async () => {}
 
 function Interactive() {
   const [name, setName] = useState('SUNRISE DAIRY PVT')
   const [category, setCategory] = useState<string | null>(null)
   const [merged, setMerged] = useState<string | null>(null)
+  const [all, setAll] = useState(ALL_CATEGORIES.filter(({ name: other }) => other !== 'Stationery'))
   return (
     <MerchantCard
       name={name}
@@ -30,7 +39,13 @@ function Interactive() {
       suggestion='Sunrise Dairy'
       mergedInto={merged}
       onRename={async (next) => setName(next)}
-      onCategorize={async (next) => setCategory(next)}
+      allCategories={all}
+      onCategorize={async (next) => {
+        setCategory(next)
+        if (!all.some((other) => other.name === next)) {
+          setAll([...all, { name: next, look: { kind: 'letter', letter: next[0].toUpperCase(), slot: 4 } }])
+        }
+      }}
       onMerge={async () => setMerged('Sunrise Dairy')}
     />
   )
@@ -45,6 +60,7 @@ const meta = {
     total: 340,
     categoryName: null,
     categories: QUICK_CATEGORIES,
+    allCategories: ALL_CATEGORIES,
     suggestion: null,
     mergedInto: null,
     onRename: done,
@@ -80,6 +96,7 @@ export const States: Story = {
           total={560}
           categoryName='Groceries'
           categories={QUICK_CATEGORIES}
+          allCategories={ALL_CATEGORIES}
           suggestion={null}
           mergedInto={null}
           startRenaming
@@ -95,6 +112,7 @@ export const States: Story = {
           total={1120}
           categoryName={null}
           categories={QUICK_CATEGORIES}
+          allCategories={ALL_CATEGORIES}
           suggestion='Sunrise Dairy'
           mergedInto={null}
           onRename={done}
@@ -109,6 +127,7 @@ export const States: Story = {
           total={1120}
           categoryName='Stationery'
           categories={QUICK_CATEGORIES}
+          allCategories={ALL_CATEGORIES}
           suggestion='Sunrise Dairy'
           mergedInto='Sunrise Dairy'
           onRename={done}
@@ -124,6 +143,7 @@ export const States: Story = {
             total={1234567.5}
             categoryName={null}
             categories={QUICK_CATEGORIES}
+            allCategories={ALL_CATEGORIES}
             suggestion='Sunrise Dairy and Milk Products'
             mergedInto={null}
             onRename={done}
@@ -131,6 +151,62 @@ export const States: Story = {
             onMerge={done}
           />
         </View>
+      </StorySection>
+    </StoryScroll>
+  ),
+}
+
+/** "Another category" (37): a new name with + and its hint, a close match offered first, and a category just made. */
+export const AnotherCategory: Story = {
+  render: () => (
+    <StoryScroll>
+      <StorySection title='A new name typed (37)'>
+        <MerchantCard
+          name='Sample Stationers'
+          transactionCount={1}
+          total={340}
+          categoryName={null}
+          categories={QUICK_CATEGORIES}
+          allCategories={QUICK_CATEGORIES}
+          suggestion={null}
+          mergedInto={null}
+          startOther='Stationery'
+          onRename={done}
+          onCategorize={done}
+          onMerge={done}
+        />
+      </StorySection>
+      <StorySection title='A close match'>
+        <MerchantCard
+          name='Sample Stationers'
+          transactionCount={1}
+          total={340}
+          categoryName={null}
+          categories={QUICK_CATEGORIES}
+          allCategories={ALL_CATEGORIES}
+          suggestion={null}
+          mergedInto={null}
+          startOther='Stationary'
+          onRename={done}
+          onCategorize={done}
+          onMerge={done}
+        />
+      </StorySection>
+      <StorySection title='Stationery just made, chosen, by its letter'>
+        <MerchantCard
+          name='Sample Stationers'
+          transactionCount={1}
+          total={340}
+          categoryName='Stationery'
+          categories={QUICK_CATEGORIES}
+          allCategories={ALL_CATEGORIES}
+          suggestion={null}
+          mergedInto={null}
+          startAdded='Stationery'
+          onRename={done}
+          onCategorize={done}
+          onMerge={done}
+        />
       </StorySection>
     </StoryScroll>
   ),

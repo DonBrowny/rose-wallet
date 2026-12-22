@@ -1,6 +1,7 @@
 import { categories, Category, transactions } from '@/db/schema'
 import { and, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
-import { newCategoryLooks } from './category-names-repository'
+import { sameCategoryName } from '@/utils/category/close-category-match'
+import { getOrCreateCategory, newCategoryLooks } from './category-names-repository'
 import { getDrizzleDb } from './db'
 import { countedExpenses } from './transactions-repository'
 
@@ -42,8 +43,12 @@ export async function saveOnboardingCategories(offered: string[], chosen: string
   const chosenNames = unique(chosen)
   await db.transaction(async (tx) => {
     const existing = await tx.select({ name: categories.name }).from(categories)
-    const existingNames = new Set(existing.map((category) => category.name))
-    const newNames = offeredNames.filter((name) => !existingNames.has(name))
+    // A name already stored, or offered before in other capitals, is not made twice.
+    const newNames = offeredNames.filter(
+      (name, index) =>
+        !existing.some((category) => sameCategoryName(category.name, name)) &&
+        offeredNames.findIndex((other) => sameCategoryName(other, name)) === index
+    )
     if (newNames.length > 0) {
       const looks = await newCategoryLooks(tx, newNames)
       await tx.insert(categories).values(newNames.map((name, index) => ({ name, ...looks[index] })))
@@ -54,6 +59,17 @@ export async function saveOnboardingCategories(offered: string[], chosen: string
     }
   })
   return getFavoriteCategories()
+}
+
+/**
+ * A category made from a picker (#122): the one with this name in other capitals if there is one, or a new one with its
+ * letter (or a known name's icon) on the next free colour slot. A new one is not put on the Home strip.
+ */
+export async function createCategory(name: string): Promise<Category> {
+  const db = getDrizzleDb()
+  const { id } = await db.transaction((tx) => getOrCreateCategory(tx, name))
+  const [category] = await db.select().from(categories).where(eq(categories.id, id))
+  return category
 }
 
 /** Trimmed, blanks and repeats left out, in the order given. */

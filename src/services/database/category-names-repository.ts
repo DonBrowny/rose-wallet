@@ -1,6 +1,6 @@
 import { categories } from '@/db/schema'
+import { sameCategoryName } from '@/utils/category/close-category-match'
 import { looksForNewCategories, usedColorSlots, type NewCategoryLook } from '@/utils/category/next-color-slot'
-import { eq } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
 /**
@@ -12,14 +12,32 @@ export async function newCategoryLooks(db: AppDb, names: readonly string[]): Pro
   return looksForNewCategories(names, usedColorSlots(stored))
 }
 
-export async function getOrCreateCategoryIdByName(db: AppDb, name: string): Promise<number> {
+export interface CategoryRef {
+  id: number
+  /** As stored: the existing category's own capitals when the name matched one. */
+  name: string
+}
+
+/**
+ * The category with this name, ignoring capitals and spacing ("groceries" is Groceries), or a new one with its look.
+ * The table has no rule against two categories with the same name, so this is what keeps them apart.
+ */
+export async function getOrCreateCategory(db: AppDb, name: string): Promise<CategoryRef> {
   const trimmed = name.trim()
-  const [existing] = await db.select({ id: categories.id }).from(categories).where(eq(categories.name, trimmed))
-  if (existing) return existing.id
+  if (!trimmed) throw new Error('getOrCreateCategory: the category name is empty')
+  const stored = await db.select({ id: categories.id, name: categories.name }).from(categories).orderBy(categories.id)
+  const existing =
+    stored.find((category) => category.name === trimmed) ??
+    stored.find((category) => sameCategoryName(category.name, trimmed))
+  if (existing) return existing
   const [look] = await newCategoryLooks(db, [trimmed])
   const [created] = await db
     .insert(categories)
     .values({ name: trimmed, ...look })
-    .returning({ id: categories.id })
-  return created.id
+    .returning({ id: categories.id, name: categories.name })
+  return created
+}
+
+export async function getOrCreateCategoryIdByName(db: AppDb, name: string): Promise<number> {
+  return (await getOrCreateCategory(db, name)).id
 }

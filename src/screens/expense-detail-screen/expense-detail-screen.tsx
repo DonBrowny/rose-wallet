@@ -1,7 +1,7 @@
 import { useDeleteExpense } from '@/hooks/use-delete-expense'
 import { useGetExpenseDetail } from '@/hooks/use-get-expense-detail'
 import { useMerchantExpenseCount } from '@/hooks/use-merchant-expense-count'
-import { usePickerCategories } from '@/hooks/use-picker-categories'
+import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
 import { useRecategoriseExpense } from '@/hooks/use-recategorise-expense'
 import { useRestoreExpense } from '@/hooks/use-restore-expense'
 import type { Expense } from '@/types/expense'
@@ -29,6 +29,7 @@ export function ExpenseDetailScreen() {
   const restoreExpense = useRestoreExpense()
   const recategoriseExpense = useRecategoriseExpense()
   const categories = usePickerCategories()
+  const createCategory = useCreatePickerCategory()
   const merchantId = expense ? switchMerchantId(expense) : null
   const pastExpenseCount = useMerchantExpenseCount(merchantId, id).data
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -72,6 +73,7 @@ export function ExpenseDetailScreen() {
         categories,
         pastExpenseCount: merchantId === null ? null : (pastExpenseCount ?? null),
         onClose: () => setRecategorising(false),
+        onCreateCategory: createCategory,
         onMove: move,
       }}
       onEdit={() => router.push({ pathname: '/(shared)/expense/[id]/edit', params: { id } })}

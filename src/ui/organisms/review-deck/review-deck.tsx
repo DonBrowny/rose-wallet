@@ -1,6 +1,6 @@
 import type { ReviewSpend } from '@/types/review-spend'
 import { ActionPair } from '@/ui/molecules/action-pair/action-pair'
-import { CategoryChips } from '@/ui/molecules/category-chips/category-chips'
+import { CategoryChips, type CategoryChipsProps } from '@/ui/molecules/category-chips/category-chips'
 import { ReviewCard } from '@/ui/molecules/review-card/review-card'
 import { SwipeCard, type SwipeCardHandle } from '@/ui/molecules/swipe-card/swipe-card'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
@@ -14,13 +14,26 @@ export interface ReviewDeckProps {
   now: Date
   categories: PickerCategory[]
   onSelectCategory: (spend: ReviewSpend, categoryId: number) => void
+  /** Makes a category from "+ New" (66), or gives back the one with that name in other capitals. */
+  onCreateCategory?: (name: string) => Promise<PickerCategory>
+  /** Opens the chips naming a category (67), or just after making one (68): for the gallery. */
+  startChips?: Pick<CategoryChipsProps, 'startNaming' | 'startCreated' | 'startFailed'>
   /** Each resolves to whether it was done: if not, the card comes back. */
   onAdd: (spend: ReviewSpend) => Promise<boolean>
   onSkip: (spend: ReviewSpend) => Promise<boolean>
 }
 
 /** The queue as a stack of cards (13): swipe the top one, or use Skip and Add, which do the same. */
-export function ReviewDeck({ spends, now, categories, onSelectCategory, onAdd, onSkip }: ReviewDeckProps) {
+export function ReviewDeck({
+  spends,
+  now,
+  categories,
+  onSelectCategory,
+  onCreateCategory,
+  startChips,
+  onAdd,
+  onSkip,
+}: ReviewDeckProps) {
   const card = useRef<SwipeCardHandle>(null)
   const [top, ...behind] = spends.slice(0, DECK_SIZE)
 
@@ -55,12 +68,16 @@ export function ReviewDeck({ spends, now, categories, onSelectCategory, onAdd, o
           />
         </SwipeCard>
       </View>
+      {/* Keyed by the card: a name half typed, or the line about a new category, belongs to that card. */}
       <CategoryChips
+        key={top.id}
         testID='review-category'
         size='s'
         categories={categories}
         selectedId={top.category.id}
         onSelect={(categoryId) => onSelectCategory(top, categoryId)}
+        onCreateCategory={onCreateCategory}
+        {...startChips}
       />
       <ActionPair
         secondary={{ label: 'Skip', onPress: () => card.current?.leave('skip'), testID: 'review-skip' }}

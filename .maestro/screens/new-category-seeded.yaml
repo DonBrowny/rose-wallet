@@ -1,0 +1,155 @@
+# Screen test of a new category from a picker (#122) on the `standard` seed. From Recategorise on detail: "+ New",
+# a name with its preview, ✓ makes Dairy and chooses it, and Move moves Swiggy's ₹486 there. Again: "PETS" offers the
+# Pets the seed has, and "Create and move" moves the expense to it without making a second. From Settings › Home strip
+# categories: "Add your own" makes Coffee, which stays off the strip while four are chosen; "groceries" offers
+# Groceries. Android Back closes the sheet. It changes the seeded data, so it is marked `changes-data`. Afterwards
+# `pnpm device:data check new-category` checks the database.
+#
+#   pnpm test:screens new-category-seeded
+#   pnpm device:data check new-category
+#
+# seed: standard changes-data
+appId: com.rosewallet.app
+name: New categories from Recategorise and Home strip categories, on the standard seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- scrollUntilVisible:
+    element:
+      id: 'home-expense-0'
+    direction: DOWN
+- tapOn:
+    id: 'home-expense-0'
+- assertVisible: 'Category, Food & dining'
+
+# Recategorise: "+ New" is the last cell. Android Back closes the sheet while a name is typed.
+- tapOn:
+    id: 'expense-detail-recategorise'
+- assertVisible: 'Recategorise · Swiggy'
+- scrollUntilVisible:
+    element:
+      id: 'recategorise-new'
+    direction: DOWN
+- tapOn:
+    id: 'recategorise-new'
+- assertVisible:
+    id: 'recategorise-name-input'
+- assertVisible:
+    id: 'recategorise-create-move'
+    text: 'Create and move'
+    enabled: false
+- hideKeyboard
+- back
+- assertNotVisible: 'Move to a category'
+- assertVisible: 'Category, Food & dining'
+
+# ✓ makes Dairy, with its letter preview first, and chooses it; Move moves the expense.
+- tapOn:
+    id: 'expense-detail-recategorise'
+- scrollUntilVisible:
+    element:
+      id: 'recategorise-new'
+    direction: DOWN
+- tapOn:
+    id: 'recategorise-new'
+# Maestro's fast typing can lose a key in a sheet: type again until the field holds the name.
+- retry:
+    maxRetries: 3
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - eraseText: 20
+      - inputText: 'Dairy'
+      - assertVisible:
+          id: 'recategorise-name-input'
+          text: 'Dairy'
+- assertVisible: '5/20'
+- assertVisible: 'New categories get a letter and a free colour. Pick an icon later in Settings.'
+- tapOn:
+    id: 'recategorise-name-confirm'
+- assertVisible: 'Dairy added. Change its icon or colour any time in Settings › Categories.'
+- assertVisible:
+    id: 'recategorise-move'
+    text: 'Move to Dairy'
+    enabled: true
+- tapOn:
+    id: 'recategorise-move'
+- assertNotVisible: 'Move to a category'
+- assertVisible: 'Category, Dairy'
+
+# "PETS" is the seed's Pets: offered first, and "Create and move" makes no second one.
+- tapOn:
+    id: 'expense-detail-recategorise'
+- scrollUntilVisible:
+    element:
+      id: 'recategorise-new'
+    direction: DOWN
+- tapOn:
+    id: 'recategorise-new'
+# Maestro's fast typing can lose a key in a sheet: type again until the field holds the name.
+- retry:
+    maxRetries: 3
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - eraseText: 20
+      - inputText: 'PETS'
+      - assertVisible:
+          id: 'recategorise-name-input'
+          text: 'PETS'
+- assertVisible: 'Pets already exists.'
+- assertVisible:
+    id: 'recategorise-name-match-use'
+- hideKeyboard
+- tapOn:
+    id: 'recategorise-create-move'
+- assertNotVisible: 'Move to a category'
+- assertVisible: 'Category, Pets'
+- tapOn:
+    id: 'expense-detail-back'
+
+# Home strip categories: "Add your own" makes Coffee; four are chosen, so it is not.
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-categories'
+    direction: DOWN
+- tapOn:
+    id: 'settings-categories'
+- assertVisible: 'Home strip categories'
+- assertVisible: '4 of 4 selected'
+- scrollUntilVisible:
+    element:
+      id: 'home-strip-add-input'
+    direction: DOWN
+- assertVisible:
+    id: 'home-strip-add-add'
+    enabled: false
+- tapOn:
+    id: 'home-strip-add-input'
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: 'groceries'
+- assertVisible: 'Groceries already exists.'
+- eraseText: 20
+- inputText: 'Coffee'
+- assertVisible:
+    id: 'home-strip-add-add'
+    enabled: true
+- tapOn:
+    id: 'home-strip-add-add'
+- scrollUntilVisible:
+    element: 'Coffee added. Change its icon or colour any time in Settings › Categories.'
+    direction: DOWN
+- assertVisible:
+    text: 'Coffee'
+    checked: false
+- scrollUntilVisible:
+    element: '4 of 4 selected'
+    direction: UP
+# Cancel leaves the strip as it was; Coffee stays made.
+- tapOn:
+    id: 'home-strip-cancel'
+- assertVisible: 'Categories, 4 on your home strip'

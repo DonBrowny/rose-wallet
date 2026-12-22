@@ -55,4 +55,27 @@ describe('onboardingChoice', () => {
     expect(offered.map((option) => option.name)).toEqual(['A', 'B', 'C', 'D', 'E'])
     expect(selected).toEqual(['A', 'B', 'C', 'D'])
   })
+
+  it('offers a new user’s own names last, by letter, on the slot each gets when saved, not chosen', () => {
+    const { offered, selected } = onboardingChoice([], ['Pets'])
+
+    expect(offered).toHaveLength(11)
+    expect(offered[10]).toEqual({ name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 0 } })
+    expect(selected).toEqual(['Food & dining', 'Groceries', 'Transport', 'Bills'])
+  })
+
+  it('offers an existing user’s added names after their own, on the next free slots', () => {
+    const { offered } = onboardingChoice([category(0, 'Fuel'), category(1, 'Rent')], ['Pets', 'Dairy'])
+
+    expect(offered.slice(2)).toEqual([
+      { name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 2 } },
+      { name: 'Dairy', look: { kind: 'letter', letter: 'D', slot: 3 } },
+    ])
+  })
+
+  it('offers an added name once after it is saved', () => {
+    const { offered } = onboardingChoice([category(0, 'Fuel'), category(1, 'Pets')], ['Pets'])
+
+    expect(offered.map(({ name }) => name)).toEqual(['Fuel', 'Pets'])
+  })
 })

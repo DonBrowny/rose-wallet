@@ -1,4 +1,4 @@
-import { QUICK_CATEGORIES } from '@/ui/molecules/merchant-card/merchant-card.stories'
+import { ALL_CATEGORIES, QUICK_CATEGORIES } from '@/ui/molecules/merchant-card/merchant-card.stories'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { Text } from '@/ui/atoms/text/text'
 import { View } from 'react-native'
@@ -99,6 +99,7 @@ const meta = {
     step: { kind: 'start', notice: null },
     mode: 'import',
     quickCategories: QUICK_CATEGORIES,
+    allCategories: ALL_CATEGORIES,
     actions: NOOP_ACTIONS,
     animate: false,
   },

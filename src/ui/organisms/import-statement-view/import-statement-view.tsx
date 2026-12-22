@@ -15,10 +15,11 @@ import { KeyValueList, type KeyValueItem } from '@/ui/molecules/key-value-list/k
 import { MerchantCard, type MerchantCardCategory } from '@/ui/molecules/merchant-card/merchant-card'
 import { ProgressSteps } from '@/ui/molecules/progress-steps/progress-steps'
 import { RadioList, type RadioOption } from '@/ui/molecules/radio-list/radio-list'
+import { KEYBOARD_ROOM } from '@/ui/molecules/close-match-note/close-match-note'
 import { Check, FileUp, FolderOpen, History, Info, Lock, Pencil, Plus, Sheet, TriangleAlert } from 'lucide-react-native'
 import { useState, type ReactNode } from 'react'
-import { ScrollView, View } from 'react-native'
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
+import { View } from 'react-native'
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { DROP_ZONE_ICON_SIZE, NOTE_ICON_SIZE, styles } from './import-statement-view.styles'
 
 /** The file being imported, as the file chip shows it. */
@@ -121,6 +122,8 @@ export interface ImportStatementViewProps {
   mode?: ImportMode
   /** The categories offered on each new merchant. */
   quickCategories: MerchantCardCategory[]
+  /** Every category, for the close match on "Another category" and the look of one not among the quick four. */
+  allCategories: MerchantCardCategory[]
   actions: ImportActions
   /** The running step's ring turns, and the password field takes the focus. False holds both still, for screenshots. */
   animate?: boolean
@@ -358,7 +361,7 @@ function beforeNote(counts: ImportCounts): string {
 }
 
 function body(step: ImportViewStep, props: ImportStatementViewProps, local: LocalForms): Body {
-  const { actions, mode = 'import', quickCategories, animate = true } = props
+  const { actions, mode = 'import', quickCategories, allCategories, animate = true } = props
   switch (step.kind) {
     case 'start':
       return {
@@ -539,6 +542,7 @@ function body(step: ImportViewStep, props: ImportStatementViewProps, local: Loca
                 testID={`import-merchant-${index}`}
                 {...merchant}
                 categories={quickCategories}
+                allCategories={allCategories}
                 onRename={(name) => actions.onRenameMerchant(index, name)}
                 onCategorize={(name) => actions.onCategorizeMerchant(index, name)}
                 onMerge={() => actions.onMergeMerchant(index)}
@@ -675,21 +679,29 @@ function StepBody(props: ImportStatementViewProps) {
   const { step } = props
   const [password, setPassword] = useState('')
   const [chosen, setChosen] = useState<string | null>(null)
+  // The footer rises with the keyboard, so a focused field keeps its room above the footer.
+  const [footerHeight, setFooterHeight] = useState(0)
   const { content, footer } = body(step, props, { password, setPassword, chosen, setChosen })
   if (step.kind === 'builder') return <View style={styles.builder}>{content}</View>
 
   return (
     <>
-      <ScrollView
+      <KeyboardAwareScrollView
         testID={`import-step-${step.kind}`}
         keyboardShouldPersistTaps='handled'
+        // A focused field stays above the keyboard and the footer, with room under it for its close match or line.
+        bottomOffset={KEYBOARD_ROOM + footerHeight}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         style={styles.scroll}
       >
         {content}
-      </ScrollView>
-      {footer ? <FooterActionBar {...footer} /> : null}
+      </KeyboardAwareScrollView>
+      {footer ? (
+        <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}>
+          <FooterActionBar {...footer} />
+        </View>
+      ) : null}
     </>
   )
 }

@@ -242,6 +242,34 @@ describe('OnboardingScreen', () => {
       expect(mockRouter.replace).toHaveBeenCalledWith('/(shared)/getting-started')
     })
 
+    it('saves a name added with "Add your own", chosen at once while there is room', async () => {
+      await toCategories()
+      await press('Bills')
+
+      await press('Add your own category')
+      await fireEvent.changeText(screen.getByTestId('onboarding-new-category-input'), 'Pets')
+      await press('Create category')
+      expect(button('Pets').props.accessibilityState).toMatchObject({ selected: true })
+      await press('Start tracking')
+
+      expect(saveOnboardingCategories).toHaveBeenCalledWith(
+        [...TEN, 'Pets'],
+        ['Food & dining', 'Groceries', 'Transport', 'Pets']
+      )
+    })
+
+    it('offers a name added while four are chosen, without choosing it', async () => {
+      await toCategories()
+
+      await press('Add your own category')
+      await fireEvent.changeText(screen.getByTestId('onboarding-new-category-input'), 'Pets')
+      await press('Create category')
+      await press('Start tracking')
+
+      expect(button('Pets').props.accessibilityState).toMatchObject({ selected: false })
+      expect(saveOnboardingCategories).toHaveBeenCalledWith([...TEN, 'Pets'], TEN.slice(0, 4))
+    })
+
     it('can save no categories at all', async () => {
       await toCategories()
       for (const name of TEN.slice(0, 4)) await press(name)

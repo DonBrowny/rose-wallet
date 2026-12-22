@@ -3,6 +3,7 @@ import type { Check } from '../check-runner'
 import { categoryLooks } from './category-looks'
 import { csvExport } from './csv-export'
 import { exportsRemoved } from './exports-removed'
+import { newCategory } from './new-category'
 import { onboardingNewUser } from './onboarding-new-user'
 import { recategoriseMerchant } from './recategorise-merchant'
 import { statementImport } from './statement-import'
@@ -14,6 +15,7 @@ export const CHECKS: readonly Check[] = [
   exportsRemoved,
   statementImport,
   onboardingNewUser,
+  newCategory,
 ]
 
 export function findCheck(name: string): Check {

@@ -220,6 +220,29 @@ export const AddYourOwn: Story = {
   ),
 }
 
+/** The dashed "+ New" at the end of a category picker (66), in brandLink. It is never selected. */
+export const New: Story = {
+  render: () => (
+    <StoryScroll>
+      <StorySection title='rest · pressed'>
+        <StoryRow>
+          <Chip
+            size='s'
+            kind='new'
+            label='New'
+          />
+          <Chip
+            size='s'
+            kind='new'
+            label='New'
+            testOnly_pressed
+          />
+        </StoryRow>
+      </StorySection>
+    </StoryScroll>
+  ),
+}
+
 /** Held down: an unselected chip fills with statePressedBg. A selected chip keeps its fill. */
 export const Pressed: Story = {
   render: () => (

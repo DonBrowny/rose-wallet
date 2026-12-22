@@ -7,7 +7,10 @@ import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { perDayHint } from '@/ui/organisms/budget-input/budget-input'
 import { OnboardingBudgetView } from '@/ui/organisms/onboarding-budget-view/onboarding-budget-view'
-import { OnboardingCategoriesView } from '@/ui/organisms/onboarding-categories-view/onboarding-categories-view'
+import {
+  ONBOARDING_MAX_CATEGORIES,
+  OnboardingCategoriesView,
+} from '@/ui/organisms/onboarding-categories-view/onboarding-categories-view'
 import { OnboardingPrivacyView } from '@/ui/organisms/onboarding-privacy-view/onboarding-privacy-view'
 import { monthDays } from '@/utils/date/month-days'
 import { storage } from '@/utils/mmkv/storage'
@@ -39,7 +42,9 @@ export function OnboardingScreen() {
   const [budget, setBudget] = useState(monthlyBudget ?? DEFAULT_BUDGET)
   const [budgetSkipped, setBudgetSkipped] = useState(false)
   const all = useGetAllCategories()
-  const choice = all.data ? onboardingChoice(all.data) : undefined
+  // Names added with "Add your own": saved with the rest on Start tracking.
+  const [added, setAdded] = useState<string[]>([])
+  const choice = all.data ? onboardingChoice(all.data, added) : undefined
   // The user's choice; until the first tap, the one onboardingChoice starts with.
   const [chosen, setChosen] = useState<string[]>()
   const selected = chosen ?? choice?.selected ?? []
@@ -69,6 +74,12 @@ export function OnboardingScreen() {
 
   function toggle(name: string) {
     setChosen(selected.includes(name) ? selected.filter((other) => other !== name) : [...selected, name])
+  }
+
+  // A new name is chosen at once while there is room on the strip.
+  function add(name: string) {
+    setAdded((current) => [...current, name])
+    if (selected.length < ONBOARDING_MAX_CATEGORIES) setChosen([...selected, name])
   }
 
   function finish() {
@@ -126,6 +137,7 @@ export function OnboardingScreen() {
       failed={all.isLoadingError}
       saving={save.isPending}
       onToggle={toggle}
+      onAdd={add}
       onBack={() => setStep('budget')}
       onFinish={finish}
       onRetry={() => all.refetch()}

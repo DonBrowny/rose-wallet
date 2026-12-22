@@ -1,6 +1,8 @@
 import { StepDots } from '@/ui/atoms/step-dots/step-dots'
+import { KEYBOARD_ROOM } from '@/ui/molecules/close-match-note/close-match-note'
 import type { ReactNode } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { styles } from './onboarding-page.styles'
 
 /** How many steps onboarding has: privacy, budget, categories. */
@@ -36,13 +38,17 @@ export function OnboardingPage({ step, children, footer, testID }: OnboardingPag
           size='thin'
         />
       </View>
-      <ScrollView
+      <KeyboardAwareScrollView
         testID={testID ? `${testID}-content` : undefined}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
+        // A field stays above the keyboard, with room under it for its close match or line, and the buttons
+        // under it take the first tap.
+        keyboardShouldPersistTaps='handled'
+        bottomOffset={KEYBOARD_ROOM}
       >
         {children}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       <View
         testID={testID ? `${testID}-footer` : undefined}
         style={styles.footer}

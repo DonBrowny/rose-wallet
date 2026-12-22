@@ -17,6 +17,7 @@ async function show(step: ImportViewStep, mode?: 'import' | 'new-template' | 'ed
       step={step}
       mode={mode}
       quickCategories={[]}
+      allCategories={[]}
       actions={a}
       animate={false}
     />
@@ -74,6 +75,7 @@ describe('ImportStatementView', () => {
       <ImportStatementView
         step={{ kind: 'working', stage: 2, file }}
         quickCategories={[]}
+        allCategories={[]}
         actions={a}
       />
     )
@@ -166,6 +168,7 @@ describe('ImportStatementView', () => {
       <ImportStatementView
         step={{ ...pair, pairs: pair.pairs.map((entry) => ({ ...entry, different: true })) }}
         quickCategories={[]}
+        allCategories={[]}
         actions={a}
       />
     )
@@ -186,6 +189,7 @@ describe('ImportStatementView', () => {
       <ImportStatementView
         step={{ kind: 'merchants', merchants }}
         quickCategories={[{ name: 'Bills', look: { kind: 'letter', letter: 'B', slot: 3 } }]}
+        allCategories={[{ name: 'Bills', look: { kind: 'letter', letter: 'B', slot: 3 } }]}
         actions={a}
       />
     )
@@ -239,6 +243,7 @@ describe('ImportStatementView', () => {
       <ImportStatementView
         step={{ ...failed, canEditTemplate: false }}
         quickCategories={[]}
+        allCategories={[]}
         actions={a}
       />
     )

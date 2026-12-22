@@ -3,10 +3,12 @@ import { CATEGORIES } from '@/theme/expense-tokens'
 import { dark } from '@/theme/dark'
 import { extraDark } from '@/theme/extra-dark'
 import { light } from '@/theme/light'
+import { Shapes } from 'lucide-react-native'
 import {
   COLOR_SLOT_COUNT,
   lookForNewCategory,
   looksForNewCategories,
+  newCategoryLook,
   nextColorSlot,
   planCategoryLooks,
   usedColorSlots,
@@ -192,5 +194,21 @@ describe('planCategoryLooks', () => {
     const rows = [row(3, 'Dairy'), row(1, 'Transport'), row(2, 'Pets'), row(4, 'Other'), row(5, 'Bills', 3)]
 
     expect(planCategoryLooks([...rows].reverse())).toEqual(planCategoryLooks(rows))
+  })
+})
+
+describe('newCategoryLook', () => {
+  it('draws an unknown name by its letter on the next free slot, ignoring Other', () => {
+    const looks = [
+      { kind: 'icon', icon: Shapes, slot: 0 },
+      { kind: 'letter', letter: 'P', slot: 1 },
+      { kind: 'neutral', icon: Shapes },
+    ] as const
+
+    expect(newCategoryLook('dairy', looks)).toEqual({ kind: 'letter', letter: 'D', slot: 2 })
+  })
+
+  it('draws a known name with its icon', () => {
+    expect(newCategoryLook('Transport', [])).toMatchObject({ kind: 'icon', slot: CATEGORIES.travel.slot })
   })
 })

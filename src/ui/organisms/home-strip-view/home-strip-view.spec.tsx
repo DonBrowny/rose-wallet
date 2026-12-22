@@ -6,8 +6,22 @@ import { StyleSheet } from 'react-native'
 import { stripSize } from './home-strip-view'
 import * as stories from './home-strip-view.stories'
 
-const { Playground, Full, TwoChosen, NoneChosen, OwnNarrow, FewerThanFour, NoCategories, Saving, Loading, Failed } =
-  composeStories(stories)
+const {
+  Playground,
+  Full,
+  TwoChosen,
+  NoneChosen,
+  OwnNarrow,
+  FewerThanFour,
+  NoCategories,
+  Saving,
+  Loading,
+  Failed,
+  AddingName,
+  AddingCloseMatch,
+  Added,
+  AddFailed,
+} = composeStories(stories)
 
 function option(name: string) {
   return screen.getByRole('checkbox', { name })
@@ -157,5 +171,94 @@ describe('HomeStripView', () => {
     expect(saveButton().props.accessibilityState).toMatchObject({ disabled: true })
     await fireEvent.press(saveButton())
     expect(onSave).not.toHaveBeenCalled()
+  })
+
+  describe('Add your own', () => {
+    it('makes a category from the name typed under the grid', async () => {
+      const onCreateCategory = jest.fn().mockResolvedValue(undefined)
+      await render(<AddingName onCreateCategory={onCreateCategory} />)
+
+      expect(screen.getByText('Add your own')).toBeTruthy()
+      await fireEvent.press(screen.getByRole('button', { name: 'Add category' }))
+
+      expect(onCreateCategory).toHaveBeenCalledWith('Pets')
+      expect(screen.getByTestId('home-strip-add-input').props.value).toBe('')
+    })
+
+    it('adds one in the Playground story, chosen while there is room, with its line', async () => {
+      await render(<Playground />)
+      await fireEvent.press(option('Bills'))
+
+      await fireEvent.changeText(screen.getByTestId('home-strip-add-input'), 'Pets')
+      await fireEvent.press(screen.getByRole('button', { name: 'Add category' }))
+
+      expect(option('Pets').props.accessibilityState).toMatchObject({ checked: true })
+      expect(screen.getByText('Pets added. Change its icon or colour any time in Settings › Categories.')).toBeTruthy()
+    })
+
+    it('offers a close match, and "Use" chooses the existing one without making one', async () => {
+      const onCreateCategory = jest.fn()
+      const onToggle = jest.fn()
+      await render(
+        <AddingCloseMatch
+          selected={[5]}
+          onCreateCategory={onCreateCategory}
+          onToggle={onToggle}
+        />
+      )
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Use Groceries' }))
+
+      expect(onToggle).toHaveBeenCalledWith(2)
+      expect(onCreateCategory).not.toHaveBeenCalled()
+    })
+
+    it('never makes a name that exists in other capitals', async () => {
+      const onCreateCategory = jest.fn()
+      const onToggle = jest.fn()
+      await render(
+        <AddingName
+          startName='TRANSPORT'
+          onCreateCategory={onCreateCategory}
+          onToggle={onToggle}
+        />
+      )
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Add category' }))
+
+      expect(onCreateCategory).not.toHaveBeenCalled()
+      expect(onToggle).toHaveBeenCalledWith(3)
+    })
+
+    it('cannot add an empty name, and stops at 20 characters', async () => {
+      await render(<TwoChosen />)
+
+      expect(screen.getByRole('button', { name: 'Add category' })).toBeDisabled()
+      expect(screen.getByTestId('home-strip-add-input').props.maxLength).toBe(20)
+    })
+
+    it('says so when the category cannot be made, and keeps the name', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {})
+      await render(<AddingName onCreateCategory={jest.fn().mockRejectedValue(new Error('disk full'))} />)
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Add category' }))
+
+      expect(screen.getByText('Rose couldn’t add the category. Try again.')).toBeTruthy()
+      expect(screen.getByTestId('home-strip-add-input').props.value).toBe('Pets')
+    })
+
+    it('shows the made category chosen, with its line', async () => {
+      await render(<Added />)
+
+      expect(option('Pets').props.accessibilityState).toMatchObject({ checked: true })
+      expect(screen.getByTestId('home-strip-added')).toBeTruthy()
+    })
+
+    it('shows the line for a category that could not be made', async () => {
+      await render(<AddFailed />)
+
+      expect(screen.getByTestId('home-strip-add-failed')).toBeTruthy()
+      expect(screen.getByTestId('home-strip-add-input').props.value).toBe('Pets')
+    })
   })
 })

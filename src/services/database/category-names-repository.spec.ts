@@ -1,7 +1,7 @@
 import { categories } from '@/db/schema'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { asc, eq } from 'drizzle-orm'
-import { getOrCreateCategoryIdByName, newCategoryLooks } from './category-names-repository'
+import { getOrCreateCategory, getOrCreateCategoryIdByName, newCategoryLooks } from './category-names-repository'
 
 describe('category names repository', () => {
   let dbFile: string
@@ -51,6 +51,27 @@ describe('category names repository', () => {
 
     expect(await getOrCreateCategoryIdByName(local.db, 'Food')).toBe(id)
     expect(await local.db.select().from(categories)).toHaveLength(1)
+  })
+
+  it('returns the existing category for its name in other capitals or spacing, and makes no second', async () => {
+    const id = await getOrCreateCategoryIdByName(local.db, 'Food & dining')
+
+    expect(await getOrCreateCategory(local.db, 'food  AND dining ')).toEqual({ id, name: 'Food & dining' })
+    expect(await local.db.select().from(categories)).toHaveLength(1)
+  })
+
+  it('prefers the category with exactly the name, when two differ only in capitals', async () => {
+    await local.db.insert(categories).values([
+      { name: 'pets', colorSlot: 0 },
+      { name: 'Pets', colorSlot: 1 },
+    ])
+
+    expect((await getOrCreateCategory(local.db, 'Pets')).name).toBe('Pets')
+    expect((await getOrCreateCategory(local.db, 'PETS')).name).toBe('pets')
+  })
+
+  it('refuses an empty name', async () => {
+    await expect(getOrCreateCategory(local.db, '  ')).rejects.toThrow('empty')
   })
 
   it('does not count Other as taking a slot', async () => {

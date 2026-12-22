@@ -10,7 +10,7 @@ import { buildDatabase } from '../build-db'
 import { runCheck } from '../check-runner'
 import { expoSqliteOn } from '../node-expo-sqlite'
 import { freshInstall } from '../seeds/fresh-install'
-import { ONBOARDING_STRIP, ONBOARDING_TEN, onboardingNewUser } from './onboarding-new-user'
+import { ONBOARDING_ADDED, ONBOARDING_STRIP, ONBOARDING_TEN, onboardingNewUser } from './onboarding-new-user'
 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 
@@ -33,7 +33,7 @@ describe('onboarding-new-user', () => {
 
   it('passes once the app has saved what the flow chose', async () => {
     await saveOnboardingCategories(
-      ONBOARDING_TEN.map((category) => category.name),
+      [...ONBOARDING_TEN.map((category) => category.name), ONBOARDING_ADDED.name],
       ONBOARDING_STRIP
     )
 

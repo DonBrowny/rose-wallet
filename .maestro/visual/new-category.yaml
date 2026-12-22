@@ -1,0 +1,155 @@
+# Visual test of the pieces for a new category from a picker (#122) against their baselines: the "+ New" chip and
+# grid cell, the name fields, the close match and the line after a category is made.
+#
+#   pnpm test:visual new-category           compare
+#   pnpm test:visual:update new-category    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: New category pieces look
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-chip--new in light
+    env:
+      STORY: atoms-chip--new
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-chip--new in dark
+    env:
+      STORY: atoms-chip--new
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-chip--new in extraDark
+    env:
+      STORY: atoms-chip--new
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-newcategoryoption--pressed in light
+    env:
+      STORY: molecules-newcategoryoption--pressed
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-newcategoryoption--pressed in dark
+    env:
+      STORY: molecules-newcategoryoption--pressed
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-newcategoryoption--pressed in extraDark
+    env:
+      STORY: molecules-newcategoryoption--pressed
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-closematchnote--names in light
+    env:
+      STORY: molecules-closematchnote--names
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-closematchnote--names in dark
+    env:
+      STORY: molecules-closematchnote--names
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-closematchnote--names in extraDark
+    env:
+      STORY: molecules-closematchnote--names
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryaddednote--names in light
+    env:
+      STORY: molecules-categoryaddednote--names
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryaddednote--names in dark
+    env:
+      STORY: molecules-categoryaddednote--names
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categoryaddednote--names in extraDark
+    env:
+      STORY: molecules-categoryaddednote--names
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-newcategoryfield--states in light
+    env:
+      STORY: molecules-newcategoryfield--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-newcategoryfield--states in dark
+    env:
+      STORY: molecules-newcategoryfield--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-newcategoryfield--states in extraDark
+    env:
+      STORY: molecules-newcategoryfield--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-newcategoryfield--with-preview in light
+    env:
+      STORY: molecules-newcategoryfield--with-preview
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-newcategoryfield--with-preview in dark
+    env:
+      STORY: molecules-newcategoryfield--with-preview
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-newcategoryfield--with-preview in extraDark
+    env:
+      STORY: molecules-newcategoryfield--with-preview
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorynamefield--home-strip in light
+    env:
+      STORY: molecules-categorynamefield--home-strip
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorynamefield--home-strip in dark
+    env:
+      STORY: molecules-categorynamefield--home-strip
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorynamefield--home-strip in extraDark
+    env:
+      STORY: molecules-categorynamefield--home-strip
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorynamefield--import in light
+    env:
+      STORY: molecules-categorynamefield--import
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorynamefield--import in dark
+    env:
+      STORY: molecules-categorynamefield--import
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorynamefield--import in extraDark
+    env:
+      STORY: molecules-categorynamefield--import
+      THEME: extraDark

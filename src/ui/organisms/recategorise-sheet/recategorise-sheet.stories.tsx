@@ -14,6 +14,13 @@ const PICKER_CATEGORIES = STORY_PICKER_CATEGORIES
 
 const OTHER: PickerCategory = { id: 11, name: 'Other', look: OTHER_LOOK }
 
+const PETS: PickerCategory = { id: 12, name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 2 } }
+
+/** Makes the category at once, as the screen's database would, with the next id. */
+async function createCategory(name: string): Promise<PickerCategory> {
+  return { id: 99, name, look: { kind: 'letter', letter: name[0].toUpperCase(), slot: 2 } }
+}
+
 const meta = {
   title: 'Organisms/RecategoriseSheet',
   component: RecategoriseSheet,
@@ -25,8 +32,15 @@ const meta = {
     pastExpenseCount: 6,
     onClose: noop,
     onMove: noop,
+    onCreateCategory: createCategory,
   },
-  argTypes: { visible: { control: false }, categories: { control: false } },
+  argTypes: {
+    visible: { control: false },
+    categories: { control: false },
+    onCreateCategory: { control: false },
+    startNaming: { control: false },
+    startCreated: { control: false },
+  },
 } satisfies Meta<typeof RecategoriseSheet>
 
 export default meta
@@ -79,7 +93,7 @@ export const ManyCategories: Story = {
     categories: [
       ...PICKER_CATEGORIES,
       OTHER,
-      { id: 12, name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 3 } },
+      { ...PETS, look: { kind: 'letter', letter: 'P', slot: 3 } },
       { id: 13, name: 'Personal care', look: tokenLook(CATEGORIES.shop) },
     ],
   },
@@ -87,3 +101,27 @@ export const ManyCategories: Story = {
 
 /** An expense with no category: nothing is chosen and Move waits for a choice. */
 export const Uncategorized: Story = { args: { currentCategoryId: null } }
+
+/** 69: a category made before (Pets, by its letter) and "+ New" last in the grid. */
+export const WithNew: Story = { args: { categories: [...PICKER_CATEGORIES, PETS] } }
+
+/** 70: naming "Dairy". The grid keeps its first row, the preview shows its letter, the button creates and moves. */
+export const Naming: Story = { args: { startNaming: 'Dairy' } }
+
+/** Naming, with nothing typed yet: ✓ and "Create and move" are off. */
+export const NamingEmpty: Story = { args: { startNaming: '' } }
+
+/** Naming a name close to one there is (67): it is offered first. */
+export const NamingCloseMatch: Story = { args: { startNaming: 'Grocery' } }
+
+/** Naming the longest name a category can have. */
+export const NamingLongName: Story = { args: { startNaming: 'Kids school uniforms' } }
+
+/** Pets just made with ✓: chosen, with its line, and Move names it. */
+export const Created: Story = { args: { categories: [...PICKER_CATEGORIES, PETS], startCreated: PETS } }
+
+/** The category could not be made: the field stays, with the line that says so. */
+export const CreateFailed: Story = { args: { startNaming: 'Dairy', startFailed: true } }
+
+/** A screen with no way to make categories: no "+ New". */
+export const WithoutNew: Story = { args: { onCreateCategory: undefined } }
