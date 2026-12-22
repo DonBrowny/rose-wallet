@@ -24,8 +24,7 @@ env:
     visible:
       id: 'home-add'
     timeout: 120000
-- assertNotVisible:
-    id: 'getting-started'
+- runFlow: _no-getting-started.yaml
 
 - tapOn: 'Settings'
 - scrollUntilVisible:
@@ -123,5 +122,4 @@ env:
     id: 'getting-started'
 - runFlow: ../common/restart-app.yaml
 - runFlow: ../common/open-home.yaml
-- assertNotVisible:
-    id: 'getting-started'
+- runFlow: _no-getting-started.yaml

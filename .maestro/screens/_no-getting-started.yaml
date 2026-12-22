@@ -1,0 +1,17 @@
+# From the top of Home: checks that the getting-started card is not there, once Home has had time to draw it. Home
+# reads the card's counts when it opens; Past imports is read after that, when Settings opens, and its line shows only
+# once it is. So when "None yet" shows, the card would be on Home. For seeds with no statement imports. Ends on Home.
+appId: com.rosewallet.app
+name: No getting-started card
+---
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Past imports, None yet'
+    direction: DOWN
+- back
+- assertVisible:
+    id: 'home-add'
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible:
+    id: 'getting-started'

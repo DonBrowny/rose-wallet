@@ -164,5 +164,4 @@ env:
     timeout: 30000
 - assertNotVisible:
     id: 'onboarding-start'
-- assertNotVisible:
-    id: 'getting-started'
+- runFlow: _no-getting-started.yaml

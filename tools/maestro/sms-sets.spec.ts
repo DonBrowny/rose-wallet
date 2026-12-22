@@ -59,4 +59,35 @@ describe('two-formats', () => {
       expect(built?.accuracy).toBe(1)
     }
   })
+
+  // The emulator's inbox holds other messages. The flow finds its cards by "Rose Test", so none of them may join in.
+  it('stays apart from the banks’ messages, and takes in its own from an earlier run', () => {
+    const own = readSet('two-formats.json')
+
+    const formats = formatsIn([...readSet('bank-messages.json'), ...own, ...own])
+
+    const ours = formats.filter(({ transactions }) => transactions.some(({ body }) => body.includes('Rose Test')))
+    expect(ours).toHaveLength(2)
+    for (const { transactions } of ours) {
+      expect(transactions).toHaveLength(4)
+      expect(transactions.every(({ body }) => body.includes('Rose Test'))).toBe(true)
+    }
+  })
+})
+
+describe('bank-messages', () => {
+  // The layouts of HDFC, SBI and ICICI, as getting-started-banks-seeded.yaml finds them on the device.
+  it('is a format for each payment, with its amount and merchant, and none for the rest', () => {
+    const formats = formatsIn(readSet('bank-messages.json'))
+
+    expect(
+      formats.map(({ occurrences, transactions: [sms] }) => [occurrences, sms.type, sms.amount, sms.merchantRaw])
+    ).toEqual([
+      [1, 'debit', 640, 'GREEN LEAF CAFE'], // HDFC debit card
+      [1, 'debit', 475, 'SUNNY CRAFTS'], // SBI UPI
+      [1, 'credit', 99, 'DEMO SENDER'], // SBI, money in
+      [1, 'debit', 1349, 'BOOK NOOK'], // ICICI credit card
+      [1, 'debit', 215, 'HAPPY TAILS'], // HDFC UPI
+    ])
+  })
 })

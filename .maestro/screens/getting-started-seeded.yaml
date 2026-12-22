@@ -2,7 +2,9 @@
 # messages of .maestro/sms/two-formats.json to the emulator, and the app finds their formats in the phone's inbox:
 # the card with nothing done, both tips with Next, Got it and Skip, a format approved and one ignored, two expenses
 # typed in, All done, and Close, which removes the card for good.
-# The inbox keeps the messages of earlier runs, so there may be more than two formats.
+# The inbox may hold other messages, so there may be more formats, in any order: the tip points at whichever is
+# first, and the format to approve is found by its text ("Rose Test", a layout no bank uses). Nothing in the inbox is
+# deleted.
 # It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
 #
 #   pnpm test:screens getting-started
@@ -50,6 +52,11 @@ tags:
 - assertVisible: '0 of 2 done'
 
 # Android's Back closes a tip first, and leaves the screen after that.
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-formats-start'
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: 'getting-started-formats-start'
 - extendedWaitUntil:
@@ -62,9 +69,13 @@ tags:
 - assertVisible:
     id: 'formats-list'
 
-# The first format: its amounts and merchants are read, so every example is one tap. Then Approve.
-- tapOn:
-    id: 'formats-card-0'
+# A format of this flow's own messages, wherever it is in the list: its amounts and merchants are read, so every
+# example is one tap. Then Approve.
+- scrollUntilVisible:
+    element: '.*, Needs review, .*Rose Test Bank.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: '.*, Needs review, .*Rose Test Bank.*'
 - extendedWaitUntil:
     visible:
       id: 'tagging-next'
@@ -80,9 +91,23 @@ tags:
       id: 'formats-list'
     timeout: 10000
 - tapOn: 'Back'
-- assertVisible: '.*1/2 reviewed'
+# Home has read the new messages by now, or does so soon: its banner about them moves the card down.
+- extendedWaitUntil:
+    visible:
+      id: 'home-review-banner'
+    timeout: 10000
+    optional: true
+- scrollUntilVisible:
+    element: '.*1/2 reviewed'
+    direction: DOWN
 
-# The second: a tap on the card the tip points at opens it. Not an expense counts as a review too.
+# The second is whichever format is first: a tap on the card the tip points at opens it. Not an expense counts as a
+# review too.
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-formats-start'
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: 'getting-started-formats-start'
 - extendedWaitUntil:
@@ -104,8 +129,10 @@ tags:
 - assertNotVisible:
     id: 'formats-tour-tip'
 - tapOn: 'Back'
+- scrollUntilVisible:
+    element: 'Review 2 message formats, Done'
+    direction: DOWN
 - assertVisible: '1 of 2 done'
-- assertVisible: 'Review 2 message formats, Done'
 
 # Start on the second task points at the add button. Skip closes the tip only.
 - scrollUntilVisible:
@@ -156,5 +183,4 @@ tags:
     id: 'getting-started'
 - runFlow: ../common/restart-app.yaml
 - runFlow: ../common/open-home.yaml
-- assertNotVisible:
-    id: 'getting-started'
+- runFlow: _no-getting-started.yaml
