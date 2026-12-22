@@ -27,7 +27,7 @@ describe('SettingsView', () => {
 
     expect(rowLabels()).toEqual([
       'Monthly budget, ₹60,000 · resets on the 1st',
-      'Categories, 4 on your home strip',
+      'Categories, 4 on your home strip · add your own',
       'Message formats, How each bank’s SMS is read, 3 to review',
       'SMS access, On · tap to manage in Android settings, On',
       'Import a statement, Add expenses from an Excel or CSV statement',

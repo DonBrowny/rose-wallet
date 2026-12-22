@@ -158,7 +158,8 @@ export function SettingsView({
               testID: 'settings-categories',
               icon: LayoutGrid,
               title: 'Categories',
-              subtitle: homeStripCount === undefined ? undefined : `${homeStripCount} on your home strip`,
+              subtitle:
+                homeStripCount === undefined ? undefined : `${homeStripCount} on your home strip · add your own`,
               onPress: onCategories,
             },
           ]}
