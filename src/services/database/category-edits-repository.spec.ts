@@ -122,6 +122,27 @@ describe('category edits repository', () => {
       expect(updated).toMatchObject({ name: 'Food & dining', icon: 'pizza', colorSlot: 5 })
     })
 
+    it('restyles a category whose name is longer than the limit or shared, keeping the name', async () => {
+      const long = await addCategory('Weekend trips with family')
+      const pets = await addCategory('Pets')
+      await addCategory('PETS')
+
+      expect(
+        await updateCategory(long, { name: 'Weekend trips with family', icon: 'plane', colorSlot: 5 })
+      ).toMatchObject({ name: 'Weekend trips with family', icon: 'plane', colorSlot: 5 })
+      expect((await updateCategory(pets, { name: 'Pets', icon: 'bone', colorSlot: 2 })).icon).toBe('bone')
+    })
+
+    it('refuses Other and Uncategorized as a new name', async () => {
+      const pets = await addCategory('Pets')
+
+      await expect(updateCategory(pets, { name: 'Other', icon: null, colorSlot: 3 })).rejects.toThrow('reserved')
+      await expect(createStyledCategory({ name: 'uncategorized', icon: null, colorSlot: 3 })).rejects.toThrow(
+        'reserved'
+      )
+      expect(await names()).toEqual(['Pets'])
+    })
+
     it('refuses another category’s name, and any change to Other', async () => {
       const pets = await addCategory('Pets')
       await addCategory('Gym')

@@ -158,6 +158,27 @@ tags:
       CROP: category-edit-frame
 - runFlow:
     file: _check-story.yaml
+    label: organisms-categoryeditview--name-reserved in light
+    env:
+      STORY: organisms-categoryeditview--name-reserved
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--name-reserved in dark
+    env:
+      STORY: organisms-categoryeditview--name-reserved
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--name-reserved in extraDark
+    env:
+      STORY: organisms-categoryeditview--name-reserved
+      THEME: extraDark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
     label: organisms-categoryeditview--busy in light
     env:
       STORY: organisms-categoryeditview--busy

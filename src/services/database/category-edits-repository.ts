@@ -1,7 +1,7 @@
 import { categories, merchantCategoryGroups, transactions, type Category } from '@/db/schema'
 import { categoryKind } from '@/utils/category/category-kind'
 import type { CategoryIconKey } from '@/utils/category/category-icons'
-import { CATEGORY_NAME_MAX_LENGTH, sameCategoryName } from '@/utils/category/close-category-match'
+import { categoryNameProblem } from '@/utils/category/category-name-problem'
 import { and, count, eq, inArray, isNotNull, sum } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { getOrCreateCategory } from './category-names-repository'
@@ -48,14 +48,17 @@ export class CategoryNameTakenError extends Error {
   }
 }
 
-/** The trimmed name, or an error: empty, too long, or another category's (ignoring capitals and spacing). */
-async function checkName(db: AppDb, name: string, exceptId?: number): Promise<string> {
-  const trimmed = name.trim()
-  if (!trimmed || trimmed.length > CATEGORY_NAME_MAX_LENGTH) throw new Error(`Not a category name: "${name}"`)
+/**
+ * The trimmed name, or an error: empty, too long, Other or Uncategorized, or another category's (ignoring capitals and
+ * spacing). The name `current` has now always passes (categoryNameProblem).
+ */
+async function checkName(db: AppDb, name: string, current?: Category): Promise<string> {
   const stored = await db.select({ id: categories.id, name: categories.name }).from(categories)
-  const taken = stored.find((category) => category.id !== exceptId && sameCategoryName(category.name, trimmed))
-  if (taken) throw new CategoryNameTakenError(taken.name)
-  return trimmed
+  const others = stored.filter((category) => category.id !== current?.id).map((category) => category.name)
+  const problem = categoryNameProblem(name, others, current?.name)
+  if (problem?.kind === 'taken') throw new CategoryNameTakenError(problem.takenBy)
+  if (problem) throw new Error(`Not a category name (${problem.kind}): "${name}"`)
+  return name.trim()
 }
 
 /** A category made on Edit category from "+ New" (72): the name, icon and colour chosen there. Off the Home strip. */
@@ -84,7 +87,7 @@ export async function updateCategory(id: number, style: CategoryStyle): Promise<
   const current = await getCategory(db, id)
   const kind = categoryKind(current.name)
   if (kind === 'fixed') throw new Error(`${current.name} cannot change`)
-  const name = kind === 'builtIn' ? current.name : await checkName(db, style.name, id)
+  const name = kind === 'builtIn' ? current.name : await checkName(db, style.name, current)
   const [updated] = await db
     .update(categories)
     .set({ name, icon: style.icon, colorSlot: style.colorSlot })

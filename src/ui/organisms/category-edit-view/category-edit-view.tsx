@@ -15,11 +15,12 @@ import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { iconChoices, type CategoryIconKey } from '@/utils/category/category-icons'
 import type { CategoryKind } from '@/utils/category/category-kind'
 import { categoryLetter, categoryLook } from '@/utils/category/category-look'
-import { CATEGORY_NAME_MAX_LENGTH, sameCategoryName } from '@/utils/category/close-category-match'
+import { categoryNameProblem, type CategoryNameProblem } from '@/utils/category/category-name-problem'
+import { CATEGORY_NAME_MAX_LENGTH } from '@/utils/category/close-category-match'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { CircleAlert, RotateCw, Tag, Trash2 } from 'lucide-react-native'
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Keyboard, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { styles } from './category-edit-view.styles'
 
@@ -136,14 +137,21 @@ function Form({
   const [confirming, setConfirming] = useState(startConfirmDelete)
   const isBuiltIn = category.kind === 'builtIn'
   const trimmed = isBuiltIn ? category.name : name.trim()
-  const taken = isBuiltIn ? undefined : otherNames.find((other) => sameCategoryName(other, trimmed))
+  const problem = isBuiltIn ? null : categoryNameProblem(name, otherNames, isNew ? undefined : category.name)
   const shownName = trimmed || (isNew ? 'New category' : category.name)
   const look = categoryLook({ name: shownName, icon, colorSlot })
   const canDelete = !isNew && category.kind === 'yours'
 
   function save() {
-    if (!trimmed || taken || busy) return
+    if (problem || busy) return
     onSave({ name: trimmed, icon, colorSlot })
+  }
+
+  // The name field lets go of the focus first: otherwise Android gives it back when the dialog closes, and the
+  // keyboard comes up over the form.
+  function openConfirm() {
+    Keyboard.dismiss()
+    setConfirming(true)
   }
 
   function confirmDelete() {
@@ -209,12 +217,13 @@ function Form({
           leadingIcon={Tag}
           value={isBuiltIn ? category.name : name}
           onChangeText={setName}
-          maxLength={CATEGORY_NAME_MAX_LENGTH}
+          // A name made before the limit is shown whole, not cut.
+          maxLength={Math.max(CATEGORY_NAME_MAX_LENGTH, category.name.length)}
           autoCapitalize='sentences'
           returnKeyType='done'
           disabled={isBuiltIn}
           hint={isBuiltIn ? 'Built-in categories keep their name and can’t be deleted.' : undefined}
-          error={taken ? `${taken} already exists.` : undefined}
+          error={nameError(problem)}
         />
         <View>
           <Text
@@ -254,7 +263,7 @@ function Form({
               icon={Trash2}
               tone='destructive'
               disabled={busy}
-              onPress={() => setConfirming(true)}
+              onPress={openConfirm}
             />
             <Text
               variant='meta'
@@ -268,7 +277,7 @@ function Form({
       </KeyboardAwareScrollView>
       <FooterActionBar
         testID='category-edit-actions'
-        primary={{ label: 'Save', onPress: save, disabled: busy || !trimmed || !!taken, testID: 'category-edit-save' }}
+        primary={{ label: 'Save', onPress: save, disabled: busy || problem !== null, testID: 'category-edit-save' }}
       />
       <ConfirmDialog
         testID='category-edit-confirm'
@@ -282,6 +291,13 @@ function Form({
       />
     </>
   )
+}
+
+/** What the name field says is wrong; nothing for an empty name, where Save is simply off. */
+function nameError(problem: CategoryNameProblem | null): string | undefined {
+  if (problem?.kind === 'taken') return `${problem.takenBy} already exists.`
+  if (problem?.kind === 'reserved') return 'Rose keeps this name for expenses with no category of their own.'
+  return undefined
 }
 
 /** What the delete dialog says happens: where the expenses go, and that the Home strip loses it. */

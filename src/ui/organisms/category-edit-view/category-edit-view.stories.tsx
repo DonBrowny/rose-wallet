@@ -104,6 +104,9 @@ export const New: Story = {
 /** A name another category has, in other capitals: it says so, and Save is off. */
 export const NameTaken: Story = { args: { startName: 'groceries' } }
 
+/** Other, a name Rose keeps: it says so, and Save is off. */
+export const NameReserved: Story = { args: { startName: 'other' } }
+
 /** Saving: Save and Delete are off. */
 export const Busy: Story = { args: { busy: true } }
 
@@ -112,10 +115,10 @@ export const ConfirmDelete: Story = {
   args: { category: { ...PETS, count: 12, onStrip: true }, startConfirmDelete: true },
 }
 
-/** The longest name, a large count and total, on a phone 360 dp wide. */
+/** A name made before the 20-character limit, shown whole, a large count and total, on a phone 360 dp wide. */
 export const LongNarrow: Story = {
   args: {
-    category: { ...PETS, name: 'Weekend trips with fa', icon: 'plane', count: 123456, total: 98765432.5 },
+    category: { ...PETS, name: 'Weekend trips with family', icon: 'plane', count: 123456, total: 98765432.5 },
   },
   decorators: [narrow],
 }

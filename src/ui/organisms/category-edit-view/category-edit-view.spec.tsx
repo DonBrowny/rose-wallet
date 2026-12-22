@@ -12,6 +12,7 @@ const {
   BuiltInEnd,
   New,
   NameTaken,
+  NameReserved,
   Busy,
   ConfirmDelete,
   LongNarrow,
@@ -148,11 +149,43 @@ describe('CategoryEditView', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 
-  it('keeps a long name and large numbers at 360 dp, the name limited to 20 characters', async () => {
-    await render(<LongNarrow />)
+  it('keeps a name made before the limit whole, and saves a new colour under it', async () => {
+    const onSave = jest.fn()
+    await render(<LongNarrow onSave={onSave} />)
 
     expect(screen.getByText('1,23,456 expenses · ₹9,87,65,432.5')).toBeTruthy()
+    expect(nameInput().props.value).toBe('Weekend trips with family')
+    expect(nameInput().props.maxLength).toBe(25)
+    await fireEvent.press(screen.getByRole('radio', { name: 'Colour 1' }))
+    await fireEvent.press(save())
+    expect(onSave).toHaveBeenCalledWith({ name: 'Weekend trips with family', icon: 'plane', colorSlot: 0 })
+  })
+
+  it('limits a name to 20 characters', async () => {
+    await render(<Yours />)
+
     expect(nameInput().props.maxLength).toBe(20)
+  })
+
+  it('saves a category whose name another shares, without renaming it', async () => {
+    const onSave = jest.fn()
+    await render(
+      <Yours
+        otherNames={['PETS']}
+        onSave={onSave}
+      />
+    )
+
+    expect(screen.queryByText('PETS already exists.')).toBeNull()
+    await fireEvent.press(save())
+    expect(onSave).toHaveBeenCalledWith({ name: 'Pets', icon: 'paw-print', colorSlot: 6 })
+  })
+
+  it('refuses Other and Uncategorized, which Rose keeps', async () => {
+    await render(<NameReserved />)
+
+    expect(screen.getByText('Rose keeps this name for expenses with no category of their own.')).toBeTruthy()
+    expect(save().props.accessibilityState).toMatchObject({ disabled: true })
   })
 
   it('shows nothing while loading, and the error and gone states', async () => {
