@@ -67,7 +67,8 @@ tags:
 - assertVisible:
     id: 'settings-list'
 
-# The statement screens are not rebuilt yet (#118 to #120): they keep their old header.
+# The statement screens are not rebuilt yet (#118 to #120), but have the AppBar (#113): its Back and Android's Back
+# both return to Settings.
 - scrollUntilVisible:
     element:
       id: 'settings-past-imports'
@@ -75,22 +76,36 @@ tags:
 - assertVisible: 'Past imports, 1 file · undo it'
 - tapOn:
     id: 'settings-import'
-- assertVisible: 'Import Statement'
+- assertNotVisible:
+    id: 'settings-list'
+- assertVisible: 'Import a statement'
 - back
 - assertVisible:
     id: 'settings-import'
 - tapOn:
     id: 'settings-templates'
-- assertVisible: 'Statement Templates'
+- assertNotVisible:
+    id: 'settings-list'
+- assertVisible: 'Statement templates'
 - back
 - assertVisible:
     id: 'settings-templates'
 - tapOn:
     id: 'settings-past-imports'
-- assertVisible: 'Past Imports'
+- assertNotVisible:
+    id: 'settings-list'
+- assertVisible: 'Past imports'
 - back
 - assertVisible:
     id: 'settings-past-imports'
+- tapOn:
+    id: 'settings-templates'
+- assertNotVisible:
+    id: 'settings-list'
+- assertVisible: 'Statement templates'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'settings-templates'
 
 # About: the version from the app config, and back.
 - scrollUntilVisible:
