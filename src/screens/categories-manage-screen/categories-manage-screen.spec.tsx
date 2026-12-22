@@ -29,8 +29,8 @@ beforeEach(() => {
   jest.clearAllMocks()
   jest.mocked(getAllCategories).mockResolvedValue(ALL)
   jest.mocked(getCategoryUsage).mockResolvedValue([
-    { categoryId: 1, count: 84, total: 18000 },
-    { categoryId: 2, count: 2, total: 2049 },
+    { categoryId: 1, count: 84, total: 18000, lastUsed: null },
+    { categoryId: 2, count: 2, total: 2049, lastUsed: null },
   ])
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
@@ -90,7 +90,7 @@ describe('CategoriesManageScreen', () => {
 
 describe('toManagedCategories', () => {
   it('gives each category its kind, look, count and Home strip place', () => {
-    expect(toManagedCategories(ALL, [{ categoryId: 2, count: 2, total: 2049 }])).toEqual([
+    expect(toManagedCategories(ALL, [{ categoryId: 2, count: 2, total: 2049, lastUsed: null }])).toEqual([
       expect.objectContaining({
         id: 1,
         kind: 'builtIn',

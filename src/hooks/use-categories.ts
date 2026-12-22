@@ -9,10 +9,8 @@ import {
 import {
   createStyledCategory,
   deleteCategory,
-  getCategoryUsage,
   updateCategory,
   type CategoryStyle,
-  type CategoryUsage,
 } from '@/services/database/category-edits-repository'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
@@ -20,7 +18,7 @@ import { MERCHANT_CATEGORIES_QUERY_KEY } from './use-merchant-categories'
 
 export const FAVORITE_CATEGORIES_QUERY_KEY = ['favorite-categories'] as const
 export const ALL_CATEGORIES_QUERY_KEY = ['all-categories'] as const
-export const CATEGORY_USAGE_QUERY_KEY = ['category-usage'] as const
+export { CATEGORY_USAGE_QUERY_KEY, useCategoryUsage } from './use-category-usage'
 
 /** Every category, in the order they were made. */
 export function useGetAllCategories() {
@@ -89,17 +87,8 @@ export function useCreateCategory() {
 export function invalidateCategoryQueries(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: ALL_CATEGORIES_QUERY_KEY })
   queryClient.invalidateQueries({ queryKey: FAVORITE_CATEGORIES_QUERY_KEY })
-  queryClient.invalidateQueries({ queryKey: CATEGORY_USAGE_QUERY_KEY })
   queryClient.invalidateQueries({ queryKey: MERCHANT_CATEGORIES_QUERY_KEY })
   invalidateExpenseQueries(queryClient)
-}
-
-/** How many expenses each category has, and their total, all time (72, 73). */
-export function useCategoryUsage() {
-  return useQuery<CategoryUsage[]>({
-    queryKey: CATEGORY_USAGE_QUERY_KEY,
-    queryFn: getCategoryUsage,
-  })
 }
 
 /** Makes a category from Edit category (73), with the look chosen there. */

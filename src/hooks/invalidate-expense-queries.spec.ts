@@ -15,4 +15,14 @@ describe('invalidateExpenseQueries', () => {
     expect(queryClient.getQueryState([key, 2026, 6])?.isInvalidated).toBe(true)
     queryClient.clear()
   })
+
+  it('makes each category’s count and last use stale, for the pickers’ recent list', () => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['category-usage'], [])
+
+    invalidateExpenseQueries(queryClient)
+
+    expect(queryClient.getQueryState(['category-usage'])?.isInvalidated).toBe(true)
+    queryClient.clear()
+  })
 })

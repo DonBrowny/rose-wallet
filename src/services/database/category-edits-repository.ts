@@ -2,7 +2,7 @@ import { categories, merchantCategoryGroups, transactions, type Category } from 
 import { categoryKind } from '@/utils/category/category-kind'
 import type { CategoryIconKey } from '@/utils/category/category-icons'
 import { categoryNameProblem } from '@/utils/category/category-name-problem'
-import { and, count, eq, inArray, isNotNull, sum } from 'drizzle-orm'
+import { and, count, eq, inArray, isNotNull, max, sum } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { getOrCreateCategory } from './category-names-repository'
 import { getDrizzleDb } from './db'
@@ -16,13 +16,23 @@ export interface CategoryUsage {
   /** Counted expenses, all time. */
   count: number
   total: number
+  /** When one of its expenses was last added or changed, in ms: how recently the category was used (71). */
+  lastUsed: number | null
 }
 
-/** How many expenses each category has, and what they add up to, all time. Categories with none are left out. */
+/**
+ * How many expenses each category has, what they add up to, all time, and when one was last added, moved or edited.
+ * Categories with none are left out.
+ */
 export async function getCategoryUsage(): Promise<CategoryUsage[]> {
   const db = getDrizzleDb()
   const rows = await db
-    .select({ categoryId: transactions.categoryId, count: count(), total: sum(transactions.amount) })
+    .select({
+      categoryId: transactions.categoryId,
+      count: count(),
+      total: sum(transactions.amount),
+      lastUsed: max(transactions.updatedAt),
+    })
     .from(transactions)
     .where(and(countedExpenses(), isNotNull(transactions.categoryId)))
     .groupBy(transactions.categoryId)
@@ -30,6 +40,7 @@ export async function getCategoryUsage(): Promise<CategoryUsage[]> {
     categoryId: row.categoryId as number,
     count: row.count,
     total: Math.round(Number(row.total ?? 0) * 100) / 100,
+    lastUsed: row.lastUsed?.getTime() ?? null,
   }))
 }
 

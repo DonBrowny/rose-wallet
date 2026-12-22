@@ -18,6 +18,10 @@ export interface PickerCategory {
   id: number
   name: string
   look: CategoryLook
+  /** Counted expenses, for the search (71). */
+  expenseCount?: number
+  /** When an expense was last filed under it, in ms, for the search's recent ones. */
+  lastUsed?: number | null
 }
 
 export interface RecategoriseSheetProps {
