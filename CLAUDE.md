@@ -135,15 +135,7 @@ The pattern discovery system groups similar transaction SMS messages and creates
 
 ### State Management
 
-The app uses Zustand for global state management:
-
-- **Main store** (`src/hooks/use-store.ts`):
-  - `patternReview`: Manages pattern review workflow (transactions, current index)
-  - Actions: `setPatternReview`, `reviewNext`, `reviewPrev`, `finalizeReview`
-  - Uses Immer middleware for immutable updates
-  - Auto-generates selectors via `createSelectors` helper
-
-- **Pattern selector**: `use-store.ts` exports functions like `reviewNext()`, `finalizeReview()` that can be called from anywhere
+The app uses Zustand where state outlives a screen (`src/hooks/use-statement-import-store.ts`), and TanStack Query for data from the database. A screen's own state stays in the screen or a hook (`src/hooks/use-example-tagging.ts` holds the taps of the tagging screen).
 
 ### Navigation (Expo Router)
 
@@ -287,11 +279,10 @@ Prefilled, synthetic datasets for device tests, so a real-screen flow or a datab
 
 1. **Database migrations**: Run `pnpm db:generate` after schema changes in `src/db/schema.ts`. Migrations are in `src/drizzle/migrations/`.
 
-2. **Pattern review workflow**:
-   - User reviews transaction samples for a pattern
-   - Can edit merchant names, amounts, dates
-   - On finalize: builds final extraction template and updates pattern in DB
-   - Uses `finalizeReview()` from `use-store.ts`
+2. **Teaching a message format** (`src/screens/format-tagging-screen`, route `(shared)/pattern-review`):
+   - The user taps the amount and the merchant's words in up to three messages of the format; what the app read is tagged already
+   - Approve passes the tapped values to `PatternApprovalService.approve()`, which builds the extraction template and saves it
+   - A failed approval stays on the screen with an error; the taps are kept
 
 3. **MMKV storage**: Used for fast key-value storage (pattern samples, user preferences)
    - Access via `src/utils/mmkv/storage.ts`

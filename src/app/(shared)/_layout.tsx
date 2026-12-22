@@ -4,7 +4,6 @@ import { Stack } from 'expo-router'
 
 export default function SharedLayout() {
   const headerOptions = useHeaderOptions()
-  const patternReviewOptions = useScreenHeaderOptions({ title: 'Pattern Review', headerShown: false })
   const gettingStartedOptions = useScreenHeaderOptions({ title: 'Getting Started', headerShown: false })
   const importStatementOptions = useScreenHeaderOptions({ title: 'Import Statement' })
   const statementImportsOptions = useScreenHeaderOptions({ title: 'Past Imports' })
@@ -12,10 +11,6 @@ export default function SharedLayout() {
 
   return (
     <Stack screenOptions={headerOptions}>
-      <Stack.Screen
-        name='pattern-review'
-        options={patternReviewOptions}
-      />
       <Stack.Screen
         name='getting-started'
         options={gettingStartedOptions}
@@ -31,6 +26,10 @@ export default function SharedLayout() {
       />
       <Stack.Screen
         name='patterns'
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name='pattern-review'
         options={{ headerShown: false }}
       />
       <Stack.Screen
