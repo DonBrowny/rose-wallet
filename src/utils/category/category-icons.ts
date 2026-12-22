@@ -83,3 +83,72 @@ export type CategoryIconKey = keyof typeof CATEGORY_ICONS
 export function isCategoryIconKey(value: string | null | undefined): value is CategoryIconKey {
   return value != null && Object.hasOwn(CATEGORY_ICONS, value)
 }
+
+/** What TalkBack reads for each icon: the design's names in 73-Category-edit, and plain words for the others. */
+export const CATEGORY_ICON_LABELS: Record<CategoryIconKey, string> = {
+  utensils: 'Fork and knife',
+  'shopping-cart': 'Shopping cart',
+  car: 'Car',
+  receipt: 'Receipt',
+  'shopping-bag': 'Shopping bag',
+  'heart-pulse': 'Heart',
+  clapperboard: 'Clapperboard',
+  house: 'House',
+  gift: 'Gift',
+  'book-open': 'Book',
+  carrot: 'Carrot',
+  apple: 'Apple',
+  zap: 'Lightning',
+  bath: 'Bath',
+  droplet: 'Drop',
+  plane: 'Airplane',
+  dumbbell: 'Barbell',
+  bike: 'Bicycle',
+  gamepad: 'Game controller',
+  fuel: 'Gas pump',
+  music: 'Music notes',
+  smartphone: 'Phone',
+  sparkles: 'Sparkle',
+  shirt: 'T-shirt',
+  wifi: 'Wi-Fi',
+  baby: 'Baby',
+  bone: 'Bone',
+  coffee: 'Coffee',
+  'graduation-cap': 'Graduation cap',
+  'paw-print': 'Paw print',
+  pizza: 'Pizza',
+  scissors: 'Scissors',
+  wrench: 'Wrench',
+}
+
+/** The icons Edit category offers (73), in the order it draws them, after the letter. */
+export const PICKER_ICONS: readonly CategoryIconKey[] = [
+  'paw-print',
+  'bone',
+  'droplet',
+  'coffee',
+  'pizza',
+  'plane',
+  'bike',
+  'fuel',
+  'baby',
+  'dumbbell',
+  'graduation-cap',
+  'smartphone',
+  'wifi',
+  'scissors',
+  'sparkles',
+  'shirt',
+  'wrench',
+  'gamepad',
+  'music',
+]
+
+/**
+ * The icons to offer a category: the picker's, with its own icon first when the picker has none like it (a built-in
+ * category's fork and knife), so choosing another never loses it.
+ */
+export function iconChoices(own: string | null): CategoryIconKey[] {
+  if (!isCategoryIconKey(own) || PICKER_ICONS.includes(own)) return [...PICKER_ICONS]
+  return [own, ...PICKER_ICONS]
+}

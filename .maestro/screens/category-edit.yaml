@@ -1,0 +1,121 @@
+# Screen test of Edit category (73), #123, on its gallery stories: a tap on an icon or a colour changes the choice,
+# the name stops at 20 characters, a name another category has is refused, a built-in category's name cannot change
+# and it has no Delete, and the delete dialog asks first: Cancel and Android Back close it.
+#
+#   pnpm test:screens category-edit
+appId: com.rosewallet.app
+name: Edit category's stories
+tags:
+  - screens
+---
+- runFlow: ../common/restart-app.yaml
+
+# Pets (73): icon and colour choices.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-categoryeditview--playground
+      THEME: light
+- assertVisible: '1 expense · ₹1,240'
+- assertVisible:
+    id: 'category-edit-icon-paw-print'
+    checked: true
+- tapOn:
+    id: 'category-edit-icon-letter'
+- assertVisible:
+    id: 'category-edit-icon-letter'
+    checked: true
+- assertVisible:
+    id: 'category-edit-icon-paw-print'
+    checked: false
+- tapOn:
+    id: 'category-edit-icon-coffee'
+- assertVisible:
+    id: 'category-edit-icon-coffee'
+    checked: true
+- scrollUntilVisible:
+    element:
+      id: 'category-edit-colour-9'
+    direction: DOWN
+- tapOn:
+    id: 'category-edit-colour-9'
+- assertVisible:
+    id: 'category-edit-colour-9'
+    checked: true
+- assertVisible:
+    id: 'category-edit-colour-6'
+    checked: false
+
+# The name: 20 characters at most; another category's name is refused, and Save goes off.
+- scrollUntilVisible:
+    element:
+      id: 'category-edit-name'
+    direction: UP
+- tapOn:
+    id: 'category-edit-name'
+- eraseText: 10
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: 'Kids school uniforms and books'
+- assertVisible: 'Kids school uniforms'
+- eraseText: 30
+- inputText: 'DAIRY'
+- assertVisible: 'Dairy already exists.'
+# Save is in the footer, under the keyboard.
+- hideKeyboard
+- assertVisible:
+    id: 'category-edit-save'
+    enabled: false
+- tapOn:
+    id: 'category-edit-name'
+- eraseText: 10
+- hideKeyboard
+- assertVisible:
+    id: 'category-edit-save'
+    enabled: false
+- tapOn:
+    id: 'category-edit-name'
+- inputText: 'Cats'
+- hideKeyboard
+- assertVisible:
+    id: 'category-edit-save'
+    enabled: true
+
+# Delete asks first; Cancel and Android Back close the dialog.
+- scrollUntilVisible:
+    element:
+      id: 'category-edit-delete'
+    direction: DOWN
+- tapOn:
+    id: 'category-edit-delete'
+- assertVisible: 'Delete Pets?'
+- assertVisible: 'Its 1 expense moves to Other. Your totals stay the same.'
+- tapOn: 'Cancel'
+- assertNotVisible: 'Delete Pets?'
+- tapOn:
+    id: 'category-edit-delete'
+- assertVisible: 'Delete Pets?'
+- back
+- assertNotVisible: 'Delete Pets?'
+- assertVisible:
+    id: 'category-edit-delete'
+
+# A built-in category: the name is locked, its own icon comes after the letter, and there is no Delete.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-categoryeditview--built-in
+      THEME: light
+- assertVisible:
+    id: 'category-edit-name'
+    enabled: false
+- assertVisible: 'Built-in categories keep their name and can’t be deleted.'
+- assertVisible:
+    id: 'category-edit-icon-utensils'
+    checked: true
+- scrollUntilVisible:
+    element:
+      id: 'category-edit-colour-9'
+    direction: DOWN
+- assertNotVisible:
+    id: 'category-edit-delete'

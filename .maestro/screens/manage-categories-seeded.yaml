@@ -1,0 +1,193 @@
+# Screen test of Settings › Categories (72) and Edit category (73), #123, on the `standard` seed
+# (tools/device-data/seeds/standard.ts). The lists: Pets and Gym are the user's own, the rest built in, Other last and
+# closed. Gym becomes Climbing with the barbell on colour 5; Android Back leaves an edit unsaved. Food & dining keeps
+# its name and has no Delete, and takes the pizza. "+ New" makes Dairy with the drop. Pets is deleted after its
+# dialog: it leaves the Home strip, and its ₹899 shows in Other on Home and in its detail; Recategorise offers
+# Climbing and no Pets. It changes the seeded data, so it is marked `changes-data`. Afterwards
+# `pnpm device:data check manage-categories` checks the database.
+#
+#   pnpm test:screens manage-categories-seeded
+#   pnpm device:data check manage-categories
+#
+# seed: standard changes-data
+appId: com.rosewallet.app
+name: Manage categories on the standard seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- assertVisible: 'Pets, ₹899, \d+% of this month'
+
+# Categories, from Settings. Android Back and the on-screen Back both return to Settings.
+- tapOn: 'Settings'
+- tapOn:
+    id: 'settings-categories'
+- assertVisible:
+    id: 'categories-manage-list'
+- assertVisible: 'Home strip, Food & dining, Groceries, Transportation, Pets'
+- assertVisible:
+    id: 'categories-manage-yours'
+- assertVisible: 'Pets, 2 expenses, on the Home strip'
+- assertVisible: 'Gym, 2 expenses'
+- back
+- assertVisible:
+    id: 'settings-list'
+- tapOn:
+    id: 'settings-categories'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'settings-list'
+- tapOn:
+    id: 'settings-categories'
+# Other is last under Built in, and cannot be opened.
+- scrollUntilVisible:
+    element: 'Other, 0 expenses'
+    direction: DOWN
+- tapOn: 'Other, 0 expenses'
+- assertVisible:
+    id: 'categories-manage-list'
+- scrollUntilVisible:
+    element:
+      id: 'categories-manage-strip'
+    direction: UP
+
+# Edit Gym: Android Back leaves it as it was.
+- tapOn: 'Gym, 2 expenses'
+- assertVisible: 'Edit category'
+- assertVisible: '2 expenses · ₹5,000'
+- tapOn:
+    id: 'category-edit-name'
+- eraseText: 20
+- inputText: 'Lifting'
+- hideKeyboard
+- back
+- assertVisible: 'Gym, 2 expenses'
+
+# Rename and restyle Gym: Climbing, the barbell, colour 5.
+- tapOn: 'Gym, 2 expenses'
+- tapOn:
+    id: 'category-edit-name'
+- eraseText: 20
+- inputText: 'Climbing'
+- hideKeyboard
+- tapOn:
+    id: 'category-edit-icon-dumbbell'
+- scrollUntilVisible:
+    element:
+      id: 'category-edit-colour-4'
+    direction: DOWN
+- tapOn:
+    id: 'category-edit-colour-4'
+- assertVisible:
+    id: 'category-edit-delete'
+- tapOn:
+    id: 'category-edit-save'
+- assertVisible:
+    id: 'categories-manage-list'
+- assertVisible: 'Climbing, 2 expenses'
+- assertNotVisible: 'Gym, 2 expenses'
+
+# A name another category has is refused.
+- tapOn: 'Climbing, 2 expenses'
+- tapOn:
+    id: 'category-edit-name'
+- eraseText: 20
+- inputText: 'groceries'
+- assertVisible: 'Groceries already exists.'
+- hideKeyboard
+- assertVisible:
+    id: 'category-edit-save'
+    enabled: false
+- tapOn: 'Back'
+- assertVisible: 'Climbing, 2 expenses'
+
+# Food & dining is built in: its name cannot change and it has no Delete; its icon can.
+- tapOn: 'Food & dining, \d+ expenses, on the Home strip'
+- assertVisible:
+    id: 'category-edit-name'
+    enabled: false
+- assertVisible: 'Built-in categories keep their name and can’t be deleted.'
+- tapOn:
+    id: 'category-edit-icon-pizza'
+- scrollUntilVisible:
+    element:
+      id: 'category-edit-colour-9'
+    direction: DOWN
+- assertNotVisible:
+    id: 'category-edit-delete'
+- tapOn:
+    id: 'category-edit-save'
+- assertVisible: 'Food & dining, \d+ expenses, on the Home strip'
+
+# "+ New": Save waits for a name; Dairy, with the drop.
+- tapOn:
+    id: 'categories-manage-new'
+- assertVisible: 'New category'
+- assertVisible: 'No expenses yet'
+- assertVisible:
+    id: 'category-edit-save'
+    enabled: false
+- tapOn:
+    id: 'category-edit-name'
+- inputText: 'Dairy'
+- hideKeyboard
+- tapOn:
+    id: 'category-edit-icon-droplet'
+- tapOn:
+    id: 'category-edit-save'
+- assertVisible: 'Dairy, 0 expenses'
+
+# Delete Pets: Cancel keeps it; Delete moves its expenses to Other and takes it off the Home strip.
+- tapOn: 'Pets, 2 expenses, on the Home strip'
+- scrollUntilVisible:
+    element:
+      id: 'category-edit-delete'
+    direction: DOWN
+- tapOn:
+    id: 'category-edit-delete'
+- assertVisible: 'Delete Pets?'
+- assertVisible: 'Its 2 expenses move to Other. Your totals stay the same. It also leaves the Home strip.'
+- tapOn: 'Cancel'
+- assertNotVisible: 'Delete Pets?'
+- tapOn:
+    id: 'category-edit-delete'
+- tapOn: 'Delete'
+- assertVisible: 'Pets deleted. Its expenses are in Other.'
+- assertVisible:
+    id: 'categories-manage-list'
+- assertNotVisible: 'Pets, 2 expenses, on the Home strip'
+- assertVisible: 'Home strip, Food & dining, Groceries, Transportation'
+
+# Home shows it at once: Pets is off the strip, and Pet Planet's ₹899 is in Other.
+- tapOn: 'Back'
+- assertVisible: 'Categories, 3 on your home strip · add your own'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'home-add'
+- assertNotVisible: 'Pets, ₹899, \d+% of this month'
+- scrollUntilVisible:
+    element:
+      id: 'home-expense-3'
+    direction: DOWN
+- assertVisible:
+    id: 'home-expense-3-tile-icon'
+- tapOn:
+    id: 'home-expense-3'
+- assertVisible: 'Category, Other'
+
+# The pickers: Recategorise offers Climbing and Dairy, and no Pets or Gym.
+- tapOn:
+    id: 'expense-detail-recategorise'
+- scrollUntilVisible:
+    element: 'Climbing'
+    direction: DOWN
+- assertVisible: 'Dairy'
+- assertNotVisible: 'Pets'
+- assertNotVisible: 'Gym'
+- back
+- assertNotVisible: 'Move to a category'
+- tapOn:
+    id: 'expense-detail-back'
+- assertVisible:
+    id: 'home-add'

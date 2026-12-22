@@ -87,7 +87,7 @@ describe('SettingsScreen', () => {
     await renderSettings()
 
     expect(screen.getByLabelText('Monthly budget, ₹60,000 · resets on the 1st')).toBeTruthy()
-    expect(screen.getByLabelText('Categories, 4 on your home strip')).toBeTruthy()
+    expect(screen.getByLabelText('Categories, 4 on your home strip · add your own')).toBeTruthy()
     expect(screen.getByLabelText('Message formats, How each bank’s SMS is read, 2 to review')).toBeTruthy()
     expect(screen.getByLabelText('SMS access, On · tap to manage in Android settings, On')).toBeTruthy()
     expect(screen.getByLabelText('Past imports, 2 files · undo any of them')).toBeTruthy()
@@ -95,7 +95,7 @@ describe('SettingsScreen', () => {
   })
 
   it.each([
-    ['settings-categories', '/(shared)/home-strip'],
+    ['settings-categories', '/(shared)/settings/categories'],
     ['settings-formats', '/(shared)/patterns'],
     ['settings-import', '/(shared)/import-statement'],
     ['settings-templates', '/(shared)/statement-templates'],

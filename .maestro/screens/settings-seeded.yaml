@@ -1,4 +1,4 @@
-# Screen test of Settings, About and Home strip categories (#112) on the `standard` seed
+# Screen test of Settings, About and Home strip categories (#112, reached through Categories since #123) on the `standard` seed
 # (tools/device-data/seeds/standard.ts). Each row opens its screen, and the on-screen Back and Android's Back both
 # return to Settings. Saving four home strip categories changes the strip on Home; Cancel changes nothing. It ends
 # with "Show the tour again" and "Show onboarding again", which leave Settings for good.
@@ -18,7 +18,7 @@ tags:
 - assertVisible:
     id: 'settings-list'
 - assertVisible: 'Monthly budget, ₹60,000 · resets on the 1st'
-- assertVisible: 'Categories, 4 on your home strip'
+- assertVisible: 'Categories, 4 on your home strip · add your own'
 # The seed has no message formats, so nothing to review.
 - assertVisible: 'Message formats, How each bank’s SMS is read'
 # The loader allows SMS access.
@@ -131,30 +131,38 @@ tags:
 - assertVisible:
     id: 'settings-about'
 
-# Home strip categories: Cancel and Back change nothing.
+# Categories (72), from the row; its Home strip link opens Home strip categories. Cancel and Back change nothing and
+# come back to Categories, and Back there to Settings (Categories itself: manage-categories-seeded.yaml).
 - scrollUntilVisible:
     element:
       id: 'settings-categories'
     direction: UP
 - tapOn:
     id: 'settings-categories'
+- assertVisible:
+    id: 'categories-manage-list'
+- tapOn:
+    id: 'categories-manage-strip'
 - assertVisible: 'Home strip categories'
 - assertVisible: '4 of 4 selected'
 - tapOn: 'Pets'
 - assertVisible: '3 of 4 selected'
 - tapOn: 'Cancel'
 - assertVisible:
-    id: 'settings-list'
+    id: 'categories-manage-list'
 - tapOn:
-    id: 'settings-categories'
+    id: 'categories-manage-strip'
 - assertVisible: '4 of 4 selected'
 - tapOn: 'Pets'
 - back
 - assertVisible:
-    id: 'settings-list'
+    id: 'categories-manage-list'
 - tapOn:
-    id: 'settings-categories'
+    id: 'categories-manage-strip'
 - assertVisible: '4 of 4 selected'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'categories-manage-list'
 - tapOn: 'Back'
 - assertVisible:
     id: 'settings-list'
@@ -162,6 +170,8 @@ tags:
 # Save is off until four are chosen; then the strip on Home changes.
 - tapOn:
     id: 'settings-categories'
+- tapOn:
+    id: 'categories-manage-strip'
 - tapOn: 'Pets'
 - assertVisible:
     id: 'home-strip-save'
@@ -170,8 +180,12 @@ tags:
 - assertVisible: '4 of 4 selected'
 - tapOn: 'Save'
 - assertVisible:
+    id: 'categories-manage-list'
+- assertVisible: 'Home strip, Food & dining, Groceries, Transportation, Shopping'
+- tapOn: 'Back'
+- assertVisible:
     id: 'settings-list'
-- assertVisible: 'Categories, 4 on your home strip'
+- assertVisible: 'Categories, 4 on your home strip · add your own'
 - tapOn: 'Back'
 - assertVisible:
     id: 'home-add'

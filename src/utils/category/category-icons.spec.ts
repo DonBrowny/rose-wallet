@@ -21,7 +21,14 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react-native'
-import { CATEGORY_ICONS, isCategoryIconKey, type CategoryIconKey } from './category-icons'
+import {
+  CATEGORY_ICON_LABELS,
+  CATEGORY_ICONS,
+  iconChoices,
+  isCategoryIconKey,
+  PICKER_ICONS,
+  type CategoryIconKey,
+} from './category-icons'
 
 // The custom-icon picker of 73-Category-edit, by the design's names, with the key and the Lucide icon each
 // one is (design-request/DESIGN-TODO.md item 14).
@@ -68,5 +75,47 @@ describe('CATEGORY_ICONS', () => {
     expect(isCategoryIconKey('drop')).toBe(false)
     expect(isCategoryIconKey(null)).toBe(false)
     expect(isCategoryIconKey('toString')).toBe(false)
+  })
+})
+
+describe('PICKER_ICONS', () => {
+  it('offers the nineteen icons 73-Category-edit draws after the letter, in its order', () => {
+    expect(PICKER_ICONS.map((key) => PICKER.find(([, pickerKey]) => pickerKey === key)?.[0])).toEqual([
+      'paw print',
+      'bone',
+      'drop',
+      'coffee',
+      'pizza',
+      'airplane',
+      'bicycle',
+      'gas pump',
+      'baby',
+      'barbell',
+      'graduation cap',
+      'phone',
+      'wifi high',
+      'scissors',
+      'sparkle',
+      't shirt',
+      'wrench',
+      'game controller',
+      'music notes',
+    ])
+  })
+
+  it('names every icon for TalkBack', () => {
+    for (const key of Object.keys(CATEGORY_ICONS) as CategoryIconKey[]) expect(CATEGORY_ICON_LABELS[key]).toBeTruthy()
+  })
+})
+
+describe('iconChoices', () => {
+  it('puts a category’s own icon first when the picker has none like it', () => {
+    expect(iconChoices('utensils')).toEqual(['utensils', ...PICKER_ICONS])
+  })
+
+  it('offers the picker as it is for a letter, a picker icon or a key the app does not know', () => {
+    expect(iconChoices(null)).toEqual(PICKER_ICONS)
+    expect(iconChoices('pizza')).toEqual(PICKER_ICONS)
+    expect(iconChoices('rocket')).toEqual(PICKER_ICONS)
   })
 })

@@ -76,7 +76,7 @@ export function SettingsScreen() {
         resetOpen={open === 'reset'}
         onBack={() => router.back()}
         onBudget={() => setOpen('budget')}
-        onCategories={() => router.push('/(shared)/home-strip')}
+        onCategories={() => router.push('/(shared)/settings/categories')}
         onMessageFormats={() => router.push('/(shared)/patterns')}
         onSmsAccess={manageSms}
         onImport={() => router.push('/(shared)/import-statement')}
