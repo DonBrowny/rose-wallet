@@ -26,11 +26,11 @@ export const statementImport: Check = {
         'SELECT template_id, file_name, account, row_count, inserted_count, duplicate_count FROM statement_imports'
       )
       .all()
-    // A statement date is local midnight on the phone. Twelve hours on, its UTC date is that day in any time zone
-    // from UTC-12 to UTC+12, so the check reads the same day on the Mac as the phone shows.
+    // A statement date is stored at local noon on the phone. Read in this computer's time zone, it is the same day
+    // as long as the two zones are less than 12 hours apart.
     const rows = db
       .prepare(
-        `SELECT date(occurred_at + 43200, 'unixepoch') AS day, amount, type, source, description
+        `SELECT date(occurred_at, 'unixepoch', 'localtime') AS day, amount, type, source, description
          FROM transactions ORDER BY occurred_at, id`
       )
       .all() as unknown as { day: string; amount: number; type: string; source: string; description: string | null }[]
