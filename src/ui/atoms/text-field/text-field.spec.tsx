@@ -5,7 +5,7 @@ import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { LockKeyhole } from 'lucide-react-native'
 import { createRef, useState } from 'react'
-import { StyleSheet, TextInput } from 'react-native'
+import { StyleSheet, TextInput, View } from 'react-native'
 import { TextField, type TextFieldHandle, type TextFieldProps } from './text-field'
 import * as stories from './text-field.stories'
 
@@ -262,6 +262,18 @@ describe('TextField', () => {
     )
 
     expect(getIcon(LockKeyhole).props.stroke).toBe(theme.colors.iconSubtle)
+  })
+
+  it('draws what it is given at its end, after the input', async () => {
+    await render(
+      <TextField
+        value='Pet'
+        trailing={<View testID='clear' />}
+      />
+    )
+
+    const frame = input().parent!
+    expect(frame.children.at(-1)).toBe(screen.getByTestId('clear'))
   })
 
   it('cannot be edited when disabled, and draws the disabled colours', async () => {

@@ -11,6 +11,7 @@ import {
   type ComponentRef,
   type ForwardRefExoticComponent,
   type MemoExoticComponent,
+  type ReactNode,
   type Ref,
   type RefAttributes,
 } from 'react'
@@ -60,6 +61,8 @@ export interface TextFieldProps extends Omit<
   disabled?: boolean
   /** An icon at the start of the field, in iconSubtle. */
   leadingIcon?: LucideIcon
+  /** At the end of the field, after the text: a button such as Clear. */
+  trailing?: ReactNode
   /** Layout of the whole block: label, field and message. */
   style?: StyleProp<ViewStyle>
   /** For stories and tests: draws the focused edge without focus, like Pressable's testOnly_pressed. */
@@ -80,6 +83,7 @@ export function TextField({
   error,
   disabled = false,
   leadingIcon,
+  trailing,
   style,
   testOnly_focused = false,
   onFocus,
@@ -149,6 +153,7 @@ export function TextField({
           // stylesheet sets fonts. The field's style comes after it and sets the colour and layout.
           style={[textStyles.text('body', 'regular', 'primary', false, false), styles.input(disabled)]}
         />
+        {trailing}
       </Pressable>
       {message ? (
         <View
