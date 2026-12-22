@@ -3,7 +3,7 @@ import { StepDots } from '@/ui/atoms/step-dots/step-dots'
 import { Surface } from '@/ui/atoms/surface/surface'
 import { Text } from '@/ui/atoms/text/text'
 import { TextButton } from '@/ui/atoms/text-button/text-button'
-import { TextField } from '@/ui/atoms/text-field/text-field'
+import { TextField, type TextFieldHandle } from '@/ui/atoms/text-field/text-field'
 import { ColumnRoleCard } from '@/ui/molecules/column-role-card/column-role-card'
 import type { ColumnRoleChoice } from '@/ui/molecules/column-role-card/column-roles'
 import { FooterActionBar, type FooterActionBarProps } from '@/ui/molecules/footer-action-bar/footer-action-bar'
@@ -20,7 +20,7 @@ import {
 import type { TemplateBuilderField } from '@/utils/statement-template-builder/template-builder-state'
 import type { StatementColumnRole } from '@/utils/statement/types'
 import { Calendar, Info, TriangleAlert } from 'lucide-react-native'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 import { NOTE_ICON_SIZE, QUESTION_ICON_SIZE, STEP_BARS_WIDTH, styles } from './template-builder-view.styles'
 
@@ -493,19 +493,11 @@ function saveBody(model: SaveStepModel, props: TemplateBuilderViewProps, testID:
           </Surface>
         </>
       )}
-      <TextField
-        testID={`${testID}-name`}
-        label='Name'
-        value={model.name}
-        placeholder='e.g. Savings account'
-        onChangeText={(value) => actions.onEditField('name', value)}
-      />
-      <TextField
-        testID={`${testID}-bank`}
-        label='Bank'
-        value={model.bank}
-        placeholder='e.g. Example Bank'
-        onChangeText={(value) => actions.onEditField('bank', value)}
+      <NameFields
+        name={model.name}
+        bank={model.bank}
+        onEditField={actions.onEditField}
+        testID={testID}
       />
     </View>
   )
@@ -516,7 +508,7 @@ function saveBody(model: SaveStepModel, props: TemplateBuilderViewProps, testID:
     disabled: !model.canSave || saving,
     testID: `${testID}-save`,
   }
-  const back = { label: 'Back', onPress: actions.onBack, testID: `${testID}-back` }
+  const back = { label: 'Back', onPress: actions.onBack, disabled: saving, testID: `${testID}-back` }
   return {
     content,
     // 48: the template can't read the file, so Back is the one filled button and Save waits
@@ -533,4 +525,38 @@ function saveBody(model: SaveStepModel, props: TemplateBuilderViewProps, testID:
         }
       : { secondary: { ...back, kind: 'primary' }, primary: { ...save, kind: 'secondary' } },
   }
+}
+
+interface NameFieldsProps {
+  name: string
+  bank: string
+  onEditField: TemplateBuilderActions['onEditField']
+  testID: string
+}
+
+/** Name, then Bank: the keyboard's Next moves on to Bank. */
+function NameFields({ name, bank, onEditField, testID }: NameFieldsProps) {
+  const bankRef = useRef<TextFieldHandle>(null)
+  return (
+    <>
+      <TextField
+        testID={`${testID}-name`}
+        label='Name'
+        value={name}
+        placeholder='e.g. Savings account'
+        returnKeyType='next'
+        submitBehavior='submit'
+        onSubmitEditing={() => bankRef.current?.focus()}
+        onChangeText={(value) => onEditField('name', value)}
+      />
+      <TextField
+        ref={bankRef}
+        testID={`${testID}-bank`}
+        label='Bank'
+        value={bank}
+        placeholder='e.g. Example Bank'
+        onChangeText={(value) => onEditField('bank', value)}
+      />
+    </>
+  )
 }

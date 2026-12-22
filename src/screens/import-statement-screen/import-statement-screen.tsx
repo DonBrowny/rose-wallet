@@ -213,9 +213,10 @@ export function ImportStatementScreen() {
   const allCategories = usePickerCategories()
   const state = useStatementImportStore()
   const { step, purpose, builder } = state
-  const back = importBackAction(step, purpose, builder?.step)
-  const dryRun = useDryRun(builder)
   const [saving, setSaving] = useState(false)
+  // While a template saves, Back waits: the save would move the flow on from wherever Back went
+  const back = saving ? 'ignore' : importBackAction(step, purpose, builder?.step)
+  const dryRun = useDryRun(builder)
 
   // Nothing of an unfinished import outlives the screen: no bytes, no password, no plan
   useEffect(() => () => useStatementImportStore.getState().reset(), [])

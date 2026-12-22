@@ -150,14 +150,8 @@ tags:
 - tapOn:
     id: 'builder-name'
 - inputText: 'Coastal savings'
-# The keyboard covers the Bank field
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: 'builder-bank'
-    direction: DOWN
-- tapOn:
-    id: 'builder-bank'
+# The keyboard's Next moves on to Bank
+- pressKey: Enter
 - inputText: 'Sample Coastal Bank'
 - hideKeyboard
 - assertVisible:
@@ -184,7 +178,10 @@ tags:
       visible:
         id: 'import-step-merchants'
     commands:
-      - back
+      # The on-screen Done: after a template is saved, Android Back did not reach the app on a freshly booted
+      # Pixel_9 (see the pull request). import-statement-seeded checks Android Back on this step.
+      - tapOn:
+          id: 'import-merchants-done'
 - extendedWaitUntil:
     visible:
       id: 'import-step-done'

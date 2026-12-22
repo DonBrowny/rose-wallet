@@ -1,13 +1,25 @@
 import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, TextInput } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import type { TemplateBuilderActions } from './template-builder-view'
 import * as stories from './template-builder-view.stories'
 
 const all = composeStories(stories)
-const { Header, Columns, RoleSheet, DateFormat, Amount, Preview, PreviewUnnamed, PreviewSaving, PreviewError } = all
+const {
+  Header,
+  HeaderLong,
+  DateFormatAnswered,
+  Columns,
+  RoleSheet,
+  DateFormat,
+  Amount,
+  Preview,
+  PreviewUnnamed,
+  PreviewSaving,
+  PreviewError,
+} = all
 
 function mockActions(): jest.Mocked<TemplateBuilderActions> {
   return {
@@ -44,6 +56,16 @@ describe('TemplateBuilderView', () => {
     expect(actions.onSelectRow).toHaveBeenCalledWith(5)
     await fireEvent.press(screen.getByText('Choose another file'))
     expect(actions.onLeave).toHaveBeenCalled()
+  })
+
+  it('shows 20 rows of a long statement, then more on request', async () => {
+    await show(<HeaderLong />)
+    expect(screen.getByTestId('builder-grid-row-19')).toBeTruthy()
+    expect(screen.queryByTestId('builder-grid-row-20')).toBeNull()
+
+    await fireEvent.press(screen.getByText('Show more rows'))
+    expect(screen.getByTestId('builder-grid-row-29')).toBeTruthy()
+    expect(screen.queryByText('Show more rows')).toBeNull()
   })
 
   it('keeps the checklist in view, says what is missing above the buttons, and waits for it', async () => {
@@ -103,6 +125,13 @@ describe('TemplateBuilderView', () => {
     expect(actions.onChooseDateFormat).toHaveBeenCalledWith('dd-MM-yyyy')
   })
 
+  it('goes on once the date question is answered', async () => {
+    await show(<DateFormatAnswered />)
+    expect(screen.getByRole('radio', { name: /^Day first/ }).props.accessibilityState).toMatchObject({ checked: true })
+    expect(isDisabled('builder-next')).toBe(false)
+    expect(screen.queryByTestId('builder-problem')).toBeNull()
+  })
+
   it('asks what credits and debits end with in the one Amount column', async () => {
     const actions = mockActions()
     await show(<Amount actions={actions} />)
@@ -129,6 +158,11 @@ describe('TemplateBuilderView', () => {
     expect(screen.getByText('−₹180.00')).toBeTruthy()
     await fireEvent.changeText(screen.getByTestId('builder-name'), 'Savings')
     expect(actions.onEditField).toHaveBeenCalledWith('name', 'Savings')
+    // The keyboard's Next on Name moves on to Bank
+    const focus = jest.spyOn(TextInput.prototype as unknown as { focus: () => void }, 'focus')
+    expect(screen.getByTestId('builder-name').props.returnKeyType).toBe('next')
+    await fireEvent(screen.getByTestId('builder-name'), 'submitEditing')
+    expect(focus).toHaveBeenCalledTimes(1)
     await fireEvent.press(screen.getByText('Save and import'))
     expect(actions.onSave).toHaveBeenCalled()
   })
@@ -141,6 +175,7 @@ describe('TemplateBuilderView', () => {
     await show(<PreviewSaving />)
     expect(screen.getByText('Saving…')).toBeTruthy()
     expect(isDisabled('builder-save')).toBe(true)
+    expect(isDisabled('builder-back')).toBe(true)
   })
 
   it('says why the template cannot read the file, with Back as the one filled button', async () => {

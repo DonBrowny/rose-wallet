@@ -232,28 +232,63 @@ describe('ImportStatementScreen', () => {
     await renderScreen()
     await fireEvent.press(screen.getByTestId('builder-grid-row-3'))
     await fireEvent.press(screen.getByTestId('builder-next'))
-    await fireEvent.press(screen.getByTestId('builder-column-2-role'))
+    // A mark Rose didn't make: Sr.No. as the reference
+    await fireEvent.press(screen.getByTestId('builder-column-0-role'))
     await fireEvent.press(screen.getByRole('radio', { name: /^Reference/ }))
-    await fireEvent.press(screen.getByTestId('builder-role-sheet-done'))
-    await fireEvent.press(screen.getByTestId('builder-column-2-role'))
-    await fireEvent.press(screen.getByRole('radio', { name: /^Description/ }))
     await fireEvent.press(screen.getByTestId('builder-role-sheet-done'))
     await fireEvent.press(screen.getByTestId('builder-next'))
     expect(screen.getByLabelText('Step 3 of 3 · Check and name')).toBeTruthy()
 
-    // On-screen Back: the columns; Android Back: the header row, still chosen; then Start
+    // On-screen Back: the columns; Android Back: the header row, still chosen
     await fireEvent.press(screen.getByTestId('builder-back'))
     expect(screen.getByLabelText('Step 2 of 3 · Columns')).toBeTruthy()
     expect(await pressAndroidBack()).toBe(true)
     expect(screen.getByLabelText('Step 1 of 3 · Header row')).toBeTruthy()
     expect(screen.getByTestId('builder-grid-row-3').props.accessibilityState).toEqual({ selected: true })
+    // Tapping the chosen row again keeps the marks
+    await fireEvent.press(screen.getByTestId('builder-grid-row-3'))
     await fireEvent.press(screen.getByTestId('builder-next'))
+    expect(screen.getByRole('button', { name: 'Sr.No.: Reference. Change' })).toBeTruthy()
     await fireEvent.press(screen.getByTestId('builder-next'))
     expect(screen.getByLabelText('Step 3 of 3 · Check and name')).toBeTruthy()
     expect(await pressAndroidBack()).toBe(true)
     expect(await pressAndroidBack()).toBe(true)
     expect(await pressAndroidBack()).toBe(true)
     expect(screen.getByText('Choose file')).toBeTruthy()
+  })
+
+  it('closes only the role sheet on Android Back', async () => {
+    buildFrom()
+    await renderScreen()
+    await fireEvent.press(screen.getByTestId('builder-grid-row-3'))
+    await fireEvent.press(screen.getByTestId('builder-next'))
+    await fireEvent.press(screen.getByTestId('builder-column-0-role'))
+    expect(screen.getByText('What is in “Sr.No.”?')).toBeTruthy()
+
+    expect(await pressAndroidBack()).toBe(true)
+    expect(screen.queryByText('What is in “Sr.No.”?')).toBeNull()
+    expect(screen.getByLabelText('Step 2 of 3 · Columns')).toBeTruthy()
+  })
+
+  it('ignores Back while the template saves', async () => {
+    let finish: (result: 'importing') => void = () => {}
+    actions.saveTemplate.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    buildFrom()
+    await renderScreen()
+    await fireEvent.press(screen.getByTestId('builder-grid-row-3'))
+    await fireEvent.press(screen.getByTestId('builder-next'))
+    await fireEvent.press(screen.getByTestId('builder-next'))
+    await fireEvent.changeText(screen.getByTestId('builder-name'), 'Rewards card')
+    await fireEvent.changeText(screen.getByTestId('builder-bank'), 'Example Bank')
+    // The press settles with the save, so it is awaited last
+    const pressing = fireEvent.press(screen.getByTestId('builder-save'))
+
+    expect(await screen.findByText('Saving…')).toBeTruthy()
+    expect(screen.getByTestId('builder-back').props.accessibilityState).toMatchObject({ disabled: true })
+    expect(await pressAndroidBack()).toBe(true)
+    expect(screen.getByLabelText('Step 3 of 3 · Check and name')).toBeTruthy()
+    finish('importing')
+    await pressing
   })
 
   it('goes back to the templates once a template built from the list is saved', async () => {
