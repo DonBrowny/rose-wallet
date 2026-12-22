@@ -47,6 +47,13 @@ tags:
 - back
 - assertVisible:
     id: 'home-add'
+# The ticket's form of the link, with two slashes.
+- openLink: 'rosewallet://settings'
+- assertVisible:
+    id: 'settings-list'
+- back
+- assertVisible:
+    id: 'home-add'
 - openLink: 'rosewallet:///settings/about'
 - assertVisible:
     id: 'about-version'
