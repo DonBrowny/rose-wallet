@@ -187,6 +187,21 @@ describe('routes', () => {
     expect(app.getPathname()).toBe('/history')
   })
 
+  it.each([
+    ['/onboarding', 'Onboarding'],
+    ['/getting-started', 'Getting started'],
+  ])('comes back to Settings from %s opened again from Settings', async (path, name) => {
+    await open('/')
+    await screen.findByText('Home')
+    await testRouter.push('/settings')
+
+    await testRouter.push(path)
+    expect(await screen.findByText(name)).toBeOnTheScreen()
+    await testRouter.back('/settings')
+    await testRouter.back('/')
+    expect(await screen.findByText('Home')).toBeOnTheScreen()
+  })
+
   it('opens Settings from Home, About from Settings, and goes back the same way', async () => {
     await open('/')
     await screen.findByText('Home')

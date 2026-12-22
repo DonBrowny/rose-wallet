@@ -40,16 +40,16 @@ export function SettingsScreen() {
     else sms.allow()
   }
 
+  // Opened on top of Settings, so Back comes back here. The first-run flags stay set: Home under the stack reads them
+  // when it is focused, and would send the user straight back into the screen.
   function showOnboarding() {
-    storage.set(MMKV_KEYS.APP.ONBOARDING_COMPLETED, false)
-    router.replace('/onboarding')
+    router.push('/onboarding')
   }
 
   function showTour() {
-    storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, false)
     storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN_AT, Date.now().toString())
     storage.set(MMKV_KEYS.PATTERNS.REVIEW_GUIDE_SEEN, false)
-    router.replace('/getting-started')
+    router.push('/getting-started')
   }
 
   function reset() {

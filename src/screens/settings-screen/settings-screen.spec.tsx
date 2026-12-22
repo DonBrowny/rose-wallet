@@ -161,8 +161,8 @@ describe('SettingsScreen', () => {
 
     await fireEvent.press(screen.getByTestId('settings-onboarding'))
 
-    expect(storage.getBoolean(MMKV_KEYS.APP.ONBOARDING_COMPLETED)).toBe(false)
-    expect(mockRouter.replace).toHaveBeenCalledWith('/onboarding')
+    expect(storage.getBoolean(MMKV_KEYS.APP.ONBOARDING_COMPLETED)).toBe(true)
+    expect(mockRouter.push).toHaveBeenCalledWith('/onboarding')
   })
 
   it('shows the tour again', async () => {
@@ -172,9 +172,9 @@ describe('SettingsScreen', () => {
 
     await fireEvent.press(screen.getByTestId('settings-tour'))
 
-    expect(storage.getBoolean(MMKV_KEYS.APP.GETTING_STARTED_SEEN)).toBe(false)
+    expect(storage.getBoolean(MMKV_KEYS.APP.GETTING_STARTED_SEEN)).toBe(true)
     expect(storage.getBoolean(MMKV_KEYS.PATTERNS.REVIEW_GUIDE_SEEN)).toBe(false)
-    expect(mockRouter.replace).toHaveBeenCalledWith('/getting-started')
+    expect(mockRouter.push).toHaveBeenCalledWith('/getting-started')
   })
 
   it('does nothing when the reset is cancelled', async () => {
