@@ -12,7 +12,7 @@ import { REVIEW_CARD_HEIGHT } from '@/ui/molecules/review-card/review-card.style
 import { ReviewListCard } from '@/ui/molecules/review-list-card/review-list-card'
 import { RecategoriseSheet } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { ReviewDeck, type ReviewDeckProps } from '@/ui/organisms/review-deck/review-deck'
-import { KEYBOARD_ROOM } from '@/ui/molecules/close-match-note/close-match-note'
+import { SEARCH_KEYBOARD_ROOM } from '@/ui/molecules/category-search/category-search'
 import { FlashList } from '@shopify/flash-list'
 import {
   Braces,
@@ -79,10 +79,10 @@ export function SmsReviewView(props: SmsReviewViewProps) {
       <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
-        // A field stays above the keyboard, with room under it for its close match or line, and the buttons
-        // under it take the first tap.
+        // A field stays above the keyboard, with room under it for its close match, its line or the first results
+        // of the search, and the buttons under it take the first tap.
         keyboardShouldPersistTaps='handled'
-        bottomOffset={KEYBOARD_ROOM}
+        bottomOffset={SEARCH_KEYBOARD_ROOM}
       >
         <Banners {...props} />
         <View style={styles.count}>

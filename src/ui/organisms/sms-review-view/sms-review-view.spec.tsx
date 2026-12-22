@@ -22,6 +22,8 @@ const {
   NarrowList,
   NamingCategory,
   CategoryCreated,
+  ManyCategories,
+  SearchingCategory,
 } = composeStories(stories)
 
 const PETS = { id: 40, name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 6 } } as const
@@ -198,6 +200,21 @@ describe('SmsReviewView', () => {
       await renderView(<CategoryCreated />)
       expect(screen.getByRole('button', { name: 'Pets', selected: true })).toBeTruthy()
       expect(screen.getByText('Pets added. Change its icon or colour any time in Settings › Categories.')).toBeTruthy()
+    })
+
+    it('past 12 categories, shows "Search" under the card in place of "+ New", and the search when open (71)', async () => {
+      await renderView(<ManyCategories />)
+      expect(screen.getByTestId('review-category-search')).toBeTruthy()
+      expect(screen.queryByTestId('review-category-new')).toBeNull()
+
+      await renderView(<SearchingCategory />)
+      expect(screen.getByText('Create “Pet care”')).toBeTruthy()
+    })
+
+    it('past 12 categories, shows the search in the list’s sheet', async () => {
+      await renderView(<ManyCategories mode='list' />)
+      await press('Category for Apollo Pharmacy, Health')
+      expect(screen.getByTestId('recategorise-search-input')).toBeTruthy()
     })
   })
 })

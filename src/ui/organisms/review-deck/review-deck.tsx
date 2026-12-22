@@ -16,8 +16,8 @@ export interface ReviewDeckProps {
   onSelectCategory: (spend: ReviewSpend, categoryId: number) => void
   /** Makes a category from "+ New" (66), or gives back the one with that name in other capitals. */
   onCreateCategory?: (name: string) => Promise<PickerCategory>
-  /** Opens the chips naming a category (67), or just after making one (68): for the gallery. */
-  startChips?: Pick<CategoryChipsProps, 'startNaming' | 'startCreated' | 'startFailed'>
+  /** Opens the chips naming a category (67), just after making one (68), or searching (71): for the gallery. */
+  startChips?: Pick<CategoryChipsProps, 'startNaming' | 'startCreated' | 'startFailed' | 'startQuery'>
   /** Each resolves to whether it was done: if not, the card comes back. */
   onAdd: (spend: ReviewSpend) => Promise<boolean>
   onSkip: (spend: ReviewSpend) => Promise<boolean>

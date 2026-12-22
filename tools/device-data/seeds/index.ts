@@ -4,6 +4,7 @@ import { csvExport } from './csv-export'
 import { empty } from './empty'
 import { freshInstall } from './fresh-install'
 import { legacyCategories } from './legacy-categories'
+import { manyCategories } from './many-categories'
 import { messageFormats } from './message-formats'
 import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
@@ -21,6 +22,7 @@ export const SEEDS: readonly Seed[] = [
   paceAhead,
   legacyCategories,
   messageFormats,
+  manyCategories,
   csvExport,
   freshInstall,
   statements,

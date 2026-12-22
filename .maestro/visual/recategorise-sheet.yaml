@@ -73,23 +73,23 @@ tags:
       CROP: recategorise-sheet
 - runFlow:
     file: _check-story.yaml
-    label: organisms-recategorisesheet--many-categories in light
+    label: organisms-recategorisesheet--twelve-categories in light
     env:
-      STORY: organisms-recategorisesheet--many-categories
+      STORY: organisms-recategorisesheet--twelve-categories
       THEME: light
       CROP: recategorise-sheet
 - runFlow:
     file: _check-story.yaml
-    label: organisms-recategorisesheet--many-categories in dark
+    label: organisms-recategorisesheet--twelve-categories in dark
     env:
-      STORY: organisms-recategorisesheet--many-categories
+      STORY: organisms-recategorisesheet--twelve-categories
       THEME: dark
       CROP: recategorise-sheet
 - runFlow:
     file: _check-story.yaml
-    label: organisms-recategorisesheet--many-categories in extraDark
+    label: organisms-recategorisesheet--twelve-categories in extraDark
     env:
-      STORY: organisms-recategorisesheet--many-categories
+      STORY: organisms-recategorisesheet--twelve-categories
       THEME: extraDark
       CROP: recategorise-sheet
 - runFlow:
@@ -216,5 +216,152 @@ tags:
     label: organisms-recategorisesheet--create-failed in extraDark
     env:
       STORY: organisms-recategorisesheet--create-failed
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search in light
+    env:
+      STORY: organisms-recategorisesheet--search
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search in dark
+    env:
+      STORY: organisms-recategorisesheet--search
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search in extraDark
+    env:
+      STORY: organisms-recategorisesheet--search
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-typing in light
+    env:
+      STORY: organisms-recategorisesheet--search-typing
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-typing in dark
+    env:
+      STORY: organisms-recategorisesheet--search-typing
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-typing in extraDark
+    env:
+      STORY: organisms-recategorisesheet--search-typing
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-exact-name in light
+    env:
+      STORY: organisms-recategorisesheet--search-exact-name
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-exact-name in dark
+    env:
+      STORY: organisms-recategorisesheet--search-exact-name
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-exact-name in extraDark
+    env:
+      STORY: organisms-recategorisesheet--search-exact-name
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-nothing-found in light
+    env:
+      STORY: organisms-recategorisesheet--search-nothing-found
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-nothing-found in dark
+    env:
+      STORY: organisms-recategorisesheet--search-nothing-found
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-nothing-found in extraDark
+    env:
+      STORY: organisms-recategorisesheet--search-nothing-found
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-created in light
+    env:
+      STORY: organisms-recategorisesheet--search-created
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-created in dark
+    env:
+      STORY: organisms-recategorisesheet--search-created
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-created in extraDark
+    env:
+      STORY: organisms-recategorisesheet--search-created
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-create-failed in light
+    env:
+      STORY: organisms-recategorisesheet--search-create-failed
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-create-failed in dark
+    env:
+      STORY: organisms-recategorisesheet--search-create-failed
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-create-failed in extraDark
+    env:
+      STORY: organisms-recategorisesheet--search-create-failed
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-without-create in light
+    env:
+      STORY: organisms-recategorisesheet--search-without-create
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-without-create in dark
+    env:
+      STORY: organisms-recategorisesheet--search-without-create
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--search-without-create in extraDark
+    env:
+      STORY: organisms-recategorisesheet--search-without-create
       THEME: extraDark
       CROP: recategorise-sheet

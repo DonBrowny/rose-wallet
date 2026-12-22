@@ -11,6 +11,7 @@ import {
   type ComponentRef,
   type ForwardRefExoticComponent,
   type MemoExoticComponent,
+  type ReactNode,
   type Ref,
   type RefAttributes,
 } from 'react'
@@ -26,6 +27,7 @@ import {
 } from 'react-native'
 import { withUnistyles } from 'react-native-unistyles'
 import { inputColorProps, styles, type TextFieldState } from './text-field.styles'
+import { useTypedText } from './use-typed-text'
 
 // A TextInput takes its placeholder, cursor and selection colours as props. withUnistyles maps them
 // from the theme, and updates them when the theme changes.
@@ -33,11 +35,24 @@ export const ThemedTextInput = withUnistyles(TextInput, inputColorProps)
 // @gorhom/bottom-sheet 5.2.14 declares the ref of BottomSheetTextInput as Gesture Handler's `TextInput`, which React
 // Native 0.88's types make the component, not an instance (gorhom/react-native-bottom-sheet#2816). At run time the
 // ref is the React Native TextInput inside the sheet's input, so it is typed as that here. Nothing else changes.
-const SheetTextInput = BottomSheetTextInput as MemoExoticComponent<
+const GorhomTextInput = BottomSheetTextInput as MemoExoticComponent<
   ForwardRefExoticComponent<
     Omit<ComponentProps<typeof BottomSheetTextInput>, 'ref'> & RefAttributes<ComponentRef<typeof TextInput>>
   >
 >
+
+// Its value reaches it late, through the sheet's portal: useTypedText keeps the keys typed meanwhile.
+function SheetTextInput({ value, onChangeText, ...rest }: ComponentProps<typeof GorhomTextInput>) {
+  const { text, changeText } = useTypedText(value, onChangeText)
+
+  return (
+    <GorhomTextInput
+      {...rest}
+      value={text}
+      onChangeText={changeText}
+    />
+  )
+}
 // Inside a BottomSheet the field types into the sheet's own input, so the sheet moves up with the keyboard.
 export const ThemedSheetTextInput = withUnistyles(SheetTextInput, inputColorProps)
 
@@ -60,6 +75,8 @@ export interface TextFieldProps extends Omit<
   disabled?: boolean
   /** An icon at the start of the field, in iconSubtle. */
   leadingIcon?: LucideIcon
+  /** At the end of the field, after the text: a button such as Clear. */
+  trailing?: ReactNode
   /** Layout of the whole block: label, field and message. */
   style?: StyleProp<ViewStyle>
   /** For stories and tests: draws the focused edge without focus, like Pressable's testOnly_pressed. */
@@ -80,6 +97,7 @@ export function TextField({
   error,
   disabled = false,
   leadingIcon,
+  trailing,
   style,
   testOnly_focused = false,
   onFocus,
@@ -149,6 +167,7 @@ export function TextField({
           // stylesheet sets fonts. The field's style comes after it and sets the colour and layout.
           style={[textStyles.text('body', 'regular', 'primary', false, false), styles.input(disabled)]}
         />
+        {trailing}
       </Pressable>
       {message ? (
         <View

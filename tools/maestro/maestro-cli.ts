@@ -74,6 +74,16 @@ export function flowFiles(content: string): string[] {
   return names ? names.split(',').filter(Boolean) : []
 }
 
+/**
+ * The messages a flow needs in the phone's inbox: its `# sms: <name>` line, before the `---`. The runner sends the
+ * messages of `.maestro/sms/<name>.json` to the emulator, in order, after the flow's seed is loaded.
+ */
+const SMS_LINE = /^#\s*sms:\s*(\S+)\s*$/m
+
+export function flowSms(content: string): string | undefined {
+  return SMS_LINE.exec(content.split(/^---$/m)[0])?.[1]
+}
+
 export interface FlowGroup {
   /** Load this seed first. undefined: run on the data the app has. */
   seed?: string

@@ -9,7 +9,14 @@ const {
   Open,
   FirstFromMerchant,
   NoMerchant,
-  ManyCategories,
+  TwelveCategories,
+  Search,
+  SearchTyping,
+  SearchExactName,
+  SearchNothingFound,
+  SearchCreated,
+  SearchCreateFailed,
+  SearchWithoutCreate,
   Uncategorized,
   WithNew,
   Naming,
@@ -129,8 +136,8 @@ describe('RecategoriseSheet', () => {
   })
 
   it('lays every category out in rows of four, Other and the user’s own included', async () => {
-    await show(<ManyCategories />)
-    expect(screen.getAllByRole('radio')).toHaveLength(13)
+    await show(<TwelveCategories />)
+    expect(screen.getAllByRole('radio')).toHaveLength(12)
     expect(screen.getByRole('radio', { name: 'Other' }).props.accessibilityState).toEqual({ checked: true })
     expect(screen.getByText('Pets')).toBeTruthy()
   })
@@ -288,6 +295,206 @@ describe('RecategoriseSheet', () => {
       expect(screen.getByText('Rose couldn’t add the category. Try again.')).toBeTruthy()
       expect(screen.getByTestId('recategorise-name-input').props.value).toBe('Dairy')
       expect(onMove).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('search, past 12 categories (71)', () => {
+    const PET_CARE = {
+      id: 14,
+      name: 'Pet care',
+      look: { kind: 'letter', letter: 'P', slot: 7 },
+      expenseCount: 0,
+    } as const
+
+    function searchInput() {
+      return screen.getByTestId('recategorise-search-input')
+    }
+
+    it('keeps the grid with 12 categories', async () => {
+      await show(<TwelveCategories />)
+      expect(screen.queryByTestId('recategorise-search-input')).toBeNull()
+      expect(screen.getByTestId('recategorise-new')).toBeTruthy()
+    })
+
+    it('shows the search in place of the grid with 13, the recent ones first and the current one chosen', async () => {
+      await show(<Search />)
+      expect(searchInput()).toBeTruthy()
+      expect(screen.queryByTestId('recategorise-new')).toBeNull()
+      expect(screen.queryByTestId('recategorise-option-1')).toBeNull()
+      expect(screen.getByText('Recent')).toBeTruthy()
+      const radios = screen.getAllByRole('radio')
+      expect(radios.map((radio) => radio.props.accessibilityLabel)).toEqual([
+        'Other, Built in · 31 expenses',
+        'Groceries, Built in · 61 expenses',
+        'Food & dining, Built in · 84 expenses',
+        'Transport, Built in · 52 expenses',
+        'Bills, Built in · 18 expenses',
+      ])
+      expect(radios[0].props.accessibilityState).toEqual({ checked: true })
+      expect(screen.getByText('Move to Other')).toBeTruthy()
+    })
+
+    it('offers to create the typed name first, then the close matches, and the button creates and moves', async () => {
+      await show(<Search />)
+      await fireEvent.changeText(searchInput(), 'Pet care')
+
+      expect(screen.getByText('Create “Pet care”')).toBeTruthy()
+      expect(screen.getByText('Close matches')).toBeTruthy()
+      expect(screen.getAllByRole('radio').map((radio) => radio.props.accessibilityLabel)).toEqual([
+        'Pets, Your category · 1 expense',
+        'Personal care, Built in · 12 expenses',
+      ])
+      expect(screen.getByText('Create and move')).toBeTruthy()
+    })
+
+    it('makes the category from Create as ✓ does: chosen, with its line, the sheet still open', async () => {
+      const onCreateCategory = jest.fn().mockResolvedValue(PET_CARE)
+      const onMove = jest.fn()
+      const onClose = jest.fn()
+      await show(
+        <SearchTyping
+          onCreateCategory={onCreateCategory}
+          onMove={onMove}
+          onClose={onClose}
+        />
+      )
+
+      await fireEvent.press(screen.getByTestId('recategorise-search-create'))
+
+      expect(onCreateCategory).toHaveBeenCalledWith('Pet care')
+      expect(onClose).not.toHaveBeenCalled()
+      expect(searchInput().props.value).toBe('')
+      expect(
+        screen.getByRole('radio', { name: 'Pet care, Your category · 0 expenses' }).props.accessibilityState
+      ).toEqual({ checked: true })
+      expect(screen.getByTestId('recategorise-added')).toBeTruthy()
+      await fireEvent.press(moveButton())
+      expect(onMove).toHaveBeenCalledWith(PET_CARE.id, false)
+    })
+
+    it('makes the category and moves the expense in one step with "Create and move"', async () => {
+      const onCreateCategory = jest.fn().mockResolvedValue(PET_CARE)
+      const onMove = jest.fn()
+      const onClose = jest.fn()
+      await show(
+        <SearchTyping
+          onCreateCategory={onCreateCategory}
+          onMove={onMove}
+          onClose={onClose}
+        />
+      )
+
+      await fireEvent.press(screen.getByTestId('recategorise-create-move'))
+
+      expect(onCreateCategory).toHaveBeenCalledWith('Pet care')
+      expect(onMove).toHaveBeenCalledWith(PET_CARE.id, false)
+      expect(onClose).toHaveBeenCalled()
+    })
+
+    it('moves the merchant’s expenses too when the switch is on', async () => {
+      const onMove = jest.fn()
+      await show(
+        <SearchTyping
+          onCreateCategory={jest.fn().mockResolvedValue(PET_CARE)}
+          onMove={onMove}
+        />
+      )
+
+      await fireEvent(screen.getByRole('switch'), 'valueChange', true)
+      await fireEvent.press(screen.getByTestId('recategorise-create-move'))
+
+      expect(onMove).toHaveBeenCalledWith(PET_CARE.id, true)
+    })
+
+    it('never offers a name a category has as Create, and chooses that one from the list', async () => {
+      const onCreateCategory = jest.fn()
+      const onMove = jest.fn()
+      await show(
+        <SearchExactName
+          onCreateCategory={onCreateCategory}
+          onMove={onMove}
+        />
+      )
+
+      expect(screen.queryByTestId('recategorise-search-create')).toBeNull()
+      expect(screen.queryByText('Create and move')).toBeNull()
+      await fireEvent.press(screen.getByTestId('recategorise-search-option-12'))
+      expect(searchInput().props.value).toBe('')
+      expect(screen.getByText('Recent')).toBeTruthy()
+      await fireEvent.press(screen.getByText('Move to Pets'))
+      expect(onMove).toHaveBeenCalledWith(12, false)
+      expect(onCreateCategory).not.toHaveBeenCalled()
+    })
+
+    it('says so when nothing matches and nothing can be made', async () => {
+      await show(<SearchNothingFound />)
+      expect(screen.getByText('No category matches “Uncategorized”.')).toBeTruthy()
+      expect(screen.getByText('Move to Other')).toBeTruthy()
+    })
+
+    it('says so when the category cannot be made, and keeps the name', async () => {
+      const onCreateCategory = jest.fn().mockRejectedValue(new Error('disk full'))
+      jest.spyOn(console, 'warn').mockImplementation(() => {})
+      const onMove = jest.fn()
+      await show(
+        <SearchTyping
+          onCreateCategory={onCreateCategory}
+          onMove={onMove}
+        />
+      )
+
+      await fireEvent.press(screen.getByTestId('recategorise-create-move'))
+
+      expect(screen.getByText('Rose couldn’t add the category. Try again.')).toBeTruthy()
+      expect(searchInput().props.value).toBe('Pet care')
+      expect(onMove).not.toHaveBeenCalled()
+    })
+
+    it('forgets what was typed on Cancel', async () => {
+      const onClose = jest.fn()
+      await show(<SearchTyping onClose={onClose} />)
+      await fireEvent.press(screen.getByTestId('recategorise-cancel'))
+      expect(onClose).toHaveBeenCalled()
+      expect(searchInput().props.value).toBe('')
+    })
+
+    it('clears the name with Clear', async () => {
+      await show(<SearchTyping />)
+      await fireEvent.press(screen.getByTestId('recategorise-search-clear'))
+      expect(searchInput().props.value).toBe('')
+      expect(screen.getByText('Recent')).toBeTruthy()
+    })
+
+    it('offers nothing to create when the screen cannot make categories', async () => {
+      await show(<SearchWithoutCreate />)
+      expect(screen.queryByTestId('recategorise-search-create')).toBeNull()
+      expect(screen.getByText('Move to Other')).toBeTruthy()
+    })
+
+    it('keeps the grid when the twelfth category’s grid makes a thirteenth', async () => {
+      const onCreateCategory = jest.fn().mockResolvedValue(DAIRY)
+      await show(<TwelveCategories onCreateCategory={onCreateCategory} />)
+
+      await fireEvent.press(screen.getByTestId('recategorise-new'))
+      await fireEvent.changeText(screen.getByTestId('recategorise-name-input'), 'Dairy')
+      await fireEvent.press(screen.getByTestId('recategorise-name-confirm'))
+
+      expect(screen.queryByTestId('recategorise-search-input')).toBeNull()
+      expect(screen.getAllByRole('radio')).toHaveLength(13)
+      expect(screen.getByText('Move to Dairy')).toBeTruthy()
+    })
+
+    it('shows a category just made first among the recent ones, chosen, with its line', async () => {
+      await show(<SearchCreated />)
+      const [first] = screen.getAllByRole('radio')
+      expect(first.props.accessibilityLabel).toBe('Pet care, Your category · 0 expenses')
+      expect(first.props.accessibilityState).toEqual({ checked: true })
+      expect(screen.getByTestId('recategorise-added')).toBeTruthy()
+    })
+
+    it('shows the failed line in its story', async () => {
+      await show(<SearchCreateFailed />)
+      expect(screen.getByTestId('recategorise-create-failed')).toBeTruthy()
     })
   })
 })

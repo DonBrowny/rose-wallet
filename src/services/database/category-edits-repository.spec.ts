@@ -70,11 +70,24 @@ describe('category edits repository', () => {
 
       expect(await getCategoryUsage()).toEqual(
         expect.arrayContaining([
-          { categoryId: pets, count: 2, total: 2049.5 },
-          { categoryId: food, count: 1, total: 486 },
+          expect.objectContaining({ categoryId: pets, count: 2, total: 2049.5 }),
+          expect.objectContaining({ categoryId: food, count: 1, total: 486 }),
         ])
       )
       expect(await getCategoryUsage()).toHaveLength(2)
+    })
+
+    it('gives the time the latest counted expense was added or changed, as how recently each was used', async () => {
+      const pets = await addCategory('Pets')
+      const food = await addCategory('Food & dining')
+      await spend(pets, 10, { updatedAt: new Date(2026, 11, 1, 9) })
+      await spend(pets, 20, { updatedAt: new Date(2026, 11, 3, 9) })
+      await spend(food, 30, { updatedAt: new Date(2026, 11, 2, 9) })
+      await spend(food, 40, { updatedAt: new Date(2026, 11, 9, 9), deletedAt: new Date(2026, 11, 9, 9) })
+
+      const usage = await getCategoryUsage()
+      expect(usage.find(({ categoryId }) => categoryId === pets)?.lastUsed).toBe(new Date(2026, 11, 3, 9).getTime())
+      expect(usage.find(({ categoryId }) => categoryId === food)?.lastUsed).toBe(new Date(2026, 11, 2, 9).getTime())
     })
   })
 
@@ -172,7 +185,7 @@ describe('category edits repository', () => {
       expect(await categoryOf(kept)).toBe(food)
       const usage = await getCategoryUsage()
       expect(usage.reduce((sum, row) => sum + row.total, 0)).toBe(totalBefore)
-      expect(usage).toContainEqual({ categoryId: other, count: 2, total: 2049 })
+      expect(usage).toContainEqual(expect.objectContaining({ categoryId: other, count: 2, total: 2049 }))
     })
 
     it('makes Other when there is none', async () => {

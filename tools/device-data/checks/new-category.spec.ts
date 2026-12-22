@@ -38,8 +38,9 @@ describe('new-category', () => {
   async function runFlow() {
     const dairy = await createCategory('Dairy')
     await recategoriseExpense(app as never, { id: 1, categoryId: dairy.id, merchantId: 1, allFromMerchant: false })
-    const pets = await createCategory('PETS')
-    await recategoriseExpense(app as never, { id: 1, categoryId: pets.id, merchantId: 1, allFromMerchant: false })
+    await recategoriseExpense(app as never, { id: 1, categoryId: 10, merchantId: 1, allFromMerchant: false })
+    const petCare = await createCategory('Pet care')
+    await recategoriseExpense(app as never, { id: 1, categoryId: petCare.id, merchantId: 1, allFromMerchant: false })
     await createCategory('Coffee')
   }
 
@@ -56,7 +57,7 @@ describe('new-category', () => {
 
     expect(passed).toBe(false)
     expect(lines).toContain(
-      'FAIL new-category: Dairy and Coffee are new, by letter on the next free slots, off the Home strip'
+      'FAIL new-category: Dairy, Pet care and Coffee are new, by letter on the next free slots, off the Home strip'
     )
   })
 
@@ -66,5 +67,15 @@ describe('new-category', () => {
 
     const { lines } = runCheck(newCategory, db)
     expect(lines).toContain('FAIL new-category: one category of each name, whatever its capitals')
+  })
+
+  it('fails when the expense stayed in Pets', async () => {
+    await runFlow()
+    db.prepare('UPDATE transactions SET category_id = 10 WHERE id = 1').run()
+
+    const { lines } = runCheck(newCategory, db)
+    expect(lines).toContain(
+      'FAIL new-category: Swiggy’s ₹486 is in Pet care, and every other expense keeps its category'
+    )
   })
 })

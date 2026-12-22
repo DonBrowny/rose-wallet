@@ -1,4 +1,4 @@
-import { STORY_ENTRY_CATEGORIES } from '@/gallery/story-categories'
+import { STORY_ENTRY_CATEGORIES, STORY_SEARCH_CATEGORIES } from '@/gallery/story-categories'
 import { getIcon } from '@/test-utils/host-queries'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
@@ -17,6 +17,12 @@ const {
   NamingEmpty,
   Created,
   CreateFailed,
+  TwelveWithNew,
+  Search,
+  SearchChosenNotRecent,
+  SearchTyping,
+  SearchEmpty,
+  SearchCreateFailed,
 } = composeStories(stories)
 
 const PETS = { id: 40, name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 6 } } as const
@@ -206,6 +212,141 @@ describe('CategoryChips', () => {
 
       expect(selected()).toEqual(['Pets'])
       expect(screen.getByTestId('category-added')).toBeTruthy()
+    })
+  })
+
+  describe('search, past 12 categories (71)', () => {
+    const PET_CARE = {
+      id: 14,
+      name: 'Pet care',
+      look: { kind: 'letter', letter: 'P', slot: 7 },
+      expenseCount: 0,
+    } as const
+
+    function chipLabels() {
+      return screen.getAllByRole('button').map((chip) => chip.props.accessibilityLabel)
+    }
+
+    it('shows every chip and "+ New" with 12 categories', async () => {
+      await render(<TwelveWithNew />)
+      expect(screen.getAllByRole('button')).toHaveLength(13)
+      expect(screen.getByTestId('category-new')).toBeTruthy()
+      expect(screen.queryByTestId('category-search')).toBeNull()
+    })
+
+    it('shows the four used most lately and "Search" in place of "+ New" with 13', async () => {
+      await render(<Search />)
+      expect(chipLabels()).toEqual(['Groceries', 'Food & dining', 'Transport', 'Bills', 'Search or add a category'])
+      expect(screen.queryByTestId('category-new')).toBeNull()
+      expect(selected()).toEqual(['Groceries'])
+    })
+
+    it('puts a chosen category not used lately first', async () => {
+      await render(<SearchChosenNotRecent />)
+      expect(chipLabels().slice(0, 4)).toEqual(['Personal care', 'Groceries', 'Food & dining', 'Transport'])
+    })
+
+    it('keeps the chips in place as one is chosen', async () => {
+      await render(<Search />)
+      await fireEvent.press(screen.getByTestId('category-3'))
+      expect(selected()).toEqual(['Transport'])
+      expect(chipLabels().slice(0, 4)).toEqual(['Groceries', 'Food & dining', 'Transport', 'Bills'])
+    })
+
+    it('opens the search from "Search", with nothing listed until a letter is typed', async () => {
+      await render(<Search />)
+      await fireEvent.press(screen.getByTestId('category-search'))
+      expect(screen.getByTestId('category-find-input')).toBeTruthy()
+      expect(screen.queryByTestId('category-search')).toBeNull()
+      expect(screen.queryByText('Recent')).toBeNull()
+      await fireEvent.changeText(screen.getByTestId('category-find-input'), 'Pet care')
+      expect(screen.getByText('Create “Pet care”')).toBeTruthy()
+      expect(screen.getByTestId('category-find-option-12')).toBeTruthy()
+    })
+
+    it('lists three close matches at most under the card', async () => {
+      const shops = Array.from({ length: 13 }, (_, index) => ({
+        id: index + 1,
+        name: `Shop ${index + 1}`,
+        look: PETS.look,
+      }))
+      await render(
+        <CategoryChips
+          categories={shops}
+          selectedId={1}
+          onSelect={jest.fn()}
+          onCreateCategory={jest.fn()}
+          startQuery='shop'
+        />
+      )
+      expect(screen.getAllByRole('radio')).toHaveLength(3)
+    })
+
+    it('chooses a close match and closes the search', async () => {
+      await render(<SearchTyping />)
+      await fireEvent.press(screen.getByTestId('category-find-option-12'))
+      expect(selected()).toEqual(['Pets'])
+      expect(screen.queryByTestId('category-find-input')).toBeNull()
+      expect(screen.getByTestId('category-search')).toBeTruthy()
+    })
+
+    it('ends the search when a chip is tapped', async () => {
+      await render(<SearchTyping />)
+      await fireEvent.press(screen.getByTestId('category-1'))
+      expect(screen.queryByTestId('category-find-input')).toBeNull()
+    })
+
+    it('makes the category from Create as ✓ does: chosen first, with its line', async () => {
+      const onCreateCategory = jest.fn().mockResolvedValue(PET_CARE)
+      await render(<SearchTyping onCreateCategory={onCreateCategory} />)
+
+      await fireEvent.press(screen.getByTestId('category-find-create'))
+
+      expect(onCreateCategory).toHaveBeenCalledWith('Pet care')
+      expect(selected()).toEqual(['Pet care'])
+      expect(chipLabels()[0]).toBe('Pet care')
+      expect(screen.getByTestId('category-added')).toBeTruthy()
+      expect(screen.queryByTestId('category-find-input')).toBeNull()
+    })
+
+    it('never offers a name a category has as Create', async () => {
+      await render(<SearchEmpty />)
+      await fireEvent.changeText(screen.getByTestId('category-find-input'), 'pets')
+      expect(screen.queryByTestId('category-find-create')).toBeNull()
+    })
+
+    it('says so when the category could not be made, and keeps the search', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {})
+      await render(<SearchTyping onCreateCategory={jest.fn().mockRejectedValue(new Error('disk full'))} />)
+      await fireEvent.press(screen.getByTestId('category-find-create'))
+      expect(screen.getByText('Rose couldn’t add the category. Try again.')).toBeTruthy()
+      expect(screen.getByTestId('category-find-input').props.value).toBe('Pet care')
+    })
+
+    it('shows the failed line in its story', async () => {
+      await render(<SearchCreateFailed />)
+      expect(screen.getByTestId('category-create-failed')).toBeTruthy()
+    })
+
+    it('keeps every chip when "+ New" makes the thirteenth', async () => {
+      await render(<TwelveWithNew onCreateCategory={jest.fn().mockResolvedValue(PET_CARE)} />)
+      await fireEvent.press(screen.getByTestId('category-new'))
+      await fireEvent.changeText(screen.getByTestId('category-name-input'), 'Pet care')
+      await fireEvent.press(screen.getByTestId('category-name-confirm'))
+      expect(screen.queryByTestId('category-search')).toBeNull()
+      expect(screen.getByTestId('category-14')).toBeTruthy()
+      expect(screen.getByTestId('category-1')).toBeTruthy()
+    })
+
+    it('keeps every chip past 12 without "+ New", as manual entry has', async () => {
+      await render(
+        <CategoryChips
+          categories={STORY_SEARCH_CATEGORIES}
+          selectedId={1}
+          onSelect={jest.fn()}
+        />
+      )
+      expect(screen.getAllByRole('button')).toHaveLength(13)
     })
   })
 })

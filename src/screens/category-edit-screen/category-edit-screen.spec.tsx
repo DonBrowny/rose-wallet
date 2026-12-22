@@ -47,7 +47,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   mockId = '2'
   jest.mocked(getAllCategories).mockResolvedValue(ALL)
-  jest.mocked(getCategoryUsage).mockResolvedValue([{ categoryId: 2, count: 2, total: 2049 }])
+  jest.mocked(getCategoryUsage).mockResolvedValue([{ categoryId: 2, count: 2, total: 2049, lastUsed: null }])
   jest.mocked(updateCategory).mockResolvedValue(ALL[1])
   jest.mocked(createStyledCategory).mockResolvedValue(category(9, 'Dairy'))
   jest.mocked(deleteCategory).mockResolvedValue(2)

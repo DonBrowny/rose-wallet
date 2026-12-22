@@ -1,12 +1,14 @@
 import { Text } from '@/ui/atoms/text/text'
 import { CategoryAddedNote } from '@/ui/molecules/category-added-note/category-added-note'
 import { CategoryOption } from '@/ui/molecules/category-option/category-option'
+import { CATEGORY_SEARCH_ROWS, CategorySearch } from '@/ui/molecules/category-search/category-search'
 import { NewCategoryField } from '@/ui/molecules/new-category-field/new-category-field'
 import { NewCategoryOption } from '@/ui/molecules/new-category-option/new-category-option'
 import { ToggleRow } from '@/ui/molecules/toggle-row/toggle-row'
 import { BottomSheet } from '@/ui/organisms/bottom-sheet/bottom-sheet'
 import { rowsOf } from '@/utils/array/rows-of'
 import type { CategoryLook } from '@/utils/category/category-look'
+import { searchCategories, usesCategorySearch } from '@/utils/category/category-search'
 import { closeCategoryMatch } from '@/utils/category/close-category-match'
 import { newCategoryLook } from '@/utils/category/next-color-slot'
 import { useState } from 'react'
@@ -18,6 +20,10 @@ export interface PickerCategory {
   id: number
   name: string
   look: CategoryLook
+  /** Counted expenses, for the search (71). */
+  expenseCount?: number
+  /** When an expense was last filed under it, in ms, for the search's recent ones. */
+  lastUsed?: number | null
 }
 
 export interface RecategoriseSheetProps {
@@ -41,6 +47,8 @@ export interface RecategoriseSheetProps {
   onCreateCategory?: (name: string) => Promise<PickerCategory>
   /** Opens with "+ New" pressed and this name typed: for the gallery. */
   startNaming?: string
+  /** Opens with this typed in the search, past 12 categories: for the gallery. */
+  startQuery?: string
   /** Opens as if this category had just been made here and chosen, with its line: for the gallery. */
   startCreated?: PickerCategory
   /** Opens with the line that says the category could not be made: for the gallery. */
@@ -68,6 +76,9 @@ export function pastExpensesLine(count: number): string {
  *
  * "+ New", last in the grid (69), names a new category (70): the grid keeps its first row, the field takes the
  * rest, and the button becomes "Create and move". ✓ makes it and chooses it, with a line to say so.
+ *
+ * Past 12 categories the grid becomes the search (71): the recent ones before typing; "Create “…”" and the close
+ * matches while typing, with "Create and move" while a name can be made. Create does what ✓ does.
  */
 export function RecategoriseSheet({
   visible,
@@ -79,6 +90,7 @@ export function RecategoriseSheet({
   onMove,
   onCreateCategory,
   startNaming,
+  startQuery = '',
   startCreated,
   startFailed = false,
 }: RecategoriseSheetProps) {
@@ -90,7 +102,13 @@ export function RecategoriseSheet({
   const [created, setCreated] = useState<PickerCategory | null>(startCreated ?? null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(startFailed)
+  const [query, setQuery] = useState(startQuery)
+  // Set once a category is made from the grid, so the twelfth does not swap the grid for the search mid-choice.
+  const [keepGrid, setKeepGrid] = useState(false)
   const shown = created && !categories.some(({ id }) => id === created.id) ? [...categories, created] : categories
+  const searching = !keepGrid && usesCategorySearch(shown.length)
+  const searchCreate =
+    searching && onCreateCategory ? searchCategories(query, shown, CATEGORY_SEARCH_ROWS).create : null
   const selectedId = chosenId ?? currentCategoryId
   const selected = shown.find((category) => category.id === selectedId)
   const canMove = !!selected && (selected.id !== currentCategoryId || allFromMerchant)
@@ -103,6 +121,8 @@ export function RecategoriseSheet({
     setDraft('')
     setCreated(null)
     setFailed(false)
+    setQuery('')
+    setKeepGrid(false)
     onClose()
   }
 
@@ -116,6 +136,7 @@ export function RecategoriseSheet({
     setChosenId(id)
     setNaming(false)
     setDraft('')
+    setQuery('')
   }
 
   function chooseExisting(name: string) {
@@ -127,6 +148,7 @@ export function RecategoriseSheet({
     if (!onCreateCategory || busy) return null
     setBusy(true)
     setFailed(false)
+    if (!searching) setKeepGrid(true)
     try {
       const category = await onCreateCategory(name)
       setCreated(category)
@@ -142,13 +164,17 @@ export function RecategoriseSheet({
   }
 
   async function createAndMove() {
+    if (searchCreate !== null) return moveTo(await create(searchCreate))
     if (!canCreate) return
     const match = closeCategoryMatch(
       draft,
       shown.map(({ name }) => name)
     )
     const existing = match?.exact ? shown.find(({ name }) => name === match.name) : undefined
-    const category = existing ?? (await create(draft.trim()))
+    moveTo(existing ?? (await create(draft.trim())))
+  }
+
+  function moveTo(category: PickerCategory | null) {
     if (!category) return
     onMove(category.id, allFromMerchant)
     close()
@@ -166,63 +192,76 @@ export function RecategoriseSheet({
       scrollable
       actions={{
         secondary: { label: 'Cancel', onPress: close, testID: 'recategorise-cancel' },
-        primary: naming
-          ? {
-              label: 'Create and move',
-              onPress: createAndMove,
-              disabled: !canCreate,
-              testID: 'recategorise-create-move',
-            }
-          : {
-              label: selected ? `Move to ${selected.name}` : 'Move',
-              onPress: move,
-              disabled: !canMove,
-              testID: 'recategorise-move',
-            },
+        primary:
+          naming || searchCreate !== null
+            ? {
+                label: 'Create and move',
+                onPress: createAndMove,
+                disabled: searchCreate === null ? !canCreate : busy,
+                testID: 'recategorise-create-move',
+              }
+            : {
+                label: selected ? `Move to ${selected.name}` : 'Move',
+                onPress: move,
+                disabled: !canMove,
+                testID: 'recategorise-move',
+              },
       }}
     >
-      <View
-        accessibilityRole='radiogroup'
-        style={styles.grid}
-      >
-        {rowsOf(cells, RECATEGORISE_COLUMNS).map((row) => (
-          <View
-            key={cellKey(row[0])}
-            style={styles.row}
-          >
-            {/* Equal cells, the last row's empty ones included, so every row keeps the columns' width. */}
-            {Array.from({ length: RECATEGORISE_COLUMNS }, (_, index) => {
-              const cell = row[index]
-              return (
-                <View
-                  key={cell ? cellKey(cell) : `empty-${index}`}
-                  style={styles.cell}
-                >
-                  {cell === 'new' ? (
-                    <NewCategoryOption
-                      testID='recategorise-new'
-                      onPress={() => {
-                        setFailed(false)
-                        setNaming(true)
-                      }}
-                      style={styles.option}
-                    />
-                  ) : cell ? (
-                    <CategoryOption
-                      testID={`recategorise-option-${cell.id}`}
-                      name={cell.name}
-                      look={cell.look}
-                      selected={cell.id === selectedId}
-                      onPress={() => choose(cell.id)}
-                      style={styles.option}
-                    />
-                  ) : null}
-                </View>
-              )
-            })}
-          </View>
-        ))}
-      </View>
+      {searching ? (
+        <CategorySearch
+          testID='recategorise-search'
+          query={query}
+          onChangeQuery={setQuery}
+          categories={shown}
+          selectedId={selectedId}
+          onChoose={choose}
+          onCreate={onCreateCategory ? create : undefined}
+        />
+      ) : (
+        <View
+          accessibilityRole='radiogroup'
+          style={styles.grid}
+        >
+          {rowsOf(cells, RECATEGORISE_COLUMNS).map((row) => (
+            <View
+              key={cellKey(row[0])}
+              style={styles.row}
+            >
+              {/* Equal cells, the last row's empty ones included, so every row keeps the columns' width. */}
+              {Array.from({ length: RECATEGORISE_COLUMNS }, (_, index) => {
+                const cell = row[index]
+                return (
+                  <View
+                    key={cell ? cellKey(cell) : `empty-${index}`}
+                    style={styles.cell}
+                  >
+                    {cell === 'new' ? (
+                      <NewCategoryOption
+                        testID='recategorise-new'
+                        onPress={() => {
+                          setFailed(false)
+                          setNaming(true)
+                        }}
+                        style={styles.option}
+                      />
+                    ) : cell ? (
+                      <CategoryOption
+                        testID={`recategorise-option-${cell.id}`}
+                        name={cell.name}
+                        look={cell.look}
+                        selected={cell.id === selectedId}
+                        onPress={() => choose(cell.id)}
+                        style={styles.option}
+                      />
+                    ) : null}
+                  </View>
+                )
+              })}
+            </View>
+          ))}
+        </View>
+      )}
       {naming ? (
         <NewCategoryField
           testID='recategorise-name'

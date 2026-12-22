@@ -1,20 +1,35 @@
 import type { Category } from '@/db/schema'
+import type { CategoryUsage } from '@/services/database/category-edits-repository'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { categoryLook } from '@/utils/category/category-look'
 import { useCreateCategory, useGetAllCategories } from './use-categories'
+import { useCategoryUsage } from './use-category-usage'
 
 export function toPickerCategory(category: Category): PickerCategory {
   return { id: category.id, name: category.name, look: categoryLook(category) }
 }
 
-/** Every category, Other included, as the Recategorise sheet shows them. */
-export function usePickerCategories(): PickerCategory[] {
-  const { data = [] } = useGetAllCategories()
-  return data.map(toPickerCategory)
+/** The category with its number of expenses and last use, for the search (71). No usage: none, never. */
+export function withUsage(category: PickerCategory, usage: CategoryUsage | undefined): PickerCategory {
+  return { ...category, expenseCount: usage?.count ?? 0, lastUsed: usage?.lastUsed ?? null }
 }
 
-/** Makes a category from a picker's "+ New" (useCreateCategory), and gives it back as the picker shows it. */
+/**
+ * Every category, Other included, as the Recategorise sheet shows them, with the number of expenses and last use the
+ * search (71) shows. Until those load, each has none.
+ */
+export function usePickerCategories(): PickerCategory[] {
+  const { data = [] } = useGetAllCategories()
+  const { data: usage = [] } = useCategoryUsage()
+  const byCategory = new Map(usage.map((row) => [row.categoryId, row]))
+  return data.map((category) => withUsage(toPickerCategory(category), byCategory.get(category.id)))
+}
+
+/**
+ * Makes a category from a picker's "+ New" (useCreateCategory), and gives it back as the picker shows it, with no
+ * expenses yet.
+ */
 export function useCreatePickerCategory(): (name: string) => Promise<PickerCategory> {
   const { mutateAsync } = useCreateCategory()
-  return async (name) => toPickerCategory(await mutateAsync(name))
+  return async (name) => withUsage(toPickerCategory(await mutateAsync(name)), undefined)
 }

@@ -1,0 +1,190 @@
+# Visual test of the category search (71, #124) in each of its states against its baselines.
+#
+#   pnpm test:visual category-search           compare
+#   pnpm test:visual:update category-search    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Category search looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--recent in light
+    env:
+      STORY: molecules-categorysearch--recent
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--recent in dark
+    env:
+      STORY: molecules-categorysearch--recent
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--recent in extraDark
+    env:
+      STORY: molecules-categorysearch--recent
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--recent-chosen in light
+    env:
+      STORY: molecules-categorysearch--recent-chosen
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--recent-chosen in dark
+    env:
+      STORY: molecules-categorysearch--recent-chosen
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--recent-chosen in extraDark
+    env:
+      STORY: molecules-categorysearch--recent-chosen
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--typing in light
+    env:
+      STORY: molecules-categorysearch--typing
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--typing in dark
+    env:
+      STORY: molecules-categorysearch--typing
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--typing in extraDark
+    env:
+      STORY: molecules-categorysearch--typing
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--exact-name in light
+    env:
+      STORY: molecules-categorysearch--exact-name
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--exact-name in dark
+    env:
+      STORY: molecules-categorysearch--exact-name
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--exact-name in extraDark
+    env:
+      STORY: molecules-categorysearch--exact-name
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--known-name in light
+    env:
+      STORY: molecules-categorysearch--known-name
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--known-name in dark
+    env:
+      STORY: molecules-categorysearch--known-name
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--known-name in extraDark
+    env:
+      STORY: molecules-categorysearch--known-name
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--no-match in light
+    env:
+      STORY: molecules-categorysearch--no-match
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--no-match in dark
+    env:
+      STORY: molecules-categorysearch--no-match
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--no-match in extraDark
+    env:
+      STORY: molecules-categorysearch--no-match
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--nothing-found in light
+    env:
+      STORY: molecules-categorysearch--nothing-found
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--nothing-found in dark
+    env:
+      STORY: molecules-categorysearch--nothing-found
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--nothing-found in extraDark
+    env:
+      STORY: molecules-categorysearch--nothing-found
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--without-create in light
+    env:
+      STORY: molecules-categorysearch--without-create
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--without-create in dark
+    env:
+      STORY: molecules-categorysearch--without-create
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--without-create in extraDark
+    env:
+      STORY: molecules-categorysearch--without-create
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--without-recent in light
+    env:
+      STORY: molecules-categorysearch--without-recent
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--without-recent in dark
+    env:
+      STORY: molecules-categorysearch--without-recent
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--without-recent in extraDark
+    env:
+      STORY: molecules-categorysearch--without-recent
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--narrow in light
+    env:
+      STORY: molecules-categorysearch--narrow
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--narrow in dark
+    env:
+      STORY: molecules-categorysearch--narrow
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorysearch--narrow in extraDark
+    env:
+      STORY: molecules-categorysearch--narrow
+      THEME: extraDark
