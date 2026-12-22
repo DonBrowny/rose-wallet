@@ -11,7 +11,7 @@ import type { CategoryLook } from '@/utils/category/category-look'
 import { searchCategories, usesCategorySearch } from '@/utils/category/category-search'
 import { closeCategoryMatch } from '@/utils/category/close-category-match'
 import { newCategoryLook } from '@/utils/category/next-color-slot'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { View } from 'react-native'
 import { RECATEGORISE_COLUMNS, styles } from './recategorise-sheet.styles'
 
@@ -105,6 +105,8 @@ export function RecategoriseSheet({
   const [query, setQuery] = useState(startQuery)
   // Set once a category is made from the grid, so the twelfth does not swap the grid for the search mid-choice.
   const [keepGrid, setKeepGrid] = useState(false)
+  // Counts the closes: a category still being made when the sheet closes is made, but chooses and moves nothing.
+  const closes = useRef(0)
   const shown = created && !categories.some(({ id }) => id === created.id) ? [...categories, created] : categories
   const searching = !keepGrid && usesCategorySearch(shown.length)
   const searchCreate =
@@ -115,6 +117,8 @@ export function RecategoriseSheet({
   const canCreate = draft.trim().length > 0 && !busy
 
   function close() {
+    closes.current += 1
+    setBusy(false)
     setChosenId(null)
     setAllFromMerchant(false)
     setNaming(false)
@@ -134,6 +138,7 @@ export function RecategoriseSheet({
 
   function choose(id: number) {
     setChosenId(id)
+    setFailed(false)
     setNaming(false)
     setDraft('')
     setQuery('')
@@ -149,17 +154,19 @@ export function RecategoriseSheet({
     setBusy(true)
     setFailed(false)
     if (!searching) setKeepGrid(true)
+    const opened = closes.current
     try {
       const category = await onCreateCategory(name)
+      if (closes.current !== opened) return null
       setCreated(category)
       choose(category.id)
       return category
     } catch (error) {
       console.warn('Making the category failed', error)
-      setFailed(true)
+      if (closes.current === opened) setFailed(true)
       return null
     } finally {
-      setBusy(false)
+      if (closes.current === opened) setBusy(false)
     }
   }
 

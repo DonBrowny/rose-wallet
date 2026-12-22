@@ -1,5 +1,5 @@
 import { composeStories } from '@storybook/react'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { pastExpensesLine } from './recategorise-sheet'
 import * as stories from './recategorise-sheet.stories'
@@ -448,6 +448,59 @@ describe('RecategoriseSheet', () => {
       expect(screen.getByText('Rose couldn’t add the category. Try again.')).toBeTruthy()
       expect(searchInput().props.value).toBe('Pet care')
       expect(onMove).not.toHaveBeenCalled()
+    })
+
+    it('drops the failed line once a category is chosen', async () => {
+      await show(<SearchCreateFailed />)
+      await fireEvent.press(screen.getByTestId('recategorise-search-option-12'))
+      expect(screen.queryByTestId('recategorise-create-failed')).toBeNull()
+    })
+
+    describe('closed while the category is still being made', () => {
+      async function cancelWhileCreating(button: 'recategorise-create-move' | 'recategorise-search-create') {
+        let finish = { resolve: (_: typeof PET_CARE) => {}, reject: (_: Error) => {} }
+        const making = new Promise<typeof PET_CARE>((resolve, reject) => (finish = { resolve, reject }))
+        const onMove = jest.fn()
+        const onClose = jest.fn()
+        await show(
+          <SearchTyping
+            onCreateCategory={() => making}
+            onMove={onMove}
+            onClose={onClose}
+          />
+        )
+        // fireEvent would wait for the handler, which waits for the category.
+        await userEvent.press(screen.getByTestId(button))
+        await fireEvent.press(screen.getByTestId('recategorise-cancel'))
+        return { ...finish, onMove, onClose }
+      }
+
+      it('does not move the expense', async () => {
+        const { resolve, onMove, onClose } = await cancelWhileCreating('recategorise-create-move')
+        await act(async () => resolve(PET_CARE))
+        expect(onMove).not.toHaveBeenCalled()
+        expect(onClose).toHaveBeenCalledTimes(1)
+      })
+
+      it('opens again with the current category chosen, and no line about the new one', async () => {
+        const { resolve } = await cancelWhileCreating('recategorise-search-create')
+        await act(async () => resolve(PET_CARE))
+        expect(screen.queryByTestId('recategorise-added')).toBeNull()
+        expect(screen.getByRole('radio', { checked: true }).props.accessibilityLabel).toMatch(/^Other,/)
+      })
+
+      it('opens again without the failed line', async () => {
+        jest.spyOn(console, 'warn').mockImplementation(() => {})
+        const { reject } = await cancelWhileCreating('recategorise-create-move')
+        await act(async () => reject(new Error('disk full')))
+        expect(screen.queryByTestId('recategorise-create-failed')).toBeNull()
+      })
+
+      it('can make a category again at once', async () => {
+        await cancelWhileCreating('recategorise-create-move')
+        await fireEvent.changeText(searchInput(), 'Dairy')
+        expect(screen.getByTestId('recategorise-create-move')).toBeEnabled()
+      })
     })
 
     it('forgets what was typed on Cancel', async () => {
