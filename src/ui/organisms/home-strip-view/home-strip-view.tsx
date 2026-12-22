@@ -1,12 +1,15 @@
 import { Icon } from '@/ui/atoms/icon/icon'
 import { Text } from '@/ui/atoms/text/text'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
+import { CategoryAddedNote } from '@/ui/molecules/category-added-note/category-added-note'
+import { CategoryNameField } from '@/ui/molecules/category-name-field/category-name-field'
 import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
 import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-bar'
 import { CategoryOption } from '@/ui/molecules/category-option/category-option'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { rowsOf } from '@/utils/array/rows-of'
 import { Check, CircleAlert, LayoutGrid, RotateCw } from 'lucide-react-native'
+import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { HOME_STRIP_COLUMNS, HOME_STRIP_COUNT_ICON_SIZE, styles } from './home-strip-view.styles'
 
@@ -22,6 +25,15 @@ export interface HomeStripViewProps {
   failed?: boolean
   /** A tap on a category: choose it, or clear it. */
   onToggle: (id: number) => void
+  /**
+   * "Add your own" (#122): makes a category, or gives back the one with that name in other capitals. The screen
+   * chooses it while fewer than four are; it reaches the strip only on Save.
+   */
+  onCreateCategory: (name: string) => Promise<void>
+  /** Opens with this name typed in "Add your own": for the gallery. */
+  startName?: string
+  /** Opens as if this category had just been made here, with its line: for the gallery. */
+  startAdded?: string
   onBack: () => void
   onCancel: () => void
   /** Only when exactly four are chosen (all of them, with fewer than four categories). */
@@ -40,7 +52,7 @@ export function stripSize(categories: PickerCategory[]): number {
 
 /**
  * Home strip categories (57): pick exactly four categories for Home and New expense. While four are chosen the
- * others dim, until one is cleared. "Add your own" comes with #122.
+ * others dim, until one is cleared. "Add your own", under the grid, makes a new one.
  */
 export function HomeStripView({
   categories,
@@ -48,14 +60,45 @@ export function HomeStripView({
   failed = false,
   saving = false,
   onToggle,
+  onCreateCategory,
   onBack,
   onCancel,
   onSave,
   onRetry,
+  startName,
+  startAdded,
 }: HomeStripViewProps) {
+  const [draft, setDraft] = useState(startName ?? '')
+  const [added, setAdded] = useState<string | null>(startAdded ?? null)
+  const [busy, setBusy] = useState(false)
+  const [createFailed, setCreateFailed] = useState(false)
   const needed = categories ? stripSize(categories) : HOME_STRIP_SIZE
   const chosen = categories?.filter((category) => selected.includes(category.id)).length ?? 0
   const full = chosen >= needed
+
+  async function create(name: string) {
+    if (busy) return
+    setBusy(true)
+    setCreateFailed(false)
+    try {
+      await onCreateCategory(name)
+      setAdded(name)
+      setDraft('')
+    } catch (error) {
+      console.warn('Making the category failed', error)
+      setCreateFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // "Use Groceries": the existing one is chosen, if there is room.
+  function chooseExisting(name: string) {
+    const existing = categories?.find((category) => category.name === name)
+    if (existing && !selected.includes(existing.id) && !full) onToggle(existing.id)
+    setAdded(null)
+    setDraft('')
+  }
 
   function body(list: PickerCategory[]) {
     return (
@@ -135,6 +178,31 @@ export function HomeStripView({
             </View>
           ))}
         </View>
+        <CategoryNameField
+          testID='home-strip-add'
+          label='Add your own'
+          value={draft}
+          onChangeText={setDraft}
+          names={list.map(({ name }) => name)}
+          onCreate={create}
+          onUse={chooseExisting}
+          disabled={busy}
+        />
+        {createFailed ? (
+          <Text
+            testID='home-strip-add-failed'
+            variant='meta'
+            tone='danger'
+            accessibilityLiveRegion='polite'
+          >
+            Rose couldn’t add the category. Try again.
+          </Text>
+        ) : added && list.some(({ name }) => name === added) ? (
+          <CategoryAddedNote
+            testID='home-strip-added'
+            name={added}
+          />
+        ) : null}
       </ScrollView>
     )
   }

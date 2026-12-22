@@ -16,6 +16,7 @@ const meta = {
     selected: [1, 2, 3, 4],
     failed: false,
     onToggle: noop,
+    onCreateCategory: async () => {},
     onBack: noop,
     onCancel: noop,
     onSave: noop,
@@ -46,16 +47,26 @@ const narrow: Decorator = (Story) => (
   </View>
 )
 
-/** Tap to choose and clear: the others dim while four are chosen, and Save waits for four. */
+/**
+ * Tap to choose and clear: the others dim while four are chosen, and Save waits for four. "Add your own" adds a
+ * category, chosen if there is room.
+ */
 export const Playground: Story = {
   render: function PlaygroundStory(args) {
     const [selected, setSelected] = useState(args.selected)
+    const [categories, setCategories] = useState(args.categories ?? [])
 
     return (
       <HomeStripView
         {...args}
+        categories={categories}
         selected={selected}
         onToggle={(id) => setSelected((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))}
+        onCreateCategory={async (name) => {
+          const id = 100 + categories.length
+          setCategories([...categories, { id, name, look: { kind: 'letter', letter: name[0], slot: 0 } }])
+          setSelected((ids) => (ids.length < 4 ? [...ids, id] : ids))
+        }}
       />
     )
   },
@@ -90,6 +101,24 @@ export const Saving: Story = { args: { saving: true } }
 
 /** The categories are loading: an empty page, Save off. */
 export const Loading: Story = { args: { categories: undefined, selected: [] } }
+
+// Six categories, so "Add your own" under the grid is in the frame.
+const SIX = STORY_PICKER_CATEGORIES.slice(0, 6)
+
+/** "Add your own" with a name typed, two chosen. */
+export const AddingName: Story = { args: { categories: SIX, selected: [2, 5], startName: 'Pets' } }
+
+/** "Add your own" with a name close to one there is: it is offered first. */
+export const AddingCloseMatch: Story = { args: { categories: SIX, selected: [2, 5], startName: 'grocery' } }
+
+/** Pets just made from "Add your own": chosen, by its letter, with its line. */
+export const Added: Story = {
+  args: {
+    categories: [...SIX, { id: 12, name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 6 } }],
+    selected: [2, 5, 12],
+    startAdded: 'Pets',
+  },
+}
 
 /** The categories could not be loaded. */
 export const Failed: Story = { args: { categories: undefined, selected: [], failed: true } }

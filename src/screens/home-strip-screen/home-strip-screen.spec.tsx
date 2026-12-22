@@ -1,5 +1,6 @@
 import type { Category } from '@/db/schema'
 import {
+  createCategory,
   getAllCategories,
   getFavoriteCategories,
   setHomeStripCategories,
@@ -54,7 +55,48 @@ function option(name: string) {
   return screen.getByRole('checkbox', { name })
 }
 
+const PETS: Category = { id: 7, name: 'Pets', parentId: null, isFavorite: false, icon: null, colorSlot: 6 }
+
+/** Makes Pets, as the database does: the list read after it has Pets too. */
+function mockCreatePets() {
+  jest.mocked(createCategory).mockImplementation(async () => {
+    jest.mocked(getAllCategories).mockResolvedValue([...ALL, PETS])
+    return PETS
+  })
+}
+
+async function addCategory(name: string) {
+  await fireEvent.changeText(screen.getByTestId('home-strip-add-input'), name)
+  await fireEvent.press(screen.getByRole('button', { name: 'Add category' }))
+  await screen.findByRole('checkbox', { name: 'Pets' })
+}
+
 describe('HomeStripScreen', () => {
+  it('makes a category with "Add your own", chooses it while there is room, and puts it on the strip on Save', async () => {
+    mockCreatePets()
+    await renderStrip()
+    await fireEvent.press(option('Bills'))
+
+    await addCategory('Pets')
+
+    expect(createCategory).toHaveBeenCalledWith('Pets')
+    expect(option('Pets').props.accessibilityState).toEqual({ checked: true })
+    expect(setHomeStripCategories).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+    await act(async () => {})
+    expect(jest.mocked(setHomeStripCategories).mock.calls[0][0]).toEqual([1, 2, 3, 7])
+  })
+
+  it('makes a category while four are chosen without choosing it', async () => {
+    mockCreatePets()
+    await renderStrip()
+
+    await addCategory('Pets')
+
+    expect(option('Pets').props.accessibilityState).toEqual({ checked: false, disabled: true })
+    expect(screen.getByText('4 of 4 selected')).toBeTruthy()
+  })
+
   it('starts with the categories on the strip chosen', async () => {
     await renderStrip()
 
