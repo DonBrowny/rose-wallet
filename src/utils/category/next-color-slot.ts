@@ -1,5 +1,6 @@
 import { UNASSIGNED_COLOR_SLOT } from '@/db/schema'
 import { builtInLook, isNeutralCategoryName } from './built-in-look'
+import { categoryLook, lookSlot, type CategoryLook } from './category-look'
 import type { CategoryIconKey } from './category-icons'
 
 /** How many colour slots the themes have (theme.categories). */
@@ -86,4 +87,14 @@ export function planCategoryLooks(rows: readonly StoredCategory[]): CategoryLook
     usedColorSlots(rows)
   )
   return pending.map((row, index) => ({ id: row.id, ...looks[index] }))
+}
+
+/**
+ * How a category with this name would be drawn if it were made now, next to categories drawn with `looks`: its letter
+ * (or a known name's icon) on the next free slot. For the preview before it is made (70).
+ */
+export function newCategoryLook(name: string, looks: readonly CategoryLook[]): CategoryLook {
+  const used = looks.map(lookSlot).filter((slot): slot is number => slot !== null)
+  const { icon, colorSlot } = lookForNewCategory(name, used)
+  return categoryLook({ name, icon, colorSlot })
 }

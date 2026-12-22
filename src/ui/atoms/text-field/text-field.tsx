@@ -27,7 +27,7 @@ import { inputColorProps, styles, type TextFieldState } from './text-field.style
 
 // A TextInput takes its placeholder, cursor and selection colours as props. withUnistyles maps them
 // from the theme, and updates them when the theme changes.
-const ThemedTextInput = withUnistyles(TextInput, inputColorProps)
+export const ThemedTextInput = withUnistyles(TextInput, inputColorProps)
 // @gorhom/bottom-sheet 5.2.14 declares the ref of BottomSheetTextInput as Gesture Handler's `TextInput`, which React
 // Native 0.88's types make the component, not an instance (gorhom/react-native-bottom-sheet#2816). At run time the
 // ref is the React Native TextInput inside the sheet's input, so it is typed as that here. Nothing else changes.
@@ -37,7 +37,12 @@ const SheetTextInput = BottomSheetTextInput as MemoExoticComponent<
   >
 >
 // Inside a BottomSheet the field types into the sheet's own input, so the sheet moves up with the keyboard.
-const ThemedSheetTextInput = withUnistyles(SheetTextInput, inputColorProps)
+export const ThemedSheetTextInput = withUnistyles(SheetTextInput, inputColorProps)
+
+/** True inside a BottomSheet: a field there types into ThemedSheetTextInput. */
+export function useIsInBottomSheet(): boolean {
+  return useBottomSheetInternal(true) !== null
+}
 
 export interface TextFieldProps extends Omit<
   TextInputProps,
@@ -76,8 +81,7 @@ export function TextField({
 }: TextFieldProps) {
   const inputRef = useRef<Focusable | null>(null)
   const [isFocused, setIsFocused] = useState(false)
-  const isInSheet = useBottomSheetInternal(true) !== null
-  const Input = isInSheet ? ThemedSheetTextInput : ThemedTextInput
+  const Input = useIsInBottomSheet() ? ThemedSheetTextInput : ThemedTextInput
 
   const hasError = !!error && !disabled
   const state = fieldState(disabled, hasError, isFocused || testOnly_focused)

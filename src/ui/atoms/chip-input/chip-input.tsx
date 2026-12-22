@@ -1,18 +1,10 @@
 import { Icon } from '@/ui/atoms/icon/icon'
+import { ThemedSheetTextInput, ThemedTextInput, useIsInBottomSheet } from '@/ui/atoms/text-field/text-field'
 import { Text } from '@/ui/atoms/text/text'
 import { styles as textStyles } from '@/ui/atoms/text/text.styles'
 import { Check, Tag } from 'lucide-react-native'
-import { Pressable, TextInput, View } from 'react-native'
-import { withUnistyles } from 'react-native-unistyles'
+import { Pressable, View } from 'react-native'
 import { CONFIRM_HIT_SLOP, styles } from './chip-input.styles'
-
-// A TextInput takes its placeholder and cursor colours as props, not styles.
-const ThemedTextInput = withUnistyles(TextInput, (theme) => ({
-  placeholderTextColor: theme.colors.textSubtle,
-  cursorColor: theme.colors.brand,
-  selectionColor: theme.colors.brandEdge,
-  selectionHandleColor: theme.colors.brand,
-}))
 
 export interface ChipInputProps {
   value: string
@@ -26,6 +18,7 @@ export interface ChipInputProps {
   /** What TalkBack reads for the confirm button. Defaults to "Create category". */
   confirmLabel?: string
   autoFocus?: boolean
+  /** The input gets `${testID}-input`, the confirm button `${testID}-confirm`. */
   testID?: string
 }
 
@@ -43,6 +36,8 @@ export function ChipInput({
   autoFocus,
   testID,
 }: ChipInputProps) {
+  // Inside a BottomSheet it types into the sheet's own input, so the sheet moves up with the keyboard.
+  const Input = useIsInBottomSheet() ? ThemedSheetTextInput : ThemedTextInput
   const name = value.trim()
   const canConfirm = name.length > 0
 
@@ -61,7 +56,8 @@ export function ChipInput({
         size={15}
         color='iconSubtle'
       />
-      <ThemedTextInput
+      <Input
+        testID={testID ? `${testID}-input` : undefined}
         value={value}
         onChangeText={onChangeText}
         onSubmitEditing={confirm}
@@ -85,6 +81,7 @@ export function ChipInput({
         </Text>
       ) : null}
       <Pressable
+        testID={testID ? `${testID}-confirm` : undefined}
         accessibilityRole='button'
         accessibilityLabel={confirmLabel}
         accessibilityState={{ disabled: !canConfirm }}

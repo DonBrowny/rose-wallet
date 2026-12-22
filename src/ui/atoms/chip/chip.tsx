@@ -10,15 +10,15 @@ export interface ChipProps extends Pick<PressableProps, 'onPress' | 'testID' | '
   label: string
   /** A chip that cannot be picked now: faded, and taps do nothing. */
   disabled?: boolean
-  /** A Lucide icon before the label, such as a category's. The add kind draws a plus by default. */
+  /** A Lucide icon before the label, such as a category's. The add and new kinds draw a plus by default. */
   icon?: LucideIcon
   /** A category with no icon: its letter, round, in the category's colours, in place of the icon (68). */
   letter?: CategoryLetterLook
-  /** Selected chips are surfaceSelected with a brandEdge border. Ignored by the add kind. */
+  /** Selected chips are surfaceSelected with a brandEdge border. Ignored by the add and new kinds. */
   selected?: boolean
   /** Defaults to m (38 high). Every size takes taps over at least 44 dp. */
   size?: ChipSize
-  /** Defaults to choice. add is the dashed "Add your own" chip. */
+  /** Defaults to choice. add is the dashed "Add your own" chip, new the dashed "+ New" of a category picker. */
   kind?: ChipKind
   /** Same-width digits, for amount presets such as ₹40,000. */
   tabular?: boolean
@@ -48,7 +48,7 @@ export function Chip({
   accessibilityLabel,
   ...rest
 }: ChipProps) {
-  const glyph = icon ?? (kind === 'add' ? Plus : undefined)
+  const glyph = icon ?? (kind === 'choice' ? undefined : Plus)
   const isSelected = kind === 'choice' && selected
   const metrics = CHIP_METRICS[size]
 
@@ -74,14 +74,15 @@ export function Chip({
           icon={glyph}
           testID={rest.testID ? `${rest.testID}-icon` : undefined}
           size={metrics.iconSize}
-          color={chipIconColor(isSelected)}
+          color={chipIconColor(isSelected, kind)}
         />
       ) : null}
       <Text
         variant={metrics.text}
+        weight={kind === 'new' ? 'medium' : undefined}
         tabular={tabular}
         numberOfLines={1}
-        style={styles.label(isSelected)}
+        style={styles.label(isSelected, kind)}
       >
         {label}
       </Text>
