@@ -136,7 +136,7 @@ export const Narrow: Story = {
   args: LongMessage.args,
   decorators: [
     (Story) => (
-      <View style={{ width: 360 }}>
+      <View style={{ flex: 1, width: 360 }}>
         <Story />
       </View>
     ),
