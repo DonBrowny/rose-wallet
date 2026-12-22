@@ -391,3 +391,45 @@ tags:
       STORY: organisms-onboardingcategoriesview--failed
       THEME: extraDark
       CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--naming-close-match in light
+    env:
+      STORY: organisms-onboardingcategoriesview--naming-close-match
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--naming-close-match in dark
+    env:
+      STORY: organisms-onboardingcategoriesview--naming-close-match
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--naming-close-match in extraDark
+    env:
+      STORY: organisms-onboardingcategoriesview--naming-close-match
+      THEME: extraDark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--added in light
+    env:
+      STORY: organisms-onboardingcategoriesview--added
+      THEME: light
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--added in dark
+    env:
+      STORY: organisms-onboardingcategoriesview--added
+      THEME: dark
+      CROP: onboarding-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-onboardingcategoriesview--added in extraDark
+    env:
+      STORY: organisms-onboardingcategoriesview--added
+      THEME: extraDark
+      CROP: onboarding-frame

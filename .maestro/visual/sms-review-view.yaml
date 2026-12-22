@@ -302,3 +302,45 @@ tags:
       STORY: organisms-smsreviewview--narrow-list
       THEME: extraDark
       CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--naming-category in light
+    env:
+      STORY: organisms-smsreviewview--naming-category
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--naming-category in dark
+    env:
+      STORY: organisms-smsreviewview--naming-category
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--naming-category in extraDark
+    env:
+      STORY: organisms-smsreviewview--naming-category
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--category-created in light
+    env:
+      STORY: organisms-smsreviewview--category-created
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--category-created in dark
+    env:
+      STORY: organisms-smsreviewview--category-created
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--category-created in extraDark
+    env:
+      STORY: organisms-smsreviewview--category-created
+      THEME: extraDark
+      CROP: sms-review-frame

@@ -62,3 +62,57 @@ tags:
     env:
       STORY: molecules-categorychips--small
       THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--with-new in light
+    env:
+      STORY: molecules-categorychips--with-new
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--with-new in dark
+    env:
+      STORY: molecules-categorychips--with-new
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--with-new in extraDark
+    env:
+      STORY: molecules-categorychips--with-new
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--naming-close-match in light
+    env:
+      STORY: molecules-categorychips--naming-close-match
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--naming-close-match in dark
+    env:
+      STORY: molecules-categorychips--naming-close-match
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--naming-close-match in extraDark
+    env:
+      STORY: molecules-categorychips--naming-close-match
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--created in light
+    env:
+      STORY: molecules-categorychips--created
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--created in dark
+    env:
+      STORY: molecules-categorychips--created
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychips--created in extraDark
+    env:
+      STORY: molecules-categorychips--created
+      THEME: extraDark

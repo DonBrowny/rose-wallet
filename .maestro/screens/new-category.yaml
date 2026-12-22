@@ -1,0 +1,74 @@
+# Screen test of "+ New" in the category pickers (#122), on their gallery stories: the review card's chips and the
+# Recategorise sheet. A close match is offered and "Use" chooses it; a new name is made and chosen at once, with its
+# line; the name stops at 20 characters and an empty name cannot be saved.
+#
+#   pnpm test:screens new-category
+appId: com.rosewallet.app
+name: New category from the pickers' stories
+tags:
+  - screens
+---
+- runFlow: ../common/restart-app.yaml
+
+# The review card's chips (66, 67, 68).
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-categorychips--with-new
+      THEME: light
+- tapOn:
+    id: 'category-new'
+- assertVisible:
+    id: 'category-name-confirm'
+    enabled: false
+- inputText: 'grocery'
+- assertVisible: '7 of 20 characters'
+- assertVisible: 'Groceries already exists.'
+- tapOn:
+    id: 'category-name-match-use'
+- assertNotVisible:
+    id: 'category-name-input'
+- assertVisible:
+    text: 'Groceries'
+    selected: true
+- tapOn:
+    id: 'category-new'
+- inputText: 'Kids school uniforms and books'
+- assertVisible: '20 of 20 characters'
+- eraseText: 30
+- inputText: 'Pets'
+- tapOn:
+    id: 'category-name-confirm'
+- hideKeyboard
+- assertVisible:
+    text: 'Pets'
+    selected: true
+- assertVisible: 'Pets added. Change its icon or colour any time in Settings › Categories.'
+
+# The Recategorise sheet (69, 70).
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-recategorisesheet--with-new
+      THEME: light
+- scrollUntilVisible:
+    element:
+      id: 'recategorise-new'
+    direction: DOWN
+- tapOn:
+    id: 'recategorise-new'
+- assertVisible:
+    id: 'recategorise-create-move'
+    enabled: false
+- inputText: 'Dairy'
+- assertVisible: 'New categories get a letter and a free colour. Pick an icon later in Settings.'
+- assertVisible:
+    id: 'recategorise-create-move'
+    enabled: true
+- tapOn:
+    id: 'recategorise-name-confirm'
+- hideKeyboard
+- assertVisible: 'Dairy added. Change its icon or colour any time in Settings › Categories.'
+- assertVisible:
+    id: 'recategorise-move'
+    text: 'Move to Dairy'
