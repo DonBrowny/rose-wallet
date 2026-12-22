@@ -104,6 +104,16 @@ describe('HistoryView', () => {
     expect(onExport).not.toHaveBeenCalled()
   })
 
+  it('offers the export from the empty state too: older expenses and money in are exported', async () => {
+    const onExport = jest.fn()
+    await render(<Empty onExport={onExport} />)
+
+    expect(screen.getByText('No expenses in the last six months')).toBeTruthy()
+    await fireEvent.press(screen.getByRole('link', { name: 'Your history is held on this phone. Export as CSV' }))
+
+    expect(onExport).toHaveBeenCalledTimes(1)
+  })
+
   it('has no export link without onExport', async () => {
     await render(<SixMonths onExport={undefined} />)
 

@@ -38,6 +38,14 @@ export const styles = StyleSheet.create((theme, rt) => ({
     paddingTop: 120,
     paddingHorizontal: theme.spacing.xxl,
   },
+  // The empty state keeps the note, and its export, below it.
+  emptyContent: {
+    paddingBottom: 28 + rt.insets.bottom,
+  },
+  emptyNote: {
+    marginTop: theme.spacing.xl,
+    marginHorizontal: theme.spacing.lg,
+  },
   // Skeleton rows as tall as a MonthRow: 14 above and below two lines of text.
   loadingRow: {
     flexDirection: 'row',

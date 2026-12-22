@@ -84,7 +84,7 @@ export const LargeNarrow: Story = {
 /** The export runs (the share sheet is about to open, or open): the link reads "Exporting…" and does nothing. */
 export const Exporting: Story = { args: { isExporting: true } }
 
-/** Nothing spent in any of the six months. */
+/** Nothing spent in any of the six months. The note keeps the export: older expenses and money in may be there. */
 export const Empty: Story = { args: { totals: lastSix(NONE, NONE, NONE, NONE, NONE, NONE) } }
 
 /** Loading, once it has taken longer than 300 ms. (Before that, only the bar.) */
