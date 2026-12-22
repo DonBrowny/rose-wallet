@@ -8,7 +8,7 @@ import { Button } from './button'
 import * as stories from './button.stories'
 import type { ButtonKind } from './button.styles'
 
-const { Playground, Kinds, States, Sizes, WithIcon, FullWidth, OnScreens } = composeStories(stories)
+const { Playground, Kinds, States, Sizes, WithIcon, IconOnly, FullWidth, OnScreens } = composeStories(stories)
 
 // The Jest setup registers the themes; the first, light, is the active one.
 const { colors, radius } = light
@@ -241,6 +241,22 @@ describe('Button', () => {
     expect(buttonStyle('New template')).toMatchObject({ alignSelf: 'stretch', marginTop: 12 })
   })
 
+  it('draws only the icon when iconOnly, padded 18, and gives TalkBack the label', async () => {
+    await render(
+      <Button
+        label='Back'
+        kind='secondary'
+        icon={Plus}
+        iconOnly
+        testID='back'
+      />
+    )
+
+    expect(screen.queryByText('Back')).toBeNull()
+    expect(screen.getByTestId('back-icon', { includeHiddenElements: true })).toBeTruthy()
+    expect(buttonStyle('Back').paddingHorizontal).toBe(18)
+  })
+
   it('takes a label for TalkBack in place of the visible one', async () => {
     await render(
       <Button
@@ -265,6 +281,7 @@ describe('Button', () => {
     ['States', States],
     ['Sizes', Sizes],
     ['WithIcon', WithIcon],
+    ['IconOnly', IconOnly],
     ['FullWidth', FullWidth],
     ['OnScreens', OnScreens],
   ])('renders the %s story', async (_, Story) => {

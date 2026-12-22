@@ -1,7 +1,7 @@
 import { StoryRow, StoryScroll, StorySection } from '@/gallery/story-layout'
 import { Surface } from '@/ui/atoms/surface/surface'
 import type { Meta, StoryObj } from '@storybook/react-native'
-import { Pencil, Plus, TriangleAlert, Undo2 } from 'lucide-react-native'
+import { ArrowLeft, Pencil, Plus, TriangleAlert, Undo2 } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
@@ -171,6 +171,38 @@ export const WithIcon: Story = {
           </StoryRow>
         </StorySection>
       ))}
+    </StoryScroll>
+  ),
+}
+
+/** Only the icon, with the label read by TalkBack: onboarding's Back beside Continue (02, 03). */
+export const IconOnly: Story = {
+  render: () => (
+    <StoryScroll>
+      <StorySection title='secondary · rest, pressed, disabled'>
+        <StoryRow>
+          <Button
+            kind='secondary'
+            icon={ArrowLeft}
+            label='Back'
+            iconOnly
+          />
+          <Button
+            kind='secondary'
+            icon={ArrowLeft}
+            label='Back'
+            iconOnly
+            showPressed
+          />
+          <Button
+            kind='secondary'
+            icon={ArrowLeft}
+            label='Back'
+            iconOnly
+            disabled
+          />
+        </StoryRow>
+      </StorySection>
     </StoryScroll>
   ),
 }

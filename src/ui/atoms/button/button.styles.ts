@@ -25,6 +25,8 @@ export const MIN_TOUCH_TARGET = 44
 // The screens draw a button's icon at 16 and 7 apart from its label.
 export const BUTTON_ICON_SIZE = 16
 const ICON_GAP = 7
+// An icon-only button (onboarding's Back) is padded 18 at the sides.
+const ICON_ONLY_PADDING = 18
 
 // The boards draw pressed fills for primary, secondary and ghost only. The other kinds have no
 // pressed token, so they dim when pressed.
@@ -102,13 +104,20 @@ function disabledLook(theme: AppTheme, kind: ButtonKind) {
 const dimsWhenPressed: ButtonKind[] = ['featured', 'warning', 'destructive']
 
 export const styles = StyleSheet.create((theme) => ({
-  container: (kind: ButtonKind, size: ButtonSize, pressed: boolean, disabled: boolean, fullWidth: boolean) => ({
+  container: (
+    kind: ButtonKind,
+    size: ButtonSize,
+    pressed: boolean,
+    disabled: boolean,
+    fullWidth: boolean,
+    iconOnly: boolean
+  ) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: ICON_GAP,
     height: BUTTON_HEIGHT[size],
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: iconOnly ? ICON_ONLY_PADDING : theme.spacing.md,
     borderRadius: theme.radius.button,
     borderWidth: kind === 'ghost' ? 0 : 1,
     alignSelf: fullWidth ? 'stretch' : 'flex-start',

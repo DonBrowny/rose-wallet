@@ -6,7 +6,7 @@ import { StyleSheet } from 'react-native'
 import { StepDots } from './step-dots'
 import * as stories from './step-dots.stories'
 
-const { Playground, Dots, Indicator } = composeStories(stories)
+const { Playground, Dots, Indicator, Thin } = composeStories(stories)
 
 function styleOf(testID: string) {
   return StyleSheet.flatten(screen.getByTestId(testID).props.style)
@@ -26,6 +26,20 @@ describe('StepDots', () => {
     expect(colors).toEqual([light.colors.brand, light.colors.brand, light.colors.gaugeTrack, light.colors.gaugeTrack])
     expect(styleOf('steps-bar-0')).toMatchObject({ height: 3, flex: 1, borderRadius: light.radius.chip })
     expect(styleOf('steps-bars').gap).toBe(6)
+  })
+
+  it('draws thin bars 2 dp high', async () => {
+    await render(
+      <StepDots
+        testID='steps'
+        total={3}
+        step={1}
+        size='thin'
+      />
+    )
+
+    expect(styleOf('steps-bar-0').height).toBe(2)
+    expect(styleOf('steps-bar-2').height).toBe(2)
   })
 
   it.each([
@@ -102,6 +116,7 @@ describe('StepDots', () => {
     ['Playground', Playground],
     ['Dots', Dots],
     ['Indicator', Indicator],
+    ['Thin', Thin],
   ])('renders the %s story', async (_, Story) => {
     await render(<Story />)
 

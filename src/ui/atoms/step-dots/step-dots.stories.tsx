@@ -72,3 +72,24 @@ export const Indicator: Story = {
     </StoryScroll>
   ),
 }
+
+/** Onboarding's bars (01 to 03): thin, 2 high, at each of its three steps. */
+export const Thin: Story = {
+  render: () => (
+    <StoryScroll>
+      {[1, 2, 3].map((step) => (
+        <StorySection
+          key={step}
+          title={`${step} of 3`}
+        >
+          <StepDots
+            total={3}
+            step={step}
+            size='thin'
+            width={300}
+          />
+        </StorySection>
+      ))}
+    </StoryScroll>
+  ),
+}
