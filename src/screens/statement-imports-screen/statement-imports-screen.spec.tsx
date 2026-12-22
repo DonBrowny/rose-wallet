@@ -68,6 +68,25 @@ describe('StatementImportsScreen', () => {
     expect(screen.getByTestId('imports-card-2')).toBeTruthy()
   })
 
+  it('holds Undo import until the list no longer has the undone import', async () => {
+    await renderScreen()
+    let reload: () => void = () => {}
+    jest
+      .mocked(getStatementImports)
+      .mockImplementationOnce(() => new Promise((resolve) => (reload = () => resolve(stored))))
+
+    await press('Undo import of HDFC-savings-Dec-2026.xlsx')
+    await fireEvent.press(
+      within(screen.getByTestId('imports-undo-dialog')).getByRole('button', { name: 'Undo import' })
+    )
+    await settle()
+    expect(screen.getByRole('button', { name: 'Undo import of HDFC-savings-Dec-2026.xlsx' })).toBeDisabled()
+
+    reload()
+    await settle()
+    expect(screen.queryByTestId('imports-card-3')).toBeNull()
+  })
+
   it('says so when an import could not be undone', async () => {
     jest.mocked(undoStatementImport).mockRejectedValue(new Error('locked'))
     await renderScreen()
