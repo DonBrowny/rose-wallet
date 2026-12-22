@@ -214,8 +214,9 @@ export function ImportStatementScreen() {
   const state = useStatementImportStore()
   const { step, purpose, builder } = state
   const [saving, setSaving] = useState(false)
-  // While a template saves, Back waits: the save would move the flow on from wherever Back went
-  const back = saving ? 'ignore' : importBackAction(step, purpose, builder?.step)
+  // While the builder saves, Back waits: the save would move the flow on from wherever Back went. Checking for
+  // duplicates, which the save starts, still goes back to Start.
+  const back = saving && step.kind === 'build-template' ? 'ignore' : importBackAction(step, purpose, builder?.step)
   const dryRun = useDryRun(builder)
 
   // Nothing of an unfinished import outlives the screen: no bytes, no password, no plan

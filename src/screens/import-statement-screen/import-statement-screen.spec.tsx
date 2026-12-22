@@ -270,7 +270,7 @@ describe('ImportStatementScreen', () => {
     expect(screen.getByLabelText('Step 2 of 3 · Columns')).toBeTruthy()
   })
 
-  it('ignores Back while the template saves', async () => {
+  it('ignores Back while the template saves, but not while it checks for duplicates', async () => {
     let finish: (result: 'importing') => void = () => {}
     actions.saveTemplate.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
     buildFrom()
@@ -287,8 +287,19 @@ describe('ImportStatementScreen', () => {
     expect(screen.getByTestId('builder-back').props.accessibilityState).toMatchObject({ disabled: true })
     expect(await pressAndroidBack()).toBe(true)
     expect(screen.getByLabelText('Step 3 of 3 · Check and name')).toBeTruthy()
-    finish('importing')
-    await pressing
+
+    // The save goes on to check for duplicates: Back there stops and goes back to Start
+    const { cancel } = useStatementImportStore.getState()
+    const cancelled = jest.fn()
+    try {
+      await act(() => useStatementImportStore.setState({ step: { kind: 'planning' }, cancel: cancelled }))
+      expect(await pressAndroidBack()).toBe(true)
+      expect(cancelled).toHaveBeenCalled()
+    } finally {
+      finish('importing')
+      await pressing
+      useStatementImportStore.setState({ cancel })
+    }
   })
 
   it('goes back to the templates once a template built from the list is saved', async () => {
