@@ -73,9 +73,9 @@ export const styles = StyleSheet.create((theme, rt) => ({
     flex: 1,
     minWidth: 0,
   },
+  // Short fixed words: they keep their width, and the name wraps if it has to.
   rowEnd: {
     flexShrink: 0,
-    maxWidth: '45%',
   },
   none: {
     paddingVertical: theme.spacing.xxs,
