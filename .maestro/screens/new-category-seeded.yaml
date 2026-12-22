@@ -110,7 +110,7 @@ tags:
 - tapOn:
     id: 'expense-detail-back'
 
-# Home strip categories: "Add your own" makes Coffee; four are chosen, so it is not.
+# Home strip categories, from Settings › Categories: "Add your own" makes Coffee; four are chosen, so it is not.
 - tapOn: 'Settings'
 - scrollUntilVisible:
     element:
@@ -118,6 +118,8 @@ tags:
     direction: DOWN
 - tapOn:
     id: 'settings-categories'
+- tapOn:
+    id: 'categories-manage-strip'
 - assertVisible: 'Home strip categories'
 - assertVisible: '4 of 4 selected'
 - scrollUntilVisible:
@@ -152,4 +154,7 @@ tags:
 # Cancel leaves the strip as it was; Coffee stays made.
 - tapOn:
     id: 'home-strip-cancel'
-- assertVisible: 'Categories, 4 on your home strip'
+- assertVisible:
+    id: 'categories-manage-list'
+- tapOn: 'Back'
+- assertVisible: 'Categories, 4 on your home strip · add your own'

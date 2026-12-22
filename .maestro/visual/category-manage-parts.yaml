@@ -1,0 +1,155 @@
+# Visual test of the parts of Settings › Categories and Edit category (#123) against their baselines: the category
+# row of 72, and the icon and colour pickers of 73, in each of their states.
+#
+#   pnpm test:visual category-manage-parts           compare
+#   pnpm test:visual:update category-manage-parts    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Category manage parts look
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorymanagerow--states in light
+    env:
+      STORY: molecules-categorymanagerow--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorymanagerow--states in dark
+    env:
+      STORY: molecules-categorymanagerow--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorymanagerow--states in extraDark
+    env:
+      STORY: molecules-categorymanagerow--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-iconpicker--icon-chosen in light
+    env:
+      STORY: molecules-iconpicker--icon-chosen
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-iconpicker--icon-chosen in dark
+    env:
+      STORY: molecules-iconpicker--icon-chosen
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-iconpicker--icon-chosen in extraDark
+    env:
+      STORY: molecules-iconpicker--icon-chosen
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-iconpicker--letter-chosen in light
+    env:
+      STORY: molecules-iconpicker--letter-chosen
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-iconpicker--letter-chosen in dark
+    env:
+      STORY: molecules-iconpicker--letter-chosen
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-iconpicker--letter-chosen in extraDark
+    env:
+      STORY: molecules-iconpicker--letter-chosen
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-iconpicker--built-in in light
+    env:
+      STORY: molecules-iconpicker--built-in
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-iconpicker--built-in in dark
+    env:
+      STORY: molecules-iconpicker--built-in
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-iconpicker--built-in in extraDark
+    env:
+      STORY: molecules-iconpicker--built-in
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-iconpicker--narrow in light
+    env:
+      STORY: molecules-iconpicker--narrow
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-iconpicker--narrow in dark
+    env:
+      STORY: molecules-iconpicker--narrow
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-iconpicker--narrow in extraDark
+    env:
+      STORY: molecules-iconpicker--narrow
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-colourpicker--chosen in light
+    env:
+      STORY: molecules-colourpicker--chosen
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-colourpicker--chosen in dark
+    env:
+      STORY: molecules-colourpicker--chosen
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-colourpicker--chosen in extraDark
+    env:
+      STORY: molecules-colourpicker--chosen
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-colourpicker--first-chosen in light
+    env:
+      STORY: molecules-colourpicker--first-chosen
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-colourpicker--first-chosen in dark
+    env:
+      STORY: molecules-colourpicker--first-chosen
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-colourpicker--first-chosen in extraDark
+    env:
+      STORY: molecules-colourpicker--first-chosen
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-colourpicker--narrow in light
+    env:
+      STORY: molecules-colourpicker--narrow
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-colourpicker--narrow in dark
+    env:
+      STORY: molecules-colourpicker--narrow
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-colourpicker--narrow in extraDark
+    env:
+      STORY: molecules-colourpicker--narrow
+      THEME: extraDark

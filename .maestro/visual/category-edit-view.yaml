@@ -1,0 +1,263 @@
+# Visual test of CategoryEditView, Edit category (73, #123), in each of its states against its baselines. The delete
+# dialog is a Modal over the gallery, which hides the story's render marker: Jest and category-edit.yaml cover it.
+#
+#   pnpm test:visual category-edit-view           compare
+#   pnpm test:visual:update category-edit-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: CategoryEditView looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--yours in light
+    env:
+      STORY: organisms-categoryeditview--yours
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--yours in dark
+    env:
+      STORY: organisms-categoryeditview--yours
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--yours in extraDark
+    env:
+      STORY: organisms-categoryeditview--yours
+      THEME: extraDark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--yours-end in light
+    env:
+      STORY: organisms-categoryeditview--yours-end
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--yours-end in dark
+    env:
+      STORY: organisms-categoryeditview--yours-end
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--yours-end in extraDark
+    env:
+      STORY: organisms-categoryeditview--yours-end
+      THEME: extraDark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--letter in light
+    env:
+      STORY: organisms-categoryeditview--letter
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--letter in dark
+    env:
+      STORY: organisms-categoryeditview--letter
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--letter in extraDark
+    env:
+      STORY: organisms-categoryeditview--letter
+      THEME: extraDark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--built-in in light
+    env:
+      STORY: organisms-categoryeditview--built-in
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--built-in in dark
+    env:
+      STORY: organisms-categoryeditview--built-in
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--built-in in extraDark
+    env:
+      STORY: organisms-categoryeditview--built-in
+      THEME: extraDark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--built-in-end in light
+    env:
+      STORY: organisms-categoryeditview--built-in-end
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--built-in-end in dark
+    env:
+      STORY: organisms-categoryeditview--built-in-end
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--built-in-end in extraDark
+    env:
+      STORY: organisms-categoryeditview--built-in-end
+      THEME: extraDark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--new in light
+    env:
+      STORY: organisms-categoryeditview--new
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--new in dark
+    env:
+      STORY: organisms-categoryeditview--new
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--new in extraDark
+    env:
+      STORY: organisms-categoryeditview--new
+      THEME: extraDark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--name-taken in light
+    env:
+      STORY: organisms-categoryeditview--name-taken
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--name-taken in dark
+    env:
+      STORY: organisms-categoryeditview--name-taken
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--name-taken in extraDark
+    env:
+      STORY: organisms-categoryeditview--name-taken
+      THEME: extraDark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--busy in light
+    env:
+      STORY: organisms-categoryeditview--busy
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--busy in dark
+    env:
+      STORY: organisms-categoryeditview--busy
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--busy in extraDark
+    env:
+      STORY: organisms-categoryeditview--busy
+      THEME: extraDark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--long-narrow in light
+    env:
+      STORY: organisms-categoryeditview--long-narrow
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--long-narrow in dark
+    env:
+      STORY: organisms-categoryeditview--long-narrow
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--long-narrow in extraDark
+    env:
+      STORY: organisms-categoryeditview--long-narrow
+      THEME: extraDark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--loading in light
+    env:
+      STORY: organisms-categoryeditview--loading
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--loading in dark
+    env:
+      STORY: organisms-categoryeditview--loading
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--loading in extraDark
+    env:
+      STORY: organisms-categoryeditview--loading
+      THEME: extraDark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--failed in light
+    env:
+      STORY: organisms-categoryeditview--failed
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--failed in dark
+    env:
+      STORY: organisms-categoryeditview--failed
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--failed in extraDark
+    env:
+      STORY: organisms-categoryeditview--failed
+      THEME: extraDark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--missing in light
+    env:
+      STORY: organisms-categoryeditview--missing
+      THEME: light
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--missing in dark
+    env:
+      STORY: organisms-categoryeditview--missing
+      THEME: dark
+      CROP: category-edit-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-categoryeditview--missing in extraDark
+    env:
+      STORY: organisms-categoryeditview--missing
+      THEME: extraDark
+      CROP: category-edit-frame
