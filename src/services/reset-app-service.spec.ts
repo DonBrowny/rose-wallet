@@ -1,10 +1,13 @@
 import { resetApp } from './reset-app-service'
 import { resetDatabase } from '@/services/database/db'
+import { removeExports } from '@/services/export/export-expenses-csv'
 import { storage } from '@/utils/mmkv/storage'
 
 jest.mock('@/services/database/db', () => ({
   resetDatabase: jest.fn(),
 }))
+
+jest.mock('@/services/export/export-expenses-csv', () => ({ removeExports: jest.fn() }))
 
 jest.mock('@/utils/mmkv/storage', () => ({
   storage: {
@@ -27,6 +30,12 @@ describe('resetApp', () => {
     resetApp()
 
     expect(storage.clearAll).toHaveBeenCalledTimes(1)
+  })
+
+  it('deletes the CSV files exported before', () => {
+    resetApp()
+
+    expect(removeExports).toHaveBeenCalledTimes(1)
   })
 
   it('resets database before clearing storage', () => {
