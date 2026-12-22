@@ -32,27 +32,33 @@ export async function getEntryCategories(): Promise<Category[]> {
     .limit(ENTRY_CATEGORY_COUNT)
 }
 
-export async function setFavoriteCategories(categoryNames: string[]): Promise<Category[]> {
+/**
+ * Saves onboarding's choice: creates the offered categories that do not exist yet (a new user's ten), in their
+ * order and each with its look, then puts exactly the chosen ones on the Home strip.
+ */
+export async function saveOnboardingCategories(offered: string[], chosen: string[]): Promise<Category[]> {
   const db = getDrizzleDb()
-  const trimmedNames = categoryNames.map((name) => name.trim())
-
-  await db.update(categories).set({ isFavorite: false }).where(eq(categories.isFavorite, true))
-
-  const existingCategories = await db.select().from(categories).where(inArray(categories.name, trimmedNames))
-  const existingNames = new Set(existingCategories.map((c) => c.name))
-  const newNames = trimmedNames.filter((name) => !existingNames.has(name))
-
-  if (newNames.length > 0) {
-    const looks = await newCategoryLooks(db, newNames)
-    await db.insert(categories).values(newNames.map((name, index) => ({ name, isFavorite: true, ...looks[index] })))
-  }
-
-  if (existingCategories.length > 0) {
-    const existingIds = existingCategories.map((c) => c.id)
-    await db.update(categories).set({ isFavorite: true }).where(inArray(categories.id, existingIds))
-  }
-
+  const offeredNames = unique(offered)
+  const chosenNames = unique(chosen)
+  await db.transaction(async (tx) => {
+    const existing = await tx.select({ name: categories.name }).from(categories)
+    const existingNames = new Set(existing.map((category) => category.name))
+    const newNames = offeredNames.filter((name) => !existingNames.has(name))
+    if (newNames.length > 0) {
+      const looks = await newCategoryLooks(tx, newNames)
+      await tx.insert(categories).values(newNames.map((name, index) => ({ name, ...looks[index] })))
+    }
+    await tx.update(categories).set({ isFavorite: false }).where(eq(categories.isFavorite, true))
+    if (chosenNames.length > 0) {
+      await tx.update(categories).set({ isFavorite: true }).where(inArray(categories.name, chosenNames))
+    }
+  })
   return getFavoriteCategories()
+}
+
+/** Trimmed, blanks and repeats left out, in the order given. */
+function unique(names: string[]): string[] {
+  return [...new Set(names.map((name) => name.trim()).filter(Boolean))]
 }
 
 /** Puts exactly these categories on the Home strip, and takes every other off it. */

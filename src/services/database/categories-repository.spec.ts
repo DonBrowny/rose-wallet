@@ -1,7 +1,7 @@
 import { categories, transactions, type NewTransaction } from '@/db/schema'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { asc } from 'drizzle-orm'
-import { getEntryCategories, setFavoriteCategories, setHomeStripCategories } from './categories-repository'
+import { getEntryCategories, saveOnboardingCategories, setHomeStripCategories } from './categories-repository'
 
 let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('./db', () => ({
@@ -30,6 +30,11 @@ describe('categories repository', () => {
     )
   }
 
+  /** Creates these categories, all on the strip, as onboarding did before the redesign. */
+  function setFavoriteCategories(names: string[]) {
+    return saveOnboardingCategories(names, names)
+  }
+
   it('gives the favourites it creates a look each, on different slots', async () => {
     await setFavoriteCategories(['Transportation', 'Food', 'Groceries', 'Vegetables', 'Pets'])
 
@@ -50,6 +55,78 @@ describe('categories repository', () => {
       { name: 'Pets', icon: null, colorSlot: 0, isFavorite: true },
       { name: 'Dairy', icon: null, colorSlot: 1, isFavorite: true },
     ])
+  })
+
+  describe('saveOnboardingCategories', () => {
+    const TEN = [
+      'Food & dining',
+      'Groceries',
+      'Transport',
+      'Bills',
+      'Shopping',
+      'Health',
+      'Entertainment',
+      'Rent & home',
+      'Gifts',
+      'Learning',
+    ]
+
+    it('gives a new user all ten offered, each with its own look, and the chosen ones on the strip', async () => {
+      const strip = await saveOnboardingCategories(TEN, ['Groceries', 'Health'])
+
+      expect(await stored()).toEqual([
+        { name: 'Food & dining', icon: 'utensils', colorSlot: 0, isFavorite: false },
+        { name: 'Groceries', icon: 'shopping-cart', colorSlot: 1, isFavorite: true },
+        { name: 'Transport', icon: 'car', colorSlot: 2, isFavorite: false },
+        { name: 'Bills', icon: 'receipt', colorSlot: 3, isFavorite: false },
+        { name: 'Shopping', icon: 'shopping-bag', colorSlot: 4, isFavorite: false },
+        { name: 'Health', icon: 'heart-pulse', colorSlot: 5, isFavorite: true },
+        { name: 'Entertainment', icon: 'clapperboard', colorSlot: 6, isFavorite: false },
+        { name: 'Rent & home', icon: 'house', colorSlot: 7, isFavorite: false },
+        { name: 'Gifts', icon: 'gift', colorSlot: 8, isFavorite: false },
+        { name: 'Learning', icon: 'book-open', colorSlot: 9, isFavorite: false },
+      ])
+      expect(strip.map((category) => category.name)).toEqual(['Groceries', 'Health'])
+    })
+
+    it('keeps an existing user’s categories and looks, adds none, and moves the strip', async () => {
+      await setFavoriteCategories(['Food', 'Pets', 'Fuel', 'Rent'])
+      const before = await stored()
+
+      await saveOnboardingCategories(['Food', 'Pets', 'Fuel', 'Rent'], ['Fuel'])
+
+      expect(await stored()).toEqual(before.map((row) => ({ ...row, isFavorite: row.name === 'Fuel' })))
+    })
+
+    it('can take every category off the strip', async () => {
+      await setFavoriteCategories(['Food', 'Pets'])
+
+      await saveOnboardingCategories(['Food', 'Pets'], [])
+
+      expect((await stored()).every((row) => !row.isFavorite)).toBe(true)
+    })
+
+    it('saves a repeated or padded name once', async () => {
+      await saveOnboardingCategories(['Pets', ' Pets ', ''], ['Pets'])
+
+      expect(await stored()).toEqual([{ name: 'Pets', icon: null, colorSlot: 0, isFavorite: true }])
+    })
+
+    it('saves nothing when it fails half way', async () => {
+      await setFavoriteCategories(['Food'])
+      const before = await stored()
+      const spy = jest.spyOn(local.db, 'transaction').mockImplementationOnce(async (run) =>
+        local.db.transaction(async (tx) => {
+          await run(tx)
+          throw new Error('disk full')
+        })
+      )
+
+      await expect(saveOnboardingCategories(TEN, ['Bills'])).rejects.toThrow('disk full')
+
+      expect(await stored()).toEqual(before)
+      spy.mockRestore()
+    })
   })
 
   describe('setHomeStripCategories', () => {
