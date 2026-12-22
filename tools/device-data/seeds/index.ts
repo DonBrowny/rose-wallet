@@ -9,6 +9,7 @@ import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
 import { sixMonths } from './six-months'
 import { standard } from './standard'
+import { statements } from './statements'
 
 export const SEEDS: readonly Seed[] = [
   standard,
@@ -22,6 +23,7 @@ export const SEEDS: readonly Seed[] = [
   messageFormats,
   csvExport,
   freshInstall,
+  statements,
 ]
 
 export function findSeed(name: string): Seed {

@@ -8,6 +8,7 @@ import { newCategory } from './new-category'
 import { onboardingNewUser } from './onboarding-new-user'
 import { recategoriseMerchant } from './recategorise-merchant'
 import { statementImport } from './statement-import'
+import { pastImportsUndo, statementTemplatesDeleted } from './statement-lists'
 import { templateBuilder } from './template-builder'
 
 export const CHECKS: readonly Check[] = [
@@ -20,6 +21,8 @@ export const CHECKS: readonly Check[] = [
   newCategory,
   templateBuilder,
   manageCategories,
+  pastImportsUndo,
+  statementTemplatesDeleted,
 ]
 
 export function findCheck(name: string): Check {

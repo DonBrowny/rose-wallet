@@ -91,6 +91,18 @@ export function insertSeed(db: DatabaseSync, data: SeedData, now: Date): void {
       }
     })
     insert(db, 'statement_imports', statementRows)
+    insert(
+      db,
+      'statement_templates',
+      (data.templates ?? []).map(({ id, template }) => ({
+        id,
+        name: template.name,
+        bank: template.bank,
+        definition: JSON.stringify({ ...template, id: String(id) }),
+        created_at: seconds(now),
+        updated_at: seconds(now),
+      }))
+    )
 
     insert(
       db,

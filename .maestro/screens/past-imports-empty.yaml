@@ -1,0 +1,56 @@
+# Screen test of No imports yet (#120, 54) on the `empty` seed. From Settings, its button opens the import flow in
+# place of Past imports, so Back from there returns to Settings. From the import flow's own Past imports link, it
+# returns to that import screen.
+#
+#   pnpm test:screens past-imports-empty
+#
+# seed: empty
+appId: com.rosewallet.app
+name: No imports yet on the empty seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet:///settings'
+- tapOn:
+    id: 'settings-past-imports'
+- extendedWaitUntil:
+    visible:
+      id: 'imports-empty'
+    timeout: 10000
+- assertVisible: 'No imports yet'
+- assertVisible: 'Statements you import show up here, so you can undo one if something looks wrong.'
+- tapOn:
+    id: 'imports-empty-action'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 10000
+- assertVisible: 'Import a bank statement'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'settings-list'
+
+# From the import flow's Past imports link, the button goes back to that import screen
+- tapOn:
+    id: 'settings-import'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 10000
+- tapOn:
+    id: 'import-past'
+- extendedWaitUntil:
+    visible:
+      id: 'imports-empty'
+    timeout: 10000
+- tapOn:
+    id: 'imports-empty-action'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 10000
+- back
+- assertVisible:
+    id: 'settings-list'
