@@ -137,6 +137,15 @@ describe('categories repository', () => {
       expect((await stored()).map(({ name }) => name)).toEqual(['Groceries', 'Pets'])
     })
 
+    it('makes a name with no letters or digits, once', async () => {
+      await saveOnboardingCategories(['🐶', '🐶', '₹₹'], ['🐶'])
+
+      expect((await stored()).map(({ name, isFavorite }) => ({ name, isFavorite }))).toEqual([
+        { name: '🐶', isFavorite: true },
+        { name: '₹₹', isFavorite: false },
+      ])
+    })
+
     it('saves nothing when it fails half way', async () => {
       await setFavoriteCategories(['Food'])
       const before = await stored()

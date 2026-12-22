@@ -52,4 +52,20 @@ describe('sameCategoryName', () => {
   it('never matches an empty name', () => {
     expect(sameCategoryName(' ', '')).toBe(false)
   })
+
+  it('keeps vowel signs: दवा (medicine) is not दावा (claim)', () => {
+    expect(sameCategoryName('दवा', 'दावा')).toBe(false)
+    expect(closeCategoryMatch('दवा', ['दावा'])).not.toEqual({ name: 'दावा', exact: true })
+    expect(sameCategoryName('दवा', 'दवा')).toBe(true)
+  })
+
+  it('reads the same text in either Unicode form as the same name', () => {
+    expect(sameCategoryName('Cafe\u0301', 'Caf\u00e9')).toBe(true)
+  })
+
+  it('compares a name with no letters or digits as it is', () => {
+    expect(sameCategoryName('🐶', '🐶')).toBe(true)
+    expect(sameCategoryName('🐶', '🐱')).toBe(false)
+    expect(closeCategoryMatch('🐶', ['🐶'])).toEqual({ name: '🐶', exact: true })
+  })
 })

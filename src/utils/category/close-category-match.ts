@@ -10,9 +10,13 @@ export interface CloseCategoryMatch {
   exact: boolean
 }
 
-/** Letters and digits only, lower case, '&' read as 'and': "Food & Dining" is "foodanddining". */
+/**
+ * Letters (with their marks, so "दवा" and "दावा" stay apart) and digits only, lower case, '&' read as 'and':
+ * "Food & Dining" is "foodanddining". A name with none, such as "🐶", is its own key.
+ */
 function key(name: string): string {
-  return normalizeCategoryName(name).replace(/[^\p{L}\p{N}]/gu, '')
+  const normalized = normalizeCategoryName(name).normalize('NFC')
+  return normalized.replace(/[^\p{L}\p{M}\p{N}]/gu, '') || normalized
 }
 
 /** True when two names are the same category name, ignoring capitals, spacing and punctuation. */
