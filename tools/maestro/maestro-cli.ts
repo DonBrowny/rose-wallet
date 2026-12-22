@@ -76,7 +76,7 @@ export function flowFiles(content: string): string[] {
 
 /**
  * The messages a flow needs in the phone's inbox: its `# sms: <name>` line, before the `---`. The runner sends the
- * messages of `.maestro/sms/<name>.json` to the emulator, in order, after the flow's seed is loaded.
+ * messages of `.maestro/sms/<name>.json` to the emulator, in order, while the app is closed, then loads the flow's seed.
  */
 const SMS_LINE = /^#\s*sms:\s*(\S+)\s*$/m
 
