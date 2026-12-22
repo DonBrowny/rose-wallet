@@ -5,6 +5,7 @@ import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import React from 'react'
+import { BackHandler } from 'react-native'
 import { OnboardingScreen } from './onboarding-screen'
 
 // Mock useGetFavoriteCategories hook
@@ -93,10 +94,36 @@ async function finishAllSteps() {
   })
 }
 
+let backListeners: Parameters<typeof BackHandler.addEventListener>[1][] = []
+
+async function pressAndroidBack() {
+  let handled = false
+  await act(async () => {
+    handled = [...backListeners].reverse().some((listener) => listener({ type: 'hardwareBackPress', timeStamp: 0 }))
+  })
+  return handled
+}
+
 describe('OnboardingScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     jest.mocked(storage.getBoolean).mockReturnValue(undefined)
+    backListeners = []
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, listener) => {
+      backListeners.push(listener)
+      return { remove: () => (backListeners = backListeners.filter((other) => other !== listener)) }
+    })
+  })
+
+  it('goes to the step before on Android Back, as the on-screen Back does, and leaves from the first', async () => {
+    const { getByText } = await render(<OnboardingScreen />)
+    await act(async () => {
+      await fireEvent.press(getByText('Get Started'))
+    })
+
+    expect(await pressAndroidBack()).toBe(true)
+    expect(getByText('Hi, I am Rose')).toBeTruthy()
+    expect(await pressAndroidBack()).toBe(false)
   })
 
   it('renders first step and advances with Get Started', async () => {

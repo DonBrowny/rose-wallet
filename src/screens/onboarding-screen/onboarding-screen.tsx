@@ -13,8 +13,8 @@ import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { useRouter } from 'expo-router'
 import { ArrowLeft, ArrowRight } from 'lucide-react-native'
-import React, { useRef, useState } from 'react'
-import { View } from 'react-native'
+import React, { useEffect, useRef, useState } from 'react'
+import { BackHandler, View } from 'react-native'
 import Animated, { FadeInLeft, FadeInRight, FadeOutLeft, FadeOutRight } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useUnistyles } from 'react-native-unistyles'
@@ -47,6 +47,17 @@ export function OnboardingScreen() {
       return target
     })
   }
+
+  // Android Back does what the on-screen Back does: the step before, and out of onboarding from the first.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (step === 0) return false
+      setDirection('back')
+      setStep(step - 1)
+      return true
+    })
+    return () => subscription.remove()
+  }, [step])
 
   const handlePermissionRequest = async () => {
     await SMSPermissionService.requestPermissionWithExplanation()
