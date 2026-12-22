@@ -220,6 +220,8 @@ tags:
       STORY: organisms-importstatementview--which
       THEME: extraDark
       CROP: import-frame
+# A fresh app halfway: after many story links in one app process, stories stop showing.
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-importstatementview--before-review in light

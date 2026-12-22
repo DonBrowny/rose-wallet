@@ -5,15 +5,26 @@ name: Pick a file in the system file picker
 - extendedWaitUntil:
     visible: '.*Downloads.*|.*Recent.*|.*Files.*'
     timeout: 15000
-# The picker opens where it was last; the drawer leads to Downloads from anywhere.
+# The picker lists its files a moment after it opens, under Recent or where it was last.
+- extendedWaitUntil:
+    visible: ${FILE}
+    timeout: 10000
+    optional: true
+# Not there: the drawer leads to Downloads from anywhere.
 - runFlow:
     when:
       notVisible: ${FILE}
     commands:
       - tapOn: 'Show roots'
       - tapOn: 'Downloads'
-- scrollUntilVisible:
-    element: ${FILE}
-    direction: DOWN
-    timeout: 10000
+      - scrollUntilVisible:
+          element: ${FILE}
+          direction: DOWN
+          timeout: 10000
 - tapOn: ${FILE}
+# Some picker versions select the file first and pick it with Select.
+- runFlow:
+    when:
+      visible: '1 selected'
+    commands:
+      - tapOn: 'Select'
