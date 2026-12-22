@@ -7,7 +7,6 @@ import {
   type Pattern,
   type PatternStatus,
 } from '@/db/schema'
-import { FilterOptions } from '@/types/filters'
 import type { DistinctPattern } from '@/types/sms/transaction'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { NORMALIZER_VERSION } from '@/utils/pattern/normalize-sms-template'
@@ -111,34 +110,6 @@ export async function ensurePatternSmsGroupLink(patternId: number, smsId: number
   if (!existing[0]) {
     await db.insert(patternSmsGroup).values({ patternId, smsId, confidence })
   }
-}
-
-export async function fetchPatterns(options?: FilterOptions): Promise<DistinctPattern[]> {
-  const db = getDrizzleDb()
-
-  const query = db
-    .select({
-      id: patterns.id,
-      template: patterns.extractionPattern,
-      groupingTemplate: patterns.groupingPattern,
-      status: patterns.status,
-      type: patterns.type,
-      usageCount: patterns.usageCount,
-    })
-    .from(patterns)
-
-  const startDate = options?.filter?.startDate
-  const data = startDate ? await query.where(gte(patterns.createdAt, startDate)) : await query
-
-  return data.map((row) => ({
-    id: String(row.id),
-    template: row.template ?? '',
-    groupingTemplate: row.groupingTemplate ?? '',
-    occurrences: row.usageCount ?? 0,
-    transactions: [],
-    patternType: row.type,
-    status: row.status,
-  }))
 }
 
 /**
