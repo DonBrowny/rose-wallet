@@ -4,9 +4,9 @@ import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { LockKeyhole } from 'lucide-react-native'
-import { useState } from 'react'
-import { StyleSheet } from 'react-native'
-import { TextField, type TextFieldProps } from './text-field'
+import { createRef, useState } from 'react'
+import { StyleSheet, TextInput } from 'react-native'
+import { TextField, type TextFieldHandle, type TextFieldProps } from './text-field'
 import * as stories from './text-field.stories'
 
 const { Playground, States, Focused, ErrorMessage, Disabled, LeadingIcon, Hint } = composeStories(stories)
@@ -224,6 +224,20 @@ describe('TextField', () => {
 
     expect(sheetInputs()).toHaveLength(0)
     expect(input()).toBeTruthy()
+  })
+
+  it('lets a form move the focus to it', async () => {
+    const ref = createRef<TextFieldHandle>()
+    await render(
+      <TextField
+        ref={ref}
+        label='Bank'
+      />
+    )
+    // React Native's Jest mock gives TextInput a focus method
+    const focus = jest.spyOn(TextInput.prototype as unknown as { focus: () => void }, 'focus')
+    ref.current?.focus()
+    expect(focus).toHaveBeenCalled()
   })
 
   it('shows a hint below the field in textSubtle', async () => {
