@@ -1,0 +1,75 @@
+# Screen test of Past imports (#120, 52 and 53) on the `statements` seed: the HDFC import added three rows, the Union
+# Bank one two. Undo import asks first: Cancel and Android's Back keep the import. Undoing the HDFC import takes its
+# card away and leaves the other. Back and Android's Back both return to Settings.
+# Afterwards `pnpm device:data check past-imports-undo` checks that only the HDFC import's rows are gone.
+#
+#   pnpm test:screens past-imports-seeded
+#   pnpm device:data check past-imports-undo
+#
+# seed: statements changes-data
+appId: com.rosewallet.app
+name: Past imports on the statements seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet:///settings'
+- tapOn:
+    id: 'settings-past-imports'
+- extendedWaitUntil:
+    visible:
+      id: 'imports-list'
+    timeout: 10000
+- assertVisible: 'Past imports'
+- assertVisible: 'Each statement you imported. Undo removes only the transactions that import added.'
+- assertVisible:
+    id: 'imports-card-1'
+- assertVisible: 'HDFC savings account mine'
+- assertVisible: 'HDFC-savings-Dec-2026.xlsx'
+- assertVisible: '3 added, 0 already in Rose · imported .*'
+- assertVisible:
+    id: 'imports-card-2'
+- assertVisible: '2 added, 0 already in Rose · imported .*'
+
+# Undo asks first: Cancel keeps the import
+- tapOn:
+    id: 'imports-card-1-undo'
+- assertVisible: 'Undo this import\?'
+- assertVisible: 'This removes the 3 transactions it added. Transactions Rose already had stay. You can import the file again later.'
+- tapOn:
+    id: 'imports-undo-dialog-cancel'
+- assertNotVisible: 'Undo this import\?'
+- assertVisible:
+    id: 'imports-card-1'
+# Android Back closes the dialog and keeps the import
+- tapOn:
+    id: 'imports-card-1-undo'
+- assertVisible: 'Undo this import\?'
+- back
+- assertNotVisible: 'Undo this import\?'
+- assertVisible:
+    id: 'imports-card-1'
+# Undo the HDFC import: its card goes, Union Bank's stays
+- tapOn:
+    id: 'imports-card-1-undo'
+- tapOn:
+    id: 'imports-undo-dialog-confirm'
+- extendedWaitUntil:
+    notVisible:
+      id: 'imports-card-1'
+    timeout: 10000
+- assertVisible:
+    id: 'imports-card-2'
+
+# Back and Android's Back both return to Settings
+- tapOn: 'Back'
+- assertVisible:
+    id: 'settings-list'
+- tapOn:
+    id: 'settings-past-imports'
+- assertVisible:
+    id: 'imports-card-2'
+- back
+- assertVisible:
+    id: 'settings-list'

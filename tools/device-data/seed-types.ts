@@ -1,6 +1,7 @@
 // The shape of a seed: a dataset for device tests, written as code in seeds/. Dates are relative to the
 // moment the seed is loaded (see relative-date.ts), and resolved then.
 import type { PatternStatus, TransactionSource, TransactionType } from '@/db/schema'
+import type { StatementTemplate } from '@/utils/statement/types'
 import type { RelativeDate } from './relative-date'
 
 export interface SeedCategory {
@@ -29,6 +30,12 @@ export interface SeedStatement {
   bank: string
   account: string
   fileName: string
+}
+
+/** A statement template the user made (statement_templates). Its id is the row id, as in the app. */
+export interface SeedTemplate {
+  id: number
+  template: Omit<StatementTemplate, 'id'>
 }
 
 export interface SeedTransaction {
@@ -69,6 +76,7 @@ export interface SeedData {
   categories: SeedCategory[]
   merchants: SeedMerchant[]
   statements?: SeedStatement[]
+  templates?: SeedTemplate[]
   transactions: SeedTransaction[]
   formats?: SeedFormat[]
 }

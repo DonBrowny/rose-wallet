@@ -20,9 +20,10 @@ export function useUndoStatementImport() {
 
   return useMutation({
     mutationFn: (importId: number) => undoStatementImport(getDrizzleDb(), importId),
+    // Pending until the list has the import gone, so its Undo import is not offered again in between.
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: STATEMENT_IMPORTS_QUERY_KEY })
       invalidateExpenseQueries(queryClient)
+      return queryClient.invalidateQueries({ queryKey: STATEMENT_IMPORTS_QUERY_KEY })
     },
   })
 }

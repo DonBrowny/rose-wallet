@@ -44,6 +44,13 @@ describe('ConfirmDialog', () => {
     expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy()
   })
 
+  it('gives the buttons test IDs from its own', async () => {
+    await renderDialog()
+
+    expect(screen.getByTestId('dialog-cancel')).toHaveTextContent('Cancel')
+    expect(screen.getByTestId('dialog-confirm')).toHaveTextContent('Delete')
+  })
+
   it('shows nothing when not visible', async () => {
     await renderDialog({ visible: false })
 

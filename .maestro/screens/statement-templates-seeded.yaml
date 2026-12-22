@@ -1,0 +1,118 @@
+# Screen test of Statement templates (#120, 49 to 51) on the `statements` seed: a copy of the built-in HDFC savings
+# account and Union Bank savings of the user's own. Delete asks first: Cancel and Android's Back keep the template.
+# Deleting the copy says the built-in one takes over, and its row offers "Edit a copy" again. New template and Edit a
+# copy open Pick a statement (50), whose Back returns here. Back and Android's Back both return to Settings.
+# Afterwards `pnpm device:data check statement-templates` checks that both templates are gone and the imports stay.
+#
+#   pnpm test:screens statement-templates-seeded
+#   pnpm device:data check statement-templates
+#
+# seed: statements changes-data
+appId: com.rosewallet.app
+name: Statement templates on the statements seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet:///settings'
+- tapOn:
+    id: 'settings-templates'
+- extendedWaitUntil:
+    visible:
+      id: 'templates-list'
+    timeout: 10000
+- assertVisible: 'Statement templates'
+- assertVisible: 'A template tells Rose how a bank lays out its statement.*'
+- assertVisible:
+    id: 'templates-user-1'
+- assertVisible: 'Replaces the built-in HDFC savings account'
+- assertVisible:
+    id: 'templates-user-2'
+- scrollUntilVisible:
+    element:
+      id: 'templates-built-in-icici-credit-card'
+    direction: DOWN
+- assertVisible: 'Replaced by your copy'
+
+# Delete asks first: Cancel keeps the template
+- scrollUntilVisible:
+    element:
+      id: 'templates-user-2-delete'
+    direction: UP
+- tapOn:
+    id: 'templates-user-2-delete'
+- assertVisible: 'Delete this template\?'
+- assertVisible: 'Rose stops recognising statements laid out like this one. Expenses already imported stay.'
+- tapOn:
+    id: 'templates-delete-dialog-cancel'
+- assertNotVisible: 'Delete this template\?'
+- assertVisible:
+    id: 'templates-user-2'
+# Android Back closes the dialog and keeps the template
+- tapOn:
+    id: 'templates-user-2-delete'
+- assertVisible: 'Delete this template\?'
+- back
+- assertNotVisible: 'Delete this template\?'
+- assertVisible:
+    id: 'templates-user-2'
+# Delete
+- tapOn:
+    id: 'templates-user-2-delete'
+- tapOn:
+    id: 'templates-delete-dialog-confirm'
+- assertNotVisible:
+    id: 'templates-user-2'
+
+# Deleting the copy: the built-in HDFC savings account takes over again
+- tapOn:
+    id: 'templates-user-1-delete'
+- assertVisible: 'Rose goes back to the built-in HDFC savings account for statements from this bank. Expenses already imported stay.'
+- tapOn:
+    id: 'templates-delete-dialog-confirm'
+- assertNotVisible:
+    id: 'templates-user-1'
+- assertVisible:
+    id: 'templates-none'
+- assertNotVisible: 'Replaced by your copy'
+- assertVisible: 'Edit a copy of HDFC savings account, HDFC'
+
+# New template: Pick a statement (50), and its Back returns here
+- tapOn:
+    id: 'templates-new'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 10000
+- assertVisible: 'New template'
+- assertVisible: 'Pick a statement'
+- assertVisible: 'Pick an Excel or CSV statement from the bank this template is for.*'
+- assertNotVisible: 'Choose an Excel or CSV file'
+- assertNotVisible: 'Past imports'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'templates-list'
+# Edit a copy of a built-in template: the same step, for editing; Android Back returns here
+- tapOn: 'Edit a copy of SBI savings account, SBI'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 10000
+- assertVisible: 'Edit template'
+- assertVisible: 'Pick a statement'
+- back
+- assertVisible:
+    id: 'templates-list'
+
+# Back and Android's Back both return to Settings
+- tapOn: 'Back'
+- assertVisible:
+    id: 'settings-list'
+- tapOn:
+    id: 'settings-templates'
+- assertVisible:
+    id: 'templates-list'
+- back
+- assertVisible:
+    id: 'settings-list'

@@ -1,89 +1,116 @@
-import type { StatementTemplateList } from '@/services/statement-import/statement-templates'
-import type { StatementTemplate } from '@/utils/statement/types'
-import { fireEvent, render, within } from '@testing-library/react-native'
-import { router } from 'expo-router'
-import React from 'react'
-import { Alert } from 'react-native'
+import { templateList, TEMPLATES } from '@/gallery/sample-imports'
+import {
+  deleteUserTemplate,
+  listStatementTemplates,
+  type StatementTemplateList,
+} from '@/services/statement-import/statement-templates'
+import { settle } from '@/test-utils/settle'
+import { ToastHost } from '@/ui/molecules/toast/toast-host'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StatementTemplatesScreen } from './statement-templates-screen'
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
+const mockRouter = { push: jest.fn(), back: jest.fn() }
 
-const mockMutate = jest.fn()
-let mockList: StatementTemplateList
-jest.mock('@/hooks/use-statement-templates', () => ({
-  useStatementTemplates: () => ({ data: mockList, isLoading: false }),
-  useDeleteStatementTemplate: () => ({ mutate: mockMutate, isPending: false, variables: undefined }),
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter }))
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => 'db' }))
+jest.mock('@/services/statement-import/statement-templates', () => ({
+  listStatementTemplates: jest.fn(),
+  deleteUserTemplate: jest.fn(),
 }))
 
-// Synthetic templates: made-up banks.
-function template(id: string, name: string, extra: Partial<StatementTemplate> = {}): StatementTemplate {
-  return { id, name, bank: 'Example Bank', columns: [], ...extra }
+let stored: StatementTemplateList
+
+async function renderScreen() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  await render(
+    <QueryClientProvider client={queryClient}>
+      <StatementTemplatesScreen />
+      <ToastHost />
+    </QueryClientProvider>
+  )
+  await settle()
 }
 
-const SAVINGS = template('example-savings', 'Example savings')
-const CARD = template('example-card', 'Example card')
-const COPY = { rowId: 3, template: template('3', 'My savings', { copyOf: 'example-savings' }) }
-const OWN = { rowId: 4, template: template('4', 'Other Bank account', { bank: 'Other Bank' }) }
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  stored = TEMPLATES
+  jest.mocked(listStatementTemplates).mockImplementation(async () => stored)
+  jest.mocked(deleteUserTemplate).mockImplementation(async (_, rowId) => {
+    stored = templateList(stored.user.filter((entry) => entry.rowId !== rowId))
+  })
+})
 
 describe('StatementTemplatesScreen', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-    mockList = {
-      user: [COPY, OWN],
-      defaults: [
-        { template: SAVINGS, replacedBy: COPY },
-        { template: CARD, replacedBy: null },
-      ],
-    }
-  })
+  it('opens the import screen to build a template: new, from one of the user’s, or from a built-in one', async () => {
+    await renderScreen()
 
-  it("lists the user's templates and the defaults, with the copy that replaces a default", async () => {
-    const { getByText, getByTestId } = await render(<StatementTemplatesScreen />)
+    await press('New template')
+    await press('Edit HDFC savings account mine')
+    await press('Edit a copy of SBI savings account, SBI')
 
-    expect(getByText('Example Bank · replaces the built-in Example savings')).toBeTruthy()
-    expect(getByText('Other Bank')).toBeTruthy()
-    expect(getByText('Replaced by your copy, My savings')).toBeTruthy()
-    // A replaced default has nothing to edit: the copy is edited instead
-    expect(getByTestId('default-template-example-savings')).not.toHaveTextContent(/Edit a copy/)
-  })
-
-  it('opens the builder for a new template, an own template, or a copy of a default', async () => {
-    const { getByText, getByTestId } = await render(<StatementTemplatesScreen />)
-
-    await fireEvent.press(getByText('New template'))
-    expect(router.push).toHaveBeenLastCalledWith({
+    const templates = mockRouter.push.mock.calls.map(([route]) => route.params.template)
+    expect(templates).toEqual(['new', '1', 'sbi-savings'])
+    expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/(shared)/import-statement',
       params: { template: 'new' },
     })
-
-    const own = getByTestId('user-template-4')
-    await fireEvent.press(within(own).getByText('Edit'))
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(shared)/import-statement', params: { template: '4' } })
-
-    await fireEvent.press(getByText('Edit a copy'))
-    expect(router.push).toHaveBeenLastCalledWith({
-      pathname: '/(shared)/import-statement',
-      params: { template: 'example-card' },
-    })
   })
 
-  it('deletes a template after the user confirms', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
-    const { getByTestId } = await render(<StatementTemplatesScreen />)
+  it('asks before deleting a template, and Cancel deletes nothing', async () => {
+    await renderScreen()
 
-    await fireEvent.press(within(getByTestId('user-template-4')).getByText('Delete'))
+    await press('Delete HDFC savings account mine')
+    expect(screen.getByText('Delete this template?')).toBeTruthy()
+    await press('Cancel')
+    await settle()
 
-    const [title, message, buttons] = alert.mock.calls[0]
-    expect(title).toBe('Delete this template?')
-    expect(message).toContain('Transactions already imported with it stay.')
-    buttons?.find((button) => button.text === 'Delete')?.onPress?.()
-    expect(mockMutate).toHaveBeenCalledWith(4, expect.anything())
+    expect(screen.queryByText('Delete this template?')).toBeNull()
+    expect(deleteUserTemplate).not.toHaveBeenCalled()
+    expect(screen.getByTestId('templates-user-1')).toBeTruthy()
   })
 
-  it('says when the user has no templates of their own', async () => {
-    mockList = { user: [], defaults: [{ template: CARD, replacedBy: null }] }
-    const { getByText } = await render(<StatementTemplatesScreen />)
+  it('deletes the template once confirmed, and the built-in one it replaced can be copied again', async () => {
+    await renderScreen()
 
-    expect(getByText('None yet.')).toBeTruthy()
+    await press('Delete HDFC savings account mine')
+    await press('Delete')
+    await settle()
+
+    expect(deleteUserTemplate).toHaveBeenCalledWith('db', 1)
+    expect(screen.queryByTestId('templates-user-1')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Edit a copy of HDFC savings account, HDFC' })).toBeTruthy()
+  })
+
+  it('says so when a template could not be deleted', async () => {
+    jest.mocked(deleteUserTemplate).mockRejectedValue(new Error('disk full'))
+    await renderScreen()
+
+    await press('Delete Union Bank savings')
+    await press('Delete')
+    await settle()
+
+    expect(screen.getByText('Couldn’t delete the template')).toBeTruthy()
+    expect(screen.getByTestId('templates-user-2')).toBeTruthy()
+  })
+
+  it('tries again when the templates could not be loaded', async () => {
+    jest.mocked(listStatementTemplates).mockRejectedValueOnce(new Error('locked'))
+    await renderScreen()
+
+    await press('Try again')
+    await settle()
+
+    expect(screen.getByTestId('templates-list')).toBeTruthy()
+  })
+
+  it('goes back with Back', async () => {
+    await renderScreen()
+
+    await press('Back')
+
+    expect(mockRouter.back).toHaveBeenCalledTimes(1)
   })
 })

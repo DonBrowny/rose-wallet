@@ -32,7 +32,10 @@ export interface ConfirmDialogProps {
    * the tile out.
    */
   icon?: LucideIcon | null
-  /** The card. The icon tile gets `${testID}-tile`, the layer's Modal `${testID}-layer`. */
+  /**
+   * The card. The icon tile gets `${testID}-tile`, the layer's Modal `${testID}-layer`, the buttons
+   * `${testID}-cancel` and `${testID}-confirm`.
+   */
   testID?: string
 }
 
@@ -102,8 +105,13 @@ export function ConfirmDialog({
           </Text>
         </View>
         <ActionPair
-          secondary={{ label: cancelLabel, onPress: onClose }}
-          primary={{ label: confirmLabel, onPress: onConfirm, kind: destructive ? 'destructive' : 'primary' }}
+          secondary={{ label: cancelLabel, onPress: onClose, testID: testID && `${testID}-cancel` }}
+          primary={{
+            label: confirmLabel,
+            onPress: onConfirm,
+            kind: destructive ? 'destructive' : 'primary',
+            testID: testID && `${testID}-confirm`,
+          }}
           style={styles.actions}
         />
       </View>

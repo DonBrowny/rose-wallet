@@ -1,0 +1,139 @@
+# Visual test of StatementTemplatesView (#120) against its baselines: the templates (49), a template being deleted,
+# none of the user's own, long names 360 dp wide, loading and the error. Cropped to the story's fixed frame. The
+# Delete template dialog (51) is a Modal over the gallery, which hides the story's render marker: Jest and
+# statement-templates-seeded.yaml cover it.
+#
+#   pnpm test:visual statement-templates-view           compare
+#   pnpm test:visual:update statement-templates-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: StatementTemplatesView looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--templates in light
+    env:
+      STORY: organisms-statementtemplatesview--templates
+      THEME: light
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--templates in dark
+    env:
+      STORY: organisms-statementtemplatesview--templates
+      THEME: dark
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--templates in extraDark
+    env:
+      STORY: organisms-statementtemplatesview--templates
+      THEME: extraDark
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--deleting in light
+    env:
+      STORY: organisms-statementtemplatesview--deleting
+      THEME: light
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--deleting in dark
+    env:
+      STORY: organisms-statementtemplatesview--deleting
+      THEME: dark
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--deleting in extraDark
+    env:
+      STORY: organisms-statementtemplatesview--deleting
+      THEME: extraDark
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--none-yet in light
+    env:
+      STORY: organisms-statementtemplatesview--none-yet
+      THEME: light
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--none-yet in dark
+    env:
+      STORY: organisms-statementtemplatesview--none-yet
+      THEME: dark
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--none-yet in extraDark
+    env:
+      STORY: organisms-statementtemplatesview--none-yet
+      THEME: extraDark
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--narrow in light
+    env:
+      STORY: organisms-statementtemplatesview--narrow
+      THEME: light
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--narrow in dark
+    env:
+      STORY: organisms-statementtemplatesview--narrow
+      THEME: dark
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--narrow in extraDark
+    env:
+      STORY: organisms-statementtemplatesview--narrow
+      THEME: extraDark
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--loading in light
+    env:
+      STORY: organisms-statementtemplatesview--loading
+      THEME: light
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--loading in dark
+    env:
+      STORY: organisms-statementtemplatesview--loading
+      THEME: dark
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--loading in extraDark
+    env:
+      STORY: organisms-statementtemplatesview--loading
+      THEME: extraDark
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--failed in light
+    env:
+      STORY: organisms-statementtemplatesview--failed
+      THEME: light
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--failed in dark
+    env:
+      STORY: organisms-statementtemplatesview--failed
+      THEME: dark
+      CROP: templates-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-statementtemplatesview--failed in extraDark
+    env:
+      STORY: organisms-statementtemplatesview--failed
+      THEME: extraDark
+      CROP: templates-frame

@@ -1,59 +1,38 @@
-import { Loading } from '@/components/loading/loading'
-import { StatementImportHistoryItem } from '@/components/statement-import-history-item/statement-import-history-item'
-import { Text } from '@/components/ui/text/text'
 import type { StatementImport } from '@/db/schema'
 import { useStatementImports, useUndoStatementImport } from '@/hooks/use-statement-imports'
-import { Alert, FlatList, View } from 'react-native'
-import { styles } from './statement-imports-screen.styles'
+import { showToast } from '@/ui/molecules/toast/toast-host'
+import { PastImportsView } from '@/ui/organisms/past-imports-view/past-imports-view'
+import { useRouter } from 'expo-router'
+import { useState } from 'react'
 
-/** Past statement imports, each with undo. */
+/** Past imports, each with Undo import, which asks first. */
 export function StatementImportsScreen() {
-  const { data: imports = [], isLoading } = useStatementImports()
+  const router = useRouter()
+  const { data, isLoadingError, refetch } = useStatementImports()
   const undo = useUndoStatementImport()
+  const [confirming, setConfirming] = useState<StatementImport | null>(null)
 
-  function confirmUndo(record: StatementImport) {
-    Alert.alert(
-      'Undo this import?',
-      `This removes the ${record.insertedCount} transactions it added. Transactions Rose already had stay. You can import the file again later.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Undo import',
-          style: 'destructive',
-          onPress: () =>
-            undo.mutate(record.id, {
-              onError: (error) => Alert.alert('Could not undo the import', error.message),
-            }),
-        },
-      ]
-    )
+  function confirmUndo() {
+    if (!confirming) return
+    setConfirming(null)
+    undo.mutate(confirming.id, {
+      onError: () => showToast({ message: 'Couldn’t undo the import', tone: 'warning' }),
+    })
   }
 
-  if (isLoading) return <Loading title='Loading imports' />
-
   return (
-    <FlatList
-      data={imports}
-      style={styles.container}
-      keyExtractor={(record) => String(record.id)}
-      contentContainerStyle={styles.list}
-      ListEmptyComponent={
-        <View style={styles.empty}>
-          <Text
-            variant='pMd'
-            color='muted'
-          >
-            No statements imported yet.
-          </Text>
-        </View>
-      }
-      renderItem={({ item }) => (
-        <StatementImportHistoryItem
-          record={item}
-          isUndoing={undo.isPending && undo.variables === item.id}
-          onUndo={() => confirmUndo(item)}
-        />
-      )}
+    <PastImportsView
+      imports={data}
+      failed={isLoadingError}
+      confirmingUndo={confirming}
+      undoingId={undo.isPending ? undo.variables : null}
+      onBack={() => router.back()}
+      onUndo={setConfirming}
+      onCancelUndo={() => setConfirming(null)}
+      onConfirmUndo={confirmUndo}
+      // Back to the import screen when Past imports was opened from it, else in place of Past imports.
+      onImport={() => router.dismissTo('/(shared)/import-statement')}
+      onRetry={() => refetch()}
     />
   )
 }
