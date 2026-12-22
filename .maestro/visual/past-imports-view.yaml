@@ -1,0 +1,139 @@
+# Visual test of PastImportsView (#120) against its baselines: the imports (52), an import being undone, no imports
+# yet (54), long names 360 dp wide, loading and the error. Cropped to the story's fixed frame. The Undo import dialog
+# (53) is a Modal over the gallery, which hides the story's render marker: Jest and past-imports-seeded.yaml cover
+# it.
+#
+#   pnpm test:visual past-imports-view           compare
+#   pnpm test:visual:update past-imports-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: PastImportsView looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--imports in light
+    env:
+      STORY: organisms-pastimportsview--imports
+      THEME: light
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--imports in dark
+    env:
+      STORY: organisms-pastimportsview--imports
+      THEME: dark
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--imports in extraDark
+    env:
+      STORY: organisms-pastimportsview--imports
+      THEME: extraDark
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--undoing in light
+    env:
+      STORY: organisms-pastimportsview--undoing
+      THEME: light
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--undoing in dark
+    env:
+      STORY: organisms-pastimportsview--undoing
+      THEME: dark
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--undoing in extraDark
+    env:
+      STORY: organisms-pastimportsview--undoing
+      THEME: extraDark
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--empty in light
+    env:
+      STORY: organisms-pastimportsview--empty
+      THEME: light
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--empty in dark
+    env:
+      STORY: organisms-pastimportsview--empty
+      THEME: dark
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--empty in extraDark
+    env:
+      STORY: organisms-pastimportsview--empty
+      THEME: extraDark
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--narrow in light
+    env:
+      STORY: organisms-pastimportsview--narrow
+      THEME: light
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--narrow in dark
+    env:
+      STORY: organisms-pastimportsview--narrow
+      THEME: dark
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--narrow in extraDark
+    env:
+      STORY: organisms-pastimportsview--narrow
+      THEME: extraDark
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--loading in light
+    env:
+      STORY: organisms-pastimportsview--loading
+      THEME: light
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--loading in dark
+    env:
+      STORY: organisms-pastimportsview--loading
+      THEME: dark
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--loading in extraDark
+    env:
+      STORY: organisms-pastimportsview--loading
+      THEME: extraDark
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--failed in light
+    env:
+      STORY: organisms-pastimportsview--failed
+      THEME: light
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--failed in dark
+    env:
+      STORY: organisms-pastimportsview--failed
+      THEME: dark
+      CROP: imports-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-pastimportsview--failed in extraDark
+    env:
+      STORY: organisms-pastimportsview--failed
+      THEME: extraDark
+      CROP: imports-frame
