@@ -144,8 +144,8 @@ describe('routes', () => {
     expect(app.getPathname()).toBe('/')
   })
 
+  // Import a statement draws its own AppBar (ImportStatementView), with the Back rule of each step
   it.each([
-    ['/import-statement', 'Import a statement'],
     ['/statement-imports', 'Past imports'],
     ['/statement-templates', 'Statement templates'],
   ])('gives %s the AppBar, titled %s, whose Back goes to Home', async (path, title) => {
