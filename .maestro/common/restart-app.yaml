@@ -3,11 +3,10 @@
 # stop showing. Maestro's launchApp allows every permission.
 appId: com.rosewallet.app
 name: Restart the app
-env:
-  METRO_PORT: '8081'
+# No env default here: a subflow's env would replace the runner's METRO_PORT, so the default is in the link.
 ---
 - launchApp
-- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- openLink: "rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${typeof METRO_PORT === 'undefined' ? '8081' : METRO_PORT}"
 - extendedWaitUntil:
     visible:
       id: 'behind-sheets'
