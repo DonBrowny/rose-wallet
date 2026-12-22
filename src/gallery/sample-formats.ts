@@ -154,3 +154,38 @@ export const NO_KIND: MessageFormatDetail = {
     },
   ],
 }
+
+const debit = (amount: string, merchant: string, written: string, ref: string) =>
+  `HDFC Bank: Rs.${amount} debited from a/c XX4412 on ${written} to ${merchant}. Ref ${ref}. Not you? Call 18002586161`
+
+/** A format to tag (17), with the three messages to tag: what the app read is in `amount` and `merchant`. */
+export const TO_TAG: MessageFormatDetail = {
+  ...DEBIT,
+  name: 'debit',
+  latest: [
+    {
+      id: 11,
+      sender: 'AD-HDFCBK-S',
+      body: debit('480.00', 'BLUE TOKAI', '18-08-26', '55210934'),
+      date: new Date(2026, 7, 18, 9, 12),
+      amount: 480,
+      merchant: 'BLUE TOKAI',
+    },
+    {
+      id: 12,
+      sender: 'AD-HDFCBK-S',
+      body: debit('1,299.00', 'AMAZON PAY INDIA', '17-08-26', '55210990'),
+      date: new Date(2026, 7, 17, 20, 41),
+      amount: 1299,
+      merchant: 'AMAZON PAY INDIA',
+    },
+    {
+      id: 13,
+      sender: 'AD-HDFCBK-S',
+      body: debit('75.50', 'CHAAYOS', '16-08-26', '55211002'),
+      date: new Date(2026, 7, 16, 16, 5),
+      amount: 75.5,
+      merchant: 'CHAAYOS',
+    },
+  ],
+}

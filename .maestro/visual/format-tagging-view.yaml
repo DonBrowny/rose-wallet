@@ -1,0 +1,367 @@
+# Visual test of the tagging screen of a message format (#117) in each state against its baselines.
+#
+#   pnpm test:visual format-tagging-view           compare
+#   pnpm test:visual:update format-tagging-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Format tagging looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--amount-step in light
+    env:
+      STORY: organisms-formattaggingview--amount-step
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--amount-step in dark
+    env:
+      STORY: organisms-formattaggingview--amount-step
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--amount-step in extraDark
+    env:
+      STORY: organisms-formattaggingview--amount-step
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--merchant-step in light
+    env:
+      STORY: organisms-formattaggingview--merchant-step
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--merchant-step in dark
+    env:
+      STORY: organisms-formattaggingview--merchant-step
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--merchant-step in extraDark
+    env:
+      STORY: organisms-formattaggingview--merchant-step
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--merchant-joined in light
+    env:
+      STORY: organisms-formattaggingview--merchant-joined
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--merchant-joined in dark
+    env:
+      STORY: organisms-formattaggingview--merchant-joined
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--merchant-joined in extraDark
+    env:
+      STORY: organisms-formattaggingview--merchant-joined
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--checked in light
+    env:
+      STORY: organisms-formattaggingview--checked
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--checked in dark
+    env:
+      STORY: organisms-formattaggingview--checked
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--checked in extraDark
+    env:
+      STORY: organisms-formattaggingview--checked
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--picked-again in light
+    env:
+      STORY: organisms-formattaggingview--picked-again
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--picked-again in dark
+    env:
+      STORY: organisms-formattaggingview--picked-again
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--picked-again in extraDark
+    env:
+      STORY: organisms-formattaggingview--picked-again
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--last-example in light
+    env:
+      STORY: organisms-formattaggingview--last-example
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--last-example in dark
+    env:
+      STORY: organisms-formattaggingview--last-example
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--last-example in extraDark
+    env:
+      STORY: organisms-formattaggingview--last-example
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--approving in light
+    env:
+      STORY: organisms-formattaggingview--approving
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--approving in dark
+    env:
+      STORY: organisms-formattaggingview--approving
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--approving in extraDark
+    env:
+      STORY: organisms-formattaggingview--approving
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--approve-failed in light
+    env:
+      STORY: organisms-formattaggingview--approve-failed
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--approve-failed in dark
+    env:
+      STORY: organisms-formattaggingview--approve-failed
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--approve-failed in extraDark
+    env:
+      STORY: organisms-formattaggingview--approve-failed
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--in-use in light
+    env:
+      STORY: organisms-formattaggingview--in-use
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--in-use in dark
+    env:
+      STORY: organisms-formattaggingview--in-use
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--in-use in extraDark
+    env:
+      STORY: organisms-formattaggingview--in-use
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--one-example in light
+    env:
+      STORY: organisms-formattaggingview--one-example
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--one-example in dark
+    env:
+      STORY: organisms-formattaggingview--one-example
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--one-example in extraDark
+    env:
+      STORY: organisms-formattaggingview--one-example
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--no-messages in light
+    env:
+      STORY: organisms-formattaggingview--no-messages
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--no-messages in dark
+    env:
+      STORY: organisms-formattaggingview--no-messages
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--no-messages in extraDark
+    env:
+      STORY: organisms-formattaggingview--no-messages
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--loading in light
+    env:
+      STORY: organisms-formattaggingview--loading
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--loading in dark
+    env:
+      STORY: organisms-formattaggingview--loading
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--loading in extraDark
+    env:
+      STORY: organisms-formattaggingview--loading
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--load-failed in light
+    env:
+      STORY: organisms-formattaggingview--load-failed
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--load-failed in dark
+    env:
+      STORY: organisms-formattaggingview--load-failed
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--load-failed in extraDark
+    env:
+      STORY: organisms-formattaggingview--load-failed
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--long-message in light
+    env:
+      STORY: organisms-formattaggingview--long-message
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--long-message in dark
+    env:
+      STORY: organisms-formattaggingview--long-message
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--long-message in extraDark
+    env:
+      STORY: organisms-formattaggingview--long-message
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--narrow in light
+    env:
+      STORY: organisms-formattaggingview--narrow
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--narrow in dark
+    env:
+      STORY: organisms-formattaggingview--narrow
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--narrow in extraDark
+    env:
+      STORY: organisms-formattaggingview--narrow
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--gone in light
+    env:
+      STORY: organisms-formattaggingview--gone
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--gone in dark
+    env:
+      STORY: organisms-formattaggingview--gone
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--gone in extraDark
+    env:
+      STORY: organisms-formattaggingview--gone
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--joined-words in light
+    env:
+      STORY: organisms-formattaggingview--joined-words
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--joined-words in dark
+    env:
+      STORY: organisms-formattaggingview--joined-words
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--joined-words in extraDark
+    env:
+      STORY: organisms-formattaggingview--joined-words
+      THEME: extraDark
+      CROP: format-tagging-frame

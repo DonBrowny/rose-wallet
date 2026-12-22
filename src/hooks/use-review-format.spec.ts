@@ -2,9 +2,8 @@ import { DERIVED } from '@/gallery/sample-formats'
 import { fetchMessageFormat } from '@/services/database/message-formats-repository'
 import { getReviewSamples } from '@/services/sms-parsing/review-samples'
 import type { ReviewTxn } from '@/types/sms-parsing'
-import { renderHook } from '@testing-library/react-native'
+import { act, renderHook } from '@testing-library/react-native'
 import { useReviewFormat } from './use-review-format'
-import { useAppStore } from './use-store'
 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/message-formats-repository')
@@ -14,23 +13,17 @@ const SAMPLES = [{ smsId: 1, body: 'one' } as ReviewTxn]
 
 beforeEach(() => {
   jest.resetAllMocks()
-  useAppStore.getState().setPatternReview([], '')
 })
 
 describe('useReviewFormat', () => {
-  it('puts the messages of the format in the store', async () => {
+  it('gives the format and the messages to tag', async () => {
     jest.mocked(fetchMessageFormat).mockResolvedValue(DERIVED)
     jest.mocked(getReviewSamples).mockResolvedValue(SAMPLES)
 
     const { result } = await renderHook(() => useReviewFormat(2))
 
-    expect(result.current).toEqual({ format: DERIVED, isLoading: false, failed: false })
+    expect(result.current).toMatchObject({ format: DERIVED, samples: SAMPLES, isLoading: false, failed: false })
     expect(getReviewSamples).toHaveBeenCalledWith(2, DERIVED.name)
-    expect(useAppStore.getState().patternReview).toEqual({
-      transactions: SAMPLES,
-      name: DERIVED.name,
-      currentIndex: 0,
-    })
   })
 
   it('loads until the messages are there', async () => {
@@ -44,13 +37,19 @@ describe('useReviewFormat', () => {
 
     expect((await renderHook(() => useReviewFormat(2))).result.current).toMatchObject({
       format: null,
+      samples: [],
       isLoading: false,
     })
   })
 
-  it('fails when the format cannot be read', async () => {
-    jest.mocked(fetchMessageFormat).mockRejectedValue(new Error('disk'))
+  it('fails when the format cannot be read, and loads again on retry', async () => {
+    jest.mocked(fetchMessageFormat).mockRejectedValueOnce(new Error('disk')).mockResolvedValue(DERIVED)
+    jest.mocked(getReviewSamples).mockResolvedValue(SAMPLES)
 
-    expect((await renderHook(() => useReviewFormat(2))).result.current).toEqual({ isLoading: false, failed: true })
+    const { result } = await renderHook(() => useReviewFormat(2))
+    expect(result.current).toMatchObject({ isLoading: false, failed: true })
+
+    await act(async () => result.current.retry())
+    expect(result.current).toMatchObject({ format: DERIVED, samples: SAMPLES, failed: false })
   })
 })

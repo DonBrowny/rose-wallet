@@ -1,0 +1,87 @@
+# Screen test of tagging a message format (#117), on the Interactive story of FormatTaggingView: the first example
+# has nothing read, so its amount and merchant are tapped; the other two come tagged with what the app read. Back
+# returns to the example before with its taps. Approve fails in this story, so the error shows and the taps stay.
+# Seeds have no messages, so the real screen's approval is covered by its Jest spec.
+#
+#   pnpm test:screens format-tagging
+appId: com.rosewallet.app
+name: Tagging a message format
+tags:
+  - screens
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-formattaggingview--interactive
+      THEME: light
+
+# Example 1: nothing read. A word without a number is not an amount.
+- assertVisible: 'Example 1 of 3'
+- assertVisible: 'Tap the amount'
+- assertVisible:
+    id: 'tagging-row-amount-value'
+    text: 'Tap it in the message above'
+- assertVisible:
+    id: 'tagging-next'
+    enabled: false
+- tapOn: 'debited'
+- assertVisible: 'Tap the amount'
+- tapOn: 'Rs.480.00'
+- assertVisible: 'Tap the merchant'
+- assertVisible:
+    id: 'tagging-row-amount-value'
+    text: '₹480.00'
+- assertVisible:
+    id: 'tagging-row-merchant-value'
+    text: 'Tap its words in the message above'
+
+# Neighbouring words join; a word that is not next to the merchant starts it again.
+- tapOn: 'Ref'
+- assertVisible:
+    id: 'tagging-row-merchant-value'
+    text: 'Ref'
+- tapOn: 'BLUE'
+- tapOn: 'TOKAI.'
+- assertVisible:
+    id: 'tagging-row-merchant-value'
+    text: 'BLUE TOKAI'
+- assertVisible:
+    id: 'tagging-next'
+    enabled: true
+
+# A done row can be tagged again.
+- tapOn:
+    id: 'tagging-row-amount'
+- assertVisible: 'Tap the amount'
+- tapOn: 'Rs.480.00, amount'
+- assertVisible: 'Check the amount and merchant'
+
+# Examples 2 and 3 come tagged: one tap on Next each.
+- tapOn: 'Next example'
+- assertVisible: 'Example 2 of 3'
+- assertVisible: 'Check the amount and merchant'
+- assertVisible:
+    id: 'tagging-row-merchant-value'
+    text: 'AMAZON PAY INDIA'
+
+# The on-screen Back returns to the example before, with its taps.
+- tapOn: 'Previous example'
+- assertVisible: 'Example 1 of 3'
+- assertVisible:
+    id: 'tagging-row-merchant-value'
+    text: 'BLUE TOKAI'
+- tapOn: 'Next example'
+- tapOn: 'Next example'
+- assertVisible: 'Example 3 of 3'
+- assertVisible:
+    id: 'tagging-row-merchant-value'
+    text: 'CHAAYOS'
+
+# Approve fails here: the error shows above the buttons, and the taps stay.
+- tapOn: 'Approve'
+- assertVisible: 'Rose couldn.t learn this format.*'
+- assertVisible:
+    id: 'tagging-row-amount-value'
+    text: '₹75.50'
+- assertVisible: 'Approve'
