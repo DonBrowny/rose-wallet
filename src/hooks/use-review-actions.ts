@@ -11,6 +11,7 @@ import { useRef, useState } from 'react'
 import { Alert } from 'react-native'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
 import { ALL_CATEGORIES_QUERY_KEY } from './use-categories'
+import { CATEGORY_USAGE_QUERY_KEY } from './use-category-usage'
 import { MERCHANT_CATEGORIES_QUERY_KEY } from './use-merchant-categories'
 import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
 
@@ -107,8 +108,12 @@ export function useReviewActions() {
         { confirmSameTransaction: askSameTransaction }
       )
       refreshLedger()
-      // Before the next card shows: one from the same merchant is filed as this one.
-      await queryClient.refetchQueries({ queryKey: MERCHANT_CATEGORIES_QUERY_KEY })
+      // Before the next card shows: one from the same merchant is filed as this one, and its chips are the categories
+      // used last.
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: MERCHANT_CATEGORIES_QUERY_KEY }),
+        queryClient.refetchQueries({ queryKey: CATEGORY_USAGE_QUERY_KEY }),
+      ])
       await takeOut(txn, saved)
     })
   }

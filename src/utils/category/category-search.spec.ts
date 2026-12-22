@@ -88,6 +88,19 @@ describe('searchCategories', () => {
     expect(names(searchCategories('g', CATEGORIES, 5).matches)).toEqual(['Groceries'])
   })
 
+  it('does not find a name by its "&" or "and"', () => {
+    expect(names(searchCategories('a', CATEGORIES, 5).matches)).toEqual([])
+    expect(names(searchCategories('Fruits and veg', CATEGORIES, 5).matches)).toEqual([])
+    expect(names(searchCategories('Rent & home', CATEGORIES, 5).matches)).toEqual([])
+    expect(names(searchCategories('food & d', CATEGORIES, 5).matches)).toEqual(['Food & Dining'])
+  })
+
+  it('still finds a word with "and" in it', () => {
+    const list = [category(1, 'Candles'), category(2, 'Food & Dining')]
+    expect(names(searchCategories('and', list, 5).matches)).toEqual(['Candles'])
+    expect(names(searchCategories('gifts and', list, 5).matches)).toEqual([])
+  })
+
   it('finds a word inside a name from three letters', () => {
     expect(names(searchCategories('care', CATEGORIES, 5).matches)).toEqual(['Personal care', 'Healthcare'])
     expect(names(searchCategories('ar', CATEGORIES, 5).matches)).toEqual([])

@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+
+/** With no key and no answer for this long, the owner has had its say: far longer than the portal takes. */
+export const SETTLE_MS = 500
 
 interface TypedText {
   /** What the input shows. */
@@ -15,8 +18,10 @@ interface TypedText {
  * the input, and a key pressed meanwhile is lost.
  *
  * So the input shows what was typed at once. A value from the owner that was typed before is that answer, and changes
- * nothing; any other (Clear, a chosen category) replaces the text. The owner has to take what is typed as it is: one
- * that keeps its old value is not seen.
+ * nothing; any other (Clear, a chosen category) replaces the text.
+ *
+ * React can join several keys into one answer, so a text typed on the way ('' between two keys) may never come back,
+ * and a Clear would then be taken for it. Once typing has stopped, the owner's value is the text, whatever it is.
  */
 export function useTypedText(value: string | undefined, onChangeText: ((text: string) => void) | undefined) {
   const [state, setState] = useState<TypedText>({ text: value, value, pending: [] })
@@ -29,6 +34,13 @@ export function useTypedText(value: string | undefined, onChangeText: ((text: st
         : { text: state.text, value, pending: state.pending.slice(answered + 1) }
     )
   }
+
+  const { pending } = state
+  useEffect(() => {
+    if (pending.length === 0) return
+    const timer = setTimeout(() => setState((current) => ({ ...current, text: current.value, pending: [] })), SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [pending])
 
   function changeText(text: string) {
     setState((current) => ({ ...current, text, pending: [...current.pending, text] }))

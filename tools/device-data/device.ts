@@ -59,6 +59,11 @@ export function pushFiles(serial: string, folder: string): string[] {
   return names
 }
 
+/** Closes the app, as Force stop in Android's settings does. */
+export function stopApp(serial: string): void {
+  adb(serial, ['shell', 'am', 'force-stop', APP_ID])
+}
+
 /** A message for the emulator's inbox. Made-up data only. */
 export interface TestSms {
   /** As the phone shows it: a bank's sender ID (`AD-HDFCBK-S`) or a phone number. */
@@ -145,7 +150,7 @@ export async function loadSeed(seed: Seed, { serial, port, at, log = console.log
   const last = applied[applied.length - 1]?.tag ?? 'none'
   log(`Built ${seed.name} at ${last} (${applied.length} migrations), for ${now.toString()}`)
 
-  adb(serial, ['shell', 'am', 'force-stop', APP_ID])
+  stopApp(serial)
   // SMS access on, so Home never shows its "SMS access off" banner: a seeded Home is the same whatever an earlier
   // run left (home-sms-access.yaml denies it, and the banner's "Not now" count lives in the app's settings).
   // Seeds have no SMS rows, and the app reads messages only when asked to (Scan), so this adds no data.

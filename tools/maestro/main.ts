@@ -14,7 +14,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { parseArgs } from 'util'
-import { loadSeed, pushFiles, resolveSerial, sendSms, type TestSms } from '../device-data/device'
+import { loadSeed, pushFiles, resolveSerial, sendSms, stopApp, type TestSms } from '../device-data/device'
 import { findSeed } from '../device-data/seeds'
 import { MAESTRO_ENV, parsePort } from '../gallery/gallery-cli'
 import {
@@ -86,6 +86,18 @@ async function runScreens(jobDir: string, flows: string[], serial: string | unde
   let status = 0
   for (const group of groups) {
     let device = serial
+    const sets = contents.flatMap(({ name, content }) => (group.flows.includes(name) ? (flowSms(content) ?? []) : []))
+    if (sets.length) {
+      device = resolveSerial(serial)
+      // The app is closed while they arrive, and reads them all at its next start: Home reads the inbox too, and a
+      // read that ends while Android still files a message passes it by.
+      stopApp(device)
+      for (const set of sets) {
+        const messages: TestSms[] = JSON.parse(fs.readFileSync(path.join(MAESTRO_DIR, 'sms', `${set}.json`), 'utf8'))
+        await sendSms(device, messages)
+        console.log(`Sent ${messages.length} messages (${set}) to ${device}`)
+      }
+    }
     if (group.seed) {
       device = resolveSerial(serial)
       console.log(`\nLoading the ${group.seed} seed for ${group.flows.join(', ')}`)
@@ -94,14 +106,6 @@ async function runScreens(jobDir: string, flows: string[], serial: string | unde
         console.log(`SKIPPED ${group.flows.join(', ')}: ${expectation.skip}`)
         continue
       }
-    }
-    for (const { name, content } of contents) {
-      const set = group.flows.includes(name) ? flowSms(content) : undefined
-      if (!set) continue
-      device = resolveSerial(serial)
-      const messages: TestSms[] = JSON.parse(fs.readFileSync(path.join(MAESTRO_DIR, 'sms', `${set}.json`), 'utf8'))
-      await sendSms(device, messages)
-      console.log(`Sent ${messages.length} messages (${set}) to ${device}`)
     }
     console.log(`Running ${group.flows.join(', ')} from .maestro/screens`)
     status = runMaestro(maestroArgs({ flows: group.flows, serial: device, port }), jobDir) || status
