@@ -126,13 +126,14 @@ env:
           direction: DOWN
       - tapOn:
           id: 'review-category-new'
+      - waitForAnimationToEnd:
+          timeout: 3000
       - inputText: 'groceries'
       - assertVisible: 'Groceries already exists.'
       - eraseText: 20
       - inputText: 'Dairy'
       - tapOn:
           id: 'review-category-name-confirm'
-      - hideKeyboard
       - assertVisible:
           text: 'Dairy'
           selected: true

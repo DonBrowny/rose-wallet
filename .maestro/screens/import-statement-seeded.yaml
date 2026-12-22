@@ -94,6 +94,8 @@ tags:
     enabled: false
 - tapOn:
     id: 'import-merchant-1-other-input'
+- waitForAnimationToEnd:
+    timeout: 3000
 - inputText: 'grocery'
 - assertVisible: 'Groceries already exists.'
 - eraseText: 20
@@ -101,7 +103,6 @@ tags:
 - assertVisible: 'Tap \+ to add “Stationery” as a new category and use it here\. A close match shows as you type\.'
 - tapOn:
     id: 'import-merchant-1-other-add'
-- hideKeyboard
 - assertVisible:
     id: 'import-merchant-1-category-Stationery'
     selected: true

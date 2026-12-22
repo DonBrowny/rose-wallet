@@ -96,6 +96,8 @@ env:
 # "Add your own" (#122): Pets is offered last, not chosen while four are. "PETS" offers it, and adds no second.
 - tapOn:
     id: 'onboarding-add-category'
+- waitForAnimationToEnd:
+    timeout: 3000
 - inputText: 'Pets'
 - tapOn:
     id: 'onboarding-new-category-confirm'
@@ -105,6 +107,8 @@ env:
     selected: false
 - tapOn:
     id: 'onboarding-add-category'
+- waitForAnimationToEnd:
+    timeout: 3000
 - inputText: 'PETS'
 - assertVisible: 'Pets already exists.'
 - tapOn:

@@ -21,6 +21,8 @@ tags:
 - assertVisible:
     id: 'category-name-confirm'
     enabled: false
+- waitForAnimationToEnd:
+    timeout: 3000
 - inputText: 'grocery'
 - assertVisible: '7/20'
 - assertVisible: 'Groceries already exists.'
@@ -33,13 +35,14 @@ tags:
     selected: true
 - tapOn:
     id: 'category-new'
+- waitForAnimationToEnd:
+    timeout: 3000
 - inputText: 'Kids school uniforms and books'
 - assertVisible: '20/20'
 - eraseText: 30
 - inputText: 'Pets'
 - tapOn:
     id: 'category-name-confirm'
-- hideKeyboard
 - assertVisible:
     text: 'Pets'
     selected: true
@@ -60,14 +63,23 @@ tags:
 - assertVisible:
     id: 'recategorise-create-move'
     enabled: false
-- inputText: 'Dairy'
+# Maestro's fast typing can lose a key in a sheet: type again until the field holds the name.
+- retry:
+    maxRetries: 3
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - eraseText: 20
+      - inputText: 'Dairy'
+      - assertVisible:
+          id: 'recategorise-name-input'
+          text: 'Dairy'
 - assertVisible: 'New categories get a letter and a free colour. Pick an icon later in Settings.'
 - assertVisible:
     id: 'recategorise-create-move'
     enabled: true
 - tapOn:
     id: 'recategorise-name-confirm'
-- hideKeyboard
 - assertVisible: 'Dairy added. Change its icon or colour any time in Settings › Categories.'
 - assertVisible:
     id: 'recategorise-move'

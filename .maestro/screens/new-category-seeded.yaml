@@ -54,7 +54,17 @@ tags:
     direction: DOWN
 - tapOn:
     id: 'recategorise-new'
-- inputText: 'Dairy'
+# Maestro's fast typing can lose a key in a sheet: type again until the field holds the name.
+- retry:
+    maxRetries: 3
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - eraseText: 20
+      - inputText: 'Dairy'
+      - assertVisible:
+          id: 'recategorise-name-input'
+          text: 'Dairy'
 - assertVisible: '5/20'
 - assertVisible: 'New categories get a letter and a free colour. Pick an icon later in Settings.'
 - tapOn:
@@ -78,7 +88,17 @@ tags:
     direction: DOWN
 - tapOn:
     id: 'recategorise-new'
-- inputText: 'PETS'
+# Maestro's fast typing can lose a key in a sheet: type again until the field holds the name.
+- retry:
+    maxRetries: 3
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - eraseText: 20
+      - inputText: 'PETS'
+      - assertVisible:
+          id: 'recategorise-name-input'
+          text: 'PETS'
 - assertVisible: 'Pets already exists.'
 - assertVisible:
     id: 'recategorise-name-match-use'
@@ -109,6 +129,8 @@ tags:
     enabled: false
 - tapOn:
     id: 'home-strip-add-input'
+- waitForAnimationToEnd:
+    timeout: 3000
 - inputText: 'groceries'
 - assertVisible: 'Groceries already exists.'
 - eraseText: 20
@@ -118,14 +140,15 @@ tags:
     enabled: true
 - tapOn:
     id: 'home-strip-add-add'
-- hideKeyboard
 - scrollUntilVisible:
     element: 'Coffee added. Change its icon or colour any time in Settings › Categories.'
     direction: DOWN
 - assertVisible:
     text: 'Coffee'
     checked: false
-- assertVisible: '4 of 4 selected'
+- scrollUntilVisible:
+    element: '4 of 4 selected'
+    direction: UP
 # Cancel leaves the strip as it was; Coffee stays made.
 - tapOn:
     id: 'home-strip-cancel'
