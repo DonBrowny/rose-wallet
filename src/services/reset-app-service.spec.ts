@@ -32,10 +32,14 @@ describe('resetApp', () => {
     expect(storage.clearAll).toHaveBeenCalledTimes(1)
   })
 
-  it('deletes the CSV files exported before', () => {
-    resetApp()
+  it('deletes the CSV files exported before, first, so a failure there deletes nothing', () => {
+    jest.mocked(removeExports).mockImplementationOnce(() => {
+      throw new Error('disk')
+    })
 
-    expect(removeExports).toHaveBeenCalledTimes(1)
+    expect(() => resetApp()).toThrow('disk')
+    expect(resetDatabase).not.toHaveBeenCalled()
+    expect(storage.clearAll).not.toHaveBeenCalled()
   })
 
   it('resets database before clearing storage', () => {
