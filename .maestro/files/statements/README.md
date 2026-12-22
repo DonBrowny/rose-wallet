@@ -1,0 +1,11 @@
+# Statements for the import flow tests
+
+Made-up statements, pushed to the device's Downloads folder before a screen flow with `# files: statements`
+runs (`pnpm test:screens import-statement`). Every name, account number and amount is invented.
+
+- `rose-test-normal.csv`: the built-in SBI savings layout, 6 rows (5 spent, 1 received).
+- `rose-test-two-templates.csv`: a header row that fits both the HDFC and the SBI savings layouts.
+- `rose-test-protected.xlsx`: a copy of `src/utils/statement-file/fixtures/agile-encrypted.xlsx`, password
+  `rose-test-password`. Its layout is no built-in template's, so it opens the template builder.
+- `rose-test-broken.xlsx`: the first half of a small made-up spreadsheet, as a download that stopped halfway leaves it,
+  so the spreadsheet reader rejects it.

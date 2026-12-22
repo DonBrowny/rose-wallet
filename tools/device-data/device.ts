@@ -36,6 +36,28 @@ export function resolveSerial(requested: string | undefined): string {
   return chooseSerial(requested ?? process.env.ANDROID_SERIAL, onlineSerials(devices))
 }
 
+/** Where pushFiles puts files: the shared Downloads folder, which the system file picker shows. */
+export const DEVICE_DOWNLOADS = '/sdcard/Download'
+
+/** Copy each file of a folder to the device's Downloads, and have them indexed so the file picker lists them. */
+export function pushFiles(serial: string, folder: string): string[] {
+  const names = fs.readdirSync(folder).filter((name) => !name.startsWith('.') && name !== 'README.md')
+  for (const name of names) {
+    const target = `${DEVICE_DOWNLOADS}/${name}`
+    adb(serial, ['push', path.join(folder, name), target])
+    adb(serial, [
+      'shell',
+      'am',
+      'broadcast',
+      '-a',
+      'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
+      '-d',
+      `file://${target}`,
+    ])
+  }
+  return names
+}
+
 async function metroIsRunning(port: number): Promise<boolean> {
   try {
     const response = await fetch(`http://localhost:${port}/status`, { signal: AbortSignal.timeout(3000) })

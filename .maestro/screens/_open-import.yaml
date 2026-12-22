@@ -1,0 +1,15 @@
+# From Home, through the add sheet, to Import a statement's Start.
+appId: com.rosewallet.app
+name: Open Import a statement from Home
+---
+- tapOn:
+    id: 'home-add'
+# The sheet's option, not the Ways in card's "Import a statement" behind it on an empty Home
+- extendedWaitUntil:
+    visible: 'Excel or CSV, read on this phone'
+    timeout: 5000
+- tapOn: 'Excel or CSV, read on this phone'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 10000

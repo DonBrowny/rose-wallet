@@ -1,0 +1,19 @@
+# Picks FILE in Android's file picker, from the Downloads folder the runner copied it to (`# files: statements`).
+appId: com.rosewallet.app
+name: Pick a file in the system file picker
+---
+- extendedWaitUntil:
+    visible: '.*Downloads.*|.*Recent.*|.*Files.*'
+    timeout: 15000
+# The picker opens where it was last; the drawer leads to Downloads from anywhere.
+- runFlow:
+    when:
+      notVisible: ${FILE}
+    commands:
+      - tapOn: 'Show roots'
+      - tapOn: 'Downloads'
+- scrollUntilVisible:
+    element: ${FILE}
+    direction: DOWN
+    timeout: 10000
+- tapOn: ${FILE}

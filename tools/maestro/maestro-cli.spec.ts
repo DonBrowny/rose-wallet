@@ -1,4 +1,12 @@
-import { flowChangesSeed, flowSeed, groupFlowsBySeed, isBaselineName, maestroArgs, selectFlows } from './maestro-cli'
+import {
+  flowChangesSeed,
+  flowFiles,
+  flowSeed,
+  groupFlowsBySeed,
+  isBaselineName,
+  maestroArgs,
+  selectFlows,
+} from './maestro-cli'
 
 describe('selectFlows', () => {
   const files = ['category-tile.yaml', '_check-story.yaml', 'budget-input.yaml', 'README.md', 'baselines']
@@ -87,6 +95,18 @@ describe('flowChangesSeed', () => {
   it('is false for a plain seed line, or none', () => {
     expect(flowChangesSeed('# seed: standard\nappId: com.rosewallet.app\n---\n- back\n')).toBe(false)
     expect(flowChangesSeed('appId: com.rosewallet.app\n---\n- back\n')).toBe(false)
+  })
+})
+
+describe('flowFiles', () => {
+  it('reads the folders of the files line of the header', () => {
+    expect(flowFiles('# files: statements\nappId: com.rosewallet.app\n---\n- back\n')).toEqual(['statements'])
+    expect(flowFiles('# files: statements,photos\nappId: com.rosewallet.app\n---\n')).toEqual(['statements', 'photos'])
+  })
+
+  it('is empty with no files line, or one among the steps', () => {
+    expect(flowFiles('appId: com.rosewallet.app\n---\n- back\n')).toEqual([])
+    expect(flowFiles('appId: com.rosewallet.app\n---\n# files: statements\n')).toEqual([])
   })
 })
 
