@@ -3,11 +3,12 @@ import { parseAmount } from '@/utils/pattern/parse-amount'
 /** What the user tags in an example message. */
 export type TagField = 'amount' | 'merchant'
 
-/** A word of a message: the text between spaces, and where it stands. */
+/** A word of a message, and where it stands. `joinsNext`: the next word follows with no space ("VPA swiggy@ybl" "(UPI"). */
 export interface MessageWord {
   text: string
   start: number
   end: number
+  joinsNext: boolean
 }
 
 /** The words of the merchant, from one word to another, both included. */
@@ -29,15 +30,38 @@ export interface TagValues {
 }
 
 // Punctuation a merchant's first or last word may carry from the sentence: "TOKAI." in "to BLUE TOKAI. Ref".
-const EDGE_PUNCTUATION = /^[\s.,;:!?'"()[\]{}*-]+|[\s.,;:!?'"()[\]{}*-]+$/g
+const EDGE_PUNCTUATION = /^[\s.,;:!?'"()[\]{}*/-]+|[\s.,;:!?'"()[\]{}*/-]+$/g
 const NUMBER = /\d[\d,]*(?:\.\d+)?/g
 
+// A word breaks before an opening bracket, and after a closing one or after / : ; , (not a comma inside a number).
+const OPENING = '([{'
+const SEPARATORS = ')]}/:;,'
+
+function breaksBefore(text: string, at: number): boolean {
+  const before = text[at - 1]
+  const char = text[at]
+  if (OPENING.includes(char)) return !OPENING.includes(before)
+  if (!SEPARATORS.includes(before) || SEPARATORS.includes(char)) return false
+  return !(before === ',' && /\d/.test(char))
+}
+
+/**
+ * The words of a message: the text between spaces, split again where punctuation joins two words, so that
+ * "swiggy@ybl(UPI" is "swiggy@ybl" and "(UPI", and "Rs.250.00,AvlBal" is "Rs.250.00," and "AvlBal".
+ */
 export function messageWords(body: string): MessageWord[] {
-  return [...body.matchAll(/\S+/g)].map((match) => ({
-    text: match[0],
-    start: match.index,
-    end: match.index + match[0].length,
-  }))
+  const words: MessageWord[] = []
+  for (const match of body.matchAll(/\S+/g)) {
+    const text = match[0]
+    let from = 0
+    for (let at = 1; at <= text.length; at++) {
+      if (at < text.length && !breaksBefore(text, at)) continue
+      const start = match.index + from
+      words.push({ text: text.slice(from, at), start, end: match.index + at, joinsNext: at < text.length })
+      from = at
+    }
+  }
+  return words
 }
 
 /** The amount a word stands for: 480 for "Rs.480.00". None for a word with no number, or with more than one ("18-08-26"). */
