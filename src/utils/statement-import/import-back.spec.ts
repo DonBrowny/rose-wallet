@@ -1,4 +1,4 @@
-import type { StatementImportStep } from '@/hooks/use-statement-import-store'
+import type { StatementFlowPurpose, StatementImportStep } from '@/hooks/use-statement-import-store'
 import { importBackAction } from './import-back'
 
 describe('importBackAction', () => {
@@ -24,4 +24,14 @@ describe('importBackAction', () => {
     expect(importBackAction({ kind: 'build-template' }, 'template')).toBe('leave')
     expect(importBackAction({ kind: 'password', wrongPassword: true }, 'template')).toBe('start')
   })
+
+  it.each<[StatementFlowPurpose]>([['import'], ['template']])(
+    'steps back through the template builder, %s',
+    (purpose) => {
+      expect(importBackAction({ kind: 'build-template' }, purpose, 'save')).toBe('builder-columns')
+      expect(importBackAction({ kind: 'build-template', startAt: 'columns' }, purpose, 'columns')).toBe(
+        'builder-header'
+      )
+    }
+  )
 })
