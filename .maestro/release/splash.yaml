@@ -1,0 +1,99 @@
+# The splash screen in each theme (#189), on a release build: a development build shows its own launcher first.
+# NOT YET RUN.
+#
+# It records each cold start; Maestro cannot look at a splash, so look at the recordings. Each one must show the Rose
+# whole, on the ground of its theme, and go over into the app without a frame in another colour:
+#   splash-1-new-install   the light Rose, though the phone is in dark mode
+#   splash-2-extraDark     on #0a0a0a
+#   splash-3-dark          on #010d1e
+#   splash-4-light         on #f6f1e7, the phone still in dark mode
+#   splash-5-after-reset   the same, after a reset from Extra dark
+#
+# Not run by `pnpm test:screens`. Before it, on an emulator with Android 13 or later (12 may leave out the image of an
+# app that is not started from the launcher):
+#   1. build the release APK WITHOUT EAS_BUILD_PROFILE:
+#        npx expo prebuild --platform android --clean
+#        cd android && ./gradlew :app:assembleRelease
+#      The splash is the same in every profile, and android/ keeps the INTERNET permission this way: the next
+#      development build made from it can reach Metro. (With EAS_BUILD_PROFILE=beta it could not, see smoke.yaml.)
+#   2. install it as new. Uninstall first: Android keeps the splash theme when only the app's data is cleared.
+#      This removes the app's data on the emulator, and the development build:
+#        adb uninstall com.rosewallet.app
+#        adb install app/build/outputs/apk/release/app-release.apk
+#   3. put the phone in dark mode (note what it was: adb shell cmd uimode night):
+#        adb shell cmd uimode night yes
+# Then: MAESTRO_CLI_NO_ANALYTICS=1 maestro test --test-output-dir <folder> .maestro/release/splash.yaml
+# Every frame of a recording as an image: ffmpeg -i splash-3-dark.mp4 -vf fps=30 dark-%03d.png
+# Afterwards: adb shell cmd uimode night no (or what it was), uninstall, and install the development build again.
+appId: com.rosewallet.app
+name: Splash screen in each theme
+tags:
+  - release
+---
+- startRecording: 'splash-1-new-install'
+- launchApp:
+    permissions:
+      sms: allow
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-start'
+    timeout: 60000
+- stopRecording
+- tapOn:
+    id: 'onboarding-start'
+- tapOn: 'Skip for now'
+- extendedWaitUntil:
+    visible: 'Start tracking'
+    timeout: 10000
+- tapOn: 'Start tracking'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+
+- runFlow:
+    file: _splash-of-theme.yaml
+    env:
+      THEME: extraDark
+      NAME: splash-2-extraDark
+- runFlow:
+    file: _splash-of-theme.yaml
+    env:
+      THEME: dark
+      NAME: splash-3-dark
+- runFlow:
+    file: _splash-of-theme.yaml
+    env:
+      THEME: light
+      NAME: splash-4-light
+
+# Reset starts the app again by itself, without a splash: the one after that must be Light.
+- runFlow:
+    file: ../screens/_choose-theme.yaml
+    env:
+      THEME: extraDark
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-reset'
+    direction: DOWN
+# To the end of the list: the row can be found while it is still under Android's buttons, which would take the tap.
+- scroll
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'settings-reset'
+- tapOn: 'Reset'
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-start'
+    timeout: 60000
+- stopApp
+- startRecording: 'splash-5-after-reset'
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-start'
+    timeout: 60000
+- stopRecording

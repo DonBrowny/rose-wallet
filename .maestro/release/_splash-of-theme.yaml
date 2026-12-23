@@ -1,0 +1,20 @@
+# From Home: chooses THEME in Settings, and records the next cold start as NAME. Ends on Home. Not yet run.
+appId: com.rosewallet.app
+name: The splash screen of a theme
+# THEME and NAME come from runFlow's env.
+---
+- runFlow:
+    file: ../screens/_choose-theme.yaml
+    env:
+      THEME: ${THEME}
+- stopApp
+- startRecording: '${NAME}'
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
+- stopRecording
+- assertVisible:
+    id: 'app-theme:${THEME}'

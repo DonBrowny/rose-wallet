@@ -78,6 +78,7 @@ pnpm android
 - `src/hooks`: Reusable hooks and state utilities (Zustand).
 - `src/theme`: Theming and styles.
 - `modules/rose-sms-reader`: Native Android SMS reading module used by the app.
+- `modules/rose-splash`: Native Android module and config plugin that give the splash screen the app's theme.
 
 ## Tech Stack
 
