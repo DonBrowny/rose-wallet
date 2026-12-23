@@ -36,6 +36,18 @@ tags:
 # One read with every message in the inbox.
 - runFlow: _leave-home-and-back.yaml
 
+# Android's notification of the messages lies over the top of the screen, and would take taps there: swipe it away.
+- runFlow:
+    when:
+      visible: 'Mark as read'
+    commands:
+      - swipe:
+          start: 50%, 12%
+          end: 50%, 1%
+          duration: 200
+- extendedWaitUntil:
+    notVisible: 'Mark as read'
+    timeout: 15000
 - extendedWaitUntil:
     visible:
       id: 'home-review-banner'
