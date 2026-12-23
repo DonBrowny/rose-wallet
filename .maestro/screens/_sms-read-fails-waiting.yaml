@@ -1,6 +1,6 @@
 # After sms-read-fails-waiting.yaml, on the message formats, once Android blocks the reading of messages: a scan says
 # that it failed and keeps the formats. Home goes on as ever. The review shows the waiting spends first, and its error
-# only once all are skipped, older ones of the emulator's inbox too; Undo still takes the last one back. Not yet run.
+# only once all are skipped, older ones of the emulator's inbox too; Undo still takes the last one back.
 appId: com.rosewallet.app
 name: The inbox cannot be read any more
 ---
@@ -31,7 +31,7 @@ name: The inbox cannot be read any more
     timeout: 3000
 - assertNotVisible: 'Something went wrong'
 - repeat:
-    times: 200
+    times: 400
     while:
       visible:
         id: 'review-card'

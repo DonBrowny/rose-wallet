@@ -1,4 +1,4 @@
-# Screen test of a read of the inbox that fails with nothing waiting (#186). NOT YET RUN.
+# Screen test of a read of the inbox that fails with nothing waiting (#186).
 # Android blocks the reading of messages from the first start on (`sms=ignore`), with the permission still granted. Home
 # says nothing. The review and the first scan for message formats show their error, never "SMS access is off", "Queue
 # clear" or an empty state, and "Try again" fails again. Bank messages arrive meanwhile. Then the runner lets the app
@@ -7,8 +7,8 @@
 #   pnpm test:screens sms-read-fails
 #
 # (That runs sms-read-fails-waiting too.) The runner puts the phone's setting back, also after a failure.
-# If the review shows cards or "Queue clear" here, the block did not hold: see `adb shell appops get com.rosewallet.app
-# READ_SMS` while the flow runs.
+# If Home shows its review banner here, the block did not hold: while the flow runs, `adb shell appops get
+# com.rosewallet.app READ_SMS` must say "Uid mode: READ_SMS: ignore".
 #
 # seed: empty changes-data
 # sms: bank-messages while-open

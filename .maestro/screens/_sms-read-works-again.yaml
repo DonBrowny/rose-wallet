@@ -1,5 +1,5 @@
 # After sms-read-fails.yaml, on the review's error, once Android lets the app read messages again: "Try again" brings
-# the messages that arrived meanwhile, and the scan finds their formats. Not yet run.
+# the messages that arrived meanwhile, and the scan finds their formats.
 appId: com.rosewallet.app
 name: The inbox can be read again
 ---

@@ -4,6 +4,7 @@
 import { APP_ID } from '../gallery/gallery-cli'
 import { cleaningUp } from './clean-up'
 
+const READ_SMS = 'android.permission.READ_SMS'
 const NAVBAR_OVERLAY = 'com.android.internal.systemui.navbar'
 
 interface DeviceSetting {
@@ -44,18 +45,21 @@ const DEVICE_SETTINGS = {
   /**
    * Whether Android lets the app read messages (its app-op), with the permission still granted. With `ignore` a read
    * fails. Not by disabling the app that holds the messages: it holds the SIM and network data too.
+   *
+   * Tried on Android 15: only the mode of the app's user id counts, and setting the package's own does nothing, without
+   * an error. Without the permission that mode always reads `ignore`, and granting it makes it `allow`. So the
+   * permission is granted first; loading a seed after that leaves the mode alone.
    */
   sms: {
     values: /^(allow|ignore)$/,
-    read: `cmd appops get ${APP_ID} READ_SMS`,
-    // The app's own mode. When nobody has set it there is no such line, and the mode is Android's default: allow.
-    // The mode of its user id (`Uid mode: READ_SMS: …`) follows the permission, and is not changed here.
+    read: `dumpsys package ${APP_ID} | grep -m1 'READ_SMS: granted='; cmd appops get ${APP_ID} READ_SMS`,
     parse: (answer) => {
-      const mode = /^READ_SMS: (\w+)/m.exec(answer)?.[1]
-      const isUnset = /^(No operations\.|Uid mode: READ_SMS: )/m.test(answer)
-      return mode ?? (isUnset ? 'allow' : undefined)
+      const isGranted = /READ_SMS: granted=(true|false)/.exec(answer)?.[1]
+      if (!isGranted) return undefined
+      if (isGranted === 'false') return 'allow'
+      return /^Uid mode: READ_SMS: (\w+)/m.exec(answer)?.[1] ?? 'allow'
     },
-    write: (value) => `cmd appops set ${APP_ID} READ_SMS ${value}`,
+    write: (value) => `pm grant ${APP_ID} ${READ_SMS} && cmd appops set --uid ${APP_ID} READ_SMS ${value}`,
   },
 } satisfies Record<string, DeviceSetting>
 

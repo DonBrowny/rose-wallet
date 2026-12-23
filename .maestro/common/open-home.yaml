@@ -3,7 +3,12 @@ appId: com.rosewallet.app
 name: Open Home
 ---
 - openLink: 'rosewallet:///'
-# The dev client opens its menu over the app on its first start after an install.
+# The dev client opens its menu over the app on its first start after an install, behind a sheet that explains it.
+- runFlow:
+    when:
+      visible: 'This is the developer menu.*'
+    commands:
+      - tapOn: 'Continue'
 - runFlow:
     when:
       visible: 'Toggle element inspector'
