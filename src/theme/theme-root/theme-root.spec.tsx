@@ -37,6 +37,7 @@ describe('ThemeRoot', () => {
     await act(async () => new Promise(setImmediate))
 
     const { colors, mode } = themes[name]
+    expect(screen.getByTestId(`app-theme:${name}`)).toBeTruthy()
     expect(navigationBarStyle()).toBe(icons)
     expect(statusBarStyle()).toBe(`${icons}-content`)
     expect(stackColors()).toMatchObject({
@@ -61,6 +62,7 @@ describe('ThemeRoot', () => {
 
     await theme.change('extraDark')
 
+    expect(screen.getByTestId('app-theme:extraDark')).toBeTruthy()
     expect(paintSystem).toHaveBeenLastCalledWith(themes.extraDark)
     expect(navigationBarStyle()).toBe('light')
     expect(draws).toHaveBeenCalledTimes(1)

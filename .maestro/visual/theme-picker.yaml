@@ -1,0 +1,65 @@
+# Visual test of ThemeOption and ThemePicker (#125) in each of their states against their baselines. Not run yet, and no
+# baselines recorded.
+#
+#   pnpm test:visual theme-picker           compare
+#   pnpm test:visual:update theme-picker    record the baselines (again after an intended change)
+appId: com.rosewallet.app
+name: Theme picker looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-themeoption--states in light
+    env:
+      STORY: atoms-themeoption--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-themeoption--states in dark
+    env:
+      STORY: atoms-themeoption--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: atoms-themeoption--states in extraDark
+    env:
+      STORY: atoms-themeoption--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-themepicker--chosen in light
+    env:
+      STORY: molecules-themepicker--chosen
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-themepicker--chosen in dark
+    env:
+      STORY: molecules-themepicker--chosen
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-themepicker--chosen in extraDark
+    env:
+      STORY: molecules-themepicker--chosen
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-themepicker--narrow in light
+    env:
+      STORY: molecules-themepicker--narrow
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-themepicker--narrow in dark
+    env:
+      STORY: molecules-themepicker--narrow
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-themepicker--narrow in extraDark
+    env:
+      STORY: molecules-themepicker--narrow
+      THEME: extraDark

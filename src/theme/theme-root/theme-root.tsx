@@ -30,7 +30,7 @@ function navigationTheme(theme: AppTheme): ComponentProps<typeof ThemeProvider>[
  * theme's icons behind a sheet, a dialog and the tour: the scrim darkens a light screen, but not enough for white ones.
  */
 export function ThemeRoot({ children }: { children: ReactNode }) {
-  const { theme } = useUnistyles()
+  const { theme, rt } = useUnistyles()
   const barStyle = theme.mode === 'dark' ? 'light' : 'dark'
 
   useEffect(() => paintSystem(theme), [theme])
@@ -38,7 +38,8 @@ export function ThemeRoot({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider value={navigationTheme(theme)}>
       <View
-        testID='theme-root'
+        // The theme the app is really in, for Maestro: the mark in Settings shows only what was saved.
+        testID={`app-theme:${rt.themeName}`}
         style={styles.ground}
       >
         {children}

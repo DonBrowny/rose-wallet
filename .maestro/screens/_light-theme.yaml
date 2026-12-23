@@ -1,0 +1,15 @@
+# Puts the app back in Light, whatever screen a flow stopped on: the theme is kept from one flow to the next.
+appId: com.rosewallet.app
+name: Back to Light
+---
+- openLink: 'rosewallet://settings'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-theme-light'
+    timeout: 30000
+- tapOn:
+    id: 'settings-theme-light'
+- extendedWaitUntil:
+    visible:
+      id: 'app-theme:light'
+    timeout: 10000
