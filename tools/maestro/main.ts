@@ -47,6 +47,7 @@ import {
   smsLineProblem,
   type FlowGroup,
   type MaestroJob,
+  type MaestroRun,
 } from './maestro-cli'
 import { startSmsServer } from './sms-server'
 
@@ -106,11 +107,29 @@ function readSmsSet(name: string): TestSms[] {
   return JSON.parse(fs.readFileSync(path.join(MAESTRO_DIR, 'sms', `${name}.json`), 'utf8'))
 }
 
+/**
+ * One Maestro run, in a folder of its own under `outputDir`, named after its flow or its seed. Maestro also starts in
+ * that folder, so nothing a flow saves can land in the repository.
+ */
+function runScreenFlows(
+  jobDir: string,
+  flows: string[],
+  outputDir: string,
+  options: Pick<MaestroRun, 'serial' | 'port' | 'smsUrl'>
+): Promise<number> {
+  const name = flows.length === 1 ? path.basename(flows[0], '.yaml') : `${path.basename(flows[0], '.yaml')}-and-more`
+  const testOutputDir = path.join(outputDir, name)
+  fs.mkdirSync(testOutputDir)
+  const files = flows.map((flow) => path.join(jobDir, flow))
+  return runMaestro(maestroArgs({ flows: files, testOutputDir, ...options }), testOutputDir)
+}
+
 /** One group of flows: the phone's settings, the messages, the seed, the flows, and what comes after a flow. */
 async function runGroup(
   jobDir: string,
   group: FlowGroup,
   headers: string[],
+  outputDir: string,
   serial: string | undefined,
   port: number
 ): Promise<number> {
@@ -148,23 +167,24 @@ async function runGroup(
     live && (await startSmsServer(readSmsSet(live.set), (message) => sendSms(resolveSerial(serial), [message])))
   const status = await cleaningUp(
     () => server?.close(),
-    () => runMaestro(maestroArgs({ flows: group.flows, serial: device, port, smsUrl: server?.url }), jobDir)
+    () => runScreenFlows(jobDir, group.flows, outputDir, { serial: device, port, smsUrl: server?.url })
   )
   const then = headers.map(flowThen).find(Boolean)
-  return status === 0 && then ? runThen(jobDir, then, resolveSerial(serial), port) : status
+  return status === 0 && then ? runThen(jobDir, then, outputDir, resolveSerial(serial), port) : status
 }
 
 /** The second flow of a `# then:` line, after its settings, on the app as the first flow left it. */
 async function runThen(
   jobDir: string,
   { settings, flow }: NonNullable<ReturnType<typeof flowThen>>,
+  outputDir: string,
   serial: string,
   port: number
 ): Promise<number> {
   const pid = appPid(serial)
   writeDeviceSettings(emulatorShell(serial), settings)
   console.log(`Running ${flow} next`)
-  const status = await runMaestro(maestroArgs({ flows: [flow], serial, port }), jobDir)
+  const status = await runScreenFlows(jobDir, [flow], outputDir, { serial, port })
   if (pid && appPid(serial) === pid) return status
   console.error(`${flow} proves nothing: the app's process ended while it was in the background.`)
   return status || 1
@@ -188,18 +208,21 @@ async function runScreens(jobDir: string, flows: string[], serial: string | unde
   const groups = groupFlowsBySeed(
     contents.map(({ name, content }) => ({ name, seed: flowSeed(content), changesData: flowChangesSeed(content) }))
   )
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-wallet-screens-'))
+  console.log(`Screenshots, recordings and Maestro's logs go to ${outputDir}`)
   let status = 0
   for (const group of groups) {
     const headers = contents.filter(({ name }) => group.flows.includes(name)).map(({ content }) => content)
     const names = headers.flatMap(
       (content) => Object.keys({ ...flowDevice(content), ...flowThen(content)?.settings }) as DeviceSettingName[]
     )
-    const work = () => runGroup(jobDir, group, headers, serial, port)
+    const work = () => runGroup(jobDir, group, headers, outputDir, serial, port)
     const result = names.length
       ? await withDeviceSettingsRestored(emulatorShell(resolveSerial(serial)), names, work)
       : await work()
     status = result || status
   }
+  console.log(`\nScreenshots, recordings and Maestro's logs are in ${outputDir}`)
   return status
 }
 
