@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Rose Wallet is a privacy-first personal finance app for Android that parses transaction SMS messages locally, discovers spending patterns, and helps users budget and analyze their spending. All data is stored offline using SQLite.
+Rose Wallet is a privacy-first personal finance app for Android that adds up what the user spends from bank SMS, bank statements (Excel or CSV) and typed expenses, against a monthly budget. Everything is read and stored on the phone (SQLite); a store build has no internet permission.
 
 ## Development Commands
 
@@ -82,13 +82,14 @@ After creating a release:
 
 The app uses Drizzle ORM with expo-sqlite for local-first data storage. Database schema is defined in `src/db/schema.ts` with the following core entities:
 
-- **smsMessages**: Raw SMS data (sender, body, timestamp)
-- **transactions**: Parsed financial transactions with amount, type, merchant, category
-- **patterns**: SMS parsing patterns (grouping + extraction templates) with status tracking
+- **smsMessages**: SMS that may be a transaction; sender and body are stored encrypted
+- **transactions**: One table for every source (SMS, statement, typed), with amount, type, merchant, category
+- **patterns**: Message formats (grouping + extraction templates) with a status. The app says "message format"; the code and the database say pattern
 - **patternSmsGroup**: Links patterns to SMS messages with confidence scores
-- **merchants**: Merchant names extracted from transactions
-- **categories**: User-defined spending categories (hierarchical with parentId)
+- **merchants**, **merchantAliases**: Merchants, and the other names they appear under
+- **categories**: Spending categories, each with an icon and a colour slot
 - **merchantCategoryGroups**: Associates merchants with categories
+- **statementImports**, **statementTemplates**: Imported statements (so one can be undone), and the bank layouts the user made
 
 **Database access**: Use `getDrizzleDb()` from `src/services/database/db.ts` to get the Drizzle instance. Each entity has a repository in `src/services/database/*-repository.ts` for CRUD operations.
 
@@ -102,9 +103,9 @@ The SMS parsing system is the core of the app, consisting of several services:
    - A reader that keeps its own "last read" time starts at `nextReadStart()` (`next-read-start.ts`), some days before it; `SmsSyncService.syncWithQueue()` leaves out what is stored already
    - The native reader gives every message in the range or rejects (`READ_FAILED`; `READ_BLOCKED` when Android blocks it with the permission still granted; `PERMISSION_DENIED`), never a part of them; an empty inbox is a good read. A failed read reaches the callers as an `SmsReadError`, and they leave their last-read time alone
 
-2. **SMSIntentService** (`src/services/sms-parsing/sms-intent-service.ts`):
-   - Uses on-device ML (executorch) to classify SMS intent
-   - Determines if SMS is a transaction ("txn") or not ("not_txn")
+2. **Triage** (`src/utils/pattern/triage-sms.ts`, run by `SmsSyncService`):
+   - Matches each SMS against the known message formats: an ignored one is dropped, an approved one is read with its template
+   - Rules (`is-transaction-candidate.ts`) decide whether any other SMS looks like a transaction. There is no ML
 
 3. **SMSDataExtractor** (`src/services/sms-parsing/sms-data-extractor-service.ts`):
    - Extracts transaction details (amount, merchant, bank) from SMS body
@@ -112,28 +113,15 @@ The SMS parsing system is the core of the app, consisting of several services:
 
 4. **SMSService** (`src/services/sms-parsing/sms-service.ts`):
    - Orchestrates the full pipeline: permission → read → classify → extract. It only checks the permission; the screens ask for it
-   - Main entry point: `getTransactionsFromSMS()` and `getDistinctSMSMessagesLastNDays()`
+   - Main entry point: `getTransactionalSMS()`. The review calls `SmsSyncService.syncWithQueue()`, which also keeps the messages that still wait
 
 ### Pattern Discovery System
 
-The pattern discovery system groups similar transaction SMS messages and creates reusable extraction templates:
+Groups similar transaction SMS into message formats and makes a template for each (`PatternDiscoveryService.scan()` in `src/services/sms-parsing/`; the helpers are in `src/utils/pattern/`):
 
-- **Pattern finding** (`src/utils/pattern/find-distinct-pattern.ts`):
-  - Uses string similarity (80% threshold) to group SMS with similar structure
-  - Generates two templates per pattern:
-    - **Grouping template**: Aggressive normalization for fast comparison
-    - **Extraction template**: Alignment-based template for data extraction
-
-- **Template generation** (`src/utils/pattern/extraction-template-generator.ts` & `extraction-template-builder.ts`):
-  - Creates templates by aligning multiple SMS samples
-  - Templates use placeholders like `<amount>`, `<merchant>`, etc.
-
-- **Template normalization** (`src/utils/pattern/normalize-sms-template.ts`):
-  - Normalizes SMS by removing numbers, special chars, and standardizing whitespace
-
-- **Pattern storage**:
-  - Patterns stored in `patterns` table with status: "needs-review", "approved", etc.
-  - Sample transactions stored in MMKV for quick access (`src/utils/mmkv/pattern-samples.ts`)
+- **Grouping**: `normalize-sms-template.ts` takes out amounts, dates and numbers. Messages with the same result are one group (`group-by-template.ts`), and groups that are nearly the same are merged (`merge-similar-groups.ts`). After a change to the rules, raise the normalizer version: see `docs/NORMALIZER_VERSIONING.md`
+- **Extraction template**: a message with placeholders like `<AMT>` and `<MERCHANT>` (`propose-slots.ts`, `build-template-from-labels.ts`). `extract-with-template.ts` reads a message by aligning it with the template
+- **Storage**: the `patterns` table, with status `needs-review`, `approved` or `rejected`. A few sample messages for the review are kept encrypted in MMKV (`src/utils/mmkv/pattern-samples.ts`)
 
 ### State Management
 
@@ -155,26 +143,23 @@ File-based routing using Expo Router with the following structure:
 
 - **Styling**: React Native Unistyles (`src/unistyles.ts` registers the themes in `src/theme/`)
   - Unistyles runs through its Metro integration (`withUnistylesConfig` in `metro.config.js`), not a Babel plugin. It processes every file Metro bundles, so UI code may live anywhere. Use the styles `styles.useVariants()` returns, and never spread a Unistyles style into an object: pass an array, or use a dynamic style.
-  - Each component has a `.style.ts` or `.styles.ts` file with Unistyles
+  - Each component has a `.styles.ts` file with Unistyles
   - Theme colors, spacing, and fonts defined centrally
 
-- **Components**: Located in `src/components/` with co-located test files
-  - Follow pattern: `component-name/component-name.tsx` and `component-name/component-name.spec.tsx`
-- **Redesign components**: `src/ui/{atoms,molecules,organisms}`, built from the design handoff. Conventions, style rules and how to use `Text`, `Icon` and `Surface` are in `src/ui/README.md`. Old screens keep using `src/components/ui` and `theme.legacy` until they are rebuilt.
+- **Components** are in `src/ui/{atoms,molecules,organisms}`, built from the design handoff. Conventions, style rules and how to use `Text`, `Icon` and `Surface` are in `src/ui/README.md`. A screen is a view in `src/ui/organisms` that takes everything as props, and a thin component in `src/screens` that loads the data; the route file in `src/app` only exports it.
 
-### Design system (redesign)
+### Design system
 
-The app is being redesigned in two phases: Phase 1 built the themes, the `src/ui` components and the gallery; Phase 2 rebuilds the screens with them. Until a screen is rebuilt it keeps its old look.
-
-- **Themes** are in `src/theme/`: `light.ts` (the default), `dark.ts`, `extra-dark.ts`, registered in that order in `src/unistyles.ts` as `light`, `dark`, `extraDark`. The three share one shape (`themes.spec.ts` checks it). The user chooses System or one of them in Settings › Appearance (`useThemeSetting`). System is the default: the app follows the phone, live, in Light or in Dark (Unistyles' `adaptiveThemes`, which knows those two themes by their names). It is the absence of a choice, with nothing saved; a chosen theme is saved in MMKV (`src/theme/saved-theme.ts`). Both are read before the first frame. Read what is chosen with `chosenTheme()`, change the theme in use with `src/theme/active-theme.ts` (`setTheme` throws while the app follows the phone), and never save a theme the user did not choose. While the app follows the phone, `paintSystem` leaves Android's own mode alone: once forced, Android gives it as the phone's. What a stylesheet cannot reach (the window, the Stack's ground, both system bars, Android's own dialogs) gets the theme from `ThemeRoot` (`src/theme/theme-root`), and so does the splash screen of the next cold start (see "Splash screen"). `legacy.ts` holds the old theme, at `theme.legacy`, for the old components; no screen uses them any more.
+- **Themes** are in `src/theme/`: `light.ts`, `dark.ts`, `extra-dark.ts`, registered in that order in `src/unistyles.ts` as `light`, `dark`, `extraDark`. The three share one shape (`themes.spec.ts` checks it). The user chooses System or one of them in Settings › Appearance (`useThemeSetting`). System is the default: the app follows the phone, live, in Light or in Dark (Unistyles' `adaptiveThemes`, which knows those two themes by their names). It is the absence of a choice, with nothing saved; a chosen theme is saved in MMKV (`src/theme/saved-theme.ts`). Both are read before the first frame. Read what is chosen with `chosenTheme()`, change the theme in use with `src/theme/active-theme.ts` (`setTheme` throws while the app follows the phone), and never save a theme the user did not choose. While the app follows the phone, `paintSystem` leaves Android's own mode alone: once forced, Android gives it as the phone's. What a stylesheet cannot reach (the window, the Stack's ground, both system bars, Android's own dialogs) gets the theme from `ThemeRoot` (`src/theme/theme-root`), and so does the splash screen of the next cold start (see "Splash screen").
 - **One type scale and one spacing scale** for all three themes, in `src/theme/scales.ts`. Font sizes are whole numbers: round a size the markup draws to the nearest token. Only `Text` (`src/ui/atoms/text`) turns a type token into a font. The themes differ in colours, fonts, radii and shadows, not in sizes.
 - **Product tokens** are in `src/theme/expense-tokens.ts` (categories, sources, pace colours, `slotColors`) and the pace model in `src/theme/pace.ts`. Neither holds a colour value.
-- **Never hard-code** a colour, font, radius or shadow in `src/ui`. If a value is missing, add a token to all three theme files. `src/ui/style-rules.spec.ts` enforces this in CI, and lists the few files allowed to call `useUnistyles()`, each with its reason.
+- **Never hard-code** a colour, font, radius or shadow anywhere in `src`: only the three theme files hold values. If one is missing, add a token to all three. `src/ui/style-rules.spec.ts` enforces this in CI, and lists the few exceptions and the files allowed to call `useUnistyles()`, each with its reason.
 - **Status colours**: positive = under pace; warning = ahead of pace, or over the daily amount; danger = over budget, errors and destructive actions. Category colours are decoration only. The solid destructive button (`actionDangerBg` / `actionDangerFg`) is only for confirm dialogs.
 - **One filled primary button per screen.** Text has at least 4.5:1 contrast (`src/ui/text-contrast` renders every story in each theme and checks it); `iconSubtle` is for icons only, and `amountPlaceholder` for the empty value of a large amount (44 dp and up). Touch targets are at least 44 dp.
 - **The screens win.** Where a board (`design-handoff/design-system`), `design-handoff/unistyles/` or the handoff's per-theme sizes disagree with the screens (`design-handoff/html/screens`), build what the screens show and write the difference on the ticket. Take sizes from `design-handoff/html`, looks from the PNGs.
-- **Navigation in the new screens**: no tab bar; Home is the hub. Android Back does what the on-screen Back does, everywhere.
-- **Copy**: "Rose" (not Rosie); "message formats" (not patterns); statements are Excel or CSV (never PDF); message text is stored encrypted on the phone.
+- **Navigation**: no tab bar; Home is the hub. Android Back does what the on-screen Back does, everywhere.
+- **TalkBack**: `src/ui/talkback.spec.tsx` renders every story and fails on a button without a label or a role. `talkBackStops()` (`src/test-utils/talkback.ts`) lists what TalkBack reads, in order. An icon is hidden unless it has a label; an icon-only button labels the button.
+- **Copy**: "Rose" (not Rosie); "message formats" (not patterns); statements are Excel or CSV (never PDF); message text is stored encrypted on the phone. `src/wording.spec.ts` checks this.
 - **Design reference**: `design-handoff/` (`DESIGN_SPEC.md`, `WORDING_CHANGES.md`, `screens/<theme>/NN-*.png`, `design-system/<theme>/*.png`, and the markup in `html/`). The markup (`html/`) and the text files are committed; the screen and board images (`*.png`) are not (`.gitignore`), so they exist only on the development machine, and a ticket names the images it needs. `html/` has exact sizes and token names for every screen and board, under the same names as the images. Design questions and the design agent's answers are in `design-request/`, also local only.
 
 ### Component gallery (Storybook)
@@ -182,7 +167,7 @@ The app is being redesigned in two phases: Phase 1 built the themes, the `src/ui
 On-device Storybook, for looking at a component in every state and every theme. Dev builds only.
 
 - **Open it**: run the app (`pnpm android`), then `pnpm gallery`. This deep-links to the dev-only route `/gallery`.
-- **Stories**: a story sits next to its component, `component-name/component-name.stories.tsx`. Stories under `src/ui` and `src/components` are picked up (`stories` in `.rnstorybook/main.ts`). Story titles follow the design boards: `Atoms/Button`, `Molecules/ExpenseRow`, `Organisms/...`. Each variant and state gets a story.
+- **Stories**: a story sits next to its component, `component-name/component-name.stories.tsx`. Stories under `src/ui` are picked up (`stories` in `.rnstorybook/main.ts`). Story titles follow the design boards: `Atoms/Button`, `Molecules/ExpenseRow`, `Organisms/...`. Each variant and state gets a story.
 - **Themes**: the bar above each story switches between the registered themes (`themeNames` in `src/unistyles.ts`).
 - **Tests**: a spec can render a story with `composeStories` from `@storybook/react` (example: `src/ui/atoms/text/text.spec.tsx`).
 - **Story layout**: `src/gallery/story-layout.tsx` has `StoryScroll`, `StorySection` and `StoryRow` for stories that show many variants at once.
@@ -272,7 +257,7 @@ Use absolute imports: `import { getDrizzleDb } from '@/services/database/db'`
 - `[flows]` is a comma-separated list of flow name prefixes (`category-tile`); all flows when left out. `-s <serial>` picks the device, `--port <port>` the Metro port (default 8081): flows that restart the app (`common/restart-app.yaml`) get it as `METRO_PORT`. The dev build must run on Metro first (see "Testing stories on a device"). A screen flow with a `# seed:` line loads that seed first, which replaces the app's data (see "Seed data"). The scripts set `MAESTRO_CLI_NO_ANALYTICS=1`.
 - **Before opening a PR**, run the screen and visual flows of the screens and components the change touches.
 - Visual flows use Maestro's `assertScreenshot`, cropped to the story, at 99.99 % (a missing, moved or recoloured tile or icon fails; a small tint change may not, because Maestro allows some colour difference per pixel). A missing baseline fails the flow. After an intended change, record again with `pnpm test:visual:update [flows]` on the reference emulator (Pixel_9 AVD, 420 dpi, font scale 1.0: the baselines are its pixels), look at every new image, and commit them with the change.
-- **The status bar has to be 142 px high** for both visual commands: they read it first (`tools/maestro/status-bar.ts`) and stop when it isn't, before anything is compared or recorded. Some starts of the Pixel_9 leave it at 137 px, because Android's system UI measured it before it knew the camera cutout. `adb -s <serial> shell am crash com.android.systemui` restarts the system UI, which measures it again; wait 10 seconds and run the command again.
+- **The status bar has to be 142 px high** for both visual commands: they read it first (`tools/maestro/status-bar.ts`) and stop when it isn't, before anything is compared or recorded. Recording reads it once more before it replaces a baseline. Some starts of the Pixel_9 leave it at 137 px, probably because Android's system UI measured it before it knew the camera cutout (not proven). On the emulator, `adb -s emulator-<port> shell am crash com.android.systemui` restarts the system UI, which puts it right; wait 10 seconds and run the command again. Never run it on a phone.
 - Neither Maestro job runs on GitHub CI, and Jest ignores `.maestro`.
 
 ### Seed data
@@ -296,7 +281,7 @@ Prefilled, synthetic datasets for device tests, so a real-screen flow or a datab
 
 ## Key Implementation Notes
 
-1. **Database migrations**: Run `pnpm db:generate` after schema changes in `src/db/schema.ts`. Migrations are in `src/drizzle/migrations/`.
+1. **Database migrations**: Run `pnpm db:generate` after schema changes in `src/db/schema.ts`. Migrations are in `src/drizzle/`. Never change or remove one: a phone that updates runs those it has not had.
 
 2. **Teaching a message format** (`src/screens/format-tagging-screen`, route `(shared)/pattern-review`):
    - The user taps the amount and the merchant's words in up to three messages of the format; what the app read is tagged already

@@ -1,12 +1,12 @@
 # AGENTS.md
 
-For an agent that picks up a ticket in this repository, most often a redesign ticket (Phase 2: #104–#126, order and decisions on #100). `CLAUDE.md` holds the project facts: commands, architecture, the design system, the three test jobs and the device setup. This file holds how a ticket gets worked. Where the two overlap, `CLAUDE.md` is the source for facts and this file for process.
+For an agent that picks up a ticket in this repository. `CLAUDE.md` holds the project facts: commands, architecture, the design system, the three test jobs and the device setup. This file holds how a ticket gets worked. Where the two overlap, `CLAUDE.md` is the source for facts and this file for process.
 
 ## Working a ticket
 
-1. **Read** the issue, its decisions and its "Depends on" tickets, and the ticket's line on #100. A decision already written there is settled: build it.
+1. **Read** the issue, its decisions and its "Depends on" tickets. The decisions of the redesign, which still hold, are on #100. A decision already written there is settled: build it.
 2. **Settle the design first.** List every place where the screens, the boards and the ticket disagree, or a value is missing. Decide the cases the rules below cover; send the rest as one written question (see "Design questions"). Then start building, with every design question answered.
-3. **Branch in a worktree** from `origin/main`: `git worktree add ../rose-wallet-<ticket> -b redesign/2.<n>-<slug> origin/main`, then `pnpm install` there. Other agents may be using the main checkout and other worktrees at the same time, so work only in your own.
+3. **Branch in a worktree** from `origin/main`: `git worktree add ../rose-wallet-<ticket> -b <feature|fix|chore>/<slug> origin/main`, then `pnpm install` there. Other agents may be using the main checkout and other worktrees at the same time, so work only in your own.
 4. **Build** the screen as a view that takes everything as props (data, `now`, callbacks) plus a thin screen that loads the data and passes it in. The view gets a story for every state the ticket names. Take sizes and token names from `design-handoff/html`, and looks from the PNGs.
 5. **Test** in the three layers below until every check is green and every acceptance criterion has a test that covers it.
 6. **Report** the results (see "Reporting"). Push and open a pull request only when the user asks for it.
@@ -23,7 +23,6 @@ For an agent that picks up a ticket in this repository, most often a redesign ti
 - **Device work goes through Jest and Maestro only.** Write each flow from the testIDs in the code. When a check cannot be expressed in Jest or Maestro, say so in the report.
 - **Start real-screen flows and database checks from a seed** (`# seed: <name>` in the flow's header, `pnpm device:data check <check>` for data; see "Seed data" in `CLAUDE.md`). A ticket that changes the schema or adds a screen state adds the seed or check it needs.
 - **One emulator per agent.** An AVD can't run twice. If the Pixel_9 is taken, use the Pixel_4a with Metro on your own port (`--port`). Set the 4a to font scale 1.0 first (`adb -s <serial> shell settings put system font_scale 1.0`), because flows are written for the reference emulator. Leave other agents' emulators and Metro running.
-- **Test through the new screens.** The old screens are being replaced, so a behaviour that only an old screen reaches is covered by specs until its new screen is built.
 - **Baselines change on purpose.** After an intended visual change, record again (`pnpm test:visual:update <flow>`), commit the new baselines with the change, and list them in the report: the user reviews them in the pull request.
 - Before reporting, run `pnpm type-check`, `pnpm lint`, `pnpm format:check`, the full `pnpm test`, and the Maestro screen and visual flows of everything the change touches.
 
@@ -51,7 +50,7 @@ For an agent that picks up a ticket in this repository, most often a redesign ti
 
 ## Pull requests
 
-- Title `Redesign 2.<n>: <ticket title>`, milestone "Redesign: Phase 2 (screens)", body starting `Closes #<n>.`
+- Title: what changes for the user, in one line. Body starting `Closes #<n>.`
 - Body sections:
   - **What this changes:** a table of part, change and commits.
   - **Decisions:** who decided each one, and when.
