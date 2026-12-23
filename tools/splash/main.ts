@@ -5,7 +5,8 @@ import { execFileSync } from 'child_process'
 import * as fs from 'fs'
 import * as path from 'path'
 
-const RENDERER = '@resvg/resvg-js-cli@2.6.2-beta.1'
+// Both with their exact version: the command line takes any 2.x of the engine, and the engine draws the image.
+const RENDERER = ['--package', '@resvg/resvg-js-cli@2.6.2-beta.1', '--package', '@resvg/resvg-js@2.6.2', 'resvg-js']
 const IMAGES = path.resolve(__dirname, '../../src/assets/images')
 /** 192 dp, the circle Android shows, at the highest density (4 px per dp). */
 const SIZE = 768
@@ -14,7 +15,7 @@ const EDGE = /<g id="edge"[\s\S]*?<\/g>/
 
 function render(svg: string, name: string): void {
   const file = path.join(IMAGES, name)
-  execFileSync('npx', ['--yes', RENDERER, '--fit-width', String(SIZE), '-', file], { input: svg })
+  execFileSync('npx', ['--yes', ...RENDERER, '--fit-width', String(SIZE), '-', file], { input: svg })
   console.log(`Wrote ${file}`)
 }
 

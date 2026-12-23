@@ -23,7 +23,7 @@
 #   3. put the phone in dark mode (note what it was: adb shell cmd uimode night):
 #        adb shell cmd uimode night yes
 # Then: MAESTRO_CLI_NO_ANALYTICS=1 maestro test --test-output-dir <folder> .maestro/release/splash.yaml
-# Every frame of a recording as an image: ffmpeg -i splash-3-dark.mp4 -vf fps=30 dark-%03d.png
+# Every frame of a recording as an image, none left out: ffmpeg -i splash-3-dark.mp4 -fps_mode passthrough dark-%03d.png
 # Afterwards: adb shell cmd uimode night no (or what it was), uninstall, and install the development build again.
 appId: com.rosewallet.app
 name: Splash screen in each theme
