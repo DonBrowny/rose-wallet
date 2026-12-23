@@ -2,8 +2,8 @@
 # add button opens its sheet. The sheet has no buttons at its foot, so the toast sits above all of it, and the lowest
 # option can be tapped.
 #
-# NOT YET RUN on a device. It must fail without the fix, at the lowest option. If the second `Expense deleted` check
-# fails with the fix, look at the time first: the steps since the toast must take less than its 8 s.
+# Without the fix it fails at the lowest option. If the toast is gone too early with the fix, look at the time first: the steps since
+# it came must take less than its 8 s.
 #
 #   pnpm test:screens toast-sheet-seeded
 #

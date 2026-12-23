@@ -6,8 +6,8 @@
 # adds two expenses from the made-up messages of .maestro/sms/bank-messages.json, and the runner then makes the text as
 # large as Android can before _toast-room.yaml, the test itself.
 #
-# NOT YET RUN on a device. It must fail without the fix, at Edit. If the `Expense deleted` check after the swipe fails
-# with the fix, look at the time first: the steps since the toast must take less than its 8 s.
+# Without the fix it fails at Edit. If the toast is gone too early with the fix, look at the time first: the steps since
+# it came must take less than its 8 s.
 #
 #   pnpm test:screens toast-room-seeded
 #

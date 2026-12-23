@@ -1,8 +1,6 @@
 # Visual test of a toast above a footer (#184) against its baselines: with Undo over two buttons, and a long message over
 # a footer with a line of its own, 360 dp wide. Cropped to the story's fixed frame.
 #
-# NOT YET RUN on a device: its baselines are not recorded yet, so it fails until they are.
-#
 #   pnpm test:visual toast           compare
 #   pnpm test:visual:update toast    record the baselines again (after an intended change)
 appId: com.rosewallet.app

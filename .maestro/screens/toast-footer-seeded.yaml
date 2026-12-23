@@ -5,8 +5,8 @@
 # SMS access is off, so no scan of the phone's own messages can add a format.
 # It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
 #
-# NOT YET RUN on a device. It must fail without the fix, at Bring back. If a `Format ignored` check fails with the fix,
-# look at the time first: the steps since the toast must take less than its 8 s.
+# Without the fix it fails at Bring back. If the toast is gone too early with the fix, look at the time first: the steps since
+# it came must take less than its 8 s.
 #
 #   pnpm test:screens toast-footer-seeded
 #
