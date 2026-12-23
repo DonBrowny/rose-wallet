@@ -91,7 +91,6 @@ function importsUseUnistyles(source: string): boolean {
 const TEXT_INPUT_ALLOWED: Record<string, string> = {
   'ui/atoms/text-field/text-field.tsx': 'It wraps them, for the whole app.',
   'ui/atoms/text-field/keyboard-session.tsx': 'It asks React Native which input has the focus, and draws none.',
-  'components/ui/input/input.tsx': 'Old, and no screen uses it: #126 removes it.',
 }
 
 // `import { TextInput }`, also renamed or among other names, and `RN.TextInput` from a namespace import. Types are fine.

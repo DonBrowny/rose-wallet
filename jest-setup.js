@@ -4,31 +4,6 @@
 jest.mock('react-native-worklets', () => require('react-native-worklets/lib/module/mock'))
 require('react-native-reanimated').setUpTests()
 
-// Mock Skeleton component to avoid Animated timer leaks in tests
-jest.mock('@/components/ui/skeleton/skeleton', () => {
-  const React = require('react')
-  const { View } = require('react-native')
-  function SkeletonMock({ width, height, borderRadius = 4, style }) {
-    return React.createElement(View, {
-      testID: 'skeleton',
-      style: [{ width, height, borderRadius, backgroundColor: '#E8EEF3' }, style],
-    })
-  }
-  SkeletonMock.displayName = 'Skeleton'
-  return { Skeleton: SkeletonMock }
-})
-
-// Global mock for lottie-react-native to avoid native/animation internals in unit tests
-jest.mock('lottie-react-native', () => {
-  const React = require('react')
-  const { View } = require('react-native')
-  function LottieMock(props) {
-    return React.createElement(View, { testID: 'lottie-view', ...props })
-  }
-  LottieMock.displayName = 'LottieMock'
-  return LottieMock
-})
-
 jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'))
 
 // Mock react-native-quick-crypto to avoid native module errors in tests
