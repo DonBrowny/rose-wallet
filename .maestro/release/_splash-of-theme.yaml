@@ -1,4 +1,4 @@
-# From Home: chooses THEME in Settings, and records the next cold start as NAME. Ends on Home. Not yet run.
+# From Home: chooses THEME in Settings, and records the next cold start as NAME. Ends on Home.
 appId: com.rosewallet.app
 name: The splash screen of a theme
 # THEME and NAME come from runFlow's env.
