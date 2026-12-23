@@ -65,10 +65,15 @@ export function stopApp(serial: string): void {
   adb(serial, ['shell', 'am', 'force-stop', APP_ID])
 }
 
+/** Runs a command on the device. */
+export function deviceShell(serial: string): Shell {
+  return (command) => adb(serial, ['shell', command])
+}
+
 /** Runs a command on an emulator. Not on a real phone: this is for changing the phone's own settings. */
 export function emulatorShell(serial: string): Shell {
   if (!serial.startsWith('emulator-')) throw new Error(`Only an emulator's settings are changed, not ${serial}.`)
-  return (command) => adb(serial, ['shell', command])
+  return deviceShell(serial)
 }
 
 /** The app's process, or undefined when it does not run. */

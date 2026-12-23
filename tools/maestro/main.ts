@@ -6,6 +6,7 @@
 //
 // [flows]: comma-separated prefixes of flow file names ("category-tile"); every flow when left out.
 // The dev build must already be running on the device, on Metro (see "Component gallery" in CLAUDE.md).
+// The visual jobs stop before anything else when the status bar has another height than the baselines (status-bar.ts).
 // A screen flow with a `# seed: <name>` line runs on that seed: it is loaded first (see "Seed data" in CLAUDE.md).
 // One with a `# files: <folder>` line gets the files of .maestro/files/<folder> in the device's Downloads first.
 // One with a `# sms: <name>` line gets the messages of .maestro/sms/<name>.json sent to the emulator first;
@@ -19,6 +20,7 @@ import { parseArgs } from 'util'
 import { cleaningUp, stopOnSignals } from '../device-data/clean-up'
 import {
   appPid,
+  deviceShell,
   emulatorShell,
   loadSeed,
   pushFiles,
@@ -50,6 +52,7 @@ import {
   type MaestroRun,
 } from './maestro-cli'
 import { startSmsServer } from './sms-server'
+import { requireBaselineStatusBar } from './status-bar'
 
 const REPO_ROOT = path.resolve(__dirname, '../..')
 const MAESTRO_DIR = path.join(REPO_ROOT, '.maestro')
@@ -239,9 +242,11 @@ async function run(
     console.error(`No flow in .maestro/${job} starts with "${filter}".`)
     return 1
   }
-  const device = serial ?? process.env.ANDROID_SERIAL
 
-  if (job === 'screens') return runScreens(jobDir, flows, device, port)
+  if (job === 'screens') return runScreens(jobDir, flows, serial ?? process.env.ANDROID_SERIAL, port)
+
+  const device = resolveSerial(serial)
+  requireBaselineStatusBar(deviceShell(device), device)
 
   if (!record) {
     console.log(`Running ${flows.join(', ')} from .maestro/${job}`)
