@@ -1,0 +1,63 @@
+# Screen test of Home after each theme change (#125): it stays mounted under Settings, so its fonts and colours change
+# in place. Each theme has its own display font, so the gauge's labels and the amounts of the category cards are
+# measured again; a long amount makes one of them shrink. Compare the two images of each theme. Not run yet.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+#   pnpm test:screens theme-home
+#
+# seed: standard changes-data
+appId: com.rosewallet.app
+name: Home after each theme change
+tags:
+  - screens
+  - seeded
+onFlowComplete:
+  - runFlow: _light-theme.yaml
+---
+- runFlow: ../common/open-home.yaml
+# The gauge with its "On pace" label, before the long amount takes the month over budget.
+- runFlow:
+    file: _choose-theme.yaml
+    env:
+      THEME: dark
+- takeScreenshot: 'theme-home-dark-gauge'
+- runFlow:
+    file: _choose-theme.yaml
+    env:
+      THEME: light
+
+# ₹1,11,11,111 in Food & dining, a category of the home strip.
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Type it in'
+- repeat:
+    times: 8
+    commands:
+      - tapOn:
+          id: 'keypad-1'
+- assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹1,11,11,111'
+- tapOn: 'Food & dining'
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'Food & dining, ₹1,11,\d\d,\d\d\d, \d+% of this month'
+    timeout: 15000
+# The toast lies over Home until it goes.
+- extendedWaitUntil:
+    notVisible: 'Expense saved'
+    timeout: 20000
+
+- runFlow:
+    file: _theme-home.yaml
+    env:
+      THEME: dark
+- runFlow:
+    file: _theme-home.yaml
+    env:
+      THEME: extraDark
+- runFlow:
+    file: _theme-home.yaml
+    env:
+      THEME: light

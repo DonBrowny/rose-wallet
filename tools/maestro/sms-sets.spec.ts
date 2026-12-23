@@ -1,4 +1,7 @@
+import { smsMessages, TRANSACTION_TYPE } from '@/db/schema'
 import { draftPatterns } from '@/services/sms-parsing/draft-patterns'
+import { saveSmsTransaction } from '@/services/transaction-ingest/save-sms-transaction'
+import { openLocalSqliteDb, removeDbFile, tempDbPath } from '@/test-utils/local-sqlite-db'
 import { buildTemplateFromLabels } from '@/utils/pattern/build-template-from-labels'
 import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
@@ -72,6 +75,40 @@ describe('two-formats', () => {
       expect(transactions).toHaveLength(4)
       expect(transactions.every(({ body }) => body.includes('Rose Test'))).toBe(true)
     }
+  })
+})
+
+describe('same-amount', () => {
+  // theme-phone-*.yaml looks at Android's own dialog, which only this question shows.
+  it('is two spends on one day that Rose asks about: the same transaction, or not?', async () => {
+    const file = tempDbPath()
+    const { client, db } = await openLocalSqliteDb(file)
+    const day = new Date(2026, 11, 1, 9, 10)
+    const [first, second] = formatsIn(readSet('same-amount.json'))
+      .flatMap(({ transactions }) => transactions)
+      .map(({ amount, merchantRaw, body }) => ({ amount, merchantName: merchantRaw, body }))
+    const save = async (sms: typeof first, asked: jest.Mock) => {
+      const [{ id }] = await db
+        .insert(smsMessages)
+        .values({ sender: 'enc', body: 'enc', dateTime: day })
+        .returning({ id: smsMessages.id })
+      const input = { ...sms, smsId: id, occurredAt: day, sender: 'AD-HDFCBK-S', type: TRANSACTION_TYPE.Debit }
+      await saveSmsTransaction(db, { ...input, categoryName: 'Other' }, { confirmSameTransaction: asked })
+    }
+
+    const askedFirst = jest.fn(async () => true)
+    await save(first, askedFirst)
+    const askedSecond = jest.fn(async () => true)
+    await save(second, askedSecond)
+
+    expect([first, second]).toMatchObject([
+      { amount: 331, merchantName: 'DEMO TEA' },
+      { amount: 331, merchantName: 'DEMO JUICE' },
+    ])
+    expect(askedFirst).not.toHaveBeenCalled()
+    expect(askedSecond).toHaveBeenCalledTimes(1)
+    client.close()
+    removeDbFile(file)
   })
 })
 

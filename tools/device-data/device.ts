@@ -8,6 +8,7 @@ import * as path from 'path'
 import { APP_ID, chooseSerial, deepLinkAdbArgs, devClientUrl, onlineSerials } from '../gallery/gallery-cli'
 import { buildDatabase } from './build-db'
 import { DB_DIR, DB_PATH, DB_SIDE_FILES, seedSettingsUrl, settingsApplied, settingsProblem } from './device-data-cli'
+import type { Shell } from './device-settings'
 import type { Seed } from './seed-types'
 
 const LOG_TAG = 'ReactNativeJS'
@@ -62,6 +63,18 @@ export function pushFiles(serial: string, folder: string): string[] {
 /** Closes the app, as Force stop in Android's settings does. */
 export function stopApp(serial: string): void {
   adb(serial, ['shell', 'am', 'force-stop', APP_ID])
+}
+
+/** Runs a command on an emulator. Not on a real phone: this is for changing the phone's own settings. */
+export function emulatorShell(serial: string): Shell {
+  if (!serial.startsWith('emulator-')) throw new Error(`Only an emulator's settings are changed, not ${serial}.`)
+  return (command) => adb(serial, ['shell', command])
+}
+
+/** The app's process, or undefined when it does not run. */
+export function appPid(serial: string): string | undefined {
+  // pidof fails when there is none.
+  return adb(serial, ['shell', `pidof ${APP_ID} || true`]).trim() || undefined
 }
 
 /** A message for the emulator's inbox. Made-up data only. */

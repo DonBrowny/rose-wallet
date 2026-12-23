@@ -1,0 +1,36 @@
+# Screen test of Reset app from Extra dark (#125), on a phone in dark mode: the app starts again on onboarding, in
+# Light, with dark icons in both bars. Not run yet. Look at the image for the bars.
+# It restarts the app, which loads its bundle from Metro.
+#
+#   pnpm test:screens theme-reset
+#
+# seed: standard changes-data
+# device: night=yes nav=threebutton
+appId: com.rosewallet.app
+name: Reset app from Extra dark
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _choose-theme.yaml
+    env:
+      THEME: extraDark
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-reset'
+    direction: DOWN
+- tapOn:
+    id: 'settings-reset'
+- tapOn: 'Reset'
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-start'
+    timeout: 60000
+- assertVisible:
+    id: 'app-theme:light'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'theme-reset-onboarding'

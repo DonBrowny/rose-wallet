@@ -1,8 +1,13 @@
+import * as fs from 'fs'
+import * as path from 'path'
 import {
+  deviceLineProblem,
   flowChangesSeed,
+  flowDevice,
   flowFiles,
   flowSeed,
   flowSms,
+  flowThen,
   groupFlowsBySeed,
   isBaselineName,
   maestroArgs,
@@ -163,6 +168,83 @@ describe('smsLineProblem', () => {
     expect(smsLineProblem('a.yaml', flow('# seed: empty', '# sms: bank-messages while-open'))).toBe(
       'a.yaml: "# sms: bank-messages while-open" needs "# seed: <name> changes-data".'
     )
+  })
+})
+
+describe('flowDevice', () => {
+  it('reads the settings of the device line of the header', () => {
+    expect(flowDevice('# device: night=yes nav=threebutton\nappId: com.rosewallet.app\n---\n- back\n')).toEqual({
+      night: 'yes',
+      nav: 'threebutton',
+    })
+  })
+
+  it('is empty with no device line, or one among the steps', () => {
+    expect(flowDevice('appId: com.rosewallet.app\n---\n# device: night=yes\n')).toEqual({})
+  })
+})
+
+describe('flowThen', () => {
+  it('reads the settings and the second flow', () => {
+    expect(flowThen('# then: font=1.3 _second.yaml\nappId: com.rosewallet.app\n---\n- back\n')).toEqual({
+      settings: { font: '1.3' },
+      flow: '_second.yaml',
+    })
+  })
+
+  it('is undefined with no such line, or one among the steps', () => {
+    expect(flowThen('appId: com.rosewallet.app\n---\n# then: font=1.3 _second.yaml\n')).toBeUndefined()
+  })
+})
+
+describe('deviceLineProblem', () => {
+  const flow = (...lines: string[]) => `${lines.join('\n')}\nappId: com.rosewallet.app\n---\n- back\n`
+  const problem = (...lines: string[]) => deviceLineProblem('a.yaml', flow(...lines))
+
+  it('has none for a flow with a load of its own, or that leaves the phone alone', () => {
+    expect(problem('# seed: empty changes-data', '# device: night=yes')).toBeUndefined()
+    expect(problem('# seed: empty changes-data', '# then: font=1.3 _second.yaml')).toBeUndefined()
+    expect(problem('# seed: empty')).toBeUndefined()
+  })
+
+  it.each([
+    ['# device: night=yes', '# seed: empty'],
+    ['# then: font=1.3 _second.yaml', '# Home'],
+  ])('names a flow with no load of its own: %s, %s', (...lines) => {
+    expect(problem(...lines)).toBe('a.yaml: a "# device:" or "# then:" line needs "# seed: <name> changes-data".')
+  })
+
+  it('names a setting it does not know, before anything is sent to the device', () => {
+    expect(problem('# seed: empty changes-data', '# device: volume=3')).toBe(
+      'a.yaml: Unknown device setting "volume=3".'
+    )
+  })
+
+  it('names a then line with no second flow', () => {
+    expect(problem('# seed: empty changes-data', '# then: font=1.3')).toBe(
+      'a.yaml: a "# then:" line is "# then: <setting>=<value> _<flow>.yaml".'
+    )
+  })
+})
+
+describe('the screen flows', () => {
+  const dir = path.join(__dirname, '../../.maestro/screens')
+  const flows = selectFlows(fs.readdirSync(dir)).map((name) => ({
+    name,
+    content: fs.readFileSync(path.join(dir, name), 'utf8'),
+  }))
+
+  it('have header lines that work', () => {
+    expect(
+      flows.flatMap(({ name, content }) => [smsLineProblem(name, content), deviceLineProblem(name, content)].flat())
+    ).toEqual(flows.flatMap(() => [undefined, undefined]))
+  })
+
+  it('name second flows that exist', () => {
+    const seconds = flows.flatMap(({ content }) => flowThen(content)?.flow ?? [])
+
+    expect(seconds.length).toBeGreaterThan(0)
+    expect(seconds.filter((name) => !fs.existsSync(path.join(dir, name)))).toEqual([])
   })
 })
 

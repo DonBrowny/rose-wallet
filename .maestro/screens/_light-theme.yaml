@@ -2,7 +2,7 @@
 appId: com.rosewallet.app
 name: Back to Light
 ---
-- openLink: 'rosewallet://settings'
+- openLink: 'rosewallet:///settings'
 - extendedWaitUntil:
     visible:
       id: 'settings-theme-light'

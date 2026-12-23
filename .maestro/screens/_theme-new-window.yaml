@@ -1,0 +1,19 @@
+# The second half of theme-new-window.yaml: back to the app, in a new window. The bars must have light icons, as in the
+# image taken before: look at both. The rest of Home may differ: the font is larger, and a banner about messages in the
+# emulator's inbox may have come.
+appId: com.rosewallet.app
+name: Extra dark, in a new window
+onFlowComplete:
+  - runFlow: _light-theme.yaml
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
+- assertVisible:
+    id: 'app-theme:extraDark'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'theme-new-window-after'

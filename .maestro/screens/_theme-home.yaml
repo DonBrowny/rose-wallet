@@ -1,0 +1,28 @@
+# Home, repainted in THEME while it lies under Settings, and then drawn afresh after a restart. The two images must be
+# the same below the status bar, for a month over budget (its banner then keeps away the one about new messages, which
+# comes and goes with the emulator's inbox): the gauge's labels and the amounts that shrink to fit are measured again.
+appId: com.rosewallet.app
+name: Home after a theme change
+# THEME comes from runFlow's env.
+---
+- runFlow:
+    file: _choose-theme.yaml
+    env:
+      THEME: ${THEME}
+- assertVisible:
+    id: 'home-over-banner'
+- assertVisible: '₹0'
+- assertVisible: '₹60,000'
+- takeScreenshot: 'theme-home-${THEME}-changed'
+- runFlow: ../common/restart-app.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
+- assertVisible:
+    id: 'app-theme:${THEME}'
+- assertVisible:
+    id: 'home-over-banner'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'theme-home-${THEME}-restarted'

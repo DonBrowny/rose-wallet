@@ -13,3 +13,4 @@ adds them again: a flow must work with more messages, and more formats, than its
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bank-messages.json` | The layouts of HDFC, SBI and ICICI: four spends and one credit, and four the app must leave out (a friend, a declined payment, a bill due, an OTP) |
 | `two-formats.json`   | Two payments and two card spends of a made-up bank, in layouts no bank uses, so a flow finds their two formats by "Rose Test" in the text          |
+| `same-amount.json`   | Two card spends of the same amount, with no reference, so Rose asks whether the second is the first: "Already recorded?"                           |
