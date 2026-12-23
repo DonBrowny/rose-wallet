@@ -1,6 +1,7 @@
 // The settings of the phone a screen flow can ask for with a `# device:` or `# then:` line. The runner makes them with
 // `adb shell` and puts back what was there. Only the commands and their answers: the specs need no device.
 
+import { APP_ID } from '../gallery/gallery-cli'
 import { cleaningUp } from './clean-up'
 
 const NAVBAR_OVERLAY = 'com.android.internal.systemui.navbar'
@@ -39,6 +40,22 @@ const DEVICE_SETTINGS = {
     read: 'cmd overlay list android',
     parse: (answer) => /^\[x\] com\.android\.internal\.systemui\.navbar\.(\w+)\s*$/m.exec(answer)?.[1],
     write: (value) => `cmd overlay enable-exclusive --category ${NAVBAR_OVERLAY}.${value}`,
+  },
+  /**
+   * Whether Android lets the app read messages (its app-op), with the permission still granted. With `ignore` a read
+   * fails. Not by disabling the app that holds the messages: it holds the SIM and network data too.
+   */
+  sms: {
+    values: /^(allow|ignore)$/,
+    read: `cmd appops get ${APP_ID} READ_SMS`,
+    // The app's own mode. When nobody has set it there is no such line, and the mode is Android's default: allow.
+    // The mode of its user id (`Uid mode: READ_SMS: …`) follows the permission, and is not changed here.
+    parse: (answer) => {
+      const mode = /^READ_SMS: (\w+)/m.exec(answer)?.[1]
+      const isUnset = /^(No operations\.|Uid mode: READ_SMS: )/m.test(answer)
+      return mode ?? (isUnset ? 'allow' : undefined)
+    },
+    write: (value) => `cmd appops set ${APP_ID} READ_SMS ${value}`,
   },
 } satisfies Record<string, DeviceSetting>
 

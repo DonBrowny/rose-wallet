@@ -1,0 +1,24 @@
+# After sms-read-fails.yaml, on the review's error, once Android lets the app read messages again: "Try again" brings
+# the messages that arrived meanwhile, and the scan finds their formats. Not yet run.
+appId: com.rosewallet.app
+name: The inbox can be read again
+---
+- assertVisible:
+    id: 'review-error'
+- tapOn: 'Try again'
+- extendedWaitUntil:
+    visible: 'HAPPY TAILS'
+    timeout: 60000
+- assertVisible: '₹215'
+- assertNotVisible: 'Something went wrong'
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-review-banner'
+    timeout: 30000
+- openLink: 'rosewallet:///patterns'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-summary'
+    timeout: 60000
+- assertNotVisible: 'Something went wrong'

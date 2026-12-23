@@ -1,0 +1,101 @@
+# Screen test of a read of the inbox that fails with nothing waiting (#186). NOT YET RUN.
+# Android blocks the reading of messages from the first start on (`sms=ignore`), with the permission still granted. Home
+# says nothing. The review and the first scan for message formats show their error, never "SMS access is off", "Queue
+# clear" or an empty state, and "Try again" fails again. Bank messages arrive meanwhile. Then the runner lets the app
+# read again, and _sms-read-works-again.yaml finds them, in the same process.
+#
+#   pnpm test:screens sms-read-fails
+#
+# (That runs sms-read-fails-waiting too.) The runner puts the phone's setting back, also after a failure.
+# If the review shows cards or "Queue clear" here, the block did not hold: see `adb shell appops get com.rosewallet.app
+# READ_SMS` while the flow runs.
+#
+# seed: empty changes-data
+# sms: bank-messages while-open
+# device: sms=ignore
+# then: sms=allow _sms-read-works-again.yaml
+appId: com.rosewallet.app
+name: The inbox cannot be read, nothing waits
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: 'home-review-banner'
+- assertNotVisible:
+    id: 'home-sms-banner'
+- assertNotVisible: 'Something went wrong'
+
+# The scan: there is no format yet, so it runs by itself.
+- openLink: 'rosewallet:///patterns'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-error'
+    timeout: 30000
+- assertNotVisible:
+    id: 'formats-sms-off'
+- tapOn: 'Try again'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-error'
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 15000
+
+# Messages arrive that the app cannot read.
+- runScript:
+    file: ../common/sms.js
+    env:
+      METHOD: POST
+      SMS_URL: ${SMS_URL}
+- repeat:
+    times: 60
+    while:
+      true: ${output.smsLeft > 0}
+    commands:
+      - runFlow: _leave-home-and-back.yaml
+      - runScript:
+          file: ../common/sms.js
+          env:
+            METHOD: GET
+            SMS_URL: ${SMS_URL}
+- assertTrue: ${output.smsLeft === 0}
+- runFlow: _leave-home-and-back.yaml
+# Android's notification of the messages lies over the top of the screen, and would take taps there: swipe it away.
+- runFlow:
+    when:
+      visible: 'Mark as read'
+    commands:
+      - swipe:
+          start: 50%, 12%
+          end: 50%, 1%
+          duration: 200
+- extendedWaitUntil:
+    notVisible: 'Mark as read'
+    timeout: 15000
+- assertNotVisible:
+    id: 'home-review-banner'
+
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Scan messages'
+- extendedWaitUntil:
+    visible:
+      id: 'review-error'
+    timeout: 30000
+- assertVisible: 'Something went wrong'
+- assertNotVisible:
+    id: 'review-sms-off'
+- assertNotVisible: 'Queue clear'
+- tapOn: 'Try again'
+- extendedWaitUntil:
+    visible:
+      id: 'review-error'
+    timeout: 30000
+# It ends here, on the error: the second flow taps "Try again".
