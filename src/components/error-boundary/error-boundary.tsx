@@ -1,35 +1,23 @@
-import { Button } from '@/components/ui/button/button'
-import { Text } from '@/components/ui/text/text'
-import { AlertTriangle } from 'lucide-react-native'
+import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
+import { CircleAlert, RotateCw } from 'lucide-react-native'
 import { ReactNode } from 'react'
 import { FallbackProps, ErrorBoundary as ReactErrorBoundary } from 'react-error-boundary'
 import { View } from 'react-native'
-import { useUnistyles } from 'react-native-unistyles'
 import { styles } from './error-boundary.style'
 
-const ICON_SIZE = 40
-
 function DefaultFallback({ resetErrorBoundary }: FallbackProps) {
-  const { theme } = useUnistyles()
-
   return (
-    <View style={styles.container}>
-      <AlertTriangle
-        size={ICON_SIZE}
-        color={theme.legacy.colors.error}
-      />
-      <Text variant='h5'>Something went wrong</Text>
-      <Text
-        variant='pMd'
-        color='muted'
-        style={styles.message}
-      >
-        The app hit an unexpected error. You can try again, or restart the app if it keeps happening.
-      </Text>
-      <Button
-        title='Try again'
-        onPress={resetErrorBoundary}
-        containerStyle={styles.button}
+    <View
+      testID='app-error'
+      style={styles.container}
+    >
+      <EmptyState
+        icon={CircleAlert}
+        title='Something went wrong'
+        text='The app hit an unexpected error. You can try again, or restart the app if it keeps happening.'
+        actionLabel='Try again'
+        actionIcon={RotateCw}
+        onAction={resetErrorBoundary}
       />
     </View>
   )

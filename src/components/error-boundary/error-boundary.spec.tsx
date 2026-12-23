@@ -1,6 +1,7 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { light } from '@/theme/light'
+import { fireEvent, render, screen } from '@testing-library/react-native'
 import React from 'react'
-import { Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 import { ErrorBoundary } from './error-boundary'
 
 function ThrowingChild(): React.ReactElement {
@@ -37,6 +38,19 @@ describe('ErrorBoundary', () => {
 
     expect(getByText('Something went wrong')).toBeTruthy()
     expect(getByText('Try again')).toBeTruthy()
+  })
+
+  it('is drawn in the colours of the theme', async () => {
+    await render(
+      <ErrorBoundary>
+        <ThrowingChild />
+      </ErrorBoundary>
+    )
+
+    expect(StyleSheet.flatten(screen.getByTestId('app-error').props.style).backgroundColor).toBe(light.colors.bgScreen)
+    expect(StyleSheet.flatten(screen.getByText('Something went wrong').props.style).color).toBe(
+      light.colors.textPrimary
+    )
   })
 
   it('reports the caught error', async () => {
