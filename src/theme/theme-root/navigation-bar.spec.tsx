@@ -1,33 +1,50 @@
-import { render } from '@testing-library/react-native'
-import { createElement } from 'react'
-import type { NavigationBar } from './navigation-bar'
+import { act, render } from '@testing-library/react-native'
+import { requireOptionalNativeModule } from 'expo'
+import { NavigationBar } from './navigation-bar'
 
-function load(nativeModule: object | null) {
-  const library = jest.fn(() => null)
-  let Bar: typeof NavigationBar | undefined
-  jest.isolateModules(() => {
-    jest.doMock('expo', () => ({ requireOptionalNativeModule: () => nativeModule }))
-    jest.doMock('expo-navigation-bar', () => {
-      if (!nativeModule) throw new Error("Cannot find native module 'ExpoNavigationBar'")
-      return { NavigationBar: library }
-    })
-    Bar = jest.requireActual<{ NavigationBar: typeof NavigationBar }>('./navigation-bar').NavigationBar
-  })
-  return { Bar: Bar!, library }
-}
+jest.mock('expo', () => ({ ...jest.requireActual('expo'), requireOptionalNativeModule: jest.fn() }))
+
+const setStyle = jest.fn()
+
+beforeEach(() => {
+  setStyle.mockReset().mockResolvedValue(undefined)
+  jest.mocked(requireOptionalNativeModule).mockReturnValue({ setStyle })
+})
 
 describe('NavigationBar', () => {
-  it('gives the style to Android’s navigation bar', async () => {
-    const { Bar, library } = load({})
-    await render(createElement(Bar, { style: 'light' }))
+  it('gives Android the style, and the new one when the theme changes', async () => {
+    const { rerender } = await render(<NavigationBar style='light' />)
+    await rerender(<NavigationBar style='light' />)
+    await rerender(<NavigationBar style='dark' />)
 
-    expect(library).toHaveBeenCalledWith({ style: 'light' }, undefined)
+    expect(requireOptionalNativeModule).toHaveBeenCalledWith('ExpoNavigationBar')
+    expect(setStyle.mock.calls).toEqual([['light'], ['dark']])
+  })
+
+  // Android makes a new activity, with a new window, while the app's process lives on: after a change of the font or
+  // display size with the app in the background, for one. The app's root is then mounted again.
+  it.each(['light', 'dark'] as const)('gives a new window its style too: %s', async (style) => {
+    const { unmount } = await render(<NavigationBar style={style} />)
+    await unmount()
+    setStyle.mockClear()
+
+    await render(<NavigationBar style={style} />)
+
+    expect(setStyle.mock.calls).toEqual([[style]])
+  })
+
+  it('goes on when there is no window', async () => {
+    setStyle.mockRejectedValue(new Error('no activity'))
+    await render(<NavigationBar style='light' />)
+
+    // An unhandled rejection would fail the run.
+    await act(async () => new Promise(setImmediate))
   })
 
   it('does nothing in a build without the native module, and does not crash it', async () => {
-    const { Bar, library } = load(null)
-    await render(createElement(Bar, { style: 'light' }))
+    jest.mocked(requireOptionalNativeModule).mockReturnValue(null)
+    await render(<NavigationBar style='light' />)
 
-    expect(library).not.toHaveBeenCalled()
+    expect(setStyle).not.toHaveBeenCalled()
   })
 })
