@@ -1,11 +1,12 @@
+import { light } from '@/theme/light'
 import { StyleSheet } from 'react-native-unistyles'
 
-// Gallery chrome: fixed colours, so it stays readable in every theme.
+// Gallery chrome: always Light's colours, so it looks the same whichever theme the story is in.
 const chrome = {
-  background: '#7F1D1D',
-  text: '#FFFFFF',
-  hint: '#FECACA',
-} as const
+  background: light.colors.dangerText,
+  text: light.colors.actionDangerFg,
+  hint: light.colors.dangerFill,
+}
 
 export const styles = StyleSheet.create((_theme, rt) => ({
   problem: {

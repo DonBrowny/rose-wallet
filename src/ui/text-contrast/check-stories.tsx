@@ -30,7 +30,7 @@ const ALLOWED: { files: string[]; stories: RegExp; ratio: number; reason: string
     ),
     stories: /^(States|Danger)$/,
     ratio: 4,
-    reason: 'Pressed: textSubtle on statePressedBg is 4.42:1 in Light and 4.09:1 in Extra dark (asked on #161).',
+    reason: 'Pressed: textSubtle on statePressedBg is 4.42:1 in Light and 4.09:1 in Extra dark (asked on issue 161).',
   },
 ]
 
