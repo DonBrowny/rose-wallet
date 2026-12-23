@@ -82,7 +82,10 @@ async function open(url: string) {
   return renderRouter(APP_DIR, { initialUrl: url })
 }
 
-beforeEach(() => setFirstRun())
+beforeEach(() => {
+  setFirstRun()
+  jest.mocked(savedTheme).mockReturnValue('light')
+})
 
 describe('routes', () => {
   it('has no tab bar group', () => {
@@ -181,7 +184,8 @@ describe('routes', () => {
   })
 
   it('draws the app in the theme the seed settings link has saved', async () => {
-    jest.mocked(savedTheme).mockReturnValueOnce('dark')
+    // For every reader: ThemeRoot reads it too, for the splash screen.
+    jest.mocked(savedTheme).mockReturnValue('dark')
     const setTheme = jest.spyOn(UnistylesRuntime, 'setTheme')
 
     await open('/dev/seed-settings?theme=dark')
