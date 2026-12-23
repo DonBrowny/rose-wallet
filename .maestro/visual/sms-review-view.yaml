@@ -2,8 +2,6 @@
 #
 #   pnpm test:visual sms-review-view           compare
 #   pnpm test:visual:update sms-review-view    record the baselines again (after an intended change)
-#
-# inbox-failed-can-undo (#186) is not yet run: it has no baselines, and fails until they are recorded.
 appId: com.rosewallet.app
 name: SMS review looks
 tags:
