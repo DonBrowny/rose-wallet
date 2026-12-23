@@ -1,0 +1,63 @@
+# Screen test of Android Back after the template builder's Save and import (#178), with the made-up
+# .maestro/files/statements/rose-test-new-layout.csv, on the empty seed: Back on Before importing returns to Start.
+#
+# Back was lost there: Gboard kept the connection of the Bank field after it was gone, and took Back for it. It does so
+# once letters have come from a physical keyboard (here: `inputText`) while the on-screen keyboard was hidden, until
+# its process ends. So Enter, which hides the keyboard, and the text after it are part of the test.
+# template-builder-files has Android Back on New merchants, the next step, after the same keys.
+#
+#   pnpm test:screens template-builder-back
+#
+# seed: empty changes-data
+# files: statements
+appId: com.rosewallet.app
+name: Android Back after saving a template and importing
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-import.yaml
+- tapOn:
+    id: 'import-choose-file'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: rose-test-new-layout.csv
+- extendedWaitUntil:
+    visible:
+      id: 'builder-step-header'
+    timeout: 20000
+- tapOn: 'Txn Date'
+- tapOn:
+    id: 'builder-next'
+- extendedWaitUntil:
+    visible:
+      id: 'builder-step-columns'
+    timeout: 5000
+- tapOn: 'Day first · 02/05/2026, is 2 May 2026'
+- tapOn:
+    id: 'builder-next'
+- extendedWaitUntil:
+    visible: 'Rose read 4 transactions'
+    timeout: 5000
+- tapOn:
+    id: 'builder-name'
+- inputText: 'Coastal savings'
+# Enter moves on to Bank and hides the on-screen keyboard; the letters bring it back
+- pressKey: Enter
+- inputText: 'Sample Coastal Bank'
+- hideKeyboard
+
+# Save and import
+- tapOn:
+    id: 'builder-save'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-before'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 5000
