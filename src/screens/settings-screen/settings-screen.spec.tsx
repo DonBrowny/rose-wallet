@@ -15,6 +15,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { reloadAppAsync } from 'expo'
 import { Linking } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { UnistylesRuntime } from 'react-native-unistyles'
 import { SettingsScreen } from './settings-screen'
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() }
@@ -107,6 +108,28 @@ describe('SettingsScreen', () => {
     await fireEvent.press(screen.getByTestId(testID))
 
     expect(mockRouter.push).toHaveBeenCalledWith(href)
+  })
+
+  it('marks the saved theme, Light until one is chosen', async () => {
+    storage.remove(MMKV_KEYS.APP.THEME)
+    await renderSettings()
+    expect(screen.getByRole('radio', { name: 'Light' }).props.accessibilityState).toEqual({ checked: true })
+
+    await act(async () => storage.set(MMKV_KEYS.APP.THEME, 'dark'))
+    expect(screen.getByRole('radio', { name: 'Dark' }).props.accessibilityState).toEqual({ checked: true })
+  })
+
+  it('saves the theme that is tapped, and repaints the app in it', async () => {
+    storage.remove(MMKV_KEYS.APP.THEME)
+    const setTheme = jest.spyOn(UnistylesRuntime, 'setTheme')
+    await renderSettings()
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Extra dark' }))
+
+    expect(storage.getString(MMKV_KEYS.APP.THEME)).toBe('extraDark')
+    expect(setTheme).toHaveBeenCalledWith('extraDark')
+    expect(screen.getByRole('radio', { name: 'Extra dark' }).props.accessibilityState).toEqual({ checked: true })
+    expect(screen.getByRole('radio', { name: 'Light' }).props.accessibilityState).toEqual({ checked: false })
   })
 
   it('goes back', async () => {

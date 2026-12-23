@@ -4,10 +4,14 @@ import { themeNames, type ThemeName } from './themes'
 
 const DEFAULT_THEME: ThemeName = 'light'
 
-/** The theme chosen in Settings. Light when none was chosen, or when the saved name is not a theme (any more). */
+/** The theme with this name, or Light when there is no such theme (any more), or no name. */
+export function themeOrDefault(name: string | undefined): ThemeName {
+  return themeNames.find((known) => known === name) ?? DEFAULT_THEME
+}
+
+/** The theme chosen in Settings: Light until one is. */
 export function savedTheme(): ThemeName {
-  const saved = storage.getString(MMKV_KEYS.APP.THEME)
-  return themeNames.find((name) => name === saved) ?? DEFAULT_THEME
+  return themeOrDefault(storage.getString(MMKV_KEYS.APP.THEME))
 }
 
 export function saveTheme(name: ThemeName): void {

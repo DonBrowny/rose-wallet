@@ -1,8 +1,10 @@
+import type { ThemeName } from '@/theme/themes'
 import { Surface } from '@/ui/atoms/surface/surface'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { InfoNote } from '@/ui/molecules/info-note/info-note'
 import { SectionLabel } from '@/ui/molecules/section-label/section-label'
 import { SettingsRow, type SettingsRowProps } from '@/ui/molecules/settings-row/settings-row'
+import { ThemePicker } from '@/ui/molecules/theme-picker/theme-picker'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import {
@@ -23,6 +25,8 @@ import { ScrollView, View } from 'react-native'
 import { styles } from './settings-view.styles'
 
 export interface SettingsViewProps {
+  /** The theme the app is in. */
+  theme: ThemeName
   /** The monthly budget; undefined when none is set. */
   budget?: number
   /** How many categories are on the Home strip; undefined while it loads. */
@@ -38,6 +42,7 @@ export interface SettingsViewProps {
   /** Shows the Reset app dialog (56). */
   resetOpen?: boolean
   onBack: () => void
+  onTheme: (theme: ThemeName) => void
   onBudget: () => void
   onCategories: () => void
   onMessageFormats: () => void
@@ -82,15 +87,14 @@ function smsRow(granted?: boolean): Pick<SettingsRowProps, 'subtitle' | 'badge'>
 interface GroupProps {
   title: string
   rows: (SettingsRowProps & { testID: string })[]
-  first?: boolean
 }
 
-function Group({ title, rows, first = false }: GroupProps) {
+function Group({ title, rows }: GroupProps) {
   return (
     <View style={styles.group}>
       <SectionLabel
         title={title}
-        style={styles.label(first)}
+        style={styles.label(false)}
       />
       <Surface>
         {rows.map((row, index) => (
@@ -106,10 +110,11 @@ function Group({ title, rows, first = false }: GroupProps) {
 }
 
 /**
- * Settings (12, 22): the groups of rows, the privacy note and the danger zone, with the Reset app dialog (56). The
- * Appearance group waits for the Dark themes (#125).
+ * Settings (12, 22): the theme, the groups of rows, the privacy note and the danger zone, with the Reset app dialog
+ * (56).
  */
 export function SettingsView({
+  theme,
   budget,
   homeStripCount,
   formatsToReview,
@@ -118,6 +123,7 @@ export function SettingsView({
   version,
   resetOpen = false,
   onBack,
+  onTheme,
   onBudget,
   onCategories,
   onMessageFormats,
@@ -143,8 +149,18 @@ export function SettingsView({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
+        <View style={styles.group}>
+          <SectionLabel
+            title='Appearance'
+            style={styles.label(true)}
+          />
+          <ThemePicker
+            testID='settings-theme'
+            value={theme}
+            onChange={onTheme}
+          />
+        </View>
         <Group
-          first
           title='Spending'
           rows={[
             {

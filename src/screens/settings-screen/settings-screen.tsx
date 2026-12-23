@@ -7,6 +7,7 @@ import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus'
 import { useSmsAccess } from '@/hooks/use-sms-access'
 import { useStatementImports } from '@/hooks/use-statement-imports'
+import { useThemeSetting } from '@/hooks/use-theme-setting'
 import { useToday } from '@/hooks/use-today'
 import { resetApp } from '@/services/reset-app-service'
 import { showToast } from '@/ui/molecules/toast/toast-host'
@@ -22,6 +23,7 @@ import { Linking } from 'react-native'
 export function SettingsScreen() {
   const router = useRouter()
   const now = useToday()
+  const { theme, setTheme } = useThemeSetting()
   const { monthlyBudget, setMonthlyBudget } = useMonthlyBudget()
   const summary = useGetMonthSummary(now)
   const strip = useGetFavoriteCategories()
@@ -66,6 +68,7 @@ export function SettingsScreen() {
   return (
     <>
       <SettingsView
+        theme={theme}
         budget={monthlyBudget}
         homeStripCount={strip.data?.length}
         formatsToReview={formats.data?.filter((format) => format.status === PATTERN_STATUS.NeedsReview).length}
@@ -74,6 +77,7 @@ export function SettingsScreen() {
         version={Constants.expoConfig?.version ?? ''}
         resetOpen={open === 'reset'}
         onBack={() => router.back()}
+        onTheme={setTheme}
         onBudget={() => setOpen('budget')}
         onCategories={() => router.push('/(shared)/settings/categories')}
         onMessageFormats={() => router.push('/(shared)/patterns')}

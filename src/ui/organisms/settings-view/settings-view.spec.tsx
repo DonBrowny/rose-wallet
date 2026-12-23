@@ -2,24 +2,51 @@ import { getByHostType, getIcon } from '@/test-utils/host-queries'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { RotateCcw, TriangleAlert } from 'lucide-react-native'
+import type { TestInstance } from 'test-renderer'
 import { PRIVACY_NOTE } from './settings-view'
 import * as stories from './settings-view.stories'
 
-const { Playground, SmsOn, SmsOff, End, Loading, NothingYet, LargeNarrow, ResetDialog } = composeStories(stories)
+const { Playground, DarkChosen, ExtraDarkChosen, SmsOn, SmsOff, End, Loading, NothingYet, LargeNarrow, ResetDialog } =
+  composeStories(stories)
 
 function rowLabels() {
-  return screen.getAllByTestId(/^settings-[a-z-]+$/).flatMap((row) => row.props.accessibilityLabel ?? [])
+  return screen.getAllByTestId(/^settings-(?!theme)[a-z-]+$/).flatMap((row) => row.props.accessibilityLabel ?? [])
+}
+
+/** The text an element draws, its children's included. */
+function textOf(node: TestInstance | string): string {
+  return typeof node === 'string' ? node : node.children.map(textOf).join('')
 }
 
 describe('SettingsView', () => {
-  it('has the groups of 12, top to bottom, without Appearance until the dark themes come (#125)', async () => {
+  it('has the groups of 12, top to bottom', async () => {
     await render(<SmsOn />)
 
-    for (const name of ['Settings', 'Spending', 'Messages', 'Statements', 'Help', 'Privacy', 'Danger zone']) {
-      expect(screen.getByRole('header', { name })).toBeTruthy()
-    }
-    expect(screen.getAllByRole('header')).toHaveLength(7)
-    expect(screen.queryByText('Theme')).toBeNull()
+    expect(screen.getAllByRole('header').map(textOf)).toEqual([
+      'Settings',
+      'Appearance',
+      'Spending',
+      'Messages',
+      'Statements',
+      'Help',
+      'Privacy',
+      'Danger zone',
+    ])
+  })
+
+  it('marks the theme the app is in, and asks for the one that is tapped', async () => {
+    const onTheme = jest.fn()
+    const isMarked = (theme: string) => screen.getByTestId(`settings-theme-${theme}`).props.accessibilityState.checked
+    const { rerender } = await render(<SmsOn onTheme={onTheme} />)
+    expect(['light', 'dark', 'extraDark'].map(isMarked)).toEqual([true, false, false])
+
+    await fireEvent.press(screen.getByTestId('settings-theme-extraDark'))
+    expect(onTheme).toHaveBeenCalledWith('extraDark')
+
+    await rerender(<DarkChosen />)
+    expect(['light', 'dark', 'extraDark'].map(isMarked)).toEqual([false, true, false])
+    await rerender(<ExtraDarkChosen />)
+    expect(['light', 'dark', 'extraDark'].map(isMarked)).toEqual([false, false, true])
   })
 
   it('has a row for each setting, with its state (12)', async () => {
