@@ -11,8 +11,6 @@ name: Home after each theme change
 tags:
   - screens
   - seeded
-onFlowComplete:
-  - runFlow: _light-theme.yaml
 ---
 - runFlow: ../common/open-home.yaml
 # The gauge with its "On pace" label, before the long amount takes the month over budget.

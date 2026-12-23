@@ -13,9 +13,6 @@ name: The Theme setting on the standard seed
 tags:
   - screens
   - seeded
-# Also when the flow fails: the next flows expect Light.
-onFlowComplete:
-  - runFlow: _light-theme.yaml
 ---
 - runFlow: ../common/open-home.yaml
 - assertVisible:

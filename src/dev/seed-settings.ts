@@ -1,6 +1,7 @@
 // Dev only: the saved settings a device-test seed needs (tools/device-data), from the link
-// rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&budget=60000. Metro hides src/dev and
+// rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&budget=60000&theme=light. Metro hides src/dev and
 // src/app/dev from a release build (metro.config.js), so none of this ships. Never import it from app code.
+import { themeNames } from '@/theme/themes'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 
 /** The link's parameters, as expo-router gives them. */
@@ -8,9 +9,10 @@ export interface SeedSettingsParams {
   onboarding?: string
   gettingStarted?: string
   budget?: string
+  theme?: string
 }
 
-export type SettingWrite = { key: string; value: boolean | number } | { key: string; remove: true }
+export type SettingWrite = { key: string; value: boolean | number | string } | { key: string; remove: true }
 
 /** What `tools/device-data` greps the device log for once the settings are saved. */
 export const SEED_SETTINGS_LOG = '[seed-settings] applied'
@@ -22,7 +24,7 @@ function flag(name: string, value: string): boolean {
 }
 
 /** The writes a link asks for. Only these keys; a parameter left out is left alone. Throws on a bad value. */
-export function seedSettingsWrites({ onboarding, gettingStarted, budget }: SeedSettingsParams): SettingWrite[] {
+export function seedSettingsWrites({ onboarding, gettingStarted, budget, theme }: SeedSettingsParams): SettingWrite[] {
   const writes: SettingWrite[] = []
   if (onboarding !== undefined) {
     writes.push({ key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: flag('onboarding', onboarding) })
@@ -41,11 +43,16 @@ export function seedSettingsWrites({ onboarding, gettingStarted, budget }: SeedS
       throw new Error(`budget must be a number above 0 or "none", not "${budget}".`)
     writes.push({ key: MMKV_KEYS.BUDGET.MONTHLY_BUDGET, value })
   }
+  if (theme !== undefined) {
+    if (!themeNames.some((name) => name === theme))
+      throw new Error(`theme must be one of ${themeNames.join(', ')}, not "${theme}".`)
+    writes.push({ key: MMKV_KEYS.APP.THEME, value: theme })
+  }
   return writes
 }
 
 export interface SettingsStore {
-  set: (key: string, value: boolean | number) => void
+  set: (key: string, value: boolean | number | string) => void
   remove: (key: string) => boolean
 }
 

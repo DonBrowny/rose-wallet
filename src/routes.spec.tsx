@@ -1,9 +1,11 @@
 import { applySettingWrites } from '@/dev/seed-settings'
+import { savedTheme } from '@/theme/saved-theme'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { router } from 'expo-router'
 import { act, getMockContext, renderRouter, screen, testRouter, within } from 'expo-router/testing-library'
 import { Text } from 'react-native'
+import { UnistylesRuntime } from 'react-native-unistyles'
 
 // The real route files and layouts in src/app, with each screen replaced by its name. This spec is not in src/app
 // because every file there is a route. The root layout's database
@@ -26,6 +28,7 @@ jest.mock('expo-sqlite', () => ({
 jest.mock('expo-drizzle-studio-plugin', () => ({ useDrizzleStudio: () => {} }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => ({}) }))
 jest.mock('@/utils/mmkv/storage', () => ({ storage: { getBoolean: jest.fn(), set: jest.fn() } }))
+jest.mock('@/theme/saved-theme', () => ({ savedTheme: jest.fn(() => 'light') }))
 jest.mock('@/dev/seed-settings', () => ({
   SEED_SETTINGS_LOG: '[seed-settings] applied',
   seedSettingsWrites: () => [],
@@ -175,6 +178,16 @@ describe('routes', () => {
 
     expect(await screen.findByText('Home')).toBeOnTheScreen()
     expect(app.getPathname()).toBe('/')
+  })
+
+  it('draws the app in the theme the seed settings link has saved', async () => {
+    jest.mocked(savedTheme).mockReturnValueOnce('dark')
+    const setTheme = jest.spyOn(UnistylesRuntime, 'setTheme')
+
+    await open('/dev/seed-settings?theme=dark')
+
+    expect(await screen.findByText('Home')).toBeOnTheScreen()
+    expect(setTheme).toHaveBeenCalledWith('dark')
   })
 
   it('goes back to the one Home after the seed settings link has saved them', async () => {

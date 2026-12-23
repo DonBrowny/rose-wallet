@@ -12,8 +12,6 @@ name: Light on a phone in dark mode
 tags:
   - screens
   - seeded
-onFlowComplete:
-  - runFlow: _light-theme.yaml
 ---
 - runFlow:
     file: _theme-cold-start.yaml

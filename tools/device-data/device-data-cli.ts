@@ -16,6 +16,8 @@ export function seedSettingsUrl(settings: SeedSettings): string {
     `onboarding=${settings.onboardingCompleted ? 1 : 0}`,
     `gettingStarted=${settings.gettingStartedSeen ? 1 : 0}`,
     `budget=${settings.monthlyBudget ?? 'none'}`,
+    // Whatever theme an earlier flow chose, or left behind when it failed.
+    'theme=light',
   ]
   return `rosewallet://dev/seed-settings?${params.join('&')}`
 }

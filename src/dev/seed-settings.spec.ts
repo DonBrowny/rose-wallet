@@ -3,10 +3,11 @@ import { applySettingWrites, seedSettingsWrites } from './seed-settings'
 
 describe('seedSettingsWrites', () => {
   it('writes the settings the link gives', () => {
-    expect(seedSettingsWrites({ onboarding: '1', gettingStarted: 'true', budget: '60000' })).toEqual([
+    expect(seedSettingsWrites({ onboarding: '1', gettingStarted: 'true', budget: '60000', theme: 'light' })).toEqual([
       { key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: true },
       { key: MMKV_KEYS.APP.GETTING_STARTED_SEEN, value: true },
       { key: MMKV_KEYS.BUDGET.MONTHLY_BUDGET, value: 60000 },
+      { key: MMKV_KEYS.APP.THEME, value: 'light' },
     ])
   })
 
@@ -29,6 +30,7 @@ describe('seedSettingsWrites', () => {
     expect(() => seedSettingsWrites({ onboarding: 'yes' })).toThrow('onboarding must be 1 or 0')
     expect(() => seedSettingsWrites({ budget: '-5' })).toThrow('budget must be a number above 0')
     expect(() => seedSettingsWrites({ budget: 'lots' })).toThrow('budget must be')
+    expect(() => seedSettingsWrites({ theme: 'sepia' })).toThrow('theme must be one of light, dark, extraDark')
   })
 })
 
