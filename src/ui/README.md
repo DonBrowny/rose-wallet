@@ -121,6 +121,12 @@ padding or frame. Nest only `Text` from `src/ui`, not React Native's.
 Use `TextField`, `ChipInput`, or `ThemedTextInput` / `ThemedSheetTextInput` from TextField, not React Native's
 `TextInput`: they end the keyboard's session when the input is removed. Without that, Android's Back can be lost on
 the screen the input was on (`KeyboardSessionEnd` in `atoms/text-field/keyboard-session.tsx`, mounted at the app root).
+`style-rules.spec.ts` checks this. Two limits:
+
+- Do not remove a field from its own `onBlur`. When the user taps another field, the view that ends the session could
+  take the focus from it.
+- It covers a field that is removed. A field that had the focus on a screen that stays mounted under another screen is
+  not covered: Back can still be lost on the screen above it.
 
 ## Icon
 
