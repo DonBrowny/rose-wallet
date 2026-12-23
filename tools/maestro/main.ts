@@ -130,9 +130,12 @@ async function runScreens(jobDir: string, flows: string[], serial: string | unde
     const live = sms.find(({ whileOpen }) => whileOpen)
     const server =
       live && (await startSmsServer(readSmsSet(live.set), (message) => sendSms(resolveSerial(serial), [message])))
-    const args = maestroArgs({ flows: group.flows, serial: device, port, smsUrl: server?.url })
-    status = (await runMaestro(args, jobDir)) || status
-    server?.close()
+    try {
+      const args = maestroArgs({ flows: group.flows, serial: device, port, smsUrl: server?.url })
+      status = (await runMaestro(args, jobDir)) || status
+    } finally {
+      server?.close()
+    }
   }
   return status
 }
