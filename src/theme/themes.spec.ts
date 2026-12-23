@@ -6,7 +6,6 @@ import { processColor } from 'react-native'
 import appConfig from '../../app.config'
 import { dark } from './dark'
 import { extraDark } from './extra-dark'
-import { legacy } from './legacy'
 import { light } from './light'
 import { spacing, typography } from './scales'
 
@@ -38,10 +37,9 @@ describe('themes', () => {
     expect(keyPaths(theme).sort()).toEqual(keyPaths(light).sort())
   })
 
-  it.each(Object.entries(themes))('%s shares the type scale, spacing and legacy theme', (_, theme) => {
+  it.each(Object.entries(themes))('%s shares the type scale and spacing', (_, theme) => {
     expect(theme.typography).toBe(typography)
     expect(theme.spacing).toBe(spacing)
-    expect(theme.legacy).toBe(legacy)
   })
 
   it.each(Object.entries(themes))('%s has colours React Native can read', (_, theme) => {
@@ -113,12 +111,6 @@ describe('themes', () => {
     const names = [...Object.values(display), ...Object.values(body), mono]
 
     for (const name of names) {
-      expect(embeddedFonts).toContain(name)
-    }
-  })
-
-  it('the legacy theme names only fonts that app.config.ts embeds', () => {
-    for (const name of Object.values(legacy.typography.family)) {
       expect(embeddedFonts).toContain(name)
     }
   })
