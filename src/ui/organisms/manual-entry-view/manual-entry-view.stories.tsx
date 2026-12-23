@@ -1,15 +1,17 @@
 import { STORY_ENTRY_CATEGORIES, STORY_OWN_CATEGORIES } from '@/gallery/story-categories'
 import { Toast } from '@/ui/molecules/toast/toast'
-import { TOAST_GAP_ABOVE, TOAST_SIDE_MARGIN } from '@/ui/molecules/toast/toast.styles'
+import { useFooterHeight } from '@/ui/molecules/toast/toast-footer'
+import { styles as toastStyles } from '@/ui/molecules/toast/toast.styles'
 import { typeAmount } from '@/utils/expense/type-amount'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { ManualEntryView } from './manual-entry-view'
-import { ENTRY_FOOTER_HEIGHT } from './manual-entry-view.styles'
 
 const noop = () => {}
+
+const FRAME_HEIGHT = 750
 
 const meta = {
   title: 'Organisms/ManualEntryView',
@@ -146,23 +148,27 @@ export const Saving: Story = { args: { amount: '480', name: 'Chai with Anjali', 
 /** The save failed: everything typed stays, and a toast says so. */
 export const SaveFailed: Story = {
   args: { amount: '480', name: 'Chai with Anjali' },
-  render: (args) => (
-    <>
-      <ManualEntryView {...args} />
-      <Toast
-        tone='warning'
-        message='Couldn’t save the expense'
-        style={storyStyles.toast}
-      />
-    </>
-  ),
+  render: function SaveFailedStory(args) {
+    return (
+      <>
+        <ManualEntryView {...args} />
+        {/* Where ToastHost puts it. */}
+        <View style={toastStyles.host(useFooterHeight(), FRAME_HEIGHT)}>
+          <Toast
+            tone='warning'
+            message='Couldn’t save the expense'
+          />
+        </View>
+      </>
+    )
+  },
 }
 
 const storyStyles = StyleSheet.create((_theme, rt) => ({
   // The whole screen at the phone's width: over the canvas's padding, with the view's insets cut off (the
   // gallery is already below the status bar). A fixed height: the room Storybook leaves can change.
   frame: {
-    height: 750,
+    height: FRAME_HEIGHT,
     margin: -16,
     overflow: 'hidden',
   },
@@ -187,12 +193,5 @@ const storyStyles = StyleSheet.create((_theme, rt) => ({
   small: {
     width: 360,
     height: 640,
-  },
-  // Where ToastHost puts it.
-  toast: {
-    position: 'absolute',
-    left: TOAST_SIDE_MARGIN,
-    right: TOAST_SIDE_MARGIN,
-    bottom: ENTRY_FOOTER_HEIGHT + rt.insets.bottom + TOAST_GAP_ABOVE,
   },
 }))

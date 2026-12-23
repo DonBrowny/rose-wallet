@@ -11,6 +11,7 @@ import { Text } from '@/ui/atoms/text/text'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
 import { SectionLabel } from '@/ui/molecules/section-label/section-label'
+import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { CircleAlert, Lock, Plus, RefreshCw, RotateCw } from 'lucide-react-native'
 import { Pressable, ScrollView, View } from 'react-native'
@@ -201,6 +202,7 @@ function TemplateList({
           />
         ))}
       </Surface>
+      <ToastRoom />
     </ScrollView>
   )
 }

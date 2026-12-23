@@ -112,6 +112,8 @@ export const Host: Story = {
   render: () => <HostDemo />,
 }
 
+const FRAME_HEIGHT = 320
+
 // A toast that does not time out, where ToastHost puts it: 16 above the real footer's own height.
 function ToastOverFooter({ message, children }: { message: string; children: ReactNode }) {
   const footerHeight = useFooterHeight()
@@ -122,7 +124,7 @@ function ToastOverFooter({ message, children }: { message: string; children: Rea
       style={storyStyles.frame}
     >
       {children}
-      <View style={toastStyles.host(footerHeight)}>
+      <View style={toastStyles.host(footerHeight, FRAME_HEIGHT)}>
         <Toast
           message={message}
           action={{ label: 'Undo', onPress: () => {} }}
@@ -172,7 +174,7 @@ const storyStyles = StyleSheet.create((theme) => ({
   // The narrowest phone, and a fixed height: the room Storybook leaves can change.
   frame: {
     width: 360,
-    height: 320,
+    height: FRAME_HEIGHT,
     margin: -16,
     justifyContent: 'flex-end',
     backgroundColor: theme.colors.bgScreen,

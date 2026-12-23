@@ -67,11 +67,15 @@ export const styles = StyleSheet.create((theme, rt) => ({
     color: pressed ? theme.colors.textPrimary : theme.colors.bgScreen,
   }),
   // ToastHost: across the foot of the screen, above the footer, which has the navigation bar's inset in its height, or
-  // above the navigation bar when there is no footer.
-  host: (footerHeight: number) => ({
+  // above the navigation bar when there is no footer. freeHeight is the window's height less the toast's own: with very
+  // large text a sheet can leave no room above it, and the toast then stays under the top of the screen.
+  host: (footerHeight: number, freeHeight: number) => ({
     position: 'absolute',
     left: TOAST_SIDE_MARGIN,
     right: TOAST_SIDE_MARGIN,
-    bottom: Math.max(footerHeight, rt.insets.bottom) + TOAST_GAP_ABOVE,
+    bottom: Math.min(
+      Math.max(footerHeight, rt.insets.bottom) + TOAST_GAP_ABOVE,
+      freeHeight - rt.insets.top - TOAST_GAP_ABOVE
+    ),
   }),
 }))

@@ -5,6 +5,7 @@ import { InfoNote } from '@/ui/molecules/info-note/info-note'
 import { SectionLabel } from '@/ui/molecules/section-label/section-label'
 import { SettingsRow, type SettingsRowProps } from '@/ui/molecules/settings-row/settings-row'
 import { ThemePicker } from '@/ui/molecules/theme-picker/theme-picker'
+import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import {
@@ -276,6 +277,7 @@ export function SettingsView({
             },
           ]}
         />
+        <ToastRoom />
       </ScrollView>
       <ConfirmDialog
         testID='reset-dialog'

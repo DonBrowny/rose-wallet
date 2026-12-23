@@ -10,6 +10,7 @@ import { Banner } from '@/ui/molecules/banner/banner'
 import { EmptyState, type EmptyStateProps } from '@/ui/molecules/empty-state/empty-state'
 import { MessageFormatCard } from '@/ui/molecules/message-format-card/message-format-card'
 import { ScanSummaryCard } from '@/ui/molecules/scan-summary-card/scan-summary-card'
+import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { CoachmarkLayer, type CoachmarkLayerHandle, type ViewRef } from '@/ui/organisms/coachmark-layer/coachmark-layer'
 import { formatScanTime } from '@/utils/message-format/format-dates'
 import { filterFormats, FORMAT_FILTERS, type FormatFilter } from '@/utils/message-format/format-filter'
@@ -249,6 +250,7 @@ function FormatList({
           {NONE_IN_FILTER[filter]}
         </Text>
       }
+      ListFooterComponent={ToastRoom}
       contentContainerStyle={styles.list}
       showsVerticalScrollIndicator={false}
     />

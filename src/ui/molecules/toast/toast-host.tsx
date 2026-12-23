@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo, View, type LayoutChangeEvent } from 'react-native'
+import { AccessibilityInfo, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native'
 import { create } from 'zustand'
 import { Toast, type ToastProps } from './toast'
 import { useFooterHeight } from './toast-footer'
@@ -78,7 +78,9 @@ function useScreenReaderEnabled(): boolean {
  */
 export function ToastHost() {
   const toast = useToastStore((state) => state.toast)
+  const toastHeight = useToastStore((state) => state.height)
   const footerHeight = useFooterHeight()
+  const { height: windowHeight } = useWindowDimensions()
   // The id of the toast a finger is on. Keyed by id, so a new toast is never held by an old touch.
   const [heldId, setHeldId] = useState<number | null>(null)
   const isHeld = toast !== null && heldId === toast.id
@@ -116,7 +118,7 @@ export function ToastHost() {
       pointerEvents='box-none'
       // The host stays mounted, so TalkBack reads a toast as a change to this region.
       accessibilityLiveRegion='polite'
-      style={styles.host(footerHeight)}
+      style={styles.host(footerHeight, windowHeight - toastHeight)}
     >
       {toast ? (
         <View

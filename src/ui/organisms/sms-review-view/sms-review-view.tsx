@@ -13,6 +13,7 @@ import { ReviewListCard } from '@/ui/molecules/review-list-card/review-list-card
 import { RecategoriseSheet } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { ReviewDeck, type ReviewDeckProps } from '@/ui/organisms/review-deck/review-deck'
 import { SEARCH_KEYBOARD_ROOM } from '@/ui/molecules/category-search/category-search'
+import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { FlashList } from '@shopify/flash-list'
 import {
   Braces,
@@ -111,6 +112,7 @@ export function SmsReviewView(props: SmsReviewViewProps) {
         ) : (
           <Clear onHome={props.onHome} />
         )}
+        <ToastRoom />
       </KeyboardAwareScrollView>
     )
   }
@@ -197,6 +199,7 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
             <Banners {...props} />
           </View>
         }
+        ListFooterComponent={ToastRoom}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       />
