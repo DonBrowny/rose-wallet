@@ -1,13 +1,17 @@
 import { mockActiveTheme } from '@/test-utils/active-theme'
 import { getByHostType } from '@/test-utils/host-queries'
+import { storage } from '@/utils/mmkv/storage'
 import { act, render, screen } from '@testing-library/react-native'
 import { useTheme } from 'expo-router'
 import { StatusBar, Text } from 'react-native'
 import { paintSystem } from '../paint-system'
+import { saveTheme } from '../saved-theme'
+import { rememberSplashTheme } from '../splash-theme'
 import { themes } from '../themes'
 import { ThemeRoot } from './theme-root'
 
 jest.mock('../paint-system', () => ({ paintSystem: jest.fn() }))
+jest.mock('../splash-theme', () => ({ rememberSplashTheme: jest.fn() }))
 // Drawn as a host element, which holds its props.
 jest.mock('./navigation-bar', () => ({ NavigationBar: 'NavigationBar' }))
 
@@ -66,5 +70,37 @@ describe('ThemeRoot', () => {
     expect(paintSystem).toHaveBeenLastCalledWith(themes.extraDark)
     expect(navigationBarStyle()).toBe('light')
     expect(draws).toHaveBeenCalledTimes(1)
+  })
+
+  describe('the splash screen of the next start', () => {
+    beforeEach(() => {
+      jest.mocked(rememberSplashTheme).mockClear()
+      storage.clearAll()
+    })
+
+    it('is in Light until a theme is chosen, also after a reset', async () => {
+      mockActiveTheme('light')
+      await render(<ThemeRoot>{null}</ThemeRoot>)
+
+      expect(jest.mocked(rememberSplashTheme).mock.calls).toEqual([['light']])
+    })
+
+    it('is in the saved theme from the start on, and in the new one after a change', async () => {
+      saveTheme('dark')
+      const theme = mockActiveTheme('dark')
+      await render(<ThemeRoot>{null}</ThemeRoot>)
+      saveTheme('extraDark')
+      await theme.change('extraDark')
+
+      expect(jest.mocked(rememberSplashTheme).mock.calls).toEqual([['dark'], ['extraDark']])
+    })
+
+    it('does not follow a theme that is only shown, as in the gallery', async () => {
+      const theme = mockActiveTheme('light')
+      await render(<ThemeRoot>{null}</ThemeRoot>)
+      await theme.change('dark')
+
+      expect(rememberSplashTheme).not.toHaveBeenCalledWith('dark')
+    })
   })
 })

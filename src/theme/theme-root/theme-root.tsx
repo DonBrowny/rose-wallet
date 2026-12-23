@@ -5,6 +5,8 @@ import { View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import type { AppTheme } from '../light'
 import { paintSystem } from '../paint-system'
+import { savedTheme } from '../saved-theme'
+import { rememberSplashTheme } from '../splash-theme'
 import { NavigationBar } from './navigation-bar'
 
 /** What the Stack draws itself: the ground of a screen while it slides in, before its own is there. */
@@ -33,7 +35,12 @@ export function ThemeRoot({ children }: { children: ReactNode }) {
   const { theme, rt } = useUnistyles()
   const barStyle = theme.mode === 'dark' ? 'light' : 'dark'
 
-  useEffect(() => paintSystem(theme), [theme])
+  useEffect(() => {
+    paintSystem(theme)
+    // At each start and each change: so also after an update from a version without it, and after Reset app data, which
+    // starts the app again. The saved theme, because the gallery shows others without choosing them.
+    rememberSplashTheme(savedTheme())
+  }, [theme])
 
   return (
     <ThemeProvider value={navigationTheme(theme)}>
