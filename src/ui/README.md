@@ -123,14 +123,15 @@ padding or frame. Nest only `Text` from `src/ui`, not React Native's.
 (see TextField). Colours a component takes as props (placeholder, cursor) come from
 `withUnistyles(Component, (theme) => props)`, with the mapping in the styles file.
 Use `TextField`, `ChipInput`, or `ThemedTextInput` / `ThemedSheetTextInput` from TextField, not React Native's
-`TextInput`: they end the keyboard's session when the input is removed. Without that, Android's Back can be lost on
-the screen the input was on (`KeyboardSessionEnd` in `atoms/text-field/keyboard-session.tsx`, mounted at the app root).
+`TextInput`: they end the keyboard's session when the input is removed, and when another screen opens over it (the field
+then loses the focus, and keeps its text). Without that, Android's Back can be lost on the screen the user sees
+(`KeyboardSessionEnd` in `atoms/text-field/keyboard-session.tsx`, mounted at the app root).
 `style-rules.spec.ts` checks this. Two limits:
 
 - Do not remove a field from its own `onBlur`. When the user taps another field, the view that ends the session could
   take the focus from it.
-- It covers a field that is removed. A field that had the focus on a screen that stays mounted under another screen is
-  not covered: Back can still be lost on the screen above it.
+- A field in a BottomSheet is drawn at the app root, so it does not know that a screen opened. Close the sheet before
+  you open a screen, as Home does: that removes the field.
 
 ## Icon
 
