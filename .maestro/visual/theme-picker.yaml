@@ -1,8 +1,7 @@
-# Visual test of ThemeOption and ThemePicker (#125) in each of their states against their baselines. Not run yet, and no
-# baselines recorded.
+# Visual test of ThemeOption and ThemePicker (#125) in each of their states against their baselines.
 #
 #   pnpm test:visual theme-picker           compare
-#   pnpm test:visual:update theme-picker    record the baselines (again after an intended change)
+#   pnpm test:visual:update theme-picker    record the baselines again (after an intended change)
 appId: com.rosewallet.app
 name: Theme picker looks
 tags:

@@ -1,6 +1,5 @@
 # Visual test of SettingsView (#112) in each of its states against its baselines. The Reset app dialog (56) is a
 # Modal over the gallery, which hides the story's render marker: Jest and settings-reset.yaml cover it.
-# The theme picker (#125) moved every row down: not run since, and the baselines are still without it.
 #
 #   pnpm test:visual settings-view           compare
 #   pnpm test:visual:update settings-view    record the baselines again (after an intended change)
