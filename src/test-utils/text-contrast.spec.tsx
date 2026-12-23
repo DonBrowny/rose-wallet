@@ -62,6 +62,22 @@ describe('drawnTexts', () => {
     ])
   })
 
+  it('reports a string, or a placeholder, that has no colour of its own: Android draws it in one the theme does not know', async () => {
+    expect(
+      await texts(
+        <>
+          <Text>a</Text>
+          <TextInput value='v' />
+          <TextInput placeholder='p' />
+        </>
+      )
+    ).toMatchObject([
+      { text: 'a', color: 'no colour', ratio: 0 },
+      { text: 'v', color: 'no colour', ratio: 0 },
+      { text: 'p', color: 'no colour', ratio: 0 },
+    ])
+  })
+
   it('counts the background of a sheet, which lies beside its content', async () => {
     expect(
       await texts(

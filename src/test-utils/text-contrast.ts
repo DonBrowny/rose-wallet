@@ -5,11 +5,15 @@ import { contrastRatio, layOver, parseColor, type Rgba } from './contrast'
 /** A string as it is drawn: its colour and the colour behind it, with every opacity above it worked in. */
 export interface DrawnText {
   text: string
+  /** NO_COLOR when nothing gives it one: Android then draws it in a colour that does not follow the theme. */
   color: string
+  /** 0 for a string with no colour. */
   ratio: number
   /** In a disabled control, which WCAG and the design leave out of the 4.5:1 rule. */
   disabled: boolean
 }
+
+const NO_COLOR = 'no colour'
 
 interface Context {
   ground: Rgba
@@ -33,7 +37,11 @@ const FADED = /^review-behind-/
 export function drawnTexts(root: TestInstance, ground: string): DrawnText[] {
   const found: DrawnText[] = []
 
-  function add(text: string, color: string, { ground, fade, disabled }: Context) {
+  function add(text: string, color: string | undefined, { ground, fade, disabled }: Context) {
+    if (!color) {
+      found.push({ text, color: NO_COLOR, ratio: 0, disabled })
+      return
+    }
     const ratio = contrastRatio(fade(layOver(parseColor(color), ground)), fade(ground))
     found.push({ text, color, ratio, disabled })
   }
@@ -55,9 +63,9 @@ export function drawnTexts(root: TestInstance, ground: string): DrawnText[] {
     }
 
     const text = node.type === 'Text' ? ownText(node) : ''
-    if (text.trim() && here.textColor) add(text, here.textColor, here)
+    if (text.trim()) add(text, here.textColor, here)
     if (node.type === 'TextInput') {
-      if (props.value) add(props.value, here.textColor!, here)
+      if (props.value) add(props.value, here.textColor, here)
       else if (props.placeholder) add(props.placeholder, props.placeholderTextColor, here)
     }
 

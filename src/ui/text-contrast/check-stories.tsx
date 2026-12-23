@@ -73,7 +73,8 @@ export function checkTextContrast(themeName: ThemeName): void {
         await render(<Story />, { wrapper: GestureHandlerRootView })
         await act(async () => {})
         for (const { text, color, ratio, disabled } of drawnTexts(screen.container, theme.colors.bgScreen)) {
-          if (!disabled && ratio < leastRatio(file, name)) {
+          // A string with no colour (0) is a mistake in a disabled control too.
+          if (ratio === 0 || (!disabled && ratio < leastRatio(file, name))) {
             tooFaint.push(`${name}: "${text}" in ${color} is ${ratio.toFixed(2)}:1`)
           }
         }
