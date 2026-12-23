@@ -17,20 +17,27 @@ export function parseStatusBarHeight(windowDump: string): number | undefined {
 
 /**
  * Throws unless the status bar is as high as when the baselines were recorded: a full-screen view would sit a few
- * pixels off all of them. The message says how to get the right height.
+ * pixels off all of them. The message says what that means for this run (`outcome`), and how to get the right height.
  *
- * On some starts of the Pixel_9, Android's system UI measures its bar before it knows the camera cutout, gets 137 px,
- * and keeps that until something makes it measure again. Restarting it does.
+ * Some starts of the Pixel_9 leave the bar at 137 px. Probably Android's system UI measured it before it knew the camera
+ * cutout: that is not proven, but restarting the system UI puts it right. That command is only for an emulator. On a
+ * phone it would close what its owner has open, and a phone has no baselines anyway.
  */
-export function requireBaselineStatusBar(shell: Shell, serial: string): void {
+export function requireBaselineStatusBar(
+  shell: Shell,
+  serial: string,
+  outcome = 'Nothing was compared or recorded.'
+): void {
   const height = parseStatusBarHeight(shell('dumpsys window'))
   if (height === BASELINE_STATUS_BAR_PX) return
   const problem =
     height === undefined
       ? `Could not read the height of the status bar of ${serial}.`
       : `The status bar of ${serial} is ${height} px high, not ${BASELINE_STATUS_BAR_PX} px.`
-  throw new Error(`${problem} Nothing was compared or recorded.
-The visual baselines were recorded on the Pixel_9 AVD with a status bar of ${BASELINE_STATUS_BAR_PX} px, upright. Some starts of it leave the
-bar at 137 px. Restart Android's system UI, wait 10 seconds, and run this again:
-  adb -s ${serial} shell am crash com.android.systemui`)
+  const recordedOn = `The visual baselines were recorded on the Pixel_9 AVD with a status bar of ${BASELINE_STATUS_BAR_PX} px, upright.`
+  const advice = serial.startsWith('emulator-')
+    ? `Some starts of it leave the bar at 137 px. Restart Android's system UI, wait 10 seconds, and run this again:
+  adb -s ${serial} shell am crash com.android.systemui`
+    : `${serial} is not an emulator. Run this on the Pixel_9 AVD: -s <serial> picks the device.`
+  throw new Error(`${problem} ${outcome}\n${recordedOn}\n${advice}`)
 }

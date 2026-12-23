@@ -6,7 +6,8 @@
 //
 // [flows]: comma-separated prefixes of flow file names ("category-tile"); every flow when left out.
 // The dev build must already be running on the device, on Metro (see "Component gallery" in CLAUDE.md).
-// The visual jobs stop before anything else when the status bar has another height than the baselines (status-bar.ts).
+// The visual jobs stop before anything else when the status bar has another height than the baselines, and recording
+// stops again before a baseline is replaced (status-bar.ts).
 // A screen flow with a `# seed: <name>` line runs on that seed: it is loaded first (see "Seed data" in CLAUDE.md).
 // One with a `# files: <folder>` line gets the files of .maestro/files/<folder> in the device's Downloads first.
 // One with a `# sms: <name>` line gets the messages of .maestro/sms/<name>.json sent to the emulator first;
@@ -265,6 +266,13 @@ async function run(
   const status = await runMaestro(
     maestroArgs({ flows, serial: device, port, record: true, testOutputDir: workDir }),
     jobDir
+  )
+
+  // Read again: the system UI may have started again while Maestro ran, and then the images are a few pixels off.
+  requireBaselineStatusBar(
+    deviceShell(device),
+    device,
+    `It changed while the images were recorded, so no baseline was replaced. They are in ${workDir}`
   )
 
   const shots = listPngs(workDir).filter((file) => isBaselineName(path.basename(file)))
