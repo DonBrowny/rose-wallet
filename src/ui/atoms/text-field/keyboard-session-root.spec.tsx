@@ -17,7 +17,7 @@ function MockScreen() {
 
 jest.mock('expo-router', () => {
   const Stack = Object.assign(() => <MockScreen />, { Screen: () => null })
-  return { Stack }
+  return { ...jest.requireActual('expo-router'), Stack }
 })
 jest.mock('expo-sqlite', () => ({ SQLiteProvider: ({ children }: { children: React.ReactNode }) => children }))
 jest.mock('drizzle-orm/expo-sqlite/migrator', () => ({ useMigrations: () => ({ success: true }) }))
