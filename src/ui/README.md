@@ -118,6 +118,9 @@ padding or frame. Nest only `Text` from `src/ui`, not React Native's.
 `styles.text(variant, weight, tone, paragraph, tabular)` in `text.styles.ts`, followed by its own style
 (see TextField). Colours a component takes as props (placeholder, cursor) come from
 `withUnistyles(Component, (theme) => props)`, with the mapping in the styles file.
+Use `TextField`, `ChipInput`, or `ThemedTextInput` / `ThemedSheetTextInput` from TextField, not React Native's
+`TextInput`: they end the keyboard's session when the input is removed. Without that, Android's Back can be lost on
+the screen the input was on (`KeyboardSessionEnd` in `atoms/text-field/keyboard-session.tsx`, mounted at the app root).
 
 ## Icon
 

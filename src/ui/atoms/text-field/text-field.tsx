@@ -26,12 +26,27 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { withUnistyles } from 'react-native-unistyles'
+import { useKeyboardSession } from './keyboard-session'
 import { inputColorProps, styles, type TextFieldState } from './text-field.styles'
 import { useTypedText } from './use-typed-text'
 
+function ScreenTextInput({ onFocus, ...rest }: ComponentProps<typeof TextInput>) {
+  const holdKeyboardSession = useKeyboardSession(rest.autoFocus)
+
+  return (
+    <TextInput
+      {...rest}
+      onFocus={(event) => {
+        holdKeyboardSession()
+        onFocus?.(event)
+      }}
+    />
+  )
+}
+
 // A TextInput takes its placeholder, cursor and selection colours as props. withUnistyles maps them
 // from the theme, and updates them when the theme changes.
-export const ThemedTextInput = withUnistyles(TextInput, inputColorProps)
+export const ThemedTextInput = withUnistyles(ScreenTextInput, inputColorProps)
 // @gorhom/bottom-sheet 5.2.14 declares the ref of BottomSheetTextInput as Gesture Handler's `TextInput`, which React
 // Native 0.88's types make the component, not an instance (gorhom/react-native-bottom-sheet#2816). At run time the
 // ref is the React Native TextInput inside the sheet's input, so it is typed as that here. Nothing else changes.
@@ -42,14 +57,19 @@ const GorhomTextInput = BottomSheetTextInput as MemoExoticComponent<
 >
 
 // Its value reaches it late, through the sheet's portal: useTypedText keeps the keys typed meanwhile.
-function SheetTextInput({ value, onChangeText, ...rest }: ComponentProps<typeof GorhomTextInput>) {
+function SheetTextInput({ value, onChangeText, onFocus, ...rest }: ComponentProps<typeof GorhomTextInput>) {
   const { text, changeText } = useTypedText(value, onChangeText)
+  const holdKeyboardSession = useKeyboardSession(rest.autoFocus)
 
   return (
     <GorhomTextInput
       {...rest}
       value={text}
       onChangeText={changeText}
+      onFocus={(event) => {
+        holdKeyboardSession()
+        onFocus?.(event)
+      }}
     />
   )
 }

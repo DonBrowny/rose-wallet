@@ -2,6 +2,7 @@ import { ErrorBoundary } from '@/components/error-boundary'
 import { getDrizzleDb } from '@/services/database/db'
 import { appMigrations, runMigrations } from '@/services/migrations'
 import { DB_NAME } from '@/types/constants'
+import { KeyboardSessionEnd } from '@/ui/atoms/text-field/keyboard-session'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { SheetHost } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -113,6 +114,8 @@ export default function Root() {
                 </SheetHost>
                 {/* Over the screens and outside SheetHost, so TalkBack reaches a toast while a sheet is open. */}
                 <ToastHost />
+                {/* Without it, Android's Back can be lost once a text input that had the focus is removed. */}
+                <KeyboardSessionEnd />
                 <StatusBar style={barStyle} />
               </SQLiteProvider>
             </QueryClientProvider>
