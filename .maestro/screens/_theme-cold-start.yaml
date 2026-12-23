@@ -2,7 +2,9 @@
 # everything outside the screens that has to follow the app: both system bars on Home, behind a sheet, behind the
 # tour's dimming and behind a dialog, and Android's own "Already recorded?" dialog. The start is recorded, to look for
 # a frame in another colour. For flows with `# sms: same-amount` and a budget. Look at the images: Maestro cannot read
-# the colour of a system bar.
+# the colour of a system bar. On the Pixel_9 (Android 15) the three buttons keep the colour of the phone's own mode,
+# whatever an app asks for; what the app asked for is `mNavigationLight` in
+# `adb shell dumpsys activity service com.android.systemui/.SystemUIService LightBarController`.
 appId: com.rosewallet.app
 name: A cold start in a theme
 # THEME, and PHONE (the phone's own look, for the names of the images), come from runFlow's env.
@@ -83,6 +85,10 @@ name: A cold start in a theme
     element:
       id: 'settings-reset'
     direction: DOWN
+# To the end of the list: the row can be found while it is still under Android's buttons, which would take the tap.
+- scroll
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: 'settings-reset'
 - assertVisible: 'Reset app\?'

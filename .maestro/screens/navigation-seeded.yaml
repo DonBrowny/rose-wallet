@@ -19,6 +19,10 @@ tags:
     id: 'home-add'
 
 # History and Settings open from the Home header; both Backs come back.
+# A flow before this one may have left Home scrolled down.
+- scrollUntilVisible:
+    element: 'History'
+    direction: UP
 - tapOn: 'History'
 - assertVisible:
     id: 'history-list'

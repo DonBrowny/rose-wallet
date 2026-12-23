@@ -1,4 +1,4 @@
-# Screen test of the Theme setting (#125, 12-Settings) on the `standard` seed. Not run yet.
+# Screen test of the Theme setting (#125, 12-Settings) on the `standard` seed.
 #
 # Each theme repaints the app at once, in Settings and in the screens under it, and a sheet and a dialog open over
 # it. The choice is still there after the app is closed and opened again, and Light comes back. The

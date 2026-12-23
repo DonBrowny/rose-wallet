@@ -1,7 +1,7 @@
 # Screen test of the theme in a new window (#125). Android makes the app's window again, while its process lives on,
 # when the font size changes with the app in the background. This flow leaves the app in the background in Extra dark;
 # the runner then changes the font size and runs _theme-new-window.yaml, which comes back to it. The runner fails the
-# test when the process did not live on. Not run yet.
+# test when the process did not live on.
 #
 #   pnpm test:screens theme-new-window
 #

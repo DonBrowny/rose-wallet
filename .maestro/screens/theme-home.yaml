@@ -1,6 +1,6 @@
 # Screen test of Home after each theme change (#125): it stays mounted under Settings, so its fonts and colours change
 # in place. Each theme has its own display font, so the gauge's labels and the amounts of the category cards are
-# measured again; a long amount makes one of them shrink. Compare the two images of each theme. Not run yet.
+# measured again; a long amount makes one of them shrink. Compare the two images of each theme.
 # It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
 #
 #   pnpm test:screens theme-home
