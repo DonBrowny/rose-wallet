@@ -114,6 +114,16 @@ describe('FormatTaggingView', () => {
     expect(onNext).toHaveBeenCalledTimes(1)
   })
 
+  it('tells TalkBack what a row does: "again" only for one that is tagged', async () => {
+    const hint = (field: string) => screen.getByTestId(`tagging-row-${field}`).props.accessibilityHint
+
+    const { rerender } = await render(<AmountStep />)
+    expect(hint('merchant')).toBe('Tag the merchant')
+
+    await rerender(<Checked />)
+    expect(hint('merchant')).toBe('Tag the merchant again')
+  })
+
   it('takes taps for a picked row', async () => {
     await render(<PickedAgain />)
 
