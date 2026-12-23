@@ -5,6 +5,8 @@ import { themes } from './themes'
 
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: jest.fn().mockResolvedValue(undefined) }))
 
+beforeEach(() => jest.clearAllMocks())
+
 describe('paintSystem', () => {
   it.each([
     ['light', 'light'],
@@ -27,5 +29,22 @@ describe('paintSystem', () => {
 
     // An unhandled rejection would fail the run.
     await new Promise(setImmediate)
+  })
+})
+
+describe('the start of the app', () => {
+  it('paints the system in the saved theme before a screen is there', () => {
+    jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {})
+    let paint: jest.Mock | undefined
+    // The modules load again, as at a start; the phone's storage already holds the choice.
+    jest.isolateModules(() => {
+      jest.doMock('expo-router/entry', () => ({}))
+      jest.requireActual<typeof import('./saved-theme')>('./saved-theme').saveTheme('extraDark')
+      jest.requireActual('../../index')
+      paint = jest.requireMock('expo-system-ui').setBackgroundColorAsync
+    })
+
+    expect(paint).toHaveBeenCalledTimes(1)
+    expect(paint).toHaveBeenCalledWith(themes.extraDark.colors.bgScreen)
   })
 })
