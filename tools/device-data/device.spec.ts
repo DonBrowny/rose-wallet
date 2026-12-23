@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'child_process'
-import { sendSms } from './device'
+import { emulatorShell, sendSms } from './device'
 
 jest.mock('child_process', () => ({ execFileSync: jest.fn(), spawnSync: jest.fn() }))
 
@@ -11,5 +11,12 @@ describe('sendSms', () => {
 
     expect(execFileSync).not.toHaveBeenCalled()
     expect(spawnSync).not.toHaveBeenCalled()
+  })
+})
+
+describe('emulatorShell', () => {
+  it('refuses a real phone: its settings are its owner’s', () => {
+    expect(() => emulatorShell('R58N1234')).toThrow("Only an emulator's settings are changed, not R58N1234.")
+    expect(execFileSync).not.toHaveBeenCalled()
   })
 })

@@ -1,0 +1,103 @@
+# Screen test of the Theme setting (#125, 12-Settings) on the `standard` seed.
+#
+# Each theme repaints the app at once, in Settings and in the screens under it, and a sheet and a dialog open over
+# it. The choice is still there after the app is closed and opened again, and Light comes back. The
+# `app-theme:<name>` view is the theme the app is really in; the mark in Settings is what was saved.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+#   pnpm test:screens theme-seeded
+#
+# seed: standard changes-data
+appId: com.rosewallet.app
+name: The Theme setting on the standard seed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- assertVisible:
+    id: 'app-theme:light'
+- tapOn: 'Settings'
+- assertVisible:
+    id: 'settings-theme-light'
+    checked: true
+
+# Dark, at once: no restart, and still in Settings.
+- tapOn:
+    id: 'settings-theme-dark'
+- assertVisible:
+    id: 'app-theme:dark'
+- assertVisible:
+    id: 'settings-theme-dark'
+    checked: true
+- assertVisible:
+    id: 'settings-theme-light'
+    checked: false
+- assertVisible:
+    id: 'settings-list'
+
+# A sheet over Settings, then Home, which was under Settings all along.
+- tapOn:
+    id: 'settings-budget'
+- assertVisible:
+    id: 'edit-budget-sheet'
+- back
+- assertNotVisible:
+    id: 'edit-budget-sheet'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'home-add'
+- assertVisible:
+    id: 'app-theme:dark'
+- assertVisible: 'of ₹60,000 budget'
+
+# Closed and opened again: still Dark.
+- runFlow: ../common/restart-app.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+- assertVisible:
+    id: 'app-theme:dark'
+- tapOn: 'Settings'
+- assertVisible:
+    id: 'settings-theme-dark'
+    checked: true
+
+# Extra dark, with a dialog over it, and after a restart.
+- tapOn:
+    id: 'settings-theme-extraDark'
+- assertVisible:
+    id: 'app-theme:extraDark'
+- scrollUntilVisible:
+    element:
+      id: 'settings-reset'
+    direction: DOWN
+- tapOn:
+    id: 'settings-reset'
+- assertVisible: 'Reset app\?'
+- tapOn: 'Cancel'
+- assertNotVisible: 'Reset app\?'
+- runFlow: ../common/restart-app.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+- assertVisible:
+    id: 'app-theme:extraDark'
+- tapOn: 'Settings'
+- assertVisible:
+    id: 'settings-theme-extraDark'
+    checked: true
+
+# And back to Light.
+- tapOn:
+    id: 'settings-theme-light'
+- assertVisible:
+    id: 'app-theme:light'
+- assertVisible:
+    id: 'settings-theme-light'
+    checked: true
+- assertVisible:
+    id: 'settings-theme-extraDark'
+    checked: false

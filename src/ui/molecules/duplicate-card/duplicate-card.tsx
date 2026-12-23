@@ -44,7 +44,12 @@ function Side({ title, side, showSource }: { title: string; side: DuplicateSide;
       accessibilityLabel={`${title}: ${merchant}, ${formatCurrency(side.amount, true)}, ${date}${source ? `, ${SOURCES[source].label}` : ''}`}
       style={styles.side}
     >
-      <Text variant='label'>{title}</Text>
+      <Text
+        variant='label'
+        tone='subtle'
+      >
+        {title}
+      </Text>
       <Text
         weight='medium'
         numberOfLines={1}

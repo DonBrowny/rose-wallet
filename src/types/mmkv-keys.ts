@@ -6,6 +6,8 @@ export const MMKV_KEYS = {
     /** When "Show the tour again" was last tapped, in ms as a string: its tasks count from then on. */
     GETTING_STARTED_SEEN_AT: 'app.getting_started_seen_at',
     SMS_SECRET: 'app.sms_secret',
+    /** The theme chosen in Settings, a ThemeName. Not set until one is chosen: Light. */
+    THEME: 'app.theme',
   },
   BUDGET: {
     MONTHLY_BUDGET: 'budget.monthly_budget',

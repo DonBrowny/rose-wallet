@@ -14,13 +14,13 @@ describe('DB_PATH', () => {
 describe('seedSettingsUrl', () => {
   it('links to the dev route with every setting', () => {
     expect(seedSettingsUrl({ onboardingCompleted: true, gettingStartedSeen: true, monthlyBudget: 60000 })).toBe(
-      'rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&budget=60000'
+      'rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&budget=60000&theme=light'
     )
   })
 
   it('asks to remove the budget when the seed has none', () => {
     expect(seedSettingsUrl({ onboardingCompleted: false, gettingStartedSeen: false, monthlyBudget: null })).toBe(
-      'rosewallet://dev/seed-settings?onboarding=0&gettingStarted=0&budget=none'
+      'rosewallet://dev/seed-settings?onboarding=0&gettingStarted=0&budget=none&theme=light'
     )
   })
 })

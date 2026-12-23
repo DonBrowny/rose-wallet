@@ -23,9 +23,15 @@ tags:
 - assertVisible: 'Message formats, How each bank’s SMS is read'
 # The loader allows SMS access.
 - assertVisible: 'SMS access, On · tap to manage in Android settings, On'
-# The theme picker waits for the dark themes (#125).
-- assertNotVisible: 'Theme'
-- assertNotVisible: 'Appearance'
+# The theme picker (#125) comes first, with one theme marked. Choosing one: theme-seeded.yaml.
+- assertVisible: 'Appearance'
+- assertVisible: 'Changes every screen at once'
+- assertVisible:
+    id: 'settings-theme-light'
+    checked: true
+- assertVisible:
+    id: 'settings-theme-dark'
+    checked: false
 
 # Settings has no tab bar: Back and Android's Back both go to Home.
 - tapOn: 'Back'

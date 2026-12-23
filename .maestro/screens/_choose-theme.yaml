@@ -1,0 +1,22 @@
+# From Home: chooses THEME (light, dark or extraDark) in Settings, sees the app in it, and comes back to Home.
+appId: com.rosewallet.app
+name: Choose a theme
+# THEME comes from runFlow's env.
+---
+- tapOn: 'Settings'
+- tapOn:
+    id: 'settings-theme-${THEME}'
+- extendedWaitUntil:
+    visible:
+      id: 'app-theme:${THEME}'
+    timeout: 10000
+- assertVisible:
+    id: 'settings-theme-${THEME}'
+    checked: true
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000

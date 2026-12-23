@@ -1,3 +1,4 @@
+import { contrastRatio, parseColor } from '@/test-utils/contrast'
 import { themeNames } from '@/unistyles'
 import { existsSync } from 'fs'
 import path from 'path'
@@ -26,18 +27,7 @@ function keyPaths(value: unknown, prefix = ''): string[] {
   return Object.entries(value).flatMap(([key, child]) => keyPaths(child, prefix ? `${prefix}.${key}` : key))
 }
 
-// WCAG's contrast ratio of two #rrggbb colours.
-function contrast(a: string, b: string): number {
-  const luminance = (hex: string) => {
-    const [red, green, blue] = [1, 3, 5].map((start) => {
-      const channel = parseInt(hex.slice(start, start + 2), 16) / 255
-      return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-    })
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-  }
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-  return (light + 0.05) / (dark + 0.05)
-}
+const contrast = (a: string, b: string) => contrastRatio(parseColor(a), parseColor(b))
 
 describe('themes', () => {
   it('registers light, dark and extraDark, in that order', () => {

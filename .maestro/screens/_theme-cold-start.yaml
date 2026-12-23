@@ -1,0 +1,121 @@
+# On a phone whose own light or dark is not the app's: chooses THEME, starts the app cold, and takes a screenshot of
+# everything outside the screens that has to follow the app: both system bars on Home, behind a sheet, behind the
+# tour's dimming and behind a dialog, and Android's own "Already recorded?" dialog. The start is recorded, to look for
+# a frame in another colour. For flows with `# sms: same-amount` and a budget. Look at the images: Maestro cannot read
+# the colour of a system bar. On the Pixel_9 (Android 15) the three buttons keep the colour of the phone's own mode,
+# whatever an app asks for; what the app asked for is `mNavigationLight` in
+# `adb shell dumpsys activity service com.android.systemui/.SystemUIService LightBarController`.
+appId: com.rosewallet.app
+name: A cold start in a theme
+# THEME, and PHONE (the phone's own look, for the names of the images), come from runFlow's env.
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _choose-theme.yaml
+    env:
+      THEME: ${THEME}
+
+- startRecording: 'theme-${THEME}-on-${PHONE}-start'
+- runFlow: ../common/restart-app.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
+- stopRecording
+- assertVisible:
+    id: 'app-theme:${THEME}'
+# Home reads the inbox when it opens, and its banner comes after that. The two messages make sure there is one.
+- extendedWaitUntil:
+    visible:
+      id: 'home-review-banner'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'theme-${THEME}-on-${PHONE}-home'
+
+# A sheet lies in the app's own window.
+- tapOn:
+    id: 'home-add'
+- assertVisible: 'Type it in'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'theme-${THEME}-on-${PHONE}-sheet'
+- tapOn: 'Scan messages'
+
+# Two spends of the same amount: the second asks, in a dialog Android draws. They are the newest, so they come first;
+# older messages of the emulator's inbox may follow, and the flow leaves them.
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 60000
+- assertVisible: 'DEMO JUICE'
+- assertVisible: '₹331'
+- scrollUntilVisible:
+    element:
+      id: 'review-add'
+    direction: DOWN
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'DEMO TEA'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'review-add'
+    direction: DOWN
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'Already recorded\?'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'theme-${THEME}-on-${PHONE}-alert'
+- tapOn: '(?i)same'
+- assertNotVisible: 'Already recorded\?'
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 10000
+
+# A dialog of the app has a window of its own.
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-reset'
+    direction: DOWN
+# To the end of the list: the row can be found while it is still under Android's buttons, which would take the tap.
+- scroll
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'settings-reset'
+- assertVisible: 'Reset app\?'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'theme-${THEME}-on-${PHONE}-dialog'
+- tapOn: 'Cancel'
+
+# The tour's dimming.
+- scrollUntilVisible:
+    element:
+      id: 'settings-tour'
+    direction: UP
+- tapOn:
+    id: 'settings-tour'
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-expenses-start'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'getting-started-expenses-start'
+- extendedWaitUntil:
+    visible:
+      id: 'home-tour-tip'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'theme-${THEME}-on-${PHONE}-tour'
+- tapOn: 'Got it'

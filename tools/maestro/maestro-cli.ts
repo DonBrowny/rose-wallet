@@ -1,6 +1,8 @@
 // Pure helpers for the local Maestro test jobs (`pnpm test:screens`, `test:visual`, `test:visual:update`).
 // No device or file access here, so the specs can cover them.
 
+import { parseDeviceSettings, type DeviceSettings } from '../device-data/device-settings'
+
 /** The two Maestro jobs. Each has its flows in `.maestro/<job>`. Neither runs on GitHub CI. */
 export const MAESTRO_JOBS = ['screens', 'visual'] as const
 export type MaestroJob = (typeof MAESTRO_JOBS)[number]
@@ -101,6 +103,50 @@ export function smsLineProblem(name: string, content: string): string | undefine
     return `${name}: "# sms: ${sms.set} while-open" needs "# seed: <name> changes-data".`
   }
   return undefined
+}
+
+/**
+ * The phone a flow needs: its `# device: <setting>=<value> …` line, before the `---` (see device-settings.ts). The
+ * runner makes the settings before it loads the seed and starts the app, and puts back what was there.
+ */
+const DEVICE_LINE = /^#\s*device:\s*(.+)$/m
+
+/** Header lines are read before the `---` only. */
+const headerOf = (content: string) => content.split(/^---$/m)[0]
+
+export function flowDevice(content: string): DeviceSettings {
+  const settings = DEVICE_LINE.exec(headerOf(content))?.[1]
+  return settings ? parseDeviceSettings(settings) : {}
+}
+
+/**
+ * What comes after a flow that passed: its `# then: <setting>=<value> … <flow>` line. The runner leaves the app as the
+ * flow left it, makes the settings, and runs the second flow, a file that starts with `_`. For what happens to the app
+ * while it is in the background.
+ */
+const THEN_LINE = /^#\s*then:\s*(.+?)\s+(_\S+\.yaml)\s*$/m
+
+export function flowThen(content: string): { settings: DeviceSettings; flow: string } | undefined {
+  const match = THEN_LINE.exec(headerOf(content))
+  return match ? { settings: parseDeviceSettings(match[1]), flow: match[2] } : undefined
+}
+
+/**
+ * Why a flow's `# device:` or `# then:` line cannot work, or undefined. The settings are made for one flow, before the
+ * seed starts the app, so it needs a load of its own.
+ */
+export function deviceLineProblem(name: string, content: string): string | undefined {
+  const header = headerOf(content)
+  const isThenMeant = /^#\s*then:/m.test(header)
+  try {
+    const then = flowThen(content)
+    if (isThenMeant && !then) return `${name}: a "# then:" line is "# then: <setting>=<value> _<flow>.yaml".`
+    if (!then && Object.keys(flowDevice(content)).length === 0) return undefined
+  } catch (error) {
+    return `${name}: ${(error as Error).message}`
+  }
+  if (flowSeed(content) && flowChangesSeed(content)) return undefined
+  return `${name}: a "# device:" or "# then:" line needs "# seed: <name> changes-data".`
 }
 
 export interface FlowGroup {

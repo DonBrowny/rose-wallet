@@ -17,6 +17,8 @@ const root = __dirname
  */
 const USE_UNISTYLES_ALLOWED: Record<string, string> = {
   'atoms/icon/icon.tsx': 'A Lucide icon takes its colour as a prop, and Icon is the one place that resolves it.',
+  'organisms/coachmark-layer/coachmark-layer.tsx':
+    'It reads the name of the theme, not a style: an open tip is measured again when the theme changes.',
 }
 
 function sourceFiles(dir: string): string[] {

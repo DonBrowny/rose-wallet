@@ -13,6 +13,20 @@ name: Check a gallery story against its baseline
 ---
 - runFlow:
     file: ../common/show-story.yaml
+# A sheet slides up while Android changes to the theme's light or dark, which can hold it still halfway for a moment:
+# show-story takes that for the end. So wait for the end again.
+- runFlow:
+    when:
+      true: ${STORY.includes('sheet')}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "${typeof CROP === 'undefined' ? 'gallery-story:' + STORY + ':' + THEME : CROP}"
+          timeout: 10000
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - waitForAnimationToEnd:
+          timeout: 5000
 - runFlow:
     when:
       true: ${typeof RECORD !== 'undefined' && RECORD === 'true'}

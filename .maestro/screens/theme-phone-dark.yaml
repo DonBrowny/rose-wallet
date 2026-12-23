@@ -1,0 +1,20 @@
+# Screen test of Light on a phone in dark mode (#125): the app's theme wins from the first frame, in both system bars and in
+# Android's own dialogs. The steps and what to look for are in _theme-cold-start.yaml.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+#   pnpm test:screens theme-phone-dark
+#
+# seed: standard changes-data
+# sms: same-amount
+# device: night=yes nav=threebutton
+appId: com.rosewallet.app
+name: Light on a phone in dark mode
+tags:
+  - screens
+  - seeded
+---
+- runFlow:
+    file: _theme-cold-start.yaml
+    env:
+      THEME: light
+      PHONE: dark

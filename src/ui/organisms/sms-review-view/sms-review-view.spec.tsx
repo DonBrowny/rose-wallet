@@ -2,6 +2,7 @@ import { layOutCard } from '@/test-utils/swipe'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
+import { StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import * as stories from './sms-review-view.stories'
 
@@ -99,6 +100,8 @@ describe('SmsReviewView', () => {
     expect(screen.getByText('0 left')).toBeTruthy()
     expect(screen.getByRole('header', { name: 'Queue clear' })).toBeTruthy()
     expect(screen.getByText('Nothing left to review.')).toBeTruthy()
+    // In the middle, under the words (15). A Button lies at the start of its parent on its own.
+    expect(StyleSheet.flatten(screen.getByTestId('review-home').props.style).alignSelf).toBe('center')
     await press('Back to home')
     expect(onHome).toHaveBeenCalledTimes(1)
   })

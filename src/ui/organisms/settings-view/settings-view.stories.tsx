@@ -1,3 +1,4 @@
+import { themeNames } from '@/theme/themes'
 import type { Decorator, Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
@@ -10,6 +11,7 @@ const meta = {
   component: SettingsView,
   // The values of 12-Settings.
   args: {
+    theme: 'light',
     budget: 60000,
     homeStripCount: 4,
     formatsToReview: 3,
@@ -18,6 +20,7 @@ const meta = {
     version: '1.3.0',
     resetOpen: false,
     onBack: noop,
+    onTheme: noop,
     onBudget: noop,
     onCategories: noop,
     onMessageFormats: noop,
@@ -32,9 +35,19 @@ const meta = {
     onCloseReset: noop,
     onConfirmReset: noop,
   },
+  argTypes: { theme: { control: 'select', options: themeNames } },
   parameters: {
     controls: {
-      include: ['budget', 'homeStripCount', 'formatsToReview', 'smsAccess', 'pastImports', 'version', 'resetOpen'],
+      include: [
+        'theme',
+        'budget',
+        'homeStripCount',
+        'formatsToReview',
+        'smsAccess',
+        'pastImports',
+        'version',
+        'resetOpen',
+      ],
     },
   },
   // A fixed height: the room Storybook leaves can change between two screenshots.
@@ -74,6 +87,10 @@ export const Playground: Story = {}
 /** SMS access on, three formats to review (12). */
 export const SmsOn: Story = {}
 
+/** Dark chosen, and Extra dark: the mark is the setting's, whatever theme the gallery is in. */
+export const DarkChosen: Story = { args: { theme: 'dark' } }
+export const ExtraDarkChosen: Story = { args: { theme: 'extraDark' } }
+
 /** SMS access off (22). */
 export const SmsOff: Story = { args: { smsAccess: false } }
 
@@ -108,7 +125,7 @@ const storyStyles = StyleSheet.create({
   },
   // Taller than the list, so nothing scrolls, and lifted so the frame shows its last 700 dp.
   lower: {
-    height: 1260,
-    marginTop: -560,
+    height: 1480,
+    marginTop: -780,
   },
 })

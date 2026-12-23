@@ -10,26 +10,44 @@
 // One with a `# files: <folder>` line gets the files of .maestro/files/<folder> in the device's Downloads first.
 // One with a `# sms: <name>` line gets the messages of .maestro/sms/<name>.json sent to the emulator first;
 // with `while-open` after the name, the flow has them sent itself, while the app is open.
+// One with a `# device:` or `# then:` line gets those settings of the emulator, which are put back after it.
 import { spawn } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { parseArgs } from 'util'
-import { loadSeed, pushFiles, requireMetro, resolveSerial, sendSms, stopApp, type TestSms } from '../device-data/device'
+import { cleaningUp, stopOnSignals } from '../device-data/clean-up'
+import {
+  appPid,
+  emulatorShell,
+  loadSeed,
+  pushFiles,
+  requireMetro,
+  resolveSerial,
+  sendSms,
+  stopApp,
+  type TestSms,
+} from '../device-data/device'
+import { withDeviceSettingsRestored, writeDeviceSettings, type DeviceSettingName } from '../device-data/device-settings'
 import { findSeed } from '../device-data/seeds'
 import { MAESTRO_ENV, parsePort } from '../gallery/gallery-cli'
 import {
+  deviceLineProblem,
   flowChangesSeed,
+  flowDevice,
   flowFiles,
   flowSeed,
   flowSms,
+  flowThen,
   groupFlowsBySeed,
   isBaselineName,
   maestroArgs,
   MAESTRO_JOBS,
   selectFlows,
   smsLineProblem,
+  type FlowGroup,
   type MaestroJob,
+  type MaestroRun,
 } from './maestro-cli'
 import { startSmsServer } from './sms-server'
 
@@ -48,6 +66,8 @@ A screen flow with a "# seed: <name>" line runs on that seed, loaded first: this
 One with a "# files: <folder>" line gets the files of .maestro/files/<folder> in the device's Downloads first.
 One with a "# sms: <name>" line gets the messages of .maestro/sms/<name>.json sent to the emulator first;
 with "while-open" after the name, the flow has them sent itself, while the app is open.
+One with a "# device: night=yes nav=threebutton" line gets those settings of the emulator, put back after it. A
+"# then: font=1.3 _second.yaml" line changes more once the flow has passed, then runs the second flow.
 
 Options:
   -s, --serial <serial>   The device. Default: ANDROID_SERIAL, else the only device online.
@@ -67,26 +87,115 @@ function listPngs(dir: string): string[] {
     .map((entry) => path.join(entry.parentPath, entry.name))
 }
 
-/** Not spawnSync: while Maestro runs, a flow may ask for its messages (sms-server.ts). */
+/** Not spawnSync: while Maestro runs, a flow may ask for its messages (sms-server.ts). Ends with this process. */
 function runMaestro(args: string[], cwd: string): Promise<number> {
-  return new Promise((resolve) => {
-    const child = spawn(maestroBinary(), args, { cwd, stdio: 'inherit', env: { ...process.env, ...MAESTRO_ENV } })
+  const child = spawn(maestroBinary(), args, { cwd, stdio: 'inherit', env: { ...process.env, ...MAESTRO_ENV } })
+  const ended = new Promise<number>((resolve) => {
     child.on('error', (error) => {
       console.error(`Could not run Maestro: ${error.message}. Install it, or set MAESTRO_BIN.`)
       resolve(1)
     })
     child.on('close', (code) => resolve(code ?? 1))
   })
+  return cleaningUp(
+    () => child.kill(),
+    () => ended
+  )
 }
 
 function readSmsSet(name: string): TestSms[] {
   return JSON.parse(fs.readFileSync(path.join(MAESTRO_DIR, 'sms', `${name}.json`), 'utf8'))
 }
 
+/**
+ * One Maestro run, in a folder of its own under `outputDir`, named after its flow or its seed. Maestro also starts in
+ * that folder, so nothing a flow saves can land in the repository.
+ */
+function runScreenFlows(
+  jobDir: string,
+  flows: string[],
+  outputDir: string,
+  options: Pick<MaestroRun, 'serial' | 'port' | 'smsUrl'>
+): Promise<number> {
+  const name = flows.length === 1 ? path.basename(flows[0], '.yaml') : `${path.basename(flows[0], '.yaml')}-and-more`
+  const testOutputDir = path.join(outputDir, name)
+  fs.mkdirSync(testOutputDir)
+  const files = flows.map((flow) => path.join(jobDir, flow))
+  return runMaestro(maestroArgs({ flows: files, testOutputDir, ...options }), testOutputDir)
+}
+
+/** One group of flows: the phone's settings, the messages, the seed, the flows, and what comes after a flow. */
+async function runGroup(
+  jobDir: string,
+  group: FlowGroup,
+  headers: string[],
+  outputDir: string,
+  serial: string | undefined,
+  port: number
+): Promise<number> {
+  let device = serial
+  for (const settings of headers.map(flowDevice)) {
+    if (Object.keys(settings).length) writeDeviceSettings(emulatorShell(resolveSerial(serial)), settings)
+  }
+  const sms = headers.flatMap((content) => flowSms(content) ?? [])
+  const early = sms.filter(({ whileOpen }) => !whileOpen)
+  if (early.length) {
+    device = resolveSerial(serial)
+    // The app is closed while they arrive, and reads them all at its next start. With the app open, a read could
+    // end while Android was still storing one, and it would come only with the read after that. The app used to
+    // miss it for good (#183): sms-late-messages.yaml has its messages sent while the app is open.
+    stopApp(device)
+    for (const { set } of early) {
+      const messages = readSmsSet(set)
+      await sendSms(device, messages)
+      console.log(`Sent ${messages.length} messages (${set}) to ${device}`)
+    }
+  }
+  if (group.seed) {
+    device = resolveSerial(serial)
+    console.log(`\nLoading the ${group.seed} seed for ${group.flows.join(', ')}`)
+    const { expectation } = await loadSeed(findSeed(group.seed), { serial: device, port })
+    if (expectation?.skip) {
+      console.log(`SKIPPED ${group.flows.join(', ')}: ${expectation.skip}`)
+      return 0
+    }
+  }
+  console.log(`Running ${group.flows.join(', ')} from .maestro/screens`)
+  // A flow with such messages runs alone (smsLineProblem).
+  const live = sms.find(({ whileOpen }) => whileOpen)
+  const server =
+    live && (await startSmsServer(readSmsSet(live.set), (message) => sendSms(resolveSerial(serial), [message])))
+  const status = await cleaningUp(
+    () => server?.close(),
+    () => runScreenFlows(jobDir, group.flows, outputDir, { serial: device, port, smsUrl: server?.url })
+  )
+  const then = headers.map(flowThen).find(Boolean)
+  return status === 0 && then ? runThen(jobDir, then, outputDir, resolveSerial(serial), port) : status
+}
+
+/** The second flow of a `# then:` line, after its settings, on the app as the first flow left it. */
+async function runThen(
+  jobDir: string,
+  { settings, flow }: NonNullable<ReturnType<typeof flowThen>>,
+  outputDir: string,
+  serial: string,
+  port: number
+): Promise<number> {
+  const pid = appPid(serial)
+  writeDeviceSettings(emulatorShell(serial), settings)
+  console.log(`Running ${flow} next`)
+  const status = await runScreenFlows(jobDir, [flow], outputDir, { serial, port })
+  if (pid && appPid(serial) === pid) return status
+  console.error(`${flow} proves nothing: the app's process ended while it was in the background.`)
+  return status || 1
+}
+
 /** Screen flows: the ones on the app's own data in one run, then each seed's flows after loading the seed. */
 async function runScreens(jobDir: string, flows: string[], serial: string | undefined, port: number) {
   const contents = flows.map((name) => ({ name, content: fs.readFileSync(path.join(jobDir, name), 'utf8') }))
-  const problems = contents.flatMap(({ name, content }) => smsLineProblem(name, content) ?? [])
+  const problems = contents.flatMap(({ name, content }) =>
+    [smsLineProblem(name, content), deviceLineProblem(name, content)].flatMap((problem) => problem ?? [])
+  )
   if (problems.length) throw new Error(problems.join('\n'))
   // Before anything is sent to the device: each try would add the messages to its inbox again.
   if (contents.some(({ content }) => flowSeed(content))) await requireMetro(port)
@@ -99,44 +208,21 @@ async function runScreens(jobDir: string, flows: string[], serial: string | unde
   const groups = groupFlowsBySeed(
     contents.map(({ name, content }) => ({ name, seed: flowSeed(content), changesData: flowChangesSeed(content) }))
   )
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-wallet-screens-'))
+  console.log(`Screenshots, recordings and Maestro's logs go to ${outputDir}`)
   let status = 0
   for (const group of groups) {
-    let device = serial
-    const sms = contents.flatMap(({ name, content }) => (group.flows.includes(name) ? (flowSms(content) ?? []) : []))
-    const early = sms.filter(({ whileOpen }) => !whileOpen)
-    if (early.length) {
-      device = resolveSerial(serial)
-      // The app is closed while they arrive, and reads them all at its next start. With the app open, a read could
-      // end while Android was still storing one, and it would come only with the read after that. The app used to
-      // miss it for good (#183): sms-late-messages.yaml has its messages sent while the app is open.
-      stopApp(device)
-      for (const { set } of early) {
-        const messages = readSmsSet(set)
-        await sendSms(device, messages)
-        console.log(`Sent ${messages.length} messages (${set}) to ${device}`)
-      }
-    }
-    if (group.seed) {
-      device = resolveSerial(serial)
-      console.log(`\nLoading the ${group.seed} seed for ${group.flows.join(', ')}`)
-      const { expectation } = await loadSeed(findSeed(group.seed), { serial: device, port })
-      if (expectation?.skip) {
-        console.log(`SKIPPED ${group.flows.join(', ')}: ${expectation.skip}`)
-        continue
-      }
-    }
-    console.log(`Running ${group.flows.join(', ')} from .maestro/screens`)
-    // A flow with such messages runs alone (smsLineProblem).
-    const live = sms.find(({ whileOpen }) => whileOpen)
-    const server =
-      live && (await startSmsServer(readSmsSet(live.set), (message) => sendSms(resolveSerial(serial), [message])))
-    try {
-      const args = maestroArgs({ flows: group.flows, serial: device, port, smsUrl: server?.url })
-      status = (await runMaestro(args, jobDir)) || status
-    } finally {
-      server?.close()
-    }
+    const headers = contents.filter(({ name }) => group.flows.includes(name)).map(({ content }) => content)
+    const names = headers.flatMap(
+      (content) => Object.keys({ ...flowDevice(content), ...flowThen(content)?.settings }) as DeviceSettingName[]
+    )
+    const work = () => runGroup(jobDir, group, headers, outputDir, serial, port)
+    const result = names.length
+      ? await withDeviceSettingsRestored(emulatorShell(resolveSerial(serial)), names, work)
+      : await work()
+    status = result || status
   }
+  console.log(`\nScreenshots, recordings and Maestro's logs are in ${outputDir}`)
   return status
 }
 
@@ -218,6 +304,7 @@ async function main(argv: string[]): Promise<number> {
   return run(job as MaestroJob, filter, values.serial, parsePort(values.port), values.update ?? false)
 }
 
+stopOnSignals()
 main(process.argv.slice(2)).then(
   (code) => {
     process.exitCode = code
