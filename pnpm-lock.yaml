@@ -20,9 +20,6 @@ importers:
       '@expo-google-fonts/inter-tight':
         specifier: ^0.4.2
         version: 0.4.2
-      '@expo-google-fonts/manrope':
-        specifier: ^0.4.3
-        version: 0.4.3
       '@expo-google-fonts/space-grotesk':
         specifier: ^0.4.1
         version: 0.4.1
@@ -1427,9 +1424,6 @@ packages:
 
   '@expo-google-fonts/inter@0.4.3':
     resolution: {integrity: sha512-wXmsU0xo/mE4B6MblYXLa0QAXbSnkHXqqaX31sXVbI2ZH9A+dMX7zukR+a0UeU3s46GdUt9ehZtsqKsJoDoptw==}
-
-  '@expo-google-fonts/manrope@0.4.3':
-    resolution: {integrity: sha512-Jvu9AYoSfjum1maq5JT01OLj1xlr90/tmb+6beHRhL1bC/lYzXMrieH6PzACP7YcE03PT9/Ks9l0WphoLEV/wg==}
 
   '@expo-google-fonts/space-grotesk@0.4.1':
     resolution: {integrity: sha512-ZVQYw4Ok/pgcSJiufP8oRZE3AVxS9xtmKEUfsurbHkHNdMc/GA1gDXP9G4Cr7KL4KqSc0haexR2TuMigotCn4Q==}
@@ -8818,8 +8812,6 @@ snapshots:
   '@expo-google-fonts/inter-tight@0.4.2': {}
 
   '@expo-google-fonts/inter@0.4.3': {}
-
-  '@expo-google-fonts/manrope@0.4.3': {}
 
   '@expo-google-fonts/space-grotesk@0.4.1': {}
 

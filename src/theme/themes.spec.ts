@@ -115,6 +115,16 @@ describe('themes', () => {
     }
   })
 
+  it('embeds no font that no theme names', () => {
+    const named = Object.values(themes).flatMap(({ fonts }) => [
+      ...Object.values(fonts.display),
+      ...Object.values(fonts.body),
+      fonts.mono,
+    ])
+
+    expect(embeddedFonts.filter((name) => !named.includes(name))).toEqual([])
+  })
+
   it('embeds only font files that exist', () => {
     for (const file of embeddedFontFiles) {
       expect({ file, exists: existsSync(path.join(__dirname, '../..', file)) }).toEqual({ file, exists: true })

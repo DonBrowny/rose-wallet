@@ -89,13 +89,8 @@ const config: ExpoConfig = {
           'node_modules/@expo-google-fonts/space-grotesk/600SemiBold/SpaceGrotesk_600SemiBold.ttf',
           'node_modules/@expo-google-fonts/inter-tight/500Medium/InterTight_500Medium.ttf',
           'node_modules/@expo-google-fonts/inter-tight/600SemiBold/InterTight_600SemiBold.ttf',
-          // Legacy theme, until it is removed.
-          'node_modules/@expo-google-fonts/manrope/400Regular/Manrope_400Regular.ttf',
-          'node_modules/@expo-google-fonts/manrope/600SemiBold/Manrope_600SemiBold.ttf',
-          'node_modules/@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf',
-          'node_modules/@expo-google-fonts/manrope/800ExtraBold/Manrope_800ExtraBold.ttf',
+          // Message text and the cells of a statement, in every theme.
           'node_modules/@expo-google-fonts/ibm-plex-mono/500Medium/IBMPlexMono_500Medium.ttf',
-          'node_modules/@expo-google-fonts/ibm-plex-mono/700Bold/IBMPlexMono_700Bold.ttf',
         ],
       },
     ],
