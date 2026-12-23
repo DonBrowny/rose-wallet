@@ -107,7 +107,29 @@ describe('withDeviceSettingsRestored', () => {
     await expect(withDeviceSettingsRestored(shell, ['night', 'font', 'nav'], async () => 0)).rejects.toThrow(
       "Could not put the emulator's settings back. Do it with:\nadb shell settings delete system font_scale"
     )
-    expect(lastThree(shell)).toEqual(RESTORED)
+    const written = shell.mock.calls.map(([command]) => command)
+    expect(written).toEqual(expect.arrayContaining(RESTORED))
+  })
+
+  it('tries again when a second Ctrl-C stops the command that puts one back', async () => {
+    const shell = phone()
+    let isStopped = false
+    shell.mockImplementation((command) => {
+      if (command === RESTORED[1] && !isStopped) {
+        isStopped = true
+        throw new Error('SIGINT')
+      }
+      return phone()(command)
+    })
+
+    await withDeviceSettingsRestored(shell, ['night', 'font', 'nav'], async () => 0)
+
+    expect(shell.mock.calls.slice(-4).map(([command]) => command)).toEqual([
+      RESTORED[0],
+      RESTORED[1],
+      RESTORED[1],
+      RESTORED[2],
+    ])
   })
 
   it('changes nothing when a setting cannot be read', async () => {

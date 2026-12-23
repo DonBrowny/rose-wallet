@@ -248,6 +248,17 @@ describe('the screen flows', () => {
   })
 })
 
+describe('the scripts that run the flows', () => {
+  // The tsx command ends the runner by force when a signal finds it waiting for adb, before it has put anything back.
+  it('start Node themselves, not through the tsx command', () => {
+    const { scripts } = JSON.parse(fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8'))
+    const runners = Object.values<string>(scripts).filter((script) => script.includes('tools/maestro/main.ts'))
+
+    expect(runners).toHaveLength(3)
+    for (const script of runners) expect(script).toMatch(/^node .*--import tsx tools/)
+  })
+})
+
 describe('groupFlowsBySeed', () => {
   it('runs the flows without a seed first, together, then one group per seed', () => {
     expect(

@@ -81,16 +81,24 @@ export function writeDeviceSettings(shell: Shell, settings: DeviceSettings): voi
   for (const name of namesOf(settings)) shell(settingOf(name).write(settings[name]!))
 }
 
-/** As writeDeviceSettings, but one that fails does not keep the others from being put back. Says which were not. */
+/** A second Ctrl-C stops the adb command that is putting a setting back: it is tried again. */
+const RESTORE_TRIES = 3
+
+/** Puts the settings back. One that fails does not keep the others from it; it says which were not. */
 function restoreDeviceSettings(shell: Shell, before: DeviceSettings): void {
-  const left = namesOf(before).filter((name) => {
-    try {
-      writeDeviceSettings(shell, { [name]: before[name] })
-      return false
-    } catch {
-      return true
+  function restore(name: DeviceSettingName): boolean {
+    for (let tries = 0; tries < RESTORE_TRIES; tries += 1) {
+      try {
+        writeDeviceSettings(shell, { [name]: before[name] })
+        return true
+      } catch {
+        // Tried again, or reported below.
+      }
     }
-  })
+    return false
+  }
+
+  const left = namesOf(before).filter((name) => !restore(name))
   if (left.length) {
     const commands = left.map((name) => `adb shell ${settingOf(name).write(before[name]!)}`)
     throw new Error(`Could not put the emulator's settings back. Do it with:\n${commands.join('\n')}`)
