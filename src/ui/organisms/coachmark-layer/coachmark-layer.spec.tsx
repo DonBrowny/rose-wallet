@@ -1,3 +1,4 @@
+import { mockActiveTheme } from '@/test-utils/active-theme'
 import { answerMeasure } from '@/test-utils/answer-measure'
 import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
@@ -122,6 +123,18 @@ describe('CoachmarkLayer', () => {
 
     boxes['coachmark-tip'] = { x: 20, y: 0, width: 372, height: 120 }
     await rerender(<UnderCard text='Short.' />)
+    expect(styleOf('coachmark-tip').bottom).toBeUndefined()
+  })
+
+  it('measures an open tip anew when the theme changes: its font can take fewer lines', async () => {
+    const theme = mockActiveTheme('light')
+    boxes['coachmark-element'] = { x: 20, y: 380, width: 372, height: 140 }
+    boxes['coachmark-tip'] = { x: 20, y: 0, width: 372, height: 240 }
+    await render(<UnderCard />)
+    expect(styleOf('coachmark-tip').top).toBeUndefined()
+
+    boxes['coachmark-tip'] = { x: 20, y: 0, width: 372, height: 120 }
+    await theme.change('dark')
     expect(styleOf('coachmark-tip').bottom).toBeUndefined()
   })
 

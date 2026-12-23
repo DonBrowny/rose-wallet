@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { AccessibilityInfo, BackHandler, PixelRatio, Pressable, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
-import { UnistylesRuntime, withUnistyles } from 'react-native-unistyles'
+import { UnistylesRuntime, useUnistyles, withUnistyles } from 'react-native-unistyles'
 import { scrimProps, styles, type AnchorRadius } from './coachmark-layer.styles'
 import { placeCoachmark, scrimPath, type Box, type Size } from './place-coachmark'
 
@@ -124,13 +124,21 @@ export function CoachmarkLayer({
   testID,
   ...tip
 }: CoachmarkLayerProps) {
+  const { rt } = useUnistyles()
   const layerRef = useRef<ViewRef>(null)
   const tipRef = useRef<ViewRef>(null)
   const contentRef = useRef<ViewRef>(null)
   const [measured, setMeasured] = useState<Measured>()
   const [tallest, setTallest] = useState<TipHeight>()
-  // What the tip's height depends on, besides the side it is on.
-  const content = [tip.title, tip.text, tip.nextLabel, measured?.layer.width, PixelRatio.getFontScale()].join('|')
+  // What the tip's height depends on, besides the side it is on. The theme sets the weight of its text.
+  const content = [
+    tip.title,
+    tip.text,
+    tip.nextLabel,
+    measured?.layer.width,
+    PixelRatio.getFontScale(),
+    rt.themeName,
+  ].join('|')
 
   const measure = useCallback(() => {
     measureNow(layerRef.current, (layer) =>
