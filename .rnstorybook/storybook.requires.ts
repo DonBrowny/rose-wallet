@@ -9,17 +9,6 @@ import { start, updateView, type View, type Features } from '@storybook/react-na
 const normalizedStories = [
   {
     titlePrefix: "",
-    directory: "./src/components",
-    files: "**/*.stories.tsx",
-    importPathMatcher: /^\.(?:(?:^|\/|(?:(?:(?!(?:^|\/)\.).)*?)\/)(?!\.)(?=.)[^/]*?\.stories\.tsx)$/,
-    req: require.context(
-      '../src/components',
-      true,
-      /^\.(?:(?:^|\/|(?:(?:(?!(?:^|\/)\.).)*?)\/)(?!\.)(?=.)[^/]*?\.stories\.tsx)$/
-    ),
-  },
-  {
-    titlePrefix: "",
     directory: "./src/ui",
     files: "**/*.stories.tsx",
     importPathMatcher: /^\.(?:(?:^|\/|(?:(?:(?!(?:^|\/)\.).)*?)\/)(?!\.)(?=.)[^/]*?\.stories\.tsx)$/,
