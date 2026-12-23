@@ -1,6 +1,6 @@
 // Keep this import first: it sets up polyfills that must run before any other Storybook package loads.
 import { view } from './storybook.requires'
-import type { InitialSelection } from '@storybook/react-native'
+import { theme, type InitialSelection } from '@storybook/react-native'
 import { createMMKV } from 'react-native-mmkv'
 
 // Its own MMKV file, so the gallery never writes to the app's storage.
@@ -18,6 +18,8 @@ const storage = {
 export function createStorybookUI(initialStoryId?: string) {
   return view.getStorybookUI({
     storage,
+    // Its own light look, whatever the app's theme: by itself it follows Android's light or dark, which the app sets.
+    theme,
     initialSelection: initialStoryId as InitialSelection | undefined,
   })
 }
