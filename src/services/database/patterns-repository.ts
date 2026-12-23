@@ -91,12 +91,6 @@ export async function getPatterns(): Promise<PatternsByStatus> {
   }
 }
 
-export async function getPatternByName(name: string) {
-  const db = getDrizzleDb()
-  const rows = await db.select().from(patterns).where(eq(patterns.name, name))
-  return rows[0]
-}
-
 /** Links SMS that have no pattern yet (getUnlinkedSms). */
 export async function insertPatternSmsLinks(links: NewPatternSmsGroup[]): Promise<void> {
   if (links.length === 0) return

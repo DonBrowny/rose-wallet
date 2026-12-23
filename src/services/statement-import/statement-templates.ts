@@ -34,11 +34,6 @@ export async function loadStatementTemplates(db: AppDb): Promise<StatementTempla
   ]
 }
 
-/** The user's templates. A row whose definition is not valid JSON is skipped. */
-export async function loadUserTemplates(db: AppDb): Promise<StatementTemplate[]> {
-  return (await loadUserTemplateRows(db)).map((entry) => entry.template)
-}
-
 /** The user's templates, oldest first, and the defaults, each with the copy that replaces it. */
 export async function listStatementTemplates(db: AppDb): Promise<StatementTemplateList> {
   const user = await loadUserTemplateRows(db)
@@ -82,6 +77,7 @@ export async function deleteUserTemplate(db: AppDb, rowId: number): Promise<void
   await db.delete(statementTemplates).where(eq(statementTemplates.id, rowId))
 }
 
+/** The user's templates, oldest first. A row whose definition is not valid JSON is skipped. */
 async function loadUserTemplateRows(db: AppDb): Promise<UserStatementTemplate[]> {
   const rows = await db.select().from(statementTemplates)
   return rows
