@@ -24,36 +24,6 @@ jest.mock('react-native-quick-crypto', () => ({
   pbkdf2Sync: jest.fn(() => Buffer.alloc(32)),
 }))
 
-// Mock zustand immer middleware to behave as a no-proxy mutate helper in tests
-// It converts set(fn) where fn mutates a draft into a full state replacement
-jest.mock('zustand/middleware/immer', () => ({
-  __esModule: true,
-  immer: (initializer) => (set, get, api) => {
-    const deepClone = (value) => {
-      if (Array.isArray(value)) return value.map(deepClone)
-      if (value && typeof value === 'object') {
-        const out = {}
-        for (const key of Object.keys(value)) out[key] = deepClone(value[key])
-        return out
-      }
-      return value
-    }
-    return initializer(
-      (fnOrPartial, replace) => {
-        if (typeof fnOrPartial === 'function') {
-          const draft = deepClone(get())
-          fnOrPartial(draft)
-          set(draft, true)
-          return
-        }
-        set(fnOrPartial, replace)
-      },
-      get,
-      api
-    )
-  },
-}))
-
 // @gorhom/bottom-sheet: the library's own mock, with a BottomSheetModal that behaves like the real one
 // where specs need it. Its content shows only between present() and dismiss(); present() then calls
 // onChange(0); dismiss() calls onDismiss, as a swipe down or a dismiss does in the app; it draws the handle, background and

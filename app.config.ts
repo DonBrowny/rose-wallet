@@ -6,9 +6,8 @@ const STORE_PROFILES = ['beta', 'production']
 
 /**
  * Permissions Expo and the libraries declare that a store build does not use. The statement picker and the
- * CSV export go through the system's file picker and share sheet, which need no storage permission. expo-image
- * (Glide) watches the network only when it may. Development builds keep them all: they load the code from Metro,
- * and the dev menu draws over other apps.
+ * CSV export go through the system's file picker and share sheet, which need no storage permission. Development
+ * builds keep them all: they load the code from Metro, and the dev menu draws over other apps.
  */
 const STORE_BLOCKED_PERMISSIONS = [
   'android.permission.INTERNET',
@@ -95,7 +94,6 @@ const config: ExpoConfig = {
       },
     ],
     'expo-sqlite',
-    'expo-image',
     'expo-status-bar',
   ],
   experiments: {
