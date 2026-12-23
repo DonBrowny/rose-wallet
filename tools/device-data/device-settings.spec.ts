@@ -149,7 +149,7 @@ describe('withDeviceSettingsRestored', () => {
     })
 
     await expect(withDeviceSettingsRestored(shell, ['night', 'font', 'nav'], async () => 0)).rejects.toThrow(
-      "Could not put the emulator's settings back. Do it with:\nadb shell settings delete system font_scale"
+      "Could not put the emulator's settings back. Do it with:\nadb shell 'settings delete system font_scale'"
     )
     const written = shell.mock.calls.map(([command]) => command)
     expect(written).toEqual(expect.arrayContaining(RESTORED))

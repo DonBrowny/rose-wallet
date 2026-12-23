@@ -121,7 +121,8 @@ function restoreDeviceSettings(shell: Shell, before: DeviceSettings): void {
 
   const left = namesOf(before).filter((name) => !restore(name))
   if (left.length) {
-    const commands = left.map((name) => `adb shell ${settingOf(name).write(before[name]!)}`)
+    // Quoted, so the Mac's shell passes all of it on: it would run what comes after a `&&` itself.
+    const commands = left.map((name) => `adb shell '${settingOf(name).write(before[name]!)}'`)
     throw new Error(`Could not put the emulator's settings back. Do it with:\n${commands.join('\n')}`)
   }
 }
