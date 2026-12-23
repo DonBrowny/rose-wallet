@@ -7,6 +7,7 @@ import { PatternDiscoveryService } from '@/services/sms-parsing/pattern-discover
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import type { ReviewTxn } from '@/types/sms-parsing'
 import { encryptText, setEncryptionSecret } from '@/utils/crypto/secure-text'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { Platform } from 'react-native'
 import { readSMS, type SMSMessage } from 'rose-sms-reader'
@@ -241,4 +242,56 @@ describe('a message that is read again', () => {
 
     expect(await readAgain()).toEqual([[], [], []])
   })
+})
+
+// Android allows a message with no text or no sender, whatever the reader's types say.
+it('reads past a message with no text or no sender, and stores neither', async () => {
+  store(upi('250', 'shop@upi'), NOW - MINUTE)
+  store(upi('99', 'nobody@upi'), NOW - MINUTE)
+  store('', NOW - MINUTE)
+  Object.assign(inbox[1], { address: null })
+  Object.assign(inbox[2], { body: null })
+
+  expect(await amounts()).toEqual([250])
+  expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW)
+  expect(await PatternDiscoveryService.scan()).toEqual({ formatsFound: 1 })
+  expect(await local.db.select().from(smsMessages)).toHaveLength(1)
+})
+
+it('stores a message once when two reads for the review and a scan overlap in time', async () => {
+  store(upi('250', 'shop@upi'), NOW - MINUTE)
+  store(upi('99', 'other@upi'), NOW - MINUTE)
+  // Each read gets its messages only once all three have asked.
+  let release = () => {}
+  const allAsked = new Promise<void>((resolve) => (release = resolve))
+  jest.mocked(readSMS).mockClear()
+  jest.mocked(readSMS).mockImplementation(async () => {
+    if (jest.mocked(readSMS).mock.calls.length === 3) release()
+    await allAsked
+    return { messages: inbox }
+  })
+
+  const [first, second, scan] = await Promise.all([amounts(), amounts(), PatternDiscoveryService.scan()])
+
+  expect(first.sort()).toEqual([250, 99])
+  expect(second.sort()).toEqual([250, 99])
+  expect(scan).toEqual({ formatsFound: 1 })
+  expect(await local.db.select().from(smsMessages)).toHaveLength(2)
+  expect(await fetchMessageFormats()).toEqual([expect.objectContaining({ messages: 2 })])
+})
+
+it('leaves the last-read time alone when the messages cannot be stored, and the next read has them', async () => {
+  await fetchSMSTransactions()
+  at(NOW + HOUR)
+  store(upi('250', 'shop@upi'), NOW + MINUTE)
+  jest.spyOn(local.db, 'insert').mockImplementationOnce(() => {
+    throw new Error('disk')
+  })
+
+  await expect(fetchSMSTransactions()).rejects.toThrow('disk')
+  expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW)
+
+  at(NOW + 2 * HOUR)
+  expect(await amounts()).toEqual([250])
+  expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW + 2 * HOUR)
 })

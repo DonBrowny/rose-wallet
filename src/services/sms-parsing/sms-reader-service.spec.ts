@@ -66,6 +66,21 @@ describe('SMSReaderService', () => {
       })
     })
 
+    it('reads on past a message that has no text', async () => {
+      ;(Platform as any).OS = 'android'
+      isAvailableMock.mockResolvedValueOnce(true)
+      readSMSMock.mockResolvedValueOnce({
+        messages: [
+          { id: '1', body: null, address: 'a', date: 1, read: true, type: 1 },
+          { id: '2', body: 'world', address: 'b', date: 2, read: true, type: 1 },
+        ],
+      })
+
+      const res = await SMSReaderService.readSMS({ startTimestamp: 1, endTimestamp: 2 })
+      expect(res.success).toBe(true)
+      expect(res.messages.map(({ body }) => body)).toEqual(['', 'world'])
+    })
+
     it('propagates failure with formatted error message', async () => {
       ;(Platform as any).OS = 'android'
       isAvailableMock.mockResolvedValueOnce(true)
