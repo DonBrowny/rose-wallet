@@ -92,7 +92,7 @@ export function ConfirmDialog({
           ref={heading}
           accessible
           accessibilityRole='header'
-          accessibilityLabel={`${title}. ${message}`}
+          accessibilityLabel={`${title}${/[.?!]$/.test(title) ? '' : '.'} ${message}`}
         >
           <Text variant='headingSm'>{title}</Text>
           <Text

@@ -157,7 +157,7 @@ describe('ConfirmDialog', () => {
     const send = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => {})
     await renderDialog()
 
-    const heading = screen.getByRole('header', { name: `${TITLE}. ${MESSAGE}` })
+    const heading = screen.getByRole('header', { name: `${TITLE} ${MESSAGE}` })
     await fireEvent(getByHostType('Modal'), 'show')
 
     expect(heading.props.accessible).toBe(true)
@@ -176,7 +176,7 @@ describe('ConfirmDialog', () => {
       (node) => node.props.accessible === true || !!node.props.accessibilityRole
     )
     expect(elements.map((node) => node.props.accessibilityRole)).toEqual(['header', 'button', 'button'])
-    expect(elements[0].props.accessibilityLabel).toBe(`${TITLE}. ${MESSAGE}`)
+    expect(elements[0].props.accessibilityLabel).toBe(`${TITLE} ${MESSAGE}`)
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy()

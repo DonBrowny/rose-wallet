@@ -21,10 +21,15 @@ export interface BudgetPromptProps {
 
 /** The top of Home when no budget is set (24-Home-no-budget): what is spent, and a card that asks for a budget. */
 export function BudgetPrompt({ month, spent, count, daysLeft, onSetBudget, testID }: BudgetPromptProps) {
+  const amount = Math.round(spent).toLocaleString('en-IN')
+  const figures = `${count.toLocaleString('en-IN')} ${count === 1 ? 'expense' : 'expenses'} · ${daysLeftLabel(daysLeft)}`
+
   return (
     <View testID={testID}>
       <View
         accessible
+        // One label, so TalkBack does not read the ₹ and the number apart.
+        accessibilityLabel={`Spent in ${month}, ₹${amount}, ${figures}`}
         style={styles.month}
       >
         <Text
@@ -40,14 +45,14 @@ export function BudgetPrompt({ month, spent, count, daysLeft, onSetBudget, testI
           >
             ₹
           </Text>
-          <Text variant='amountLg'>{Math.round(spent).toLocaleString('en-IN')}</Text>
+          <Text variant='amountLg'>{amount}</Text>
         </View>
         <Text
           variant='caption'
           tone='muted'
           style={styles.figures}
         >
-          {`${count.toLocaleString('en-IN')} ${count === 1 ? 'expense' : 'expenses'} · ${daysLeftLabel(daysLeft)}`}
+          {figures}
         </Text>
       </View>
       <Surface style={styles.card}>
