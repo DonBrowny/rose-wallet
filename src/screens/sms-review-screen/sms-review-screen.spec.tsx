@@ -537,6 +537,30 @@ it('explains that SMS access is off, never asks by itself, and reads once it is 
   expect(left()).toBe('1 left')
 })
 
+it('says that it reads the messages after SMS access is allowed, never that the queue is clear', async () => {
+  arrive(upi('250.00', 'swiggy@icici'), 1)
+  setAccess(false)
+  jest.mocked(allowSmsAccess).mockImplementation(async () => {
+    setAccess(true)
+    return true
+  })
+  await renderScreen()
+
+  let endRead = () => {}
+  jest.mocked(SMSService.getTransactionalSMS).mockImplementationOnce(async () => {
+    await new Promise<void>((resolve) => (endRead = resolve))
+    return { success: true, sms: inbox, totalSMSRead: 1, filteredSMSCount: 1, errors: [] }
+  })
+  await press('Allow SMS access')
+  await settle()
+  expect(screen.queryByText('Queue clear')).toBeNull()
+  expect(screen.getByTestId('review-loading')).toBeTruthy()
+
+  await act(async () => endRead())
+  await cardShows()
+  expect(left()).toBe('1 left')
+})
+
 it('shows an error of its own when the messages cannot be read, and tries again', async () => {
   arrive(upi('250.00', 'swiggy@icici'), 1)
   failReads()

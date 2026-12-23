@@ -92,8 +92,9 @@ export function SmsReviewScreen() {
   // Without the category list every spend would be filed under Other, so there is no card before there is one. The
   // merchants' categories and the last uses only suggest: a card goes without them once reading them has failed here.
   const inboxFailed = data?.inbox === 'failed'
-  // With nothing to show but the failed read, reading again is loading again.
-  const isRetrying = inboxFailed && queue?.length === 0 && isFetching
+  // Nothing waits, and the messages were not read last time: they failed, or access has just been allowed. Until this
+  // read ends nobody knows whether the queue is clear.
+  const isRetrying = data?.inbox !== 'read' && granted && queue?.length === 0 && isFetching
   const isReady =
     queue &&
     !isRetrying &&
