@@ -7,8 +7,13 @@ import ts from 'typescript'
 
 const FOLDERS = ['app', 'screens', 'ui', 'hooks', 'theme', 'utils', 'services']
 
-/** Messages for the log, never shown: the code calls message formats patterns. */
-const LOGGED = [/^services\/migrations\//, /^services\/sms-parsing\/pattern-approval-service\.ts$/]
+/**
+ * Where "pattern" may stay: it is what the code calls a message format. These are messages for the log and a
+ * migration's id. The id can show: when a migration fails, the app cannot start, and the small line with the technical
+ * reason names it ("App migration error: pattern-samples-encryption: …", migration-runner.ts). That line is for a bug
+ * report.
+ */
+const INTERNAL = [/^services\/migrations\//, /^services\/sms-parsing\/pattern-approval-service\.ts$/]
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -18,36 +23,58 @@ function sourceFiles(dir: string): string[] {
   })
 }
 
-/** What JSX and strings say in a file, with `…` for a value. Not what they are used for: a style name comes too. */
-function textsIn(source: string, fileName = 'file.tsx'): string[] {
-  const texts: string[] = []
+interface FoundText {
+  text: string
+  /** Written between tags, so it shows whatever it looks like. Any other string may be a style name or a test ID. */
+  inJsx: boolean
+}
+
+/** Between tags, also as `{'text'}` or `{one ? 'text' : 'texts'}`. */
+function isInJsx(node: ts.Node): boolean {
+  const { parent } = node
+  if (ts.isJsxText(node)) return true
+  if (ts.isConditionalExpression(parent)) return parent.condition !== node && isInJsx(parent)
+  if (ts.isBinaryExpression(parent)) {
+    return /^(&&|\|\||\?\?)$/.test(parent.operatorToken.getText()) && isInJsx(parent)
+  }
+  if (ts.isParenthesizedExpression(parent) || ts.isTemplateSpan(parent) || ts.isTemplateExpression(parent)) {
+    return isInJsx(parent)
+  }
+  return ts.isJsxExpression(parent) && (ts.isJsxElement(parent.parent) || ts.isJsxFragment(parent.parent))
+}
+
+/** What JSX and strings say in a file, with `…` for a value. */
+function textsIn(source: string, fileName = 'file.tsx'): FoundText[] {
+  const texts: FoundText[] = []
   function visit(node: ts.Node) {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isLiteralTypeNode(node)) return
     if (ts.isJsxText(node) || ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-      texts.push(node.text)
+      texts.push({ text: node.text, inJsx: isInJsx(node) })
     } else if (ts.isTemplateExpression(node)) {
-      texts.push([node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join('…'))
+      const text = [node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join('…')
+      texts.push({ text, inJsx: isInJsx(node) })
     }
     ts.forEachChild(node, visit)
   }
   visit(ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true))
-  return texts.map((text) => text.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  return texts.map((found) => ({ ...found, text: found.text.replace(/\s+/g, ' ').trim() })).filter(({ text }) => text)
 }
 
 const texts = FOLDERS.flatMap((folder) => sourceFiles(path.join(__dirname, folder))).flatMap((file) => {
   const name = path.relative(__dirname, file).split(path.sep).join('/')
-  return textsIn(readFileSync(file, 'utf8'), name).map((text) => ({ name, text }))
+  return textsIn(readFileSync(file, 'utf8'), name).map((found) => ({ name, ...found }))
 })
 
-// A text a person reads has a space, or starts with a capital. `/(shared)/patterns` and test IDs do not.
-const isRead = (text: string) => !text.startsWith('/') && /\s|^[A-Z]/.test(text)
+// Text between tags is always read. Any other string is when it has a space or starts with a capital:
+// `/(shared)/patterns` and test IDs do not.
+const isRead = ({ text, inJsx }: FoundText) => inJsx || (!text.startsWith('/') && /\s|^[A-Z]/.test(text))
 
 const NEVER = /\brosie\b|\bpatterns?\b|\bpdf\b|\bmessage cop(y|ies)\b/i
 
 describe('the wording of the app', () => {
   it('says Rose, message formats, and Excel or CSV', () => {
     const wrong = texts.filter(
-      ({ name, text }) => isRead(text) && NEVER.test(text) && !LOGGED.some((file) => file.test(name))
+      (found) => isRead(found) && NEVER.test(found.text) && !INTERNAL.some((file) => file.test(found.name))
     )
 
     expect(wrong).toEqual([])
@@ -85,10 +112,15 @@ describe('the wording of the app', () => {
     ["const label = 'Review 2 patterns'", true],
     ['const label = `Review ${count} patterns`', true],
     ["<Text>{'PDF or CSV'}</Text>", true],
+    ['<Text>patterns</Text>', true],
+    ["<Text>{'patterns'}</Text>", true],
+    ["<Text>{count} {count === 1 ? 'pattern' : 'patterns'}</Text>", true],
+    ["<Text>{kind === 'pattern' ? 'format' : 'message'}</Text>", false],
+    ["<View testID='patterns' />", false],
     ["router.push('/(shared)/patterns')", false],
     ["import { matchPattern } from '@/utils/pattern/match-pattern'", false],
     ['<Text>Review 2 message formats</Text>', false],
   ])('reads %s', (source, isWrong) => {
-    expect(textsIn(source).some((text) => isRead(text) && NEVER.test(text))).toBe(isWrong)
+    expect(textsIn(source).some((found) => isRead(found) && NEVER.test(found.text))).toBe(isWrong)
   })
 })

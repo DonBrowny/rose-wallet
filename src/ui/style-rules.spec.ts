@@ -3,6 +3,7 @@ import { extraDark } from '@/theme/extra-dark'
 import { light } from '@/theme/light'
 import { readdirSync, readFileSync } from 'fs'
 import path from 'path'
+import ts from 'typescript'
 
 // The style rules of the app (see README.md): colours, font families, radii and shadows come from the theme. Layout
 // numbers are allowed. They hold in all of src, except in the three theme files, which give the values, and in SQL and
@@ -58,9 +59,55 @@ function sourceFiles(dir: string): string[] {
 
 const colorTokens = new Set(Object.keys(light.colors))
 
-// A colour given as a string, unless the string names a theme colour (an Icon colour, for one).
-function hasNamedColor(line: string): boolean {
-  return [...line.matchAll(/[cC]olor\s*[:=]\s*\{?\s*['"`]([^'"`]*)['"`]/g)].some(([, value]) => !colorTokens.has(value))
+/** Props and style keys that take a colour: `color`, `borderColor`, `stopColor`…, and those of a drawing. */
+const COLOR_KEY = /^(\w*[cC]olor|fill|stroke)$/
+
+/** No colour at all. */
+const NO_COLOR = ['transparent', 'none']
+
+/** The strings an expression can come to: both sides of `a ? 'x' : 'y'`, not the ones it compares with. */
+function stringsOf(node: ts.Node | undefined): ts.StringLiteralLike[] {
+  if (!node) return []
+  if (ts.isStringLiteralLike(node)) return [node]
+  if (ts.isJsxExpression(node) || ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) {
+    return stringsOf(node.expression)
+  }
+  if (ts.isConditionalExpression(node)) return [...stringsOf(node.whenTrue), ...stringsOf(node.whenFalse)]
+  if (ts.isArrowFunction(node)) return stringsOf(node.body)
+  if (ts.isBinaryExpression(node)) {
+    if (/^(\?\?|\|\|)$/.test(node.operatorToken.getText())) return [...stringsOf(node.left), ...stringsOf(node.right)]
+    if (/^(&&|=)$/.test(node.operatorToken.getText())) return stringsOf(node.right)
+  }
+  return []
+}
+
+/** The lines that give a colour as a string, unless it names a theme colour (an Icon colour, for one). */
+function namedColorLines(source: string): number[] {
+  const file = ts.createSourceFile('file.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const lines: number[] = []
+  function check(name: ts.Node, value: ts.Node | undefined) {
+    if (!COLOR_KEY.test(name.getText().replace(/['"]/g, ''))) return
+    for (const string of stringsOf(value)) {
+      if (colorTokens.has(string.text) || NO_COLOR.includes(string.text)) continue
+      lines.push(file.getLineAndCharacterOfPosition(string.getStart()).line + 1)
+    }
+  }
+  function visit(node: ts.Node) {
+    if (
+      ts.isJsxAttribute(node) ||
+      ts.isPropertyAssignment(node) ||
+      ts.isVariableDeclaration(node) ||
+      ts.isBindingElement(node) ||
+      ts.isParameter(node)
+    ) {
+      check(node.name, node.initializer)
+    } else if (ts.isBinaryExpression(node) && ts.isPropertyAccessExpression(node.left)) {
+      if (node.operatorToken.kind === ts.SyntaxKind.EqualsToken) check(node.left.name, node.right)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return lines
 }
 
 // Every font the themes name, by family: 'Fraunces', 'SpaceGrotesk', 'IBMPlexMono'… plus the generic
@@ -85,7 +132,6 @@ const rules: [string, Rule][] = [
   // Also inside a longer string, such as a shadow's. `#126` in a string would be caught too: write it in a comment.
   ['hex colour', /['"`][^'"`]*#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b[^'"`]*['"`]/],
   ['rgb or hsl colour', /\b(rgba?|hsla?)\(/],
-  ['colour given by name', hasNamedColor],
   ['font family', /fontFamily\s*:\s*['"`]/],
   ['font family name', hasFontFamilyName],
   ['font weight', /fontWeight\s*:/],
@@ -173,6 +219,16 @@ describe('the style rules', () => {
     expect(offenders).toEqual([])
   })
 
+  it('find no colour given by name', () => {
+    const offenders = files
+      .filter(({ name }) => !THEME_FILES.includes(name))
+      .flatMap(({ name, source }) =>
+        namedColorLines(source).map((number) => `${name}:${number}  ${source.split('\n')[number - 1].trim()}`)
+      )
+
+    expect(offenders).toEqual([])
+  })
+
   it('find useUnistyles only in the files listed with a reason', () => {
     const offenders = files
       .filter(({ name, source }) => importsUseUnistyles(source) && !(name in USE_UNISTYLES_ALLOWED))
@@ -207,7 +263,6 @@ describe('the style rules catch', () => {
   const planted: Record<string, string[]> = {
     'hex colour': ["backgroundColor: '#1c6cff',", 'color: "#fff",', "const ring = '0 0 0 1px #cac0b0'"],
     'rgb or hsl colour': ["shadowColor: 'rgba(0,0,0,.2)',", 'color: hsl(210, 50%, 40%),'],
-    'colour given by name': ["color: 'white',", "<Icon icon={Plus} color='red' />"],
     'font family': ["fontFamily: 'Inter_400Regular',", 'fontFamily: `Fraunces`,'],
     'font family name': [
       "const display = 'Fraunces_500Medium'",
@@ -234,6 +289,28 @@ describe('the style rules catch', () => {
     expect(planted[name]?.length).toBeGreaterThan(0)
     for (const line of planted[name]) expect([line, breaks(rule, line)]).toEqual([line, true])
     for (const line of clean) expect([line, breaks(rule, line)]).toEqual([line, false])
+  })
+
+  it.each([
+    ["const style = { color: 'white' }", [1]],
+    ["const icon = <Icon icon={Plus} color='red' />", [1]],
+    ["const icon = <Icon icon={Plus} color={'red'} />", [1]],
+    ["const dot = <Circle fill='white' />", [1]],
+    ["const line = <Path stroke={on ? 'red' : 'blue'} />", [1, 1]],
+    ["const stop = <Stop stopColor='red' />", [1]],
+    ["const style = { color: on ? 'red' : 'blue' }", [1, 1]],
+    ["const style = {\n  borderColor: on\n    ? 'red'\n    : theme.colors.brand,\n}", [3]],
+    ["const style = { color: on ? theme.colors.brand : (off ?? 'red') }", [1]],
+    ["function Dot({ color = 'red' }) {}", [1]],
+    ["const icon = <Icon color={() => 'red'} />", [1]],
+    // Theme colours, no colour, and strings that are only compared.
+    ["const icon = <Icon color={on ? 'brand' : 'iconSubtle'} />", []],
+    ["const shape = <Path fill='none' stroke={theme.colors.brand} />", []],
+    ["const style = { backgroundColor: on ? theme.colors.brand : 'transparent' }", []],
+    ["const style = { color: tag === 'any' ? theme.colors.textSubtle : theme.colors.brand }", []],
+    ["const label = { title: 'red', colorName: 'Red' }", []],
+  ])('a colour given by name: %j', (source, lines) => {
+    expect(namedColorLines(source)).toEqual(lines)
   })
 
   it('a useUnistyles import, with other names beside it', () => {
