@@ -36,6 +36,10 @@ Import a component by its full path: `import { Text } from '@/ui/atoms/text/text
 - Show states that need a touch (pressed, focused) side by side in a story, so they can be compared
   with the board without pressing.
 - The theme bar above each story switches themes. Check every story in all three.
+- `text-contrast/` renders every story in each theme and checks the contrast of its text. Text under 4.5:1 fails, and
+  the few exceptions are listed in `check-stories.tsx`, each with its reason.
+- A theme change in the app does not mount the screens again, as the gallery does. Styles, `Icon` and `withUnistyles`
+  follow it. A value computed from the theme anywhere else (a constant, a `useMemo`) does not.
 - A story's own layout styles go in a `storyStyles` stylesheet at the bottom of the story file. The
   style rules apply to it too.
 - Specs render every story at least once: `const { Playground, Tones } = composeStories(stories)`.
