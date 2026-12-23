@@ -2,6 +2,7 @@ import { useIsKeyboardShown } from '@/hooks/use-is-keyboard-shown'
 import { Scrim } from '@/ui/atoms/scrim/scrim'
 import { Text, type TextRef } from '@/ui/atoms/text/text'
 import { ActionPair, type ActionPairProps } from '@/ui/molecules/action-pair/action-pair'
+import { useToastFooter } from '@/ui/molecules/toast/toast-footer'
 import {
   BottomSheetModal,
   BottomSheetScrollView,
@@ -13,7 +14,7 @@ import { useCallback, useEffect, useRef, type ReactNode } from 'react'
 import { AccessibilityInfo, BackHandler, View } from 'react-native'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { UnistylesRuntime } from 'react-native-unistyles'
-import { styles } from './bottom-sheet.styles'
+import { HANDLE_HEIGHT, styles } from './bottom-sheet.styles'
 import { useHideBehindSheet } from './sheet-host'
 
 export interface BottomSheetProps {
@@ -36,7 +37,7 @@ export interface BottomSheetProps {
   scrollable?: boolean
   /**
    * The sheet's content. The grabber gets `${testID}-handle`, the panel behind it `${testID}-background`,
-   * the Scrim `${testID}-scrim`.
+   * the Scrim `${testID}-scrim`, the action pair with the room around it `${testID}-actions`.
    */
   testID?: string
 }
@@ -84,6 +85,10 @@ export function BottomSheet({
   useHideBehindSheet(visible)
   // The sheet's foot loses the bottom inset as the keyboard rises: the keyboard covers the navigation bar.
   const isKeyboardShown = useIsKeyboardShown()
+  // Toasts show over sheets. They sit above the sheet's buttons, or above a whole sheet of options, which has no buttons
+  // and does not scroll. What scrolls can be moved clear of a toast.
+  const isAllFoot = !actions && !scrollable
+  const keepToastsAbove = useToastFooter({ isShown: visible, above: isAllFoot ? HANDLE_HEIGHT : 0 })
 
   // The library does not listen for the Android back button: close the sheet on it while it is open.
   useEffect(() => {
@@ -134,7 +139,8 @@ export function BottomSheet({
     <View
       testID={testID}
       accessibilityViewIsModal
-      style={styles.sheet(isKeyboardShown)}
+      onLayout={isAllFoot ? keepToastsAbove : undefined}
+      style={[styles.sheet, actions ? undefined : styles.foot(isKeyboardShown)]}
     >
       {label ? (
         <Text
@@ -160,10 +166,13 @@ export function BottomSheet({
       ) : null}
       {children}
       {actions ? (
-        <ActionPair
-          {...actions}
-          style={styles.actions}
-        />
+        <View
+          testID={testID ? `${testID}-actions` : undefined}
+          onLayout={keepToastsAbove}
+          style={[styles.actions, styles.foot(isKeyboardShown)]}
+        >
+          <ActionPair {...actions} />
+        </View>
       ) : null}
     </View>
   )

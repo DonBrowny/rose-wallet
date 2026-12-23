@@ -4,12 +4,10 @@ import { useNow } from '@/hooks/use-now'
 import { useSaveTypedExpense } from '@/hooks/use-save-typed-expense'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { ManualEntryView } from '@/ui/organisms/manual-entry-view/manual-entry-view'
-import { ENTRY_FOOTER_HEIGHT } from '@/ui/organisms/manual-entry-view/manual-entry-view.styles'
 import { typeAmount } from '@/utils/expense/type-amount'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Keyboard } from 'react-native'
-import { UnistylesRuntime } from 'react-native-unistyles'
 
 /** Type in an expense that no message or statement brings. Save goes Home, whose totals have it at once. */
 export function ManualEntryScreen() {
@@ -19,12 +17,7 @@ export function ManualEntryScreen() {
   const now = useNow()
   const saveExpense = useSaveTypedExpense({
     onSuccess: () => showToast({ message: 'Expense saved' }),
-    onError: () =>
-      showToast({
-        message: 'Couldn’t save the expense',
-        tone: 'warning',
-        bottomOffset: ENTRY_FOOTER_HEIGHT + UnistylesRuntime.insets.bottom,
-      }),
+    onError: () => showToast({ message: 'Couldn’t save the expense', tone: 'warning' }),
   })
   const [amount, setAmount] = useState('')
   const [pickedId, setPickedId] = useState<number | null>(null)

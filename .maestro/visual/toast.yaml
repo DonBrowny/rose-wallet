@@ -1,0 +1,55 @@
+# Visual test of a toast above a footer (#184) against its baselines: with Undo over two buttons, and a long message over
+# a footer with a line of its own, 360 dp wide. Cropped to the story's fixed frame.
+#
+# NOT YET RUN on a device: its baselines are not recorded yet, so it fails until they are.
+#
+#   pnpm test:visual toast           compare
+#   pnpm test:visual:update toast    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Toast above a footer looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-toast--above-footer in light
+    env:
+      STORY: molecules-toast--above-footer
+      THEME: light
+      CROP: toast-frame
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-toast--above-footer in dark
+    env:
+      STORY: molecules-toast--above-footer
+      THEME: dark
+      CROP: toast-frame
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-toast--above-footer in extraDark
+    env:
+      STORY: molecules-toast--above-footer
+      THEME: extraDark
+      CROP: toast-frame
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-toast--long-above-footer in light
+    env:
+      STORY: molecules-toast--long-above-footer
+      THEME: light
+      CROP: toast-frame
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-toast--long-above-footer in dark
+    env:
+      STORY: molecules-toast--long-above-footer
+      THEME: dark
+      CROP: toast-frame
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-toast--long-above-footer in extraDark
+    env:
+      STORY: molecules-toast--long-above-footer
+      THEME: extraDark
+      CROP: toast-frame

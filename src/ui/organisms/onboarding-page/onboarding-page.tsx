@@ -1,5 +1,6 @@
 import { StepDots } from '@/ui/atoms/step-dots/step-dots'
 import { KEYBOARD_ROOM } from '@/ui/molecules/close-match-note/close-match-note'
+import { useToastFooter } from '@/ui/molecules/toast/toast-footer'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
@@ -21,6 +22,8 @@ export interface OnboardingPageProps {
 
 /** A page of onboarding (01 to 03): the step bars, the content, and the actions at the foot. */
 export function OnboardingPage({ step, children, footer, testID }: OnboardingPageProps) {
+  const keepToastsAbove = useToastFooter()
+
   return (
     <View
       testID={testID}
@@ -51,6 +54,7 @@ export function OnboardingPage({ step, children, footer, testID }: OnboardingPag
       </KeyboardAwareScrollView>
       <View
         testID={testID ? `${testID}-footer` : undefined}
+        onLayout={keepToastsAbove}
         style={styles.footer}
       >
         {footer}

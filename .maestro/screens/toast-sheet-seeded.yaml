@@ -1,0 +1,38 @@
+# Screen test of a toast while a sheet is open (#184), on the `standard` seed: "Expense deleted" is up for 8 s when the
+# add button opens its sheet. The sheet has no buttons at its foot, so the toast sits above all of it, and the lowest
+# option can be tapped.
+#
+# NOT YET RUN on a device. It must fail without the fix, at the lowest option. If the second `Expense deleted` check
+# fails with the fix, look at the time first: the steps since the toast must take less than its 8 s.
+#
+#   pnpm test:screens toast-sheet-seeded
+#
+# seed: standard changes-data
+appId: com.rosewallet.app
+name: A tap in a sheet while a toast is up
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet:///expenses'
+- extendedWaitUntil:
+    visible:
+      id: 'expenses-row-0'
+    timeout: 10000
+- tapOn:
+    id: 'expenses-row-0'
+- tapOn: 'Delete expense'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible: 'Expense deleted'
+    timeout: 5000
+- tapOn:
+    id: 'expenses-add'
+- assertVisible: 'Excel or CSV, read on this phone'
+- assertVisible: 'Expense deleted'
+- tapOn: 'Excel or CSV, read on this phone'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 10000

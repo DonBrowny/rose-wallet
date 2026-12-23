@@ -6,7 +6,7 @@ import { StyleSheet } from 'react-native-unistyles'
 const FOOTER_PADDING_TOP = 10
 const FOOTER_PADDING_BOTTOM = 18
 
-/** Save and the room around it, without the navigation bar: a toast sits above it. */
+/** Save and the room around it, without the navigation bar: for the story of a toast above it. */
 export const ENTRY_FOOTER_HEIGHT = FOOTER_PADDING_TOP + BUTTON_HEIGHT.md + FOOTER_PADDING_BOTTOM
 
 export const styles = StyleSheet.create((theme, rt) => ({

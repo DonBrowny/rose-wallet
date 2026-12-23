@@ -134,7 +134,7 @@ describe('ToastHost', () => {
     expect(screen.queryByText('Expense deleted')).toBeNull()
   })
 
-  it('sits in a polite live region, 20 from the sides and 16 above the navigation bar or the footer', async () => {
+  it('sits in a polite live region, 20 from the sides and 16 above the navigation bar', async () => {
     await renderHost()
     await show({ message: 'Placed' })
     const host = screen.getByTestId('toast-host')
@@ -147,9 +147,6 @@ describe('ToastHost', () => {
       right: 20,
       bottom: 16,
     })
-
-    await show({ message: 'Above the footer', bottomOffset: 80 })
-    expect(StyleSheet.flatten(host.props.style)).toMatchObject({ bottom: 96 })
   })
 
   it('tells the screen how far to move the FAB up while a toast shows', async () => {

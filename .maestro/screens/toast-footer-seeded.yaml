@@ -1,0 +1,60 @@
+# Screen test of a toast that stays while the next screen opens (#184), on the `message-formats` seed: it sits above that
+# screen's footer, so both the footer's buttons and Undo can be tapped. A format in use is stopped, its toast ("Format
+# ignored", 8 s) is still up when the format is opened again, and Bring back is tapped under it. Undo of the next toast
+# is then tapped over the footer of another format's screen.
+# SMS access is off, so no scan of the phone's own messages can add a format.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+# NOT YET RUN on a device. It must fail without the fix, at Bring back. If a `Format ignored` check fails with the fix,
+# look at the time first: the steps since the toast must take less than its 8 s.
+#
+#   pnpm test:screens toast-footer-seeded
+#
+# seed: message-formats changes-data
+appId: com.rosewallet.app
+name: A tap on a footer button while a toast is up
+tags:
+  - screens
+  - seeded
+env:
+  METRO_PORT: '8081'
+---
+- launchApp:
+    permissions:
+      sms: deny
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- openLink: 'rosewallet:///patterns'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-list'
+    timeout: 10000
+- tapOn: 'Card spend, In use, .*'
+- tapOn:
+    id: 'format-stop-using'
+
+# The toast is still up on the screen that opens next, above its footer.
+- tapOn: 'Card spend, Ignored, .*'
+- assertVisible:
+    id: 'format-bring-back'
+- assertVisible: 'Format ignored'
+- tapOn:
+    id: 'format-bring-back'
+- extendedWaitUntil:
+    visible: 'Format is back in Needs review'
+    timeout: 5000
+
+# Undo works over a footer too: the format is ignored again.
+- tapOn: 'Card spend, Needs review, .*'
+- assertVisible:
+    id: 'tagging-not-expense'
+- assertVisible: 'Format is back in Needs review'
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    notVisible: 'Format is back in Needs review'
+    timeout: 5000
+- tapOn: 'Back'
+- assertVisible: 'Card spend, Ignored, .*'

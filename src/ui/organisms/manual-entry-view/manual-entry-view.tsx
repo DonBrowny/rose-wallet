@@ -4,6 +4,7 @@ import { Text } from '@/ui/atoms/text/text'
 import { AmountKeypad } from '@/ui/molecules/amount-keypad/amount-keypad'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { CategoryChips } from '@/ui/molecules/category-chips/category-chips'
+import { useToastFooter } from '@/ui/molecules/toast/toast-footer'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { formatExpenseDay } from '@/utils/date/format-expense-day'
 import { formatTypedAmount, type AmountKey } from '@/utils/expense/type-amount'
@@ -56,6 +57,7 @@ export function ManualEntryView({
   const hasAmount = Number(amount) > 0
   const shownAmount = formatTypedAmount(amount)
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+  const keepToastsAbove = useToastFooter()
 
   // On a small phone the keyboard leaves little room: the name, last in the scroll, must not end up below it.
   function keepNameInView() {
@@ -143,7 +145,11 @@ export function ManualEntryView({
           style={styles.keypad}
         />
       )}
-      <View style={styles.footer(isKeyboardShown)}>
+      <View
+        testID='entry-footer'
+        onLayout={keepToastsAbove}
+        style={styles.footer(isKeyboardShown)}
+      >
         <Button
           testID='entry-save'
           label='Save expense'

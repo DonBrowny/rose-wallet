@@ -66,12 +66,12 @@ export const styles = StyleSheet.create((theme, rt) => ({
   actionLabel: (pressed: boolean) => ({
     color: pressed ? theme.colors.textPrimary : theme.colors.bgScreen,
   }),
-  // ToastHost: across the foot of the screen, above the lowest fixed element. bottomOffset is that
-  // element's height from the foot of the screen; the navigation bar's when there is none.
-  host: (bottomOffset: number) => ({
+  // ToastHost: across the foot of the screen, above the footer, which has the navigation bar's inset in its height, or
+  // above the navigation bar when there is no footer.
+  host: (footerHeight: number) => ({
     position: 'absolute',
     left: TOAST_SIDE_MARGIN,
     right: TOAST_SIDE_MARGIN,
-    bottom: Math.max(bottomOffset, rt.insets.bottom) + TOAST_GAP_ABOVE,
+    bottom: Math.max(footerHeight, rt.insets.bottom) + TOAST_GAP_ABOVE,
   }),
 }))
