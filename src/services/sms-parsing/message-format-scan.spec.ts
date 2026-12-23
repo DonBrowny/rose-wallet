@@ -102,7 +102,7 @@ describe('the first scan', () => {
     expect(getPatternSamplesByName(detail!.name)).toHaveLength(3)
   })
 
-  it('starts where SMS review stopped when formats exist from before scans had a time', async () => {
+  it('starts three days before SMS review stopped when formats exist from before scans had a time', async () => {
     arrive(upi('250', 'swiggy@icici'), 5)
     await scan()
     storage.remove(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)
@@ -112,7 +112,7 @@ describe('the first scan', () => {
 
     expect(readRanges()).toEqual([
       { startTimestamp: NOW - 60 * DAY, endTimestamp: NOW },
-      { startTimestamp: NOW - 2 * DAY, endTimestamp: NOW },
+      { startTimestamp: NOW - 5 * DAY, endTimestamp: NOW },
     ])
   })
 })
@@ -124,14 +124,14 @@ describe('a rescan', () => {
     await scan()
   })
 
-  it('reads only what arrived since the last scan, and finds the formats in it', async () => {
+  it('reads from three days before the last scan, and finds the formats in the new messages', async () => {
     jest.setSystemTime(NOW + 3 * DAY)
     arrive(card('2,140.00', 'BIGBASKET'), -1, 'VM-ICICIT-S')
     arrive(upi('60', 'chai@upi'), -2)
 
     expect(await scan()).toEqual({ formatsFound: 1 })
 
-    expect(readRanges()[1]).toEqual({ startTimestamp: NOW, endTimestamp: NOW + 3 * DAY })
+    expect(readRanges()[1]).toEqual({ startTimestamp: NOW - 3 * DAY, endTimestamp: NOW + 3 * DAY })
     expect(await fetchMessageFormats()).toEqual([
       expect.objectContaining({ messages: 3, to: new Date(NOW + 2 * DAY) }),
       expect.objectContaining({ messages: 1, sender: 'VM-ICICIT-S', status: PATTERN_STATUS.NeedsReview }),

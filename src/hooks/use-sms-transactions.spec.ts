@@ -13,6 +13,8 @@ jest.mock('@/services/sms-parsing/sms-permission-service', () => ({
 
 const NOW = new Date(2026, 7, 18, 9, 30).getTime()
 
+const DAY = 24 * 60 * 60 * 1000
+
 const sms = (id: number, body: string) => ({
   id: String(id),
   body,
@@ -64,15 +66,26 @@ describe('fetchSMSTransactions', () => {
     ])
   })
 
-  it('reads the last month first, and then only what arrived since', async () => {
+  it('reads the last month first, and then from three days before the last read', async () => {
     await fetchSMSTransactions()
     jest.setSystemTime(NOW + 5000)
     await fetchSMSTransactions()
 
     expect(jest.mocked(SmsSyncService.syncWithQueue).mock.calls).toEqual([
       [{ startTimestamp: new Date(2026, 6, 18, 9, 30).getTime(), endTimestamp: NOW }],
-      [{ startTimestamp: NOW, endTimestamp: NOW + 5000 }],
+      [{ startTimestamp: NOW - 3 * DAY, endTimestamp: NOW + 5000 }],
     ])
+  })
+
+  it('reads the last month again when the last read lies ahead: the clock was set back', async () => {
+    storage.set(MMKV_KEYS.SMS.LAST_READ_AT, NOW + 1)
+    await fetchSMSTransactions()
+
+    expect(SmsSyncService.syncWithQueue).toHaveBeenCalledWith({
+      startTimestamp: new Date(2026, 6, 18, 9, 30).getTime(),
+      endTimestamp: NOW,
+    })
+    expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW)
   })
 
   it('reads the same messages again after a read that failed', async () => {

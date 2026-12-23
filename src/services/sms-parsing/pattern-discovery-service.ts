@@ -12,19 +12,20 @@ import { matchPattern } from '@/utils/pattern/match-pattern'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { toMatchCandidates, type CandidateSms } from '@/utils/pattern/triage-sms'
 import { draftPatterns } from './draft-patterns'
+import { nextReadStart } from './next-read-start'
 import { SMSReaderService } from './sms-reader-service'
 import { SmsSyncService } from './sms-sync-service'
 
 const FIRST_SCAN_DAYS = 60
 
-/** Where a scan starts: at the last one, or 60 days back for the first. */
-async function scanStart(): Promise<number> {
-  const lastScan = storage.getNumber(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)
+/** Where a scan starts: some days before the last one, or 60 days back for the first. */
+async function scanStart(now: number): Promise<number> {
+  const lastScan = nextReadStart(storage.getNumber(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT), now)
   if (lastScan !== undefined) return lastScan
 
   // Patterns found before scans had a time: SMS review has stored every message up to its own cursor.
   const { active, rejected } = await getPatterns()
-  const lastRead = storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)
+  const lastRead = nextReadStart(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT), now)
   if (lastRead !== undefined && active.length + rejected.length > 0) return lastRead
 
   return SMSReaderService.createLastNDaysRange(FIRST_SCAN_DAYS).startTimestamp
@@ -96,7 +97,7 @@ export class PatternDiscoveryService {
 
   private static async runScan(): Promise<{ formatsFound: number }> {
     const endTimestamp = Date.now()
-    await SmsSyncService.syncWithQueue({ startTimestamp: await scanStart(), endTimestamp })
+    await SmsSyncService.syncWithQueue({ startTimestamp: await scanStart(endTimestamp), endTimestamp })
 
     const formatsFound = await storeDrafts(draftPatterns(toCandidates(await linkKnownPatterns())))
 
