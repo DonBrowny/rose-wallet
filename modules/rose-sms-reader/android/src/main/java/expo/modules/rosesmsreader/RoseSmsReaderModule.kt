@@ -8,6 +8,7 @@ import android.provider.Telephony
 import android.util.Base64
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.PermissionChecker
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -164,12 +165,19 @@ class RoseSmsReaderModule : Module() {
                                 null
                         )
 
-        // Check permission
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) !=
-                        PackageManager.PERMISSION_GRANTED
-        ) {
-          promise.reject("PERMISSION_DENIED", "SMS permission not granted", null)
-          return@AsyncFunction
+        // Android can block the reading of messages (its app-op) with the permission still granted: on a managed
+        // phone, for one. It then gives an empty list and no error. checkSMSPermission still answers "granted": the app
+        // has nothing left to ask for, so for it this is a failed read and not access that is off.
+        when (PermissionChecker.checkSelfPermission(context, Manifest.permission.READ_SMS)) {
+          PermissionChecker.PERMISSION_GRANTED -> {}
+          PermissionChecker.PERMISSION_DENIED_APP_OP -> {
+            promise.reject("READ_BLOCKED", "Android blocks the reading of SMS messages", null)
+            return@AsyncFunction
+          }
+          else -> {
+            promise.reject("PERMISSION_DENIED", "SMS permission not granted", null)
+            return@AsyncFunction
+          }
         }
 
         val startTimestamp = (options["startTimestamp"] as? Double)?.toLong()

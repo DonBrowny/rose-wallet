@@ -340,6 +340,20 @@ describe('a read of the inbox that fails', () => {
     expect(await PatternDiscoveryService.scan()).toEqual({ formatsFound: 1 })
   })
 
+  // The permission stays granted then, so there is nothing for the user to allow.
+  it('is one too when Android blocks it with the permission still granted, not access that is off', async () => {
+    store(upi('250', 'shop@upi'), NOW - MINUTE)
+    const blocked = Object.assign(new Error('Android blocks the reading of SMS messages'), { code: 'READ_BLOCKED' })
+    jest.mocked(readSMS).mockRejectedValueOnce(blocked).mockRejectedValueOnce(blocked)
+
+    expect(await fetchSMSTransactions()).toEqual({ spends: [], inbox: 'failed' })
+    await expect(PatternDiscoveryService.scan()).rejects.toThrow('Android blocks')
+    expect(storage.contains(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(false)
+    expect(storage.contains(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)).toBe(false)
+
+    expect(await amounts()).toEqual([250])
+  })
+
   it('keeps the messages that wait for review', async () => {
     store(upi('250', 'shop@upi'), NOW - MINUTE)
     await fetchSMSTransactions()
