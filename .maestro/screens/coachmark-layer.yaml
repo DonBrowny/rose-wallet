@@ -1,0 +1,33 @@
+# Screen test of the tour's tip (#121) in its stories: under a card, and over the add button at 360 dp wide, clear of
+# the element it points at. That it never covers the element is worked out in place-coachmark.spec.ts; the looks are in
+# .maestro/visual/coachmark.yaml.
+#
+#   pnpm test:screens coachmark-layer
+appId: com.rosewallet.app
+name: The tour's tip
+tags:
+  - screens
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-coachmarklayer--under-card
+      THEME: light
+- assertVisible: 'Tip 1 of 2: About message formats.*'
+- assertVisible:
+    id: 'coachmark-tip-next'
+    below:
+      id: 'coachmark-anchor'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-coachmarklayer--over-add-button-narrow
+      THEME: light
+- assertVisible: 'Tip 2 of 2: Add an expense.*'
+- assertVisible:
+    id: 'coachmark-tip-next'
+    above:
+      id: 'coachmark-anchor'
+- assertVisible: 'Got it'
+- assertVisible: 'Skip'

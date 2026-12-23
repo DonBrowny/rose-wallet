@@ -1,6 +1,7 @@
 import { PATTERN_STATUS } from '@/db/schema'
 import { useGetFavoriteCategories } from '@/hooks/use-categories'
 import { useGetMonthSummary } from '@/hooks/use-get-expenses-by-month'
+import { restartGettingStarted } from '@/hooks/use-getting-started'
 import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus'
@@ -8,12 +9,10 @@ import { useSmsAccess } from '@/hooks/use-sms-access'
 import { useStatementImports } from '@/hooks/use-statement-imports'
 import { useToday } from '@/hooks/use-today'
 import { resetApp } from '@/services/reset-app-service'
-import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { EditBudgetSheet } from '@/ui/organisms/edit-budget-sheet/edit-budget-sheet'
 import { SettingsView } from '@/ui/organisms/settings-view/settings-view'
 import { monthDays } from '@/utils/date/month-days'
-import { storage } from '@/utils/mmkv/storage'
 import { reloadAppAsync } from 'expo'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
@@ -40,16 +39,16 @@ export function SettingsScreen() {
     else sms.allow()
   }
 
-  // Opened on top of Settings, so Back comes back here. The first-run flags stay set: Home under the stack reads them
-  // when it is focused, and would send the user straight back into the screen.
+  // Opened on top of Settings, so Back comes back here. The first-run flag stays set: Home under the stack reads it
+  // when it is focused, and would send the user straight back into onboarding.
   function showOnboarding() {
     router.push('/onboarding')
   }
 
+  // The card is on Home, so that is where it goes.
   function showTour() {
-    storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN_AT, Date.now().toString())
-    storage.set(MMKV_KEYS.PATTERNS.REVIEW_GUIDE_SEEN, false)
-    router.push('/getting-started')
+    restartGettingStarted()
+    router.dismissTo('/')
   }
 
   function reset() {

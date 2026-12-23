@@ -1,0 +1,242 @@
+# Visual test of the tour's tip, alone and over a screen, and of the getting-started card (#121) against their
+# baselines.
+#
+#   pnpm test:visual coachmark           compare
+#   pnpm test:visual:update coachmark    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Tour and getting-started looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-coachmark--states in light
+    env:
+      STORY: molecules-coachmark--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-coachmark--states in dark
+    env:
+      STORY: molecules-coachmark--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-coachmark--states in extraDark
+    env:
+      STORY: molecules-coachmark--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-checklisttask--states in light
+    env:
+      STORY: molecules-checklisttask--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-checklisttask--states in dark
+    env:
+      STORY: molecules-checklisttask--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-checklisttask--states in extraDark
+    env:
+      STORY: molecules-checklisttask--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--playground in light
+    env:
+      STORY: organisms-gettingstartedcard--playground
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--playground in dark
+    env:
+      STORY: organisms-gettingstartedcard--playground
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--playground in extraDark
+    env:
+      STORY: organisms-gettingstartedcard--playground
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--nothing-done in light
+    env:
+      STORY: organisms-gettingstartedcard--nothing-done
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--nothing-done in dark
+    env:
+      STORY: organisms-gettingstartedcard--nothing-done
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--nothing-done in extraDark
+    env:
+      STORY: organisms-gettingstartedcard--nothing-done
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--all-done in light
+    env:
+      STORY: organisms-gettingstartedcard--all-done
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--all-done in dark
+    env:
+      STORY: organisms-gettingstartedcard--all-done
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--all-done in extraDark
+    env:
+      STORY: organisms-gettingstartedcard--all-done
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--narrow in light
+    env:
+      STORY: organisms-gettingstartedcard--narrow
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--narrow in dark
+    env:
+      STORY: organisms-gettingstartedcard--narrow
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--narrow in extraDark
+    env:
+      STORY: organisms-gettingstartedcard--narrow
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--all-done-narrow in light
+    env:
+      STORY: organisms-gettingstartedcard--all-done-narrow
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--all-done-narrow in dark
+    env:
+      STORY: organisms-gettingstartedcard--all-done-narrow
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-gettingstartedcard--all-done-narrow in extraDark
+    env:
+      STORY: organisms-gettingstartedcard--all-done-narrow
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--under-card in light
+    env:
+      STORY: organisms-coachmarklayer--under-card
+      THEME: light
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--under-card in dark
+    env:
+      STORY: organisms-coachmarklayer--under-card
+      THEME: dark
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--under-card in extraDark
+    env:
+      STORY: organisms-coachmarklayer--under-card
+      THEME: extraDark
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--over-add-button in light
+    env:
+      STORY: organisms-coachmarklayer--over-add-button
+      THEME: light
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--over-add-button in dark
+    env:
+      STORY: organisms-coachmarklayer--over-add-button
+      THEME: dark
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--over-add-button in extraDark
+    env:
+      STORY: organisms-coachmarklayer--over-add-button
+      THEME: extraDark
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--under-card-narrow in light
+    env:
+      STORY: organisms-coachmarklayer--under-card-narrow
+      THEME: light
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--under-card-narrow in dark
+    env:
+      STORY: organisms-coachmarklayer--under-card-narrow
+      THEME: dark
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--under-card-narrow in extraDark
+    env:
+      STORY: organisms-coachmarklayer--under-card-narrow
+      THEME: extraDark
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--over-add-button-narrow in light
+    env:
+      STORY: organisms-coachmarklayer--over-add-button-narrow
+      THEME: light
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--over-add-button-narrow in dark
+    env:
+      STORY: organisms-coachmarklayer--over-add-button-narrow
+      THEME: dark
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--over-add-button-narrow in extraDark
+    env:
+      STORY: organisms-coachmarklayer--over-add-button-narrow
+      THEME: extraDark
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--little-room in light
+    env:
+      STORY: organisms-coachmarklayer--little-room
+      THEME: light
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--little-room in dark
+    env:
+      STORY: organisms-coachmarklayer--little-room
+      THEME: dark
+      CROP: coachmark-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-coachmarklayer--little-room in extraDark
+    env:
+      STORY: organisms-coachmarklayer--little-room
+      THEME: extraDark
+      CROP: coachmark-frame

@@ -17,7 +17,7 @@ import { Linking } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SettingsScreen } from './settings-screen'
 
-const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() }
+const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() }
 
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
@@ -165,16 +165,17 @@ describe('SettingsScreen', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/onboarding')
   })
 
-  it('shows the tour again', async () => {
+  it('brings the getting-started card back and goes to it on Home', async () => {
     storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, true)
-    storage.set(MMKV_KEYS.PATTERNS.REVIEW_GUIDE_SEEN, true)
+    const before = Date.now()
     await renderSettings()
 
     await fireEvent.press(screen.getByTestId('settings-tour'))
 
-    expect(storage.getBoolean(MMKV_KEYS.APP.GETTING_STARTED_SEEN)).toBe(true)
-    expect(storage.getBoolean(MMKV_KEYS.PATTERNS.REVIEW_GUIDE_SEEN)).toBe(false)
-    expect(mockRouter.push).toHaveBeenCalledWith('/getting-started')
+    expect(storage.getBoolean(MMKV_KEYS.APP.GETTING_STARTED_SEEN)).toBe(false)
+    // Its tasks count from now on.
+    expect(Number(storage.getString(MMKV_KEYS.APP.GETTING_STARTED_SEEN_AT))).toBeGreaterThanOrEqual(before)
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/')
   })
 
   it('does nothing when the reset is cancelled', async () => {

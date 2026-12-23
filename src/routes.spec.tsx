@@ -34,7 +34,6 @@ jest.mock('@/dev/seed-settings', () => ({
 jest.mock('@/gallery/gallery', () => ({ Gallery: mockScreen('Gallery') }))
 jest.mock('@/screens/home-screen/home-screen', () => ({ HomeScreen: mockScreen('Home') }))
 jest.mock('@/screens/onboarding-screen/onboarding-screen', () => ({ OnboardingScreen: mockScreen('Onboarding') }))
-jest.mock('@/screens/getting-started/getting-started', () => ({ GettingStartedScreen: mockScreen('Getting started') }))
 jest.mock('@/screens/settings-screen/settings-screen', () => ({ SettingsScreen: mockScreen('Settings') }))
 jest.mock('@/screens/about-screen/about-screen', () => ({ AboutScreen: mockScreen('About') }))
 jest.mock('@/screens/history-screen/history-screen', () => ({ HistoryScreen: mockScreen('History') }))
@@ -72,14 +71,8 @@ jest.mock('@/screens/statement-templates-screen/statement-templates-screen', () 
 
 const APP_DIR = 'src/app'
 
-function setFirstRun({ onboarded = true, gettingStartedSeen = true } = {}) {
-  jest
-    .mocked(storage.getBoolean)
-    .mockImplementation(
-      (key) =>
-        (key === MMKV_KEYS.APP.ONBOARDING_COMPLETED && onboarded) ||
-        (key === MMKV_KEYS.APP.GETTING_STARTED_SEEN && gettingStartedSeen)
-    )
+function setFirstRun({ onboarded = true } = {}) {
+  jest.mocked(storage.getBoolean).mockImplementation((key) => key === MMKV_KEYS.APP.ONBOARDING_COMPLETED && onboarded)
 }
 
 async function open(url: string) {
@@ -103,16 +96,37 @@ describe('routes', () => {
     expect(testRouter.canGoBack()).toBe(false)
   })
 
-  it.each([
-    [{ onboarded: false }, '/onboarding', 'Onboarding'],
-    [{ gettingStartedSeen: false }, '/getting-started', 'Getting started'],
-  ])('sends a first run (%o) to %s instead of Home', async (firstRun, path, name) => {
-    setFirstRun(firstRun)
-
+  it('sends a first run to onboarding, and from there to a Home with nothing under it', async () => {
+    setFirstRun({ onboarded: false })
     const app = await open('/')
+    expect(await screen.findByText('Onboarding')).toBeOnTheScreen()
+    expect(app.getPathname()).toBe('/onboarding')
 
-    expect(await screen.findByText(name)).toBeOnTheScreen()
-    expect(app.getPathname()).toBe(path)
+    // What onboarding does at its end.
+    setFirstRun()
+    await act(() => router.dismissTo('/'))
+
+    expect(await screen.findByText('Home')).toBeOnTheScreen()
+    expect(app.getPathname()).toBe('/')
+    expect(testRouter.canGoBack()).toBe(false)
+  })
+
+  it('has no getting-started screen: it is a card on Home', () => {
+    const files = getMockContext(APP_DIR).keys()
+
+    expect(files.some((file) => file.includes('getting-started'))).toBe(false)
+  })
+
+  it.each(['/settings', '/patterns'])('goes from %s back to the one Home, as the tour does', async (path) => {
+    const app = await open('/')
+    await screen.findByText('Home')
+    await testRouter.push(path)
+
+    await act(() => router.dismissTo('/'))
+
+    expect(await screen.findByText('Home')).toBeOnTheScreen()
+    expect(app.getPathname()).toBe('/')
+    expect(testRouter.canGoBack()).toBe(false)
   })
 
   // `rosewallet://<path>` opens the same routes.
@@ -144,7 +158,7 @@ describe('routes', () => {
     expect(app.getPathname()).toBe('/')
   })
 
-  it('reads the first-run settings again when Home under a linked screen is focused', async () => {
+  it('reads the first-run setting again when Home under a linked screen is focused', async () => {
     setFirstRun({ onboarded: false })
     const app = await open('/settings')
     await screen.findByText('Settings')
@@ -157,7 +171,7 @@ describe('routes', () => {
   })
 
   it('goes back to the one Home after the seed settings link has saved them', async () => {
-    setFirstRun({ onboarded: false, gettingStartedSeen: false })
+    setFirstRun({ onboarded: false })
     jest.mocked(applySettingWrites).mockImplementation(() => setFirstRun())
 
     const app = await open('/dev/seed-settings?onboarding=1&gettingStarted=1')
@@ -174,16 +188,13 @@ describe('routes', () => {
     expect(app.getPathname()).toBe('/history')
   })
 
-  it.each([
-    ['/onboarding', 'Onboarding'],
-    ['/getting-started', 'Getting started'],
-  ])('comes back to Settings from %s opened again from Settings', async (path, name) => {
+  it('comes back to Settings from onboarding opened again from Settings', async () => {
     await open('/')
     await screen.findByText('Home')
     await testRouter.push('/settings')
 
-    await testRouter.push(path)
-    expect(await screen.findByText(name)).toBeOnTheScreen()
+    await testRouter.push('/onboarding')
+    expect(await screen.findByText('Onboarding')).toBeOnTheScreen()
     await testRouter.back('/settings')
     await testRouter.back('/')
     expect(await screen.findByText('Home')).toBeOnTheScreen()

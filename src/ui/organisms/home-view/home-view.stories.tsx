@@ -145,6 +145,47 @@ export const SmsOff: Story = {
 /** The banner of 04-Home: messages wait for review. */
 export const ToReview: Story = { args: { toReview: 3 } }
 
+const TASKS = { onStartFormats: noop, onStartExpenses: noop, onSkip: noop, onClose: noop }
+
+/** 62-Home-getting-started: one task done, one under way. */
+export const GettingStarted: Story = {
+  args: {
+    gettingStarted: { ...TASKS, formatsReviewed: 1, expensesAdded: 2 },
+    summary: { total: 12480, count: 12, today: 180, categoryTotals: CATEGORY_TOTALS },
+  },
+}
+
+/** The first Home of a new user who allowed SMS access: the card, and the ways to add an expense. */
+export const GettingStartedNewUser: Story = {
+  args: { ...NoExpenses.args, gettingStarted: { ...TASKS, formatsReviewed: 0, expensesAdded: 0 } },
+}
+
+/** With no budget and SMS access off: the banner stays above the card. */
+export const GettingStartedNoBudgetSmsOff: Story = {
+  args: { ...GettingStartedNewUser.args, budget: undefined, smsOff: true },
+}
+
+/** 65-Home-getting-started-done. */
+export const GettingStartedDone: Story = {
+  args: { ...GettingStarted.args, gettingStarted: { ...TASKS, formatsReviewed: 2, expensesAdded: 2 } },
+}
+
+/** 64-Tour-add: the tip at the add button. */
+export const TourAdd: Story = { args: { ...GettingStarted.args, tour: { onEnd: noop } } }
+
+const narrow: Story['decorators'] = [
+  (Story) => (
+    <View style={{ flex: 1, width: 360 }}>
+      <Story />
+    </View>
+  ),
+]
+
+/** 360 dp wide. */
+export const GettingStartedNarrow: Story = { args: GettingStarted.args, decorators: narrow }
+
+export const TourAddNarrow: Story = { args: TourAdd.args, decorators: narrow }
+
 /** 28-Home-error. */
 export const Failed: Story = { args: { summary: undefined, failed: true, categories: [], recent: [] } }
 

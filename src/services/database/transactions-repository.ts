@@ -280,6 +280,15 @@ export async function getExpenseStats(db: AppDb, options?: FilterOptions): Promi
   }
 }
 
+/** How many counted expenses were added, from `since` on when it is given, whatever day they happened. */
+export async function countExpensesAdded(db: AppDb, since?: Date): Promise<number> {
+  const [row] = await db
+    .select({ count: count() })
+    .from(transactions)
+    .where(and(countedExpenses(), since ? gte(transactions.createdAt, since) : undefined))
+  return row?.count ?? 0
+}
+
 /** Each category's counted expenses in a month, the largest total first. `month` is 0-11. */
 export async function fetchCategoryTotals(db: AppDb, year: number, month: number): Promise<CategoryTotal[]> {
   const { start, end } = getMonthRange(year, month)

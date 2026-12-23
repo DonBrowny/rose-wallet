@@ -1,0 +1,100 @@
+# Screen test of getting started (#121) with real SMS in the layouts of HDFC, SBI and ICICI. The runner sends the
+# messages of .maestro/sms/bank-messages.json to the emulator, and the app finds a format for each kind of payment: an
+# HDFC UPI payment and debit card spend, an ICICI card spend, and SBI UPI money out and in. One of each bank is
+# approved without a tap in its message, which finishes the first task. The second is finished from the messages too:
+# two spends are added in the SMS review, newest first, with the OTP, the declined payment and the bill left out.
+# Older messages of the emulator's inbox may add formats and cards; the flow leaves them, and deletes nothing.
+#
+#   pnpm test:screens getting-started-banks
+#
+# seed: getting-started changes-data
+# sms: bank-messages
+appId: com.rosewallet.app
+name: Getting started, with messages of real banks
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-formats-start'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'getting-started-formats-start'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-tour-tip'
+    timeout: 60000
+- tapOn:
+    id: 'formats-tour-tip-skip'
+
+# Every payment has a format, credits too.
+- runFlow:
+    file: _find-format.yaml
+    env:
+      TEXT: 'GREEN LEAF CAFE'
+- runFlow:
+    file: _find-format.yaml
+    env:
+      TEXT: 'DEMO SENDER'
+
+- runFlow:
+    file: _approve-format.yaml
+    label: HDFC UPI
+    env:
+      TEXT: 'HAPPY TAILS'
+- runFlow:
+    file: _approve-format.yaml
+    label: ICICI credit card
+    env:
+      TEXT: 'BOOK NOOK'
+- runFlow:
+    file: _approve-format.yaml
+    label: SBI UPI
+    env:
+      TEXT: 'SUNNY CRAFTS'
+- tapOn: 'Back'
+
+# Home's banner leads to the spends. The newest is on top; the OTP and the declined payment are no cards.
+- extendedWaitUntil:
+    visible:
+      id: 'home-review-banner'
+    timeout: 30000
+- tapOn:
+    id: 'home-review-banner'
+- extendedWaitUntil:
+    visible: 'HAPPY TAILS'
+    timeout: 30000
+- assertVisible: '₹215'
+- scrollUntilVisible:
+    element:
+      id: 'review-add'
+    direction: DOWN
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'BOOK NOOK'
+    timeout: 15000
+- assertVisible: '₹1,349'
+- scrollUntilVisible:
+    element:
+      id: 'review-add'
+    direction: DOWN
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    notVisible: 'BOOK NOOK'
+    timeout: 15000
+- back
+
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-close'
+    direction: DOWN
+- assertVisible: 'All done!.*'
+- tapOn:
+    id: 'getting-started-close'
+- assertNotVisible:
+    id: 'getting-started'

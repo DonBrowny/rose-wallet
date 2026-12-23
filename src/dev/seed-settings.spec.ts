@@ -10,6 +10,13 @@ describe('seedSettingsWrites', () => {
     ])
   })
 
+  it('starts a first tour with gettingStarted=0, whatever an earlier run left', () => {
+    expect(seedSettingsWrites({ gettingStarted: '0' })).toEqual([
+      { key: MMKV_KEYS.APP.GETTING_STARTED_SEEN, value: false },
+      { key: MMKV_KEYS.APP.GETTING_STARTED_SEEN_AT, remove: true },
+    ])
+  })
+
   it('leaves out what the link leaves out, and removes the budget for "none"', () => {
     expect(seedSettingsWrites({ onboarding: '0', budget: 'none' })).toEqual([
       { key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: false },

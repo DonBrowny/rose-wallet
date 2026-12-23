@@ -1,16 +1,18 @@
 import { useGetFavoriteCategories } from '@/hooks/use-categories'
 import { useGetMonthSummary } from '@/hooks/use-get-expenses-by-month'
 import { useGetRecentExpenses } from '@/hooks/use-get-recent-expenses'
+import { useGettingStarted } from '@/hooks/use-getting-started'
 import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
 import { useSmsBanner } from '@/hooks/use-sms-banner'
 import { useSMSTransactions } from '@/hooks/use-sms-transactions'
 import { useToday } from '@/hooks/use-today'
+import { endTour, showTip, useTourStore } from '@/hooks/use-tour-store'
 import { useToastInset } from '@/ui/molecules/toast/toast-host'
 import { AddExpenseSheet } from '@/ui/organisms/add-expense-sheet/add-expense-sheet'
 import { EditBudgetSheet } from '@/ui/organisms/edit-budget-sheet/edit-budget-sheet'
 import { HomeView } from '@/ui/organisms/home-view/home-view'
 import { monthDays } from '@/utils/date/month-days'
-import { useRouter } from 'expo-router'
+import { useIsFocused, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 export function HomeScreen() {
@@ -22,6 +24,10 @@ export function HomeScreen() {
   const recent = useGetRecentExpenses()
   const smsBanner = useSmsBanner(now)
   const toReview = useSMSTransactions(now)
+  const gettingStarted = useGettingStarted()
+  // Home stays under the screens opened from it: its tip shows, and takes Android's Back, only on top.
+  const isFocused = useIsFocused()
+  const isTipShown = useTourStore(({ tip }) => tip === 'add') && isFocused
   const [sheet, setSheet] = useState<'add' | 'budget' | null>(null)
   const fabLift = useToastInset()
 
@@ -32,6 +38,11 @@ export function HomeScreen() {
   const typeExpense = () => router.push('/(shared)/manual-entry')
   const scanMessages = () => router.push('/(shared)/add-expense')
   const importStatement = () => router.push('/(shared)/import-statement')
+
+  function startFormats() {
+    showTip('formats')
+    router.push('/(shared)/patterns')
+  }
 
   function retry() {
     for (const query of queries) if (query.isError) query.refetch()
@@ -53,6 +64,16 @@ export function HomeScreen() {
         recent={recent.data ?? []}
         smsOff={smsBanner.visible}
         toReview={toReview.data?.length}
+        gettingStarted={
+          gettingStarted.progress && {
+            ...gettingStarted.progress,
+            onStartFormats: startFormats,
+            onStartExpenses: () => showTip('add'),
+            onSkip: gettingStarted.dismiss,
+            onClose: gettingStarted.dismiss,
+          }
+        }
+        tour={isTipShown ? { onEnd: endTour } : undefined}
         onHistory={() => router.push('/(shared)/history')}
         onSettings={() => router.push('/(shared)/settings')}
         onEditBudget={() => setSheet('budget')}

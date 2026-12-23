@@ -193,8 +193,7 @@ tags:
 - assertVisible: 'Food & dining, ₹2,081, \d+% of this month'
 - assertNotVisible: 'Pets, ₹899, \d+% of this month'
 
-# Show the tour again: the getting-started checklist (#121 rebuilds it). It opens on top of Settings, so Android's Back
-# comes back to Settings; "Skip tour" goes to Home.
+# Show the tour again (#121): Home, with the getting-started card. Its tasks are in tour-again-seeded.yaml.
 - tapOn: 'Settings'
 - scrollUntilVisible:
     element:
@@ -202,16 +201,21 @@ tags:
     direction: DOWN
 - tapOn:
     id: 'settings-tour'
-- assertVisible: 'Getting Started'
-- back
-- assertVisible:
-    id: 'settings-tour'
-- tapOn:
-    id: 'settings-tour'
-- assertVisible: 'Getting Started'
-- tapOn: 'Skip tour'
 - assertVisible:
     id: 'home-add'
+- assertNotVisible:
+    id: 'settings-list'
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-skip'
+    direction: DOWN
+- tapOn:
+    id: 'getting-started-skip'
+- assertNotVisible:
+    id: 'getting-started'
+- scrollUntilVisible:
+    element: 'Settings'
+    direction: UP
 
 # Show onboarding again: back to the start. Android's Back goes to the step before, as its own Back button does, and
 # from the first page back to Settings. onboarding-replay-seeded.yaml goes through to the end.

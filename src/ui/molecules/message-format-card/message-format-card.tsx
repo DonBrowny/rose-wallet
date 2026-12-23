@@ -10,10 +10,13 @@ import { FORMAT_STATUS } from '@/utils/message-format/format-filter'
 import { formatHeading } from '@/utils/message-format/format-kind'
 import { templateParts } from '@/utils/message-format/template-parts'
 import { MessageSquareText } from 'lucide-react-native'
+import type { ComponentRef, Ref } from 'react'
 import { Pressable, View } from 'react-native'
 import { COUNT_ICON_SIZE, FORMAT_ICON_SIZE, styles } from './message-format-card.styles'
 
 export interface MessageFormatCardProps {
+  /** The card, to measure it: the tour points at the first one. */
+  ref?: Ref<ComponentRef<typeof View>>
   format: MessageFormat
   now: Date
   onPress: () => void
@@ -25,7 +28,7 @@ export interface MessageFormatCardProps {
  * A message format in the list (16): its kind, its status, who sends it and how many messages it has. One that needs
  * review shows its latest message, the others their template. TalkBack reads the card as one button.
  */
-export function MessageFormatCard({ format, now, onPress, testID }: MessageFormatCardProps) {
+export function MessageFormatCard({ ref, format, now, onPress, testID }: MessageFormatCardProps) {
   const status = FORMAT_STATUS[format.status]
   const { title, icon, sender } = formatHeading(format)
   const example = status === 'needsReview' ? format.example : undefined
@@ -35,6 +38,7 @@ export function MessageFormatCard({ format, now, onPress, testID }: MessageForma
 
   return (
     <Pressable
+      ref={ref}
       testID={testID}
       accessibilityRole='button'
       accessibilityLabel={[title, STATUS_LABELS[status], summary, parts.map(({ text }) => text).join('')].join(', ')}

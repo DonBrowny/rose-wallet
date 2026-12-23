@@ -90,10 +90,6 @@ export function OnboardingScreen() {
         onSuccess: () => {
           if (!budgetSkipped) setMonthlyBudget(budget)
           storage.set(MMKV_KEYS.APP.ONBOARDING_COMPLETED, true)
-          if (!storage.getBoolean(MMKV_KEYS.APP.GETTING_STARTED_SEEN)) {
-            router.replace('/(shared)/getting-started')
-            return
-          }
           router.dismissTo('/')
         },
         onError: () => showToast({ message: 'Couldn’t save your categories. Try again.', tone: 'warning' }),

@@ -3,6 +3,7 @@ import type { Seed } from '../seed-types'
 import { csvExport } from './csv-export'
 import { empty } from './empty'
 import { freshInstall } from './fresh-install'
+import { gettingStarted } from './getting-started'
 import { legacyCategories } from './legacy-categories'
 import { manyCategories } from './many-categories'
 import { messageFormats } from './message-formats'
@@ -25,6 +26,7 @@ export const SEEDS: readonly Seed[] = [
   manyCategories,
   csvExport,
   freshInstall,
+  gettingStarted,
   statements,
 ]
 

@@ -1,0 +1,27 @@
+# From the list of message formats: finds the format to review with TEXT in its latest message, wherever it is, checks
+# that its amount and merchant were read, and approves it without a tap in the message. Ends on the list.
+appId: com.rosewallet.app
+name: Approve a message format
+# TEXT comes from runFlow's env.
+---
+- runFlow: _find-format.yaml
+- tapOn: '.*, Needs review, .*${TEXT}.*'
+# The toast of a format approved just before lies over the buttons until it goes.
+- extendedWaitUntil:
+    notVisible: 'Format in use'
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: 'tagging-next'
+      enabled: true
+    timeout: 10000
+- repeat:
+    while:
+      visible: 'Next example'
+    commands:
+      - tapOn: 'Next example'
+- tapOn: 'Approve'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-list'
+    timeout: 10000

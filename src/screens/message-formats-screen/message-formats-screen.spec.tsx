@@ -1,20 +1,26 @@
 import { CARD, CREDIT, DEBIT } from '@/gallery/sample-formats'
+import { endTour, showTip, useTourStore } from '@/hooks/use-tour-store'
 import { fetchMessageFormats } from '@/services/database/message-formats-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
 import { PatternDiscoveryService } from '@/services/sms-parsing/pattern-discovery-service'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
 import type { MessageFormat } from '@/types/message-format'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { answerMeasure } from '@/test-utils/answer-measure'
 import { settle } from '@/test-utils/settle'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { BackHandler } from 'react-native'
 import { MessageFormatsScreen } from './message-formats-screen'
 
-const mockRouter = { push: jest.fn(), back: jest.fn() }
+const mockRouter = { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() }
+
+let mockIsFocused = true
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => mockIsFocused,
   useRouter: () => mockRouter,
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }))
@@ -41,6 +47,7 @@ function setAccess(granted: boolean) {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockIsFocused = true
   jest.spyOn(console, 'warn').mockImplementation(() => {})
   storage.clearAll()
   storage.set(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT, LAST_SCAN)
@@ -190,6 +197,89 @@ describe('MessageFormatsScreen', () => {
     await press('Try again')
     expect(cards()).toHaveLength(3)
     expect(scan).not.toHaveBeenCalled()
+  })
+
+  describe('on the tour', () => {
+    let stopMeasuring: () => void
+    const tip = () => useTourStore.getState().tip
+
+    beforeEach(() => {
+      showTip('formats')
+      stopMeasuring = answerMeasure({
+        'formats-tour': { x: 0, y: 0, width: 412, height: 915 },
+        'formats-card-0': { x: 20, y: 250, width: 372, height: 190 },
+      })
+    })
+
+    afterEach(() => {
+      stopMeasuring()
+      endTour()
+    })
+
+    it('goes on to the add button on Home', async () => {
+      await renderScreen()
+      await press('Next')
+
+      expect(mockRouter.dismissTo).toHaveBeenCalledWith('/')
+      await screen.unmount()
+      expect(tip()).toBe('add')
+    })
+
+    it('stays on the formats after Skip', async () => {
+      await renderScreen()
+      await press('Skip')
+
+      expect(tip()).toBeNull()
+      expect(cards()).toHaveLength(3)
+      expect(mockRouter.dismissTo).not.toHaveBeenCalled()
+    })
+
+    it('opens the format it points at, and ends', async () => {
+      await renderScreen()
+      await fireEvent.press(screen.getByTestId('formats-tour-anchor'))
+
+      expect(mockRouter.push).toHaveBeenCalledWith({
+        pathname: '/(shared)/pattern-review',
+        params: { patternId: DEBIT.id },
+      })
+      expect(tip()).toBeNull()
+    })
+
+    it('shows the tip once the first scan has found a format', async () => {
+      stored = []
+      found = [DEBIT]
+      await renderScreen()
+
+      expect(screen.getByTestId('formats-tour-tip')).toBeTruthy()
+    })
+
+    it('leaves Android Back alone while another screen is on top, and shows the tip after it', async () => {
+      const listen = jest.spyOn(BackHandler, 'addEventListener').mockClear()
+      mockIsFocused = false
+      await renderScreen()
+      expect(cards()).toHaveLength(3)
+      expect(screen.queryByTestId('formats-tour')).toBeNull()
+      expect(listen).not.toHaveBeenCalled()
+
+      mockIsFocused = true
+      await act(async () => showTip('add'))
+      await act(async () => showTip('formats'))
+      expect(screen.getByTestId('formats-tour-tip')).toBeTruthy()
+    })
+
+    it('forgets a tip that never showed when the screen closes', async () => {
+      stored = []
+      await renderScreen()
+      expect(screen.queryByTestId('formats-tour')).toBeNull()
+      await screen.unmount()
+
+      expect(tip()).toBeNull()
+    })
+  })
+
+  it('shows no tip outside the tour', async () => {
+    await renderScreen()
+    expect(screen.queryByTestId('formats-tour')).toBeNull()
   })
 
   describe('with SMS access off', () => {

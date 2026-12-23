@@ -7,11 +7,10 @@ import {
   type Pattern,
   type PatternStatus,
 } from '@/db/schema'
-import { FilterOptions } from '@/types/filters'
 import type { DistinctPattern } from '@/types/sms/transaction'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { NORMALIZER_VERSION } from '@/utils/pattern/normalize-sms-template'
-import { eq, gte, sql } from 'drizzle-orm'
+import { and, count, eq, gte, ne, sql } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
 
 /** Stores new patterns and returns them. One that exists already keeps its template and its status. */
@@ -38,9 +37,10 @@ export async function insertNewPatterns(distinct: DistinctPattern[]): Promise<Pi
     .returning({ id: patterns.id, name: patterns.name })
 }
 
-export async function updatePatternStatusById(id: number, status: PatternStatus) {
+/** `updatedAt` is when the user reviewed the pattern: now, or the earlier time when a change is taken back. */
+export async function updatePatternStatusById(id: number, status: PatternStatus, updatedAt: Date = new Date()) {
   const db = getDrizzleDb()
-  await db.update(patterns).set({ status, updatedAt: new Date() }).where(eq(patterns.id, id))
+  await db.update(patterns).set({ status, updatedAt }).where(eq(patterns.id, id))
 }
 
 export async function updatePatternTemplateByName(name: string, extractionPattern: string) {
@@ -112,30 +112,14 @@ export async function ensurePatternSmsGroupLink(patternId: number, smsId: number
   }
 }
 
-export async function fetchPatterns(options?: FilterOptions): Promise<DistinctPattern[]> {
-  const db = getDrizzleDb()
-
-  const query = db
-    .select({
-      id: patterns.id,
-      template: patterns.extractionPattern,
-      groupingTemplate: patterns.groupingPattern,
-      status: patterns.status,
-      type: patterns.type,
-      usageCount: patterns.usageCount,
-    })
+/**
+ * How many formats the user has reviewed: approved or ignored. `since` counts only those reviewed from then on,
+ * whenever they were found: a review sets updated_at.
+ */
+export async function countReviewedFormats(since?: Date): Promise<number> {
+  const [row] = await getDrizzleDb()
+    .select({ count: count() })
     .from(patterns)
-
-  const startDate = options?.filter?.startDate
-  const data = startDate ? await query.where(gte(patterns.createdAt, startDate)) : await query
-
-  return data.map((row) => ({
-    id: String(row.id),
-    template: row.template ?? '',
-    groupingTemplate: row.groupingTemplate ?? '',
-    occurrences: row.usageCount ?? 0,
-    transactions: [],
-    patternType: row.type,
-    status: row.status,
-  }))
+    .where(and(ne(patterns.status, PATTERN_STATUS.NeedsReview), since ? gte(patterns.updatedAt, since) : undefined))
+  return row?.count ?? 0
 }

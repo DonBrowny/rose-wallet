@@ -29,43 +29,6 @@ jest.mock('lottie-react-native', () => {
   return LottieMock
 })
 
-// Mock @wrack/react-native-tour-guide to avoid ESM parsing issues in Jest
-jest.mock('@wrack/react-native-tour-guide', () => {
-  const React = require('react')
-  const { View } = require('react-native')
-
-  function TourGuideProvider({ children }) {
-    return children
-  }
-
-  function TourGuideOverlay() {
-    return null
-  }
-
-  function TourSpot(props) {
-    return React.createElement(View, props, props.children)
-  }
-
-  function useTourGuide() {
-    return {
-      start: jest.fn(),
-      stop: jest.fn(),
-      isRunning: false,
-      currentStep: null,
-      goToStep: jest.fn(),
-      next: jest.fn(),
-      prev: jest.fn(),
-    }
-  }
-
-  return {
-    TourGuideProvider,
-    TourGuideOverlay,
-    TourSpot,
-    useTourGuide,
-  }
-})
-
 jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'))
 
 // Mock react-native-quick-crypto to avoid native module errors in tests

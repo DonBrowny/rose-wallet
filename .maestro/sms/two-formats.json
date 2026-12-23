@@ -1,0 +1,18 @@
+[
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Bank: Rs.250.00 debited from a/c XX0000 on 15-12-26 to VPA demoshop@upi. Made-up message 1."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Bank: Rs.99.00 debited from a/c XX0000 on 16-12-26 to VPA demochai@upi. Made-up message 2."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "INR 480.00 spent on Rose Test Card XX0000 at DEMO CAFE on 17-12-26. This is a made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "INR 1,299.00 spent on Rose Test Card XX0000 at DEMO BOOKS on 18-12-26. This is a made-up message, no money moved."
+  }
+]

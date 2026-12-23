@@ -1,0 +1,12 @@
+# From the list of message formats: scrolls to the format to review with TEXT in its latest message, from the top.
+appId: com.rosewallet.app
+name: Find a message format
+# TEXT comes from runFlow's env.
+---
+- scrollUntilVisible:
+    element:
+      id: 'formats-summary'
+    direction: UP
+- scrollUntilVisible:
+    element: '.*, Needs review, .*${TEXT}.*'
+    direction: DOWN

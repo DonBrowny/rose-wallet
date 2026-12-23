@@ -23,12 +23,14 @@ jest.mock('@/utils/mmkv/pattern-samples')
 
 const IGNORED = { ...CREDIT, id: 2, name: 'credit', latest: [] }
 
+const REVIEWED_AT = new Date(2026, 7, 1)
+
 let queryClient: QueryClient
 
 beforeEach(() => {
   jest.clearAllMocks()
   mockIsFocused.mockReturnValue(true)
-  jest.mocked(setMessageFormatStatus).mockResolvedValue()
+  jest.mocked(setMessageFormatStatus).mockResolvedValue(REVIEWED_AT)
   jest.mocked(fetchMessageFormat).mockResolvedValue(DERIVED)
   jest.mocked(getPatternSamplesByName).mockReturnValue([{}, {}, {}] as never)
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
@@ -73,12 +75,12 @@ describe('FormatDerivedScreen', () => {
     await renderScreen()
     await press('Stop using')
 
-    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(2, 'rejected')
+    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(2, 'rejected', undefined)
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
     expect(screen.getByLabelText('Format ignored')).toBeTruthy()
 
     await press('Undo')
-    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(2, 'approved')
+    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(2, 'approved', REVIEWED_AT)
   })
 
   it('brings an ignored format back to Needs review, and Undo ignores it again', async () => {
@@ -86,12 +88,12 @@ describe('FormatDerivedScreen', () => {
     await renderScreen()
     await press('Bring back')
 
-    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(2, 'needs-review')
+    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(2, 'needs-review', undefined)
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
     expect(screen.getByLabelText('Format is back in Needs review')).toBeTruthy()
 
     await press('Undo')
-    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(2, 'rejected')
+    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(2, 'rejected', REVIEWED_AT)
   })
 
   it('refreshes the lists, the messages to review and getting started after a change', async () => {
@@ -109,6 +111,7 @@ describe('FormatDerivedScreen', () => {
   it('does not go back again when the user left while the format was changing', async () => {
     jest.mocked(setMessageFormatStatus).mockImplementation(async () => {
       mockIsFocused.mockReturnValue(false)
+      return REVIEWED_AT
     })
     await renderScreen()
     await press('Stop using')
