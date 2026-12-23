@@ -10,11 +10,13 @@ import { use, useEffect, useState } from 'react'
 export function useIsScreenFocused(): boolean {
   // Expo Router marks this context deprecated. It has no other way to ask without throwing.
   const navigation = use(NavigationContext)
-  // Not navigation.isFocused(): that is still false while a new screen mounts.
   const [isFocused, setIsFocused] = useState(true)
 
   useEffect(() => {
     if (!navigation) return
+    // A screen can mount under another one, as Home does under a screen opened from a link: no event tells it so.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- in render, isFocused() can be out of date and warns
+    setIsFocused(navigation.isFocused())
     const stopFocus = navigation.addListener('focus', () => setIsFocused(true))
     const stopBlur = navigation.addListener('blur', () => setIsFocused(false))
     return () => {
