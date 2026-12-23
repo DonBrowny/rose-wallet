@@ -1,4 +1,5 @@
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
+import { SmsReadError } from '@/services/sms-parsing/sms-read-error'
 import { SmsSyncService } from '@/services/sms-parsing/sms-sync-service'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
@@ -60,10 +61,13 @@ afterEach(() => jest.useRealTimers())
 
 describe('fetchSMSTransactions', () => {
   it('returns the spends with an amount, newest first, and no money in', async () => {
-    expect(await fetchSMSTransactions()).toEqual([
-      expect.objectContaining({ smsId: 3, amount: 250, type: 'debit' }),
-      expect.objectContaining({ smsId: 1, amount: 10, patternId: 7, merchantRaw: 'Shop' }),
-    ])
+    expect(await fetchSMSTransactions()).toEqual({
+      spends: [
+        expect.objectContaining({ smsId: 3, amount: 250, type: 'debit' }),
+        expect.objectContaining({ smsId: 1, amount: 10, patternId: 7, merchantRaw: 'Shop' }),
+      ],
+      inbox: 'read',
+    })
   })
 
   it('reads the last month first, and then from three days before the last read', async () => {
@@ -88,15 +92,41 @@ describe('fetchSMSTransactions', () => {
     expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW)
   })
 
-  it('reads the same messages again after a read that failed', async () => {
-    jest.mocked(SmsSyncService.syncWithQueue).mockRejectedValueOnce(new Error('no reader'))
-    await expect(fetchSMSTransactions()).rejects.toThrow('no reader')
+  it('fails when the messages cannot be stored, and reads them again', async () => {
+    jest.mocked(SmsSyncService.syncWithQueue).mockRejectedValueOnce(new Error('disk'))
+    await expect(fetchSMSTransactions()).rejects.toThrow('disk')
+    expect(storage.contains(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(false)
+  })
+
+  it('shows what is stored after a failed read of the inbox, says so, and reads the same messages again', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    storage.set(MMKV_KEYS.SMS.LAST_READ_AT, NOW - DAY)
+    jest.mocked(SmsSyncService.syncWithQueue).mockRejectedValueOnce(new SmsReadError('no cursor'))
+
+    expect(await fetchSMSTransactions()).toEqual({ spends: [expect.anything(), expect.anything()], inbox: 'failed' })
+    expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW - DAY)
+
+    expect(await fetchSMSTransactions()).toMatchObject({ inbox: 'read' })
+    expect(jest.mocked(SmsSyncService.syncWithQueue).mock.calls.map(([range]) => range)).toEqual([
+      { startTimestamp: NOW - 4 * DAY, endTimestamp: NOW },
+      { startTimestamp: NOW - 4 * DAY, endTimestamp: NOW },
+    ])
+  })
+
+  it('takes a read that failed because SMS access was taken away for access that is off', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    jest.mocked(SmsSyncService.syncWithQueue).mockImplementationOnce(async () => {
+      setAccess(false)
+      throw new SmsReadError('SMS permission not granted')
+    })
+
+    expect(await fetchSMSTransactions()).toMatchObject({ inbox: 'off' })
     expect(storage.contains(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(false)
   })
 
   it('shows what is stored without SMS access, and does not move the place it reads from', async () => {
     setAccess(false)
-    expect(await fetchSMSTransactions()).toHaveLength(2)
+    expect(await fetchSMSTransactions()).toEqual({ spends: [expect.anything(), expect.anything()], inbox: 'off' })
     expect(SmsSyncService.syncWithQueue).not.toHaveBeenCalled()
     expect(storage.contains(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(false)
   })

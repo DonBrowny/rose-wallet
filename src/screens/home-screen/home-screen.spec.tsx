@@ -11,6 +11,7 @@ import {
 import { countReviewedFormats } from '@/services/database/patterns-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
+import { SmsReadError } from '@/services/sms-parsing/sms-read-error'
 import { SmsSyncService, type SyncResult } from '@/services/sms-parsing/sms-sync-service'
 import { answerMeasure } from '@/test-utils/answer-measure'
 import type { Expense } from '@/types/expense'
@@ -127,6 +128,17 @@ describe('HomeScreen', () => {
     expect(screen.getByLabelText('Food, ₹42,800, 100% of this month')).toBeTruthy()
     await fireEvent.press(screen.getByText('All'))
     expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/categories')
+  })
+
+  it('goes on as ever when the new messages cannot be read, with those that wait', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    setQueue(2)
+    jest.mocked(SmsSyncService.syncWithQueue).mockRejectedValue(new SmsReadError('no cursor'))
+    await renderHome([expense(1, 480, TODAY)])
+
+    expect(screen.getByTestId('home-review-banner')).toBeTruthy()
+    expect(screen.getByLabelText(/^Merchant 1/)).toBeTruthy()
+    expect(screen.queryByText('Something went wrong')).toBeNull()
   })
 
   it('opens a recent expense, and the whole month', async () => {

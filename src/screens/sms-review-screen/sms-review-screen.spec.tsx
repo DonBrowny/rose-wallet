@@ -70,6 +70,27 @@ function arrive(body: string, minutesAgo: number) {
   })
 }
 
+const UNREAD = {
+  success: false,
+  sms: [],
+  totalSMSRead: 0,
+  filteredSMSCount: 0,
+  errors: ['Failed to read SMS: content resolver died'],
+}
+
+/** The phone gives its messages, by date, as the native reader does. */
+function readInbox() {
+  jest.mocked(SMSService.getTransactionalSMS).mockImplementation(async ({ startTimestamp, endTimestamp }) => {
+    const sms = inbox.filter(({ date }) => date >= startTimestamp && date <= endTimestamp)
+    return { success: true, sms, totalSMSRead: sms.length, filteredSMSCount: sms.length, errors: [] }
+  })
+}
+
+function failReads() {
+  jest.spyOn(console, 'warn').mockImplementation(() => {})
+  jest.mocked(SMSService.getTransactionalSMS).mockResolvedValue(UNREAD)
+}
+
 function setAccess(granted: boolean) {
   jest.mocked(SMSPermissionService.checkPermission).mockResolvedValue({ granted, canAskAgain: true, message: '' })
 }
@@ -84,10 +105,7 @@ beforeEach(async () => {
   await local.db.insert(categories).values([{ name: 'Food' }, { name: 'Bills' }, { name: 'Other' }])
   inbox = []
   setAccess(true)
-  jest.mocked(SMSService.getTransactionalSMS).mockImplementation(async ({ startTimestamp, endTimestamp }) => {
-    const sms = inbox.filter(({ date }) => date >= startTimestamp && date <= endTimestamp)
-    return { success: true, sms, totalSMSRead: sms.length, filteredSMSCount: sms.length, errors: [] }
-  })
+  readInbox()
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
 
@@ -521,14 +539,59 @@ it('explains that SMS access is off, never asks by itself, and reads once it is 
 
 it('shows an error of its own when the messages cannot be read, and tries again', async () => {
   arrive(upi('250.00', 'swiggy@icici'), 1)
-  jest.mocked(SMSService.getTransactionalSMS).mockRejectedValue(new Error('content resolver died'))
+  failReads()
   await renderScreen()
   expect(screen.getByText('Something went wrong')).toBeTruthy()
   expect(screen.queryByText(/resolver/)).toBeNull()
 
-  const inboxRead = { success: true, sms: inbox, totalSMSRead: 1, filteredSMSCount: 1, errors: [] }
-  jest.mocked(SMSService.getTransactionalSMS).mockResolvedValue(inboxRead)
+  // It fails again: it says that it reads, and then the error again.
+  let endRead = () => {}
+  jest.mocked(SMSService.getTransactionalSMS).mockImplementationOnce(async () => {
+    await new Promise<void>((resolve) => (endRead = resolve))
+    return UNREAD
+  })
+  await press('Try again')
+  await settle()
+  expect(screen.getByTestId('review-loading')).toBeTruthy()
+  await act(async () => endRead())
+  await errorShows()
+
+  readInbox()
   await press('Try again')
   await settle()
   expect(left()).toBe('1 left')
+})
+
+it('has the waiting spends reviewed when new messages cannot be read, and says so after the last one', async () => {
+  arrive(upi('250.00', 'swiggy@icici'), 2)
+  await renderScreen()
+  await screen.unmount()
+  arrive(upi('480.00', 'bluetokai@hdfc'), 1)
+  failReads()
+
+  await renderScreen()
+  expect(left()).toBe('1 left')
+  expect(screen.queryByText('Something went wrong')).toBeNull()
+
+  await review('Skip', 0)
+  expect(screen.getByText('Something went wrong')).toBeTruthy()
+  expect(screen.queryByText('Queue clear')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled()
+
+  readInbox()
+  await press('Try again')
+  await settle()
+  expect(screen.getByText('₹480')).toBeTruthy()
+})
+
+it('says that SMS access is off when it was taken away after it was checked', async () => {
+  jest.spyOn(console, 'warn').mockImplementation(() => {})
+  jest.mocked(SMSService.getTransactionalSMS).mockImplementation(async () => {
+    setAccess(false)
+    return UNREAD
+  })
+  await renderScreen()
+
+  expect(screen.getByText('SMS access is off')).toBeTruthy()
+  expect(screen.queryByText('Something went wrong')).toBeNull()
 })

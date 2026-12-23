@@ -13,7 +13,7 @@ import { invalidateExpenseQueries } from './invalidate-expense-queries'
 import { ALL_CATEGORIES_QUERY_KEY } from './use-categories'
 import { CATEGORY_USAGE_QUERY_KEY } from './use-category-usage'
 import { MERCHANT_CATEGORIES_QUERY_KEY } from './use-merchant-categories'
-import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
+import { SMS_TRANSACTIONS_QUERY_KEY, type ReviewQueue } from './use-sms-transactions'
 
 const QUEUE = [SMS_TRANSACTIONS_QUERY_KEY]
 
@@ -58,15 +58,19 @@ export function useReviewActions() {
 
   // The list is changed in the cache, not read again: a refetch would run the whole SMS sync after every card.
   // One that is under way is cancelled, or its older result would undo the change.
-  async function changeQueue(change: (queue: ReviewTxn[]) => ReviewTxn[]) {
+  async function changeQueue(change: (spends: ReviewTxn[]) => ReviewTxn[]) {
     await queryClient.cancelQueries({ queryKey: QUEUE })
-    queryClient.setQueryData<ReviewTxn[]>(QUEUE, (queue = []) => change(queue))
+    queryClient.setQueryData<ReviewQueue>(QUEUE, (queue = { spends: [], inbox: 'read' }) => ({
+      ...queue,
+      spends: change(queue.spends),
+    }))
   }
 
   async function takeOut(txn: ReviewTxn, saved?: SavedExpense) {
-    const index = queryClient.getQueryData<ReviewTxn[]>(QUEUE)?.findIndex(({ smsId }) => smsId === txn.smsId) ?? 0
+    const index =
+      queryClient.getQueryData<ReviewQueue>(QUEUE)?.spends.findIndex(({ smsId }) => smsId === txn.smsId) ?? 0
     remember({ txn, saved, index: Math.max(index, 0) })
-    await changeQueue((queue) => queue.filter(({ smsId }) => smsId !== txn.smsId))
+    await changeQueue((spends) => spends.filter(({ smsId }) => smsId !== txn.smsId))
   }
 
   function refreshLedger() {
@@ -139,8 +143,8 @@ export function useReviewActions() {
         await updateSmsMatchStatusByIds([txn.smsId], SMS_MATCH_STATUS.Unmatched)
       }
       remember(null)
-      await changeQueue((queue) => {
-        const others = queue.filter(({ smsId }) => smsId !== txn.smsId)
+      await changeQueue((spends) => {
+        const others = spends.filter(({ smsId }) => smsId !== txn.smsId)
         const at = toFront ? 0 : index
         return [...others.slice(0, at), txn, ...others.slice(at)]
       })

@@ -38,7 +38,7 @@ const meta = {
     onHome: noop,
   },
   parameters: {
-    controls: { include: ['mode', 'canUndo', 'failed', 'smsOff'] },
+    controls: { include: ['mode', 'canUndo', 'failed', 'inboxFailed', 'smsOff'] },
     hideFullScreenButton: true,
   },
   // A fixed size: the room Storybook leaves can change between two screenshots.
@@ -136,6 +136,9 @@ export const SmsOffEmpty: Story = { args: { smsOff: true, spends: [] } }
 
 /** The queue could not be read. */
 export const Failed: Story = { args: { spends: undefined, failed: true } }
+
+/** Nothing left, the last one can be taken back, and the new messages could not be read. */
+export const InboxFailedCanUndo: Story = { args: { spends: [], canUndo: true, inboxFailed: true } }
 
 /** 360 dp wide: a long merchant, message and category, and a large amount. The card is as high as its message. */
 export const Narrow: Story = {

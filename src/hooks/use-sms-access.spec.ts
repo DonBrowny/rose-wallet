@@ -32,6 +32,15 @@ describe('useSmsAccess', () => {
     expect(result.current.granted).toBeUndefined()
   })
 
+  it('checks it when told to, and gives the answer', async () => {
+    setAccess(true)
+    const { result } = await renderHook(() => useSmsAccess(START))
+    setAccess(false)
+
+    expect(await act(() => result.current.check())).toBe(false)
+    expect(result.current.granted).toBe(false)
+  })
+
   it.each([true, false])('asks for it, and gives the answer: %p', async (answer) => {
     setAccess(false)
     jest.mocked(allowSmsAccess).mockResolvedValue(answer)

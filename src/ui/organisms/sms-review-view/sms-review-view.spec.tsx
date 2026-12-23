@@ -19,6 +19,7 @@ const {
   SmsOffList,
   SmsOffEmpty,
   Failed,
+  InboxFailedCanUndo,
   Narrow,
   NarrowList,
   NamingCategory,
@@ -148,6 +149,33 @@ describe('SmsReviewView', () => {
     expect(screen.getByText('Something went wrong')).toBeTruthy()
     await press('Try again')
     expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the waiting spends alone when the new messages could not be read', async () => {
+    await renderView(<Cards inboxFailed />)
+    expect(screen.getByText('Swiggy Instamart')).toBeTruthy()
+    expect(screen.queryByText('Something went wrong')).toBeNull()
+  })
+
+  it('says that the new messages could not be read once nothing is left, not that the queue is clear', async () => {
+    const onRetry = jest.fn()
+    const onUndo = jest.fn()
+    await renderView(
+      <InboxFailedCanUndo
+        onRetry={onRetry}
+        onUndo={onUndo}
+      />
+    )
+    expect(screen.queryByText('Queue clear')).toBeNull()
+    await press('Try again')
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    await press('Undo')
+    expect(onUndo).toHaveBeenCalledTimes(1)
+
+    // With nothing to take back, as when the queue could not be read.
+    await screen.rerender(<Clear inboxFailed />)
+    expect(screen.getByText('Something went wrong')).toBeTruthy()
+    expect(screen.queryByTestId('review-count')).toBeNull()
   })
 
   it('goes back', async () => {

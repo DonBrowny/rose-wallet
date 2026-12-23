@@ -63,7 +63,7 @@ export function HomeScreen() {
         categories={categories.data ?? []}
         recent={recent.data ?? []}
         smsOff={smsBanner.visible}
-        toReview={toReview.data?.length}
+        toReview={toReview.data?.spends.length}
         gettingStarted={
           gettingStarted.progress && {
             ...gettingStarted.progress,
