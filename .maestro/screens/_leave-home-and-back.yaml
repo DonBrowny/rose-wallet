@@ -1,0 +1,14 @@
+# From Home to Settings and back: Home reads the inbox each time it is shown again. By link, because Android's
+# notification of a message that has just arrived lies over the Settings button.
+appId: com.rosewallet.app
+name: Leave Home and come back
+---
+- openLink: 'rosewallet:///settings'
+- extendedWaitUntil:
+    visible: 'Message formats.*'
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 15000

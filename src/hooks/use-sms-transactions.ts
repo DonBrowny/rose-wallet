@@ -1,4 +1,5 @@
 import { TRANSACTION_TYPE } from '@/db/schema'
+import { nextReadStart } from '@/services/sms-parsing/next-read-start'
 import { SMSDataExtractor } from '@/services/sms-parsing/sms-data-extractor-service'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
 import { SmsSyncService, type SyncResult } from '@/services/sms-parsing/sms-sync-service'
@@ -16,10 +17,11 @@ function getOneMonthAgoTimestamp(): number {
 
 /** Stores the messages that arrived since the last read, and triages everything that waits. */
 async function readNewMessages(): Promise<SyncResult> {
-  const startTimestamp = storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT) ?? getOneMonthAgoTimestamp()
   const endTimestamp = Date.now()
+  const startTimestamp =
+    nextReadStart(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT), endTimestamp) ?? getOneMonthAgoTimestamp()
   const result = await SmsSyncService.syncWithQueue({ startTimestamp, endTimestamp })
-  // Everything up to here is in the queue now, reviewed or not.
+  // Everything Android has stored up to here is in the queue now, reviewed or not.
   storage.set(MMKV_KEYS.SMS.LAST_READ_AT, endTimestamp)
   return result
 }

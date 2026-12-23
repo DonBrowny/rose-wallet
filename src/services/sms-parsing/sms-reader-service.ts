@@ -38,7 +38,8 @@ export class SMSReaderService {
       const messages =
         result.messages?.map((message) => ({
           ...message,
-          body: message.body.trim(),
+          // Android allows a message with no text. It is nothing to store, and must not fail the whole read.
+          body: (message.body ?? '').trim(),
         })) || []
 
       return {

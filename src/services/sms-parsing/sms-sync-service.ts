@@ -1,6 +1,7 @@
 import { SMS_MATCH_STATUS } from '@/db/schema'
 import { getPatterns } from '@/services/database/patterns-repository'
 import {
+  areSmsStored,
   getUnmatchedSms,
   storeSms,
   updateSmsMatchStatusByIds,
@@ -47,8 +48,8 @@ export class SmsSyncService {
   }
 
   /**
-   * Full flow: triage fresh messages, persist everything transaction-relevant into
-   * the residual queue (content-hash deduped), then re-triage the whole queue —
+   * Full flow: triage the messages that are not stored yet, persist everything
+   * transaction-relevant into the residual queue, then re-triage the whole queue —
    * so newly approved patterns pick up their backlog, newly rejected ones hold
    * theirs back, and unhandled messages survive past the read cursor.
    */
@@ -58,8 +59,13 @@ export class SmsSyncService {
       throw new Error(readResult.errors[0] || 'Failed to read SMS messages')
     }
 
+    // Reads overlap (nextReadStart), so most of these were read before.
+    const isStored = await areSmsStored(readResult.sms.map(messageToInput))
     const context = await this.buildContext()
-    const fresh = triageSms(readResult.sms, context)
+    const fresh = triageSms(
+      readResult.sms.filter((_, index) => !isStored[index]),
+      context
+    )
 
     await storeSms(
       [...fresh.extracted, ...fresh.candidates].map(({ sms }) => messageToInput(sms)),
@@ -67,7 +73,7 @@ export class SmsSyncService {
     )
     await storeSms(fresh.heldBack.map(messageToInput), SMS_MATCH_STATUS.FormatIgnored)
 
-    return { ...(await this.triageQueue(context)), totalRead: fresh.totalRead }
+    return { ...(await this.triageQueue(context)), totalRead: readResult.sms.length }
   }
 
   /** Triages the stored queue without reading the phone's messages, so it needs no SMS access. */

@@ -1,0 +1,123 @@
+# Screen test of bank messages that arrive while the app is open (#183). The runner sends the messages of
+# .maestro/sms/bank-messages.json to the emulator once the flow asks for them. Until the last one is there, the flow
+# leaves Home and comes back, and Home reads the inbox each time: some of those reads end while Android is still
+# storing a message. All four spends must reach the review, newest first, and reading the inbox again must not bring
+# back the ones skipped, or add any.
+# Older messages of the emulator's inbox may follow the four; the flow leaves them.
+#
+#   pnpm test:screens sms-late-messages
+#
+# seed: empty changes-data
+# sms: bank-messages while-open
+appId: com.rosewallet.app
+name: Bank messages that arrive while the app is open
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runScript:
+    file: ../common/sms.js
+    env:
+      METHOD: POST
+      SMS_URL: ${SMS_URL}
+- repeat:
+    times: 60
+    while:
+      true: ${output.smsLeft > 0}
+    commands:
+      - runFlow: _leave-home-and-back.yaml
+      - runScript:
+          file: ../common/sms.js
+          env:
+            METHOD: GET
+            SMS_URL: ${SMS_URL}
+- assertTrue: ${output.smsLeft === 0}
+# One read with every message in the inbox.
+- runFlow: _leave-home-and-back.yaml
+
+# Android's notification of the messages lies over the top of the screen, and would take taps there: swipe it away.
+- runFlow:
+    when:
+      visible: 'Mark as read'
+    commands:
+      - swipe:
+          start: 50%, 12%
+          end: 50%, 1%
+          duration: 200
+- extendedWaitUntil:
+    notVisible: 'Mark as read'
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: 'home-review-banner'
+    timeout: 30000
+- tapOn:
+    id: 'home-review-banner'
+- extendedWaitUntil:
+    visible: 'HAPPY TAILS'
+    timeout: 30000
+- assertVisible: '₹215'
+- scrollUntilVisible:
+    element:
+      id: 'review-skip'
+    direction: DOWN
+- tapOn:
+    id: 'review-skip'
+- extendedWaitUntil:
+    visible: 'BOOK NOOK'
+    timeout: 15000
+- assertVisible: '₹1,349'
+- scrollUntilVisible:
+    element:
+      id: 'review-skip'
+    direction: DOWN
+- tapOn:
+    id: 'review-skip'
+- extendedWaitUntil:
+    visible: 'SUNNY CRAFTS'
+    timeout: 15000
+- assertVisible: '₹475'
+- scrollUntilVisible:
+    element:
+      id: 'review-skip'
+    direction: DOWN
+- tapOn:
+    id: 'review-skip'
+- extendedWaitUntil:
+    visible: 'GREEN LEAF CAFE'
+    timeout: 15000
+- assertVisible: '₹640'
+- scrollUntilVisible:
+    element:
+      id: 'review-skip'
+    direction: DOWN
+- tapOn:
+    id: 'review-skip'
+- extendedWaitUntil:
+    notVisible: 'GREEN LEAF CAFE'
+    timeout: 15000
+
+# Read again, the four are still in the inbox, and the review has as many as before.
+- scrollUntilVisible:
+    element:
+      id: 'review-count'
+    direction: UP
+- copyTextFrom:
+    id: 'review-count'
+- evalScript: ${output.left = maestro.copiedText}
+- back
+- runFlow: _leave-home-and-back.yaml
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Scan messages'
+- extendedWaitUntil:
+    notVisible:
+      id: 'review-loading'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'review-count'
+    text: ${output.left}
+- assertNotVisible: 'GREEN LEAF CAFE'

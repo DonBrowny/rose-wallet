@@ -1,0 +1,297 @@
+import { PATTERN_STATUS, smsMessages, transactions } from '@/db/schema'
+import { fetchMessageFormats, setMessageFormatStatus } from '@/services/database/message-formats-repository'
+import { saveExpense, undoSaveExpense } from '@/services/database/save-expense'
+import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
+import { deleteTransaction } from '@/services/database/transactions-repository'
+import { PatternDiscoveryService } from '@/services/sms-parsing/pattern-discovery-service'
+import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
+import type { ReviewTxn } from '@/types/sms-parsing'
+import { encryptText, setEncryptionSecret } from '@/utils/crypto/secure-text'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { storage } from '@/utils/mmkv/storage'
+import { Platform } from 'react-native'
+import { readSMS, type SMSMessage } from 'rose-sms-reader'
+import { fetchSMSTransactions } from './use-sms-transactions'
+
+// From the phone's inbox to the review, on a real database. Only the native reader is replaced, by one that filters
+// as it does: on the date Android stores with the message.
+jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
+jest.mock('rose-sms-reader', () => ({
+  isAvailable: jest.fn(async () => true),
+  checkSMSPermission: jest.fn(async () => ({ granted: true, canAskAgain: true, message: '' })),
+  readSMS: jest.fn(),
+}))
+
+let mockDb: LocalSqliteDb['db'] | undefined
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => mockDb }))
+
+const SECOND = 1000
+const MINUTE = 60 * SECOND
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+const NOW = new Date(2026, 7, 18, 6, 2, 30, 250).getTime()
+
+let inbox: SMSMessage[]
+let local: LocalSqliteDb
+let dbFile: string
+
+// Synthetic messages only.
+const upi = (amount: string, merchant: string) =>
+  `Rs.${amount} debited from a/c **0000 on 15-08-26 to VPA ${merchant} UPI Ref 000000000001. Avl Bal Rs.100.00`
+
+/** Android stores a message, with this date. */
+function store(body: string, date: number) {
+  inbox.push({ id: String(inbox.length + 1), body, address: 'AD-HDFCBK-S', date, read: false, type: 1 })
+}
+
+const at = (time: number) => jest.setSystemTime(time)
+const amounts = async () => (await fetchSMSTransactions()).map(({ amount }) => amount)
+const add = (txn: ReviewTxn) =>
+  saveExpense(
+    {
+      smsId: txn.smsId,
+      smsDate: txn.date,
+      smsSender: txn.sender,
+      smsBody: txn.body,
+      merchantName: txn.merchantRaw,
+      categoryName: 'Food & dining',
+      amount: txn.amount,
+    },
+    { confirmSameTransaction: async () => true }
+  )
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+  jest.replaceProperty(Platform, 'OS', 'android')
+  storage.clearAll()
+  setEncryptionSecret('test-secret')
+  dbFile = tempDbPath()
+  local = await openLocalSqliteDb(dbFile)
+  mockDb = local.db
+  inbox = []
+  jest.mocked(readSMS).mockImplementation(async ({ startTimestamp, endTimestamp }) => ({
+    messages: inbox.filter(({ date }) => date >= startTimestamp && date <= endTimestamp),
+  }))
+})
+
+afterEach(() => {
+  jest.restoreAllMocks()
+  jest.useRealTimers()
+  local.client.close()
+  removeDbFile(dbFile)
+  mockDb = undefined
+})
+
+describe('a message stored after a read, with a date before it', () => {
+  it('reaches the review when Android was slow to store it', async () => {
+    await fetchSMSTransactions()
+
+    at(NOW + 12 * SECOND)
+    store(upi('250', 'late@upi'), NOW - 2 * SECOND)
+
+    expect(await amounts()).toEqual([250])
+  })
+
+  // Some messages apps may date a message by when the bank sent it, and a phone that was off gets it much later.
+  it('reaches the review when it is dated two days earlier', async () => {
+    await fetchSMSTransactions()
+
+    at(NOW + HOUR)
+    store(upi('250', 'late@upi'), NOW - 2 * DAY)
+
+    expect(await amounts()).toEqual([250])
+  })
+
+  it('is found by the scan for message formats too', async () => {
+    await PatternDiscoveryService.scan()
+
+    at(NOW + 12 * SECOND)
+    store(upi('250', 'late@upi'), NOW - 2 * SECOND)
+
+    expect(await PatternDiscoveryService.scan()).toEqual({ formatsFound: 1 })
+  })
+})
+
+describe('a phone whose clock was wrong', () => {
+  it('has its messages read after the clock is set back, however far ahead it was', async () => {
+    at(NOW + 90 * DAY)
+    await fetchSMSTransactions()
+
+    store(upi('250', 'first@upi'), NOW + MINUTE)
+    store(upi('99', 'second@upi'), NOW + 5 * DAY)
+    at(NOW + 10 * DAY)
+
+    expect(await amounts()).toEqual([99, 250])
+    store(upi('60', 'third@upi'), NOW + 10 * DAY + MINUTE)
+    at(NOW + 10 * DAY + HOUR)
+    expect(await amounts()).toEqual([60, 99, 250])
+  })
+
+  it('has its messages read when the app is opened only after the wrong time has passed', async () => {
+    at(NOW + DAY)
+    await fetchSMSTransactions()
+
+    store(upi('250', 'first@upi'), NOW + HOUR)
+    at(NOW + 2 * DAY)
+
+    expect(await amounts()).toEqual([250])
+  })
+
+  it('has its messages read after the clock is set forward', async () => {
+    await fetchSMSTransactions()
+    // The clock was a day slow when this one came.
+    store(upi('250', 'first@upi'), NOW - DAY)
+    at(NOW + HOUR)
+
+    expect(await amounts()).toEqual([250])
+  })
+
+  it('scans for message formats after the clock is set back', async () => {
+    at(NOW + 90 * DAY)
+    await PatternDiscoveryService.scan()
+    store(upi('250', 'first@upi'), NOW + MINUTE)
+    at(NOW + 10 * DAY)
+
+    expect(await PatternDiscoveryService.scan()).toEqual({ formatsFound: 1 })
+  })
+})
+
+describe('a message that is read again', () => {
+  let txn: ReviewTxn
+
+  beforeEach(async () => {
+    store(upi('250', 'shop@upi'), NOW - MINUTE)
+    ;[txn] = await fetchSMSTransactions()
+  })
+
+  /** Reads the inbox three more times, and checks that each read had the message in it. */
+  async function readAgain(): Promise<number[][]> {
+    const queues: number[][] = []
+    for (const later of [MINUTE, HOUR, DAY]) {
+      at(NOW + later)
+      queues.push(await amounts())
+      expect((await jest.mocked(readSMS).mock.results.at(-1)?.value).messages).toHaveLength(1)
+    }
+    expect(await local.db.select().from(smsMessages)).toHaveLength(1)
+    return queues
+  }
+
+  it('waits in the review once', async () => {
+    expect(await readAgain()).toEqual([[250], [250], [250]])
+  })
+
+  it('stays out of the review once added, and is one expense', async () => {
+    await add(txn)
+
+    expect(await readAgain()).toEqual([[], [], []])
+    expect(await local.db.select().from(transactions)).toHaveLength(1)
+  })
+
+  it('stays out of the review once marked "Not an expense"', async () => {
+    await updateSmsMatchStatusByIds([txn.smsId], 'ignored')
+
+    expect(await readAgain()).toEqual([[], [], []])
+  })
+
+  it('waits in the review once after its Add is undone', async () => {
+    await undoSaveExpense(await add(txn))
+
+    expect(await readAgain()).toEqual([[250], [250], [250]])
+    expect(await local.db.select().from(transactions)).toHaveLength(0)
+  })
+
+  it('stays out of the review once its expense is deleted', async () => {
+    const { transactionId } = await add(txn)
+    await deleteTransaction(local.db, transactionId)
+
+    expect(await readAgain()).toEqual([[], [], []])
+    expect(await local.db.select().from(transactions)).toHaveLength(1)
+  })
+
+  it('stays out of the review once it is matched with an expense from a statement', async () => {
+    await local.db.insert(transactions).values({
+      amount: 250,
+      type: 'debit',
+      occurredAt: new Date(NOW),
+      source: 'statement',
+      refNumber: '000000000001',
+    })
+    expect(await add(txn)).toMatchObject({ kind: 'linked' })
+
+    expect(await readAgain()).toEqual([[], [], []])
+    expect(await local.db.select().from(transactions)).toHaveLength(1)
+  })
+
+  it('stays out of the review while its format is ignored', async () => {
+    await PatternDiscoveryService.scan()
+    const [{ id }] = await fetchMessageFormats()
+    await setMessageFormatStatus(id, PATTERN_STATUS.Rejected)
+
+    expect(await readAgain()).toEqual([[], [], []])
+  })
+
+  // Version 1.2.4 and older stored no hash, and the date is kept without its milliseconds.
+  it('stays out of the review when an old version of the app stored it', async () => {
+    await local.db.delete(smsMessages)
+    await local.db.insert(smsMessages).values({
+      sender: encryptText(txn.sender),
+      body: encryptText(txn.body),
+      dateTime: new Date(txn.date),
+      matchStatus: 'matched',
+    })
+
+    expect(await readAgain()).toEqual([[], [], []])
+  })
+})
+
+// Android allows a message with no text or no sender, whatever the reader's types say.
+it('reads past a message with no text or no sender, and stores neither', async () => {
+  store(upi('250', 'shop@upi'), NOW - MINUTE)
+  store(upi('99', 'nobody@upi'), NOW - MINUTE)
+  store('', NOW - MINUTE)
+  Object.assign(inbox[1], { address: null })
+  Object.assign(inbox[2], { body: null })
+
+  expect(await amounts()).toEqual([250])
+  expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW)
+  expect(await PatternDiscoveryService.scan()).toEqual({ formatsFound: 1 })
+  expect(await local.db.select().from(smsMessages)).toHaveLength(1)
+})
+
+it('stores a message once when two reads for the review and a scan overlap in time', async () => {
+  store(upi('250', 'shop@upi'), NOW - MINUTE)
+  store(upi('99', 'other@upi'), NOW - MINUTE)
+  // Each read gets its messages only once all three have asked.
+  let release = () => {}
+  const allAsked = new Promise<void>((resolve) => (release = resolve))
+  jest.mocked(readSMS).mockClear()
+  jest.mocked(readSMS).mockImplementation(async () => {
+    if (jest.mocked(readSMS).mock.calls.length === 3) release()
+    await allAsked
+    return { messages: inbox }
+  })
+
+  const [first, second, scan] = await Promise.all([amounts(), amounts(), PatternDiscoveryService.scan()])
+
+  expect(first.sort()).toEqual([250, 99])
+  expect(second.sort()).toEqual([250, 99])
+  expect(scan).toEqual({ formatsFound: 1 })
+  expect(await local.db.select().from(smsMessages)).toHaveLength(2)
+  expect(await fetchMessageFormats()).toEqual([expect.objectContaining({ messages: 2 })])
+})
+
+it('leaves the last-read time alone when the messages cannot be stored, and the next read has them', async () => {
+  await fetchSMSTransactions()
+  at(NOW + HOUR)
+  store(upi('250', 'shop@upi'), NOW + MINUTE)
+  jest.spyOn(local.db, 'insert').mockImplementationOnce(() => {
+    throw new Error('disk')
+  })
+
+  await expect(fetchSMSTransactions()).rejects.toThrow('disk')
+  expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW)
+
+  at(NOW + 2 * HOUR)
+  expect(await amounts()).toEqual([250])
+  expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW + 2 * HOUR)
+})

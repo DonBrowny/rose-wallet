@@ -25,17 +25,20 @@ export interface MaestroRun {
   serial?: string
   /** The Metro port the dev build runs on: flows that restart the app read it as METRO_PORT. Default 8081. */
   port?: number
+  /** Where a flow has its messages sent while it runs (sms-server.ts): it reads this as SMS_URL. */
+  smsUrl?: string
   /** visual only: take the screenshots instead of comparing them. */
   record?: boolean
   testOutputDir?: string
 }
 
 /** The arguments of one `maestro` run. */
-export function maestroArgs({ flows, serial, port, record, testOutputDir }: MaestroRun): string[] {
+export function maestroArgs({ flows, serial, port, smsUrl, record, testOutputDir }: MaestroRun): string[] {
   return [
     ...(serial ? ['--device', serial] : []),
     'test',
     ...(port ? ['-e', `METRO_PORT=${port}`] : []),
+    ...(smsUrl ? ['-e', `SMS_URL=${smsUrl}`] : []),
     ...(record ? ['-e', 'RECORD=true'] : []),
     ...(testOutputDir ? ['--test-output-dir', testOutputDir] : []),
     ...flows,
@@ -77,11 +80,27 @@ export function flowFiles(content: string): string[] {
 /**
  * The messages a flow needs in the phone's inbox: its `# sms: <name>` line, before the `---`. The runner sends the
  * messages of `.maestro/sms/<name>.json` to the emulator, in order, while the app is closed, then loads the flow's seed.
+ * `# sms: <name> while-open`: the flow has them sent itself, with the app open (`.maestro/common/sms.js`).
  */
-const SMS_LINE = /^#\s*sms:\s*(\S+)\s*$/m
+const SMS_LINE = /^#\s*sms:\s*(\S+)(\s+while-open)?\s*$/m
 
-export function flowSms(content: string): string | undefined {
-  return SMS_LINE.exec(content.split(/^---$/m)[0])?.[1]
+export function flowSms(content: string): { set: string; whileOpen: boolean } | undefined {
+  const match = SMS_LINE.exec(content.split(/^---$/m)[0])
+  return match ? { set: match[1], whileOpen: Boolean(match[2]) } : undefined
+}
+
+/**
+ * Why a flow's `# sms:` line cannot work, or undefined. Loading a seed is what starts the app after the messages, and
+ * a flow that has them sent while it runs needs a run of its own.
+ */
+export function smsLineProblem(name: string, content: string): string | undefined {
+  const sms = flowSms(content)
+  if (!sms) return undefined
+  if (!flowSeed(content)) return `${name}: a "# sms:" line needs a "# seed: <name>" line too.`
+  if (sms.whileOpen && !flowChangesSeed(content)) {
+    return `${name}: "# sms: ${sms.set} while-open" needs "# seed: <name> changes-data".`
+  }
+  return undefined
 }
 
 export interface FlowGroup {

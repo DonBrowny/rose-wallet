@@ -7,6 +7,7 @@ import {
   isBaselineName,
   maestroArgs,
   selectFlows,
+  smsLineProblem,
 } from './maestro-cli'
 
 describe('selectFlows', () => {
@@ -40,6 +41,15 @@ describe('maestroArgs', () => {
 
   it('passes the Metro port, for the flows that restart the app', () => {
     expect(maestroArgs({ flows: ['a.yaml'], port: 8083 })).toEqual(['test', '-e', 'METRO_PORT=8083', 'a.yaml'])
+  })
+
+  it('passes where a flow has its messages sent', () => {
+    expect(maestroArgs({ flows: ['a.yaml'], smsUrl: 'http://127.0.0.1:5000' })).toEqual([
+      'test',
+      '-e',
+      'SMS_URL=http://127.0.0.1:5000',
+      'a.yaml',
+    ])
   })
 
   it('records into the output folder', () => {
@@ -113,12 +123,46 @@ describe('flowFiles', () => {
 
 describe('flowSms', () => {
   it('reads the sms line of the header', () => {
-    expect(flowSms('# sms: bank-messages\nappId: com.rosewallet.app\n---\n- back\n')).toBe('bank-messages')
+    expect(flowSms('# sms: bank-messages\nappId: com.rosewallet.app\n---\n- back\n')).toEqual({
+      set: 'bank-messages',
+      whileOpen: false,
+    })
+  })
+
+  it('reads that the flow has them sent while the app is open', () => {
+    expect(flowSms('# sms: bank-messages while-open\nappId: com.rosewallet.app\n---\n- back\n')).toEqual({
+      set: 'bank-messages',
+      whileOpen: true,
+    })
   })
 
   it('is undefined with no sms line, or one among the steps', () => {
     expect(flowSms('appId: com.rosewallet.app\n---\n- back\n')).toBeUndefined()
     expect(flowSms('appId: com.rosewallet.app\n---\n# sms: bank-messages\n')).toBeUndefined()
+  })
+})
+
+describe('smsLineProblem', () => {
+  const flow = (...lines: string[]) => `${lines.join('\n')}\nappId: com.rosewallet.app\n---\n- back\n`
+
+  it('has none for a flow with a seed, or with no messages', () => {
+    expect(smsLineProblem('a.yaml', flow('# seed: empty', '# sms: bank-messages'))).toBeUndefined()
+    expect(
+      smsLineProblem('a.yaml', flow('# seed: empty changes-data', '# sms: bank-messages while-open'))
+    ).toBeUndefined()
+    expect(smsLineProblem('a.yaml', flow('# Home'))).toBeUndefined()
+  })
+
+  it('names a flow with messages and no seed: nothing would start the app again', () => {
+    expect(smsLineProblem('a.yaml', flow('# sms: bank-messages'))).toBe(
+      'a.yaml: a "# sms:" line needs a "# seed: <name>" line too.'
+    )
+  })
+
+  it('names a flow that has its messages sent while it shares its run', () => {
+    expect(smsLineProblem('a.yaml', flow('# seed: empty', '# sms: bank-messages while-open'))).toBe(
+      'a.yaml: "# sms: bank-messages while-open" needs "# seed: <name> changes-data".'
+    )
   })
 })
 

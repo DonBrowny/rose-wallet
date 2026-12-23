@@ -1,6 +1,11 @@
 import type { Pattern } from '@/db/schema'
 import { getPatterns } from '@/services/database/patterns-repository'
-import { storeSms, getUnmatchedSms, updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
+import {
+  areSmsStored,
+  getUnmatchedSms,
+  storeSms,
+  updateSmsMatchStatusByIds,
+} from '@/services/database/sms-messages-repository'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import type { SMSMessage } from 'rose-sms-reader'
 import { SMSService } from './sms-service'
@@ -11,6 +16,7 @@ jest.mock('@/services/database/patterns-repository', () => ({
 }))
 
 jest.mock('@/services/database/sms-messages-repository', () => ({
+  areSmsStored: jest.fn(),
   storeSms: jest.fn(),
   getUnmatchedSms: jest.fn(),
   updateSmsMatchStatusByIds: jest.fn(),
@@ -22,6 +28,7 @@ jest.mock('./sms-service', () => ({
 
 const mockGetPatterns = getPatterns as jest.Mock
 const mockGetTransactionalSMS = SMSService.getTransactionalSMS as jest.Mock
+const mockAreStored = areSmsStored as jest.Mock
 const mockStore = storeSms as jest.Mock
 const mockGetUnmatched = getUnmatchedSms as jest.Mock
 const mockUpdateStatus = updateSmsMatchStatusByIds as jest.Mock
@@ -76,6 +83,7 @@ describe('SmsSyncService', () => {
     jest.clearAllMocks()
     mockGetPatterns.mockResolvedValue({ active: [], rejected: [] })
     mockGetUnmatched.mockResolvedValue([])
+    mockAreStored.mockImplementation(async (inputs: unknown[]) => inputs.map(() => false))
   })
 
   it('extracts from SMS matching an approved pattern', async () => {
@@ -177,6 +185,16 @@ describe('SmsSyncService', () => {
       expect(result.candidates.map((c) => c.sms.id)).toEqual(['11', '12'])
       expect(result.totalRead).toBe(2)
       expect(mockUpdateStatus).toHaveBeenCalledWith([], 'ignored')
+    })
+
+    it('stores only the messages that are not stored yet', async () => {
+      mockRead([DEBIT_SMS, DEBIT_VARIANT])
+      mockAreStored.mockResolvedValue([true, false])
+
+      const result = await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
+
+      expect(mockStore.mock.calls[0]).toEqual([[expect.objectContaining({ body: DEBIT_VARIANT })], 'unmatched'])
+      expect(result.totalRead).toBe(2)
     })
 
     it('resurfaces the backlog once a pattern is approved', async () => {
