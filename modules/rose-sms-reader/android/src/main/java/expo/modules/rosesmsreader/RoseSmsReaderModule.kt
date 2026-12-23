@@ -192,21 +192,29 @@ class RoseSmsReaderModule : Module() {
         android.util.Log.d("RoseSmsReader", "Found ${messages.size} SMS messages")
 
         promise.resolve(mapOf("messages" to messages))
+      } catch (e: SecurityException) {
+        // The access was taken away after the check above.
+        android.util.Log.e("RoseSmsReader", "No access to the SMS messages", e)
+        promise.reject("PERMISSION_DENIED", "SMS permission not granted: ${e.message}", e)
       } catch (e: Exception) {
         android.util.Log.e("RoseSmsReader", "Error reading SMS messages", e)
-        promise.reject("ERROR", "Failed to read SMS messages: ${e.message}", e)
+        promise.reject("READ_FAILED", "Failed to read SMS messages: ${e.message}", e)
       }
     }
   }
 
-    private fun readSMSMessages(
+  /**
+   * Every inbox message in the range, newest first. It throws when Android gives no messages, or stops giving them
+   * halfway: the app then reads the range again, where part of it, or an empty list, would pass for all there is.
+   */
+  private fun readSMSMessages(
           context: Context,
           startTimestamp: Long,
           endTimestamp: Long,
           senderNumbers: List<String>,
           includeRead: Boolean
-  ): List<Map<String, Any>> {
-    val messages = mutableListOf<Map<String, Any>>()
+  ): List<Map<String, Any?>> {
+    val messages = mutableListOf<Map<String, Any?>>()
 
     val uri = Telephony.Sms.CONTENT_URI
     val projection =
@@ -233,67 +241,53 @@ class RoseSmsReaderModule : Module() {
             "Querying SMS with URI: $uri, selection: $selection, args: ${selectionArgs.contentToString()}"
     )
 
-    val cursor: Cursor? =
-            try {
-              context.contentResolver.query(
-                      uri,
-                      projection,
-                      selection,
-                      selectionArgs,
-                      "${Telephony.Sms.DATE} DESC"
-              )
-            } catch (e: SecurityException) {
-              android.util.Log.e("RoseSmsReader", "SecurityException: ${e.message}")
-              null
-            } catch (e: Exception) {
-              android.util.Log.e("RoseSmsReader", "Query exception: ${e.message}")
-              null
-            }
+    val cursor: Cursor =
+            context.contentResolver.query(
+                    uri,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    "${Telephony.Sms.DATE} DESC"
+            ) ?: throw IllegalStateException("Android gave no cursor")
 
-    android.util.Log.d(
-            "RoseSmsReader",
-            "Cursor result: ${if (cursor != null) "success" else "null"}"
-    )
-
-    cursor?.use { c ->
+    cursor.use { c ->
       android.util.Log.d("RoseSmsReader", "Cursor has ${c.count} rows")
 
-      try {
-        val idIndex = c.getColumnIndexOrThrow(Telephony.Sms._ID)
-        val addressIndex = c.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
-        val bodyIndex = c.getColumnIndexOrThrow(Telephony.Sms.BODY)
-        val dateIndex = c.getColumnIndexOrThrow(Telephony.Sms.DATE)
-        val readIndex = c.getColumnIndexOrThrow(Telephony.Sms.READ)
-        val typeIndex = c.getColumnIndexOrThrow(Telephony.Sms.TYPE)
+      val idIndex = c.getColumnIndexOrThrow(Telephony.Sms._ID)
+      val addressIndex = c.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
+      val bodyIndex = c.getColumnIndexOrThrow(Telephony.Sms.BODY)
+      val dateIndex = c.getColumnIndexOrThrow(Telephony.Sms.DATE)
+      val readIndex = c.getColumnIndexOrThrow(Telephony.Sms.READ)
+      val typeIndex = c.getColumnIndexOrThrow(Telephony.Sms.TYPE)
 
-        while (c.moveToNext()) {
-          val address = c.getString(addressIndex)
-          val messageType = c.getInt(typeIndex)
-          val body = c.getString(bodyIndex)
+      while (c.moveToNext()) {
+        // Android allows a message with no sender or no text.
+        val address: String? = c.getString(addressIndex)
+        val body: String? = c.getString(bodyIndex)
 
-          // Filter by sender numbers if provided
-          if (senderNumbers.isNotEmpty() &&
-                          !senderNumbers.any { address.contains(it, ignoreCase = true) }
-          ) {
-            continue
-          }
-
-          // For expense tracking, we're interested in both incoming and outgoing messages
-          // but we can filter by type if needed (1 = Inbox, 2 = Sent)
-          val message =
-                  mapOf(
-                          "id" to c.getString(idIndex),
-                          "address" to address,
-                          "body" to body,
-                          "date" to c.getLong(dateIndex),
-                          "read" to (c.getInt(readIndex) == 1),
-                          "type" to messageType
-                  )
-          messages.add(message)
+        // Filter by sender numbers if provided
+        if (senderNumbers.isNotEmpty() &&
+                        senderNumbers.none { address?.contains(it, ignoreCase = true) == true }
+        ) {
+          continue
         }
-      } catch (e: Exception) {
-        android.util.Log.e("RoseSmsReader", "Error processing cursor", e)
+
+        // For expense tracking, we're interested in both incoming and outgoing messages
+        // but we can filter by type if needed (1 = Inbox, 2 = Sent)
+        val message =
+                mapOf(
+                        "id" to c.getString(idIndex),
+                        "address" to address,
+                        "body" to body,
+                        "date" to c.getLong(dateIndex),
+                        "read" to (c.getInt(readIndex) == 1),
+                        "type" to c.getInt(typeIndex)
+                )
+        messages.add(message)
       }
+
+      // When the process that holds the messages dies, moveToNext() returns false, as it does after the last row.
+      if (!c.isAfterLast) throw IllegalStateException("Android stopped after ${messages.size} of ${c.count} messages")
     }
 
     return messages
