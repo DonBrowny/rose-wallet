@@ -1,0 +1,44 @@
+<!--
+  The Rose of the app icon (src/assets/images/icon.png), drawn again without its tile, for the splash screen.
+  main.ts makes the PNGs from it: the light one without the group "edge", the dark one with it.
+  Android 12 and later show only the circle that fits this view box: keep the drawing inside it.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="3 -2 1064 1064">
+  <defs>
+    <path id="body" d="M420 720C348 772 333 830 333 905Q333 937 365 937H750V720Z"/>
+    <path id="leaf" d="M143 757C225 722 325 722 343 805L330 862C250 885 180 850 143 757Z"/>
+    <path id="petal-back" d="M402 187Q448 118 511.5 82Q575 118 621 187L511.5 330Z"/>
+    <path id="petal-left" d="M259 129C360 148 445 212 499 309L511 400L372 735C240 733 142 612 142 485C142 415 165 355 195 297C225 240 246 192 259 129Z"/>
+    <path id="petal-right" d="M764 129C663 148 578 212 524 309L512 400L651 735C783 733 881 612 881 485C881 415 858 355 828 297C798 240 777 192 764 129Z"/>
+    <path id="face" d="M511.5 314C663 314 770 409 770 535C770 661 663 755 511.5 755C360 755 253 661 253 535C253 409 360 314 511.5 314Z"/>
+    <circle id="coin" cx="750" cy="802" r="140.5"/>
+  </defs>
+
+  <!-- A light line around the whole Rose: her own outline is dark, and is lost on a dark ground. -->
+  <g id="edge" fill="#d9cdf5" stroke="#d9cdf5" stroke-width="51" stroke-linejoin="round">
+    <use href="#body"/>
+    <use href="#leaf"/>
+    <use href="#petal-back"/>
+    <use href="#petal-left"/>
+    <use href="#petal-right"/>
+    <use href="#face"/>
+    <use href="#coin"/>
+  </g>
+
+  <g stroke="#584a80" stroke-width="25" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <use href="#body" fill="#9fd3c2"/>
+    <use href="#leaf" fill="#9fd3c2"/>
+    <path d="M231 787C268 789 308 815 336 846" stroke-width="16"/>
+    <use href="#petal-back" fill="#e9bff0"/>
+    <use href="#petal-left" fill="#e9bff0"/>
+    <use href="#petal-right" fill="#e9bff0"/>
+    <use href="#face" fill="#ffe99c"/>
+    <path d="M459 589C478 621 545 621 564 589" stroke-width="22"/>
+    <use href="#coin" fill="#ffd262"/>
+    <path d="M706 731H796M706 778H796M735 731C790 731 790 821 710 821L772 883"/>
+  </g>
+  <g fill="#584a80">
+    <ellipse cx="397" cy="511.5" rx="27" ry="37"/>
+    <ellipse cx="626" cy="511.5" rx="27" ry="37"/>
+  </g>
+</svg>

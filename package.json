@@ -25,6 +25,7 @@
     "test": "jest",
     "test:coverage": "jest --coverage",
     "type-check": "tsc --noEmit",
+    "splash:images": "tsx tools/splash/main.ts",
     "statement": "tsx --tsconfig tsconfig.json tools/statement-cli/main.ts",
     "app-release": "cross-env SKIP_BRANCH_PROTECTION=true np --no-publish --no-cleanup --no-release-draft",
     "version": "git add .",
