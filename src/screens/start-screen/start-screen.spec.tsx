@@ -21,9 +21,11 @@ describe('StartScreen', () => {
     expect(screen.getByText('Setting up app…')).toBeTruthy()
   })
 
-  it('says at once why the app cannot start', async () => {
+  it('says at once that the app cannot start and what to do, with the reason under it', async () => {
     await render(<StartScreen error='Migration error: disk full' />)
 
+    expect(screen.getByRole('header', { name: 'Something went wrong' })).toBeTruthy()
+    expect(screen.getByText('Rose couldn’t get your data ready. Close the app and open it again.')).toBeTruthy()
     expect(screen.getByText('Migration error: disk full')).toBeTruthy()
   })
 })
