@@ -106,6 +106,12 @@ async function metroIsRunning(port: number): Promise<boolean> {
   }
 }
 
+/** Throws, with the command that starts it, when Metro does not run on the port. */
+export async function requireMetro(port: number): Promise<void> {
+  if (await metroIsRunning(port)) return
+  throw new Error(`Metro is not running on port ${port}. Start it: npx expo start --dev-client --port ${port}`)
+}
+
 /**
  * The device's clock and time zone. Seed dates resolve in the device's zone, as the app reads them: this sets TZ
  * for this process.
@@ -140,9 +146,7 @@ export interface LoadResult {
  * and waits until the app has run its migrations and saved the seed's settings.
  */
 export async function loadSeed(seed: Seed, { serial, port, at, log = console.log }: LoadOptions): Promise<LoadResult> {
-  if (!(await metroIsRunning(port))) {
-    throw new Error(`Metro is not running on port ${port}. Start it: npx expo start --dev-client --port ${port}`)
-  }
+  await requireMetro(port)
   const now = deviceClock(serial)
 
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-wallet-seed-'))
