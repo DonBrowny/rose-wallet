@@ -6,7 +6,8 @@
 #   columns are cards: the last is reached by scrolling down, not sideways.
 # - Preview (47): the four rows, money in with a plus. Android Back returns to the columns and then the header row,
 #   with the marks kept.
-# - Save and import: Before importing, then the import.
+# - Save and import: Before importing, then the import. Android Back on New merchants is Done (#178).
+#   template-builder-back has Android Back on Before importing.
 # Then `pnpm device:data check template-builder` checks the template saved and the rows imported.
 #
 #   pnpm test:screens template-builder-files
@@ -170,18 +171,12 @@ tags:
     text: 'Import 4'
 - tapOn:
     id: 'import-continue'
+# Android Back on New merchants is Done, also after the builder's fields had the focus (#178)
 - extendedWaitUntil:
-    visible: 'New merchants|Statement imported'
+    visible:
+      id: 'import-step-merchants'
     timeout: 20000
-- runFlow:
-    when:
-      visible:
-        id: 'import-step-merchants'
-    commands:
-      # The on-screen Done: after Save and import, Android Back doesn't reach the app on the Pixel_9, on main's
-      # builder too (see #119's pull request). import-statement-seeded checks Android Back on this step.
-      - tapOn:
-          id: 'import-merchants-done'
+- back
 - extendedWaitUntil:
     visible:
       id: 'import-step-done'

@@ -81,6 +81,25 @@ function importsUseUnistyles(source: string): boolean {
   return /import\s*\{[^}]*\buseUnistyles\b[^}]*\}\s*from\s*['"]react-native-unistyles['"]/.test(source)
 }
 
+/**
+ * The files in src that may import a text input of React Native's, Gesture Handler's or @gorhom/bottom-sheet's, each
+ * with its reason. Everything else uses the inputs of text-field.tsx: they end the keyboard's session when they are
+ * removed, and without that Android's Back can be lost (see keyboard-session.tsx).
+ */
+const TEXT_INPUT_ALLOWED: Record<string, string> = {
+  'ui/atoms/text-field/text-field.tsx': 'It wraps them, for the whole app.',
+  'ui/atoms/text-field/keyboard-session.tsx': 'It asks React Native which input has the focus, and draws none.',
+  'components/ui/input/input.tsx': 'Old, and no screen uses it: #126 removes it.',
+}
+
+// `import { TextInput }`, also renamed or among other names, and `RN.TextInput` from a namespace import. Types are fine.
+function usesTextInput(source: string): boolean {
+  const imported = [...source.matchAll(/import\s+(?!type\b)[^'"]*?\{([^}]*)\}\s*from/g)].some(([, names]) =>
+    names.split(',').some((name) => /^\s*(TextInput|BottomSheetTextInput)\b/.test(name))
+  )
+  return imported || codeLines(source).some(({ line }) => /\w\.(TextInput|BottomSheetTextInput)\b/.test(line))
+}
+
 const files = sourceFiles(root).map((file) => ({
   name: path.relative(root, file).split(path.sep).join('/'),
   source: readFileSync(file, 'utf8'),
@@ -115,6 +134,21 @@ describe('src/ui style rules', () => {
     )
 
     expect(stale).toEqual([])
+  })
+})
+
+describe('text inputs', () => {
+  const src = path.join(root, '..')
+  const users = sourceFiles(src)
+    .filter((file) => usesTextInput(readFileSync(file, 'utf8')))
+    .map((file) => path.relative(src, file).split(path.sep).join('/'))
+
+  it('come from text-field.tsx, except in the files listed with a reason', () => {
+    expect(users.filter((name) => !(name in TEXT_INPUT_ALLOWED))).toEqual([])
+  })
+
+  it('lists only files that still use one', () => {
+    expect(Object.keys(TEXT_INPUT_ALLOWED).filter((name) => !users.includes(name))).toEqual([])
   })
 })
 
@@ -159,6 +193,19 @@ describe('the style rules catch', () => {
       true
     )
     expect(importsUseUnistyles("import { withUnistyles } from 'react-native-unistyles'")).toBe(false)
+  })
+
+  it.each([
+    ["import { TextInput } from 'react-native'", true],
+    ["import {\n  Pressable,\n  TextInput as Input,\n} from 'react-native'", true],
+    ["import { BottomSheetTextInput } from '@gorhom/bottom-sheet'", true],
+    ["import * as RN from 'react-native'\nconst input = <RN.TextInput />", true],
+    ["import { type TextInput, type TextInputProps, View } from 'react-native'", false],
+    ["import type { TextInput } from 'react-native'", false],
+    ["import { ThemedTextInput } from '@/ui/atoms/text-field/text-field'", false],
+    ["// not React Native's own: RN.TextInput", false],
+  ])('a text input of a library: %j', (source, caught) => {
+    expect(usesTextInput(source)).toBe(caught)
   })
 
   it('a comment line is not checked', () => {
