@@ -60,6 +60,12 @@ async function openCard() {
       'group/_layout': () => <Stack />,
       'group/nested': () => <TextField testID='field' />,
       'group/other': Opened,
+      'group/autofocus': () => (
+        <TextField
+          testID='opened-field'
+          autoFocus
+        />
+      ),
     },
     { initialUrl: '/' }
   )
@@ -138,13 +144,16 @@ describe('a field on a screen that another one covers', () => {
     expect(sessionEnd()).toBe(before)
   })
 
-  it('leaves the focus to a field of the opening screen that takes it as it mounts', async () => {
+  it.each([
+    ['in the same stack', '/autofocus'],
+    ['in a stack that opens with it', '/group/autofocus'],
+  ])('leaves the focus to a field of the opening screen that takes it as it mounts, %s', async (_, path) => {
     await openCard()
     await push('/card')
     await focus('field')
     const before = sessionEnd()
 
-    await push('/autofocus')
+    await push(path)
 
     expect(field('opened-field')).toBeTruthy()
     expect(sessionEnd()).toBe(before)

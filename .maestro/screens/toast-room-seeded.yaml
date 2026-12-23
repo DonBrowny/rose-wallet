@@ -1,0 +1,54 @@
+# Screen test of a toast over buttons at the end of scrolling content (#184), on the `empty` seed. An expense is deleted
+# and another one opened while "Expense deleted" is up for its 8 s. Its Edit button is at the end of the content, where
+# the toast lies: scrolled to the end, it must be clear of the toast.
+#
+# Seeds have no message text, and without it the expense is too short to reach the toast on the Pixel_9. So this flow
+# adds two expenses from the made-up messages of .maestro/sms/bank-messages.json, and the runner then makes the text as
+# large as Android can before _toast-room.yaml, the test itself.
+#
+# NOT YET RUN on a device. It must fail without the fix, at Edit. If the `Expense deleted` check after the swipe fails
+# with the fix, look at the time first: the steps since the toast must take less than its 8 s.
+#
+#   pnpm test:screens toast-room-seeded
+#
+# seed: empty changes-data
+# sms: bank-messages
+# then: font=2.0 _toast-room.yaml
+appId: com.rosewallet.app
+name: Two expenses with a message, for the toast over Edit
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Scan messages'
+- extendedWaitUntil:
+    visible: 'HAPPY TAILS'
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: 'review-add'
+    direction: DOWN
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'BOOK NOOK'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'review-add'
+    direction: DOWN
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    notVisible: 'BOOK NOOK'
+    timeout: 15000
+- back
+- assertVisible:
+    id: 'home-add'
+# Android makes the window again when the font size changes: the app waits for that in the background.
+- pressKey: Home
+- assertNotVisible:
+    id: 'home-add'

@@ -1,0 +1,41 @@
+# The second half of toast-room-seeded.yaml, with very large text: delete the newest expense, open the next one, scroll
+# to its end, and tap Edit while the toast is still up.
+appId: com.rosewallet.app
+name: Edit at the end of an expense while a toast is up
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
+- openLink: 'rosewallet:///expenses'
+- extendedWaitUntil:
+    visible:
+      id: 'expenses-row-0'
+      text: 'HAPPY TAILS, .*'
+    timeout: 10000
+- tapOn:
+    id: 'expenses-row-0'
+- tapOn: 'Delete expense'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible:
+      id: 'expenses-row-0'
+      text: 'BOOK NOOK, .*'
+    timeout: 5000
+- tapOn:
+    id: 'expenses-row-0'
+- assertVisible:
+    id: 'expense-detail-back'
+# To the end, above the toast: a finger on it would hold it.
+- swipe:
+    start: '50%, 70%'
+    end: '50%, 15%'
+    duration: 200
+- assertVisible: 'Expense deleted'
+- tapOn:
+    id: 'expense-detail-edit'
+- extendedWaitUntil:
+    visible: 'Edit expense'
+    timeout: 5000

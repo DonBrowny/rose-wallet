@@ -15,6 +15,9 @@ export function useIsScreenFocused(): boolean {
   useEffect(() => {
     if (!navigation) return
     // A screen can mount under another one, as Home does under a screen opened from a link: no event tells it so.
+    // Keep this line here, beside the listeners. While a screen opens, isFocused() can still be false (in Jest it is).
+    // The `focus` event follows in the same batch and corrects it, so nothing renders as covered in between. Read at
+    // another time, it could take the keyboard from a field with autoFocus.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- in render, isFocused() can be out of date and warns
     setIsFocused(navigation.isFocused())
     const stopFocus = navigation.addListener('focus', () => setIsFocused(true))

@@ -16,6 +16,7 @@ import { MerchantCard, type MerchantCardCategory } from '@/ui/molecules/merchant
 import { ProgressSteps } from '@/ui/molecules/progress-steps/progress-steps'
 import { RadioList, type RadioOption } from '@/ui/molecules/radio-list/radio-list'
 import { KEYBOARD_ROOM } from '@/ui/molecules/close-match-note/close-match-note'
+import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import {
   TemplateBuilderView,
   type TemplateBuilderViewProps,
@@ -710,6 +711,8 @@ function StepBody(props: ImportStatementViewProps) {
         style={styles.scroll}
       >
         {content}
+        {/* A footer keeps toasts above itself, off the content. */}
+        {footer ? null : <ToastRoom />}
       </KeyboardAwareScrollView>
       {footer ? (
         <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}>
