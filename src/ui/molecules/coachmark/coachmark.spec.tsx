@@ -37,6 +37,20 @@ describe('Coachmark', () => {
     expect(styleOf('tip-arrow').top).toBeUndefined()
   })
 
+  it('has no shadow over its element, which the shadow would fall on, but keeps its outline', async () => {
+    await render(
+      <Playground
+        testID='tip'
+        side='above'
+      />
+    )
+
+    expect(styleOf('tip').boxShadow).toBeUndefined()
+    // The dark themes draw the outline; Light has none.
+    const { borderWidth, borderColor } = light.elevation.dialog
+    expect(styleOf('tip')).toMatchObject({ borderWidth, borderColor })
+  })
+
   it('says its step, and calls Skip and Next', async () => {
     const onNext = jest.fn()
     const onSkip = jest.fn()

@@ -52,7 +52,7 @@ export function Coachmark({
     <View
       ref={ref}
       testID={testID}
-      style={[styles.tip, style]}
+      style={[styles.tip(side), style]}
     >
       <View
         testID={child('arrow')}

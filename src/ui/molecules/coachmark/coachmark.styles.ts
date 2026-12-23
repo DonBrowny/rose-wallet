@@ -20,8 +20,9 @@ const SKIP_OPACITY = 0.85
 const PRESSED_OPACITY = 0.6
 
 export const styles = StyleSheet.create((theme) => ({
-  // Inverted, like the toast: a textPrimary ground, bgScreen text, and the dialog's elevation.
-  tip: {
+  // Inverted, like the toast: a textPrimary ground, bgScreen text, and the dialog's elevation. That shadow falls
+  // downwards: a tip over its element has none, or it would shade the one thing the tour leaves clear.
+  tip: (side: CoachmarkSide) => ({
     paddingTop: 14,
     paddingRight: 14,
     paddingBottom: theme.spacing.sm,
@@ -29,7 +30,8 @@ export const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.radius.lg,
     backgroundColor: theme.colors.textPrimary,
     ...theme.elevation.dialog,
-  },
+    boxShadow: side === 'above' ? undefined : theme.elevation.dialog.boxShadow,
+  }),
   arrow: (side: CoachmarkSide, left: number) => ({
     position: 'absolute',
     left,
