@@ -4,12 +4,16 @@
 # Back was lost there: Gboard kept the connection of the Bank field after it was gone, and took Back for it. It does so
 # once letters have come from a physical keyboard (here: `inputText`) while the on-screen keyboard was hidden, until
 # its process ends. So Enter, which hides the keyboard, and the text after it are part of the test.
+# Whether it takes Back depends on its version: 16.4.3 did, 18.8.4 does not. That it keeps the field does not depend on
+# it, so with `# keyboard: free` the runner also asks Android what the keyboard app holds at the end, on Start. Without
+# the fix it is the Bank field.
 # template-builder-files has Android Back on New merchants, the next step, after the same keys.
 #
 #   pnpm test:screens template-builder-back
 #
 # seed: empty changes-data
 # files: statements
+# keyboard: free
 appId: com.rosewallet.app
 name: Android Back after saving a template and importing
 tags:

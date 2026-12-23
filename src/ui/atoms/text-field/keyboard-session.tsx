@@ -61,10 +61,11 @@ export function useKeyboardSession(autoFocus = false): () => void {
  * Keeps Android's Back working after a text input that had the focus is removed (#178) or covered by a screen (#191).
  *
  * Android gives every key to the keyboard app first. When the input it is connected to is removed and nothing else
- * takes the focus, Android closes the connection without telling the keyboard app. Gboard can then still take Back
- * and send it on through the closed connection, where it is lost: no BackHandler hears it. On Android 15 it starts once
- * letters come from a physical keyboard (or Maestro) while the on-screen one is hidden, and lasts until Gboard's
- * process ends. On Android 16 the on-screen keyboard alone is reported to start it (ljreaux/MeadTools#581).
+ * takes the focus, Android closes the connection without telling the keyboard app, which goes on holding that input.
+ * Whether Back is then lost depends on the version of Gboard. 16.4.3 can take Back and send it on through the closed
+ * connection, where no BackHandler hears it; 18.8.4 holds the input too, but leaves Back alone. With 16.4.3 on Android
+ * 15 it starts once letters come from a physical keyboard (or Maestro) while the on-screen one is hidden, and lasts until
+ * Gboard's process ends. On Android 16 the on-screen keyboard alone is reported to start it (ljreaux/MeadTools#581).
  *
  * Any view that is not a text input starts a new session when it gets the focus, and the keyboard app lets go. This is
  * that view: a point, hidden from TalkBack, mounted anew for each session that ends. The app root has one.

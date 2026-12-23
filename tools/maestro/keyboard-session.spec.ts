@@ -1,9 +1,9 @@
-import { flowKeyboardFree, keyboardLineProblem, parseKeyboardSession, requireFreeKeyboard } from './keyboard-session'
+import { flowKeyboardFree, keyboardLineProblem, keyboardStatus, parseKeyboardSession } from './keyboard-session'
 
 const APP = 'com.rosewallet.app'
 
 /** The lines of `adb shell dumpsys input_method` that count, from the Pixel_9 on Message formats over the SMS review. */
-function inputMethodDump(inputType: string, packageName = APP): string {
+function inputMethodDump(inputType: string, { packageName = APP, started = true } = {}): string {
   return `
 Input method client state for android.view.inputmethod.InputMethodManager@960a535:
   mServedView=null
@@ -12,7 +12,7 @@ Input method client state for android.view.inputmethod.InputMethodManager@960a53
     packageName=${APP} autofillId=0 fieldId=0 fieldName=null
 
 Input method service state for com.android.inputmethod.latin.LatinIME@660d60:
-  mInputStarted=true mInputViewStarted=false mCandidatesViewStarted=false
+  mInputStarted=${started} mInputViewStarted=false mCandidatesViewStarted=false
   mInputEditorInfo:
     inputType=0x${inputType} imeOptions=0x6 privateImeOptions=null
     hintText=Search or add a category label=null
@@ -48,26 +48,43 @@ describe('parseKeyboardSession', () => {
     expect(parseKeyboardSession(inputMethodDump('0'))).toBe(0)
   })
 
+  it('does not count a field whose input has finished: Android still names it', () => {
+    expect(parseKeyboardSession(inputMethodDump('84001', { started: false }))).toBe(0)
+  })
+
   it.each([
     ['nothing', ''],
-    ['a session of another app', inputMethodDump('0', 'com.android.settings')],
+    ['a session of another app', inputMethodDump('0', { packageName: 'com.android.settings' })],
   ])('gives undefined for %s', (_, dump) => {
     expect(parseKeyboardSession(dump)).toBeUndefined()
   })
 })
 
-describe('requireFreeKeyboard', () => {
-  it('lets a keyboard app that holds no text field pass', () => {
+describe('keyboardStatus', () => {
+  let log: jest.SpyInstance
+  let error: jest.SpyInstance
+
+  beforeEach(() => {
+    log = jest.spyOn(console, 'log').mockImplementation(() => {})
+    error = jest.spyOn(console, 'error').mockImplementation(() => {})
+  })
+  afterEach(() => jest.restoreAllMocks())
+
+  it('is 0 for a keyboard app that holds no text field', () => {
     const shell = jest.fn(() => inputMethodDump('0'))
 
-    expect(() => requireFreeKeyboard(shell)).not.toThrow()
+    expect(keyboardStatus(shell, 'a.yaml')).toBe(0)
     expect(shell.mock.calls).toEqual([['dumpsys input_method']])
+    expect(log).toHaveBeenCalledWith('a.yaml: the keyboard app holds no text field.')
   })
 
+  // Not a throw: the flows after it still run, and the runner still says where the output is.
   it.each([
-    ['still holds one', inputMethodDump('84001'), 'still holds a text field (input type 0x84001)'],
-    ['cannot be read', '', 'Could not read what the keyboard app holds.'],
-  ])('throws when it %s', (_, dump, message) => {
-    expect(() => requireFreeKeyboard(() => dump)).toThrow(message)
+    ['one that still holds one', inputMethodDump('84001'), 'still holds a text field (input type 0x84001)'],
+    ['an answer it cannot read', '', 'Could not read what the keyboard app holds'],
+  ])('is 1, and says why, for %s', (_, dump, message) => {
+    expect(keyboardStatus(() => dump, 'a.yaml')).toBe(1)
+    expect(error).toHaveBeenCalledWith(expect.stringContaining(message))
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('a.yaml'))
   })
 })

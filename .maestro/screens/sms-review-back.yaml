@@ -115,6 +115,9 @@ tags:
 - waitForAnimationToEnd:
     timeout: 3000
 - inputText: 'gym'
+- assertVisible:
+    id: 'review-category-find-input'
+    text: 'gym'
 - hideKeyboard
 - scrollUntilVisible:
     element:

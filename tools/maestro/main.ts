@@ -34,7 +34,7 @@ import {
 import { withDeviceSettingsRestored, writeDeviceSettings, type DeviceSettingName } from '../device-data/device-settings'
 import { findSeed } from '../device-data/seeds'
 import { MAESTRO_ENV, parsePort } from '../gallery/gallery-cli'
-import { flowKeyboardFree, keyboardLineProblem, requireFreeKeyboard } from './keyboard-session'
+import { flowKeyboardFree, keyboardLineProblem, keyboardStatus } from './keyboard-session'
 import {
   deviceLineProblem,
   flowChangesSeed,
@@ -171,15 +171,13 @@ async function runGroup(
   const live = sms.find(({ whileOpen }) => whileOpen)
   const server =
     live && (await startSmsServer(readSmsSet(live.set), (message) => sendSms(resolveSerial(serial), [message])))
-  const status = await cleaningUp(
+  const flowStatus = await cleaningUp(
     () => server?.close(),
     () => runScreenFlows(jobDir, group.flows, outputDir, { serial: device, port, smsUrl: server?.url })
   )
   // A flow with this line runs alone (keyboardLineProblem).
-  if (status === 0 && headers.some(flowKeyboardFree)) {
-    requireFreeKeyboard(deviceShell(resolveSerial(serial)))
-    console.log('The keyboard app holds no text field')
-  }
+  const isKeyboardRead = flowStatus === 0 && headers.some(flowKeyboardFree)
+  const status = isKeyboardRead ? keyboardStatus(deviceShell(resolveSerial(serial)), group.flows[0]) : flowStatus
   const then = headers.map(flowThen).find(Boolean)
   return status === 0 && then ? runThen(jobDir, then, outputDir, resolveSerial(serial), port) : status
 }
