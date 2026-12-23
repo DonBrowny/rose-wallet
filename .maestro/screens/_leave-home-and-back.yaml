@@ -1,0 +1,13 @@
+# From Home to Settings and back: Home reads the inbox each time it is shown again.
+appId: com.rosewallet.app
+name: Leave Home and come back
+---
+- tapOn: 'Settings'
+- extendedWaitUntil:
+    visible: 'Message formats.*'
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 15000

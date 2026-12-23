@@ -2,7 +2,8 @@
 
 Sets of bank messages that `pnpm test:screens` sends to the emulator as real SMS before a flow with a `# sms: <set>`
 line in its header (see "Messages a flow reads" in `CLAUDE.md`). `<set>.json` is a list of `{ "sender", "body" }`, sent
-in that order.
+in that order. With `# sms: <set> while-open` they are sent while the flow runs, once it asks for them
+(`.maestro/common/sms.js`), so they arrive with the app open.
 
 **Made-up data only**: invented names, zeroed account, reference and phone numbers. The app reads only senders like
 `AD-HDFCBK-S` (`src/utils/sms/is-transactional-sender.ts`). The messages stay in the emulator's inbox, and a later run
