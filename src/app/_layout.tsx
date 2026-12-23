@@ -1,6 +1,8 @@
 import { ErrorBoundary } from '@/components/error-boundary'
+import { StartScreen } from '@/screens/start-screen/start-screen'
 import { getDrizzleDb } from '@/services/database/db'
 import { appMigrations, runMigrations } from '@/services/migrations'
+import { ThemeRoot } from '@/theme/theme-root/theme-root'
 import { DB_NAME } from '@/types/constants'
 import { KeyboardSessionEnd } from '@/ui/atoms/text-field/keyboard-session'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
@@ -9,9 +11,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator'
 import { Stack } from 'expo-router'
 import { SQLiteProvider } from 'expo-sqlite'
-import { StatusBar } from 'expo-status-bar'
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import migrations from '../drizzle/migrations'
@@ -34,7 +35,14 @@ const queryClient = new QueryClient({
 })
 
 export default function Root() {
-  const barStyle = 'dark'
+  return (
+    <ThemeRoot>
+      <App />
+    </ThemeRoot>
+  )
+}
+
+function App() {
   const { success, error } = useMigrations(db, migrations)
   const [appMigrationsComplete, setAppMigrationsComplete] = useState(false)
   const [migrationError, setMigrationError] = useState<string | null>(null)
@@ -53,40 +61,15 @@ export default function Root() {
     }
   }, [success, appMigrationsComplete])
 
-  if (error) {
-    return (
-      <View>
-        <Text>Migration error: {error.message}</Text>
-      </View>
-    )
-  }
-  if (!success) {
-    return (
-      <View>
-        <Text>Migration is in progress...</Text>
-      </View>
-    )
-  }
-  if (migrationError) {
-    return (
-      <View>
-        <Text>App migration error: {migrationError}</Text>
-      </View>
-    )
-  }
-  if (!appMigrationsComplete) {
-    return (
-      <View>
-        <Text>Setting up app...</Text>
-      </View>
-    )
-  }
+  if (error) return <StartScreen error={`Migration error: ${error.message}`} />
+  if (migrationError) return <StartScreen error={`App migration error: ${migrationError}`} />
+  if (!success || !appMigrationsComplete) return <StartScreen />
 
   return (
     // Gestures (the slider's drag, for one) need this root around the app.
     <GestureHandlerRootView style={rootStyles.root}>
       <ErrorBoundary>
-        <Suspense fallback={<ActivityIndicator size='large' />}>
+        <Suspense fallback={<StartScreen />}>
           <KeyboardProvider>
             <QueryClientProvider client={queryClient}>
               <SQLiteProvider
@@ -116,7 +99,6 @@ export default function Root() {
                 <ToastHost />
                 {/* Without it, Android's Back can be lost once a text input that had the focus is removed. */}
                 <KeyboardSessionEnd />
-                <StatusBar style={barStyle} />
               </SQLiteProvider>
             </QueryClientProvider>
           </KeyboardProvider>

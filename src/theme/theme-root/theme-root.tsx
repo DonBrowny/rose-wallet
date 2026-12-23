@@ -1,0 +1,57 @@
+import { DefaultTheme, ThemeProvider } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { useEffect, type ComponentProps, type ReactNode } from 'react'
+import { View } from 'react-native'
+import { StyleSheet, useUnistyles } from 'react-native-unistyles'
+import type { AppTheme } from '../light'
+import { paintSystem } from '../paint-system'
+import { NavigationBar } from './navigation-bar'
+
+/** What the Stack draws itself: the ground of a screen while it slides in, before its own is there. */
+function navigationTheme(theme: AppTheme): ComponentProps<typeof ThemeProvider>['value'] {
+  const { colors } = theme
+  return {
+    ...DefaultTheme,
+    dark: theme.mode === 'dark',
+    colors: {
+      primary: colors.brandLink,
+      background: colors.bgScreen,
+      card: colors.bgScreen,
+      text: colors.textPrimary,
+      border: colors.lineDefault,
+      notification: colors.danger,
+    },
+  }
+}
+
+/**
+ * Everything around the screens that follows the theme but is not a Unistyles style: the ground under them, the
+ * Stack's own colours, the icons of the status and navigation bars, and Android's own dialogs. The bars keep the
+ * theme's icons behind a sheet, a dialog and the tour: the scrim darkens a light screen, but not enough for white ones.
+ */
+export function ThemeRoot({ children }: { children: ReactNode }) {
+  const { theme } = useUnistyles()
+  const barStyle = theme.mode === 'dark' ? 'light' : 'dark'
+
+  useEffect(() => paintSystem(theme), [theme])
+
+  return (
+    <ThemeProvider value={navigationTheme(theme)}>
+      <View
+        testID='theme-root'
+        style={styles.ground}
+      >
+        {children}
+      </View>
+      <StatusBar style={barStyle} />
+      <NavigationBar style={barStyle} />
+    </ThemeProvider>
+  )
+}
+
+const styles = StyleSheet.create((theme) => ({
+  ground: {
+    flex: 1,
+    backgroundColor: theme.colors.bgScreen,
+  },
+}))
