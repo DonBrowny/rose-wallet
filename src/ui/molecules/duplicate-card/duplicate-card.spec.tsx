@@ -37,6 +37,15 @@ describe('DuplicateCard', () => {
     expect(screen.getByText('Read from SMS', { includeHiddenElements: true })).toBeTruthy()
   })
 
+  it('names each side in the quiet colour of a label (35)', async () => {
+    await renderCard(false)
+
+    for (const label of ['Statement', 'In Rose']) {
+      const { style } = screen.getByText(label, { includeHiddenElements: true }).props
+      expect(StyleSheet.flatten(style).color).toBe(light.colors.textSubtle)
+    }
+  })
+
   it('keeps each amount on one line, shrinking it on a narrow phone', async () => {
     await renderCard(false)
 

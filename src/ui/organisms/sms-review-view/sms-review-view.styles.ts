@@ -40,8 +40,10 @@ export const styles = StyleSheet.create((theme, rt) => ({
   clearText: {
     marginTop: theme.spacing.xxs,
   },
+  // Button lines itself up at the start (alignSelf flex-start), so it is centred here.
   clearAction: {
     marginTop: 18,
+    alignSelf: 'center',
   },
   state: {
     paddingTop: 120,
