@@ -142,8 +142,8 @@ export interface LoadResult {
 }
 
 /**
- * Builds the seed's database, puts it into the app (stopped first), allows SMS access, starts the app on Metro,
- * and waits until the app has run its migrations and saved the seed's settings.
+ * Builds the seed's database, puts it into the app (stopped first), allows SMS access (or takes it away), starts the
+ * app on Metro, and waits until the app has run its migrations and saved the seed's settings.
  */
 export async function loadSeed(seed: Seed, { serial, port, at, log = console.log }: LoadOptions): Promise<LoadResult> {
   await requireMetro(port)
@@ -158,8 +158,9 @@ export async function loadSeed(seed: Seed, { serial, port, at, log = console.log
   stopApp(serial)
   // SMS access on, so Home never shows its "SMS access off" banner: a seeded Home is the same whatever an earlier
   // run left (home-sms-access.yaml denies it, and the banner's "Not now" count lives in the app's settings).
-  // Seeds have no SMS rows, and the app reads messages only when asked to (Scan), so this adds no data.
-  adb(serial, ['shell', `pm grant ${APP_ID} ${READ_SMS}`])
+  // Seeds have no SMS rows, but with access Home reads the last days of the inbox, so messages an earlier flow got
+  // wait for review again. A seed that must have none starts without access.
+  adb(serial, ['shell', `pm ${seed.smsAccess === false ? 'revoke' : 'grant'} ${APP_ID} ${READ_SMS}`])
   runAs(serial, `mkdir -p ${DB_DIR} && rm -f ${DB_SIDE_FILES.join(' ')}`)
   // `adb shell` passes stdin through, byte for byte (`adb exec-in` with run-as does not).
   const bytes = fs.readFileSync(file)

@@ -10,6 +10,7 @@ import { messageFormats } from './message-formats'
 import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
 import { sixMonths } from './six-months'
+import { smsOff } from './sms-off'
 import { standard } from './standard'
 import { statements } from './statements'
 
@@ -28,6 +29,7 @@ export const SEEDS: readonly Seed[] = [
   freshInstall,
   gettingStarted,
   statements,
+  smsOff,
 ]
 
 export function findSeed(name: string): Seed {
