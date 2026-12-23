@@ -149,16 +149,19 @@ export const Saving: Story = { args: { amount: '480', name: 'Chai with Anjali', 
 export const SaveFailed: Story = {
   args: { amount: '480', name: 'Chai with Anjali' },
   render: function SaveFailedStory(args) {
+    const footerHeight = useFooterHeight()
     return (
       <>
         <ManualEntryView {...args} />
-        {/* Where ToastHost puts it. */}
-        <View style={toastStyles.host(useFooterHeight(), FRAME_HEIGHT)}>
+        {/* As in the app, the footer is there before the toast. */}
+        {footerHeight > 0 ? (
           <Toast
             tone='warning'
             message='Couldn’t save the expense'
+            // Where ToastHost puts it.
+            style={toastStyles.host(footerHeight, FRAME_HEIGHT)}
           />
-        </View>
+        ) : null}
       </>
     )
   },

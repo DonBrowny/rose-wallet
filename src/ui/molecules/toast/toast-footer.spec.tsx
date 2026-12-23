@@ -94,6 +94,16 @@ describe('a toast and a footer', () => {
   })
 })
 
+it('is where the sizes in dp put it: a measured height is rounded to the pixels of the screen', async () => {
+  await renderWithToast(<Footer testID='footer' />)
+
+  // 100 dp at 420 dpi: 262.5 pixels, laid out as 262 or 263.
+  for (const pixels of [262, 263]) {
+    await layOut('footer', pixels / 2.625)
+    expect(toastBottom()).toBe(116)
+  }
+})
+
 describe('a toast that stays while the screen changes', () => {
   // The routes are only this spec's, not among the app's typed ones.
   const push = (path: string) => act(() => router.push(path as Href))

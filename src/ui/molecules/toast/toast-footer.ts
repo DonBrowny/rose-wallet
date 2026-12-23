@@ -31,5 +31,6 @@ export function useToastFooter({ isShown = true, above = 0 } = {}): (event: Layo
     return () => useFooterStore.setState(({ [id]: _, ...others }) => others, true)
   }, [id, reach])
 
-  return (event) => setHeight(event.nativeEvent.layout.height)
+  // Laid out on whole pixels, a footer of 100 dp measures a fraction more or less.
+  return (event) => setHeight(Math.round(event.nativeEvent.layout.height))
 }
