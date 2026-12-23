@@ -2,7 +2,7 @@ import { applySettingWrites } from '@/dev/seed-settings'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { router } from 'expo-router'
-import { act, getMockContext, renderRouter, screen, testRouter } from 'expo-router/testing-library'
+import { act, getMockContext, renderRouter, screen, testRouter, within } from 'expo-router/testing-library'
 import { Text } from 'react-native'
 
 // The real route files and layouts in src/app, with each screen replaced by its name. This spec is not in src/app
@@ -94,6 +94,13 @@ describe('routes', () => {
     expect(await screen.findByText('Home')).toBeOnTheScreen()
     expect(app.getPathname()).toBe('/')
     expect(testRouter.canGoBack()).toBe(false)
+  })
+
+  it('draws the screens inside ThemeRoot, which gives the theme to what is around them', async () => {
+    await open('/')
+    await screen.findByText('Home')
+
+    expect(within(screen.getByTestId(/^app-theme:/)).getByText('Home')).toBeOnTheScreen()
   })
 
   it('sends a first run to onboarding, and from there to a Home with nothing under it', async () => {
