@@ -12,6 +12,9 @@ const LABEL_GAP = 12
 const TITLE_GAP = 14
 const ACTIONS_GAP = 16
 
+/** The drag handle over the sheet's content: a toast above a whole sheet clears it too. */
+export const HANDLE_HEIGHT = PADDING_TOP + GRABBER_HEIGHT + GRABBER_GAP
+
 export const styles = StyleSheet.create((theme, rt) => ({
   // Drawn behind the handle and the content, so a drag moves one panel.
   background: {
@@ -30,10 +33,13 @@ export const styles = StyleSheet.create((theme, rt) => ({
     borderRadius: theme.radius.chip,
     backgroundColor: theme.colors.lineStrong,
   },
-  // The sheet runs under the navigation bar, so its foot is padded by the bottom inset. Above the
-  // keyboard it is not: the keyboard covers the navigation bar.
-  sheet: (isKeyboardShown: boolean) => ({
+  sheet: {
     paddingHorizontal: theme.spacing.lg,
+  },
+  // For the last part of the sheet: the action pair, or the whole sheet without one. The sheet runs under the
+  // navigation bar, so its foot is padded by the bottom inset. Above the keyboard it is not: the keyboard covers the
+  // navigation bar.
+  foot: (isKeyboardShown: boolean) => ({
     paddingBottom: PADDING_BOTTOM + (isKeyboardShown ? 0 : rt.insets.bottom),
   }),
   label: {
@@ -42,7 +48,8 @@ export const styles = StyleSheet.create((theme, rt) => ({
   title: {
     marginBottom: TITLE_GAP,
   },
+  // Padding, not a margin: a toast stays clear of the room above the buttons too.
   actions: {
-    marginTop: ACTIONS_GAP,
+    paddingTop: ACTIONS_GAP,
   },
 }))

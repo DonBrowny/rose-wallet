@@ -5,6 +5,7 @@ import { TextButton } from '@/ui/atoms/text-button/text-button'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { CategoryManageRow } from '@/ui/molecules/category-manage-row/category-manage-row'
 import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
+import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import type { CategoryKind } from '@/utils/category/category-kind'
 import type { CategoryLook } from '@/utils/category/category-look'
 import { ChevronRight, CircleAlert, LayoutGrid, Plus, RotateCw } from 'lucide-react-native'
@@ -189,6 +190,7 @@ function Lists({
           />
         </>
       ) : null}
+      <ToastRoom />
     </ScrollView>
   )
 }

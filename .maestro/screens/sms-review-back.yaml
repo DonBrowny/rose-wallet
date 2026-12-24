@@ -1,0 +1,133 @@
+# Screen test of Android Back over a screen with a text field (#191), on the `many-categories` seed. In the SMS review, a
+# card's category search has the focus when the banner opens Message formats on top. Android Back must return to the
+# review, and from there to Home. Back on the card, the search has its text and takes more.
+#
+# Back could be lost there: Gboard kept the session of the covered field, whose connection Android had closed, and took
+# Back for it. Whether it takes Back depends on its version: 16.4.3 did (see template-builder-back), 18.8.4 does not, so
+# the presses alone prove nothing on a newer one. That it keeps the session does not depend on it. So the flow ends on
+# Message formats, over a search that had the focus, and with `# keyboard: free` the runner then asks Android what the
+# keyboard app holds. Without the fix it is the search field.
+#
+# The runner sends the messages of .maestro/sms/bank-messages.json, for the cards. Message formats is opened first: it
+# scans them, and the formats it finds, all still to review, are what the banner is about.
+#
+#   pnpm test:screens sms-review-back
+#
+# seed: many-categories changes-data
+# sms: bank-messages
+# keyboard: free
+appId: com.rosewallet.app
+name: Android Back on Message formats, opened over a card's search
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet:///patterns'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-card-0'
+    timeout: 60000
+- tapOn: 'Back'
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Scan messages'
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 60000
+
+# Type in the card's search, the last letters with the on-screen keyboard hidden.
+- scrollUntilVisible:
+    element:
+      id: 'review-category-search'
+    direction: DOWN
+- tapOn:
+    id: 'review-category-search'
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 20
+- inputText: 'gy'
+- hideKeyboard
+- inputText: 'm'
+- assertVisible:
+    id: 'review-category-find-input'
+    text: 'gym'
+- hideKeyboard
+
+# The banner opens Message formats over the review; Android Back returns.
+- scrollUntilVisible:
+    element:
+      id: 'review-formats'
+    direction: UP
+- tapOn:
+    id: 'review-formats'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-list'
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'review-formats'
+    timeout: 5000
+- assertNotVisible:
+    id: 'formats-list'
+
+# The card is as it was: the search has its text, and typing in it works.
+- scrollUntilVisible:
+    element:
+      id: 'review-category-find-input'
+    direction: DOWN
+- assertVisible:
+    id: 'review-category-find-input'
+    text: 'gym'
+- tapOn:
+    id: 'review-category-find-input'
+- eraseText: 20
+- inputText: 'crafts'
+- assertVisible:
+    id: 'review-category-find-input'
+    text: 'crafts'
+- hideKeyboard
+
+# Back also leaves the review.
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 5000
+
+# Once more, to end on Message formats: the runner now reads what the keyboard app holds.
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Scan messages'
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: 'review-category-search'
+    direction: DOWN
+- tapOn:
+    id: 'review-category-search'
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: 'gym'
+- assertVisible:
+    id: 'review-category-find-input'
+    text: 'gym'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: 'review-formats'
+    direction: UP
+- tapOn:
+    id: 'review-formats'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-list'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000

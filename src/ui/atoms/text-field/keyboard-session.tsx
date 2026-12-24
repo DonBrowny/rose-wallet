@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect } from 'react'
+import { useIsScreenFocused } from '@/hooks/use-is-screen-focused'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { TextInput, View } from 'react-native'
 import { create } from 'zustand'
 import { styles } from './keyboard-session.styles'
@@ -8,19 +9,22 @@ let holder: string | null = null
 
 const useEndedSessions = create(() => ({ count: 0 }))
 
-// Runs after React has finished the update that removed the input: an input that takes over in it is known by then,
-// and keeps the focus.
+// Runs after React has finished the update that removed the input, or that mounted the screen over it: an input that takes
+// over in it is known by then, and keeps the focus.
 function endSessionIfFree() {
   if (holder !== null || TextInput.State.currentlyFocusedInput()) return
   useEndedSessions.setState(({ count }) => ({ count: count + 1 }))
 }
 
 /**
- * For every text input of the app: ends the keyboard's session when the input is removed after it had the focus.
- * Call the function it returns when the input gets the focus. See KeyboardSessionEnd.
+ * For every text input of the app: ends the keyboard's session when the input is removed after it had the focus, or
+ * when another screen covers it (#191). Call the function it returns when the input gets the focus. See
+ * KeyboardSessionEnd.
  */
 export function useKeyboardSession(autoFocus = false): () => void {
   const input = useId()
+  const isScreenFocused = useIsScreenFocused()
+  const focusedInput = useRef<ReturnType<typeof TextInput.State.currentlyFocusedInput>>(null)
 
   // An input with autoFocus takes the session as it mounts: its focus event comes later.
   useLayoutEffect(() => {
@@ -37,19 +41,31 @@ export function useKeyboardSession(autoFocus = false): () => void {
     [input]
   )
 
+  // The screen below stays mounted, but its views leave the window, so Android closes the connection as for a removed
+  // input. The blur also closes the keyboard; it does nothing if another input has the focus by now.
+  useEffect(() => {
+    if (isScreenFocused || holder !== input) return
+    holder = null
+    if (focusedInput.current) TextInput.State.blurTextInput(focusedInput.current)
+    endSessionIfFree()
+  }, [isScreenFocused, input])
+
   return () => {
     holder = input
+    // React Native has noted the input before it calls onFocus.
+    focusedInput.current = TextInput.State.currentlyFocusedInput()
   }
 }
 
 /**
- * Keeps Android's Back working after a text input that had the focus is removed (#178).
+ * Keeps Android's Back working after a text input that had the focus is removed (#178) or covered by a screen (#191).
  *
  * Android gives every key to the keyboard app first. When the input it is connected to is removed and nothing else
- * takes the focus, Android closes the connection without telling the keyboard app. Gboard can then still take Back
- * and send it on through the closed connection, where it is lost: no BackHandler hears it. On Android 15 it starts once
- * letters come from a physical keyboard (or Maestro) while the on-screen one is hidden, and lasts until Gboard's
- * process ends. On Android 16 the on-screen keyboard alone is reported to start it (ljreaux/MeadTools#581).
+ * takes the focus, Android closes the connection without telling the keyboard app, which goes on holding that input.
+ * Whether Back is then lost depends on the version of Gboard. 16.4.3 can take Back and send it on through the closed
+ * connection, where no BackHandler hears it; 18.8.4 holds the input too, but leaves Back alone. With 16.4.3 on Android
+ * 15 it starts once letters come from a physical keyboard (or Maestro) while the on-screen one is hidden, and lasts until
+ * Gboard's process ends. On Android 16 the on-screen keyboard alone is reported to start it (ljreaux/MeadTools#581).
  *
  * Any view that is not a text input starts a new session when it gets the focus, and the keyboard app lets go. This is
  * that view: a point, hidden from TalkBack, mounted anew for each session that ends. The app root has one.

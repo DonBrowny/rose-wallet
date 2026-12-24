@@ -12,6 +12,7 @@
 // One with a `# sms: <name>` line gets the messages of .maestro/sms/<name>.json sent to the emulator first;
 // with `while-open` after the name, the flow has them sent itself, while the app is open.
 // One with a `# device:` or `# then:` line gets those settings of the emulator, which are put back after it.
+// One with a `# keyboard: free` line fails when the keyboard app still holds a text field at its end (keyboard-session.ts).
 import { spawn } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
@@ -33,6 +34,7 @@ import {
 import { withDeviceSettingsRestored, writeDeviceSettings, type DeviceSettingName } from '../device-data/device-settings'
 import { findSeed } from '../device-data/seeds'
 import { MAESTRO_ENV, parsePort } from '../gallery/gallery-cli'
+import { flowKeyboardFree, keyboardLineProblem, keyboardStatus } from './keyboard-session'
 import {
   deviceLineProblem,
   flowChangesSeed,
@@ -71,6 +73,7 @@ One with a "# sms: <name>" line gets the messages of .maestro/sms/<name>.json se
 with "while-open" after the name, the flow has them sent itself, while the app is open.
 One with a "# device: night=yes nav=threebutton" line gets those settings of the emulator, put back after it. A
 "# then: font=1.3 _second.yaml" line changes more once the flow has passed, then runs the second flow.
+One with a "# keyboard: free" line fails when the keyboard app still holds a text field at its end.
 
 Options:
   -s, --serial <serial>   The device. Default: ANDROID_SERIAL, else the only device online.
@@ -168,10 +171,13 @@ async function runGroup(
   const live = sms.find(({ whileOpen }) => whileOpen)
   const server =
     live && (await startSmsServer(readSmsSet(live.set), (message) => sendSms(resolveSerial(serial), [message])))
-  const status = await cleaningUp(
+  const flowStatus = await cleaningUp(
     () => server?.close(),
     () => runScreenFlows(jobDir, group.flows, outputDir, { serial: device, port, smsUrl: server?.url })
   )
+  // A flow with this line runs alone (keyboardLineProblem).
+  const isKeyboardRead = flowStatus === 0 && headers.some(flowKeyboardFree)
+  const status = isKeyboardRead ? keyboardStatus(deviceShell(resolveSerial(serial)), group.flows[0]) : flowStatus
   const then = headers.map(flowThen).find(Boolean)
   return status === 0 && then ? runThen(jobDir, then, outputDir, resolveSerial(serial), port) : status
 }
@@ -197,7 +203,7 @@ async function runThen(
 async function runScreens(jobDir: string, flows: string[], serial: string | undefined, port: number) {
   const contents = flows.map((name) => ({ name, content: fs.readFileSync(path.join(jobDir, name), 'utf8') }))
   const problems = contents.flatMap(({ name, content }) =>
-    [smsLineProblem(name, content), deviceLineProblem(name, content)].flatMap((problem) => problem ?? [])
+    [smsLineProblem, deviceLineProblem, keyboardLineProblem].flatMap((problem) => problem(name, content) ?? [])
   )
   if (problems.length) throw new Error(problems.join('\n'))
   // Before anything is sent to the device: each try would add the messages to its inbox again.

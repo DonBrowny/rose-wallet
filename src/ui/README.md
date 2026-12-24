@@ -123,14 +123,15 @@ padding or frame. Nest only `Text` from `src/ui`, not React Native's.
 (see TextField). Colours a component takes as props (placeholder, cursor) come from
 `withUnistyles(Component, (theme) => props)`, with the mapping in the styles file.
 Use `TextField`, `ChipInput`, or `ThemedTextInput` / `ThemedSheetTextInput` from TextField, not React Native's
-`TextInput`: they end the keyboard's session when the input is removed. Without that, Android's Back can be lost on
-the screen the input was on (`KeyboardSessionEnd` in `atoms/text-field/keyboard-session.tsx`, mounted at the app root).
+`TextInput`: they end the keyboard's session when the input is removed, and when another screen opens over it (the field
+then loses the focus, and keeps its text). Without that, Android's Back can be lost on the screen the user sees
+(`KeyboardSessionEnd` in `atoms/text-field/keyboard-session.tsx`, mounted at the app root).
 `style-rules.spec.ts` checks this. Two limits:
 
 - Do not remove a field from its own `onBlur`. When the user taps another field, the view that ends the session could
   take the focus from it.
-- It covers a field that is removed. A field that had the focus on a screen that stays mounted under another screen is
-  not covered: Back can still be lost on the screen above it.
+- A field in a BottomSheet is drawn at the app root, so it does not know that a screen opened. Close the sheet before
+  you open a screen, as Home does: that removes the field.
 
 ## Icon
 
@@ -250,6 +251,11 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
   a TalkBack user closes the dialog with Cancel or Back.
 - **Toasts**: `showToast({ message, action })` with one `ToastHost` mounted over the screen. One at a
   time, 4 s (8 s with an action), inverted. `useToastInset()` is how far the FAB moves up meanwhile.
+  A toast sits 16 above the footer of the screen or sheet the user sees, also when that screen opened after the toast.
+  FooterActionBar and BottomSheet (its buttons, or the whole of a sheet of options) see to that. A footer drawn another
+  way passes `useToastFooter()` to its `onLayout`, as New expense and OnboardingPage do. While the keyboard is up it
+  covers the toast. Buttons at the end of scrolling content are not a footer: put a `ToastRoom` after them, last in the
+  content, so they can be scrolled clear of a toast.
 - **Safe areas.** Sheets and modals draw edge to edge, so a part at the foot of the screen pads itself
   by the bottom inset in its stylesheet: `StyleSheet.create((theme, rt) => ({ … rt.insets.bottom … }))`.
   BottomSheet and FooterActionBar do (BottomSheet drops it while the keyboard is up); AppBar pads

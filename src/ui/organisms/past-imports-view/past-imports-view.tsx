@@ -6,6 +6,7 @@ import { Surface } from '@/ui/atoms/surface/surface'
 import { Text } from '@/ui/atoms/text/text'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
+import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { formatPeriod } from '@/utils/date/format-date-range'
 import { formatDayMonthYear } from '@/utils/date/format-day-month-year'
@@ -136,6 +137,7 @@ function ImportList({ imports, undoingId, onUndo }: PastImportsViewProps & { imp
           onUndo={() => onUndo(item)}
         />
       )}
+      ListFooterComponent={ToastRoom}
     />
   )
 }

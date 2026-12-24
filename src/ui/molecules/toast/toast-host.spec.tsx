@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { AccessibilityInfo, StyleSheet, Text } from 'react-native'
+import { AccessibilityInfo, Dimensions, StyleSheet, Text, View } from 'react-native'
+import { useToastFooter } from './toast-footer'
 import { hideToast, showToast, TOAST_ACTION_DURATION, TOAST_DURATION, ToastHost, useToastInset } from './toast-host'
 
 function Inset() {
@@ -134,7 +135,7 @@ describe('ToastHost', () => {
     expect(screen.queryByText('Expense deleted')).toBeNull()
   })
 
-  it('sits in a polite live region, 20 from the sides and 16 above the navigation bar or the footer', async () => {
+  it('sits in a polite live region, 20 from the sides and 16 above the navigation bar', async () => {
     await renderHost()
     await show({ message: 'Placed' })
     const host = screen.getByTestId('toast-host')
@@ -147,9 +148,32 @@ describe('ToastHost', () => {
       right: 20,
       bottom: 16,
     })
+  })
 
-    await show({ message: 'Above the footer', bottomOffset: 80 })
-    expect(StyleSheet.flatten(host.props.style)).toMatchObject({ bottom: 96 })
+  it('stays on the screen when what it must sit above is almost as high: a sheet with very large text', async () => {
+    const windowHeight = Dimensions.get('window').height
+    function TallFooter() {
+      return (
+        <View
+          testID='tall'
+          onLayout={useToastFooter()}
+        />
+      )
+    }
+    await render(
+      <>
+        <TallFooter />
+        <ToastHost />
+      </>
+    )
+    await show({ message: 'Expense deleted' })
+    await fireEvent(screen.getByTestId('toast-holder'), 'layout', { nativeEvent: { layout: { height: 90 } } })
+    await fireEvent(screen.getByTestId('tall'), 'layout', { nativeEvent: { layout: { height: windowHeight - 40 } } })
+
+    // 16 under the top, where the inset is 0 in Jest.
+    expect(StyleSheet.flatten(screen.getByTestId('toast-host').props.style)).toMatchObject({
+      bottom: windowHeight - 90 - 16,
+    })
   })
 
   it('tells the screen how far to move the FAB up while a toast shows', async () => {

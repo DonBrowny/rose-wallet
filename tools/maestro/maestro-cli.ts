@@ -112,7 +112,7 @@ export function smsLineProblem(name: string, content: string): string | undefine
 const DEVICE_LINE = /^#\s*device:\s*(.+)$/m
 
 /** Header lines are read before the `---` only. */
-const headerOf = (content: string) => content.split(/^---$/m)[0]
+export const headerOf = (content: string) => content.split(/^---$/m)[0]
 
 export function flowDevice(content: string): DeviceSettings {
   const settings = DEVICE_LINE.exec(headerOf(content))?.[1]

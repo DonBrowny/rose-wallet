@@ -9,7 +9,7 @@ import { Toast } from './toast'
 import { hideToast } from './toast-host'
 import * as stories from './toast.stories'
 
-const { Playground, Tones, Variants, Host } = composeStories(stories)
+const { Playground, Tones, Variants, Host, AboveFooter, LongAboveFooter } = composeStories(stories)
 
 const { colors, radius, elevation } = light
 
@@ -119,6 +119,13 @@ describe('Toast', () => {
 
     await render(<Variants />)
     expect(screen.getByText('3 messages read on this phone')).toBeTruthy()
+
+    await render(<AboveFooter />)
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
+
+    await render(<LongAboveFooter />)
+    expect(screen.getByText(/^12 expenses imported/)).toBeTruthy()
 
     await render(<Host />)
     // The host reads whether TalkBack is on, a promise.

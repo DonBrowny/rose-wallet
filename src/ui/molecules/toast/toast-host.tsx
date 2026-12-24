@@ -1,20 +1,15 @@
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo, View, type LayoutChangeEvent } from 'react-native'
+import { AccessibilityInfo, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native'
 import { create } from 'zustand'
 import { Toast, type ToastProps } from './toast'
+import { useFooterHeight } from './toast-footer'
 import { styles, TOAST_GAP_ABOVE } from './toast.styles'
 
 /** How long a toast stays: 4 s, or 8 s when it has an action such as Undo (design answer on #139). */
 export const TOAST_DURATION = 4000
 export const TOAST_ACTION_DURATION = 8000
 
-export interface ToastRequest extends Pick<ToastProps, 'message' | 'tone' | 'icon' | 'action'> {
-  /**
-   * The height of the lowest fixed element (a FooterActionBar) from the foot of the screen, so the
-   * toast sits 16 above it. Leave it out when there is none: the toast sits 16 above the navigation bar.
-   */
-  bottomOffset?: number
-}
+export type ToastRequest = Pick<ToastProps, 'message' | 'tone' | 'icon' | 'action'>
 
 interface ShownToast extends ToastRequest {
   id: number
@@ -72,8 +67,9 @@ function useScreenReaderEnabled(): boolean {
 
 /**
  * Where toasts appear: one at a time, at the foot of the screen, 20 from the sides and 16 above the
- * navigation bar or the footer the toast names. Mount one, last, over the whole screen and outside
- * SheetHost, which hides the screens from TalkBack while a sheet is open (the app root has it). TalkBack reads each toast politely when it appears.
+ * navigation bar or the footer of the screen or sheet the user sees (useToastFooter): a toast that stays while the
+ * screen changes moves with it. Mount one, last, over the whole screen and outside SheetHost, which hides the screens
+ * from TalkBack while a sheet is open (the app root has it). TalkBack reads each toast politely when it appears.
  *
  * A toast hides after 4 s, or 8 s with an action, or longer when the phone's "Time to take action"
  * accessibility setting asks for it. It stays while a finger is on it. With TalkBack on, a toast with
@@ -82,6 +78,9 @@ function useScreenReaderEnabled(): boolean {
  */
 export function ToastHost() {
   const toast = useToastStore((state) => state.toast)
+  const toastHeight = useToastStore((state) => state.height)
+  const footerHeight = useFooterHeight()
+  const { height: windowHeight } = useWindowDimensions()
   // The id of the toast a finger is on. Keyed by id, so a new toast is never held by an old touch.
   const [heldId, setHeldId] = useState<number | null>(null)
   const isHeld = toast !== null && heldId === toast.id
@@ -119,7 +118,7 @@ export function ToastHost() {
       pointerEvents='box-none'
       // The host stays mounted, so TalkBack reads a toast as a change to this region.
       accessibilityLiveRegion='polite'
-      style={styles.host(toast?.bottomOffset ?? 0)}
+      style={styles.host(footerHeight, windowHeight - toastHeight)}
     >
       {toast ? (
         <View

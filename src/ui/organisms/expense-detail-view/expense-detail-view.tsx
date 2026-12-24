@@ -6,6 +6,7 @@ import { Text } from '@/ui/atoms/text/text'
 import { ActionPair } from '@/ui/molecules/action-pair/action-pair'
 import { KeyValueList, type KeyValueItem } from '@/ui/molecules/key-value-list/key-value-list'
 import { SourceMessageCard } from '@/ui/molecules/source-message-card/source-message-card'
+import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { RecategoriseSheet, type RecategoriseState } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { expenseCategoryLook } from '@/utils/category/category-look'
@@ -153,6 +154,7 @@ export function ExpenseDetailView({
             style={styles.actions}
           />
         </View>
+        <ToastRoom />
       </ScrollView>
       <ConfirmDialog
         testID='expense-delete-dialog'

@@ -8,6 +8,7 @@ import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
 import { InfoNote } from '@/ui/molecules/info-note/info-note'
 import { MonthRow } from '@/ui/molecules/month-row/month-row'
 import { SectionLabel } from '@/ui/molecules/section-label/section-label'
+import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { MonthChart } from '@/ui/organisms/month-chart/month-chart'
 import { CHART_HEIGHT } from '@/ui/organisms/month-chart/month-chart.styles'
 import { monthDays } from '@/utils/date/month-days'
@@ -146,6 +147,7 @@ export function HistoryView({
             : 'Your history is held on this phone.',
           styles.note
         )}
+        <ToastRoom />
       </ScrollView>
     )
   }
@@ -183,6 +185,7 @@ export function HistoryView({
           style={styles.state}
         />
         {note('Your history is held on this phone.', styles.emptyNote)}
+        <ToastRoom />
       </ScrollView>
     )
   }

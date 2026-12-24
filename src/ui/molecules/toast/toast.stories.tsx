@@ -1,14 +1,16 @@
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
 import { Button } from '@/ui/atoms/button/button'
+import { Text } from '@/ui/atoms/text/text'
 import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-bar'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { Inbox } from 'lucide-react-native'
-import { useState } from 'react'
-import { View, type LayoutChangeEvent } from 'react-native'
+import type { ReactNode } from 'react'
+import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Toast } from './toast'
+import { useFooterHeight } from './toast-footer'
 import { showToast, ToastHost } from './toast-host'
-import type { ToastTone } from './toast.styles'
+import { styles as toastStyles, type ToastTone } from './toast.styles'
 
 const tones: ToastTone[] = ['info', 'warning']
 
@@ -82,8 +84,6 @@ export const Variants: Story = {
 }
 
 function HostDemo() {
-  const [footerHeight, setFooterHeight] = useState(0)
-
   return (
     <View style={storyStyles.screen}>
       <View style={storyStyles.buttons}>
@@ -97,32 +97,87 @@ function HostDemo() {
           label='Show one with Undo (8 s)'
           onPress={() => showToast({ message: 'Expense deleted', action: { label: 'Undo', onPress: () => {} } })}
         />
-        <Button
-          kind='secondary'
-          label='Show one above the footer'
-          onPress={() => showToast({ message: sampleMessage.warning, tone: 'warning', bottomOffset: footerHeight })}
-        />
       </View>
-      <View onLayout={(event: LayoutChangeEvent) => setFooterHeight(event.nativeEvent.layout.height)}>
-        <FooterActionBar primary={{ label: 'Save expense', onPress: () => {} }} />
-      </View>
+      <FooterActionBar primary={{ label: 'Save expense', onPress: () => {} }} />
       <ToastHost />
     </View>
   )
 }
 
 /**
- * ToastHost: one toast at a time, 20 from the sides, 16 above the navigation bar or the footer.
+ * ToastHost: one toast at a time, 20 from the sides, 16 above the footer, or above the navigation bar without one.
  * Hold a finger on a toast to keep it. Try it with TalkBack on.
  */
 export const Host: Story = {
   render: () => <HostDemo />,
 }
 
+const FRAME_HEIGHT = 320
+
+// A toast that does not time out, where ToastHost puts it: 16 above the real footer's own height.
+function ToastOverFooter({ message, children }: { message: string; children: ReactNode }) {
+  const footerHeight = useFooterHeight()
+
+  return (
+    <View
+      testID='toast-frame'
+      style={storyStyles.frame}
+    >
+      {children}
+      <View style={toastStyles.host(footerHeight, FRAME_HEIGHT)}>
+        <Toast
+          message={message}
+          action={{ label: 'Undo', onPress: () => {} }}
+        />
+      </View>
+    </View>
+  )
+}
+
+/** A toast that stayed while the next screen opened: above that screen's buttons, so both can be tapped (#184). */
+export const AboveFooter: Story = {
+  render: () => (
+    <ToastOverFooter message='Format ignored'>
+      <FooterActionBar
+        secondary={{ label: 'Stop using' }}
+        primary={{ label: 'Done' }}
+      />
+    </ToastOverFooter>
+  ),
+}
+
+/** A long message and a footer with a line of its own: the toast grows upwards. */
+export const LongAboveFooter: Story = {
+  render: () => (
+    <ToastOverFooter message='12 expenses imported from HDFC-Aug-2026.xlsx. 3 were already in Rose and were skipped.'>
+      <FooterActionBar
+        secondary={{ label: 'Back' }}
+        primary={{ label: 'Next', disabled: true }}
+      >
+        <Text
+          variant='caption'
+          tone='muted'
+          align='center'
+        >
+          Pick the column with the amount to go on
+        </Text>
+      </FooterActionBar>
+    </ToastOverFooter>
+  ),
+}
+
 const storyStyles = StyleSheet.create((theme) => ({
   screen: {
     flex: 1,
     justifyContent: 'space-between',
+  },
+  // The narrowest phone, and a fixed height: the room Storybook leaves can change.
+  frame: {
+    width: 360,
+    height: FRAME_HEIGHT,
+    margin: -16,
+    justifyContent: 'flex-end',
+    backgroundColor: theme.colors.bgScreen,
   },
   buttons: {
     gap: theme.spacing.xs,
