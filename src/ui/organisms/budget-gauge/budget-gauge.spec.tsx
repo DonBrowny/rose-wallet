@@ -52,6 +52,7 @@ const {
   NoBudget,
   LongAmounts,
   LongAmountsNarrow,
+  LongAmountsShrunk,
 } = composeStories(stories)
 
 const colors = light.colors
@@ -485,6 +486,8 @@ describe('BudgetGauge', () => {
     it('renders the stories', async () => {
       await render(<LongAmounts />)
       expect(screen.getByLabelText(/^Spent ₹99,99,999 of/)).toBeTruthy()
+      await render(<LongAmountsShrunk />)
+      expect(screen.getByLabelText(/^Spent ₹1,23,45,67,890 of/)).toBeTruthy()
       await render(<LongAmountsNarrow />)
       expect(screen.getByLabelText(/^Spent ₹99,99,999 of/)).toBeTruthy()
     })

@@ -132,8 +132,8 @@ export const Tick: Story = {
 // In crores, where the whole amount stops fitting at 360 dp, the last one before a crore, and hundreds of crores.
 const LONG = [11111111, 1234567, 9999999, 1234567890]
 
-function LongMonths() {
-  return LONG.map((spent) => (
+function LongMonths({ amounts = LONG }: { amounts?: number[] }) {
+  return amounts.map((spent) => (
     <BudgetGauge
       key={spent}
       {...MONTHS.over}
@@ -160,6 +160,20 @@ export const LongAmountsNarrow: Story = {
     <StoryScroll>
       <View style={storyStyles.screen(360)}>
         <LongMonths />
+      </View>
+    </StoryScroll>
+  ),
+}
+
+/**
+ * The narrowest phone, 320 dp: there even the short form of hundreds of crores is too long for the arc, and gets
+ * smaller. ₹1.11 Cr still fits.
+ */
+export const LongAmountsShrunk: Story = {
+  render: () => (
+    <StoryScroll>
+      <View style={storyStyles.screen(320)}>
+        <LongMonths amounts={[1234567890, 123456789012, 11111111]} />
       </View>
     </StoryScroll>
   ),

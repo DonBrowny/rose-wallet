@@ -44,3 +44,21 @@ tags:
     env:
       STORY: organisms-budgetgauge--long-amounts-narrow
       THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetgauge--long-amounts-shrunk in light
+    env:
+      STORY: organisms-budgetgauge--long-amounts-shrunk
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetgauge--long-amounts-shrunk in dark
+    env:
+      STORY: organisms-budgetgauge--long-amounts-shrunk
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetgauge--long-amounts-shrunk in extraDark
+    env:
+      STORY: organisms-budgetgauge--long-amounts-shrunk
+      THEME: extraDark
