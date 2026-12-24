@@ -491,3 +491,87 @@ tags:
       STORY: organisms-homeview--tour-add-narrow
       THEME: extraDark
       CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--three-banners in light
+    env:
+      STORY: organisms-homeview--three-banners
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--three-banners in dark
+    env:
+      STORY: organisms-homeview--three-banners
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--three-banners in extraDark
+    env:
+      STORY: organisms-homeview--three-banners
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--three-banners-narrow in light
+    env:
+      STORY: organisms-homeview--three-banners-narrow
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--three-banners-narrow in dark
+    env:
+      STORY: organisms-homeview--three-banners-narrow
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--three-banners-narrow in extraDark
+    env:
+      STORY: organisms-homeview--three-banners-narrow
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--three-banners-getting-started in light
+    env:
+      STORY: organisms-homeview--three-banners-getting-started
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--three-banners-getting-started in dark
+    env:
+      STORY: organisms-homeview--three-banners-getting-started
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--three-banners-getting-started in extraDark
+    env:
+      STORY: organisms-homeview--three-banners-getting-started
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--over-budget-to-review in light
+    env:
+      STORY: organisms-homeview--over-budget-to-review
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--over-budget-to-review in dark
+    env:
+      STORY: organisms-homeview--over-budget-to-review
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--over-budget-to-review in extraDark
+    env:
+      STORY: organisms-homeview--over-budget-to-review
+      THEME: extraDark
+      CROP: home-view-frame

@@ -53,6 +53,17 @@ describe('Banner', () => {
     jest.restoreAllMocks()
   })
 
+  it.each([
+    [undefined, '3 messages read on-device, Review before they join your ledger'],
+    [0, '3 messages read on-device, Review before they join your ledger'],
+    [1, '3 messages read on-device, Review before they join your ledger, 1 more notice'],
+    [2, '3 messages read on-device, Review before they join your ledger, 2 more notices'],
+  ])('has TalkBack say how many more notices there are: %s', async (moreNotices, name) => {
+    await render(<Playground moreNotices={moreNotices} />)
+
+    expect(screen.getByRole('button', { name })).toBeTruthy()
+  })
+
   it('draws info on surfaceSelected with a brandEdge border, a brandLink icon and chevron', async () => {
     await render(
       <Banner

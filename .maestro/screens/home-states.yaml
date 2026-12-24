@@ -1,4 +1,4 @@
-# Screen test of Home's states (#105, #106), from the HomeView stories: their data and date are fixed, so the
+# Screen test of Home's states (#105, #106, #159), from the HomeView stories: their data and date are fixed, so the
 # figures are exact. Then the budget sheet, which can save here without touching the app's own budget.
 #
 #   pnpm test:screens home-states
@@ -88,9 +88,30 @@ tags:
       STORY: organisms-homeview--over-budget-sms-off
       THEME: light
 - assertVisible:
-    id: 'home-over-banner'
-- assertNotVisible:
     id: 'home-sms-banner'
+- assertVisible: 'Rose isn.t reading your bank SMS, .* 1 more notice'
+- assertNotVisible:
+    id: 'home-over-banner'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--three-banners
+      THEME: light
+- assertVisible:
+    id: 'home-sms-banner'
+- assertVisible: 'Rose isn.t reading your bank SMS, .* 2 more notices'
+- assertNotVisible:
+    id: 'home-review-banner'
+- assertNotVisible:
+    id: 'home-over-banner'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--over-budget-to-review
+      THEME: light
+- assertVisible: '3 messages read on-device, Review before they join your ledger, 1 more notice'
+- assertNotVisible:
+    id: 'home-over-banner'
 - runFlow:
     file: ../common/show-story.yaml
     env:

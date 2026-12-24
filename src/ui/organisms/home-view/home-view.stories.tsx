@@ -119,8 +119,14 @@ export const OverBudget: Story = {
   args: { summary: { total: 64300, count: 61, today: 745, categoryTotals: CATEGORY_TOTALS } },
 }
 
-/** Over budget with SMS access off: only the budget's banner shows. */
+/** Over budget with SMS access off: the edge of the budget's banner shows behind the one about SMS access. */
 export const OverBudgetSmsOff: Story = { args: { ...OverBudget.args, smsOff: true } }
+
+/** Over budget with messages to review: they come first. */
+export const OverBudgetToReview: Story = { args: { ...OverBudget.args, toReview: 3 } }
+
+/** All three banners: SMS access is off, messages to review, over budget. */
+export const ThreeBanners: Story = { args: { ...OverBudget.args, smsOff: true, toReview: 3 } }
 
 const NO_EXPENSES = { summary: { total: 0, count: 0, today: 0, categoryTotals: {} }, recent: [] }
 
@@ -144,6 +150,9 @@ export const SmsOff: Story = {
 
 /** The banner of 04-Home: messages wait for review. */
 export const ToReview: Story = { args: { toReview: 3 } }
+
+/** SMS access is off, and messages read before that wait. */
+export const SmsOffToReview: Story = { args: { ...SmsOff.args, toReview: 3 } }
 
 const TASKS = { onStartFormats: noop, onStartExpenses: noop, onSkip: noop, onClose: noop }
 
@@ -185,6 +194,13 @@ const narrow: Story['decorators'] = [
 export const GettingStartedNarrow: Story = { args: GettingStarted.args, decorators: narrow }
 
 export const TourAddNarrow: Story = { args: TourAdd.args, decorators: narrow }
+
+export const ThreeBannersNarrow: Story = { args: ThreeBanners.args, decorators: narrow }
+
+/** The card keeps its place under the banners. */
+export const ThreeBannersGettingStarted: Story = {
+  args: { ...ThreeBanners.args, gettingStarted: GettingStarted.args!.gettingStarted },
+}
 
 /** 28-Home-error. */
 export const Failed: Story = { args: { summary: undefined, failed: true, categories: [], recent: [] } }

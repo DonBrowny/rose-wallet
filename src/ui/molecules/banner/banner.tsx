@@ -11,6 +11,7 @@ import {
   styles,
   type BannerTone,
 } from './banner.styles'
+import { moreNoticesLabel } from './more-notices'
 
 // A Pressable takes its ripple colour as a prop. withUnistyles maps it from the theme, one per tone.
 const RIPPLE_PRESSABLE = {
@@ -30,6 +31,8 @@ export interface BannerProps {
   onPress?: () => void
   /** A word at the end instead of the chevron, such as "Adjust". Needs onPress. */
   actionLabel?: string
+  /** How many banners a BannerStack has behind this one. TalkBack reads it last: "2 more notices". */
+  moreNotices?: number
   /** The frame (fill and edge). The icon gets `${testID}-icon`, the chevron `${testID}-chevron`. */
   testID?: string
   /** Layout only: margins. */
@@ -41,9 +44,21 @@ export interface BannerProps {
  * budget that is used up. TalkBack reads it as one button: "August’s budget is used up, ₹4,300 over,
  * with 13 days left, Adjust". Pressed, it keeps its fill and shows the Android ripple in its edge colour.
  */
-export function Banner({ icon, title, text, tone = 'info', onPress, actionLabel, testID, style }: BannerProps) {
+export function Banner({
+  icon,
+  title,
+  text,
+  tone = 'info',
+  onPress,
+  actionLabel,
+  moreNotices,
+  testID,
+  style,
+}: BannerProps) {
   const colors = BANNER_COLORS[tone]
-  const label = [title, text, onPress ? actionLabel : undefined].filter(Boolean).join(', ')
+  const label = [title, text, onPress ? actionLabel : undefined, moreNoticesLabel(moreNotices)]
+    .filter(Boolean)
+    .join(', ')
 
   const content = (
     <>
