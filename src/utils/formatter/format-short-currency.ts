@@ -19,7 +19,8 @@ const NO_BREAK_SPACE = '\u00a0'
  * @param withSymbol - false where the ₹ is drawn apart from the number, as on Home's gauge.
  */
 export function formatShortCurrency(amount: number, withSymbol = true): string {
-  const size = Math.abs(amount)
+  // To the paisa first: a total adds up in floating point, and a true ₹2,70,00,000 can come as 26999999.999999996.
+  const size = Math.round(Math.abs(amount) * 100) / 100
   const unit = UNITS.find(({ value }) => size >= value)
   if (!unit) return withSymbol ? formatCurrency(Math.round(amount)) : Math.round(amount).toLocaleString('en-IN')
 

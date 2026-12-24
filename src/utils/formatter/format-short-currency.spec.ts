@@ -32,6 +32,19 @@ describe('formatShortCurrency', () => {
     expect(text(11199999)).toBe('₹1.11 Cr')
   })
 
+  // A total is a sum of paise in floating point: it can come out a hair under the true amount.
+  it.each([
+    [26999999.999999996, '₹2.70 Cr'],
+    [269999.99999999994, '₹2.70 L'],
+    [-26999999.999999996, '-₹2.70 Cr'],
+    // The unit is chosen by the true amount too.
+    [9999999.999999998, '₹1.00 Cr'],
+    [99999.99999999999, '₹1.00 L'],
+    [999.9999999999999, '₹1.00 K'],
+  ])('takes %d for the amount it stands for', (amount, short) => {
+    expect(text(amount)).toBe(short)
+  })
+
   // 1.15 × 100 is 114.99999999999999 in floating point.
   it.each([
     [1150, '₹1.15 K'],
