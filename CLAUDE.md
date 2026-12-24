@@ -201,7 +201,7 @@ Use these instead of tapping through the story list. The dev build must already 
 
 ### Splash screen
 
-- **The drawing** is `tools/splash/rose.svg`, the app icon's Rose without its tile. `pnpm splash:images` makes `src/assets/images/splash-light.png` and `splash-dark.png` from it (the dark one with a light line around the Rose). Keep it inside the circle of its view box: Android 12 and later cut the rest off.
+- **The image** is `src/assets/images/splash.png`, the waving Rose, the same for every theme. It has room around the figure: Android 12 and later show only the circle that fits the image, so all of her, the hand too, stays inside it.
 - **The grounds** are each theme's `bgScreen`, written in `app.config.ts`; `app.config.spec.ts` fails when one differs from its theme.
 - **Android 12 and later** show the theme chosen in the app. `modules/rose-splash/app.plugin.js` makes a style for each theme, and the native module `RoseSplash` tells Android which one to use from the next cold start on (`rememberSplashTheme()` in `src/theme/splash-theme.ts`, called by `ThemeRoot` at each start and change). Android keeps it by the style's name, so never rename a theme without a thought for that. Clearing the app's data does not clear it: the app sets it again when it starts.
 - **Below Android 12** it follows the phone's dark mode (`expo-splash-screen`). A build without the native module goes on without it.

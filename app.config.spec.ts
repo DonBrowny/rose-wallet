@@ -66,14 +66,9 @@ describe('splash screen', () => {
   const expoSplash = pluginProps('expo-splash-screen')
   const roseSplash = pluginProps('./modules/rose-splash/app.plugin.js')
 
-  it('has a ground for every theme, in the colour of its screens, and the logo for its side', () => {
-    expect(roseSplash.themes).toEqual(
-      Object.fromEntries(
-        Object.entries(themes).map(([name, { colors, mode }]) => [
-          name,
-          { backgroundColor: colors.bgScreen, logo: mode },
-        ])
-      )
+  it('has a ground for every theme, in the colour of its screens', () => {
+    expect(roseSplash.grounds).toEqual(
+      Object.fromEntries(Object.entries(themes).map(([name, { colors }]) => [name, colors.bgScreen]))
     )
     expect(roseSplash.initial).toBe('light')
   })
@@ -83,10 +78,8 @@ describe('splash screen', () => {
     expect(expoSplash.dark.backgroundColor).toBe(themes.dark.colors.bgScreen)
   })
 
-  it('has its images', () => {
+  it('has its image', () => {
     expect(existsSync(expoSplash.image)).toBe(true)
-    expect(existsSync(expoSplash.dark.image)).toBe(true)
-    expect(expoSplash.dark.image).not.toBe(expoSplash.image)
   })
 })
 
