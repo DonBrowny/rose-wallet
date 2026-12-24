@@ -6,6 +6,8 @@ export const MMKV_KEYS = {
     /** When "Show the tour again" was last tapped, in ms as a string: its tasks count from then on. */
     GETTING_STARTED_SEEN_AT: 'app.getting_started_seen_at',
     SMS_SECRET: 'app.sms_secret',
+    /** The secret the stored messages are being encrypted with, until all of them are (sms-encryption-migration). */
+    SMS_SECRET_PENDING: 'app.sms_secret_pending',
     /** The theme chosen in Settings, a ThemeName. Not set for System, the default: the app follows the phone. */
     THEME: 'app.theme',
   },
