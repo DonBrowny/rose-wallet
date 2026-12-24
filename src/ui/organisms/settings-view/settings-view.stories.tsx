@@ -1,4 +1,4 @@
-import { themeNames } from '@/theme/themes'
+import { SYSTEM, themeChoices } from '@/theme/themes'
 import type { Decorator, Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
@@ -35,7 +35,7 @@ const meta = {
     onCloseReset: noop,
     onConfirmReset: noop,
   },
-  argTypes: { theme: { control: 'select', options: themeNames } },
+  argTypes: { theme: { control: 'select', options: themeChoices } },
   parameters: {
     controls: {
       include: [
@@ -90,6 +90,9 @@ export const SmsOn: Story = {}
 /** Dark chosen, and Extra dark: the mark is the setting's, whatever theme the gallery is in. */
 export const DarkChosen: Story = { args: { theme: 'dark' } }
 export const ExtraDarkChosen: Story = { args: { theme: 'extraDark' } }
+
+/** System, the default. */
+export const SystemChosen: Story = { args: { theme: SYSTEM } }
 
 /** SMS access off (22). */
 export const SmsOff: Story = { args: { smsAccess: false } }

@@ -21,9 +21,40 @@ describe('ThemeOption', () => {
 
     const { colors, name } = themes[theme]
     expect(screen.getByText(name)).toBeTruthy()
-    expect(styleOf('option-swatch').backgroundColor).toBe(colors.bgScreen)
-    expect(styleOf('option-card').backgroundColor).toBe(colors.surface1)
-    expect(styleOf('option-accent').backgroundColor).toBe(colors.brand)
+    expect(styleOf(`option-${theme}`).backgroundColor).toBe(colors.bgScreen)
+    expect(styleOf(`option-${theme}-card`).backgroundColor).toBe(colors.surface1)
+    expect(styleOf(`option-${theme}-accent`).backgroundColor).toBe(colors.brand)
+  })
+
+  it('draws the swatch of System half in Light and half in Dark, as large as the others', async () => {
+    await render(
+      <ThemeOption
+        testID='option'
+        theme='system'
+      />
+    )
+
+    expect(screen.getByText('System')).toBeTruthy()
+    for (const theme of ['light', 'dark'] as const) {
+      const { colors } = themes[theme]
+      expect(styleOf(`option-${theme}`)).toMatchObject({ backgroundColor: colors.bgScreen, flex: 1 })
+      expect(styleOf(`option-${theme}-card`).backgroundColor).toBe(colors.surface1)
+      expect(styleOf(`option-${theme}-accent`).backgroundColor).toBe(colors.brand)
+    }
+    const { width, height } = styleOf('option-swatch')
+    await screen.rerender(
+      <ThemeOption
+        testID='option'
+        theme='light'
+      />
+    )
+    expect(styleOf('option-swatch')).toMatchObject({ width, height })
+  })
+
+  it('says what System does to TalkBack', async () => {
+    await render(<ThemeOption theme='system' />)
+
+    expect(screen.getByRole('radio', { name: 'System, follows your phone' })).toBeTruthy()
   })
 
   it('marks the chosen one with a fill, an edge and a ring, and changes no size', async () => {

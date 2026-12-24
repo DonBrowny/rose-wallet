@@ -7,12 +7,17 @@ export function knownTheme(name: string | undefined): ThemeName | undefined {
   return themeNames.find((known) => known === name)
 }
 
-/** The theme chosen in Settings. Until one is, the app follows the phone: Light, or Dark in its dark mode. */
+/** The theme chosen in Settings. With none, or System, the app follows the phone: Light, or Dark in its dark mode. */
 export function chosenTheme(): ThemeName | undefined {
   return knownTheme(storage.getString(MMKV_KEYS.APP.THEME))
 }
 
-/** Only for a theme the user has chosen: from then on the app no longer follows the phone, until Reset app. */
+/** Only for a theme the user has chosen: from then on the app no longer follows the phone. */
 export function saveTheme(name: ThemeName): void {
   storage.set(MMKV_KEYS.APP.THEME, name)
+}
+
+/** Back to System, which is no saved theme: the same as before one was ever chosen. */
+export function forgetTheme(): void {
+  storage.remove(MMKV_KEYS.APP.THEME)
 }

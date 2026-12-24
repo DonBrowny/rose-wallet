@@ -1,3 +1,4 @@
+import { Appearance } from 'react-native'
 import { UnistylesRuntime } from 'react-native-unistyles'
 import { chosenTheme } from './saved-theme'
 import type { ThemeName } from './themes'
@@ -12,6 +13,9 @@ export function showTheme(name: ThemeName): void {
 /** Draws the app in the chosen theme, or has it follow the phone when none is chosen. */
 export function applyChosenTheme(): void {
   const chosen = chosenTheme()
-  if (chosen) showTheme(chosen)
-  else UnistylesRuntime.setAdaptiveThemes(true)
+  if (chosen) return showTheme(chosen)
+  // First: a theme shown before has forced its mode on Android, which would give it to Unistyles as the phone's. Android
+  // tells Unistyles the phone's own a moment later, and that switches the theme again if they differ.
+  Appearance.setColorScheme('unspecified')
+  UnistylesRuntime.setAdaptiveThemes(true)
 }

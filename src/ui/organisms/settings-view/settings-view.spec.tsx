@@ -6,8 +6,19 @@ import type { TestInstance } from 'test-renderer'
 import { PRIVACY_NOTE } from './settings-view'
 import * as stories from './settings-view.stories'
 
-const { Playground, DarkChosen, ExtraDarkChosen, SmsOn, SmsOff, End, Loading, NothingYet, LargeNarrow, ResetDialog } =
-  composeStories(stories)
+const {
+  Playground,
+  DarkChosen,
+  ExtraDarkChosen,
+  SystemChosen,
+  SmsOn,
+  SmsOff,
+  End,
+  Loading,
+  NothingYet,
+  LargeNarrow,
+  ResetDialog,
+} = composeStories(stories)
 
 function rowLabels() {
   return screen.getAllByTestId(/^settings-(?!theme)[a-z-]+$/).flatMap((row) => row.props.accessibilityLabel ?? [])
@@ -34,7 +45,7 @@ describe('SettingsView', () => {
     ])
   })
 
-  it('marks the theme the app is in, and asks for the one that is tapped', async () => {
+  it('marks the chosen theme or System, and asks for the one that is tapped', async () => {
     const onTheme = jest.fn()
     const isMarked = (theme: string) => screen.getByTestId(`settings-theme-${theme}`).props.accessibilityState.checked
     const { rerender } = await render(<SmsOn onTheme={onTheme} />)
@@ -47,6 +58,8 @@ describe('SettingsView', () => {
     expect(['light', 'dark', 'extraDark'].map(isMarked)).toEqual([false, true, false])
     await rerender(<ExtraDarkChosen />)
     expect(['light', 'dark', 'extraDark'].map(isMarked)).toEqual([false, false, true])
+    await rerender(<SystemChosen />)
+    expect(['system', 'light', 'dark', 'extraDark'].map(isMarked)).toEqual([true, false, false, false])
   })
 
   it('has a row for each setting, with its state (12)', async () => {

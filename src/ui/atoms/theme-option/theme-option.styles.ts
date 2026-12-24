@@ -14,7 +14,7 @@ export const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.xs,
     paddingTop: 10,
     paddingBottom: 9,
-    paddingHorizontal: 6,
+    paddingHorizontal: 3,
     borderWidth: 1,
     borderRadius: theme.radius.md,
     borderColor: selected ? theme.colors.brandEdge : theme.colors.lineDefault,
@@ -25,16 +25,21 @@ export const styles = StyleSheet.create((theme) => ({
         : theme.colors.surface2,
     boxShadow: selected ? theme.elevation.selected.boxShadow : undefined,
   }),
-  // The three colours of a swatch are those of the theme it stands for, whichever theme is on.
-  swatch: (name: ThemeName) => ({
+  swatch: {
+    flexDirection: 'row',
     width: SWATCH_WIDTH,
     height: SWATCH_HEIGHT,
-    justifyContent: 'flex-end',
-    gap: theme.spacing.xxs,
-    padding: 6,
     borderWidth: 1,
     borderColor: theme.colors.lineDefault,
     borderRadius: theme.radius.sm,
+    overflow: 'hidden',
+  },
+  // The three colours of a screen are those of the theme it stands for, whichever theme is on.
+  screen: (name: ThemeName) => ({
+    flex: 1,
+    justifyContent: 'flex-end',
+    gap: theme.spacing.xxs,
+    padding: 6,
     backgroundColor: themes[name].colors.bgScreen,
   }),
   card: (name: ThemeName) => ({

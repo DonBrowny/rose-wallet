@@ -1,4 +1,4 @@
-import type { ThemeName } from '@/theme/themes'
+import type { ThemeChoice } from '@/theme/themes'
 import { Surface } from '@/ui/atoms/surface/surface'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { InfoNote } from '@/ui/molecules/info-note/info-note'
@@ -26,8 +26,8 @@ import { ScrollView, View } from 'react-native'
 import { styles } from './settings-view.styles'
 
 export interface SettingsViewProps {
-  /** The theme the app is in. */
-  theme: ThemeName
+  /** The one chosen: System until a theme is. */
+  theme: ThemeChoice
   /** The monthly budget; undefined when none is set. */
   budget?: number
   /** How many categories are on the Home strip; undefined while it loads. */
@@ -43,7 +43,7 @@ export interface SettingsViewProps {
   /** Shows the Reset app dialog (56). */
   resetOpen?: boolean
   onBack: () => void
-  onTheme: (theme: ThemeName) => void
+  onTheme: (choice: ThemeChoice) => void
   onBudget: () => void
   onCategories: () => void
   onMessageFormats: () => void

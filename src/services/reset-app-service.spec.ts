@@ -58,8 +58,7 @@ describe('resetApp', () => {
     expect(callOrder).toEqual(['resetDatabase', 'clearAll'])
   })
 
-  // The only way back once a theme is chosen (the user's decision, 24 Dec 2026). The app then starts again in the same
-  // process, where Android still has the mode that the chosen theme forced, and would give it as the phone's.
+  // To System, the default. The app starts again in the same process, where Android still has the mode that the chosen theme forced, and would give it as the phone's.
   it('goes back to following the phone: no theme is saved, and no mode is forced on Android any more', () => {
     const { storage: phoneStorage } = jest.requireActual<typeof import('@/utils/mmkv/storage')>('@/utils/mmkv/storage')
     jest.mocked(storage.clearAll).mockImplementation(() => phoneStorage.clearAll())

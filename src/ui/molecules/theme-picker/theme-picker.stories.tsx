@@ -1,5 +1,5 @@
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
-import { themeNames, themes } from '@/theme/themes'
+import { SYSTEM, themeChoiceName, themeChoices } from '@/theme/themes'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -11,8 +11,8 @@ const noop = () => {}
 const meta = {
   title: 'Molecules/ThemePicker',
   component: ThemePicker,
-  args: { value: 'light', onChange: noop, testID: 'theme' },
-  argTypes: { value: { control: 'select', options: themeNames } },
+  args: { value: SYSTEM, onChange: noop, testID: 'theme' },
+  argTypes: { value: { control: 'select', options: themeChoices } },
 } satisfies Meta<typeof ThemePicker>
 
 export default meta
@@ -34,14 +34,14 @@ export const Playground: Story = {
   },
 }
 
-/** Each theme chosen (12). */
+/** System chosen, and each theme (12). */
 export const Chosen: Story = {
   render: () => (
     <StoryScroll>
-      {themeNames.map((name) => (
+      {themeChoices.map((name) => (
         <StorySection
           key={name}
-          title={themes[name].name}
+          title={themeChoiceName(name)}
         >
           <ThemePicker
             testID={`theme-in-${name}`}
@@ -62,6 +62,12 @@ export const Narrow: Story = {
       <ThemePicker {...args} />
     </View>
   ),
+}
+
+/** The same with large text: two rows of two. */
+export const NarrowTwoRows: Story = {
+  ...Narrow,
+  args: { value: SYSTEM, showTwoRows: true },
 }
 
 const storyStyles = StyleSheet.create({

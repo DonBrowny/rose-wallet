@@ -1,6 +1,6 @@
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
-import { chosenTheme, saveTheme } from './saved-theme'
+import { chosenTheme, forgetTheme, saveTheme } from './saved-theme'
 import { themeNames, type ThemeName } from './themes'
 
 beforeEach(() => storage.clearAll())
@@ -14,6 +14,14 @@ describe('chosenTheme', () => {
     saveTheme(name)
 
     expect(chosenTheme()).toBe(name)
+  })
+
+  it('is none again once the choice is taken back', () => {
+    saveTheme('dark')
+    forgetTheme()
+
+    expect(chosenTheme()).toBeUndefined()
+    expect(storage.contains(MMKV_KEYS.APP.THEME)).toBe(false)
   })
 
   it.each(['', 'Dark', 'sepia', 'toString'])('is none when the saved name is not a theme: "%s"', (name) => {
