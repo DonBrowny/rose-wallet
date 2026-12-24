@@ -1,6 +1,7 @@
 import { StartScreen } from '@/screens/start-screen/start-screen'
 import { getDrizzleDb } from '@/services/database/db'
 import { appMigrations, runMigrations } from '@/services/migrations'
+import { startErrorReason } from '@/services/migrations/start-error-reason'
 import { ThemeRoot } from '@/theme/theme-root/theme-root'
 import { DB_NAME } from '@/types/constants'
 import { KeyboardSessionEnd } from '@/ui/atoms/text-field/keyboard-session'
@@ -16,8 +17,6 @@ import { StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import migrations from '../drizzle/migrations'
-
-const db = getDrizzleDb()
 
 // Home (`index`) sits under every screen, also one opened cold from a link such as `rosewallet://settings`, so Back
 // always has somewhere to go: the on-screen Back and Android's Back both end on Home.
@@ -35,14 +34,55 @@ const queryClient = new QueryClient({
 })
 
 export default function Root() {
+  const [attempt, setAttempt] = useState(0)
+
   return (
     <ThemeRoot>
-      <App />
+      {/* With a new key it starts over, from opening the database, as a restart of the app does. */}
+      <OpenDatabase
+        key={attempt}
+        onRetry={() => setAttempt((count) => count + 1)}
+      />
     </ThemeRoot>
   )
 }
 
-function App() {
+interface StartProps {
+  /** "Try again" on the start screen, after an error. */
+  onRetry: () => void
+}
+
+type Db = ReturnType<typeof getDrizzleDb>
+
+/** Not when this file loads: an error there comes before anything is drawn, so nothing could show it. */
+function openDatabase(): { db: Db } | { error: string } {
+  try {
+    return { db: getDrizzleDb() }
+  } catch (error) {
+    return { error: startErrorReason(error) }
+  }
+}
+
+function OpenDatabase({ onRetry }: StartProps) {
+  const [opened] = useState(openDatabase)
+
+  if ('error' in opened) {
+    return (
+      <StartScreen
+        error={`Database error: ${opened.error}`}
+        onRetry={onRetry}
+      />
+    )
+  }
+  return (
+    <App
+      db={opened.db}
+      onRetry={onRetry}
+    />
+  )
+}
+
+function App({ db, onRetry }: StartProps & { db: Db }) {
   const { success, error } = useMigrations(db, migrations)
   const [appMigrationsComplete, setAppMigrationsComplete] = useState(false)
   const [migrationError, setMigrationError] = useState<string | null>(null)
@@ -51,18 +91,30 @@ function App() {
   useEffect(() => {
     if (success && !appMigrationsComplete && !migrationRunning.current) {
       migrationRunning.current = true
-      runMigrations(appMigrations).then((result) => {
-        if (!result.success) {
-          setMigrationError(result.error ?? 'Unknown error')
-        } else {
-          setAppMigrationsComplete(true)
-        }
-      })
+      runMigrations(appMigrations)
+        .then((result) => {
+          if (!result.success) {
+            setMigrationError(result.error ?? 'Unknown error')
+          } else {
+            setAppMigrationsComplete(true)
+          }
+        })
+        // runMigrations does not reject. If it ever does, the user must not wait on "Setting up app…" for good.
+        .catch((reason) => setMigrationError(startErrorReason(reason)))
     }
   }, [success, appMigrationsComplete])
 
-  if (error) return <StartScreen error={`Migration error: ${error.message}`} />
-  if (migrationError) return <StartScreen error={`App migration error: ${migrationError}`} />
+  const startError = error
+    ? `Migration error: ${startErrorReason(error)}`
+    : migrationError && `App migration error: ${migrationError}`
+  if (startError) {
+    return (
+      <StartScreen
+        error={startError}
+        onRetry={onRetry}
+      />
+    )
+  }
   if (!success || !appMigrationsComplete) return <StartScreen />
 
   return (

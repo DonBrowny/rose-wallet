@@ -109,4 +109,26 @@ describe('runMigrations', () => {
     expect(result).toEqual({ success: false, error: 'a: boom' })
     expect(runB).not.toHaveBeenCalled()
   })
+
+  it.each([
+    [
+      'throws',
+      () => {
+        throw new Error('no such table: categories')
+      },
+    ],
+    ['rejects', () => Promise.reject(new Error('no such table: categories'))],
+  ])('returns the same kind of error when shouldRun %s, and runs nothing', async (_, shouldRun) => {
+    const runA = jest.fn().mockResolvedValue(undefined)
+    const runB = jest.fn().mockResolvedValue(undefined)
+
+    const result = await runMigrations([
+      makeMigration({ id: 'a', run: runA }),
+      makeMigration({ id: 'b', shouldRun, run: runB }),
+    ])
+
+    expect(result).toEqual({ success: false, error: 'b: no such table: categories' })
+    expect(runA).not.toHaveBeenCalled()
+    expect(runB).not.toHaveBeenCalled()
+  })
 })
