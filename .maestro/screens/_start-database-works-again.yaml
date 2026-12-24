@@ -1,0 +1,16 @@
+# After start-database-fails.yaml, on its error, once the database can be opened again: "Try again" starts the app, with
+# the seed's budget and expenses still there.
+appId: com.rosewallet.app
+name: The database can be opened again
+---
+- assertVisible: 'Database error: .*Could not open database .*'
+- tapOn: 'Try again'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+- assertNotVisible: 'Something went wrong'
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '32,837'
+- assertVisible: 'of ₹60,000 budget'

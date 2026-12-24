@@ -32,7 +32,12 @@ import {
   stopApp,
   type TestSms,
 } from '../device-data/device'
-import { withDeviceSettingsRestored, writeDeviceSettings, type DeviceSettingName } from '../device-data/device-settings'
+import {
+  settingsForStage,
+  withDeviceSettingsRestored,
+  writeDeviceSettings,
+  type DeviceSettingName,
+} from '../device-data/device-settings'
 import { findSeed } from '../device-data/seeds'
 import { MAESTRO_ENV, parsePort } from '../gallery/gallery-cli'
 import { flowKeyboardFree, keyboardLineProblem, keyboardStatus } from './keyboard-session'
@@ -141,9 +146,12 @@ async function runGroup(
   port: number
 ): Promise<number> {
   let device = serial
-  for (const settings of headers.map(flowDevice)) {
-    if (Object.keys(settings).length) writeDeviceSettings(emulatorShell(resolveSerial(serial)), settings)
+  const makeSettings = (stage: Parameters<typeof settingsForStage>[1]) => {
+    for (const settings of headers.map((content) => settingsForStage(flowDevice(content), stage))) {
+      if (Object.keys(settings).length) writeDeviceSettings(emulatorShell(resolveSerial(serial)), settings)
+    }
   }
+  makeSettings('before-seed')
   const sms = headers.flatMap((content) => flowSms(content) ?? [])
   const early = sms.filter(({ whileOpen }) => !whileOpen)
   if (early.length) {
@@ -167,6 +175,7 @@ async function runGroup(
       return 0
     }
   }
+  makeSettings('after-seed')
   console.log(`Running ${group.flows.join(', ')} from .maestro/screens`)
   // A flow with such messages runs alone (smsLineProblem).
   const live = sms.find(({ whileOpen }) => whileOpen)

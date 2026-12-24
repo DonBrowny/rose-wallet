@@ -1,0 +1,40 @@
+# Screen test of a start on which the database cannot be opened (#196). The runner locks the app's database file once the
+# `standard` seed is loaded (`database=locked`), and the app is started from nothing: it says "Something went wrong"
+# with the reason, and "Try again" fails again. Then the runner unlocks the file, and _start-database-works-again.yaml
+# taps "Try again" in the same process: Home, with everything the seed holds.
+#
+#   pnpm test:screens start-database-fails
+#
+# The runner unlocks the file at the end, also after a failure.
+#
+# seed: standard changes-data
+# device: database=locked
+# then: database=open _start-database-works-again.yaml
+appId: com.rosewallet.app
+name: The database cannot be opened
+tags:
+  - screens
+  - seeded
+env:
+  METRO_PORT: '8081'
+---
+- launchApp
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- extendedWaitUntil:
+    visible: 'Something went wrong'
+    timeout: 120000
+- assertVisible:
+    id: 'start-screen'
+- assertVisible: 'Rose couldn.t get your data ready. Try again, and if it keeps happening, close the app and open it again.'
+- assertVisible: 'Database error: .*Could not open database .*'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'start-database-fails'
+- tapOn: 'Try again'
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Database error: .*Could not open database .*'
+- assertNotVisible: 'Setting up app.*'
+- assertNotVisible:
+    id: 'home-add'
+# It ends here, on the error: the second flow taps "Try again".

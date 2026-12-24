@@ -3,6 +3,7 @@
 
 import { APP_ID } from '../gallery/gallery-cli'
 import { cleaningUp } from './clean-up'
+import { DB_PATH } from './device-data-cli'
 
 const READ_SMS = 'android.permission.READ_SMS'
 const NAVBAR_OVERLAY = 'com.android.internal.systemui.navbar'
@@ -11,6 +12,8 @@ interface DeviceSetting {
   /** The values a flow may ask for. */
   values: RegExp
   read: string
+  /** Made only after the flow's seed is loaded: the loader could not do its work with it. */
+  afterSeed?: boolean
   /** The value in the answer to `read`, as `write` takes it. undefined when it is not there. */
   parse: (answer: string) => string | undefined
   write: (value: string) => string
@@ -61,6 +64,18 @@ const DEVICE_SETTINGS = {
     },
     write: (value) => `pm grant ${APP_ID} ${READ_SMS} && cmd appops set --uid ${APP_ID} READ_SMS ${value}`,
   },
+  /**
+   * Whether the app can open its database. With `locked` nobody may read or write the file, so opening it fails; what is
+   * in it stays. An app that has it open already does not notice. Needs a debug build (`run-as`).
+   */
+  database: {
+    values: /^(open|locked)$/,
+    afterSeed: true,
+    read: `run-as ${APP_ID} id -u`,
+    // Always put back as `open`, whatever a run that was killed has left: no seed can be loaded into a locked one.
+    parse: (answer) => (/^\d+$/.test(answer.trim()) ? 'open' : undefined),
+    write: (value) => `run-as ${APP_ID} chmod ${value === 'locked' ? '000' : '600'} ${DB_PATH}`,
+  },
 } satisfies Record<string, DeviceSetting>
 
 export type DeviceSettingName = keyof typeof DEVICE_SETTINGS
@@ -80,6 +95,16 @@ export function parseDeviceSettings(text: string): DeviceSettings {
     settings[name as DeviceSettingName] = value
   }
   return settings
+}
+
+/** The settings to make before the flow's seed is loaded, or the ones to make after it. */
+export function settingsForStage(settings: DeviceSettings, stage: 'before-seed' | 'after-seed'): DeviceSettings {
+  const isAfter = stage === 'after-seed'
+  return Object.fromEntries(
+    namesOf(settings)
+      .filter((name) => (settingOf(name).afterSeed ?? false) === isAfter)
+      .map((name) => [name, settings[name]])
+  )
 }
 
 /** Runs a command on the device, and gives its answer. */

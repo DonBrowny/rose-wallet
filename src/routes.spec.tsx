@@ -22,11 +22,10 @@ jest.mock('@/services/migrations', () => ({
   runMigrations: () => Promise.resolve({ success: true }),
 }))
 jest.mock('expo-sqlite', () => ({
-  openDatabaseSync: () => ({}),
   SQLiteProvider: ({ children }: { children: React.ReactNode }) => children,
 }))
 jest.mock('expo-drizzle-studio-plugin', () => ({ useDrizzleStudio: () => {} }))
-jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => ({}) }))
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => ({}), getSQLite: () => ({}) }))
 jest.mock('@/utils/mmkv/storage', () => ({ storage: { getBoolean: jest.fn(), set: jest.fn() } }))
 jest.mock('@/theme/saved-theme', () => ({ chosenTheme: jest.fn(() => 'light') }))
 jest.mock('@/dev/seed-settings', () => ({

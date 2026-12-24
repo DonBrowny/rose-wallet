@@ -1,6 +1,6 @@
 import { LOADING_DELAY } from '@/hooks/use-after-delay'
 import { light } from '@/theme/light'
-import { act, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { StartScreen } from './start-screen'
 
@@ -22,10 +22,23 @@ describe('StartScreen', () => {
   })
 
   it('says at once that the app cannot start and what to do, with the reason under it', async () => {
-    await render(<StartScreen error='Migration error: disk full' />)
+    const onRetry = jest.fn()
+    await render(
+      <StartScreen
+        error='Migration error: disk full'
+        onRetry={onRetry}
+      />
+    )
 
     expect(screen.getByRole('header', { name: 'Something went wrong' })).toBeTruthy()
-    expect(screen.getByText('Rose couldn’t get your data ready. Close the app and open it again.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Rose couldn’t get your data ready. Try again, and if it keeps happening, close the app and open it again.'
+      )
+    ).toBeTruthy()
     expect(screen.getByText('Migration error: disk full')).toBeTruthy()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 })

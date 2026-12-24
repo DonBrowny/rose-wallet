@@ -1,6 +1,7 @@
 import {
   parseDeviceSettings,
   readDeviceSettings,
+  settingsForStage,
   withDeviceSettingsRestored,
   writeDeviceSettings,
 } from './device-settings'
@@ -108,6 +109,34 @@ describe('the sms setting', () => {
     await expect(withDeviceSettingsRestored(shell, ['sms'], async () => 0)).rejects.toThrow(
       `Do it with:\nadb shell '${set('allow')}'`
     )
+  })
+})
+
+describe('the database setting', () => {
+  const ID = 'run-as com.rosewallet.app id -u'
+  const chmod = (mode: string) => `run-as com.rosewallet.app chmod ${mode} files/SQLite/rose_wallet`
+
+  it('locks the file, and opens it again when the work fails', async () => {
+    const shell = phone({ [ID]: '10210\n' })
+    const work = withDeviceSettingsRestored(shell, ['database'], async () => {
+      writeDeviceSettings(shell, parseDeviceSettings('database=locked'))
+      throw new Error('flow failed')
+    })
+
+    await expect(work).rejects.toThrow('flow failed')
+    expect(shell.mock.calls.map(([command]) => command)).toEqual([ID, chmod('000'), chmod('600')])
+  })
+
+  it('refuses to go on without a debug build', () => {
+    const shell = phone({ [ID]: 'run-as: package not debuggable: com.rosewallet.app' })
+    expect(() => readDeviceSettings(shell, ['database'])).toThrow("Could not read the device's database setting")
+  })
+
+  it('is made after the seed is loaded, the others before', () => {
+    const settings = parseDeviceSettings('night=yes database=locked')
+
+    expect(settingsForStage(settings, 'before-seed')).toEqual({ night: 'yes' })
+    expect(settingsForStage(settings, 'after-seed')).toEqual({ database: 'locked' })
   })
 })
 
