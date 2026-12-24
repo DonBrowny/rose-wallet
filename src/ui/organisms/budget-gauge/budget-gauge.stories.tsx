@@ -129,7 +129,7 @@ export const Tick: Story = {
   ),
 }
 
-/** No budget: the gauge draws nothing. Home shows the "Set a monthly budget" card instead (Phase 2). */
+/** No budget: the gauge draws nothing. Home shows the "Set a monthly budget" card instead. */
 export const NoBudget: Story = {
   render: () => (
     <StoryScroll>

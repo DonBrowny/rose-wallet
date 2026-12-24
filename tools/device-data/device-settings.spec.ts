@@ -97,6 +97,18 @@ describe('the sms setting', () => {
     await expect(work).rejects.toThrow('flow failed')
     expect(shell.mock.calls.map(([command]) => command)).toEqual([GET, set('ignore'), set('allow')])
   })
+
+  it('is quoted when it has to be put back by hand: the Mac would run what comes after the && itself', async () => {
+    const shell = phone({ [GET]: `${granted(true)}READ_SMS: allow; time=+1s ago\n` })
+    shell.mockImplementation((command) => {
+      if (command === set('allow')) throw new Error('device offline')
+      return `${granted(true)}READ_SMS: allow; time=+1s ago\n`
+    })
+
+    await expect(withDeviceSettingsRestored(shell, ['sms'], async () => 0)).rejects.toThrow(
+      `Do it with:\nadb shell '${set('allow')}'`
+    )
+  })
 })
 
 describe('writeDeviceSettings', () => {
@@ -149,7 +161,7 @@ describe('withDeviceSettingsRestored', () => {
     })
 
     await expect(withDeviceSettingsRestored(shell, ['night', 'font', 'nav'], async () => 0)).rejects.toThrow(
-      "Could not put the emulator's settings back. Do it with:\nadb shell settings delete system font_scale"
+      "Could not put the emulator's settings back. Do it with:\nadb shell 'settings delete system font_scale'"
     )
     const written = shell.mock.calls.map(([command]) => command)
     expect(written).toEqual(expect.arrayContaining(RESTORED))

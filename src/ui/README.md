@@ -1,19 +1,17 @@
-# src/ui — the redesign's components
+# src/ui — the components
 
-Components built from the design handoff, for the Light, Dark and Extra dark themes. The old
-components in `src/components/ui` stay as they are for the old screens, which read `theme.legacy`.
-New code reads only the new theme keys (`theme.colors`, `theme.typography`, `theme.radius`, …).
+Every component of the app, built from the design handoff for the Light, Dark and Extra dark themes.
 
 ## Folders and files
 
 ```
 src/ui/
   atoms/        Button, Chip, TextField, Text, Icon, Surface, Divider, Scrim…
-  molecules/    built from atoms, used on more than one screen (ExpenseRow…)
-  organisms/    larger pieces (sections, sheets and dialogs) built from molecules and atoms;
-                single-screen organisms are built with their screen in Phase 2, shared ones in
-                Phase 1 (BottomSheet #95, BudgetGauge and BudgetInput #97, ConfirmDialog #103)
+  molecules/    built from atoms (ExpenseRow, AppBar, Toast…)
+  organisms/    larger pieces built from molecules and atoms: sheets, dialogs, and the view of
+                each screen (`home-view`), which takes everything as props
   style-rules.spec.ts
+  talkback.spec.tsx
 ```
 
 One folder per component, named in lowercase with dashes. Four files, all with the folder's name:
@@ -36,6 +34,8 @@ Import a component by its full path: `import { Text } from '@/ui/atoms/text/text
 - Show states that need a touch (pressed, focused) side by side in a story, so they can be compared
   with the board without pressing.
 - The theme bar above each story switches themes. Check every story in all three.
+- `talkback.spec.tsx` renders every story and checks what TalkBack reads: everything it stops on has a label,
+  what can be tapped has a role, and a radio, checkbox or switch says whether it is on.
 - `text-contrast/` renders every story in each theme and checks the contrast of its text. Text under 4.5:1 fails, and
   the few exceptions are listed in `check-stories.tsx`, each with its reason.
 - A theme change in the app does not mount the screens again, as the gallery does. Styles, `Icon` and `withUnistyles`
@@ -46,8 +46,9 @@ Import a component by its full path: `import { Text } from '@/ui/atoms/text/text
 
 ## Style rules
 
-`style-rules.spec.ts` checks these on every file in `src/ui` except specs. It runs in CI with the other
-tests, and it tests its own rules against planted lines. Comment lines are not checked.
+`style-rules.spec.ts` checks these on every file in `src` except specs and the three theme files, which hold the
+values. It runs in CI with the other tests, and it tests its own rules against planted lines. Comment lines are not
+checked. The few exceptions are in the spec, each with its reason; the colour rules have none.
 
 1. **Styles read the theme inside `StyleSheet.create`.** Never `useUnistyles()` to build a style.
    Icon is the one component that reads the theme in render, because a Lucide icon takes its colour as a prop.

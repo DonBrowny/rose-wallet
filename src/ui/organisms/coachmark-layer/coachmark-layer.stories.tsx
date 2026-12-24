@@ -52,6 +52,7 @@ function Example({ element, width, height = 640, ...tip }: ExampleProps) {
         <Pressable
           ref={anchor}
           testID='coachmark-element'
+          accessibilityRole='button'
           style={storyStyles.cardPlace}
         >
           <Surface style={storyStyles.card}>

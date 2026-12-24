@@ -6,10 +6,10 @@
 
 [![Platform](https://img.shields.io/badge/platform-Android-green)](https://developer.android.com)
 [![Expo](https://img.shields.io/badge/Expo-Managed%20Workflow-000?logo=expo&logoColor=white)](https://expo.dev)
-[![Package Manager](https://img.shields.io/badge/pnpm-8%2B-ffca28?logo=pnpm&logoColor=white)](https://pnpm.io)
+[![Package Manager](https://img.shields.io/badge/pnpm-9-ffca28?logo=pnpm&logoColor=white)](https://pnpm.io)
 [![License](https://img.shields.io/badge/license-See%20LICENSE-informational)](./LICENSE.MD)
 
-Privacy-first personal finance app that parses transaction SMS, discovers patterns, and helps you budget and analyze your spending. Built with Expo and SQLite for reliable offline-first use on Android.
+A private expense tracker for Android. Rose adds up what you spend from bank SMS, bank statements and what you type in, against one monthly budget. Everything is read and stored on your phone. Built with Expo and SQLite.
 
 > Note: Google Play link will be added here when available.
 
@@ -30,13 +30,15 @@ Privacy-first personal finance app that parses transaction SMS, discovers patter
 
 ## Features
 
-- **SMS parsing**: Extract transaction details from bank and card SMS locally on-device.
-- **Pattern discovery**: Identify merchant and spending patterns for categorization.
-- **Budgeting**: Create budgets and track progress by category.
-- **Analytics**: Understand spending with summaries and trend insights.
-- **Offline-first**: All data stored locally using SQLite; works without internet.
-- **Categories**: Flexible, user-manageable categories for expenses and income.
-- (Planned) **Budget alerts**: Notify when approaching or exceeding budget thresholds.
+- **Bank SMS**: Rose reads transaction messages on the phone, and you confirm each spend before it counts.
+- **Message formats**: teach Rose how a bank writes its messages once, and it reads every message like it the same way.
+- **Statements**: import an Excel or CSV statement. Transactions Rose already has are not counted twice, and an import can be undone.
+- **Typed expenses**: cash, a split bill, anything the bank misses.
+- **Monthly budget**: one number, with what is safe to spend each day and whether you are ahead of pace.
+- **Categories**: your own, each with an icon and a colour. A merchant keeps the category you gave it.
+- **History**: the last six months next to your budget, and a CSV export.
+- **Three themes**: Light, Dark and Extra dark. Until you choose one, Rose follows the phone's light or dark mode.
+- **Private**: no account, no server, and no internet permission in the released app. Message text is stored encrypted.
 
 ## Screenshots
 
@@ -65,18 +67,23 @@ pnpm android
 
 ### Android
 
-- This app targets Android. SMS read permissions are required for parsing transaction messages.
+- This app targets Android. It asks for SMS access to read transaction messages, and works without it: typed expenses and statement imports still count.
 - Tested with modern Android SDKs via Expo. Device-specific OEM restrictions may affect background behavior.
 - The `android/` project is generated via `expo prebuild` (Continuous Native Generation) and is gitignored, not committed. Run `pnpm android` (or `npx expo prebuild --platform android`) to generate it locally; EAS Build regenerates it automatically for cloud builds.
 
 ## Project Structure
 
-- `src/app`: Screens and routing (Expo Router).
-- `src/components`: Reusable UI components.
-- `src/services`: Local services (e.g., database, SMS parsing).
-- `src/db`: Schema and migrations (SQLite via Drizzle ORM).
-- `src/hooks`: Reusable hooks and state utilities (Zustand).
-- `src/theme`: Theming and styles.
+- `src/app`: Routes (Expo Router). One stack with Home at its root, and no tab bar.
+- `src/screens`: One component per screen. It loads the data and passes it to a view.
+- `src/ui`: The design system and the views: `atoms`, `molecules` and `organisms`. Its rules are in [`src/ui/README.md`](./src/ui/README.md).
+- `src/theme`: The three themes and their tokens.
+- `src/services`: Database repositories, SMS reading, statement import, CSV export, migrations.
+- `src/db`, `src/drizzle`: Schema and migrations (SQLite via Drizzle ORM).
+- `src/hooks`: Data hooks (TanStack Query) and the few shared stores (Zustand).
+- `src/utils`: Pure functions.
+- `src/gallery`, `.rnstorybook`: The component gallery, in development builds only.
+- `tools`, `.maestro`: Device tests, test data and local tools.
+- `design-handoff`: The designs the app is built from.
 - `modules/rose-sms-reader`: Native Android SMS reading module used by the app.
 - `modules/rose-splash`: Native Android module and config plugin that give the splash screen the app's theme.
 
@@ -84,9 +91,10 @@ pnpm android
 
 - **Runtime**: React Native (Expo)
 - **Database**: SQLite (`expo-sqlite`) with Drizzle ORM
-- **Navigation**: Expo Router, React Navigation
-- **State**: Zustand
-- **UI**: React Native + custom components
+- **Navigation**: Expo Router
+- **State**: TanStack Query and Zustand
+- **UI**: React Native with our own components, styled with Unistyles
+- **Tests**: Jest, and Maestro on a device
 
 ## Development Scripts
 
@@ -215,8 +223,7 @@ pnpm start -- --clear
 
 - Budget alerts for threshold notifications
 - Release on Google Play (stable channel)
-- Extended analytics (cashflow, merchant insights)
-- Data backup/restore and CSV export/import
+- Data backup and restore
 - Evaluate iOS support feasibility (permissions and platform constraints)
 
 ## License

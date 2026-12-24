@@ -1,4 +1,3 @@
-import { legacy } from './legacy'
 import { spacing, typography } from './scales'
 
 // Token values come from design-handoff/unistyles/theme.ts and the theme boards. Change a token
@@ -110,7 +109,6 @@ export const light = {
   },
   typography,
   spacing,
-  legacy,
 }
 
 /** The shape every theme has. */

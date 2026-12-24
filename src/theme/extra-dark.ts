@@ -1,4 +1,3 @@
-import { legacy } from './legacy'
 import type { AppTheme } from './light'
 import { spacing, typography } from './scales'
 
@@ -109,5 +108,4 @@ export const extraDark = {
   },
   typography,
   spacing,
-  legacy,
 } satisfies AppTheme

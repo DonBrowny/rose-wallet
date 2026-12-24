@@ -14,6 +14,11 @@ describe('BudgetPrompt', () => {
     for (const text of texts) expect(screen.getByText(text)).toBeTruthy()
   })
 
+  it('reads the month as one sentence', async () => {
+    await render(<Playground />)
+    expect(screen.getByLabelText('Spent in August, ₹38,420, 34 expenses · 14 days left')).toBeTruthy()
+  })
+
   it('asks for a budget', async () => {
     const onSetBudget = jest.fn()
     await render(<Playground onSetBudget={onSetBudget} />)

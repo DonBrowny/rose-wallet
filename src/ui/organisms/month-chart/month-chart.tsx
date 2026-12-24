@@ -23,7 +23,7 @@ function barState({ current, overBy }: HistoryMonth) {
 
 /**
  * History's bars (09): a month each, against the budget line. With fewer than six months the bars keep their width
- * and start at the left. TalkBack skips the chart: the rows below it say the same.
+ * and start at the left. TalkBack skips the chart and the lines that explain it: the rows below say the same.
  */
 export function MonthChart({ months, budget, testID, style }: MonthChartProps) {
   const { heights, line } = chartScale(
@@ -37,58 +37,36 @@ export function MonthChart({ months, budget, testID, style }: MonthChartProps) {
   return (
     <View
       testID={testID}
+      accessible={false}
+      importantForAccessibility='no-hide-descendants'
       style={style}
     >
-      <View
-        accessible={false}
-        importantForAccessibility='no-hide-descendants'
-      >
-        <View style={styles.chart}>
-          {line !== null ? (
-            <View
-              testID={testID ? `${testID}-line` : undefined}
-              style={styles.line(line)}
-            />
-          ) : null}
-          {line !== null && labelFits ? (
-            <View style={styles.lineLabel(line)}>
-              <Text
-                variant='label'
-                tone='subtle'
-              >
-                Budget
-              </Text>
-            </View>
-          ) : null}
-          <View style={styles.bars}>
-            {months.map((month, index) => (
-              <ChartBar
-                key={month.title}
-                testID={testID ? `${testID}-bar-${index}` : undefined}
-                state={barState(month)}
-                height={heights[index]}
-                style={styles.column}
-              />
-            ))}
-            {missing.map((index) => (
-              <View
-                key={index}
-                style={styles.column}
-              />
-            ))}
-          </View>
-        </View>
-        <View style={styles.months}>
-          {months.map((month) => (
+      <View style={styles.chart}>
+        {line !== null ? (
+          <View
+            testID={testID ? `${testID}-line` : undefined}
+            style={styles.line(line)}
+          />
+        ) : null}
+        {line !== null && labelFits ? (
+          <View style={styles.lineLabel(line)}>
             <Text
-              key={month.title}
               variant='label'
-              align='center'
-              numberOfLines={1}
-              style={styles.month(month.current)}
+              tone='subtle'
             >
-              {month.label}
+              Budget
             </Text>
+          </View>
+        ) : null}
+        <View style={styles.bars}>
+          {months.map((month, index) => (
+            <ChartBar
+              key={month.title}
+              testID={testID ? `${testID}-bar-${index}` : undefined}
+              state={barState(month)}
+              height={heights[index]}
+              style={styles.column}
+            />
           ))}
           {missing.map((index) => (
             <View
@@ -97,6 +75,25 @@ export function MonthChart({ months, budget, testID, style }: MonthChartProps) {
             />
           ))}
         </View>
+      </View>
+      <View style={styles.months}>
+        {months.map((month) => (
+          <Text
+            key={month.title}
+            variant='label'
+            align='center'
+            numberOfLines={1}
+            style={styles.month(month.current)}
+          >
+            {month.label}
+          </Text>
+        ))}
+        {missing.map((index) => (
+          <View
+            key={index}
+            style={styles.column}
+          />
+        ))}
       </View>
       {line !== null ? (
         <View style={styles.legend}>

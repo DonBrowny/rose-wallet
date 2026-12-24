@@ -453,7 +453,7 @@ function TagRow({ field, icon, label, value, hint, active, onPick }: TagRowProps
       testID={`tagging-row-${field}`}
       accessibilityRole='button'
       accessibilityLabel={`${label}, ${shown}`}
-      accessibilityHint={active ? undefined : `Tag the ${field} again`}
+      accessibilityHint={active ? undefined : value ? `Tag the ${field} again` : `Tag the ${field}`}
       accessibilityState={{ selected: active }}
       onPress={() => onPick(field)}
       style={({ pressed }) => styles.row(active, pressed)}

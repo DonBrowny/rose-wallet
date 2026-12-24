@@ -1,3 +1,4 @@
+import { talkBackStops } from '@/test-utils/talkback'
 import { light } from '@/theme/light'
 import { composeStories } from '@storybook/react'
 import { render, screen } from '@testing-library/react-native'
@@ -52,18 +53,26 @@ describe('MonthChart', () => {
     ])
     expect(screen.getByTestId('chart-line', hidden)).toHaveStyle({ bottom: 97 })
     expect(screen.getByText('Budget', hidden)).toBeTruthy()
-    expect(screen.getByText('Bars past the line went over budget')).toBeTruthy()
-    expect(screen.queryByText('Each new month adds a bar, up to six')).toBeNull()
+    expect(screen.getByText('Bars past the line went over budget', hidden)).toBeTruthy()
+    expect(screen.queryByText('Each new month adds a bar, up to six', hidden)).toBeNull()
   })
 
-  it('names each month under its bar, hidden from TalkBack', async () => {
+  it('names each month under its bar', async () => {
     await render(<Playground />)
 
     for (const month of ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug']) {
       expect(screen.getByText(month, hidden)).toBeTruthy()
-      expect(screen.queryByText(month)).toBeNull()
     }
   })
+
+  it.each(Object.entries({ Playground, OneMonth }))(
+    'is hidden from TalkBack, with the lines that explain it: %s',
+    async (_, Story) => {
+      await render(<Story />)
+
+      expect(talkBackStops(screen.container)).toEqual([])
+    }
+  )
 
   it('keeps every bar inside the chart', async () => {
     await render(<FarOver testID='chart' />)
@@ -76,7 +85,7 @@ describe('MonthChart', () => {
 
     expect(bars()[5].backgroundColor).toBe(light.colors.brand)
     expect(screen.queryByText('Budget', hidden)).toBeNull()
-    expect(screen.getByText('Bars past the line went over budget')).toBeTruthy()
+    expect(screen.getByText('Bars past the line went over budget', hidden)).toBeTruthy()
   })
 
   it('has no line, label, legend or danger bar without a budget', async () => {
@@ -84,7 +93,7 @@ describe('MonthChart', () => {
 
     expect(screen.queryByTestId('chart-line', hidden)).toBeNull()
     expect(screen.queryByText('Budget', hidden)).toBeNull()
-    expect(screen.queryByText('Bars past the line went over budget')).toBeNull()
+    expect(screen.queryByText('Bars past the line went over budget', hidden)).toBeNull()
     expect(bars().some(({ backgroundColor }) => backgroundColor === light.colors.dangerFill)).toBe(false)
   })
 
@@ -95,6 +104,6 @@ describe('MonthChart', () => {
     await render(<Story testID='chart' />)
 
     expect(bars()).toHaveLength(count)
-    expect(screen.getByText('Each new month adds a bar, up to six')).toBeTruthy()
+    expect(screen.getByText('Each new month adds a bar, up to six', hidden)).toBeTruthy()
   })
 })

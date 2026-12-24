@@ -54,6 +54,21 @@ describe('requireBaselineStatusBar', () => {
     expect(check).toThrow('adb -s emulator-5554 shell am crash com.android.systemui')
   })
 
+  it('gives that command for an emulator only: on a phone it would close what its owner has open', () => {
+    const check = () => requireBaselineStatusBar(() => windowDump(137), 'R5CT10ABCDE')
+
+    expect(check).toThrow('The status bar of R5CT10ABCDE is 137 px high, not 142 px.')
+    expect(check).toThrow('R5CT10ABCDE is not an emulator.')
+    expect(check).not.toThrow('am crash')
+    expect(check).not.toThrow('adb')
+  })
+
+  it('says what happened to the run', () => {
+    const check = () => requireBaselineStatusBar(() => windowDump(137), 'emulator-5554', 'No baseline was replaced.')
+
+    expect(check).toThrow('is 137 px high, not 142 px. No baseline was replaced.')
+  })
+
   it('stops when it cannot tell', () => {
     expect(() => requireBaselineStatusBar(() => NO_STATUS_BAR, 'emulator-5554')).toThrow(
       'Could not read the height of the status bar of emulator-5554.'
@@ -76,8 +91,10 @@ describe('pnpm test:visual', () => {
     return file
   }
 
-  function runVisual(dump: string, ...options: string[]) {
+  /** With `dumpAfter`, the status bar changes while Maestro runs. With `image`, Maestro saves one of that name. */
+  function runVisual(dump: string, options: readonly string[], { dumpAfter = dump, image = '' } = {}) {
     fs.writeFileSync(path.join(dir, 'dump'), dump)
+    fs.writeFileSync(path.join(dir, 'dump-after'), dumpAfter)
     script(
       'adb',
       `case "$*" in
@@ -86,7 +103,15 @@ describe('pnpm test:visual', () => {
         *) echo "unexpected: adb $*" >&2; exit 1 ;;
       esac`
     )
-    const maestro = script('maestro', `echo "$@" > '${dir}/maestro-ran'`)
+    const maestro = script(
+      'maestro',
+      `echo "$@" > '${dir}/maestro-ran'
+      cp '${dir}/dump-after' '${dir}/dump'
+      while [ $# -gt 0 ]; do
+        if [ "$1" = --test-output-dir ] && [ -n '${image}' ]; then echo image > "$2/${image}"; fi
+        shift
+      done`
+    )
     const result = spawnSync(
       process.execPath,
       ['--no-warnings', '--import', 'tsx', path.join(__dirname, 'main.ts'), 'visual', ...options],
@@ -107,7 +132,7 @@ describe('pnpm test:visual', () => {
   it.each(jobs)(
     'stops before it %s anything on a short status bar',
     (_, options) => {
-      const { status, stderr, maestroArgs } = runVisual(windowDump(137), 'about-view', ...options)
+      const { status, stderr, maestroArgs } = runVisual(windowDump(137), ['about-view', ...options])
 
       expect(stderr).toContain('The status bar of emulator-5554 is 137 px high, not 142 px.')
       expect(status).toBe(1)
@@ -119,7 +144,7 @@ describe('pnpm test:visual', () => {
   it.each(jobs)(
     'stops before it %s anything when the device does not name a height',
     (_, options) => {
-      const { status, stderr, maestroArgs } = runVisual(NO_STATUS_BAR, 'about-view', ...options)
+      const { status, stderr, maestroArgs } = runVisual(NO_STATUS_BAR, ['about-view', ...options])
 
       expect(stderr).toContain('Could not read the height of the status bar of emulator-5554.')
       expect(status).toBe(1)
@@ -131,11 +156,35 @@ describe('pnpm test:visual', () => {
   it.each(jobs)(
     '%s on the status bar of the baselines',
     (_, options) => {
-      const { status, maestroArgs } = runVisual(windowDump(142), 'about-view', ...options)
+      const { status, maestroArgs } = runVisual(windowDump(142), ['about-view', ...options])
 
       expect(maestroArgs).toMatch(/^--device emulator-5554 test .*about-view\.yaml/)
       expect(status).toBe(0)
     },
     30_000
   )
+
+  // Its name has the form of a baseline, and is none of them.
+  const image = 'spec-only--planted-light.png'
+  const baseline = path.join(__dirname, '../../.maestro/visual/baselines', image)
+  afterEach(() => fs.rmSync(baseline, { force: true }))
+
+  it('replaces no baseline when the status bar changed while the images were recorded', () => {
+    const { status, stderr, maestroArgs } = runVisual(windowDump(142), ['about-view', '--update'], {
+      dumpAfter: windowDump(137),
+      image,
+    })
+
+    expect(maestroArgs).toBeDefined()
+    expect(stderr).toContain('is 137 px high, not 142 px. It changed while the images were recorded')
+    expect(status).toBe(1)
+    expect(fs.existsSync(baseline)).toBe(false)
+  }, 30_000)
+
+  it('replaces a baseline when it did not', () => {
+    const { status } = runVisual(windowDump(142), ['about-view', '--update'], { image })
+
+    expect(status).toBe(0)
+    expect(fs.readFileSync(baseline, 'utf8')).toBe('image\n')
+  }, 30_000)
 })

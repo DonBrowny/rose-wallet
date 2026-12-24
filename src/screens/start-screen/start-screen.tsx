@@ -1,10 +1,12 @@
 import { LOADING_DELAY, useAfterDelay } from '@/hooks/use-after-delay'
 import { Text } from '@/ui/atoms/text/text'
+import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
+import { CircleAlert } from 'lucide-react-native'
 import { View } from 'react-native'
 import { styles } from './start-screen.styles'
 
 interface StartScreenProps {
-  /** Why the app cannot start. Shows at once. */
+  /** Why the app cannot start: the technical reason, small under what the user can do. Shows at once. */
   error?: string
 }
 
@@ -20,13 +22,20 @@ export function StartScreen({ error }: StartScreenProps) {
       testID='start-screen'
       style={styles.container}
     >
-      {error || isLong ? (
+      {error ? (
+        <EmptyState
+          icon={CircleAlert}
+          title='Something went wrong'
+          text='Rose couldn’t get your data ready. Close the app and open it again.'
+          footnote={error}
+        />
+      ) : isLong ? (
         <Text
-          tone={error ? 'danger' : 'muted'}
+          tone='muted'
           align='center'
           paragraph
         >
-          {error ?? 'Setting up app…'}
+          Setting up app…
         </Text>
       ) : null}
     </View>

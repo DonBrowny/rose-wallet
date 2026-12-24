@@ -1,0 +1,28 @@
+# Visual test of the screen in place of the app after an error nothing else caught (#126) against its baselines.
+#
+#   pnpm test:visual error-boundary           compare
+#   pnpm test:visual:update error-boundary    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: App error looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-errorboundary--crashed in light
+    env:
+      STORY: organisms-errorboundary--crashed
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-errorboundary--crashed in dark
+    env:
+      STORY: organisms-errorboundary--crashed
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-errorboundary--crashed in extraDark
+    env:
+      STORY: organisms-errorboundary--crashed
+      THEME: extraDark

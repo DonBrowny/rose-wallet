@@ -6,9 +6,8 @@ const STORE_PROFILES = ['beta', 'production']
 
 /**
  * Permissions Expo and the libraries declare that a store build does not use. The statement picker and the
- * CSV export go through the system's file picker and share sheet, which need no storage permission. expo-image
- * (Glide) watches the network only when it may. Development builds keep them all: they load the code from Metro,
- * and the dev menu draws over other apps.
+ * CSV export go through the system's file picker and share sheet, which need no storage permission. Development
+ * builds keep them all: they load the code from Metro, and the dev menu draws over other apps.
  */
 const STORE_BLOCKED_PERMISSIONS = [
   'android.permission.INTERNET',
@@ -89,18 +88,12 @@ const config: ExpoConfig = {
           'node_modules/@expo-google-fonts/space-grotesk/600SemiBold/SpaceGrotesk_600SemiBold.ttf',
           'node_modules/@expo-google-fonts/inter-tight/500Medium/InterTight_500Medium.ttf',
           'node_modules/@expo-google-fonts/inter-tight/600SemiBold/InterTight_600SemiBold.ttf',
-          // Legacy theme, until it is removed.
-          'node_modules/@expo-google-fonts/manrope/400Regular/Manrope_400Regular.ttf',
-          'node_modules/@expo-google-fonts/manrope/600SemiBold/Manrope_600SemiBold.ttf',
-          'node_modules/@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf',
-          'node_modules/@expo-google-fonts/manrope/800ExtraBold/Manrope_800ExtraBold.ttf',
+          // Message text and the cells of a statement, in every theme.
           'node_modules/@expo-google-fonts/ibm-plex-mono/500Medium/IBMPlexMono_500Medium.ttf',
-          'node_modules/@expo-google-fonts/ibm-plex-mono/700Bold/IBMPlexMono_700Bold.ttf',
         ],
       },
     ],
     'expo-sqlite',
-    'expo-image',
     'expo-status-bar',
   ],
   experiments: {

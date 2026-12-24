@@ -4,31 +4,6 @@
 jest.mock('react-native-worklets', () => require('react-native-worklets/lib/module/mock'))
 require('react-native-reanimated').setUpTests()
 
-// Mock Skeleton component to avoid Animated timer leaks in tests
-jest.mock('@/components/ui/skeleton/skeleton', () => {
-  const React = require('react')
-  const { View } = require('react-native')
-  function SkeletonMock({ width, height, borderRadius = 4, style }) {
-    return React.createElement(View, {
-      testID: 'skeleton',
-      style: [{ width, height, borderRadius, backgroundColor: '#E8EEF3' }, style],
-    })
-  }
-  SkeletonMock.displayName = 'Skeleton'
-  return { Skeleton: SkeletonMock }
-})
-
-// Global mock for lottie-react-native to avoid native/animation internals in unit tests
-jest.mock('lottie-react-native', () => {
-  const React = require('react')
-  const { View } = require('react-native')
-  function LottieMock(props) {
-    return React.createElement(View, { testID: 'lottie-view', ...props })
-  }
-  LottieMock.displayName = 'LottieMock'
-  return LottieMock
-})
-
 jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'))
 
 // Mock react-native-quick-crypto to avoid native module errors in tests
@@ -47,36 +22,6 @@ jest.mock('react-native-quick-crypto', () => ({
   createDecipheriv: jest.fn(),
   pbkdf2: jest.fn(),
   pbkdf2Sync: jest.fn(() => Buffer.alloc(32)),
-}))
-
-// Mock zustand immer middleware to behave as a no-proxy mutate helper in tests
-// It converts set(fn) where fn mutates a draft into a full state replacement
-jest.mock('zustand/middleware/immer', () => ({
-  __esModule: true,
-  immer: (initializer) => (set, get, api) => {
-    const deepClone = (value) => {
-      if (Array.isArray(value)) return value.map(deepClone)
-      if (value && typeof value === 'object') {
-        const out = {}
-        for (const key of Object.keys(value)) out[key] = deepClone(value[key])
-        return out
-      }
-      return value
-    }
-    return initializer(
-      (fnOrPartial, replace) => {
-        if (typeof fnOrPartial === 'function') {
-          const draft = deepClone(get())
-          fnOrPartial(draft)
-          set(draft, true)
-          return
-        }
-        set(fnOrPartial, replace)
-      },
-      get,
-      api
-    )
-  },
 }))
 
 // @gorhom/bottom-sheet: the library's own mock, with a BottomSheetModal that behaves like the real one

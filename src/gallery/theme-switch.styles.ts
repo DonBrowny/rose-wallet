@@ -1,13 +1,15 @@
+import { light } from '@/theme/light'
 import { StyleSheet } from 'react-native-unistyles'
 
-// The bar is gallery chrome. Its colours are fixed, so it stays readable while the theme tokens change.
+// The bar is gallery chrome: always Light's colours, so it looks the same whichever theme the story is in. Its height
+// must not change: the visual baselines of full-screen views would not match any more.
 const chrome = {
-  bar: '#F4F4F5',
-  border: '#D4D4D8',
-  text: '#3F3F46',
-  selected: '#18181B',
-  onSelected: '#FFFFFF',
-} as const
+  bar: light.colors.surfaceInset,
+  border: light.colors.lineDefault,
+  text: light.colors.textMuted,
+  selected: light.colors.textPrimary,
+  onSelected: light.colors.surface1,
+}
 
 export const styles = StyleSheet.create((theme) => ({
   container: {

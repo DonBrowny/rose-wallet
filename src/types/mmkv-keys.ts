@@ -24,6 +24,3 @@ export const MMKV_KEYS = {
     DISCOVERY_SAMPLES_V2: 'patterns.discovery_samples_v2',
   },
 } as const
-
-// Type for all MMKV keys
-export type MMKVKey = (typeof MMKV_KEYS)[keyof typeof MMKV_KEYS][keyof (typeof MMKV_KEYS)[keyof typeof MMKV_KEYS]]

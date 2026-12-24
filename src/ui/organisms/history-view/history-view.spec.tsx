@@ -129,7 +129,7 @@ describe('HistoryView', () => {
     expect(screen.getByText('38,420')).toBeTruthy()
     expect(screen.getByText('Average from next month · budget ₹60,000')).toBeTruthy()
     expect(screen.getAllByTestId(/^history-chart-bar-/, hidden)).toHaveLength(1)
-    expect(screen.getByText('Each new month adds a bar, up to six')).toBeTruthy()
+    expect(screen.getByText('Each new month adds a bar, up to six', hidden)).toBeTruthy()
     expect(screen.queryByText('baseline')).toBeNull()
     expect(rows()).toEqual(['August 2026, ₹38,420 of ₹60,000, In progress · 14 days left'])
     expect(screen.getByText('Your history is held on this phone.', { exact: false })).toBeTruthy()
@@ -162,7 +162,7 @@ describe('HistoryView', () => {
     await render(<Empty />)
 
     expect(screen.getByText('No expenses in the last six months')).toBeTruthy()
-    expect(screen.queryByTestId('history-chart')).toBeNull()
+    expect(screen.queryByTestId('history-chart', hidden)).toBeNull()
   })
 
   it('shows nothing while loading, then a skeleton after 300 ms', async () => {
