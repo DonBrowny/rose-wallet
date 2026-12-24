@@ -48,6 +48,8 @@ Screenshots and demo GIFs will be added here.
 
 Ensure you have [pnpm](https://pnpm.io) and the Expo tooling installed.
 
+The exact pnpm version is in `packageManager` in `package.json` and in the `base` profile in `eas.json`; change both together. pnpm 9 drops the `integrity` of `xlsx` from `pnpm-lock.yaml` when it resolves the packages again (`pnpm add`, for one): put it back before you commit.
+
 ```bash
 pnpm install
 pnpm start
