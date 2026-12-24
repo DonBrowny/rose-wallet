@@ -4,78 +4,28 @@ import * as os from 'os'
 import * as path from 'path'
 import withRoseSplash from './app.plugin'
 
-const PROPS = { initial: 'light', grounds: { light: '#ffffff', dark: '#000011', extraDark: '#000000' } }
-
-// As expo-splash-screen writes it.
-const STYLES = `<resources>
-  <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar"/>
-  <style name="Theme.App.SplashScreen" parent="Theme.SplashScreen">
-    <item name="windowSplashScreenBackground">@color/splashscreen_background</item>
-    <item name="windowSplashScreenAnimatedIcon">@drawable/splashscreen_logo</item>
-    <item name="postSplashScreenTheme">@style/AppTheme</item>
-  </style>
-</resources>`
+const GROUNDS = { light: '#ffffff', dark: '#000011', extraDark: '#000000' }
 
 let android: string
-let res: string
-
-function write(file: string, content: string) {
-  fs.mkdirSync(path.dirname(path.join(res, file)), { recursive: true })
-  fs.writeFileSync(path.join(res, file), content)
-}
-const read = (file: string) => fs.readFileSync(path.join(res, file), 'utf8')
-
-async function prebuild() {
-  const config = withRoseSplash({ name: 'test', slug: 'test' } as ExpoConfig, PROPS) as ExpoConfig & {
-    mods: { android: { finalized: (config: unknown) => Promise<unknown> } }
-  }
-  await config.mods.android.finalized({ ...config, modRequest: { platformProjectRoot: android }, modResults: {} })
-}
 
 beforeEach(() => {
   android = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-splash-'))
-  res = path.join(android, 'app/src/main/res')
-  write('values/styles.xml', STYLES)
 })
 
 afterEach(() => fs.rmSync(android, { recursive: true, force: true }))
 
-describe('withRoseSplash', () => {
-  it('makes a style for each theme, for Android 12 and later', async () => {
-    await prebuild()
+it('makes a style for each theme, for Android 12 and later, and leaves the one without a choice alone', async () => {
+  const config = withRoseSplash({ name: 'test', slug: 'test' } as ExpoConfig, { grounds: GROUNDS }) as ExpoConfig & {
+    mods: { android: { dangerous: (config: unknown) => Promise<unknown> } }
+  }
+  await config.mods.android.dangerous({ ...config, modRequest: { platformProjectRoot: android }, modResults: {} })
 
-    const styles = read('values-v31/rose_splash.xml').replace(/\s+/g, ' ')
-    const themed = (name: string, ground: string) =>
-      `<style name="Theme.App.SplashScreen.${name}" parent="Theme.App.SplashScreen"> ` +
-      `<item name="windowSplashScreenBackground">${ground}</item> </style>`
-    expect(styles).toContain(themed('light', '#ffffff'))
-    expect(styles).toContain(themed('dark', '#000011'))
-    expect(styles).toContain(themed('extraDark', '#000000'))
-  })
-
-  it('starts a new install in the initial theme, not by the phone', async () => {
-    await prebuild()
-
-    expect(read('values-v31/rose_splash.xml').replace(/\s+/g, ' ')).toContain(
-      '<style name="Theme.App.SplashScreen" parent="Theme.SplashScreen"> ' +
-        '<item name="windowSplashScreenAnimatedIcon">@drawable/splashscreen_logo</item> ' +
-        '<item name="postSplashScreenTheme">@style/AppTheme</item> ' +
-        '<item name="windowSplashScreenBackground">#ffffff</item> </style>'
-    )
-    expect(read('values/styles.xml')).toBe(STYLES)
-  })
-
-  it('can run again over its own output', async () => {
-    await prebuild()
-    const first = read('values-v31/rose_splash.xml')
-    await prebuild()
-
-    expect(read('values-v31/rose_splash.xml')).toBe(first)
-  })
-
-  it('stops the build when expo-splash-screen no longer makes the style', async () => {
-    write('values/styles.xml', '<resources/>')
-
-    await expect(prebuild()).rejects.toThrow('Theme.App.SplashScreen')
-  })
+  const res = path.join(android, 'app/src/main/res')
+  const themed = (name: string, ground: string) =>
+    `<style name="Theme.App.SplashScreen.${name}" parent="Theme.App.SplashScreen"> ` +
+    `<item name="windowSplashScreenBackground">${ground}</item> </style>`
+  expect(fs.readFileSync(path.join(res, 'values-v31/rose_splash.xml'), 'utf8').replace(/\s+/g, ' ')).toBe(
+    `<resources> ${themed('light', '#ffffff')} ${themed('dark', '#000011')} ${themed('extraDark', '#000000')} </resources>`
+  )
+  expect(fs.readdirSync(res)).toEqual(['values-v31'])
 })

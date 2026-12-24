@@ -18,6 +18,12 @@ describe('rememberSplashTheme', () => {
     expect(setTheme.mock.calls).toEqual([['extraDark']])
   })
 
+  it('has Android forget it when no theme is chosen, so that the splash follows the phone', () => {
+    rememberSplashTheme(undefined)
+
+    expect(setTheme.mock.calls).toEqual([[null]])
+  })
+
   it('goes on when Android does not take it', async () => {
     setTheme.mockRejectedValue(new Error('no activity'))
     rememberSplashTheme('dark')

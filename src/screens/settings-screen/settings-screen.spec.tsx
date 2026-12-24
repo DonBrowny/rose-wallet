@@ -1,3 +1,4 @@
+import { mockActiveTheme } from '@/test-utils/active-theme'
 import type { Category, StatementImport } from '@/db/schema'
 import { getFavoriteCategories } from '@/services/database/categories-repository'
 import { fetchMessageFormats } from '@/services/database/message-formats-repository'
@@ -110,10 +111,22 @@ describe('SettingsScreen', () => {
     expect(mockRouter.push).toHaveBeenCalledWith(href)
   })
 
-  it('marks the saved theme, Light until one is chosen', async () => {
+  it('marks the theme in use while none is chosen, as the phone switches, and saves none', async () => {
     storage.remove(MMKV_KEYS.APP.THEME)
+    const theme = mockActiveTheme('dark', { followsPhone: true })
     await renderSettings()
+    expect(screen.getByRole('radio', { name: 'Dark' }).props.accessibilityState).toEqual({ checked: true })
+
+    await theme.change('light')
     expect(screen.getByRole('radio', { name: 'Light' }).props.accessibilityState).toEqual({ checked: true })
+    expect(screen.getByRole('radio', { name: 'Dark' }).props.accessibilityState).toEqual({ checked: false })
+    expect(storage.contains(MMKV_KEYS.APP.THEME)).toBe(false)
+  })
+
+  it('marks the chosen theme', async () => {
+    storage.set(MMKV_KEYS.APP.THEME, 'extraDark')
+    await renderSettings()
+    expect(screen.getByRole('radio', { name: 'Extra dark' }).props.accessibilityState).toEqual({ checked: true })
 
     await act(async () => storage.set(MMKV_KEYS.APP.THEME, 'dark'))
     expect(screen.getByRole('radio', { name: 'Dark' }).props.accessibilityState).toEqual({ checked: true })
@@ -122,11 +135,13 @@ describe('SettingsScreen', () => {
   it('saves the theme that is tapped, and repaints the app in it', async () => {
     storage.remove(MMKV_KEYS.APP.THEME)
     const setTheme = jest.spyOn(UnistylesRuntime, 'setTheme')
+    const setAdaptiveThemes = jest.spyOn(UnistylesRuntime, 'setAdaptiveThemes')
     await renderSettings()
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Extra dark' }))
 
     expect(storage.getString(MMKV_KEYS.APP.THEME)).toBe('extraDark')
+    expect(setAdaptiveThemes).toHaveBeenCalledWith(false)
     expect(setTheme).toHaveBeenCalledWith('extraDark')
     expect(screen.getByRole('radio', { name: 'Extra dark' }).props.accessibilityState).toEqual({ checked: true })
     expect(screen.getByRole('radio', { name: 'Light' }).props.accessibilityState).toEqual({ checked: false })

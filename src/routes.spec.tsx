@@ -1,5 +1,5 @@
 import { applySettingWrites } from '@/dev/seed-settings'
-import { savedTheme } from '@/theme/saved-theme'
+import { chosenTheme } from '@/theme/saved-theme'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { router } from 'expo-router'
@@ -28,7 +28,7 @@ jest.mock('expo-sqlite', () => ({
 jest.mock('expo-drizzle-studio-plugin', () => ({ useDrizzleStudio: () => {} }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => ({}) }))
 jest.mock('@/utils/mmkv/storage', () => ({ storage: { getBoolean: jest.fn(), set: jest.fn() } }))
-jest.mock('@/theme/saved-theme', () => ({ savedTheme: jest.fn(() => 'light') }))
+jest.mock('@/theme/saved-theme', () => ({ chosenTheme: jest.fn(() => 'light') }))
 jest.mock('@/dev/seed-settings', () => ({
   SEED_SETTINGS_LOG: '[seed-settings] applied',
   seedSettingsWrites: () => [],
@@ -84,7 +84,7 @@ async function open(url: string) {
 
 beforeEach(() => {
   setFirstRun()
-  jest.mocked(savedTheme).mockReturnValue('light')
+  jest.mocked(chosenTheme).mockReturnValue('light')
 })
 
 describe('routes', () => {
@@ -185,7 +185,7 @@ describe('routes', () => {
 
   it('draws the app in the theme the seed settings link has saved', async () => {
     // For every reader: ThemeRoot reads it too, for the splash screen.
-    jest.mocked(savedTheme).mockReturnValue('dark')
+    jest.mocked(chosenTheme).mockReturnValue('dark')
     const setTheme = jest.spyOn(UnistylesRuntime, 'setTheme')
 
     await open('/dev/seed-settings?theme=dark')

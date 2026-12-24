@@ -1,3 +1,4 @@
+import { showTheme } from '@/theme/active-theme'
 import { themeNames } from '@/unistyles'
 import { ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -9,8 +10,9 @@ export type GalleryThemeName = (typeof themeNames)[number]
 
 /** Switches the whole app to a theme. The theme buttons and a deep link's `theme` both go through here. */
 export function setGalleryTheme(name: GalleryThemeName) {
-  if (UnistylesRuntime.themeName !== name) {
-    UnistylesRuntime.setTheme(name)
+  // Also when it is the theme in use: while the app follows the phone, it would change under a story.
+  if (UnistylesRuntime.themeName !== name || UnistylesRuntime.hasAdaptiveThemes) {
+    showTheme(name)
   }
 }
 

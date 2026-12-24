@@ -1,50 +1,34 @@
 const path = require('path')
-const { withFinalizedMod, XML } = require('expo/config-plugins')
+const { withDangerousMod, XML } = require('expo/config-plugins')
 
-/** What expo-splash-screen makes, from its own part of app.config.ts. */
+/** The style that expo-splash-screen makes, from its own part of app.config.ts. */
 const SPLASH_STYLE = 'Theme.App.SplashScreen'
-const GROUND = 'windowSplashScreenBackground'
 
-const groundItem = (color) => ({ $: { name: GROUND }, _: color })
-
-/**
- * The styles for Android 12 and later: one for each theme, which RoseSplashModule chooses from by name, and the one the
- * app starts with until it has. That is `initial`, also on a phone in dark mode.
- */
-function splashStyles(styles, { initial, grounds }) {
-  const base = styles.resources.style?.find(({ $ }) => $.name === SPLASH_STYLE)
-  if (!base) throw new Error(`rose-splash: expo-splash-screen made no style ${SPLASH_STYLE}`)
-
+/** One style for each theme: expo-splash-screen's, on the theme's ground. RoseSplashModule finds them by name. */
+function splashStyles(grounds) {
   return {
     resources: {
-      style: [
-        { $: base.$, item: [...base.item.filter(({ $ }) => $.name !== GROUND), groundItem(grounds[initial])] },
-        ...Object.entries(grounds).map(([name, color]) => ({
-          $: { name: `${SPLASH_STYLE}.${name}`, parent: SPLASH_STYLE },
-          item: [groundItem(color)],
-        })),
-      ],
+      style: Object.entries(grounds).map(([name, color]) => ({
+        $: { name: `${SPLASH_STYLE}.${name}`, parent: SPLASH_STYLE },
+        item: [{ $: { name: 'windowSplashScreenBackground' }, _: color }],
+      })),
     },
   }
 }
 
 /**
- * A splash screen for each theme of the app, on Android 12 and later: the same image, on the theme's ground.
- * expo-splash-screen makes a light and a dark one, and Android chooses by the phone's dark mode: that is what older
- * versions show.
- *
- * It runs once every other plugin is done, so the order of the plugins does not matter.
+ * The splash screen of a theme chosen in the app, on Android 12 and later. Until one is chosen, and on older versions,
+ * Android shows the light or the dark one of expo-splash-screen, by the phone's dark mode.
  *
  * @param {import('expo/config').ExpoConfig} config
- * @param {{ initial: string, grounds: Record<string, string> }} props
+ * @param {{ grounds: Record<string, string> }} props The ground of each theme, by the theme's name.
  */
-function withRoseSplash(config, props) {
-  return withFinalizedMod(config, [
+function withRoseSplash(config, { grounds }) {
+  return withDangerousMod(config, [
     'android',
     async (modConfig) => {
       const res = path.join(modConfig.modRequest.platformProjectRoot, 'app/src/main/res')
-      const styles = await XML.readXMLAsync({ path: path.join(res, 'values/styles.xml') })
-      await XML.writeXMLAsync({ path: path.join(res, 'values-v31/rose_splash.xml'), xml: splashStyles(styles, props) })
+      await XML.writeXMLAsync({ path: path.join(res, 'values-v31/rose_splash.xml'), xml: splashStyles(grounds) })
       return modConfig
     },
   ])

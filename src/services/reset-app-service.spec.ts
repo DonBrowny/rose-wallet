@@ -2,6 +2,7 @@ import { resetApp } from './reset-app-service'
 import { resetDatabase } from '@/services/database/db'
 import { removeExports } from '@/services/export/export-expenses-csv'
 import { storage } from '@/utils/mmkv/storage'
+import { Appearance } from 'react-native'
 
 jest.mock('@/services/database/db', () => ({
   resetDatabase: jest.fn(),
@@ -55,5 +56,30 @@ describe('resetApp', () => {
     resetApp()
 
     expect(callOrder).toEqual(['resetDatabase', 'clearAll'])
+  })
+
+  // The only way back once a theme is chosen (the user's decision, 24 Dec 2026). The app then starts again in the same
+  // process, where Android still has the mode that the chosen theme forced, and would give it as the phone's.
+  it('goes back to following the phone: no theme is saved, and no mode is forced on Android any more', () => {
+    const { storage: phoneStorage } = jest.requireActual<typeof import('@/utils/mmkv/storage')>('@/utils/mmkv/storage')
+    jest.mocked(storage.clearAll).mockImplementation(() => phoneStorage.clearAll())
+    phoneStorage.set('app.theme', 'extraDark')
+    const setColorScheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {})
+
+    resetApp()
+
+    expect(phoneStorage.contains('app.theme')).toBe(false)
+    expect(setColorScheme.mock.calls).toEqual([['unspecified']])
+  })
+
+  it('keeps the theme when the reset fails', () => {
+    const setColorScheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {})
+    setColorScheme.mockClear()
+    jest.mocked(resetDatabase).mockImplementationOnce(() => {
+      throw new Error('locked')
+    })
+
+    expect(() => resetApp()).toThrow('locked')
+    expect(setColorScheme).not.toHaveBeenCalled()
   })
 })

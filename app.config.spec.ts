@@ -70,10 +70,9 @@ describe('splash screen', () => {
     expect(roseSplash.grounds).toEqual(
       Object.fromEntries(Object.entries(themes).map(([name, { colors }]) => [name, colors.bgScreen]))
     )
-    expect(roseSplash.initial).toBe('light')
   })
 
-  it('is in Light and Dark below Android 12', () => {
+  it('is in Light and Dark by the phone’s mode, until a theme is chosen', () => {
     expect(expoSplash.backgroundColor).toBe(themes.light.colors.bgScreen)
     expect(expoSplash.dark.backgroundColor).toBe(themes.dark.colors.bgScreen)
   })

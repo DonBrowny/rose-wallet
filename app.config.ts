@@ -62,7 +62,7 @@ const config: ExpoConfig = {
       'expo-splash-screen',
       {
         image: './src/assets/images/splash.png',
-        // Below Android 12, by the phone's dark mode.
+        // By the phone's dark mode, as the app itself, until a theme is chosen. Below Android 12 also after that.
         backgroundColor: SPLASH_GROUNDS.light,
         dark: { backgroundColor: SPLASH_GROUNDS.dark },
         // The circle that Android 12 and later show, in dp. The Rose is inside the one that fits the image.
@@ -70,8 +70,8 @@ const config: ExpoConfig = {
         resizeMode: 'contain',
       },
     ],
-    // From Android 12 on, by the theme chosen in the app: Light until one is.
-    ['./modules/rose-splash/app.plugin.js', { initial: 'light', grounds: SPLASH_GROUNDS }],
+    // From Android 12 on, by the theme chosen in the app.
+    ['./modules/rose-splash/app.plugin.js', { grounds: SPLASH_GROUNDS }],
     [
       'expo-font',
       {
