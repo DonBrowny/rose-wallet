@@ -22,7 +22,7 @@ export const styles = StyleSheet.create((theme, rt) => ({
     marginTop: 14,
     marginBottom: 10,
   },
-  banner: {
+  banners: {
     marginTop: theme.spacing.sm,
   },
   // 62: as far under the strip as a banner.

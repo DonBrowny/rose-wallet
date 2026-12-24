@@ -1,6 +1,7 @@
 import { GAUGE, gaugeEndColor } from '@/theme/expense-tokens'
 import type { AppTheme } from '@/theme/light'
 import type { PaceState } from '@/theme/pace'
+import { spacing } from '@/theme/scales'
 import { StyleSheet } from 'react-native-unistyles'
 
 // The drawing, from design-handoff/html/screens/04-Home.html and 25-Home-over.html: a 300 × 172 view
@@ -128,6 +129,26 @@ export function endsPlace(dial: { width: number; height: number }, pill: Box, en
   return endsCollide(dial, pill, ends) ? 'below' : 'arc'
 }
 
+/** The least room kept between the large amount, with its ₹, and the arc, on each side. */
+const AMOUNT_GAP = 8
+
+/** Between the ₹ and the amount. */
+const RUPEE_GAP = spacing.xxs
+
+/**
+ * How wide the large amount may be on a gauge `gaugeWidth` wide, when the top of its line is `top` below the top of the
+ * drawing and the ₹ beside it `rupeeWidth` wide (all in dp): the distance between the two sides of the arc at that
+ * height, less a gap on each side and the ₹. The arc is narrowest up there, so the rest of the line has more. Large text pushes the line down; below the ends of the arc
+ * it gets no wider.
+ */
+export function amountRoom(gaugeWidth: number, top: number, rupeeWidth: number): number {
+  const scale = gaugeWidth / VIEW_WIDTH
+  const inside = (GAUGE.radius - GAUGE.strokeWidth / 2) * scale
+  const above = Math.min(Math.max(CENTER_Y * scale - top, 0), inside)
+  const chord = 2 * Math.sqrt(inside ** 2 - above ** 2)
+  return Math.max(chord - 2 * AMOUNT_GAP - rupeeWidth - RUPEE_GAP, 0)
+}
+
 /** How far along its dash the fill starts, so that `fraction` of the arc is drawn. */
 export function fillOffset(fraction: number): number {
   return ARC_LENGTH * (1 - fraction)
@@ -230,9 +251,13 @@ export const styles = StyleSheet.create((theme) => ({
   amount: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: theme.spacing.xxs,
+    gap: RUPEE_GAP,
     marginTop: 7,
   },
+  // An amount too long for it: no wider than the arc leaves (amountRoom).
+  amountWithin: (room: number) => ({
+    maxWidth: room,
+  }),
   budget: {
     flexDirection: 'row',
     alignItems: 'center',

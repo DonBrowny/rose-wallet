@@ -1,3 +1,4 @@
+import { talkBackStops } from '@/test-utils/talkback'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo } from 'react-native'
@@ -13,6 +14,13 @@ const {
   LastDay,
   OverBudget,
   OverBudgetSmsOff,
+  OverBudgetToReview,
+  SmsOffToReview,
+  ThreeBanners,
+  ThreeBannersNarrow,
+  ThreeBannersGettingStarted,
+  LongAmounts,
+  LongAmountsNarrow,
   NoBudget,
   NoBudgetNoExpenses,
   SmsOff,
@@ -185,15 +193,96 @@ describe('HomeView', () => {
     expect(screen.queryByTestId('home-review-banner')).toBeNull()
   })
 
-  it.each([OverBudgetSmsOff, SmsOff])('keeps the messages for review behind the other banners', async (Story) => {
-    await render(<Story toReview={3} />)
-    expect(screen.queryByTestId('home-review-banner')).toBeNull()
+  describe('more than one banner', () => {
+    const front = () =>
+      screen
+        .getAllByTestId(/^home-(sms|review|over)-banner$/, { includeHiddenElements: true })
+        .map((n) => n.props.testID)
+    const edges = () => screen.queryAllByTestId(/^home-banners-behind-\d$/, { includeHiddenElements: true }).length
+
+    it.each([
+      ['all three', ThreeBanners, 'home-sms-banner', 2],
+      ['SMS access and messages', SmsOffToReview, 'home-sms-banner', 1],
+      ['SMS access and the budget', OverBudgetSmsOff, 'home-sms-banner', 1],
+      ['messages and the budget', OverBudgetToReview, 'home-review-banner', 1],
+      ['SMS access alone', SmsOff, 'home-sms-banner', 0],
+      ['messages alone', ToReview, 'home-review-banner', 0],
+      ['the budget alone', OverBudget, 'home-over-banner', 0],
+    ])('draws the first in full and the edges of the others: %s', async (_, Story, first, others) => {
+      await render(<Story />)
+
+      expect(front()).toEqual([first])
+      expect(edges()).toBe(others)
+    })
+
+    it('moves the next one up when the front one goes', async () => {
+      const { rerender } = await render(<ThreeBanners />)
+
+      await rerender(<ThreeBanners smsOff={false} />)
+      expect([front(), edges()]).toEqual([['home-review-banner'], 1])
+
+      await rerender(
+        <ThreeBanners
+          smsOff={false}
+          toReview={0}
+        />
+      )
+      expect([front(), edges()]).toEqual([['home-over-banner'], 0])
+
+      await rerender(<ThreeBanners toReview={0} />)
+      expect([front(), edges()]).toEqual([['home-sms-banner'], 1])
+    })
+
+    it('has TalkBack say how many more there are', async () => {
+      const { rerender } = await render(<ThreeBanners />)
+      const names = () => talkBackStops(screen.container).map(({ name }) => name)
+      expect(names().filter((name) => /more notice/.test(name))).toEqual([
+        expect.stringMatching(/^Rose isn’t reading your bank SMS, Expenses .* 2 more notices$/),
+      ])
+      expect(names().some((name) => /budget is used up,|messages read/.test(name))).toBe(false)
+
+      await rerender(<ThreeBanners smsOff={false} />)
+      expect(names()).toContain('3 messages read on-device, Review before they join your ledger, 1 more notice')
+    })
+
+    it('keeps the buttons of the front one', async () => {
+      const onDismissSms = jest.fn()
+      const onEditBudget = jest.fn()
+      await render(
+        <ThreeBanners
+          onDismissSms={onDismissSms}
+          onEditBudget={onEditBudget}
+        />
+      )
+      await fireEvent.press(screen.getByText('Not now'))
+
+      expect(onDismissSms).toHaveBeenCalledTimes(1)
+      expect(onEditBudget).not.toHaveBeenCalled()
+    })
+
+    it('leaves the other parts where they are', async () => {
+      await render(<ThreeBannersGettingStarted />)
+      const order = screen
+        .getAllByTestId(/^(home-gauge|home-banners|getting-started|home-categories|home-recent)$/)
+        .map(({ props }) => props.testID)
+
+      expect(order).toEqual(['home-gauge', 'home-banners', 'getting-started', 'home-categories', 'home-recent'])
+    })
+
+    it('renders at 360 dp wide', async () => {
+      await render(<ThreeBannersNarrow />)
+
+      expect(edges()).toBe(2)
+    })
   })
 
-  it('shows one banner at a time, the budget first', async () => {
-    await render(<OverBudgetSmsOff />)
-    expect(screen.getByTestId('home-over-banner')).toBeTruthy()
-    expect(screen.queryByTestId('home-sms-banner')).toBeNull()
+  it('has TalkBack read long amounts in full', async () => {
+    await render(<LongAmounts />)
+    expect(screen.getByLabelText(/^Spent ₹1,11,43,948 of ₹60,000 budget\. ₹1,10,83,948 over budget\.$/)).toBeTruthy()
+    expect(screen.getByLabelText('Food & dining, ₹1,11,13,192, 100% of this month')).toBeTruthy()
+
+    await render(<LongAmountsNarrow />)
+    expect(screen.getByText('₹1,10,83,948 over, with 14 days left')).toBeTruthy()
   })
 
   it('lifts the add button above a toast', async () => {

@@ -1,0 +1,70 @@
+# After home-large-text-seeded.yaml, on Home with ₹4,46,525 in Food & dining, once the phone's text is 1.3 times its size:
+# the amount no longer fits its card, and is short without a restart. Then stories in each theme: three banners at 360 dp
+# wide, two banners, and long amounts at 360 dp wide. Look at the images: the edges of the banners behind, and amounts
+# that are whole.
+appId: com.rosewallet.app
+name: Home with large text
+---
+- extendedWaitUntil:
+    visible:
+      id: 'home-category-0-amount'
+      text: '₹4\.46.L'
+    timeout: 60000
+- assertVisible: 'Food & dining, ₹4,46,525, \d+% of this month'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'home-large-text-lakhs'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-bannerstack--narrow
+      THEME: light
+- takeScreenshot: 'home-large-text-three-banners-light'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-bannerstack--narrow
+      THEME: dark
+- takeScreenshot: 'home-large-text-three-banners-dark'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-bannerstack--narrow
+      THEME: extraDark
+- takeScreenshot: 'home-large-text-three-banners-extraDark'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-bannerstack--review-and-over
+      THEME: light
+- takeScreenshot: 'home-large-text-two-banners-light'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-bannerstack--review-and-over
+      THEME: dark
+- takeScreenshot: 'home-large-text-two-banners-dark'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-bannerstack--review-and-over
+      THEME: extraDark
+- takeScreenshot: 'home-large-text-two-banners-extraDark'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--long-amounts-narrow
+      THEME: light
+- takeScreenshot: 'home-large-text-amounts-light'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--long-amounts-narrow
+      THEME: dark
+- takeScreenshot: 'home-large-text-amounts-dark'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--long-amounts-narrow
+      THEME: extraDark
+- takeScreenshot: 'home-large-text-amounts-extraDark'

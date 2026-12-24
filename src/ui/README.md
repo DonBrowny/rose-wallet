@@ -116,6 +116,11 @@ pressable sits in a frame `View` with `pointerEvents='none'`: its padding does n
 taps. Because of that frame, `flex` and `alignSelf` in a display Text's `style` do not reach its parent:
 lay it out from a wrapping `View`. Margins work.
 
+**Text that may not fit.** To show something else when a text is too long, put a copy of it in a `WidthRuler`, which
+measures how wide it wants to be before the first frame is drawn, and compare that with the measured room (`fitsIn`, `needsShort`).
+Neither width may depend on what is then shown, or the two take turns for ever: in `CategoryCard` the whole amount keeps
+its place, unseen, while the short one shows.
+
 **Nesting.** A `Text` inside a `Text` is a span: it takes its own variant, weight and tone, with no
 padding or frame. Nest only `Text` from `src/ui`, not React Native's.
 

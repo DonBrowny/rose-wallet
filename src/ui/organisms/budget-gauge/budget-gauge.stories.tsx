@@ -129,6 +129,56 @@ export const Tick: Story = {
   ),
 }
 
+// In crores, where the whole amount stops fitting at 360 dp, the last one before a crore, and hundreds of crores.
+const LONG = [11111111, 1234567, 9999999, 1234567890]
+
+function LongMonths({ amounts = LONG }: { amounts?: number[] }) {
+  return amounts.map((spent) => (
+    <BudgetGauge
+      key={spent}
+      {...MONTHS.over}
+      spent={spent}
+    />
+  ))
+}
+
+/**
+ * Amounts that may be too long for the room inside the arc: in full where they fit, or else short, rounded down. The
+ * fonts differ, so ₹12,34,567 can fit in one theme and not in another. The pill always has the exact figure.
+ */
+export const LongAmounts: Story = {
+  render: () => (
+    <StoryScroll>
+      <LongMonths />
+    </StoryScroll>
+  ),
+}
+
+/** The same on a 360 dp screen. */
+export const LongAmountsNarrow: Story = {
+  render: () => (
+    <StoryScroll>
+      <View style={storyStyles.screen(360)}>
+        <LongMonths />
+      </View>
+    </StoryScroll>
+  ),
+}
+
+/**
+ * The narrowest phone, 320 dp: there even the short form of hundreds of crores is too long for the arc, and gets
+ * smaller. ₹1.11 Cr still fits.
+ */
+export const LongAmountsShrunk: Story = {
+  render: () => (
+    <StoryScroll>
+      <View style={storyStyles.screen(320)}>
+        <LongMonths amounts={[1234567890, 123456789012, 11111111]} />
+      </View>
+    </StoryScroll>
+  ),
+}
+
 /** No budget: the gauge draws nothing. Home shows the "Set a monthly budget" card instead. */
 export const NoBudget: Story = {
   render: () => (

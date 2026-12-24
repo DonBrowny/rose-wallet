@@ -1,9 +1,9 @@
 # Home, repainted in THEME while it lies under Settings, and then drawn afresh after a restart. The two images must be
-# the same below the status bar, for a month over budget (its banner then keeps away the one about new messages, which
-# comes and goes with the emulator's inbox): the gauge's labels and the amounts that shrink to fit are measured again.
+# the same below the status bar, for a month over budget with an amount in crores: the gauge's labels are measured
+# again, and so is whether each amount fits or is short.
 appId: com.rosewallet.app
 name: Home after a theme change
-# THEME comes from runFlow's env.
+# THEME, and GAUGE (a pattern: the gauge's amount in that theme's font), come from runFlow's env.
 ---
 - runFlow:
     file: _choose-theme.yaml
@@ -13,6 +13,12 @@ name: Home after a theme change
     id: 'home-over-banner'
 - assertVisible: '₹0'
 - assertVisible: '₹60,000'
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '${GAUGE}'
+- assertVisible:
+    id: 'home-category-0-amount'
+    text: '₹1\.10.Cr'
 - takeScreenshot: 'theme-home-${THEME}-changed'
 - runFlow: ../common/restart-app.yaml
 - extendedWaitUntil:
@@ -23,6 +29,12 @@ name: Home after a theme change
     id: 'app-theme:${THEME}'
 - assertVisible:
     id: 'home-over-banner'
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '${GAUGE}'
+- assertVisible:
+    id: 'home-category-0-amount'
+    text: '₹1\.10.Cr'
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 'theme-home-${THEME}-restarted'

@@ -1,0 +1,40 @@
+# Screen test of Home's amounts when the phone's text gets larger while the app is open (#159). ₹4,46,525 fits its
+# category card at the usual size. Then the runner makes the text 1.3 times its size, and _home-large-text.yaml finds
+# it short: it was measured again.
+#
+#   pnpm test:screens home-large-text
+#
+# seed: standard changes-data
+# device: sms=ignore font=1.0
+# then: font=1.3 _home-large-text.yaml
+appId: com.rosewallet.app
+name: Home before the text gets larger
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Type it in'
+- repeat:
+    times: 6
+    commands:
+      - tapOn:
+          id: 'keypad-4'
+- assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹4,44,444'
+- tapOn: 'Food & dining'
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'Food & dining, ₹4,46,525, \d+% of this month'
+    timeout: 15000
+- assertVisible:
+    id: 'home-category-0-amount'
+    text: '₹4,46,525'
+- extendedWaitUntil:
+    notVisible: 'Expense saved'
+    timeout: 20000
+# It ends here, on Home: the second flow goes on in the same process.

@@ -259,6 +259,19 @@ describe('HomeScreen', () => {
     expect(screen.queryByTestId('home-sms-banner')).toBeNull()
   })
 
+  it('stacks its banners, and moves the next one up on Not now', async () => {
+    setSmsAccess(false)
+    setQueue(2)
+    await renderHome([expense(1, 64300, EARLIER)])
+    expect(screen.getByLabelText(/^Rose isn’t reading your bank SMS.* 2 more notices$/)).toBeTruthy()
+    expect(screen.queryByTestId('home-review-banner')).toBeNull()
+
+    await fireEvent.press(screen.getByText('Not now'))
+    expect(screen.queryByTestId('home-sms-banner')).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: /^2 messages read on-device, .* 1 more notice$/ }))
+    expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/add-expense')
+  })
+
   it('moves to the new month when the app comes back after midnight', async () => {
     await renderHome([expense(1, 1000, EARLIER)])
     jest.mocked(fetchExpensesByMonth).mockResolvedValue([])

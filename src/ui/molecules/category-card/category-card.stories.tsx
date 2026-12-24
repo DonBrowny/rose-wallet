@@ -76,6 +76,49 @@ export const Looks: Story = {
   ),
 }
 
+/**
+ * Amounts too long for their card: short, rounded down. ₹99,99,999 is not yet a crore. The lower row is as wide as on a
+ * 360 dp screen: ₹38,420 is too wide there, and gets smaller, because "₹38.42 K" is wider still.
+ */
+export const LongAmounts: Story = {
+  render: () => (
+    <View style={storyStyles.rows}>
+      {[undefined, 320].map((width) => (
+        <View
+          key={width ?? 'full'}
+          style={[storyStyles.row, { width }]}
+        >
+          <CategoryCard
+            name='Food & dining'
+            look={tokenLook(CATEGORIES.food)}
+            amount={11111111}
+            share={0.27}
+          />
+          <CategoryCard
+            name='Shopping'
+            look={tokenLook(CATEGORIES.shop)}
+            amount={9999999}
+            share={0.24}
+          />
+          <CategoryCard
+            name='Transport'
+            look={tokenLook(CATEGORIES.travel)}
+            amount={38420}
+            share={0.01}
+          />
+          <CategoryCard
+            name='Bills'
+            look={tokenLook(CATEGORIES.bills)}
+            amount={999999999}
+            share={0.48}
+          />
+        </View>
+      ))}
+    </View>
+  ),
+}
+
 const storyStyles = StyleSheet.create(() => ({
+  rows: { gap: 20 },
   row: { flexDirection: 'row', gap: 9 },
 }))

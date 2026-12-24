@@ -4,6 +4,7 @@ import type { Expense } from '@/types/expense'
 import { Fab } from '@/ui/atoms/fab/fab'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { Banner } from '@/ui/molecules/banner/banner'
+import { BannerStack, type StackedBanner } from '@/ui/molecules/banner-stack/banner-stack'
 import { CategoryCard } from '@/ui/molecules/category-card/category-card'
 import { DailyStrip } from '@/ui/molecules/daily-strip/daily-strip'
 import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
@@ -43,9 +44,9 @@ export interface HomeViewProps {
   categories: (CategoryLookSource & { id: number })[]
   /** The newest expenses, of any month. With none at all, Home shows the ways to add one. */
   recent: Expense[]
-  /** Rose has no SMS access. Over budget, only the budget's banner shows. */
+  /** Rose has no SMS access. Its banner is the front one of the stack. */
   smsOff?: boolean
-  /** How many spends wait for review. The banner shows when there is no other. */
+  /** How many spends wait for review. The banner comes after the one about SMS access. */
   toReview?: number
   /** The getting-started card, until the user skips or closes it. */
   gettingStarted?: Omit<GettingStartedCardProps, 'testID' | 'style'>
@@ -74,7 +75,7 @@ export interface HomeViewProps {
 /**
  * Home (04-Home): the month's budget meter, the daily strip, the top categories and recent expenses. Also its
  * states: no expenses yet, no budget, over budget, loading, SMS access off and an error (23 to 28), and the
- * getting-started card with the tour's tip at the add button (62, 64, 65).
+ * getting-started card with the tour's tip at the add button (62, 64, 65). More than one banner make a stack.
  */
 export function HomeView({
   now,
@@ -115,6 +116,61 @@ export function HomeView({
     if (hasCard) scrollRef.current?.scrollTo({ y: 0, animated: false })
   }, [hasCard])
 
+  // The order of the stack, the front one first. The two the user can act on come before the budget's, which cannot be
+  // closed and would hide them for the rest of the month; the gauge says it too.
+  function banners(overBy: string | undefined): StackedBanner[] {
+    const stack: StackedBanner[] = []
+    if (smsOff) {
+      stack.push({
+        key: 'sms',
+        tone: 'info',
+        draw: (moreNotices) => (
+          <SmsAccessBanner
+            testID='home-sms-banner'
+            moreNotices={moreNotices}
+            onAllow={onAllowSms}
+            onDismiss={onDismissSms}
+          />
+        ),
+      })
+    }
+    if (toReview > 0) {
+      stack.push({
+        key: 'review',
+        tone: 'info',
+        draw: (moreNotices) => (
+          <Banner
+            testID='home-review-banner'
+            icon={MessageSquareText}
+            title={`${toReview} ${toReview === 1 ? 'message' : 'messages'} read on-device`}
+            text={`Review before ${toReview === 1 ? 'it joins' : 'they join'} your ledger`}
+            moreNotices={moreNotices}
+            onPress={onScanMessages}
+          />
+        ),
+      })
+    }
+    if (overBy) {
+      stack.push({
+        key: 'over',
+        tone: 'danger',
+        draw: (moreNotices) => (
+          <Banner
+            testID='home-over-banner'
+            tone='danger'
+            icon={CircleAlert}
+            title={`${month}’s budget is used up`}
+            text={`${overBy} over, with ${daysLeftLabel(left)}`}
+            actionLabel='Adjust'
+            moreNotices={moreNotices}
+            onPress={onEditBudget}
+          />
+        ),
+      })
+    }
+    return stack
+  }
+
   function body({ total, count, today, categoryTotals }: MonthSummary) {
     const pace = paceState({ spent: total, budget, ...days })
     const isOver = pace === 'over'
@@ -152,34 +208,11 @@ export function HomeView({
             onSetBudget={onEditBudget}
           />
         )}
-        {isOver ? (
-          <Banner
-            testID='home-over-banner'
-            tone='danger'
-            icon={CircleAlert}
-            title={`${month}’s budget is used up`}
-            text={`${overBy} over, with ${daysLeftLabel(left)}`}
-            actionLabel='Adjust'
-            onPress={onEditBudget}
-            style={styles.banner}
-          />
-        ) : smsOff ? (
-          <SmsAccessBanner
-            testID='home-sms-banner'
-            onAllow={onAllowSms}
-            onDismiss={onDismissSms}
-            style={styles.banner}
-          />
-        ) : toReview > 0 ? (
-          <Banner
-            testID='home-review-banner'
-            icon={MessageSquareText}
-            title={`${toReview} ${toReview === 1 ? 'message' : 'messages'} read on-device`}
-            text={`Review before ${toReview === 1 ? 'it joins' : 'they join'} your ledger`}
-            onPress={onScanMessages}
-            style={styles.banner}
-          />
-        ) : null}
+        <BannerStack
+          testID='home-banners'
+          banners={banners(isOver ? overBy : undefined)}
+          style={styles.banners}
+        />
         {gettingStarted ? (
           <GettingStartedCard
             {...gettingStarted}
@@ -205,11 +238,12 @@ export function HomeView({
               onAction={onAllCategories}
             />
             <View style={styles.categories}>
-              {categories.map((category) => {
+              {categories.map((category, index) => {
                 const amount = categoryTotals[category.name] ?? 0
                 return (
                   <CategoryCard
                     key={category.id}
+                    testID={`home-category-${index}`}
                     name={category.name}
                     look={categoryLook(category)}
                     amount={amount}

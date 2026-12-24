@@ -1,4 +1,4 @@
-# Screen test of Home's states (#105, #106), from the HomeView stories: their data and date are fixed, so the
+# Screen test of Home's states (#105, #106, #159), from the HomeView stories: their data and date are fixed, so the
 # figures are exact. Then the budget sheet, which can save here without touching the app's own budget.
 #
 #   pnpm test:screens home-states
@@ -88,9 +88,45 @@ tags:
       STORY: organisms-homeview--over-budget-sms-off
       THEME: light
 - assertVisible:
-    id: 'home-over-banner'
-- assertNotVisible:
     id: 'home-sms-banner'
+- assertVisible: 'Rose isn.t reading your bank SMS, .* 1 more notice'
+- assertNotVisible:
+    id: 'home-over-banner'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--three-banners
+      THEME: light
+- assertVisible:
+    id: 'home-sms-banner'
+- assertVisible: 'Rose isn.t reading your bank SMS, .* 2 more notices'
+- assertNotVisible:
+    id: 'home-review-banner'
+- assertNotVisible:
+    id: 'home-over-banner'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--over-budget-to-review
+      THEME: light
+- assertVisible: '3 messages read on-device, Review before they join your ledger, 1 more notice'
+- assertNotVisible:
+    id: 'home-over-banner'
+# Too long for its place, an amount is short; TalkBack reads all of it, and the other figures stay exact.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--long-amounts
+      THEME: light
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '1\.11.Cr'
+- assertVisible: 'Spent ₹1,11,43,948 of ₹60,000 budget. ₹1,10,83,948 over budget.'
+- assertVisible:
+    id: 'home-category-0-amount'
+    text: '₹1\.11.Cr'
+- assertVisible: 'Food & dining, ₹1,11,13,192, 100% of this month'
+- assertVisible: '₹1,10,83,948 over budget'
 - runFlow:
     file: ../common/show-story.yaml
     env:

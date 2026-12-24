@@ -24,6 +24,16 @@ export const styles = StyleSheet.create((theme) => ({
   amount: {
     marginTop: 9,
   },
+  // The whole amount while the short one shows in its place.
+  held: {
+    opacity: 0,
+  },
+  short: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
   name: {
     marginTop: 3,
   },

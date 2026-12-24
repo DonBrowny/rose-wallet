@@ -14,6 +14,7 @@ import {
   ENDS_GAP,
   OVER_DOT_RADIUS,
   TICK_WIDTH,
+  amountRoom,
   arcPoint,
   endsCollide,
   endsPlace,
@@ -36,8 +37,23 @@ jest.mock('react-native-svg', () => {
   return { ...jest.requireActual<object>('react-native-svg'), ...elements, default: elements.Svg, __esModule: true }
 })
 
-const { Playground, States, Fresh, Under, On, Ahead, Over, EditBudget, Widths, LongPill, Tick, NoBudget } =
-  composeStories(stories)
+const {
+  Playground,
+  States,
+  Fresh,
+  Under,
+  On,
+  Ahead,
+  Over,
+  EditBudget,
+  Widths,
+  LongPill,
+  Tick,
+  NoBudget,
+  LongAmounts,
+  LongAmountsNarrow,
+  LongAmountsShrunk,
+} = composeStories(stories)
 
 const colors = light.colors
 
@@ -340,7 +356,7 @@ describe('BudgetGauge', () => {
     await renderGauge(MONTHS.ahead)
 
     expect(screen.getByText('Spent so far', { includeHiddenElements: true })).toBeTruthy()
-    expect(screen.getByText('42,800', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByTestId('gauge-amount')).toHaveTextContent('42,800')
     expect(screen.getByText('of ₹60,000 budget', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.getByText('₹0', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.getByText('₹60,000', { includeHiddenElements: true })).toBeTruthy()
@@ -348,14 +364,14 @@ describe('BudgetGauge', () => {
 
   it('writes the amount in amountLg, in textPrimary', async () => {
     await renderGauge(MONTHS.ahead)
-    const amount = StyleSheet.flatten(screen.getByText('42,800', { includeHiddenElements: true }).props.style)
+    const amount = StyleSheet.flatten(screen.getByTestId('gauge-amount').props.style)
 
     expect(amount).toMatchObject({ fontSize: typography.amountLg.fontSize, color: colors.textPrimary })
   })
 
   it('writes the amount in dangerText over budget', async () => {
     await renderGauge(MONTHS.over)
-    const amount = StyleSheet.flatten(screen.getByText('64,300', { includeHiddenElements: true }).props.style)
+    const amount = StyleSheet.flatten(screen.getByTestId('gauge-amount').props.style)
 
     expect(amount.color).toBe(colors.dangerText)
   })
@@ -377,6 +393,104 @@ describe('BudgetGauge', () => {
     await renderGauge(MONTHS.under)
 
     expect(screen.getByTestId('gauge').props.accessible).toBe(true)
+  })
+
+  describe('a long amount', () => {
+    // On a 411 dp screen, with the amount's line 94 below the top of the drawing: 200 dp for the number.
+    const boxes = {
+      'gauge-dial': { width: 371, height: 213 },
+      'gauge-amount-row': { y: 94, width: 160, height: 42 },
+      'gauge-rupee': { width: 12, height: 40 },
+      'gauge-amount-ruler': { width: 249, height: 42 },
+      'gauge-short-ruler': { width: 147, height: 42 },
+    }
+    let stop: () => void
+
+    beforeEach(() => {
+      boxes['gauge-amount-ruler'] = { width: 249, height: 42 }
+      boxes['gauge-short-ruler'] = { width: 147, height: 42 }
+      stop = answerMeasureAtOnce(boxes)
+    })
+
+    afterEach(() => stop())
+
+    const LONG: BudgetGaugeProps = { ...MONTHS.over, spent: 11111111 }
+    const shown = () => screen.getByTestId('gauge-amount')
+
+    it('has the room inside the arc at the height of its line, clear of the arc', () => {
+      expect(amountRoom(371, 94, 12)).toBeCloseTo(200.1, 0)
+      // Narrower on a 360 dp screen, and wider lower down in the arc.
+      expect(amountRoom(320, 94, 12)).toBeCloseTo(186.1, 0)
+      expect(amountRoom(371, 120, 12)).toBeGreaterThan(amountRoom(371, 94, 12))
+      // Large text can push it below the ends of the arc: no wider than between them.
+      expect(amountRoom(320, 400, 12)).toBeCloseTo(amountRoom(320, 160, 12), 5)
+      expect(amountRoom(0, 0, 0)).toBe(0)
+    })
+
+    it('is short from the first frame on where the whole one does not fit', async () => {
+      await renderGauge(LONG)
+
+      expect(shown().children).toEqual(['1.11\u00a0Cr'])
+      expect(shown().props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true })
+      expect(StyleSheet.flatten(shown().props.style).maxWidth).toBeCloseTo(200.1, 0)
+    })
+
+    it('is drawn in full, and never smaller, where it fits', async () => {
+      boxes['gauge-amount-ruler'] = { width: 184, height: 42 }
+      await renderGauge({ ...LONG, spent: 734568 })
+
+      expect(shown().children).toEqual(['7,34,568'])
+      expect(shown().props.adjustsFontSizeToFit).toBeFalsy()
+    })
+
+    it('stays whole, and gets smaller, when the short form is no narrower', async () => {
+      boxes['gauge-amount-ruler'] = { width: 230, height: 84 }
+      boxes['gauge-short-ruler'] = { width: 250, height: 84 }
+      await renderGauge({ ...LONG, spent: 38420 })
+
+      expect(shown().children).toEqual(['38,420'])
+      expect(shown().props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true })
+    })
+
+    it('has TalkBack read all of it, and leaves the other figures alone', async () => {
+      await renderGauge(LONG)
+
+      expect(screen.getByLabelText('Spent ₹1,11,11,111 of ₹60,000 budget. ₹1,10,51,111 over budget.')).toBeTruthy()
+      expect(screen.getByText('₹1,10,51,111 over budget')).toBeTruthy()
+    })
+
+    it('follows a change of the font', async () => {
+      await renderGauge(LONG)
+      const layout = { width: 194, height: 42 }
+      boxes['gauge-amount-ruler'] = layout
+      await fireEvent(screen.getByTestId('gauge-amount-ruler', { includeHiddenElements: true }), 'layout', {
+        nativeEvent: { layout },
+      })
+
+      expect(shown().children).toEqual(['1,11,11,111'])
+    })
+
+    it('measures again when the amount changes', async () => {
+      const { rerender } = await renderGauge(LONG)
+      boxes['gauge-amount-ruler'] = { width: 160, height: 42 }
+      await rerender(
+        <BudgetGauge
+          testID='gauge'
+          {...MONTHS.over}
+        />
+      )
+
+      expect(shown().children).toEqual(['64,300'])
+    })
+
+    it('renders the stories', async () => {
+      await render(<LongAmounts />)
+      expect(screen.getByLabelText(/^Spent ₹99,99,999 of/)).toBeTruthy()
+      await render(<LongAmountsShrunk />)
+      expect(screen.getByLabelText(/^Spent ₹1,23,45,67,890 of/)).toBeTruthy()
+      await render(<LongAmountsNarrow />)
+      expect(screen.getByLabelText(/^Spent ₹99,99,999 of/)).toBeTruthy()
+    })
   })
 
   it.each([null, undefined, 0])('draws nothing with no budget (%s)', async (budget) => {

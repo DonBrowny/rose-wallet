@@ -1,0 +1,118 @@
+# Visual test of Home's stack of banners (#159) against its baselines.
+#
+#   pnpm test:visual banner-stack           compare
+#   pnpm test:visual:update banner-stack    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: BannerStack looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--playground in light
+    env:
+      STORY: molecules-bannerstack--playground
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--playground in dark
+    env:
+      STORY: molecules-bannerstack--playground
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--playground in extraDark
+    env:
+      STORY: molecules-bannerstack--playground
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--sms-and-review in light
+    env:
+      STORY: molecules-bannerstack--sms-and-review
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--sms-and-review in dark
+    env:
+      STORY: molecules-bannerstack--sms-and-review
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--sms-and-review in extraDark
+    env:
+      STORY: molecules-bannerstack--sms-and-review
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--sms-and-over in light
+    env:
+      STORY: molecules-bannerstack--sms-and-over
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--sms-and-over in dark
+    env:
+      STORY: molecules-bannerstack--sms-and-over
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--sms-and-over in extraDark
+    env:
+      STORY: molecules-bannerstack--sms-and-over
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--review-and-over in light
+    env:
+      STORY: molecules-bannerstack--review-and-over
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--review-and-over in dark
+    env:
+      STORY: molecules-bannerstack--review-and-over
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--review-and-over in extraDark
+    env:
+      STORY: molecules-bannerstack--review-and-over
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--one in light
+    env:
+      STORY: molecules-bannerstack--one
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--one in dark
+    env:
+      STORY: molecules-bannerstack--one
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--one in extraDark
+    env:
+      STORY: molecules-bannerstack--one
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--narrow in light
+    env:
+      STORY: molecules-bannerstack--narrow
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--narrow in dark
+    env:
+      STORY: molecules-bannerstack--narrow
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-bannerstack--narrow in extraDark
+    env:
+      STORY: molecules-bannerstack--narrow
+      THEME: extraDark

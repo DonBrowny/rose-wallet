@@ -46,6 +46,24 @@ tags:
       THEME: extraDark
 - runFlow:
     file: _check-story.yaml
+    label: molecules-categorycard--long-amounts in light
+    env:
+      STORY: molecules-categorycard--long-amounts
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorycard--long-amounts in dark
+    env:
+      STORY: molecules-categorycard--long-amounts
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorycard--long-amounts in extraDark
+    env:
+      STORY: molecules-categorycard--long-amounts
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
     label: molecules-dailystrip--playground in light
     env:
       STORY: molecules-dailystrip--playground
