@@ -2,12 +2,13 @@
 #
 # It records cold starts; Maestro cannot look at a splash, so look at the recordings. Each one must show the Rose whole,
 # on the ground of its theme, and go over into the app without a frame in another colour. PHONE names the phone's own
-# mode in the files, which must make no difference:
-#   PHONE-1-no-theme      on Light's ground: a new install (the first run), or after a reset (the second)
+# mode in the files. It counts only while no theme is chosen:
+#   PHONE-1-no-theme      on Dark's ground on a phone in dark mode, on Light's on one in light mode: a new install (the
+#                         first run), or after a reset (the second)
 #   PHONE-2-extraDark     on #0a0a0a
 #   PHONE-3-dark          on #010d1e
 #   PHONE-4-light         on #f6f1e7
-#   PHONE-5-after-reset   on Light's ground, after a reset from Extra dark
+#   PHONE-5-after-reset   as PHONE-1, after a reset from Extra dark
 #
 # Not run by `pnpm test:screens`. Before it, on an emulator with Android 13 or later (12 may leave out the image of an
 # app that is not started from the launcher):
@@ -71,27 +72,12 @@ tags:
       THEME: light
       NAME: '${PHONE}-4-light'
 
-# Reset starts the app again by itself, without a splash: the one after that must be Light.
+# Reset starts the app again by itself, without a splash: the one after that follows the phone.
 - runFlow:
     file: ../screens/_choose-theme.yaml
     env:
       THEME: extraDark
-- tapOn: 'Settings'
-- scrollUntilVisible:
-    element:
-      id: 'settings-reset'
-    direction: DOWN
-# To the end of the list: the row can be found while it is still under Android's buttons, which would take the tap.
-- scroll
-- waitForAnimationToEnd:
-    timeout: 3000
-- tapOn:
-    id: 'settings-reset'
-- tapOn: 'Reset'
-- extendedWaitUntil:
-    visible:
-      id: 'onboarding-start'
-    timeout: 60000
+- runFlow: ../screens/_reset-app.yaml
 - stopApp
 - startRecording: '${PHONE}-5-after-reset'
 - launchApp:

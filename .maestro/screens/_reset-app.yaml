@@ -1,0 +1,20 @@
+# From Home: Reset app in Settings. The app starts again on onboarding, with no theme chosen.
+appId: com.rosewallet.app
+name: Reset app
+---
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-reset'
+    direction: DOWN
+# To the end of the list: the row can be found while it is still under Android's buttons, which would take the tap.
+- scroll
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'settings-reset'
+- tapOn: 'Reset'
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-start'
+    timeout: 60000

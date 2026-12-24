@@ -1,0 +1,23 @@
+# Screen test of a chosen theme that stays when the phone switches (#189). NOT YET RUN.
+# With no theme chosen, on a phone in light mode, it chooses Light: the theme the app is in already, so nothing changes on
+# the screen. Then the runner puts the phone in dark mode, and _theme-chosen-stays.yaml finds the app still in Light.
+# It restarts the app, which loads its bundle from Metro.
+#
+#   pnpm test:screens theme-chosen-stays
+#
+# seed: standard changes-data
+# device: night=no
+# then: night=yes _theme-chosen-stays.yaml
+appId: com.rosewallet.app
+name: A chosen theme, before the phone switches
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _reset-app.yaml
+- runFlow: _pass-onboarding.yaml
+- runFlow:
+    file: _choose-theme.yaml
+    env:
+      THEME: light
