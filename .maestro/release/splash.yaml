@@ -2,13 +2,14 @@
 #
 # It records cold starts; Maestro cannot look at a splash, so look at the recordings. Each one must show the Rose whole,
 # on the ground of its theme, and go over into the app without a frame in another colour. PHONE names the phone's own
-# mode in the files. It counts only while no theme is chosen:
+# mode in the files. It counts only with System, the default:
 #   PHONE-1-no-theme      on Dark's ground on a phone in dark mode, on Light's on one in light mode: a new install (the
 #                         first run), or after a reset (the second)
 #   PHONE-2-extraDark     on #0a0a0a
 #   PHONE-3-dark          on #010d1e
 #   PHONE-4-light         on #f6f1e7
-#   PHONE-5-after-reset   as PHONE-1, after a reset from Extra dark
+#   PHONE-5-system        as PHONE-1, System chosen after Extra dark
+#   PHONE-6-after-reset   as PHONE-1, after a reset from Extra dark
 #
 # Not run by `pnpm test:screens`. Before it, on an emulator with Android 13 or later (12 may leave out the image of an
 # app that is not started from the launcher):
@@ -72,6 +73,21 @@ tags:
       THEME: light
       NAME: '${PHONE}-4-light'
 
+# Back to the phone's own.
+- runFlow:
+    file: ../screens/_choose-theme.yaml
+    env:
+      THEME: extraDark
+- runFlow:
+    file: ../screens/_choose-system.yaml
+    env:
+      THEME: "${PHONE === 'dark-phone' ? 'dark' : 'light'}"
+- runFlow:
+    file: _record-start.yaml
+    env:
+      THEME: "${PHONE === 'dark-phone' ? 'dark' : 'light'}"
+      NAME: '${PHONE}-5-system'
+
 # Reset starts the app again by itself, without a splash: the one after that follows the phone.
 - runFlow:
     file: ../screens/_choose-theme.yaml
@@ -79,7 +95,7 @@ tags:
       THEME: extraDark
 - runFlow: ../screens/_reset-app.yaml
 - stopApp
-- startRecording: '${PHONE}-5-after-reset'
+- startRecording: '${PHONE}-6-after-reset'
 - launchApp:
     stopApp: false
 - extendedWaitUntil:

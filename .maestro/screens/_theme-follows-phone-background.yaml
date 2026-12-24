@@ -1,4 +1,4 @@
-# After theme-follows-phone-background.yaml, once the phone is in dark mode: brings the app back. Not yet run.
+# After theme-follows-phone-background.yaml, once the phone is in dark mode: brings the app back.
 appId: com.rosewallet.app
 name: No theme chosen, back from the background
 ---

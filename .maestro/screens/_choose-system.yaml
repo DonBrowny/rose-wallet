@@ -1,0 +1,22 @@
+# From Home: chooses System in Settings, sees the app in THEME, the one the phone's mode gives, and comes back to Home.
+appId: com.rosewallet.app
+name: Choose System
+# THEME comes from runFlow's env.
+---
+- tapOn: 'Settings'
+- tapOn:
+    id: 'settings-theme-system'
+- extendedWaitUntil:
+    visible:
+      id: 'app-theme:${THEME}'
+    timeout: 10000
+- assertVisible:
+    id: 'settings-theme-system'
+    checked: true
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000

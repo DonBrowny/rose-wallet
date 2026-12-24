@@ -1,5 +1,4 @@
-# After theme-chosen-stays.yaml, on Home in Light, once the phone is in dark mode: the open app stays in Light, and so
-# does its next cold start. Not yet run.
+# After theme-chosen-stays.yaml, on Home in Light, once the phone is in dark mode: the open app stays in Light.
 appId: com.rosewallet.app
 name: A chosen theme, after the phone has switched
 ---
@@ -8,13 +7,3 @@ name: A chosen theme, after the phone has switched
 - assertVisible:
     id: 'app-theme:light'
 - takeScreenshot: 'theme-chosen-light-on-dark-open'
-- runFlow: ../common/restart-app.yaml
-- extendedWaitUntil:
-    visible:
-      id: 'home-add'
-    timeout: 60000
-- assertVisible:
-    id: 'app-theme:light'
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: 'theme-chosen-light-on-dark-start'

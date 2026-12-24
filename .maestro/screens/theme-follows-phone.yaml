@@ -1,6 +1,6 @@
-# Screen test of the theme while none is chosen (#189): the app follows the phone. NOT YET RUN.
+# Screen test of the theme while none is chosen (#189): the app follows the phone.
 # On a phone in dark mode it starts from Extra dark, chosen, and resets the app: onboarding and Home are then in Dark,
-# not in Extra dark or Light, also after a cold start, and Settings marks Dark. Then the runner puts the phone in light
+# not in Extra dark or Light, also after a cold start, and Settings marks System. Then the runner puts the phone in light
 # mode with the app open, and _theme-follows-phone.yaml finds the app in Light in the same process.
 # It restarts the app, which loads its bundle from Metro. Look at the images for both system bars.
 #
@@ -44,9 +44,12 @@ tags:
 - tapOn: 'Settings'
 - extendedWaitUntil:
     visible:
-      id: 'settings-theme-dark'
+      id: 'settings-theme-system'
     timeout: 10000
 - assertVisible:
-    id: 'settings-theme-dark'
+    id: 'settings-theme-system'
     checked: true
+- assertVisible:
+    id: 'settings-theme-dark'
+    checked: false
 # It ends here, on Settings, for the second flow.

@@ -1,5 +1,6 @@
 # Screen test of the theme while none is chosen (#189), when the phone goes into dark mode with the app in the background:
-# it comes back in Dark. NOT YET RUN.
+# it comes back in Dark. Before that, a cold start in light mode is in Light.
+# It restarts the app, which loads its bundle from Metro.
 #
 #   pnpm test:screens theme-follows-phone-background
 #
@@ -17,6 +18,13 @@ tags:
 - assertVisible:
     id: 'app-theme:light'
 - runFlow: _pass-onboarding.yaml
+- runFlow: ../common/restart-app.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
+- assertVisible:
+    id: 'app-theme:light'
 - pressKey: Home
 - assertNotVisible:
     id: 'home-add'

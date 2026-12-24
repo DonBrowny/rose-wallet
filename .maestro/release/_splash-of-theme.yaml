@@ -7,14 +7,8 @@ name: The splash screen of a theme
     file: ../screens/_choose-theme.yaml
     env:
       THEME: ${THEME}
-- stopApp
-- startRecording: '${NAME}'
-- launchApp:
-    stopApp: false
-- extendedWaitUntil:
-    visible:
-      id: 'home-add'
-    timeout: 60000
-- stopRecording
-- assertVisible:
-    id: 'app-theme:${THEME}'
+- runFlow:
+    file: _record-start.yaml
+    env:
+      THEME: ${THEME}
+      NAME: ${NAME}

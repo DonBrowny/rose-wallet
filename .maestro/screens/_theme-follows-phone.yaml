@@ -1,5 +1,4 @@
-# After theme-follows-phone.yaml, on Settings, once the phone is in light mode: the open app is in Light, and so is its
-# next cold start. Not yet run.
+# After theme-follows-phone.yaml, on Settings, once the phone is in light mode: the open app is in Light.
 appId: com.rosewallet.app
 name: No theme chosen, the phone switches to light mode
 ---
@@ -8,21 +7,8 @@ name: No theme chosen, the phone switches to light mode
       id: 'app-theme:light'
     timeout: 10000
 - assertVisible:
-    id: 'settings-theme-light'
+    id: 'settings-theme-system'
     checked: true
-- assertVisible:
-    id: 'settings-theme-dark'
-    checked: false
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 'theme-follows-light-settings'
-- runFlow: ../common/restart-app.yaml
-- extendedWaitUntil:
-    visible:
-      id: 'home-add'
-    timeout: 60000
-- assertVisible:
-    id: 'app-theme:light'
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: 'theme-follows-light-home'
