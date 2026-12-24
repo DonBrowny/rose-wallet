@@ -20,10 +20,15 @@ tags:
 - assertVisible:
     id: 'settings-theme-light'
     checked: true
+# Two rows: Dark stands under System, and Extra dark under Light. In one row they would be as high up.
 - assertVisible:
     id: 'settings-theme-dark'
+    below:
+      id: 'settings-theme-system'
 - assertVisible:
     id: 'settings-theme-extraDark'
+    below:
+      id: 'settings-theme-light'
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 'settings-large-text'

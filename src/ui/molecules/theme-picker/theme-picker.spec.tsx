@@ -2,6 +2,7 @@ import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import * as stories from './theme-picker.stories'
+import { optionBasis } from './theme-picker.styles'
 
 const { Playground, Chosen, Narrow, NarrowTwoRows } = composeStories(stories)
 
@@ -47,6 +48,15 @@ describe('ThemePicker', () => {
     expect(basis()).toBe(0)
     await screen.rerender(<NarrowTwoRows />)
     expect(basis()).toBe('45%')
+  })
+
+  it.each([
+    [1, 0],
+    [1.2, 0],
+    [1.3, '45%'],
+    [2, '45%'],
+  ])('with the text of the phone at %f times its size, an option starts at %s of the row', (fontScale, basis) => {
+    expect(optionBasis(false, fontScale)).toBe(basis)
   })
 
   it('shows each one chosen', async () => {
