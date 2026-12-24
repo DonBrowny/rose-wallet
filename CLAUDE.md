@@ -100,6 +100,7 @@ The SMS parsing system is the core of the app, consisting of several services:
    - Reads SMS via native module `rose-sms-reader`
    - Handles timestamp filtering and message retrieval. The filter is on Android's `date` (when the phone got the message, not when it was sent), which can be a little earlier than when the message is stored
    - A reader that keeps its own "last read" time starts at `nextReadStart()` (`next-read-start.ts`), some days before it; `SmsSyncService.syncWithQueue()` leaves out what is stored already
+   - The native reader gives every message in the range or rejects (`READ_FAILED`; `READ_BLOCKED` when Android blocks it with the permission still granted; `PERMISSION_DENIED`), never a part of them; an empty inbox is a good read. A failed read reaches the callers as an `SmsReadError`, and they leave their last-read time alone
 
 2. **SMSIntentService** (`src/services/sms-parsing/sms-intent-service.ts`):
    - Uses on-device ML (executorch) to classify SMS intent
@@ -110,7 +111,7 @@ The SMS parsing system is the core of the app, consisting of several services:
    - Rule-based (in-house regex heuristics) — used as the bootstrap path for messages with no approved pattern
 
 4. **SMSService** (`src/services/sms-parsing/sms-service.ts`):
-   - Orchestrates the full pipeline: permission → read → classify → extract
+   - Orchestrates the full pipeline: permission → read → classify → extract. It only checks the permission; the screens ask for it
    - Main entry point: `getTransactionsFromSMS()` and `getDistinctSMSMessagesLastNDays()`
 
 ### Pattern Discovery System
@@ -165,7 +166,7 @@ File-based routing using Expo Router with the following structure:
 
 The app is being redesigned in two phases: Phase 1 built the themes, the `src/ui` components and the gallery; Phase 2 rebuilds the screens with them. Until a screen is rebuilt it keeps its old look.
 
-- **Themes** are in `src/theme/`: `light.ts` (the default), `dark.ts`, `extra-dark.ts`, registered in that order in `src/unistyles.ts` as `light`, `dark`, `extraDark`. The three share one shape (`themes.spec.ts` checks it). The user chooses one in Settings › Appearance (`useThemeSetting`); it is saved in MMKV (`src/theme/saved-theme.ts`) and Unistyles reads it before the first frame. It does not follow the phone, and a missing or unknown name gives Light. What a stylesheet cannot reach (the window, the Stack's ground, both system bars, Android's own dialogs) gets the theme from `ThemeRoot` (`src/theme/theme-root`). `legacy.ts` holds the old theme, at `theme.legacy`, for the old components; no screen uses them any more.
+- **Themes** are in `src/theme/`: `light.ts` (the default), `dark.ts`, `extra-dark.ts`, registered in that order in `src/unistyles.ts` as `light`, `dark`, `extraDark`. The three share one shape (`themes.spec.ts` checks it). The user chooses System or one of them in Settings › Appearance (`useThemeSetting`). System is the default: the app follows the phone, live, in Light or in Dark (Unistyles' `adaptiveThemes`, which knows those two themes by their names). It is the absence of a choice, with nothing saved; a chosen theme is saved in MMKV (`src/theme/saved-theme.ts`). Both are read before the first frame. Read what is chosen with `chosenTheme()`, change the theme in use with `src/theme/active-theme.ts` (`setTheme` throws while the app follows the phone), and never save a theme the user did not choose. While the app follows the phone, `paintSystem` leaves Android's own mode alone: once forced, Android gives it as the phone's. What a stylesheet cannot reach (the window, the Stack's ground, both system bars, Android's own dialogs) gets the theme from `ThemeRoot` (`src/theme/theme-root`), and so does the splash screen of the next cold start (see "Splash screen"). `legacy.ts` holds the old theme, at `theme.legacy`, for the old components; no screen uses them any more.
 - **One type scale and one spacing scale** for all three themes, in `src/theme/scales.ts`. Font sizes are whole numbers: round a size the markup draws to the nearest token. Only `Text` (`src/ui/atoms/text`) turns a type token into a font. The themes differ in colours, fonts, radii and shadows, not in sizes.
 - **Product tokens** are in `src/theme/expense-tokens.ts` (categories, sources, pace colours, `slotColors`) and the pace model in `src/theme/pace.ts`. Neither holds a colour value.
 - **Never hard-code** a colour, font, radius or shadow in `src/ui`. If a value is missing, add a token to all three theme files. `src/ui/style-rules.spec.ts` enforces this in CI, and lists the few files allowed to call `useUnistyles()`, each with its reason.
@@ -197,6 +198,14 @@ Use these instead of tapping through the story list. The dev build must already 
 - **One story**: `pnpm gallery:open organisms-budgetinput--page dark`.
 - **Screenshots**: `pnpm gallery:shots organisms-budgetinput [outDir]` takes `<storyId>-<theme>.png` for each matching story (comma-separated ID prefixes, or `all`) in each theme (`--themes light,dark` to choose). One Maestro run. `outDir` defaults to a new folder in the OS temp folder and may not be in the repository. The flow is `.maestro/open-story.yaml`. To run it alone: `MAESTRO_CLI_NO_ANALYTICS=1 maestro test -e STORY=<storyId> -e THEME=dark .maestro/open-story.yaml`. Always run Maestro with `MAESTRO_CLI_NO_ANALYTICS=1`; the scripts set it.
 - **Test IDs**: `gallery-theme-<name>` (theme buttons), `gallery-canvas`, and `gallery-story:<storyId>:<theme>` on the story once it has rendered in that theme. Wait for that last one, not for `gallery-canvas`: right after a link, the canvas may still show the previous story.
+
+### Splash screen
+
+- **The image** is `src/assets/images/splash.png`, the waving Rose, the same for every theme. It has room around the figure: Android 12 and later show only the circle that fits the image, so all of her, the hand too, stays inside it.
+- **The grounds** are each theme's `bgScreen`, written in `app.config.ts`; `app.config.spec.ts` fails when one differs from its theme.
+- **Which one shows**: with System, the light or the dark one of `expo-splash-screen`, by the phone's dark mode, as the app itself. From Android 12 on a chosen theme has its own: `modules/rose-splash/app.plugin.js` makes a style for each theme, and the native module `RoseSplash` tells Android which one to use from the next cold start on, or to forget it (`rememberSplashTheme()` in `src/theme/splash-theme.ts`, called by `ThemeRoot` at each start and change). Android keeps it by the style's name, so never rename a theme without a thought for that. Clearing the app's data does not clear it: the app does when it starts. Below Android 12 it always follows the phone.
+- A build without the native module goes on without it.
+- Judge it on a release build only: `.maestro/release/splash.yaml`.
 
 ### Native Module (rose-sms-reader)
 
@@ -281,7 +290,7 @@ Prefilled, synthetic datasets for device tests, so a real-screen flow or a datab
 - **Files a flow picks**: a screen flow with a `# files: <folder>` line gets the files of `.maestro/files/<folder>` copied to the device's Downloads first, where the system file picker finds them (`.maestro/screens/_pick-statement.yaml` picks one). The files hold made-up data only; `.maestro/files/statements/README.md` lists the statements.
 - **Messages a flow reads**: a screen flow with a `# sms: <name>` line gets the messages of `.maestro/sms/<name>.json` sent to the emulator (`adb emu sms send`) while the app is closed, before its seed is loaded; it needs a `# seed:` line, which starts the app again. With `# sms: <name> while-open` the flow has them sent itself while the app is open (`.maestro/common/sms.js`; `.maestro/screens/sms-late-messages.yaml`); it needs `# seed: <name> changes-data`. They arrive through Android, so the app reads them as it reads a bank's (`.maestro/screens/sms-review-messages.yaml`). Made-up data only, in the banks' wording; the app reads only senders like `AD-HDFCBK-S`. Seeds don't empty the inbox, and each read goes back three days before the last one, so older messages show on a new seed too: a flow counts on the order (newest first), not on a number.
 - **What a flow saves** (`takeScreenshot`, `startRecording`) goes to a temp folder, one per run; `pnpm test:screens` prints its path.
-- **Settings of the phone a flow needs**: a screen flow with a `# device: night=yes nav=threebutton` line gets those settings of the emulator before its seed is loaded (`night`: yes or no; `font`: a font scale; `nav`: threebutton or gestural; `tools/device-data/device-settings.ts`). A `# then: font=1.3 _second.yaml` line changes more after the flow has passed, with the app as the flow left it, and then runs the second flow. The runner puts back what was there, also after a failure or Ctrl-C. Never change these by hand. It needs `# seed: <name> changes-data`.
+- **Settings of the phone a flow needs**: a screen flow with a `# device: night=yes nav=threebutton` line gets those settings of the emulator before its seed is loaded (`night`: yes or no; `font`: a font scale; `nav`: threebutton or gestural; `sms`: allow or ignore, whether Android lets the app read messages with the permission granted, so `ignore` makes a read fail; `tools/device-data/device-settings.ts`). A `# then: font=1.3 _second.yaml` line changes more after the flow has passed, with the app as the flow left it, and then runs the second flow. The runner puts back what was there, also after a failure or Ctrl-C. Never change these by hand. It needs `# seed: <name> changes-data`.
 - **What the keyboard app holds at the end**: a screen flow with a `# keyboard: free` line fails when the keyboard app still holds a text field once the flow has passed, on a screen that has none (`tools/maestro/keyboard-session.ts`). Whether Android Back is then lost depends on the Gboard version, so a press of Back alone proves nothing. It needs `# seed: <name> changes-data`.
 - **To add a seed**: write it in `tools/device-data/seeds/` (`seed-types.ts` has the shape) and list it in `seeds/index.ts`. **To add a check**: write it in `tools/device-data/checks/` (SQL plus `expectEqual` / `expectNone`) and list it in `checks/index.ts`. Seeds and checks have specs in Jest, which build the database in memory and read it with the app's own queries.
 
@@ -317,6 +326,7 @@ Profiles in `eas.json`:
 Permissions:
 
 - `beta` and `production` builds declare only `READ_SMS` (and AndroidX's own `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`): `android.blockedPermissions` in `app.config.ts` removes the network, storage, overlay and vibrate permissions that Expo and the libraries add, when `EAS_BUILD_PROFILE` is one of them. Other builds keep them, because a development build loads its code from Metro. Check a build with `aapt2 dump permissions <apk>`.
+- `.maestro/release/splash.yaml` records the splash screen in each theme, on a release build made without a store profile (its header has the steps).
 - `.maestro/release/smoke.yaml` smoke-tests an installed release build (onboarding, SMS reading, statement import). Its header says how to build one locally, what to put on the device first, and to prebuild again without the profile afterwards. Never run `eas build` for this: a store profile raises the version and submits it.
 
 Version management:

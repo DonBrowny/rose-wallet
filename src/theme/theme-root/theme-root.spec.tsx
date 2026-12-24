@@ -1,13 +1,17 @@
 import { mockActiveTheme } from '@/test-utils/active-theme'
 import { getByHostType } from '@/test-utils/host-queries'
+import { storage } from '@/utils/mmkv/storage'
 import { act, render, screen } from '@testing-library/react-native'
 import { useTheme } from 'expo-router'
 import { StatusBar, Text } from 'react-native'
 import { paintSystem } from '../paint-system'
+import { saveTheme } from '../saved-theme'
+import { rememberSplashTheme } from '../splash-theme'
 import { themes } from '../themes'
 import { ThemeRoot } from './theme-root'
 
 jest.mock('../paint-system', () => ({ paintSystem: jest.fn() }))
+jest.mock('../splash-theme', () => ({ rememberSplashTheme: jest.fn() }))
 // Drawn as a host element, which holds its props.
 jest.mock('./navigation-bar', () => ({ NavigationBar: 'NavigationBar' }))
 
@@ -44,7 +48,7 @@ describe('ThemeRoot', () => {
       dark: mode === 'dark',
       colors: { background: colors.bgScreen, card: colors.bgScreen, text: colors.textPrimary },
     })
-    expect(paintSystem).toHaveBeenLastCalledWith(themes[name])
+    expect(paintSystem).toHaveBeenLastCalledWith(themes[name], { followsPhone: false })
   })
 
   it('paints the system again when the theme changes, without drawing the screens anew', async () => {
@@ -63,8 +67,62 @@ describe('ThemeRoot', () => {
     await theme.change('extraDark')
 
     expect(screen.getByTestId('app-theme:extraDark')).toBeTruthy()
-    expect(paintSystem).toHaveBeenLastCalledWith(themes.extraDark)
+    expect(paintSystem).toHaveBeenLastCalledWith(themes.extraDark, { followsPhone: false })
     expect(navigationBarStyle()).toBe('light')
     expect(draws).toHaveBeenCalledTimes(1)
+  })
+
+  it('follows the phone when it switches', async () => {
+    const theme = mockActiveTheme('light', { followsPhone: true })
+    await render(<ThemeRoot>{null}</ThemeRoot>)
+    expect(paintSystem).toHaveBeenLastCalledWith(themes.light, { followsPhone: true })
+
+    await theme.change('dark')
+    expect(paintSystem).toHaveBeenLastCalledWith(themes.dark, { followsPhone: true })
+    expect(navigationBarStyle()).toBe('light')
+  })
+
+  // The theme stays the same then: only this fixes it, so that it stays when the phone switches.
+  it('fixes the theme when the one in use is chosen', async () => {
+    storage.clearAll()
+    const theme = mockActiveTheme('dark', { followsPhone: true })
+    await render(<ThemeRoot>{null}</ThemeRoot>)
+    saveTheme('dark')
+    await theme.change('dark', { followsPhone: false })
+
+    expect(paintSystem).toHaveBeenLastCalledWith(themes.dark, { followsPhone: false })
+    expect(rememberSplashTheme).toHaveBeenLastCalledWith('dark')
+  })
+
+  describe('the splash screen of the next start', () => {
+    beforeEach(() => {
+      jest.mocked(rememberSplashTheme).mockClear()
+      storage.clearAll()
+    })
+
+    it.each(['light', 'dark'] as const)('is left to Android while the app follows the phone: %s', async (name) => {
+      mockActiveTheme(name, { followsPhone: true })
+      await render(<ThemeRoot>{null}</ThemeRoot>)
+
+      expect(jest.mocked(rememberSplashTheme).mock.calls).toEqual([[undefined]])
+    })
+
+    it('is in the saved theme from the start on, and in the new one after a change', async () => {
+      saveTheme('dark')
+      const theme = mockActiveTheme('dark')
+      await render(<ThemeRoot>{null}</ThemeRoot>)
+      saveTheme('extraDark')
+      await theme.change('extraDark')
+
+      expect(jest.mocked(rememberSplashTheme).mock.calls).toEqual([['dark'], ['extraDark']])
+    })
+
+    it('does not follow a theme that is only shown, as in the gallery', async () => {
+      const theme = mockActiveTheme('light')
+      await render(<ThemeRoot>{null}</ThemeRoot>)
+      await theme.change('dark')
+
+      expect(rememberSplashTheme).not.toHaveBeenCalledWith('dark')
+    })
   })
 })

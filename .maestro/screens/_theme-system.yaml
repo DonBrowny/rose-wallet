@@ -1,0 +1,17 @@
+# After theme-system.yaml, on Settings, once the phone is in dark mode: the open app is in Dark, with System marked.
+appId: com.rosewallet.app
+name: System, the phone switches to dark mode
+---
+- extendedWaitUntil:
+    visible:
+      id: 'app-theme:dark'
+    timeout: 10000
+- assertVisible:
+    id: 'settings-theme-system'
+    checked: true
+- assertVisible:
+    id: 'settings-theme-dark'
+    checked: false
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'theme-system-dark'

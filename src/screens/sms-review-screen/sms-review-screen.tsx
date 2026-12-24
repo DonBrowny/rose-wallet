@@ -33,7 +33,8 @@ export function SmsReviewScreen() {
   const router = useRouter()
   const now = useToday()
   const { granted, allow } = useSmsAccess(now)
-  const { data: queue, isLoadingError, refetch } = useSMSTransactions(now)
+  const { data, isLoadingError, isFetching, refetch } = useSMSTransactions(now)
+  const queue = data?.spends
   const { data: formats } = useMessageFormats()
   const merchantCategories = useMerchantCategories()
   const categoryList = useGetAllCategories()
@@ -90,8 +91,17 @@ export function SmsReviewScreen() {
   // Waits for what a card starts from, so that it does not change its category or its chips while it is looked at.
   // Without the category list every spend would be filed under Other, so there is no card before there is one. The
   // merchants' categories and the last uses only suggest: a card goes without them once reading them has failed here.
+  const inboxFailed = data?.inbox === 'failed'
+  // Nothing waits, and the messages were not read last time: they failed, or access has just been allowed. Until this
+  // read ends nobody knows whether the queue is clear.
+  const isRetrying = data?.inbox !== 'read' && granted && queue?.length === 0 && isFetching
   const isReady =
-    queue && granted !== undefined && categoryList.data && hasDataOrFailed(merchantCategories) && hasDataOrFailed(usage)
+    queue &&
+    !isRetrying &&
+    granted !== undefined &&
+    categoryList.data &&
+    hasDataOrFailed(merchantCategories) &&
+    hasDataOrFailed(usage)
 
   return (
     <SmsReviewView
@@ -121,7 +131,9 @@ export function SmsReviewScreen() {
         refetch()
         categoryList.refetch()
       }}
-      smsOff={granted === false}
+      inboxFailed={inboxFailed}
+      // Access can go after it was checked. While the messages are read again, it may just have been allowed.
+      smsOff={granted === false || (data?.inbox === 'off' && !isFetching)}
       onAllowSms={allowSms}
       onBack={() => router.back()}
       onHome={() => router.dismissTo('/')}

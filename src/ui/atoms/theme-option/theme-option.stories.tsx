@@ -1,5 +1,5 @@
 import { StoryRow, StoryScroll, StorySection } from '@/gallery/story-layout'
-import { themeNames } from '@/theme/themes'
+import { themeChoices } from '@/theme/themes'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
 import { StyleSheet } from 'react-native-unistyles'
@@ -9,7 +9,7 @@ const meta = {
   title: 'Atoms/ThemeOption',
   component: ThemeOption,
   args: { theme: 'dark', selected: false, showPressed: false },
-  argTypes: { theme: { control: 'select', options: themeNames } },
+  argTypes: { theme: { control: 'select', options: themeChoices } },
 } satisfies Meta<typeof ThemeOption>
 
 export default meta
@@ -39,7 +39,7 @@ const STATES = [
   { title: 'chosen and pressed', selected: true, showPressed: true },
 ]
 
-/** Each theme's swatch, resting, chosen and pressed. */
+/** System's swatch and each theme's, resting, chosen and pressed. */
 export const States: Story = {
   render: () => (
     <StoryScroll>
@@ -49,7 +49,7 @@ export const States: Story = {
           title={title}
         >
           <StoryRow>
-            {themeNames.map((theme) => (
+            {themeChoices.map((theme) => (
               <ThemeOption
                 key={theme}
                 testID={`${title}-${theme}`}
@@ -65,9 +65,9 @@ export const States: Story = {
   ),
 }
 
-// About the width of one of the three in Settings, on a 412 dp phone.
+// About the width of one of the four in Settings, on a 412 dp phone.
 const storyStyles = StyleSheet.create({
   option: {
-    width: 106,
+    width: 80,
   },
 })

@@ -10,7 +10,8 @@ import {
 } from '@/services/database/sms-messages-repository'
 import { toMatchCandidates, triageSms, type SyncResult, type TriageContext } from '@/utils/pattern/triage-sms'
 import type { SMSMessage } from 'rose-sms-reader'
-import { SMSService } from './sms-service'
+import { SmsReadError } from './sms-read-error'
+import { SMSService, type TransactionSMSResult } from './sms-service'
 
 export type { CandidateSms, ExtractedSms, SyncResult } from '@/utils/pattern/triage-sms'
 
@@ -36,12 +37,19 @@ export class SmsSyncService {
     }
   }
 
+  /** Throws an SmsReadError when the read failed, also halfway: the caller must not move its last-read time then. */
+  private static async readInbox(options: {
+    startTimestamp: number
+    endTimestamp: number
+  }): Promise<TransactionSMSResult> {
+    const result = await SMSService.getTransactionalSMS(options)
+    if (!result.success) throw new SmsReadError(result.errors[0] || 'Failed to read SMS messages')
+    return result
+  }
+
   /** Triage fresh messages in a range without touching the residual queue. */
   static async sync(options: { startTimestamp: number; endTimestamp: number }): Promise<SyncResult> {
-    const readResult = await SMSService.getTransactionalSMS(options)
-    if (!readResult.success) {
-      throw new Error(readResult.errors[0] || 'Failed to read SMS messages')
-    }
+    const readResult = await this.readInbox(options)
 
     const context = await this.buildContext()
     return triageSms(readResult.sms, context)
@@ -54,10 +62,7 @@ export class SmsSyncService {
    * theirs back, and unhandled messages survive past the read cursor.
    */
   static async syncWithQueue(options: { startTimestamp: number; endTimestamp: number }): Promise<SyncResult> {
-    const readResult = await SMSService.getTransactionalSMS(options)
-    if (!readResult.success) {
-      throw new Error(readResult.errors[0] || 'Failed to read SMS messages')
-    }
+    const readResult = await this.readInbox(options)
 
     // Reads overlap (nextReadStart), so most of these were read before.
     const isStored = await areSmsStored(readResult.sms.map(messageToInput))

@@ -1,0 +1,30 @@
+# Screen test of the theme while none is chosen (#189), when the phone goes into dark mode with the app in the background:
+# it comes back in Dark. Before that, a cold start in light mode is in Light.
+# It restarts the app, which loads its bundle from Metro.
+#
+#   pnpm test:screens theme-follows-phone-background
+#
+# seed: standard changes-data
+# device: night=no
+# then: night=yes _theme-follows-phone-background.yaml
+appId: com.rosewallet.app
+name: No theme chosen, the app in the background
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _reset-app.yaml
+- assertVisible:
+    id: 'app-theme:light'
+- runFlow: _pass-onboarding.yaml
+- runFlow: ../common/restart-app.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
+- assertVisible:
+    id: 'app-theme:light'
+- pressKey: Home
+- assertNotVisible:
+    id: 'home-add'

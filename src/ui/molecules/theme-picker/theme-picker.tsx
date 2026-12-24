@@ -1,4 +1,4 @@
-import { themeNames, type ThemeName } from '@/theme/themes'
+import { themeChoices, type ThemeChoice } from '@/theme/themes'
 import { Icon } from '@/ui/atoms/icon/icon'
 import { Surface } from '@/ui/atoms/surface/surface'
 import { Text } from '@/ui/atoms/text/text'
@@ -8,17 +8,19 @@ import { View, type StyleProp, type ViewStyle } from 'react-native'
 import { styles, THEME_PICKER_ICON_SIZE } from './theme-picker.styles'
 
 export interface ThemePickerProps {
-  /** The theme the app is in. */
-  value: ThemeName
-  onChange: (theme: ThemeName) => void
+  /** The one chosen: System until a theme is. */
+  value: ThemeChoice
+  onChange: (choice: ThemeChoice) => void
+  /** Draws two rows of two, as with large text: for the gallery, which has the phone's own text size. */
+  showTwoRows?: boolean
   /** Each option gets `${testID}-${theme}`: `theme-extraDark`. */
   testID?: string
   /** Layout only: margins. */
   style?: StyleProp<ViewStyle>
 }
 
-/** The Theme setting (12): a card with one option for each theme, side by side. */
-export function ThemePicker({ value, onChange, testID, style }: ThemePickerProps) {
+/** The Theme setting (12): a card with System and each theme, side by side, or in two rows with large text. */
+export function ThemePicker({ value, onChange, showTwoRows = false, testID, style }: ThemePickerProps) {
   return (
     <Surface
       testID={testID}
@@ -46,14 +48,14 @@ export function ThemePicker({ value, onChange, testID, style }: ThemePickerProps
         accessibilityLabel='Theme'
         style={styles.options}
       >
-        {themeNames.map((theme) => (
+        {themeChoices.map((theme) => (
           <ThemeOption
             key={theme}
             testID={testID ? `${testID}-${theme}` : undefined}
             theme={theme}
             selected={theme === value}
             onPress={() => onChange(theme)}
-            style={styles.option}
+            style={styles.option(showTwoRows)}
           />
         ))}
       </View>

@@ -19,7 +19,7 @@ import { useEffect, useState } from 'react'
 export function MessageFormatsScreen() {
   const router = useRouter()
   const now = useToday()
-  const { granted, allow } = useSmsAccess(now)
+  const { granted, check, allow } = useSmsAccess(now)
   const { data: formats, isLoadingError, refetch } = useMessageFormats()
   const { state, lastScannedAt, scan } = useFormatScan()
   const [filter, setFilter] = useState<FormatFilter>('all')
@@ -39,7 +39,10 @@ export function MessageFormatsScreen() {
 
   async function rescan() {
     if (!granted && !(await allow())) return
-    if (!(await scan()) && formats?.length) showToast({ message: 'Couldn’t scan your messages', tone: 'warning' })
+    if (await scan()) return
+    // Access can be taken away between the check and the scan. Then the screen says that, and the scan did not fail.
+    if (!(await check())) return
+    if (formats?.length) showToast({ message: 'Couldn’t scan your messages', tone: 'warning' })
   }
 
   useEffect(() => {

@@ -2,6 +2,7 @@ import { TRANSACTION_TYPE } from '@/db/schema'
 import { nextReadStart } from '@/services/sms-parsing/next-read-start'
 import { SMSDataExtractor } from '@/services/sms-parsing/sms-data-extractor-service'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
+import { SmsReadError } from '@/services/sms-parsing/sms-read-error'
 import { SmsSyncService, type SyncResult } from '@/services/sms-parsing/sms-sync-service'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import type { ReviewTxn } from '@/types/sms-parsing'
@@ -26,10 +27,34 @@ async function readNewMessages(): Promise<SyncResult> {
   return result
 }
 
-/** The spends that wait for review, newest first. Without SMS access, those already stored: it never asks for it. */
-export async function fetchSMSTransactions(): Promise<ReviewTxn[]> {
-  const { granted } = await SMSPermissionService.checkPermission()
-  const result = granted ? await readNewMessages() : await SmsSyncService.triageQueue()
+export interface ReviewQueue {
+  /** The spends that wait for review, newest first. */
+  spends: ReviewTxn[]
+  /** How the read of the phone's messages went. `off`: Rose has no SMS access. Unless `read`, new ones may be missing. */
+  inbox: 'read' | 'failed' | 'off'
+}
+
+async function hasSmsAccess(): Promise<boolean> {
+  return (await SMSPermissionService.checkPermission()).granted
+}
+
+/** Reads the new messages, if it can, and triages everything that waits: what is stored already never gets lost. */
+async function readQueue(): Promise<{ result: SyncResult; inbox: ReviewQueue['inbox'] }> {
+  if (!(await hasSmsAccess())) return { result: await SmsSyncService.triageQueue(), inbox: 'off' }
+  try {
+    return { result: await readNewMessages(), inbox: 'read' }
+  } catch (error) {
+    if (!(error instanceof SmsReadError)) throw error
+    console.warn('Reading the phone’s messages failed', error)
+    // Access can be taken away between the check and the read.
+    const inbox = (await hasSmsAccess()) ? 'failed' : 'off'
+    return { result: await SmsSyncService.triageQueue(), inbox }
+  }
+}
+
+/** The review queue. It never asks for SMS access. */
+export async function fetchSMSTransactions(): Promise<ReviewQueue> {
+  const { result, inbox } = await readQueue()
 
   // Pattern-matched messages: deterministic extraction, linked to their pattern.
   // Everything here is queue-row-backed, so sms.id is the DB id.
@@ -66,9 +91,10 @@ export async function fetchSMSTransactions(): Promise<ReviewTxn[]> {
   }
 
   // Money in is not a spend. Its messages stay in the queue, where the scan for message formats finds them.
-  return [...fromPatterns, ...fromCandidates]
+  const spends = [...fromPatterns, ...fromCandidates]
     .filter(({ type }) => type === TRANSACTION_TYPE.Debit)
     .sort((a, b) => b.date - a.date || b.smsId - a.smsId)
+  return { spends, inbox }
 }
 
 export const SMS_TRANSACTIONS_QUERY_KEY = 'sms-transactions'

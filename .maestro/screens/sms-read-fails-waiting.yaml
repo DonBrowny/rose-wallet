@@ -1,0 +1,30 @@
+# Screen test of a read of the inbox that fails while spends wait for review (#186).
+# The app first reads the messages of .maestro/sms/bank-messages.json as ever, and finds their formats. Then the runner
+# has Android block the reading of messages, and _sms-read-fails-waiting.yaml goes on in the same process.
+#
+#   pnpm test:screens sms-read-fails-waiting
+#
+# The runner puts the phone's setting back, also after a failure.
+# It skips every spend that waits, about 4 seconds each, with the older messages of the emulator's inbox: with 190 of
+# them it takes 12 minutes.
+#
+# seed: empty changes-data
+# sms: bank-messages
+# then: sms=ignore _sms-read-fails-waiting.yaml
+appId: com.rosewallet.app
+name: The inbox cannot be read, spends wait
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-review-banner'
+    timeout: 60000
+- openLink: 'rosewallet:///patterns'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-summary'
+    timeout: 60000
+# It ends here, on the formats: the second flow scans again.

@@ -8,7 +8,7 @@ import type { MessageFormat } from '@/types/message-format'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { answerMeasure } from '@/test-utils/answer-measure'
 import { settle } from '@/test-utils/settle'
-import { ToastHost } from '@/ui/molecules/toast/toast-host'
+import { hideToast, ToastHost } from '@/ui/molecules/toast/toast-host'
 import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
@@ -47,6 +47,8 @@ function setAccess(granted: boolean) {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  // The toast of the test before.
+  hideToast()
   mockIsFocused = true
   jest.spyOn(console, 'warn').mockImplementation(() => {})
   storage.clearAll()
@@ -187,6 +189,24 @@ describe('MessageFormatsScreen', () => {
 
     await press('Try again')
     expect(cards()).toHaveLength(1)
+  })
+
+  it.each([
+    ['with formats', [DEBIT, CARD]],
+    ['with none yet', []],
+  ])('says that SMS access is off when it was taken away before the scan read: %s', async (_, formats) => {
+    stored = formats
+    scan.mockImplementation(async () => {
+      setAccess(false)
+      throw new Error('SMS permission not granted')
+    })
+    await renderScreen()
+    if (formats.length) await press('Rescan messages')
+
+    expect(scan).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(/^SMS access is off/)).toBeTruthy()
+    expect(screen.queryByText('Something went wrong')).toBeNull()
+    expect(screen.queryByLabelText('Couldn’t scan your messages')).toBeNull()
   })
 
   it('offers to try again when the formats cannot be read', async () => {

@@ -45,6 +45,8 @@ export interface SmsReviewViewProps extends Omit<ReviewDeckProps, 'spends'> {
   onUndo: () => void
   /** The queue could not be read. */
   failed?: boolean
+  /** The phone's messages could not be read. What waits can be reviewed first: it shows once nothing is left. */
+  inboxFailed?: boolean
   onRetry: () => void
   /** Rose has no SMS access: what it read before can still be reviewed. */
   smsOff?: boolean
@@ -61,13 +63,14 @@ const MODES: SegmentedOption<ReviewMode>[] = [
 
 /** The spends Rose read from messages, to add or skip: as a stack of cards (13) or a list (14), until none is left (15). */
 export function SmsReviewView(props: SmsReviewViewProps) {
-  const { spends, mode, onMode, canUndo = false, failed = false, smsOff = false, onBack } = props
+  const { spends, mode, onMode, canUndo = false, failed = false, inboxFailed = false, smsOff = false, onBack } = props
 
   function body() {
     if (failed) return <LoadError onRetry={props.onRetry} />
     if (!spends) return <Loading mode={mode} />
     // After the last card, Undo stays in reach.
     if (spends.length === 0 && smsOff && !canUndo) return <SmsOff onAllow={props.onAllowSms} />
+    if (spends.length === 0 && inboxFailed && !canUndo) return <LoadError onRetry={props.onRetry} />
     if (spends.length > 0 && mode === 'list') {
       return (
         <ReviewList
@@ -109,6 +112,8 @@ export function SmsReviewView(props: SmsReviewViewProps) {
             {...props}
             spends={spends}
           />
+        ) : inboxFailed ? (
+          <LoadError onRetry={props.onRetry} />
         ) : (
           <Clear onHome={props.onHome} />
         )}

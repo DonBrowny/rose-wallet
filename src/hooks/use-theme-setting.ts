@@ -1,18 +1,20 @@
-import { saveTheme, themeOrDefault } from '@/theme/saved-theme'
-import type { ThemeName } from '@/theme/themes'
+import { applyChosenTheme } from '@/theme/active-theme'
+import { forgetTheme, knownTheme, saveTheme } from '@/theme/saved-theme'
+import { SYSTEM, type ThemeChoice } from '@/theme/themes'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { useMMKVString } from 'react-native-mmkv'
-import { UnistylesRuntime } from 'react-native-unistyles'
 
-/** The theme chosen in Settings. Choosing one saves it and repaints every screen at once. */
+/** The theme setting: System until a theme is chosen. A choice is kept, and repaints every screen at once. */
 export function useThemeSetting() {
   const [saved] = useMMKVString(MMKV_KEYS.APP.THEME, storage)
 
-  function setTheme(name: ThemeName) {
-    saveTheme(name)
-    UnistylesRuntime.setTheme(name)
+  function setTheme(choice: ThemeChoice) {
+    if (choice === SYSTEM) forgetTheme()
+    else saveTheme(choice)
+    applyChosenTheme()
   }
 
-  return { theme: themeOrDefault(saved), setTheme }
+  const theme: ThemeChoice = knownTheme(saved) ?? SYSTEM
+  return { theme, setTheme }
 }

@@ -1,0 +1,16 @@
+# From Home: records the next cold start as NAME, and sees that it is in THEME. Ends on Home.
+appId: com.rosewallet.app
+name: Record a cold start
+# THEME and NAME come from runFlow's env.
+---
+- stopApp
+- startRecording: '${NAME}'
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
+- stopRecording
+- assertVisible:
+    id: 'app-theme:${THEME}'

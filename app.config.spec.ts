@@ -1,6 +1,7 @@
-import { readFileSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import config, { blockedPermissions } from './app.config'
 import eas from './eas.json'
+import { themes } from './src/theme/themes'
 
 describe('blockedPermissions', () => {
   it.each(['beta', 'production'])(
@@ -53,6 +54,31 @@ describe('app config', () => {
 
   it('keeps the internet permission in a local development build', () => {
     expect(loadConfig(undefined).android?.blockedPermissions).toEqual([])
+  })
+})
+
+describe('splash screen', () => {
+  function pluginProps(name: string) {
+    const plugin = config.plugins?.find((entry) => Array.isArray(entry) && entry[0] === name)
+    if (!plugin) throw new Error(`No plugin ${name}`)
+    return plugin[1]
+  }
+  const expoSplash = pluginProps('expo-splash-screen')
+  const roseSplash = pluginProps('./modules/rose-splash/app.plugin.js')
+
+  it('has a ground for every theme, in the colour of its screens', () => {
+    expect(roseSplash.grounds).toEqual(
+      Object.fromEntries(Object.entries(themes).map(([name, { colors }]) => [name, colors.bgScreen]))
+    )
+  })
+
+  it('is in Light and Dark by the phone’s mode, until a theme is chosen', () => {
+    expect(expoSplash.backgroundColor).toBe(themes.light.colors.bgScreen)
+    expect(expoSplash.dark.backgroundColor).toBe(themes.dark.colors.bgScreen)
+  })
+
+  it('has its image', () => {
+    expect(existsSync(expoSplash.image)).toBe(true)
   })
 })
 

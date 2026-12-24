@@ -1,22 +1,25 @@
-import { themes, type ThemeName } from '@/theme/themes'
+import { SYSTEM, themeChoiceName, type ThemeChoice, type ThemeName } from '@/theme/themes'
 import { Text } from '@/ui/atoms/text/text'
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native'
 import { styles } from './theme-option.styles'
 
 export interface ThemeOptionProps {
-  theme: ThemeName
-  /** The theme the app is in. */
+  theme: ThemeChoice
+  /** The one chosen in Settings. */
   selected?: boolean
   onPress?: () => void
   /** Draws the pressed state without a touch: for the gallery, to compare states side by side. */
   showPressed?: boolean
-  /** The swatch gets `${testID}-swatch`, its bars `${testID}-card` and `${testID}-accent`. */
+  /**
+   * The swatch gets `${testID}-swatch`, each screen in it `${testID}-${theme}`, and its bars that with `-card` and
+   * `-accent`.
+   */
   testID?: string
   /** Layout only: flex, margins. */
   style?: StyleProp<ViewStyle>
 }
 
-/** One theme to choose in Settings (12): a small screen in its colours over its name. */
+/** One theme to choose in Settings (12): a small screen in its colours over its name. System is half Light, half Dark. */
 export function ThemeOption({
   theme,
   selected = false,
@@ -25,30 +28,40 @@ export function ThemeOption({
   testID,
   style,
 }: ThemeOptionProps) {
-  const { name } = themes[theme]
+  const isSystem = theme === SYSTEM
+  const name = themeChoiceName(theme)
+  const screens: ThemeName[] = isSystem ? ['light', 'dark'] : [theme]
   const child = (part: string) => (testID ? `${testID}-${part}` : undefined)
 
   return (
     <Pressable
       testID={testID}
       accessibilityRole='radio'
-      accessibilityLabel={name}
+      accessibilityLabel={isSystem ? `${name}, follows your phone` : name}
       accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={({ pressed }) => [styles.option(selected, pressed || showPressed), style]}
     >
       <View
         testID={child('swatch')}
-        style={styles.swatch(theme)}
+        style={styles.swatch}
       >
-        <View
-          testID={child('card')}
-          style={styles.card(theme)}
-        />
-        <View
-          testID={child('accent')}
-          style={styles.accent(theme)}
-        />
+        {screens.map((screen) => (
+          <View
+            key={screen}
+            testID={child(screen)}
+            style={styles.screen(screen)}
+          >
+            <View
+              testID={child(`${screen}-card`)}
+              style={styles.card(screen)}
+            />
+            <View
+              testID={child(`${screen}-accent`)}
+              style={styles.accent(screen)}
+            />
+          </View>
+        ))}
       </View>
       <Text
         variant='caption'

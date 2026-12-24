@@ -9,8 +9,8 @@ import type { ReviewTxn } from '@/types/sms-parsing'
 import { encryptText, setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
-import { Platform } from 'react-native'
-import { readSMS, type SMSMessage } from 'rose-sms-reader'
+import { Alert, Platform } from 'react-native'
+import { checkSMSPermission, readSMS, type SMSMessage } from 'rose-sms-reader'
 import { fetchSMSTransactions } from './use-sms-transactions'
 
 // From the phone's inbox to the review, on a real database. Only the native reader is replaced, by one that filters
@@ -45,7 +45,7 @@ function store(body: string, date: number) {
 }
 
 const at = (time: number) => jest.setSystemTime(time)
-const amounts = async () => (await fetchSMSTransactions()).map(({ amount }) => amount)
+const amounts = async () => (await fetchSMSTransactions()).spends.map(({ amount }) => amount)
 const add = (txn: ReviewTxn) =>
   saveExpense(
     {
@@ -161,7 +161,7 @@ describe('a message that is read again', () => {
 
   beforeEach(async () => {
     store(upi('250', 'shop@upi'), NOW - MINUTE)
-    ;[txn] = await fetchSMSTransactions()
+    ;[txn] = (await fetchSMSTransactions()).spends
   })
 
   /** Reads the inbox three more times, and checks that each read had the message in it. */
@@ -294,4 +294,93 @@ it('leaves the last-read time alone when the messages cannot be stored, and the 
   at(NOW + 2 * HOUR)
   expect(await amounts()).toEqual([250])
   expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW + 2 * HOUR)
+})
+
+describe('a read of the inbox that fails', () => {
+  beforeEach(() => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  const failNextRead = () => jest.mocked(readSMS).mockRejectedValueOnce(new Error('Android gave no messages'))
+
+  // The first read reaches a month back, or 60 days for the scan: no later read does.
+  it('loses no message for the review when it is the first one', async () => {
+    store(upi('250', 'old@upi'), NOW - 20 * DAY)
+    failNextRead()
+    expect(await fetchSMSTransactions()).toEqual({ spends: [], inbox: 'failed' })
+
+    at(NOW + HOUR)
+    expect(await amounts()).toEqual([250])
+  })
+
+  it('loses no message for the scan when it is the first one', async () => {
+    store(upi('250', 'old@upi'), NOW - 50 * DAY)
+    failNextRead()
+    await expect(PatternDiscoveryService.scan()).rejects.toThrow('Android gave no messages')
+    expect(storage.contains(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)).toBe(false)
+
+    at(NOW + HOUR)
+    expect(await PatternDiscoveryService.scan()).toEqual({ formatsFound: 1 })
+  })
+
+  it('loses no message when reads keep failing for longer than the overlap', async () => {
+    await fetchSMSTransactions()
+    await PatternDiscoveryService.scan()
+    store(upi('250', 'shop@upi'), NOW + MINUTE)
+    for (let day = 1; day <= 10; day++) {
+      at(NOW + day * DAY)
+      failNextRead()
+      expect(await fetchSMSTransactions()).toMatchObject({ inbox: 'failed' })
+      failNextRead()
+      await expect(PatternDiscoveryService.scan()).rejects.toThrow()
+    }
+
+    at(NOW + 11 * DAY)
+    expect(await amounts()).toEqual([250])
+    expect(await PatternDiscoveryService.scan()).toEqual({ formatsFound: 1 })
+  })
+
+  // The permission stays granted then, so there is nothing for the user to allow.
+  it('is one too when Android blocks it with the permission still granted, not access that is off', async () => {
+    store(upi('250', 'shop@upi'), NOW - MINUTE)
+    const blocked = Object.assign(new Error('Android blocks the reading of SMS messages'), { code: 'READ_BLOCKED' })
+    jest.mocked(readSMS).mockRejectedValueOnce(blocked).mockRejectedValueOnce(blocked)
+
+    expect(await fetchSMSTransactions()).toEqual({ spends: [], inbox: 'failed' })
+    await expect(PatternDiscoveryService.scan()).rejects.toThrow('Android blocks')
+    expect(storage.contains(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(false)
+    expect(storage.contains(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)).toBe(false)
+
+    expect(await amounts()).toEqual([250])
+  })
+
+  it('keeps the messages that wait for review', async () => {
+    store(upi('250', 'shop@upi'), NOW - MINUTE)
+    await fetchSMSTransactions()
+    failNextRead()
+
+    expect(await amounts()).toEqual([250])
+  })
+
+  it('is not what an empty inbox is', async () => {
+    expect(await fetchSMSTransactions()).toEqual({ spends: [], inbox: 'read' })
+    expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW)
+
+    await PatternDiscoveryService.scan()
+    expect(storage.getNumber(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)).toBe(NOW)
+  })
+
+  // Asking would open a dialog over whatever is on the screen.
+  it('asks for nothing when SMS access was taken away after it was checked', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+    jest
+      .mocked(checkSMSPermission)
+      .mockResolvedValueOnce({ granted: true, canAskAgain: true, message: '' })
+      .mockResolvedValue({ granted: false, canAskAgain: true, message: '' })
+
+    expect(await fetchSMSTransactions()).toEqual({ spends: [], inbox: 'off' })
+    expect(storage.contains(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(false)
+    expect(alert).not.toHaveBeenCalled()
+    jest.mocked(checkSMSPermission).mockResolvedValue({ granted: true, canAskAgain: true, message: '' })
+  })
 })

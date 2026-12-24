@@ -24,6 +24,13 @@ export function blockedPermissions(profile: string | undefined): string[] {
   return profile && STORE_PROFILES.includes(profile) ? STORE_BLOCKED_PERMISSIONS : []
 }
 
+/**
+ * The ground of the splash screen in each theme of the app: the theme's bgScreen, so that the first screen follows
+ * without a flash. Written out, because this file is read by tools that load no other TypeScript file:
+ * app.config.spec.ts fails when one differs from its theme.
+ */
+const SPLASH_GROUNDS = { light: '#f6f1e7', dark: '#010d1e', extraDark: '#0a0a0a' }
+
 const config: ExpoConfig = {
   name: 'Rose Wallet',
   slug: 'rose-wallet',
@@ -54,12 +61,17 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        image: './src/assets/images/splash-icon.png',
-        imageWidth: 200,
+        image: './src/assets/images/splash.png',
+        // By the phone's dark mode, as the app itself, until a theme is chosen. Below Android 12 also after that.
+        backgroundColor: SPLASH_GROUNDS.light,
+        dark: { backgroundColor: SPLASH_GROUNDS.dark },
+        // The circle that Android 12 and later show, in dp. The Rose is inside the one that fits the image.
+        imageWidth: 192,
         resizeMode: 'contain',
-        backgroundColor: '#ffffff',
       },
     ],
+    // From Android 12 on, by the theme chosen in the app.
+    ['./modules/rose-splash/app.plugin.js', { grounds: SPLASH_GROUNDS }],
     [
       'expo-font',
       {

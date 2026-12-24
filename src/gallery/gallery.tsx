@@ -1,7 +1,7 @@
+import { applyChosenTheme } from '@/theme/active-theme'
 import { themeNames } from '@/unistyles'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, Text } from 'react-native'
-import { UnistylesRuntime } from 'react-native-unistyles'
 import StorybookUIRoot, { createStorybookUI, storyExists } from '../../.rnstorybook'
 import { styles } from './gallery.styles'
 import { readGalleryLink, selectionForLink, type GalleryLinkParams, type GallerySelection } from './gallery-link'
@@ -11,14 +11,8 @@ import { setGalleryTheme } from './theme-switch'
 // `story` and `theme` come from a deep link: `rosewallet://gallery?story=<storyId>&theme=<themeName>`.
 export function Gallery({ story, theme }: GalleryLinkParams) {
   useEffect(() => {
-    const appThemeName = UnistylesRuntime.themeName
-
-    // The theme switch changes the theme of the whole app. Put the app's theme back on the way out.
-    return () => {
-      if (appThemeName && UnistylesRuntime.themeName !== appThemeName) {
-        UnistylesRuntime.setTheme(appThemeName)
-      }
-    }
+    // The theme switch changes the theme of the whole app. Put the app's own back on the way out.
+    return applyChosenTheme
   }, [])
 
   const link = readGalleryLink({ story, theme }, { themeNames, storyExists })

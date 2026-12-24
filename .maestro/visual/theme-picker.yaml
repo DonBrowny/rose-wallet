@@ -62,3 +62,21 @@ tags:
     env:
       STORY: molecules-themepicker--narrow
       THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-themepicker--narrow-two-rows in light
+    env:
+      STORY: molecules-themepicker--narrow-two-rows
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-themepicker--narrow-two-rows in dark
+    env:
+      STORY: molecules-themepicker--narrow-two-rows
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-themepicker--narrow-two-rows in extraDark
+    env:
+      STORY: molecules-themepicker--narrow-two-rows
+      THEME: extraDark

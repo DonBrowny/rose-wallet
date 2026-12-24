@@ -24,16 +24,20 @@ function phone(answers: Record<string, string> = {}) {
 
 describe('parseDeviceSettings', () => {
   it('reads each setting', () => {
-    expect(parseDeviceSettings('night=yes font=1.3 nav=threebutton')).toEqual({
+    expect(parseDeviceSettings('night=yes font=1.3 nav=threebutton sms=ignore')).toEqual({
       night: 'yes',
       font: '1.3',
       nav: 'threebutton',
+      sms: 'ignore',
     })
   })
 
-  it.each(['night=maybe', 'font=big', 'font=1.3;reboot', 'nav', 'volume=3', 'toString=yes'])('refuses %s', (text) => {
-    expect(() => parseDeviceSettings(text)).toThrow(`Unknown device setting "${text}".`)
-  })
+  it.each(['night=maybe', 'font=big', 'font=1.3;reboot', 'nav', 'volume=3', 'sms=off', 'toString=yes'])(
+    'refuses %s',
+    (text) => {
+      expect(() => parseDeviceSettings(text)).toThrow(`Unknown device setting "${text}".`)
+    }
+  )
 })
 
 describe('readDeviceSettings', () => {
@@ -52,6 +56,46 @@ describe('readDeviceSettings', () => {
     expect(() => readDeviceSettings(phone({ 'cmd overlay list android': 'android\n' }), ['nav'])).toThrow(
       "Could not read the device's nav setting: android"
     )
+  })
+})
+
+describe('the sms setting', () => {
+  const GET =
+    "dumpsys package com.rosewallet.app | grep -m1 'READ_SMS: granted='; cmd appops get com.rosewallet.app READ_SMS"
+  const set = (mode: string) =>
+    `pm grant com.rosewallet.app android.permission.READ_SMS && cmd appops set --uid com.rosewallet.app READ_SMS ${mode}`
+  const granted = (isGranted: boolean) =>
+    `        android.permission.READ_SMS: granted=${isGranted}, flags=[ USER_SENSITIVE_WHEN_GRANTED]\n`
+
+  // The answers of the Pixel_9 (Android 15).
+  it.each([
+    [
+      'ignore when it is blocked',
+      `${granted(true)}Uid mode: READ_SMS: ignore\nREAD_SMS: allow; time=+1s ago\n`,
+      'ignore',
+    ],
+    ['allow when it is not', `${granted(true)}READ_SMS: allow; time=+1s ago\n`, 'allow'],
+    ['allow when it was never used', `${granted(true)}No operations.\nDefault mode: allow\n`, 'allow'],
+    // It is `ignore` only because the permission is missing: put back, that would block the app once it has it.
+    ['allow without the permission', `${granted(false)}Uid mode: READ_SMS: ignore\n`, 'allow'],
+  ])('reads %s', (_, answer, mode) => {
+    expect(readDeviceSettings(phone({ [GET]: answer }), ['sms'])).toEqual({ sms: mode })
+  })
+
+  it('refuses to go on when the app is not there', () => {
+    const shell = phone({ [GET]: 'Error: No UID for com.rosewallet.app in user 0' })
+    expect(() => readDeviceSettings(shell, ['sms'])).toThrow("Could not read the device's sms setting")
+  })
+
+  it('is put back when the work fails', async () => {
+    const shell = phone({ [GET]: `${granted(true)}READ_SMS: allow; time=+1s ago\n` })
+    const work = withDeviceSettingsRestored(shell, ['sms'], async () => {
+      writeDeviceSettings(shell, { sms: 'ignore' })
+      throw new Error('flow failed')
+    })
+
+    await expect(work).rejects.toThrow('flow failed')
+    expect(shell.mock.calls.map(([command]) => command)).toEqual([GET, set('ignore'), set('allow')])
   })
 })
 

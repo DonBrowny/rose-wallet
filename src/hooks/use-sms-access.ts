@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 /**
  * Whether Rose may read SMS: undefined until it is known. Checked again whenever `now` changes (useToday: on focus,
- * and when the app comes back). `allow` asks for it, and resolves to whether it is granted.
+ * and when the app comes back). `check` checks it right now. `allow` asks for it. Both resolve to whether it is granted.
  */
 export function useSmsAccess(now: Date) {
   const [granted, setGranted] = useState<boolean>()
@@ -19,11 +19,17 @@ export function useSmsAccess(now: Date) {
     }
   }, [now])
 
+  async function check(): Promise<boolean> {
+    const { granted: isGranted } = await SMSPermissionService.checkPermission()
+    setGranted(isGranted)
+    return isGranted
+  }
+
   async function allow(): Promise<boolean> {
     const isGranted = await allowSmsAccess()
     setGranted(isGranted)
     return isGranted
   }
 
-  return { granted, allow }
+  return { granted, check, allow }
 }

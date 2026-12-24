@@ -177,3 +177,24 @@ tags:
       STORY: organisms-settingsview--extra-dark-chosen
       THEME: extraDark
       CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--system-chosen in light
+    env:
+      STORY: organisms-settingsview--system-chosen
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--system-chosen in dark
+    env:
+      STORY: organisms-settingsview--system-chosen
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--system-chosen in extraDark
+    env:
+      STORY: organisms-settingsview--system-chosen
+      THEME: extraDark
+      CROP: settings-frame

@@ -1,9 +1,8 @@
-import { savedTheme } from '@/theme/saved-theme'
+import { applyChosenTheme } from '@/theme/active-theme'
 import { storage } from '@/utils/mmkv/storage'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Text } from 'react-native'
-import { UnistylesRuntime } from 'react-native-unistyles'
 
 // Dev only, like the gallery route: Metro hides this file and src/dev from a release build (metro.config.js), and
 // `__DEV__` is a second guard: when it is false, Metro removes the require. An `import` would always be bundled.
@@ -35,7 +34,7 @@ export default function SeedSettingsRoute() {
   const [result] = useState(() => save(params))
 
   // The app has started in the theme an earlier flow left.
-  useEffect(() => UnistylesRuntime.setTheme(savedTheme()), [])
+  useEffect(applyChosenTheme, [])
 
   if (!seedSettings || result.done) return <GoToStart />
   return <Text testID='seed-settings-problem'>{result.error}</Text>

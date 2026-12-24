@@ -1,0 +1,68 @@
+# After sms-read-fails-waiting.yaml, on the message formats, once Android blocks the reading of messages: a scan says
+# that it failed and keeps the formats. Home goes on as ever. The review shows the waiting spends first, and its error
+# only once all are skipped, older ones of the emulator's inbox too; Undo still takes the last one back.
+appId: com.rosewallet.app
+name: The inbox cannot be read any more
+---
+- assertVisible:
+    id: 'formats-summary'
+- tapOn:
+    id: 'formats-rescan'
+- extendedWaitUntil:
+    visible: 'Couldn.t scan your messages'
+    timeout: 30000
+- assertVisible:
+    id: 'formats-summary'
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-review-banner'
+    timeout: 30000
+- assertNotVisible: 'Something went wrong'
+- assertNotVisible:
+    id: 'home-sms-banner'
+
+- tapOn:
+    id: 'home-review-banner'
+- extendedWaitUntil:
+    visible: 'HAPPY TAILS'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible: 'Something went wrong'
+- repeat:
+    times: 400
+    while:
+      visible:
+        id: 'review-card'
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: 'review-skip'
+          direction: DOWN
+      - tapOn:
+          id: 'review-skip'
+      - waitForAnimationToEnd:
+          timeout: 2000
+
+- extendedWaitUntil:
+    visible:
+      id: 'review-error'
+    timeout: 15000
+- assertVisible: '0 left'
+- assertNotVisible: 'Queue clear'
+- assertNotVisible:
+    id: 'review-sms-off'
+- tapOn: 'Try again'
+- extendedWaitUntil:
+    visible:
+      id: 'review-error'
+    timeout: 30000
+- tapOn:
+    id: 'review-undo'
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 15000
+- assertVisible: '1 left'
+- assertNotVisible: 'Something went wrong'

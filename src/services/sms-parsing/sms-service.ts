@@ -19,8 +19,8 @@ export class SMSService {
     const { startTimestamp, endTimestamp } = options
 
     try {
-      // Step 1: Check and request SMS permission
-      const permissionResult = await SMSPermissionService.requestPermissionWithExplanation()
+      // Step 1: Check SMS permission. It never asks for it: the screens do, when the user taps for it.
+      const permissionResult = await SMSPermissionService.checkPermission()
 
       if (!permissionResult.granted) {
         return {

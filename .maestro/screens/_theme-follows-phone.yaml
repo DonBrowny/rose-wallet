@@ -1,0 +1,14 @@
+# After theme-follows-phone.yaml, on Settings, once the phone is in light mode: the open app is in Light.
+appId: com.rosewallet.app
+name: No theme chosen, the phone switches to light mode
+---
+- extendedWaitUntil:
+    visible:
+      id: 'app-theme:light'
+    timeout: 10000
+- assertVisible:
+    id: 'settings-theme-system'
+    checked: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'theme-follows-light-settings'

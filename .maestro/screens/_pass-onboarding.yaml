@@ -1,0 +1,19 @@
+# From the first page of onboarding to Home, with nothing chosen on the way.
+appId: com.rosewallet.app
+name: Pass onboarding
+---
+- tapOn:
+    id: 'onboarding-start'
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-budget'
+    timeout: 10000
+- tapOn: 'Skip for now'
+- extendedWaitUntil:
+    visible: 'Start tracking'
+    timeout: 10000
+- tapOn: 'Start tracking'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000

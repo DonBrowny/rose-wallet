@@ -1,8 +1,10 @@
 // The settings of the phone a screen flow can ask for with a `# device:` or `# then:` line. The runner makes them with
 // `adb shell` and puts back what was there. Only the commands and their answers: the specs need no device.
 
+import { APP_ID } from '../gallery/gallery-cli'
 import { cleaningUp } from './clean-up'
 
+const READ_SMS = 'android.permission.READ_SMS'
 const NAVBAR_OVERLAY = 'com.android.internal.systemui.navbar'
 
 interface DeviceSetting {
@@ -39,6 +41,25 @@ const DEVICE_SETTINGS = {
     read: 'cmd overlay list android',
     parse: (answer) => /^\[x\] com\.android\.internal\.systemui\.navbar\.(\w+)\s*$/m.exec(answer)?.[1],
     write: (value) => `cmd overlay enable-exclusive --category ${NAVBAR_OVERLAY}.${value}`,
+  },
+  /**
+   * Whether Android lets the app read messages (its app-op), with the permission still granted. With `ignore` a read
+   * fails. Not by disabling the app that holds the messages: it holds the SIM and network data too.
+   *
+   * Tried on Android 15: only the mode of the app's user id counts, and setting the package's own does nothing, without
+   * an error. Without the permission that mode always reads `ignore`, and granting it makes it `allow`. So the
+   * permission is granted first; loading a seed after that leaves the mode alone.
+   */
+  sms: {
+    values: /^(allow|ignore)$/,
+    read: `dumpsys package ${APP_ID} | grep -m1 'READ_SMS: granted='; cmd appops get ${APP_ID} READ_SMS`,
+    parse: (answer) => {
+      const isGranted = /READ_SMS: granted=(true|false)/.exec(answer)?.[1]
+      if (!isGranted) return undefined
+      if (isGranted === 'false') return 'allow'
+      return /^Uid mode: READ_SMS: (\w+)/m.exec(answer)?.[1] ?? 'allow'
+    },
+    write: (value) => `pm grant ${APP_ID} ${READ_SMS} && cmd appops set --uid ${APP_ID} READ_SMS ${value}`,
   },
 } satisfies Record<string, DeviceSetting>
 

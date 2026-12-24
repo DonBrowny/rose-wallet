@@ -4,7 +4,7 @@ import { SMSService } from './sms-service'
 
 jest.mock('./sms-permission-service', () => ({
   SMSPermissionService: {
-    requestPermissionWithExplanation: jest.fn(),
+    checkPermission: jest.fn(),
   },
 }))
 
@@ -24,7 +24,7 @@ describe('SMSService', () => {
 
   describe('getTransactionalSMS', () => {
     it('returns failure when permission denied', async () => {
-      permissionSvc.requestPermissionWithExplanation.mockResolvedValueOnce({
+      permissionSvc.checkPermission.mockResolvedValueOnce({
         granted: false,
         canAskAgain: false,
         message: 'Denied',
@@ -37,7 +37,7 @@ describe('SMSService', () => {
     })
 
     it('returns failure when readSMS fails', async () => {
-      permissionSvc.requestPermissionWithExplanation.mockResolvedValueOnce({
+      permissionSvc.checkPermission.mockResolvedValueOnce({
         granted: true,
         canAskAgain: true,
         message: '',
@@ -55,7 +55,7 @@ describe('SMSService', () => {
     })
 
     it('filters messages to transactional senders', async () => {
-      permissionSvc.requestPermissionWithExplanation.mockResolvedValueOnce({
+      permissionSvc.checkPermission.mockResolvedValueOnce({
         granted: true,
         canAskAgain: true,
         message: '',
@@ -78,7 +78,7 @@ describe('SMSService', () => {
     })
 
     it('handles unexpected errors', async () => {
-      permissionSvc.requestPermissionWithExplanation.mockImplementationOnce(() => {
+      permissionSvc.checkPermission.mockImplementationOnce(() => {
         throw new Error('boom')
       })
 

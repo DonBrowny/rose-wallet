@@ -1,3 +1,4 @@
+import { mockActiveTheme } from '@/test-utils/active-theme'
 import type { Category, StatementImport } from '@/db/schema'
 import { getFavoriteCategories } from '@/services/database/categories-repository'
 import { fetchMessageFormats } from '@/services/database/message-formats-repository'
@@ -13,7 +14,7 @@ import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { reloadAppAsync } from 'expo'
-import { Linking } from 'react-native'
+import { Appearance, Linking } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { UnistylesRuntime } from 'react-native-unistyles'
 import { SettingsScreen } from './settings-screen'
@@ -83,6 +84,12 @@ async function renderSettings() {
   await act(async () => {})
 }
 
+const marked = () =>
+  screen
+    .getAllByRole('radio')
+    .filter(({ props }) => props.accessibilityState.checked)
+    .map(({ props }) => props.accessibilityLabel)
+
 describe('SettingsScreen', () => {
   it('shows the saved budget, the counts, SMS access and the version', async () => {
     await renderSettings()
@@ -110,10 +117,37 @@ describe('SettingsScreen', () => {
     expect(mockRouter.push).toHaveBeenCalledWith(href)
   })
 
-  it('marks the saved theme, Light until one is chosen', async () => {
+  it('marks System while no theme is chosen, whichever one the phone gives, and saves none', async () => {
     storage.remove(MMKV_KEYS.APP.THEME)
+    const theme = mockActiveTheme('dark', { followsPhone: true })
     await renderSettings()
-    expect(screen.getByRole('radio', { name: 'Light' }).props.accessibilityState).toEqual({ checked: true })
+    expect(marked()).toEqual(['System, follows your phone'])
+
+    await theme.change('light')
+    expect(marked()).toEqual(['System, follows your phone'])
+    expect(storage.contains(MMKV_KEYS.APP.THEME)).toBe(false)
+  })
+
+  it('goes back to following the phone with System', async () => {
+    storage.set(MMKV_KEYS.APP.THEME, 'dark')
+    const setAdaptiveThemes = jest.spyOn(UnistylesRuntime, 'setAdaptiveThemes')
+    const setColorScheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {})
+    await renderSettings()
+
+    await fireEvent.press(screen.getByTestId('settings-theme-system'))
+
+    expect(storage.contains(MMKV_KEYS.APP.THEME)).toBe(false)
+    expect(setAdaptiveThemes).toHaveBeenLastCalledWith(true)
+    // First, or Unistyles would read the mode that Dark forced as the phone's.
+    expect(setColorScheme.mock.calls[0]).toEqual(['unspecified'])
+    expect(setColorScheme.mock.invocationCallOrder[0]).toBeLessThan(setAdaptiveThemes.mock.invocationCallOrder[0])
+    expect(marked()).toEqual(['System, follows your phone'])
+  })
+
+  it('marks the chosen theme', async () => {
+    storage.set(MMKV_KEYS.APP.THEME, 'extraDark')
+    await renderSettings()
+    expect(screen.getByRole('radio', { name: 'Extra dark' }).props.accessibilityState).toEqual({ checked: true })
 
     await act(async () => storage.set(MMKV_KEYS.APP.THEME, 'dark'))
     expect(screen.getByRole('radio', { name: 'Dark' }).props.accessibilityState).toEqual({ checked: true })
@@ -122,11 +156,13 @@ describe('SettingsScreen', () => {
   it('saves the theme that is tapped, and repaints the app in it', async () => {
     storage.remove(MMKV_KEYS.APP.THEME)
     const setTheme = jest.spyOn(UnistylesRuntime, 'setTheme')
+    const setAdaptiveThemes = jest.spyOn(UnistylesRuntime, 'setAdaptiveThemes')
     await renderSettings()
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Extra dark' }))
 
     expect(storage.getString(MMKV_KEYS.APP.THEME)).toBe('extraDark')
+    expect(setAdaptiveThemes).toHaveBeenCalledWith(false)
     expect(setTheme).toHaveBeenCalledWith('extraDark')
     expect(screen.getByRole('radio', { name: 'Extra dark' }).props.accessibilityState).toEqual({ checked: true })
     expect(screen.getByRole('radio', { name: 'Light' }).props.accessibilityState).toEqual({ checked: false })

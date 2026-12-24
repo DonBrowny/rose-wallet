@@ -1,4 +1,4 @@
-# Screen test of Light on a phone in dark mode (#125): the app's theme wins from the first frame, in both system bars and in
+# Screen test of Light, chosen, on a phone in dark mode (#125): the app's theme wins from the first frame, in both system bars and in
 # Android's own dialogs. The steps and what to look for are in _theme-cold-start.yaml.
 # It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
 #

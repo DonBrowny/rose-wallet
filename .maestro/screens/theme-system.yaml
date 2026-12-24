@@ -1,0 +1,48 @@
+# Screen test of System in the Theme setting (#189): it takes the app back to following the phone. On a phone in light
+# mode the app is in Dark, chosen, then in Extra dark; System brings Light at once, also after a cold start. Then the
+# runner puts the phone in dark mode, and _theme-system.yaml finds the open app in Dark.
+# It restarts the app, which loads its bundle from Metro.
+#
+#   pnpm test:screens theme-system
+#
+# seed: standard changes-data
+# device: night=no
+# then: night=yes _theme-system.yaml
+appId: com.rosewallet.app
+name: System, on a phone in light mode
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _choose-theme.yaml
+    env:
+      THEME: dark
+- runFlow:
+    file: _choose-system.yaml
+    env:
+      THEME: light
+- runFlow:
+    file: _choose-theme.yaml
+    env:
+      THEME: extraDark
+- runFlow:
+    file: _choose-system.yaml
+    env:
+      THEME: light
+- runFlow: ../common/restart-app.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
+- assertVisible:
+    id: 'app-theme:light'
+- tapOn: 'Settings'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-theme-system'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'theme-system-light'

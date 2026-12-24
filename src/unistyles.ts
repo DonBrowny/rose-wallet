@@ -1,5 +1,5 @@
-import { StyleSheet } from 'react-native-unistyles'
-import { savedTheme } from './theme/saved-theme'
+import { StyleSheet, UnistylesRuntime } from 'react-native-unistyles'
+import { chosenTheme } from './theme/saved-theme'
 import { themes } from './theme/themes'
 
 // Every registered theme. The component gallery builds its theme switch from this list.
@@ -22,12 +22,19 @@ declare module 'react-native-unistyles' {
   export interface UnistylesBreakpoints extends AppBreakpoints {}
 }
 
+/**
+ * The theme chosen in Settings, read before anything is drawn. Until one is chosen the app follows the phone, live:
+ * Unistyles then draws the theme named `light` or `dark`, so those two names must stay. A phone that does not say which
+ * mode it is in gets Light: Unistyles would stop the app there.
+ */
+function startSettings() {
+  const chosen = chosenTheme()
+  if (!chosen && UnistylesRuntime.colorScheme !== 'unspecified') return { adaptiveThemes: true }
+  return { initialTheme: chosen ?? 'light' } as const
+}
+
 StyleSheet.configure({
-  settings: {
-    // The theme chosen in Settings, read before anything is drawn. The app does not follow the phone's light or dark
-    // setting (decided with the Theme setting, #125).
-    initialTheme: savedTheme,
-  },
+  settings: startSettings(),
   breakpoints,
   themes,
 })

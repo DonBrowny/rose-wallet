@@ -1,0 +1,105 @@
+# The splash screen in each theme (#189), on a release build: a development build shows its own launcher first.
+#
+# It records cold starts; Maestro cannot look at a splash, so look at the recordings. Each one must show the Rose whole,
+# on the ground of its theme, and go over into the app without a frame in another colour. PHONE names the phone's own
+# mode in the files. It counts only with System, the default:
+#   PHONE-1-no-theme      on Dark's ground on a phone in dark mode, on Light's on one in light mode: a new install (the
+#                         first run), or after a reset (the second)
+#   PHONE-2-extraDark     on #0a0a0a
+#   PHONE-3-dark          on #010d1e
+#   PHONE-4-light         on #f6f1e7
+#   PHONE-5-system        as PHONE-1, System chosen after Extra dark
+#   PHONE-6-after-reset   as PHONE-1, after a reset from Extra dark
+#
+# Not run by `pnpm test:screens`. Before it, on an emulator with Android 13 or later (12 may leave out the image of an
+# app that is not started from the launcher):
+#   1. build the release APK WITHOUT EAS_BUILD_PROFILE:
+#        npx expo prebuild --platform android --clean
+#        cd android && ./gradlew :app:assembleRelease
+#      The splash is the same in every profile, and android/ keeps the INTERNET permission this way: the next
+#      development build made from it can reach Metro. (With EAS_BUILD_PROFILE=beta it could not, see smoke.yaml.)
+#   2. install it as new. Uninstall first: Android keeps the splash theme when only the app's data is cleared.
+#      This removes the app's data on the emulator, and the development build:
+#        adb uninstall com.rosewallet.app
+#        adb install app/build/outputs/apk/release/app-release.apk
+# Then twice, in dark and in light mode (note what it was first: adb shell cmd uimode night). The first run ends on
+# onboarding, where the second begins:
+#   adb shell cmd uimode night yes
+#   MAESTRO_CLI_NO_ANALYTICS=1 maestro test -e PHONE=dark-phone --test-output-dir <folder> .maestro/release/splash.yaml
+#   adb shell cmd uimode night no
+#   MAESTRO_CLI_NO_ANALYTICS=1 maestro test -e PHONE=light-phone --test-output-dir <folder> .maestro/release/splash.yaml
+# Every frame of a recording as an image, none left out:
+#   ffmpeg -i dark-phone-3-dark.mp4 -fps_mode passthrough dark-%03d.png
+# Afterwards: put night mode back, uninstall, and install the development build again.
+appId: com.rosewallet.app
+name: Splash screen in each theme
+tags:
+  - release
+---
+- startRecording: '${PHONE}-1-no-theme'
+- launchApp:
+    permissions:
+      sms: allow
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-start'
+    timeout: 60000
+- stopRecording
+- tapOn:
+    id: 'onboarding-start'
+- tapOn: 'Skip for now'
+- extendedWaitUntil:
+    visible: 'Start tracking'
+    timeout: 10000
+- tapOn: 'Start tracking'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+
+- runFlow:
+    file: _splash-of-theme.yaml
+    env:
+      THEME: extraDark
+      NAME: '${PHONE}-2-extraDark'
+- runFlow:
+    file: _splash-of-theme.yaml
+    env:
+      THEME: dark
+      NAME: '${PHONE}-3-dark'
+- runFlow:
+    file: _splash-of-theme.yaml
+    env:
+      THEME: light
+      NAME: '${PHONE}-4-light'
+
+# Back to the phone's own.
+- runFlow:
+    file: ../screens/_choose-theme.yaml
+    env:
+      THEME: extraDark
+- runFlow:
+    file: ../screens/_choose-system.yaml
+    env:
+      THEME: "${PHONE === 'dark-phone' ? 'dark' : 'light'}"
+- runFlow:
+    file: _record-start.yaml
+    env:
+      THEME: "${PHONE === 'dark-phone' ? 'dark' : 'light'}"
+      NAME: '${PHONE}-5-system'
+
+# Reset starts the app again by itself, without a splash: the one after that follows the phone.
+- runFlow:
+    file: ../screens/_choose-theme.yaml
+    env:
+      THEME: extraDark
+- runFlow: ../screens/_reset-app.yaml
+- stopApp
+- startRecording: '${PHONE}-6-after-reset'
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-start'
+    timeout: 60000
+- stopRecording

@@ -7,10 +7,10 @@ import { useSyncExternalStore } from 'react'
  * changes, as on the phone. Stylesheets keep Light: they are made once, when their file is loaded.
  * `jest.restoreAllMocks()` puts the mock back.
  */
-export function mockActiveTheme(start: ThemeName) {
+export function mockActiveTheme(start: ThemeName, { followsPhone = false } = {}) {
   // The mock itself: `import * as` would give a copy, and a spy on it is not seen by the components.
   const unistyles: typeof import('react-native-unistyles') = jest.requireMock('react-native-unistyles')
-  let active = start
+  let active = { themeName: start, hasAdaptiveThemes: followsPhone }
   const listeners = new Set<() => void>()
   const subscribe = (listener: () => void) => {
     listeners.add(listener)
@@ -18,17 +18,18 @@ export function mockActiveTheme(start: ThemeName) {
   }
 
   jest.spyOn(unistyles, 'useUnistyles').mockImplementation(() => {
-    const themeName = useSyncExternalStore(subscribe, () => active)
-    const rt = { ...unistyles.UnistylesRuntime, themeName } as unknown as ReturnType<
+    const { themeName, hasAdaptiveThemes } = useSyncExternalStore(subscribe, () => active)
+    const rt = { ...unistyles.UnistylesRuntime, themeName, hasAdaptiveThemes } as unknown as ReturnType<
       typeof unistyles.useUnistyles
     >['rt']
     return { theme: themes[themeName], rt }
   })
 
   return {
-    change: (name: ThemeName) =>
+    /** To another theme. `followsPhone` stays as it is when it is left out. */
+    change: (name: ThemeName, { followsPhone = active.hasAdaptiveThemes } = {}) =>
       act(async () => {
-        active = name
+        active = { themeName: name, hasAdaptiveThemes: followsPhone }
         for (const listener of listeners) listener()
       }),
   }

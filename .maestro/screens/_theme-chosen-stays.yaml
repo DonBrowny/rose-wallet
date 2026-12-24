@@ -1,0 +1,9 @@
+# After theme-chosen-stays.yaml, on Home in Light, once the phone is in dark mode: the open app stays in Light.
+appId: com.rosewallet.app
+name: A chosen theme, after the phone has switched
+---
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'app-theme:light'
+- takeScreenshot: 'theme-chosen-light-on-dark-open'
