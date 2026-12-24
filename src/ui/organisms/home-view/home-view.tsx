@@ -238,11 +238,12 @@ export function HomeView({
               onAction={onAllCategories}
             />
             <View style={styles.categories}>
-              {categories.map((category) => {
+              {categories.map((category, index) => {
                 const amount = categoryTotals[category.name] ?? 0
                 return (
                   <CategoryCard
                     key={category.id}
+                    testID={`home-category-${index}`}
                     name={category.name}
                     look={categoryLook(category)}
                     amount={amount}

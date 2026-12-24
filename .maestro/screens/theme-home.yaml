@@ -1,6 +1,6 @@
 # Screen test of Home after each theme change (#125): it stays mounted under Settings, so its fonts and colours change
-# in place. Each theme has its own display font, so the gauge's labels and the amounts are measured again; one in crores
-# is short on the gauge and in its card. Compare the two images of each theme.
+# in place. Each theme has its own display font, so the gauge's labels and the amounts are measured again: ₹1,11,11,111
+# fits the gauge in Light, whose 1 is narrow, and is short in Dark and Extra dark. Compare the two images of each theme.
 # Android blocks the reading of messages meanwhile (`sms=ignore`): the banner about new ones comes before the budget's,
 # and would come and go with the emulator's inbox.
 # It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
@@ -27,24 +27,38 @@ tags:
     env:
       THEME: light
 
-# ₹1,11,11,111 in Food & dining, a category of the home strip.
+# ₹1,10,78,274 in Food & dining, a category of the home strip: with the seed's ₹32,837 it makes ₹1,11,11,111.
 - tapOn:
     id: 'home-add'
 - tapOn: 'Type it in'
-- repeat:
-    times: 8
-    commands:
-      - tapOn:
-          id: 'keypad-1'
+- tapOn:
+    id: 'keypad-1'
+- tapOn:
+    id: 'keypad-1'
+- tapOn:
+    id: 'keypad-0'
+- tapOn:
+    id: 'keypad-7'
+- tapOn:
+    id: 'keypad-8'
+- tapOn:
+    id: 'keypad-2'
+- tapOn:
+    id: 'keypad-7'
+- tapOn:
+    id: 'keypad-4'
 - assertVisible:
     id: 'entry-amount'
-    text: 'Amount, ₹1,11,11,111'
+    text: 'Amount, ₹1,10,78,274'
 - tapOn: 'Food & dining'
 - tapOn:
     id: 'entry-save'
 - extendedWaitUntil:
-    visible: 'Food & dining, ₹1,11,\d\d,\d\d\d, \d+% of this month'
+    visible: 'Food & dining, ₹1,10,80,355, \d+% of this month'
     timeout: 15000
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '1,11,11,111'
 # The toast lies over Home until it goes.
 - extendedWaitUntil:
     notVisible: 'Expense saved'
@@ -54,11 +68,14 @@ tags:
     file: _theme-home.yaml
     env:
       THEME: dark
+      GAUGE: '1\.11.Cr'
 - runFlow:
     file: _theme-home.yaml
     env:
       THEME: extraDark
+      GAUGE: '1\.11.Cr'
 - runFlow:
     file: _theme-home.yaml
     env:
       THEME: light
+      GAUGE: '1,11,11,111'

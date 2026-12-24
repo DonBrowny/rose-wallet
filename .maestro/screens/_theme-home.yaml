@@ -3,7 +3,7 @@
 # again, and so is whether each amount fits or is short.
 appId: com.rosewallet.app
 name: Home after a theme change
-# THEME comes from runFlow's env.
+# THEME, and GAUGE (a pattern: the gauge's amount in that theme's font), come from runFlow's env.
 ---
 - runFlow:
     file: _choose-theme.yaml
@@ -15,8 +15,10 @@ name: Home after a theme change
 - assertVisible: '₹60,000'
 - assertVisible:
     id: 'home-gauge-amount'
-    text: '1\.11.Cr'
-- assertVisible: '₹1\.11.Cr'
+    text: '${GAUGE}'
+- assertVisible:
+    id: 'home-category-0-amount'
+    text: '₹1\.10.Cr'
 - takeScreenshot: 'theme-home-${THEME}-changed'
 - runFlow: ../common/restart-app.yaml
 - extendedWaitUntil:
@@ -29,8 +31,10 @@ name: Home after a theme change
     id: 'home-over-banner'
 - assertVisible:
     id: 'home-gauge-amount'
-    text: '1\.11.Cr'
-- assertVisible: '₹1\.11.Cr'
+    text: '${GAUGE}'
+- assertVisible:
+    id: 'home-category-0-amount'
+    text: '₹1\.10.Cr'
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 'theme-home-${THEME}-restarted'

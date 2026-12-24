@@ -122,7 +122,9 @@ tags:
     id: 'home-gauge-amount'
     text: '1\.11.Cr'
 - assertVisible: 'Spent ₹1,11,43,948 of ₹60,000 budget. ₹1,10,83,948 over budget.'
-- assertVisible: '₹1\.11.Cr'
+- assertVisible:
+    id: 'home-category-0-amount'
+    text: '₹1\.11.Cr'
 - assertVisible: 'Food & dining, ₹1,11,13,192, 100% of this month'
 - assertVisible: '₹1,10,83,948 over budget'
 - runFlow:
