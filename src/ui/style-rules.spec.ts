@@ -28,6 +28,11 @@ const NOT_CHECKED: { files: RegExp; rules: string[]; reason: string }[] = [
     reason: "The radius of the budget gauge's arc: a size, not a corner.",
   },
   {
+    files: /^theme\/themes\.ts$/,
+    rules: ['font family name'],
+    reason: 'The Theme setting that follows the phone is called System, as is a font family of React Native.',
+  },
+  {
     files: /^theme\/scales\.ts$/,
     rules: ['font size number'],
     reason: 'The type scale itself.',
