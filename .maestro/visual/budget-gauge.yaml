@@ -1,0 +1,46 @@
+# Visual test of the gauge with amounts that may be too long for it (#159) against its baselines.
+#
+#   pnpm test:visual budget-gauge           compare
+#   pnpm test:visual:update budget-gauge    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: BudgetGauge looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetgauge--long-amounts in light
+    env:
+      STORY: organisms-budgetgauge--long-amounts
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetgauge--long-amounts in dark
+    env:
+      STORY: organisms-budgetgauge--long-amounts
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetgauge--long-amounts in extraDark
+    env:
+      STORY: organisms-budgetgauge--long-amounts
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetgauge--long-amounts-narrow in light
+    env:
+      STORY: organisms-budgetgauge--long-amounts-narrow
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetgauge--long-amounts-narrow in dark
+    env:
+      STORY: organisms-budgetgauge--long-amounts-narrow
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-budgetgauge--long-amounts-narrow in extraDark
+    env:
+      STORY: organisms-budgetgauge--long-amounts-narrow
+      THEME: extraDark

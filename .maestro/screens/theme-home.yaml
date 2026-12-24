@@ -1,11 +1,14 @@
 # Screen test of Home after each theme change (#125): it stays mounted under Settings, so its fonts and colours change
-# in place. Each theme has its own display font, so the gauge's labels and the amounts of the category cards are
-# measured again; a long amount makes one of them shrink. Compare the two images of each theme.
+# in place. Each theme has its own display font, so the gauge's labels and the amounts are measured again; one in crores
+# is short on the gauge and in its card. Compare the two images of each theme.
+# Android blocks the reading of messages meanwhile (`sms=ignore`): the banner about new ones comes before the budget's,
+# and would come and go with the emulator's inbox.
 # It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
 #
 #   pnpm test:screens theme-home
 #
 # seed: standard changes-data
+# device: sms=ignore
 appId: com.rosewallet.app
 name: Home after each theme change
 tags:

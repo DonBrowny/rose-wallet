@@ -1,0 +1,74 @@
+# Screen test of Home's long amounts (#159) on the running app: on the gauge and in the category cards an amount shows in
+# full where it fits, and short where it does not. TalkBack reads all of it, and the other figures stay exact.
+# Then the runner makes the phone's text larger while the app is open, and _home-large-text.yaml goes on.
+#
+#   pnpm test:screens home-amounts
+#
+# seed: standard changes-data
+# device: sms=ignore font=1.0
+# then: font=1.3 _home-large-text.yaml
+appId: com.rosewallet.app
+name: Home with long amounts
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '32,837'
+
+# ₹4,44,444 in Food & dining, a category of the home strip: the gauge has the room for six digits.
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Type it in'
+- repeat:
+    times: 6
+    commands:
+      - tapOn:
+          id: 'keypad-4'
+- assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹4,44,444'
+- tapOn: 'Food & dining'
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'Food & dining, ₹4,46,525, \d+% of this month'
+    timeout: 15000
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '4,77,281'
+- extendedWaitUntil:
+    notVisible: 'Expense saved'
+    timeout: 20000
+- takeScreenshot: 'home-amounts-lakhs'
+
+# ₹1,11,11,111 more, and neither has.
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Type it in'
+- repeat:
+    times: 8
+    commands:
+      - tapOn:
+          id: 'keypad-1'
+- assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹1,11,11,111'
+- tapOn: 'Food & dining'
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'Food & dining, ₹1,15,57,636, \d+% of this month'
+    timeout: 15000
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '1\.15.Cr'
+- assertVisible: '₹1\.15.Cr'
+- assertVisible: 'Spent ₹1,15,88,392 of ₹60,000 budget. ₹1,15,28,392 over budget.'
+- assertVisible: '₹1,15,28,392 over budget'
+- extendedWaitUntil:
+    notVisible: 'Expense saved'
+    timeout: 20000
+- takeScreenshot: 'home-amounts-crores'

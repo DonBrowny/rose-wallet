@@ -19,6 +19,8 @@ const {
   ThreeBanners,
   ThreeBannersNarrow,
   ThreeBannersGettingStarted,
+  LongAmounts,
+  LongAmountsNarrow,
   NoBudget,
   NoBudgetNoExpenses,
   SmsOff,
@@ -272,6 +274,15 @@ describe('HomeView', () => {
 
       expect(edges()).toBe(2)
     })
+  })
+
+  it('has TalkBack read long amounts in full', async () => {
+    await render(<LongAmounts />)
+    expect(screen.getByLabelText(/^Spent ₹1,11,43,948 of ₹60,000 budget\. ₹1,10,83,948 over budget\.$/)).toBeTruthy()
+    expect(screen.getByLabelText('Food & dining, ₹1,11,13,192, 100% of this month')).toBeTruthy()
+
+    await render(<LongAmountsNarrow />)
+    expect(screen.getByText('₹1,10,83,948 over, with 14 days left')).toBeTruthy()
   })
 
   it('lifts the add button above a toast', async () => {

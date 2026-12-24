@@ -112,6 +112,19 @@ tags:
 - assertVisible: '3 messages read on-device, Review before they join your ledger, 1 more notice'
 - assertNotVisible:
     id: 'home-over-banner'
+# Too long for its place, an amount is short; TalkBack reads all of it, and the other figures stay exact.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--long-amounts
+      THEME: light
+- assertVisible:
+    id: 'home-gauge-amount'
+    text: '1\.11.Cr'
+- assertVisible: 'Spent ₹1,11,43,948 of ₹60,000 budget. ₹1,10,83,948 over budget.'
+- assertVisible: '₹1\.11.Cr'
+- assertVisible: 'Food & dining, ₹1,11,13,192, 100% of this month'
+- assertVisible: '₹1,10,83,948 over budget'
 - runFlow:
     file: ../common/show-story.yaml
     env:

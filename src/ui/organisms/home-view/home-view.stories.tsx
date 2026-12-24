@@ -202,6 +202,20 @@ export const ThreeBannersGettingStarted: Story = {
   args: { ...ThreeBanners.args, gettingStarted: GettingStarted.args!.gettingStarted },
 }
 
+/** An amount in crores (#125): short on the gauge and in its card, exact everywhere else. */
+export const LongAmounts: Story = {
+  args: {
+    summary: {
+      total: 11143948,
+      count: 18,
+      today: 11111111,
+      categoryTotals: { ...CATEGORY_TOTALS, 'Food & dining': 11113192 },
+    },
+  },
+}
+
+export const LongAmountsNarrow: Story = { args: LongAmounts.args, decorators: narrow }
+
 /** 28-Home-error. */
 export const Failed: Story = { args: { summary: undefined, failed: true, categories: [], recent: [] } }
 

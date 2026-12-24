@@ -13,7 +13,10 @@ import {
 import { Icon } from '@/ui/atoms/icon/icon'
 import { PacePill } from '@/ui/atoms/pace-pill/pace-pill'
 import { Text, type TextRef } from '@/ui/atoms/text/text'
+import { WidthRuler } from '@/ui/atoms/width-ruler/width-ruler'
 import { formatCurrency } from '@/utils/formatter/format-currency'
+import { formatShortCurrency } from '@/utils/formatter/format-short-currency'
+import { fitsIn, needsShort } from '@/utils/layout/fits-in'
 import { measureNow } from '@/utils/layout/measure-now'
 import { Pencil } from 'lucide-react-native'
 import { useId, useLayoutEffect, useRef, useState, type ComponentRef } from 'react'
@@ -29,6 +32,7 @@ import {
   TICK_WIDTH,
   VIEW_HEIGHT,
   VIEW_WIDTH,
+  amountRoom,
   arcPoint,
   endsPlace,
   fillOffset,
@@ -59,8 +63,8 @@ export interface BudgetGaugeProps {
 
 /**
  * The home meter: what is spent so far against the monthly budget, on a half-circle arc. The tick
- * marks where the month says spending should be; the pill says how far from it spending is. TalkBack
- * reads the whole gauge as one sentence.
+ * marks where the month says spending should be; the pill says how far from it spending is. An amount too
+ * long for the arc is short ("1.11 Cr"). TalkBack reads the whole gauge as one sentence, with the whole amount.
  */
 export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, testID, style }: BudgetGaugeProps) {
   // The "On pace" label is measured before it shows: it is hidden where it would stick out of the gauge.
@@ -73,7 +77,15 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
   const [endsHeight, setEndsHeight] = useState(0)
   const [startWidth, setStartWidth] = useState(0)
   const [endWidth, setEndWidth] = useState(0)
+  // The large amount shows in full when it fits between the two sides of the arc. Neither its line's place nor the
+  // width of either form depends on which of the two shows.
+  const [amountTop, setAmountTop] = useState(0)
+  const [amountWidth, setAmountWidth] = useState(0)
+  const [shortWidth, setShortWidth] = useState(0)
+  const [rupeeWidth, setRupeeWidth] = useState(0)
   const dialRef = useRef<ViewRef>(null)
+  const amountRef = useRef<ViewRef>(null)
+  const rupeeRef = useRef<TextRef>(null)
   const tickLabelRef = useRef<ViewRef>(null)
   const pillRef = useRef<ViewRef>(null)
   const endsRef = useRef<ViewRef>(null)
@@ -88,6 +100,8 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
   useLayoutEffect(() => {
     if (!drawn) return
     measureNow(dialRef.current, ({ width, height }) => setDial({ width, height }))
+    measureNow(amountRef.current, ({ y }) => setAmountTop(y))
+    measureNow(rupeeRef.current, ({ width }) => setRupeeWidth(width))
     measureNow(tickLabelRef.current, ({ width }) => setLabelWidth(width))
     measureNow(pillRef.current, ({ x, y, width, height }) => setPill({ x, y, width, height }))
     measureNow(endsRef.current, ({ height }) => setEndsHeight(height))
@@ -102,6 +116,11 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
   const isOver = state === 'over'
   const place = endsPlace(dial, pill, { height: endsHeight, startWidth, endWidth })
   const endsBelow = place === 'below'
+
+  const room = amountRoom(dial.width, amountTop, rupeeWidth)
+  const shortAmount = formatShortCurrency(spent, false)
+  const shownAmount = needsShort(amountWidth, shortWidth, room) ? shortAmount : amount(spent)
+  const isTooWide = !fitsIn(amountWidth, room)
 
   const ends = (
     <View
@@ -183,10 +202,18 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
         >
           Spent so far
         </Text>
-        <View style={styles.amount}>
+        <View
+          ref={amountRef}
+          testID={testID ? `${testID}-amount-row` : undefined}
+          style={styles.amount}
+          onLayout={(event) => setAmountTop(event.nativeEvent.layout.y)}
+        >
           <Text
+            ref={rupeeRef}
+            testID={testID ? `${testID}-rupee` : undefined}
             variant='headingSm'
             tone='subtle'
+            onLayout={(event) => setRupeeWidth(layoutWidth(event))}
           >
             ₹
           </Text>
@@ -194,10 +221,26 @@ export function BudgetGauge({ spent, budget, day, daysInMonth, onEditBudget, tes
             testID={testID ? `${testID}-amount` : undefined}
             variant='amountLg'
             tone={isOver ? 'danger' : 'primary'}
+            numberOfLines={isTooWide ? 1 : undefined}
+            // The short form, or an amount with no shorter one, gets smaller when it is still too long.
+            adjustsFontSizeToFit={isTooWide}
+            style={isTooWide && styles.amountWithin(room)}
           >
-            {amount(spent)}
+            {shownAmount}
           </Text>
         </View>
+        <WidthRuler
+          testID={testID ? `${testID}-amount-ruler` : undefined}
+          onWidth={setAmountWidth}
+        >
+          <Text variant='amountLg'>{amount(spent)}</Text>
+        </WidthRuler>
+        <WidthRuler
+          testID={testID ? `${testID}-short-ruler` : undefined}
+          onWidth={setShortWidth}
+        >
+          <Text variant='amountLg'>{shortAmount}</Text>
+        </WidthRuler>
         {onEditBudget ? (
           <Pressable
             testID={testID ? `${testID}-edit` : undefined}
