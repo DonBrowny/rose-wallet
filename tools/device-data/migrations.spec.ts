@@ -74,6 +74,23 @@ describe('applyMigrations', () => {
     expect(migrationRows(db)).toHaveLength(journal.length)
   })
 
+  it('starts every merchant of an older version on Automatic (0010), whatever category it is linked to', async () => {
+    const db = new DatabaseSync(':memory:')
+    applyMigrations(db, migrationsUpTo(readMigrations(), '0009'))
+    db.exec("INSERT INTO categories (id, name) VALUES (1, 'Food')")
+    db.exec("INSERT INTO merchants (id, name) VALUES (1, 'Swiggy')")
+    db.exec('INSERT INTO merchant_category_groups (merchant_id, category_id) VALUES (1, 1)')
+
+    await runAppMigrator(db)
+
+    expect({ ...db.prepare('SELECT * FROM merchants').get() }).toEqual({
+      id: 1,
+      name: 'Swiggy',
+      always_ask: 0,
+      chosen_category_id: null,
+    })
+  })
+
   it('writes the rows the app migrator writes', async () => {
     const built = new DatabaseSync(':memory:')
     applyMigrations(built, readMigrations())

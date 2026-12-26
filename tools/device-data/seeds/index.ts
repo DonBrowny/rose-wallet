@@ -6,6 +6,7 @@ import { freshInstall } from './fresh-install'
 import { gettingStarted } from './getting-started'
 import { legacyCategories } from './legacy-categories'
 import { manyCategories } from './many-categories'
+import { merchants } from './merchants'
 import { messageFormats } from './message-formats'
 import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
@@ -32,6 +33,7 @@ export const SEEDS: readonly Seed[] = [
   statements,
   smsOff,
   sureSpends,
+  merchants,
 ]
 
 export function findSeed(name: string): Seed {
