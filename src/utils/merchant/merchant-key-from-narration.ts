@@ -20,7 +20,7 @@ const UPI_DASH_NAME = /\bupi-([^-]+)-/i
 
 // A handle may contain "-", which is also the dash format's separator, so dash-format
 // narrations are split on "-" before the handle is looked for.
-const UPI_HANDLE = /[a-z0-9][a-z0-9._-]*@[a-z][a-z0-9]*/i
+export const UPI_HANDLE = /[a-z0-9][a-z0-9._-]*@[a-z][a-z0-9]*/i
 
 // SBI tail: "AT <branch code> <branch name>". The branch is the account's home branch
 // and is on every row, so it must never become a key.

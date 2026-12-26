@@ -2,7 +2,6 @@ import type { AppDb } from '@/services/database/app-db'
 import { getMerchantAliases, getMerchantAliasRejections } from '@/services/database/merchant-aliases-repository'
 import { getMerchantCategoryIds } from '@/services/database/merchant-category-groups-repository'
 import { getMerchants } from '@/services/database/merchants-repository'
-import { merchantKeyFromName } from '@/utils/merchant/merchant-key-from-name'
 import { isMerchantKey, merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { suggestMerchants, type AliasCandidate, type MerchantSuggestion } from '@/utils/merchant/suggest-merchants'
 
@@ -69,8 +68,7 @@ export async function loadKnownMerchants(db: AppDb): Promise<KnownMerchants> {
     const excluded = new Set(rejections.filter(({ aliasKey }) => aliasKey === key).map(({ merchantId }) => merchantId))
     const own = find(key)
     if (own) excluded.add(own.merchantId)
-    // A number, or a name in other letters, is never nearly another one.
-    const others = merchantKeyFromName(key) ? candidates.filter(({ merchantId }) => !excluded.has(merchantId)) : []
+    const others = candidates.filter(({ merchantId }) => !excluded.has(merchantId))
     const result = suggestMerchants(key, others).map((suggestion) => ({
       ...suggestion,
       name: nameById.get(suggestion.merchantId) ?? '',

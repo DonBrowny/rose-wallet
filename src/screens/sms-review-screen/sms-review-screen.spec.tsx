@@ -631,6 +631,17 @@ describe('a merchant whose name is new, but looks like one Rose knows', () => {
   })
 })
 
+it('shows another phone number at the same bank as itself, with no question and no category', async () => {
+  await fileUnder('9876543210@ybl', 'Bills')
+  arrive(upi('250.00', '9123456789@ybl'), 1)
+  await renderScreen()
+
+  expect(screen.getAllByText('9123456789@ybl')).not.toHaveLength(0)
+  expect(screen.queryByText('9876543210@ybl')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Other' })).toBeSelected()
+  expect(screen.queryByTestId('review-merchant')).toBeNull()
+})
+
 it('shows a merchant Rose knows by its own name, with its category', async () => {
   await fileUnder('Sunrise Dairy', 'Bills')
   await local.db.insert(merchantAliases).values({ aliasKey: 'sd foods', merchantId: 1 })

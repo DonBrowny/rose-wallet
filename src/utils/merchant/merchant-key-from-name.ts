@@ -6,6 +6,11 @@ const MASKED_NUMBER = /(^|[^a-z0-9])[0-9x*]*[x*]{2,}[0-9x* ]*?\d{2,4}(?![a-z0-9]
 // next, so they must not be part of a key. Short runs stay ("7 eleven").
 const LONG_DIGIT_RUN = /\d{4,}/g
 
+/** The name has a masked card or account number in it. */
+export function hasMaskedNumber(name: string): boolean {
+  return name.toLowerCase().search(MASKED_NUMBER) !== -1
+}
+
 /**
  * Merchant key from a clean merchant name (the SMS path), and the normalization every
  * other key goes through, so keys from different sources compare: lowercase, masked

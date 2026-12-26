@@ -71,6 +71,26 @@ describe('suggestMerchants', () => {
     expect(suggestions[0].score).toBe(1)
   })
 
+  it('suggests the merchant a UPI handle is named after, and one handle of a shop for another', () => {
+    const swiggy = [{ aliasKey: 'swiggy', merchantId: 1 }]
+    expect(suggestedIds('swiggy@icici', swiggy)).toEqual([1])
+    expect(suggestedIds('swiggy stores', [{ aliasKey: 'swiggy@icici', merchantId: 1 }])).toEqual([1])
+    expect(suggestedIds('swiggy@icici', [{ aliasKey: 'swiggy@ybl', merchantId: 1 }])).toEqual([1])
+  })
+
+  it.each([
+    ['9876543210@ybl', '9876543211@ybl'],
+    ['paytmqr281005050101@paytm', 'paytmqr281005050102@paytm'],
+    ['paytmqr281005050101@paytm', 'paytm'],
+    ['q123456789@ybl', 'q123456780@ybl'],
+    ['9876543210', '9876543211'],
+    ['a/c xx1234', 'a/c xx1235'],
+    ['ram@okhdfcbank', 'sita@okhdfcbank'],
+  ])('never suggests %s for %s, or the other way round', (one, other) => {
+    expect(suggestedIds(one, [{ aliasKey: other, merchantId: 1 }])).toEqual([])
+    expect(suggestedIds(other, [{ aliasKey: one, merchantId: 1 }])).toEqual([])
+  })
+
   it('returns nothing for an empty key', () => {
     expect(suggestMerchants('', ALIASES)).toEqual([])
   })

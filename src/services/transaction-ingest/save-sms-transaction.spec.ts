@@ -14,7 +14,9 @@ import { importStatement } from '@/services/statement-import/import-statement'
 import { mergeMerchantInto } from '@/services/statement-import/import-merchant-review'
 import { addMerchantAlias, rejectMerchantAlias } from '@/services/database/merchant-aliases-repository'
 import type { ParsedStatementRow } from '@/utils/statement/types'
+import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { asc, eq } from 'drizzle-orm'
+import { loadKnownMerchants } from './known-merchants'
 import { commitSmsSave, planSmsSave, saveSmsTransaction, undoSmsSave, type SmsSaveInput } from './save-sms-transaction'
 
 // Synthetic SMS and merchants only.
@@ -361,6 +363,48 @@ describe('saveSmsTransaction', () => {
 
       expect(second.merchantId).toBe(first.merchantId)
       expect(other.merchantId).not.toBe(first.merchantId)
+    })
+
+    it.each([
+      ['phone numbers', '9876543210@ybl', '9876543211@ybl'],
+      ['QR codes', 'paytmqr281005050101@paytm', 'paytmqr281005050102@paytm'],
+      ['accounts', 'A/c XX1234', 'A/c XX5678'],
+      ['names in two scripts', 'चाय SHOP', 'दूध SHOP'],
+    ])('stays apart from another payee, for %s that differ only in part', async (_, one, other) => {
+      const first = await saveSmsTransaction(db, await spend({ merchantName: one, isCategoryPicked: true }), neverAsk)
+      const known = await loadKnownMerchants(db)
+      expect(known.find(merchantLookupKey(other)!)).toBeNull()
+      expect(known.suggest(merchantLookupKey(other)!)).toEqual([])
+
+      const input = await spend({ merchantName: other, occurredAt: new Date(2026, 5, 9) })
+      const second = await saveSmsTransaction(db, input, neverAsk)
+      expect(second.merchantId).not.toBe(first.merchantId)
+      expect((await db.select().from(merchants)).map(({ name }) => name)).toEqual([one, other])
+    })
+
+    it('is one merchant for a UPI handle in an SMS and in a statement', async () => {
+      const sms = await saveSmsTransaction(db, await spend({ merchantName: '9876543210@ybl' }), neverAsk)
+      const { rows } = await importRows({
+        ...statementRow(90, '02', ''),
+        narration: 'UPI/DR/000000000001/9876543210/HDFC/9876543210@ybl',
+      })
+
+      expect(rows).toMatchObject([{ kind: 'insert', merchantId: sms.merchantId }])
+      expect(await aliases()).toEqual([['9876543210@ybl', sms.merchantId]])
+    })
+
+    it('is not found through an alias stored without its digits, but is by its own name', async () => {
+      const first = await addMerchant('9876543210@ybl')
+      await addMerchantAlias(db, 'ybl', first)
+
+      const other = await saveSmsTransaction(db, await spend({ merchantName: '9123456789@ybl' }), neverAsk)
+      const same = await saveSmsTransaction(
+        db,
+        await spend({ merchantName: '9876543210@ybl', occurredAt: new Date(2026, 5, 9) }),
+        neverAsk
+      )
+      expect(other.merchantId).not.toBe(first)
+      expect(same.merchantId).toBe(first)
     })
 
     it('learns the category only when the user picked it', async () => {

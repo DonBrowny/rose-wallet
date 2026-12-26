@@ -55,10 +55,10 @@ export async function rejectMerchantAlias(db: MerchantAliasDb, aliasKey: string,
 }
 
 /**
- * Fold `removedId` into `survivorId`: its aliases, the names the user said are not its own,
- * and its transactions move to the survivor, then it is deleted. The survivor's category wins: the removed merchant's category
- * links move over only when the survivor has none. Transactions keep their own
- * category_id.
+ * Fold `removedId` into `survivorId`: its aliases, the names the user said are not its own
+ * and its transactions move to the survivor, then it is deleted. The survivor's category
+ * wins: the removed merchant's category links move over only when the survivor has none.
+ * Transactions keep their own category_id.
  *
  * Note: drizzle's expo-sqlite driver commits as soon as the transaction callback first
  * awaits, so on device this is not atomic. Each step can be re-run, so calling merge
