@@ -87,8 +87,13 @@ export const NewSpends: Story = {
   args: { currentCategoryId: null, pastExpenseCount: null, wording: newSpendsWording('Swiggy') },
 }
 
-/** The merchant has no other expense yet: the switch speaks of new ones only. */
+/** The merchant has no other expense yet: the switch speaks of new ones only, which start there but are asked about. */
 export const FirstFromMerchant: Story = { args: { pastExpenseCount: 0 } }
+
+/** The user set the merchant to Always ask: its other expenses move, and Rose still asks about new ones. */
+export const AlwaysAsk: Story = {
+  args: { merchantName: 'Paytm', pastExpenseCount: 3, merchantSetting: 'always-ask' },
+}
 
 /** An expense with no merchant: no switch. */
 export const NoMerchant: Story = { args: { merchantName: 'Unknown', pastExpenseCount: null } }

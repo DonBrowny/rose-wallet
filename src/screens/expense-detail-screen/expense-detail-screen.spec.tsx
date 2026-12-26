@@ -1,6 +1,7 @@
 import type { Category } from '@/db/schema'
 import { getAllCategories } from '@/services/database/categories-repository'
 import { recategoriseExpense } from '@/services/database/merchant-category-groups-repository'
+import { getMerchantSetting } from '@/services/database/merchants-repository'
 import {
   countMerchantExpenses,
   deleteTransaction,
@@ -22,6 +23,7 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/transactions-repository')
+jest.mock('@/services/database/merchants-repository')
 jest.mock('@/services/database/categories-repository')
 jest.mock('@/services/database/merchant-category-groups-repository')
 
@@ -57,6 +59,7 @@ beforeEach(() => {
   jest.mocked(restoreTransaction).mockResolvedValue()
   jest.mocked(getAllCategories).mockResolvedValue(CATEGORIES)
   jest.mocked(countMerchantExpenses).mockResolvedValue(6)
+  jest.mocked(getMerchantSetting).mockResolvedValue('automatic')
   jest.mocked(recategoriseExpense).mockResolvedValue()
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
@@ -166,7 +169,7 @@ describe('ExpenseDetailScreen', () => {
 
   async function openSheet() {
     await fireEvent.press(screen.getByRole('button', { name: 'Recategorise' }))
-    await screen.findByText('6 past expenses, and new ones as they arrive')
+    await screen.findByText(/^6 past expenses, and new ones/)
   }
 
   it('opens Recategorise with the user’s categories, the current one chosen, and the merchant’s past expenses', async () => {
@@ -177,6 +180,15 @@ describe('ExpenseDetailScreen', () => {
     expect(screen.getByText('Recategorise · SUNRISE DAIRY')).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'Other' }).props.accessibilityState).toEqual({ checked: true })
     expect(screen.getByRole('radio', { name: 'Groceries' })).toBeTruthy()
+  })
+
+  it('says that Rose still asks about new ones when the user set the merchant to Always ask', async () => {
+    jest.mocked(getMerchantSetting).mockResolvedValue('always-ask')
+    await renderScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Recategorise' }))
+
+    expect(await screen.findByText('6 past expenses. Rose still asks about new ones')).toBeTruthy()
+    expect(getMerchantSetting).toHaveBeenCalledWith(undefined, 3)
   })
 
   it('with the switch off, moves this expense only and refreshes every list and total', async () => {

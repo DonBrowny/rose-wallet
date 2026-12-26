@@ -41,7 +41,7 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
   // The switch moves the saved merchant's expenses: it is left out once the merchant is renamed.
   const isSameMerchant = merchant.trim() === expense.merchantName
   const merchantId = isSameMerchant ? switchMerchantId(expense) : null
-  const pastExpenseCount = useMerchantExpenseCount(merchantId, expense.id).data
+  const past = useMerchantExpenseCount(merchantId, expense.id).data
 
   const categoryId = moved?.categoryId ?? expense.categoryId ?? null
   const chosen = moved ? categories.find((category) => category.id === moved.categoryId) : undefined
@@ -82,7 +82,8 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
       recategorise={{
         visible: recategorising,
         categories,
-        pastExpenseCount: merchantId === null ? null : (pastExpenseCount ?? null),
+        pastExpenseCount: merchantId === null ? null : (past?.count ?? null),
+        merchantSetting: past?.setting,
         onClose: () => setRecategorising(false),
         onCreateCategory: createCategory,
         onMove: (id, allFromMerchant) => setMoved({ categoryId: id, allFromMerchant }),

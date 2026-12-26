@@ -2,7 +2,7 @@ import type { Category } from '@/db/schema'
 import { getAllCategories } from '@/services/database/categories-repository'
 import { findMerchantByAnyName } from '@/services/database/merchant-aliases-repository'
 import { setMerchantCategory } from '@/services/database/merchant-category-groups-repository'
-import { getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
+import { getMerchantSetting, getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
 import {
   countMerchantExpenses,
   fetchExpenseDetail,
@@ -62,6 +62,7 @@ beforeEach(() => {
   jest.mocked(getOrCreateMerchantIdByName).mockResolvedValue(11)
   jest.mocked(getAllCategories).mockResolvedValue(CATEGORIES)
   jest.mocked(countMerchantExpenses).mockResolvedValue(6)
+  jest.mocked(getMerchantSetting).mockResolvedValue('automatic')
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
 
@@ -104,11 +105,19 @@ describe('ExpenseEditScreen', () => {
 
   async function moveTo(name: string, allFromMerchant: boolean) {
     await fireEvent.press(screen.getByTestId('edit-category'))
-    await screen.findByText('6 past expenses, and new ones as they arrive')
+    await screen.findByText(/^6 past expenses, and new ones/)
     await fireEvent.press(screen.getByRole('radio', { name }))
     if (allFromMerchant) await fireEvent.press(screen.getByRole('switch'))
     await fireEvent.press(screen.getByTestId('recategorise-move'))
   }
+
+  it('says that Rose still asks about new ones when the user set the merchant to Always ask', async () => {
+    jest.mocked(getMerchantSetting).mockResolvedValue('always-ask')
+    await renderScreen()
+    await fireEvent.press(screen.getByTestId('edit-category'))
+
+    expect(await screen.findByText('6 past expenses. Rose still asks about new ones')).toBeTruthy()
+  })
 
   it('saves the merchant, the category chosen in the sheet and the amount, refreshes the lists, and goes back', async () => {
     const invalidate = jest.spyOn(queryClient, 'invalidateQueries')

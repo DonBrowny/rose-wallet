@@ -129,6 +129,7 @@ The SMS parsing system is the core of the app, consisting of several services:
 
 - **Names**: a merchant is found by its own name and by its aliases. `renameMerchant()` keeps the old name as an alias, because messages still have it. `removeMerchantAlias()` also remembers the name as rejected, so that nothing asks about it again. A name another merchant has leads to Combine, never to a second merchant with it.
 - **Combine** (`mergeMerchants()`): the merchant whose page is open stays, with its name. Its setting stays too, unless it is Automatic: then it takes the other's. `combineQuestion()` says all of it first, because it can't be undone. The names move first and the other merchant goes last, so a combine cut short leaves the other in the list, and combining them again finishes (`tools/device-data/combine-cut-short.spec.ts`)
+- **"Also use for all expenses from …"** changes a chosen category, and leaves Automatic and Always ask as they are. `pastExpensesLine()` says what happens to new spends for each setting; `find-sure-spends.spec.ts` checks it against what a scan then does
 - A deleted category that a merchant had as its chosen one makes it Automatic again, not Other. The old shared "Unknown" and names with nothing in them are in no list (`merchantLookupKey()` is null)
 
 ### Pattern Discovery System

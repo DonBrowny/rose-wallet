@@ -386,3 +386,24 @@ tags:
       STORY: organisms-recategorisesheet--new-spends
       THEME: extraDark
       CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--always-ask in light
+    env:
+      STORY: organisms-recategorisesheet--always-ask
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--always-ask in dark
+    env:
+      STORY: organisms-recategorisesheet--always-ask
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--always-ask in extraDark
+    env:
+      STORY: organisms-recategorisesheet--always-ask
+      THEME: extraDark
+      CROP: recategorise-sheet

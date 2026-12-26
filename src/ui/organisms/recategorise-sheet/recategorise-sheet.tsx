@@ -11,6 +11,8 @@ import type { CategoryLook } from '@/utils/category/category-look'
 import { searchCategories, usesCategorySearch } from '@/utils/category/category-search'
 import { closeCategoryMatch } from '@/utils/category/close-category-match'
 import { newCategoryLook } from '@/utils/category/next-color-slot'
+import { isNeutralCategoryName } from '@/utils/category/built-in-look'
+import { SURE_SAME_MERCHANT, type MerchantCategorySetting } from '@/utils/expense/sure-category'
 import { useRef, useState } from 'react'
 import { View } from 'react-native'
 import { RECATEGORISE_COLUMNS, styles } from './recategorise-sheet.styles'
@@ -57,6 +59,8 @@ export interface RecategoriseSheetProps {
    * out (an expense with no merchant).
    */
   pastExpenseCount: number | null
+  /** What the user set for the merchant's new spends: the switch says what happens to those. Defaults to automatic. */
+  merchantSetting?: MerchantCategorySetting
   /** Defaults to moving an expense of the merchant. */
   wording?: RecategoriseWording
   onClose: () => void
@@ -80,15 +84,24 @@ export interface RecategoriseSheetProps {
 /** The sheet's state and data, as a screen passes them to the view the sheet opens over. */
 export type RecategoriseState = Pick<
   RecategoriseSheetProps,
-  'visible' | 'categories' | 'pastExpenseCount' | 'onClose' | 'onMove' | 'onCreateCategory'
+  'visible' | 'categories' | 'pastExpenseCount' | 'merchantSetting' | 'onClose' | 'onMove' | 'onCreateCategory'
 >
 
 type Cell = PickerCategory | 'new'
 
-/** "6 past expenses, and new ones as they arrive". */
-export function pastExpensesLine(count: number): string {
-  if (count === 0) return 'New ones as they arrive'
-  return `${count} past expense${count === 1 ? '' : 's'}, and new ones as they arrive`
+/**
+ * What the switch does: the merchant's other expenses move, and what happens to its new ones, which is not the same for
+ * each setting. "6 past expenses, and new ones as they arrive" when a scan then files them there (sureCategory): the user
+ * chose the category for the merchant, or it has enough expenses, all in one category that is not Other.
+ */
+export function pastExpensesLine(count: number, setting: MerchantCategorySetting, categoryName?: string): string {
+  const past = `${count} past expense${count === 1 ? '' : 's'}`
+  if (setting === 'always-ask') return `${past}. Rose still asks about new ones`
+
+  const isLearned = count + 1 >= SURE_SAME_MERCHANT && !isNeutralCategoryName(categoryName ?? '')
+  const isFiled = setting !== 'automatic' || isLearned
+  if (count === 0) return isFiled ? 'New ones as they arrive' : 'New ones start there'
+  return `${past}, and new ones ${isFiled ? 'as they arrive' : 'start there'}`
 }
 
 /**
@@ -108,6 +121,7 @@ export function RecategoriseSheet({
   categories,
   currentCategoryId,
   pastExpenseCount,
+  merchantSetting = 'automatic',
   wording = {
     label: `Recategorise · ${merchantName}`,
     title: 'Move to a category',
@@ -142,6 +156,8 @@ export function RecategoriseSheet({
   const selectedId = chosenId ?? currentCategoryId
   const selected = shown.find((category) => category.id === selectedId)
   const canMove = !!selected && (selected.id !== currentCategoryId || allFromMerchant)
+  // For a merchant that is always asked about, with no other expenses, the switch would do nothing.
+  const hasSwitch = pastExpenseCount !== null && (merchantSetting !== 'always-ask' || pastExpenseCount > 0)
   const canCreate = draft.trim().length > 0 && !busy
 
   function close() {
@@ -334,16 +350,16 @@ export function RecategoriseSheet({
           Rose couldn’t add the category. Try again.
         </Text>
       ) : null}
-      {pastExpenseCount === null ? null : (
+      {hasSwitch ? (
         <ToggleRow
           testID='recategorise-all'
           label={`Also use for all expenses from ${merchantName}`}
-          description={pastExpensesLine(pastExpenseCount)}
+          description={pastExpensesLine(pastExpenseCount, merchantSetting, selected?.name)}
           value={allFromMerchant}
           onValueChange={setAllFromMerchant}
           style={styles.switch}
         />
-      )}
+      ) : null}
     </BottomSheet>
   )
 }
