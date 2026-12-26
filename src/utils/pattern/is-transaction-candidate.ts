@@ -2,7 +2,9 @@ import { TRANSACTION_TYPE, type TransactionType } from '@/db/schema'
 
 const RX_FAILURE = /\b(failed|declined|rejected|unsuccessful|could\s+not\s+be\s+processed)\b/i
 const RX_FUTURE =
-  /\b(will\s+be\s+(?:auto(?:matically)?[-\s]*)?(?:debited|credited|charged)|scheduled\s+(?:on|for)|autopay|auto[-\s]?pay|standing\s+instruction|due\s+(?:on|by)|total\s+(?:amount\s+)?due|min(?:imum)?\s+(?:amount\s+)?due|payment\s+reminder)\b/i
+  /\b(will\s+be\s+(?:debited|credited|charged)|scheduled\s+(?:on|for)|autopay|auto[-\s]?pay|standing\s+instruction|due\s+(?:on|by)|total\s+(?:amount\s+)?due|min(?:imum)?\s+(?:amount\s+)?due|payment\s+reminder)\b/i
+// A payment to come, also named under one that is finished: "Rs.299 debited … Next payment will be auto debited on 01-Jan".
+const RX_AUTO_DEBIT_TO_COME = /\bwill\s+be\s+auto(?:matically)?[-\s]*(?:debited|credited|charged)\b/gi
 const RX_DEBIT_VERB =
   /\b(debited|paid|paying|spent|purchased?|withdraw(?:n|al)|sent|transferred|charged|deducted|money\s+transfer|payment\s+successful|thank\s+you\s+for\s+using)\b/i
 const RX_CREDIT_VERB = /\b(credited|received|deposited|refund(?:ed)?|cashback|reversed)\b/i
@@ -15,11 +17,12 @@ const RX_AMOUNT_CUE =
 /**
  * Cheap rule-based triage: does this SMS look like a completed transaction?
  * Returns the transaction direction, or null for OTPs, promos, balance alerts,
- * failures, and future/scheduled payments. Deliberately permissive — a false
+ * failures, and future/scheduled payments. An auto debit to come does not count
+ * as one: only what else the message says. Deliberately permissive — a false
  * positive becomes a pattern the user rejects once; a false negative is invisible.
  */
 export function isTransactionCandidate(smsBody: string): TransactionType | null {
-  const body = String(smsBody ?? '')
+  const body = String(smsBody ?? '').replace(RX_AUTO_DEBIT_TO_COME, ' ')
   if (!body.trim()) return null
 
   if (RX_FAILURE.test(body)) return null

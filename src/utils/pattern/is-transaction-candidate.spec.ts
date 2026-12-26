@@ -36,6 +36,15 @@ describe('isTransactionCandidate', () => {
     expect(isTransactionCandidate('Rs.499 will be automatically charged to your card')).toBeNull()
   })
 
+  it.each([
+    'Rs.299 debited from a/c XX0000 for NETFLIX on 01-Dec. Next payment will be auto debited on 01-Jan.',
+    'Rs.299 paid to NETFLIX on 01-Dec-26. The next Rs.299 will be auto-debited on 01-Jan-27.',
+    'You spent Rs.299 at NETFLIX. Your plan will be automatically charged each month.',
+  ])('takes %p, a finished payment that names the next one, but a scan leaves it to the user', (body) => {
+    expect(isTransactionCandidate(body)).toBe('debit')
+    expect(isCompletedSpend(body)).toBe(false)
+  })
+
   it('rejects transaction verbs without an amount', () => {
     expect(isTransactionCandidate('Your complaint has been received and will be processed')).toBeNull()
   })

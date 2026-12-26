@@ -694,6 +694,15 @@ it('reads the last month first, and then from three days before the last scan', 
   ])
 })
 
+it('offers a finished payment that names the next one, never adds it, and offers no notice of a payment to come', async () => {
+  await knowSwiggy()
+  await addFormat('INR <AMT> debited from A/c XX0000 to <MERCHANT>. Next payment will be auto debited on 01-Jan-27.')
+  arrive('INR 299.00 debited from A/c XX0000 to SWIGGY. Next payment will be auto debited on 01-Jan-27.', 5)
+  arrive('INR 298.00 debited from A/c XX1111 at NETFLIX. Next plan of INR 298.00 will be auto debited on 02-Jan-27.', 4)
+  arrive('INR 297.00 will be auto debited from A/c XX0000 on 01-Jan-27 for SWIGGY.', 3)
+  expect(await scan()).toEqual({ added: [], waiting: [298, 299] })
+})
+
 describe('what the user set in Settings › Merchants', () => {
   it('is followed: a chosen category from the first spend on, and Always ask whatever Rose has learned', async () => {
     const garage = await addMerchant('Demo Garage')
