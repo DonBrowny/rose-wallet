@@ -30,7 +30,7 @@ A private expense tracker for Android. Rose adds up what you spend from bank SMS
 
 ## Features
 
-- **Bank SMS**: Rose reads transaction messages on the phone, and you confirm each spend before it counts.
+- **Bank SMS**: tap Scan messages, and Rose reads your bank messages on the phone. It adds the spends it is sure about, from what you filed before, and asks you about the rest. You can undo what it added.
 - **Message formats**: teach Rose how a bank writes its messages once, and it reads every message like it the same way.
 - **Statements**: import an Excel or CSV statement. Transactions Rose already has are not counted twice, and an import can be undone.
 - **Typed expenses**: cash, a split bill, anything the bank misses.
