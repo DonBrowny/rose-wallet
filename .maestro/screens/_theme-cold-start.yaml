@@ -26,11 +26,6 @@ name: A cold start in a theme
 - stopRecording
 - assertVisible:
     id: 'app-theme:${THEME}'
-# Home reads the inbox when it opens, and its banner comes after that. The two messages make sure there is one.
-- extendedWaitUntil:
-    visible:
-      id: 'home-review-banner'
-    timeout: 30000
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 'theme-${THEME}-on-${PHONE}-home'

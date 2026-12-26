@@ -57,13 +57,8 @@ tags:
       TEXT: 'SUNNY CRAFTS'
 - tapOn: 'Back'
 
-# Home's banner leads to the spends. The newest is on top; the OTP and the declined payment are no cards.
-- extendedWaitUntil:
-    visible:
-      id: 'home-review-banner'
-    timeout: 30000
-- tapOn:
-    id: 'home-review-banner'
+# A scan leads to the spends. No past expense makes Rose sure of one, so none is added by itself. The newest is on top; the OTP and the declined payment are no cards.
+- runFlow: _scan.yaml
 - extendedWaitUntil:
     visible: 'HAPPY TAILS'
     timeout: 30000

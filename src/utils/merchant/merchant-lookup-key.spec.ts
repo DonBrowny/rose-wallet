@@ -1,5 +1,5 @@
 import { merchantKeyFromNarration } from './merchant-key-from-narration'
-import { merchantLookupKey } from './merchant-lookup-key'
+import { isPartialKey, merchantLookupKey } from './merchant-lookup-key'
 
 it.each([
   ['Haldiram’s', 'haldirams'],
@@ -26,4 +26,18 @@ it.each([
 it('gives a handle the key a statement gives it', () => {
   const inStatement = merchantKeyFromNarration('UPI/DR/412345678902/9876543210/EXMP/gpay-98765432@okexample/UPI')
   expect(merchantLookupKey('GPAY-98765432@OKEXAMPLE')).toBe(inStatement)
+})
+
+it.each([
+  ['SWIGGY', false],
+  ['Haldiram’s', false],
+  ['7-Eleven', false],
+  ['9876543210@ybl', false],
+  ['9876543210', false],
+  ['A/c XX1234', false],
+  ['Savings account 12345678', true],
+  ['SWIGGY 12345', true],
+  ['Cafe@Park Street', true],
+])('says whether the key of %p leaves something out: %p', (name, isPartial) => {
+  expect(isPartialKey(name)).toBe(isPartial)
 })

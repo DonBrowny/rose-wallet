@@ -17,6 +17,7 @@ import {
 import { ensureMerchantCategoryGroup } from '@/services/database/merchant-category-groups-repository'
 import { deleteUnusedMerchant } from '@/services/database/merchants-repository'
 import { insertTransaction } from '@/services/database/transactions-repository'
+import type { InsertTransactionInput } from '@/types/expense'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { bankFromSender } from '@/utils/sms/bank-from-sender'
 import { extractAccountHint } from '@/utils/transaction-identity/extract-account-hint'
@@ -26,7 +27,8 @@ import { eq } from 'drizzle-orm'
 import { planIngest, type IngestRow } from './ingest-transactions'
 import { resolveMerchants } from './resolve-merchants'
 
-export interface SmsSaveInput {
+/** A spend or a payment read from an SMS. */
+export interface SmsTransaction {
   /** The SMS's sms_messages row. */
   smsId: number
   /** When the SMS arrived. */
@@ -39,13 +41,16 @@ export interface SmsSaveInput {
   currency?: string
   /** As read from the message. Blank or "Unknown" when it names none: the transaction then has no merchant. */
   merchantName: string
+  description?: string
+}
+
+export interface SmsSaveInput extends SmsTransaction {
   /** The merchant the user said the name is, when it is not one of its names yet. */
   sameAsMerchantId?: number
   /** The category shown when the user confirmed the SMS. */
   categoryName: string
   /** The user chose that category for this SMS. One they left as it was shown does not replace a recorded one. */
   isCategoryPicked: boolean
-  description?: string
 }
 
 /** The existing transaction an SMS is, or may be. */
@@ -219,22 +224,7 @@ export async function commitSmsSave(db: AppDb, plan: SmsSavePlan, answer: SmsSav
       }
     }
 
-    const row = toIngestRow(input)
-    const transactionId = await insertTransaction(tx, {
-      smsId: input.smsId,
-      amount: input.amount,
-      currency: input.currency ?? 'INR',
-      type: input.type,
-      description: input.description,
-      categoryId,
-      merchantId,
-      occurredAt: input.occurredAt,
-      source: TRANSACTION_SOURCE.Sms,
-      sourceId: input.smsId,
-      bank: row.bank,
-      account: row.account,
-      refNumber: row.ref,
-    })
+    const transactionId = await insertTransaction(tx, smsRow(input, { categoryId, merchantId }))
     return {
       status: 'committed',
       kind: 'inserted',
@@ -299,8 +289,30 @@ async function resolveMerchant(db: AppDb, { merchantName, sameAsMerchantId }: Sm
   return merchants.get(key)
 }
 
-function toIngestRow(
-  input: SmsSaveInput
+/** The transaction an SMS becomes. */
+export function smsRow(
+  sms: SmsTransaction,
+  filed: Pick<InsertTransactionInput, 'merchantId' | 'categoryId'>
+): InsertTransactionInput {
+  const { ref, account, bank } = toIngestRow(sms)
+  return {
+    ...filed,
+    smsId: sms.smsId,
+    amount: sms.amount,
+    currency: sms.currency ?? 'INR',
+    type: sms.type,
+    description: sms.description,
+    occurredAt: sms.occurredAt,
+    source: TRANSACTION_SOURCE.Sms,
+    sourceId: sms.smsId,
+    bank,
+    account,
+    refNumber: ref,
+  }
+}
+
+export function toIngestRow(
+  input: SmsTransaction
 ): IngestRow & { ref: string | null; account: string | null; bank: string | null } {
   return {
     amount: input.amount,

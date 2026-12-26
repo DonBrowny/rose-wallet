@@ -10,6 +10,8 @@ export interface AddExpenseSheetProps {
   onTypeExpense: () => void
   onScanMessages: () => void
   onImportStatement: () => void
+  /** How many spends from earlier scans wait for review. */
+  waiting?: number
 }
 
 /** The ways to add an expense (05-Home-add-sheet). */
@@ -19,6 +21,7 @@ export function AddExpenseSheet({
   onTypeExpense,
   onScanMessages,
   onImportStatement,
+  waiting = 0,
 }: AddExpenseSheetProps) {
   return (
     <BottomSheet
@@ -37,7 +40,9 @@ export function AddExpenseSheet({
         <SheetOption
           icon={SOURCES.sms.icon}
           title='Scan messages'
-          description='Bank alerts, read on this phone'
+          description={
+            waiting > 0 ? `${waiting.toLocaleString('en-IN')} waiting for review` : 'Bank alerts, read on this phone'
+          }
           onPress={onScanMessages}
         />
         <SheetOption

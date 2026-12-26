@@ -7,7 +7,7 @@ import {
 } from '@/services/transaction-ingest/save-sms-transaction'
 import { getDrizzleDb } from './db'
 import { ensurePatternSmsGroupLink } from './patterns-repository'
-import { updateSmsMatchStatusByIds } from './sms-messages-repository'
+import { returnSmsToReview, updateSmsMatchStatusByIds } from './sms-messages-repository'
 
 export type SavedExpense = SmsSaveResult & { smsId: number; patternId?: number }
 
@@ -75,6 +75,6 @@ export async function saveExpense(input: SaveExpense, options: SaveSmsOptions): 
 /** Takes back saveExpense: the expense goes, and the SMS waits for review again. */
 export async function undoSaveExpense({ smsId, undo }: SavedExpense): Promise<void> {
   // The SMS first: cut short in between, it is in the queue, and saving it again links the row that is still there.
-  await updateSmsMatchStatusByIds([smsId], SMS_MATCH_STATUS.Unmatched)
+  await returnSmsToReview(getDrizzleDb(), [smsId])
   await undoSmsSave(getDrizzleDb(), undo)
 }

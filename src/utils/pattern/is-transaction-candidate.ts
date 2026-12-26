@@ -6,6 +6,9 @@ const RX_FUTURE =
 const RX_DEBIT_VERB =
   /\b(debited|paid|paying|spent|purchased?|withdraw(?:n|al)|sent|transferred|charged|deducted|money\s+transfer|payment\s+successful|thank\s+you\s+for\s+using)\b/i
 const RX_CREDIT_VERB = /\b(credited|received|deposited|refund(?:ed)?|cashback|reversed)\b/i
+// The money came back, has not left yet, or never did. "Credited" is not here: banks write "debited; SWIGGY credited".
+const RX_NOT_SPENT =
+  /\b(revers(?:ed|al)|refund\w*|cancel(?:l?ed|lation)|pending|on\s+hold|initiated|in\s+(?:process|progress)|(?:under|being)\s+process\w*|request(?:ed|s)|returned|rolled\s+back|voided|charge\s?back|timed\s+out|expired|bounced|dishonou?red|denied|fail(?:s|ure)|(?:will|shall|would|to)\s+be\s+(?:debited|deducted|charged|paid|processed)|not\s+(?:yet\s+|been\s+)*(?:debited|deducted|charged|paid|processed|completed|successful))\b/i
 const RX_AMOUNT_CUE =
   /(?:₹|rs\.?|inr)\s*\d|\b\d[\d,]*(?:\.\d{1,2})?\s*(?:inr|rs)\b|\b(?:debited|credited|paid|received|charged)\s+(?:by|of|for|with)?\s*(?:₹|rs\.?|inr)?\s*\d/i
 
@@ -26,4 +29,9 @@ export function isTransactionCandidate(smsBody: string): TransactionType | null 
   if (RX_DEBIT_VERB.test(body)) return TRANSACTION_TYPE.Debit
   if (RX_CREDIT_VERB.test(body)) return TRANSACTION_TYPE.Credit
   return null
+}
+
+/** The SMS says that money was spent, and nothing that puts it in doubt: a reversal, a refund, a payment on hold. */
+export function isCompletedSpend(smsBody: string): boolean {
+  return isTransactionCandidate(smsBody) === TRANSACTION_TYPE.Debit && !RX_NOT_SPENT.test(smsBody)
 }

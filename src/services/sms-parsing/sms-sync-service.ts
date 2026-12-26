@@ -81,6 +81,11 @@ export class SmsSyncService {
     return { ...(await this.triageQueue(context)), totalRead: readResult.sms.length }
   }
 
+  /** Triages stored messages, and changes nothing about them. */
+  static async triageStored(rows: readonly QueuedSms[]): Promise<SyncResult> {
+    return triageSms(rows.map(queuedSmsToMessage), await this.buildContext())
+  }
+
   /** Triages the stored queue without reading the phone's messages, so it needs no SMS access. */
   static async triageQueue(context?: TriageContext): Promise<SyncResult> {
     const queue = await getUnmatchedSms()

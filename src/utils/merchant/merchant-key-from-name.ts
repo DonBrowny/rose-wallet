@@ -11,6 +11,11 @@ export function hasMaskedNumber(name: string): boolean {
   return name.toLowerCase().search(MASKED_NUMBER) !== -1
 }
 
+/** The name has a number in it that merchantKeyFromName drops. */
+export function hasLongNumber(name: string): boolean {
+  return name.search(LONG_DIGIT_RUN) !== -1
+}
+
 /**
  * Merchant key from a clean merchant name (the SMS path), and the normalization every
  * other key goes through, so keys from different sources compare: lowercase, masked

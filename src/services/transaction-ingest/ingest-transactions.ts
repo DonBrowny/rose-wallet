@@ -139,13 +139,14 @@ export type CommitResult =
   /** The ledger changed since the plan for these rows (positions); nothing was written. Plan again. */
   | { status: 'stale'; changedRows: number[] }
 
-interface PreparedRow extends ReconcileTransaction {
+export interface PreparedRow extends ReconcileTransaction {
   row: IngestRow
   refNumber: string | undefined
   merchantKey: string | null
 }
 
-interface LoadedTransaction extends ExistingTransaction {
+/** A transaction of the ledger, to compare rows with. */
+export interface LoadedTransaction extends ExistingTransaction {
   merchantId: number | null
 }
 
@@ -314,7 +315,7 @@ function sameDecision(a: PlannedRow, b: PlannedRow | undefined): boolean {
   return a.existingId === b.existingId && a.confidence === b.confidence && a.needsReview === b.needsReview
 }
 
-function prepareRow(row: IngestRow): PreparedRow {
+export function prepareRow(row: IngestRow): PreparedRow {
   return {
     row,
     amount: row.amount,
@@ -333,7 +334,12 @@ function merchantKeyOf({ merchantName, narration }: IngestRow): string | null {
   return key && isMerchantKey(key) ? key : null
 }
 
-async function loadExisting(db: AppDb, rows: readonly PreparedRow[], windowDays: number): Promise<LoadedTransaction[]> {
+/** The top-level transactions on the days of these rows, and up to `windowDays` around them. Deleted ones too. */
+export async function loadExisting(
+  db: AppDb,
+  rows: readonly PreparedRow[],
+  windowDays: number
+): Promise<LoadedTransaction[]> {
   const dates = rows.map((row) => row.date).sort()
   const from = localDateFromCalendarDate(dates[0], -windowDays, 0)
   const to = localDateFromCalendarDate(dates[dates.length - 1], windowDays + 1, 0)

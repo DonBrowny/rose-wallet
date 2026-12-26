@@ -61,7 +61,7 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** All three of Home. */
+/** Three, one more than Home has. */
 export const Playground: Story = {}
 
 /** The month is within budget. */

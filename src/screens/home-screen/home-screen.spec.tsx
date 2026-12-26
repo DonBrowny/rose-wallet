@@ -8,11 +8,12 @@ import {
   fetchExpensesByMonth,
   fetchRecentExpenses,
 } from '@/services/database/transactions-repository'
-import { countReviewedFormats } from '@/services/database/patterns-repository'
+import { countReviewedFormats, getPatterns } from '@/services/database/patterns-repository'
+import { getTakenBackSms } from '@/services/database/sms-messages-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
-import { SmsReadError } from '@/services/sms-parsing/sms-read-error'
 import { SmsSyncService, type SyncResult } from '@/services/sms-parsing/sms-sync-service'
+import { findSureSpends } from '@/services/transaction-ingest/find-sure-spends'
 import { answerMeasure } from '@/test-utils/answer-measure'
 import type { Expense } from '@/types/expense'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
@@ -35,10 +36,12 @@ jest.mock('expo-router', () => ({
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/categories-repository')
 jest.mock('@/services/database/patterns-repository')
+jest.mock('@/services/database/sms-messages-repository')
+jest.mock('@/services/transaction-ingest/find-sure-spends')
 jest.mock('@/services/database/transactions-repository')
 jest.mock('@/services/sms-parsing/allow-sms-access')
 jest.mock('@/services/sms-parsing/sms-sync-service', () => ({
-  SmsSyncService: { syncWithQueue: jest.fn(), triageQueue: jest.fn() },
+  SmsSyncService: { syncWithQueue: jest.fn(), triageQueue: jest.fn(), triageStored: jest.fn() },
 }))
 jest.mock('@/services/sms-parsing/sms-permission-service', () => ({
   SMSPermissionService: { checkPermission: jest.fn() },
@@ -81,6 +84,9 @@ beforeEach(() => {
   endTour()
   setSmsAccess(true)
   setQueue(0)
+  jest.mocked(findSureSpends).mockResolvedValue([])
+  jest.mocked(getPatterns).mockResolvedValue({ active: [], rejected: [] })
+  jest.mocked(getTakenBackSms).mockResolvedValue([])
   jest.mocked(getFavoriteCategories).mockResolvedValue([food, bills])
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
@@ -104,6 +110,7 @@ function setQueue(length: number) {
   const result = { extracted, candidates: [], heldBack: [], ignored: 0, totalRead: length } as unknown as SyncResult
   jest.mocked(SmsSyncService.syncWithQueue).mockResolvedValue(result)
   jest.mocked(SmsSyncService.triageQueue).mockResolvedValue(result)
+  jest.mocked(SmsSyncService.triageStored).mockResolvedValue({ ...result, extracted: [] })
 }
 
 async function renderHome(expenses: Expense[]) {
@@ -128,17 +135,6 @@ describe('HomeScreen', () => {
     expect(screen.getByLabelText('Food, ₹42,800, 100% of this month')).toBeTruthy()
     await fireEvent.press(screen.getByText('All'))
     expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/categories')
-  })
-
-  it('goes on as ever when the new messages cannot be read, with those that wait', async () => {
-    jest.spyOn(console, 'warn').mockImplementation(() => {})
-    setQueue(2)
-    jest.mocked(SmsSyncService.syncWithQueue).mockRejectedValue(new SmsReadError('no cursor'))
-    await renderHome([expense(1, 480, TODAY)])
-
-    expect(screen.getByTestId('home-review-banner')).toBeTruthy()
-    expect(screen.getByLabelText(/^Merchant 1/)).toBeTruthy()
-    expect(screen.queryByText('Something went wrong')).toBeNull()
   })
 
   it('opens a recent expense, and the whole month', async () => {
@@ -230,26 +226,46 @@ describe('HomeScreen', () => {
     expect(screen.queryByTestId('home-sms-banner')).toBeNull()
   })
 
-  it('leads to the messages that wait for review, and reads new ones when the app comes back', async () => {
-    setQueue(2)
+  it('reads no messages when it opens, when it is shown again, or when the app comes back', async () => {
     await renderHome([expense(1, 1000, EARLIER)])
-
-    await fireEvent.press(screen.getByText('2 messages read on-device'))
-    expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/add-expense')
-
-    setQueue(3)
     jest.setSystemTime(new Date(2026, 7, 18, 10))
     await act(() => changeAppState('active'))
     await act(() => jest.advanceTimersByTimeAsync(10))
-    expect(screen.getByText('3 messages read on-device')).toBeTruthy()
+    await screen.unmount()
+    await renderHome([expense(1, 1000, EARLIER)])
+
+    expect(SmsSyncService.syncWithQueue).not.toHaveBeenCalled()
+    expect(SmsSyncService.triageQueue).toHaveBeenCalled()
   })
 
-  it('shows the month when the messages cannot be read', async () => {
-    jest.mocked(SmsSyncService.syncWithQueue).mockRejectedValue(new Error('SMS reading is not available'))
+  it.each([
+    ['the add sheet', [expense(1, 1000, EARLIER)], 'Scan messages'],
+    ['the ways in of an empty Home', [], 'Scan your bank SMS'],
+  ])('reads them on a tap on "Scan messages", from %s', async (_, expenses, option) => {
+    await renderHome(expenses)
+    if (expenses.length > 0) await fireEvent.press(screen.getByTestId('home-add'))
+    await fireEvent.press(screen.getByText(option))
+    await act(() => jest.advanceTimersByTimeAsync(10))
+
+    expect(SmsSyncService.syncWithQueue).toHaveBeenCalledTimes(1)
+    expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/add-expense')
+  })
+
+  it('says on the add sheet how many spends wait, and nothing about it on Home', async () => {
+    setQueue(3)
+    await renderHome([expense(1, 1000, EARLIER)])
+    expect(screen.queryByText(/messages read|waiting/)).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('home-add'))
+    expect(screen.getByRole('button', { name: 'Scan messages, 3 waiting for review' })).toBeTruthy()
+  })
+
+  it('shows the month when the waiting messages cannot be read', async () => {
+    jest.mocked(SmsSyncService.triageQueue).mockRejectedValue(new Error('disk I/O error'))
     await renderHome([expense(1, 1000, EARLIER)])
 
     expect(screen.getByTestId('home-gauge')).toBeTruthy()
-    expect(screen.queryByText(/not available/)).toBeNull()
+    expect(screen.queryByText(/disk/)).toBeNull()
   })
 
   it('hides the SMS banner on Not now', async () => {
@@ -261,15 +277,14 @@ describe('HomeScreen', () => {
 
   it('stacks its banners, and moves the next one up on Not now', async () => {
     setSmsAccess(false)
-    setQueue(2)
     await renderHome([expense(1, 64300, EARLIER)])
-    expect(screen.getByLabelText(/^Rose isn’t reading your bank SMS.* 2 more notices$/)).toBeTruthy()
-    expect(screen.queryByTestId('home-review-banner')).toBeNull()
+    expect(screen.getByLabelText(/^Rose isn’t reading your bank SMS.* 1 more notice$/)).toBeTruthy()
+    expect(screen.queryByTestId('home-over-banner')).toBeNull()
 
     await fireEvent.press(screen.getByText('Not now'))
     expect(screen.queryByTestId('home-sms-banner')).toBeNull()
-    await fireEvent.press(screen.getByRole('button', { name: /^2 messages read on-device, .* 1 more notice$/ }))
-    expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/add-expense')
+    await fireEvent.press(screen.getByRole('button', { name: /^August’s budget is used up, .* Adjust$/ }))
+    expect(screen.getByText('August budget')).toBeTruthy()
   })
 
   it('moves to the new month when the app comes back after midnight', async () => {

@@ -1,5 +1,7 @@
 import { TRANSACTION_TYPE, type TransactionType } from '@/db/schema'
-import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
+import { isCompletedSpend, isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
+import { extractWithTemplate } from '@/utils/pattern/extract-with-template'
+import { buildTemplateFromLabels } from '@/utils/pattern/build-template-from-labels'
 import { extractAccountHint } from '@/utils/transaction-identity/extract-account-hint'
 import { extractReferenceNumber } from '@/utils/transaction-identity/extract-reference-number'
 import { SMSDataExtractor } from './sms-data-extractor-service'
@@ -262,6 +264,7 @@ const NON_TRANSACTIONS: NonTxnEntry[] = [
 describe('SMS extraction corpus (anonymized real formats)', () => {
   it.each(TRANSACTIONS)('$label', (entry) => {
     expect(isTransactionCandidate(entry.body)).toBe(entry.type)
+    expect(isCompletedSpend(entry.body)).toBe(entry.type === TRANSACTION_TYPE.Debit)
 
     const intent = entry.type === TRANSACTION_TYPE.Credit ? 'income' : 'expense'
     const fields = SMSDataExtractor.extract(entry.body, intent)
@@ -276,5 +279,47 @@ describe('SMS extraction corpus (anonymized real formats)', () => {
   it.each([...TRANSACTIONS, ...NON_TRANSACTIONS])('$label: reference and account hint', (entry) => {
     expect(extractReferenceNumber(entry.body)).toBe(entry.reference)
     expect(extractAccountHint(entry.body)).toBe(entry.account)
+  })
+})
+
+/** The same message at another time: every number in it is another one, the month too. */
+function later(body: string): string {
+  return body
+    .replace(/[1-9]/g, (digit) => String((Number(digit) % 9) + 1))
+    .replace(/(\d[ -]?)(jan|feb|mar|may|aug|sep|oct|nov)(?=[ -]?\d)/gi, '$1Jun')
+}
+
+describe('a message format made from each of them', () => {
+  const formats = TRANSACTIONS.map(({ label, body, amount, merchant }) => ({
+    label,
+    body,
+    merchant,
+    later: later(body),
+    laterAmount: Number(later(String(amount))),
+    template: buildTemplateFromLabels([{ body, amount, merchant }])?.template ?? '',
+  }))
+
+  // In these two the merchant is part of a longer word, whose other parts change too.
+  const GLUED = ['hdfc upi debit with vpa inside Info blob', 'hdfc rtgs deposit, tilde-delimited fields']
+
+  it.each(formats.filter(({ label }) => !GLUED.includes(label)))(
+    '$label: reads a later message',
+    ({ template, later: body, laterAmount, merchant }) => {
+      expect(extractWithTemplate(template, body)).toEqual({
+        amount: laterAmount,
+        ...(merchant && { merchantRaw: later(merchant) }),
+      })
+    }
+  )
+
+  // Next to a date or a number that changed, as well as between words.
+  it.each(formats)('$label: does not read one that says more', ({ template, later: body, merchant }) => {
+    const words = body.split(' ')
+    for (let at = 1; at <= words.length; at += 1) {
+      const more = [...words.slice(0, at), 'has been reversed', ...words.slice(at)].join(' ')
+      const read = extractWithTemplate(template, more)
+      // Beside the merchant, new words are taken for a part of its name: then it is no merchant Rose knows.
+      if (read) expect([merchant && read.merchantRaw]).not.toEqual([merchant && later(merchant)])
+    }
   })
 })

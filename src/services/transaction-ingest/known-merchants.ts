@@ -9,6 +9,8 @@ export interface FoundMerchant {
   merchantId: number
   name: string
   categoryId: number | null
+  /** Every merchant with this name, itself first: before aliases existed, "Swiggy" and "SWIGGY" were two. */
+  namesakeIds: number[]
   /** Found by the merchant's name, not by an alias: the key is not yet its alias. */
   byName: boolean
 }
@@ -53,11 +55,13 @@ export async function loadKnownMerchants(db: AppDb): Promise<KnownMerchants> {
     const merchantId = byAlias ?? namesakes[0]
     if (merchantId === undefined) return null
     // Before the review looked names up here, a statement's "Swiggy" and a message's "SWIGGY" were two merchants.
-    const withCategory = [merchantId, ...namesakes].find((id) => categoryIds.has(id))
+    const namesakeIds = [...new Set([merchantId, ...namesakes])]
+    const withCategory = namesakeIds.find((id) => categoryIds.has(id))
     return {
       merchantId,
       name: nameById.get(merchantId) ?? '',
       categoryId: withCategory === undefined ? null : (categoryIds.get(withCategory) ?? null),
+      namesakeIds,
       byName: byAlias === undefined,
     }
   }

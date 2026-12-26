@@ -2,6 +2,7 @@ import * as schema from '@/db/schema'
 import { getFavoriteCategories } from '@/services/database/categories-repository'
 import { getDrizzleDb } from '@/services/database/db'
 import { fetchMessageFormats } from '@/services/database/message-formats-repository'
+import { getPatterns } from '@/services/database/patterns-repository'
 import {
   fetchCategoryTotals,
   fetchExpensesByMonth,
@@ -9,15 +10,18 @@ import {
   fetchRecentExpenses,
 } from '@/services/database/transactions-repository'
 import { recomputeStaleGroupingPatterns } from '@/services/migrations/normalizer-recompute-migration'
+import { findSureSpends } from '@/services/transaction-ingest/find-sure-spends'
 import { paceState } from '@/theme/pace'
 import { monthDays } from '@/utils/date/month-days'
 import { summarizeMonth } from '@/utils/expense/summarize-month'
+import { toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
 import { drizzle } from 'drizzle-orm/expo-sqlite/driver'
 import * as fs from 'fs'
 import { DatabaseSync } from 'node:sqlite'
 import * as os from 'os'
 import * as path from 'path'
 import { buildDatabase } from './build-db'
+import type { TestSms } from './device'
 import { lastAppliedMigration, readJournal } from './migrations'
 import { expoSqliteOn } from './node-expo-sqlite'
 import { paceSpend } from './pace-target'
@@ -28,6 +32,7 @@ import { messageFormats } from './seeds/message-formats'
 import { PACE_BUDGET, paceAhead, paceOn, paceUnder, splitAmount } from './seeds/pace'
 import { sixMonths } from './seeds/six-months'
 import { standard } from './seeds/standard'
+import { sureSpends } from './seeds/sure-spends'
 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 
@@ -193,4 +198,40 @@ describe('pace seeds', () => {
     expect(splitAmount(10001, [0.5, 0.25, 0.25])).toEqual([5000, 2500, 2501])
     expect(splitAmount(7, [1, 1, 1]).reduce((a, b) => a + b)).toBe(7)
   })
+})
+
+describe('sure-spends seed, read by the app', () => {
+  it.each(DAYS.map((day) => [day.toString(), day] as const))(
+    'makes Rose sure of the bill and the food of its messages, with their format approved, on %s',
+    async (_, now) => {
+      const app = asAppDb(build(sureSpends, now))
+      const file = path.join(__dirname, '../../.maestro/sms/sure-spends.json')
+      const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+      const sms = messages.map(({ sender, body }, index) => ({
+        id: String(index),
+        body: body.replace('<ACCOUNT>', '4821'),
+        address: sender,
+        date: now.getTime(),
+        read: true,
+        type: 1,
+      }))
+      const { active } = await getPatterns()
+      const { extracted } = triageSms(sms, { activeCandidates: toMatchCandidates(active), rejectedCandidates: [] })
+      const spends = extracted.map(({ amount, merchantRaw = '' }) => ({ amount, merchantRaw }))
+
+      expect(spends).toEqual([
+        { amount: 799, merchantRaw: 'DEMO WALLET' },
+        { amount: 512, merchantRaw: 'DEMO WALLET' },
+        { amount: 655, merchantRaw: 'DEMO GARAGE' },
+        { amount: 140, merchantRaw: 'DEMO TIFFIN' },
+      ])
+      expect(await findSureSpends(app, spends)).toEqual([
+        { merchantId: 2, namesakeIds: [2], categoryId: 2 },
+        null,
+        null,
+        { merchantId: 1, namesakeIds: [1], categoryId: 1 },
+      ])
+      expect(await fetchExpensesByMonth(app, now.getFullYear(), now.getMonth())).toEqual([])
+    }
+  )
 })

@@ -14,17 +14,13 @@ const {
   LastDay,
   OverBudget,
   OverBudgetSmsOff,
-  OverBudgetToReview,
-  SmsOffToReview,
-  ThreeBanners,
-  ThreeBannersNarrow,
-  ThreeBannersGettingStarted,
+  OverBudgetSmsOffNarrow,
+  OverBudgetSmsOffGettingStarted,
   LongAmounts,
   LongAmountsNarrow,
   NoBudget,
   NoBudgetNoExpenses,
   SmsOff,
-  ToReview,
   Failed,
   NoExpenses,
   Loading,
@@ -177,36 +173,14 @@ describe('HomeView', () => {
     expect(onDismissSms).toHaveBeenCalledTimes(1)
   })
 
-  it('leads to the messages that wait for review', async () => {
-    const onScanMessages = jest.fn()
-    await render(<ToReview onScanMessages={onScanMessages} />)
-    await fireEvent.press(
-      screen.getByRole('button', { name: '3 messages read on-device, Review before they join your ledger' })
-    )
-    expect(onScanMessages).toHaveBeenCalledTimes(1)
-
-    await screen.rerender(<ToReview toReview={1} />)
-    expect(screen.getByText('1 message read on-device')).toBeTruthy()
-    expect(screen.getByText('Review before it joins your ledger')).toBeTruthy()
-
-    await screen.rerender(<ToReview toReview={0} />)
-    expect(screen.queryByTestId('home-review-banner')).toBeNull()
-  })
-
   describe('more than one banner', () => {
     const front = () =>
-      screen
-        .getAllByTestId(/^home-(sms|review|over)-banner$/, { includeHiddenElements: true })
-        .map((n) => n.props.testID)
+      screen.getAllByTestId(/^home-(sms|over)-banner$/, { includeHiddenElements: true }).map((n) => n.props.testID)
     const edges = () => screen.queryAllByTestId(/^home-banners-behind-\d$/, { includeHiddenElements: true }).length
 
     it.each([
-      ['all three', ThreeBanners, 'home-sms-banner', 2],
-      ['SMS access and messages', SmsOffToReview, 'home-sms-banner', 1],
       ['SMS access and the budget', OverBudgetSmsOff, 'home-sms-banner', 1],
-      ['messages and the budget', OverBudgetToReview, 'home-review-banner', 1],
       ['SMS access alone', SmsOff, 'home-sms-banner', 0],
-      ['messages alone', ToReview, 'home-review-banner', 0],
       ['the budget alone', OverBudget, 'home-over-banner', 0],
     ])('draws the first in full and the edges of the others: %s', async (_, Story, first, others) => {
       await render(<Story />)
@@ -216,40 +190,29 @@ describe('HomeView', () => {
     })
 
     it('moves the next one up when the front one goes', async () => {
-      const { rerender } = await render(<ThreeBanners />)
+      const { rerender } = await render(<OverBudgetSmsOff />)
 
-      await rerender(<ThreeBanners smsOff={false} />)
-      expect([front(), edges()]).toEqual([['home-review-banner'], 1])
-
-      await rerender(
-        <ThreeBanners
-          smsOff={false}
-          toReview={0}
-        />
-      )
+      await rerender(<OverBudgetSmsOff smsOff={false} />)
       expect([front(), edges()]).toEqual([['home-over-banner'], 0])
-
-      await rerender(<ThreeBanners toReview={0} />)
-      expect([front(), edges()]).toEqual([['home-sms-banner'], 1])
     })
 
     it('has TalkBack say how many more there are', async () => {
-      const { rerender } = await render(<ThreeBanners />)
+      const { rerender } = await render(<OverBudgetSmsOff />)
       const names = () => talkBackStops(screen.container).map(({ name }) => name)
       expect(names().filter((name) => /more notice/.test(name))).toEqual([
-        expect.stringMatching(/^Rose isn’t reading your bank SMS, Expenses .* 2 more notices$/),
+        expect.stringMatching(/^Rose isn’t reading your bank SMS, Expenses .* 1 more notice$/),
       ])
-      expect(names().some((name) => /budget is used up,|messages read/.test(name))).toBe(false)
+      expect(names().some((name) => /budget is used up,/.test(name))).toBe(false)
 
-      await rerender(<ThreeBanners smsOff={false} />)
-      expect(names()).toContain('3 messages read on-device, Review before they join your ledger, 1 more notice')
+      await rerender(<OverBudgetSmsOff smsOff={false} />)
+      expect(names().filter((name) => /more notice/.test(name))).toEqual([])
     })
 
     it('keeps the buttons of the front one', async () => {
       const onDismissSms = jest.fn()
       const onEditBudget = jest.fn()
       await render(
-        <ThreeBanners
+        <OverBudgetSmsOff
           onDismissSms={onDismissSms}
           onEditBudget={onEditBudget}
         />
@@ -261,7 +224,7 @@ describe('HomeView', () => {
     })
 
     it('leaves the other parts where they are', async () => {
-      await render(<ThreeBannersGettingStarted />)
+      await render(<OverBudgetSmsOffGettingStarted />)
       const order = screen
         .getAllByTestId(/^(home-gauge|home-banners|getting-started|home-categories|home-recent)$/)
         .map(({ props }) => props.testID)
@@ -270,9 +233,9 @@ describe('HomeView', () => {
     })
 
     it('renders at 360 dp wide', async () => {
-      await render(<ThreeBannersNarrow />)
+      await render(<OverBudgetSmsOffNarrow />)
 
-      expect(edges()).toBe(2)
+      expect(edges()).toBe(1)
     })
   })
 

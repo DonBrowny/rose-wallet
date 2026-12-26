@@ -3,6 +3,7 @@ import { useGetMonthSummary } from '@/hooks/use-get-expenses-by-month'
 import { useGetRecentExpenses } from '@/hooks/use-get-recent-expenses'
 import { useGettingStarted } from '@/hooks/use-getting-started'
 import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
+import { useScanMessages } from '@/hooks/use-scan-messages'
 import { useSmsBanner } from '@/hooks/use-sms-banner'
 import { useSMSTransactions } from '@/hooks/use-sms-transactions'
 import { useToday } from '@/hooks/use-today'
@@ -23,7 +24,8 @@ export function HomeScreen() {
   const categories = useGetFavoriteCategories()
   const recent = useGetRecentExpenses()
   const smsBanner = useSmsBanner(now)
-  const toReview = useSMSTransactions(now)
+  const { data: waiting } = useSMSTransactions()
+  const scan = useScanMessages()
   const gettingStarted = useGettingStarted()
   // Home stays under the screens opened from it: its tip shows, and takes Android's Back, only on top.
   const isFocused = useIsFocused()
@@ -36,8 +38,12 @@ export function HomeScreen() {
   const isLoaded = queries.every((query) => query.data !== undefined)
 
   const typeExpense = () => router.push('/(shared)/manual-entry')
-  const scanMessages = () => router.push('/(shared)/add-expense')
   const importStatement = () => router.push('/(shared)/import-statement')
+
+  function scanMessages() {
+    scan()
+    router.push('/(shared)/add-expense')
+  }
 
   function startFormats() {
     showTip('formats')
@@ -63,7 +69,6 @@ export function HomeScreen() {
         categories={categories.data ?? []}
         recent={recent.data ?? []}
         smsOff={smsBanner.visible}
-        toReview={toReview.data?.spends.length}
         gettingStarted={
           gettingStarted.progress && {
             ...gettingStarted.progress,
@@ -95,6 +100,7 @@ export function HomeScreen() {
         onTypeExpense={() => openFromSheet(typeExpense)}
         onScanMessages={() => openFromSheet(scanMessages)}
         onImportStatement={() => openFromSheet(importStatement)}
+        waiting={waiting?.length}
       />
       <EditBudgetSheet
         visible={sheet === 'budget'}

@@ -10,7 +10,7 @@ import {
 import type { DistinctPattern } from '@/types/sms/transaction'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { NORMALIZER_VERSION } from '@/utils/pattern/normalize-sms-template'
-import { and, count, eq, gte, ne, sql } from 'drizzle-orm'
+import { and, count, eq, gte, inArray, ne, sql } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
 
 /** Stores new patterns and returns them. One that exists already keeps its template and its status. */
@@ -99,11 +99,23 @@ export async function insertPatternSmsLinks(links: NewPatternSmsGroup[]): Promis
 
 /** An SMS belongs to one pattern: one that has a link already keeps it. */
 export async function ensurePatternSmsGroupLink(patternId: number, smsId: number, confidence: number = 1.0) {
-  const db = getDrizzleDb()
-  const existing = await db.select().from(patternSmsGroup).where(eq(patternSmsGroup.smsId, smsId))
-  if (!existing[0]) {
-    await db.insert(patternSmsGroup).values({ patternId, smsId, confidence })
-  }
+  await ensurePatternSmsLinks([{ patternId, smsId, confidence }])
+}
+
+/** As ensurePatternSmsGroupLink, for several. */
+export async function ensurePatternSmsLinks(links: NewPatternSmsGroup[]): Promise<void> {
+  if (links.length === 0) return
+  const linked = await getDrizzleDb()
+    .select({ smsId: patternSmsGroup.smsId })
+    .from(patternSmsGroup)
+    .where(
+      inArray(
+        patternSmsGroup.smsId,
+        links.map(({ smsId }) => smsId)
+      )
+    )
+  const linkedIds = new Set(linked.map(({ smsId }) => smsId))
+  await insertPatternSmsLinks(links.filter(({ smsId }) => !linkedIds.has(smsId)))
 }
 
 /**

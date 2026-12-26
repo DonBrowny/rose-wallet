@@ -6,6 +6,7 @@ import {
   TRANSACTION_SOURCE,
   TRANSACTION_TYPE,
   transactions,
+  type NewTransaction,
   type Transaction,
 } from '@/db/schema'
 import type {
@@ -21,9 +22,11 @@ import { FilterOptions } from '@/types/filters'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
-import { and, asc, between, count, desc, eq, gte, inArray, isNull, ne, sum, type SQL } from 'drizzle-orm'
+import type { PastExpense } from '@/utils/expense/sure-category'
+import { and, asc, between, count, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sum, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { categoryLookColumns } from './category-look-columns'
+import { returnSmsToReview } from './sms-messages-repository'
 
 const DEFAULT_LIMIT = 5
 
@@ -73,25 +76,32 @@ export async function fetchTransactionSummaries(
 }
 
 export async function insertTransaction(db: AppDb, input: InsertTransactionInput): Promise<number> {
-  const [row] = await db
-    .insert(transactions)
-    .values({
-      smsId: input.smsId ?? null,
-      amount: input.amount,
-      currency: input.currency,
-      type: input.type,
-      description: input.description ?? null,
-      categoryId: input.categoryId,
-      merchantId: input.merchantId,
-      occurredAt: input.occurredAt,
-      source: input.source,
-      sourceId: input.sourceId ?? null,
-      bank: input.bank ?? null,
-      account: input.account ?? null,
-      refNumber: input.refNumber ?? null,
-    })
-    .returning({ id: transactions.id })
+  const [row] = await db.insert(transactions).values(toNewTransaction(input)).returning({ id: transactions.id })
   return row.id
+}
+
+/** Adds several in one statement: all of them, or none. */
+export async function insertTransactions(db: AppDb, inputs: readonly InsertTransactionInput[]): Promise<void> {
+  if (inputs.length > 0) await db.insert(transactions).values(inputs.map(toNewTransaction))
+}
+
+function toNewTransaction(input: InsertTransactionInput): NewTransaction {
+  return {
+    smsId: input.smsId ?? null,
+    amount: input.amount,
+    currency: input.currency,
+    type: input.type,
+    description: input.description ?? null,
+    categoryId: input.categoryId,
+    merchantId: input.merchantId,
+    occurredAt: input.occurredAt,
+    source: input.source,
+    sourceId: input.sourceId ?? null,
+    bank: input.bank ?? null,
+    account: input.account ?? null,
+    refNumber: input.refNumber ?? null,
+    addedByScanAt: input.addedByScanAt ?? null,
+  }
 }
 
 export async function updateTransaction(db: AppDb, input: UpdateTransactionInput): Promise<void> {
@@ -119,6 +129,21 @@ export async function countMerchantExpenses(db: AppDb, merchantId: number, excep
 export async function deleteTransaction(db: AppDb, id: number): Promise<void> {
   const now = new Date()
   await db.update(transactions).set({ deletedAt: now, updatedAt: now }).where(eq(transactions.id, id))
+}
+
+/**
+ * Takes expenses a scan added out of the ledger, and has their messages wait for review again. The row goes for good:
+ * soft-deleted, saving its message later would link it and never show. The messages come first: cut short in between,
+ * each spend is still counted once, and doing it again finishes the job.
+ */
+export async function takeBackScanned(db: AppDb, ids: readonly number[]): Promise<void> {
+  const added = and(inArray(transactions.id, [...ids]), isNotNull(transactions.addedByScanAt))
+  const rows = await db.select({ smsId: transactions.smsId }).from(transactions).where(added)
+  await returnSmsToReview(
+    db,
+    rows.flatMap(({ smsId }) => smsId ?? [])
+  )
+  await db.delete(transactions).where(added)
 }
 
 /** Undoes deleteTransaction. */
@@ -239,6 +264,44 @@ export async function fetchRecentExpenses(db: AppDb, limit: number = DEFAULT_LIM
     .limit(limit)
 
   return result.map(toExpense)
+}
+
+/** What the scan that started at `scanAt` added without asking, as it is now: without what was deleted or taken back. */
+export async function fetchScanAdditions(db: AppDb, scanAt: Date): Promise<Expense[]> {
+  const rows = await db
+    .select(listColumns)
+    .from(transactions)
+    .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
+    .leftJoin(categories, eq(transactions.categoryId, categories.id))
+    .where(and(countedExpenses(), eq(transactions.addedByScanAt, scanAt)))
+    .orderBy(desc(transactions.occurredAt), desc(transactions.id))
+  return rows.map(toExpense)
+}
+
+/** The amount and category of every counted expense of these merchants, by merchant, without those `exceptScan` added. */
+export async function fetchPastExpenses(
+  db: AppDb,
+  merchantIds: readonly number[],
+  exceptScan?: Date
+): Promise<Map<number, PastExpense[]>> {
+  const past = new Map<number, PastExpense[]>()
+  if (merchantIds.length === 0) return past
+  const rows = await db
+    .select({ merchantId: transactions.merchantId, amount: transactions.amount, categoryId: transactions.categoryId })
+    .from(transactions)
+    .where(
+      and(
+        countedExpenses(),
+        inArray(transactions.merchantId, [...merchantIds]),
+        exceptScan && or(isNull(transactions.addedByScanAt), ne(transactions.addedByScanAt, exceptScan))
+      )
+    )
+  for (const { merchantId, ...expense } of rows) {
+    const expenses = past.get(merchantId as number)
+    if (expenses) expenses.push(expense)
+    else past.set(merchantId as number, [expense])
+  }
+  return past
 }
 
 export async function fetchExpensesByMonth(db: AppDb, year: number, month: number): Promise<Expense[]> {

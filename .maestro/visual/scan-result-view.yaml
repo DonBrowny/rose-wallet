@@ -1,0 +1,112 @@
+# Visual test of what a scan added (#204): the row and the whole result, against their baselines.
+#
+#   pnpm test:visual scan-result-view           compare
+#   pnpm test:visual:update scan-result-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Scan result looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-scanaddedrow--states in light
+    env:
+      STORY: molecules-scanaddedrow--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-scanaddedrow--states in dark
+    env:
+      STORY: molecules-scanaddedrow--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-scanaddedrow--states in extraDark
+    env:
+      STORY: molecules-scanaddedrow--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--added-and-waiting in light
+    env:
+      STORY: organisms-scanresultview--added-and-waiting
+      THEME: light
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--added-and-waiting in dark
+    env:
+      STORY: organisms-scanresultview--added-and-waiting
+      THEME: dark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--added-and-waiting in extraDark
+    env:
+      STORY: organisms-scanresultview--added-and-waiting
+      THEME: extraDark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--one in light
+    env:
+      STORY: organisms-scanresultview--one
+      THEME: light
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--one in dark
+    env:
+      STORY: organisms-scanresultview--one
+      THEME: dark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--one in extraDark
+    env:
+      STORY: organisms-scanresultview--one
+      THEME: extraDark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--nothing-waits in light
+    env:
+      STORY: organisms-scanresultview--nothing-waits
+      THEME: light
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--nothing-waits in dark
+    env:
+      STORY: organisms-scanresultview--nothing-waits
+      THEME: dark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--nothing-waits in extraDark
+    env:
+      STORY: organisms-scanresultview--nothing-waits
+      THEME: extraDark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--narrow in light
+    env:
+      STORY: organisms-scanresultview--narrow
+      THEME: light
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--narrow in dark
+    env:
+      STORY: organisms-scanresultview--narrow
+      THEME: dark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--narrow in extraDark
+    env:
+      STORY: organisms-scanresultview--narrow
+      THEME: extraDark
+      CROP: scan-result-frame

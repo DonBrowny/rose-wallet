@@ -34,6 +34,7 @@ export const Playground: Story = {
           onTypeExpense={close}
           onScanMessages={close}
           onImportStatement={close}
+          waiting={args.waiting}
         />
       </BehindSheets>
     )
@@ -42,3 +43,6 @@ export const Playground: Story = {
 
 /** Open from the start, for the visual tests. */
 export const Open: Story = { ...Playground, args: { visible: true } }
+
+/** Spends from an earlier scan wait for review. */
+export const Waiting: Story = { ...Playground, args: { visible: true, waiting: 3 } }

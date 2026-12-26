@@ -1,4 +1,6 @@
 import { fetchExpensesByMonth } from '@/services/database/transactions-repository'
+import { fetchReviewQueue, type QueuedSpend } from '@/services/sms-parsing/review-queue'
+import { scanMessages } from '@/services/sms-parsing/scan-messages'
 import type { Expense } from '@/types/expense'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
@@ -15,6 +17,8 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/transactions-repository')
+jest.mock('@/services/sms-parsing/review-queue', () => ({ fetchReviewQueue: jest.fn() }))
+jest.mock('@/services/sms-parsing/scan-messages', () => ({ scanMessages: jest.fn() }))
 
 function expense(id: number, amount: number, occurredAt: Date): Expense {
   return {
@@ -34,6 +38,8 @@ let queryClient: QueryClient
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2026, 7, 18, 9, 30) })
   jest.clearAllMocks()
+  jest.mocked(fetchReviewQueue).mockResolvedValue([])
+  jest.mocked(scanMessages).mockResolvedValue({ inbox: 'read', hasAdded: false })
   mockParams = {}
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
@@ -138,5 +144,15 @@ describe('AllExpensesScreen', () => {
 
     expect(mockRouter.push).toHaveBeenCalledWith(href)
     expect(screen.queryByText(option)).toBeNull()
+    // Only "Scan messages" reads the phone's messages.
+    expect(scanMessages).toHaveBeenCalledTimes(option === 'Scan messages' ? 1 : 0)
+  })
+
+  it('says on the add sheet how many spends wait', async () => {
+    jest.mocked(fetchExpensesByMonth).mockResolvedValue([])
+    jest.mocked(fetchReviewQueue).mockResolvedValue([{}, {}] as QueuedSpend[])
+    await renderScreen()
+    await fireEvent.press(screen.getByTestId('expenses-add'))
+    expect(screen.getByRole('button', { name: 'Scan messages, 2 waiting for review' })).toBeTruthy()
   })
 })

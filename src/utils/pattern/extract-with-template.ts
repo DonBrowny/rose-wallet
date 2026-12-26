@@ -46,6 +46,11 @@ export function isVolatileAt(tokens: readonly string[], index: number): boolean 
   return MONTH.test(word) && (hasDigit(tokens[index - 1]) || hasDigit(tokens[index + 1]))
 }
 
+/** A token that replaces a volatile one may also be a currency or a sign: "Rs 3,750" for "Rs.3,750", "29 / 05" for "29/05". */
+function isVolatileReplacementAt(tokens: readonly string[], index: number): boolean {
+  return isVolatileAt(tokens, index) || /^(?:rs\.?|inr|₹|\P{L}+)$/iu.test(tokens[index])
+}
+
 /** The span without the punctuation the template has around the placeholder, and without spaces at its end. */
 function stripAffixes(smsBody: string, span: ValueSpan, templateToken: string, placeholder: string): ValueSpan {
   const [prefix, suffix] = templateToken.split(placeholder)
@@ -105,6 +110,8 @@ export function readWithTemplate(template: string, smsBody: string): TemplateRea
     const placeholderTokens = hunk.value.filter(isPlaceholderToken)
     if (placeholderTokens.length === 0) {
       if (hunk.value.some((_, k) => !isVolatileAt(templateTokens, templateStart + k))) return null
+      // New words can stand next to a date that changed: "on 19-Aug-26 has been reversed".
+      if (added?.value.some((_, k) => !isVolatileReplacementAt(smsTokens, smsStart + k))) return null
       continue
     }
 

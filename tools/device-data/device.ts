@@ -86,7 +86,13 @@ export function appPid(serial: string): string | undefined {
 export interface TestSms {
   /** As the phone shows it: a bank's sender ID (`AD-HDFCBK-S`) or a phone number. */
   sender: string
+  /** `<ACCOUNT>` becomes other digits each minute, so Rose never takes one for the same payment of an earlier run. */
   body: string
+}
+
+/** The last 4 digits of an account. */
+function newAccount(): string {
+  return String(Math.floor(Date.now() / 60_000) % 10_000).padStart(4, '0')
 }
 
 /** How many messages the inbox holds. Reads their ids only, never their text. */
@@ -104,7 +110,8 @@ export async function sendSms(serial: string, messages: readonly TestSms[]): Pro
   for (const { sender, body } of messages) {
     const before = inboxCount(serial)
     // The emulator console takes one line, and reads \n as a line break.
-    const answer = adb(serial, ['emu', 'sms', 'send', sender, body.replace(/\n/g, '\\n')])
+    const line = body.replace('<ACCOUNT>', newAccount()).replace(/\n/g, '\\n')
+    const answer = adb(serial, ['emu', 'sms', 'send', sender, line])
     if (!answer.includes('OK'))
       throw new Error(`The emulator did not take the message from ${sender}: ${answer.trim()}`)
     const sent = Date.now()
@@ -176,7 +183,7 @@ export async function loadSeed(seed: Seed, { serial, port, at, log = console.log
   stopApp(serial)
   // SMS access on, so Home never shows its "SMS access off" banner: a seeded Home is the same whatever an earlier
   // run left (home-sms-access.yaml denies it, and the banner's "Not now" count lives in the app's settings).
-  // Seeds have no SMS rows, but with access Home reads the last days of the inbox, so messages an earlier flow got
+  // Seeds have no SMS rows, but with access a scan reads the last days of the inbox, so messages an earlier flow got
   // wait for review again. A seed that must have none starts without access.
   adb(serial, ['shell', `pm ${seed.smsAccess === false ? 'revoke' : 'grant'} ${APP_ID} ${READ_SMS}`])
   runAs(serial, `mkdir -p ${DB_DIR} && rm -f ${DB_SIDE_FILES.join(' ')}`)

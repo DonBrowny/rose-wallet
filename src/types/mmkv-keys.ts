@@ -16,6 +16,10 @@ export const MMKV_KEYS = {
   },
   SMS: {
     LAST_READ_AT: 'sms.last_read_at',
+    /** The start of a scan that has not finished adding its spends, in ms: the next one goes on as that scan. */
+    UNFINISHED_SCAN_AT: 'sms.unfinished_scan_at',
+    /** The start of the last scan that added spends without asking, in ms: what its additions are found by. */
+    LAST_ADDING_SCAN_AT: 'sms.last_adding_scan_at',
     BANNER_DISMISSED_AT: 'sms.banner_dismissed_at',
     BANNER_DISMISS_COUNT: 'sms.banner_dismiss_count',
   },

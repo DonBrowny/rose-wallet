@@ -13,7 +13,7 @@ export interface AboutViewProps {
 }
 
 const FEATURES = [
-  { icon: MessageCircleText, text: 'Reads bank SMS as they arrive' },
+  { icon: MessageCircleText, text: 'Reads bank SMS when you ask' },
   { icon: FileUp, text: 'Imports Excel and CSV statements' },
   { icon: Goal, text: 'Monthly budget with a daily pace' },
   { icon: LayoutGrid, text: 'Categories that learn from your choices' },

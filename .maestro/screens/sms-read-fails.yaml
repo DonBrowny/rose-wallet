@@ -7,7 +7,7 @@
 #   pnpm test:screens sms-read-fails
 #
 # (That runs sms-read-fails-waiting too.) The runner puts the phone's setting back, also after a failure.
-# If Home shows its review banner here, the block did not hold: while the flow runs, `adb shell appops get
+# If the review shows a card here, the block did not hold: while the flow runs, `adb shell appops get
 # com.rosewallet.app READ_SMS` must say "Uid mode: READ_SMS: ignore".
 #
 # seed: empty changes-data
@@ -23,8 +23,6 @@ tags:
 - runFlow: ../common/open-home.yaml
 - waitForAnimationToEnd:
     timeout: 5000
-- assertNotVisible:
-    id: 'home-review-banner'
 - assertNotVisible:
     id: 'home-sms-banner'
 - assertNotVisible: 'Something went wrong'
@@ -79,8 +77,6 @@ tags:
 - extendedWaitUntil:
     notVisible: 'Mark as read'
     timeout: 15000
-- assertNotVisible:
-    id: 'home-review-banner'
 
 - tapOn:
     id: 'home-add'

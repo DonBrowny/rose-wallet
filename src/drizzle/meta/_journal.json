@@ -64,6 +64,13 @@
       "when": 1798248504962,
       "tag": "0008_previous_galactus",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798255957209,
+      "tag": "0009_classy_scarlet_witch",
+      "breakpoints": true
     }
   ]
 }

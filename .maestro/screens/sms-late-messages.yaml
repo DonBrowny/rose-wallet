@@ -1,7 +1,6 @@
 # Screen test of bank messages that arrive while the app is open (#183). The runner sends the messages of
 # .maestro/sms/bank-messages.json to the emulator once the flow asks for them. Until the last one is there, the flow
-# leaves Home and comes back, and Home reads the inbox each time: some of those reads end while Android is still
-# storing a message. All four spends must reach the review, newest first, and reading the inbox again must not bring
+# scans the messages again and again: some of those reads end while Android is still storing a message. All four spends must reach the review, newest first, and reading the inbox again must not bring
 # back the ones skipped, or add any.
 # Older messages of the emulator's inbox may follow the four; the flow leaves them.
 #
@@ -26,15 +25,14 @@ tags:
     while:
       true: ${output.smsLeft > 0}
     commands:
-      - runFlow: _leave-home-and-back.yaml
+      - runFlow: _scan.yaml
+      - back
       - runScript:
           file: ../common/sms.js
           env:
             METHOD: GET
             SMS_URL: ${SMS_URL}
 - assertTrue: ${output.smsLeft === 0}
-# One read with every message in the inbox.
-- runFlow: _leave-home-and-back.yaml
 
 # Android's notification of the messages lies over the top of the screen, and would take taps there: swipe it away.
 - runFlow:
@@ -48,12 +46,8 @@ tags:
 - extendedWaitUntil:
     notVisible: 'Mark as read'
     timeout: 15000
-- extendedWaitUntil:
-    visible:
-      id: 'home-review-banner'
-    timeout: 30000
-- tapOn:
-    id: 'home-review-banner'
+# One scan with every message in the inbox.
+- runFlow: _scan.yaml
 - extendedWaitUntil:
     visible: 'HAPPY TAILS'
     timeout: 30000
@@ -107,14 +101,7 @@ tags:
     id: 'review-count'
 - evalScript: ${output.left = maestro.copiedText}
 - back
-- runFlow: _leave-home-and-back.yaml
-- tapOn:
-    id: 'home-add'
-- tapOn: 'Scan messages'
-- extendedWaitUntil:
-    notVisible:
-      id: 'review-loading'
-    timeout: 60000
+- runFlow: _scan.yaml
 - waitForAnimationToEnd:
     timeout: 3000
 - assertVisible:

@@ -94,23 +94,23 @@ tags:
       CROP: sms-review-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-smsreviewview--clear in light
+    label: organisms-smsreviewview--nothing-new in light
     env:
-      STORY: organisms-smsreviewview--clear
+      STORY: organisms-smsreviewview--nothing-new
       THEME: light
       CROP: sms-review-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-smsreviewview--clear in dark
+    label: organisms-smsreviewview--nothing-new in dark
     env:
-      STORY: organisms-smsreviewview--clear
+      STORY: organisms-smsreviewview--nothing-new
       THEME: dark
       CROP: sms-review-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-smsreviewview--clear in extraDark
+    label: organisms-smsreviewview--nothing-new in extraDark
     env:
-      STORY: organisms-smsreviewview--clear
+      STORY: organisms-smsreviewview--nothing-new
       THEME: extraDark
       CROP: sms-review-frame
 - runFlow:
@@ -468,5 +468,47 @@ tags:
     label: organisms-smsreviewview--same-merchant-list in extraDark
     env:
       STORY: organisms-smsreviewview--same-merchant-list
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--not-scanned in light
+    env:
+      STORY: organisms-smsreviewview--not-scanned
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--not-scanned in dark
+    env:
+      STORY: organisms-smsreviewview--not-scanned
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--not-scanned in extraDark
+    env:
+      STORY: organisms-smsreviewview--not-scanned
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--added in light
+    env:
+      STORY: organisms-smsreviewview--added
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--added in dark
+    env:
+      STORY: organisms-smsreviewview--added
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--added in extraDark
+    env:
+      STORY: organisms-smsreviewview--added
       THEME: extraDark
       CROP: sms-review-frame

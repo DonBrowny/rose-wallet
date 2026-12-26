@@ -1,4 +1,6 @@
 import { useGetExpensesByMonth } from '@/hooks/use-get-expenses-by-month'
+import { useScanMessages } from '@/hooks/use-scan-messages'
+import { useSMSTransactions } from '@/hooks/use-sms-transactions'
 import { useToday } from '@/hooks/use-today'
 import { useToastInset } from '@/ui/molecules/toast/toast-host'
 import { AddExpenseSheet } from '@/ui/organisms/add-expense-sheet/add-expense-sheet'
@@ -24,6 +26,8 @@ export function AllExpensesScreen() {
   const params = useLocalSearchParams<{ year?: string; month?: string }>()
   const { year, month } = monthFromParams(params) ?? { year: now.getFullYear(), month: now.getMonth() }
   const expenses = useGetExpensesByMonth(year, month)
+  const { data: waiting } = useSMSTransactions()
+  const scan = useScanMessages()
   const [adding, setAdding] = useState(false)
   const fabLift = useToastInset()
 
@@ -50,8 +54,12 @@ export function AllExpensesScreen() {
         visible={adding}
         onClose={() => setAdding(false)}
         onTypeExpense={() => fromSheet('/(shared)/manual-entry')}
-        onScanMessages={() => fromSheet('/(shared)/add-expense')}
+        onScanMessages={() => {
+          scan()
+          fromSheet('/(shared)/add-expense')
+        }}
         onImportStatement={() => fromSheet('/(shared)/import-statement')}
+        waiting={waiting?.length}
       />
     </>
   )

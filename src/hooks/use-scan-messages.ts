@@ -1,0 +1,48 @@
+import { scanMessages, type ScanResult } from '@/services/sms-parsing/scan-messages'
+import { useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
+import { create } from 'zustand'
+import { invalidateExpenseQueries } from './invalidate-expense-queries'
+import { SCAN_ADDITIONS_QUERY_KEY } from './use-scan-additions'
+import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
+
+interface ScanState {
+  /** `idle`: no scan since the review was last closed. Then how it went; `failed` too when it could not be saved. */
+  status: 'idle' | 'running' | ScanResult['inbox']
+  /** The scan added spends without asking (useScanAdditions). */
+  hasAdded: boolean
+}
+
+const IDLE: ScanState = { status: 'idle', hasAdded: false }
+
+/** The scan outlives the screen that starts it: Home and All expenses do, and the review shows it. */
+export const useScanStore = create<ScanState>(() => IDLE)
+
+/** Forgets how the last scan went, unless it still runs. */
+export function forgetScan(): void {
+  if (useScanStore.getState().status !== 'running') useScanStore.setState(IDLE)
+}
+
+/** Scans the phone's messages. The status changes once what the review shows has been read again. */
+export function useScanMessages(): () => Promise<void> {
+  const queryClient = useQueryClient()
+
+  return useCallback(async () => {
+    if (useScanStore.getState().status === 'running') return
+    useScanStore.setState({ status: 'running', hasAdded: false })
+    let result: ScanResult = { inbox: 'failed', hasAdded: false }
+    try {
+      result = await scanMessages()
+      if (result.hasAdded) invalidateExpenseQueries(queryClient)
+    } catch (error) {
+      console.warn('The scan of the phone’s messages failed', error)
+      // It may have added some before it failed.
+      invalidateExpenseQueries(queryClient)
+    }
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: [SMS_TRANSACTIONS_QUERY_KEY] }),
+      queryClient.invalidateQueries({ queryKey: SCAN_ADDITIONS_QUERY_KEY }),
+    ])
+    useScanStore.setState({ status: result.inbox, hasAdded: result.hasAdded })
+  }, [queryClient])
+}

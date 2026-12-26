@@ -1,6 +1,6 @@
-# Screen test of Home's stack of banners (#159) on the running app, with real messages: messages to review alone, then a
-# month over budget behind them, then SMS access off in front of both, and back again. The banners behind the first
-# are not there to read or to tap: only the first says how many more there are. Look at the images.
+# Screen test of Home's stack of banners (#159) on the running app: a month over budget alone, then SMS access off in
+# front of it, and back again. The banner behind the first is not there to read or to tap: only the first says how many
+# more there are. With bank messages in the inbox, Home says nothing about them (#204). Look at the images.
 # It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081). It never taps "Not
 # now", which hides that banner for seven days, also on a new seed (home-screen.spec.tsx tests it).
 #
@@ -17,11 +17,9 @@ env:
   METRO_PORT: '8081'
 ---
 - runFlow: ../common/open-home.yaml
-- extendedWaitUntil:
-    visible:
-      id: 'home-review-banner'
-    timeout: 60000
-- assertVisible: '\d+ messages read on-device, Review before they join your ledger'
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: '.*read on-device.*'
 
 # ₹33,333 takes the ₹32,837 of the seed over ₹60,000.
 - tapOn:
@@ -40,57 +38,45 @@ env:
 - extendedWaitUntil:
     visible: '₹6,170 over budget'
     timeout: 15000
-- assertVisible: '\d+ messages read on-device, Review before they join your ledger, 1 more notice'
-- assertNotVisible:
-    id: 'home-over-banner'
+- assertVisible: '\w+’s budget is used up, ₹6,170 over, with .*, Adjust'
 - extendedWaitUntil:
     notVisible: 'Expense saved'
     timeout: 20000
-- takeScreenshot: 'home-banners-review-over'
 
-# Without SMS access, the messages read before that still wait.
+# Without SMS access, its banner comes first.
 - launchApp:
     permissions:
       sms: deny
 - openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
 - extendedWaitUntil:
-    visible: 'Rose isn.t reading your bank SMS, .* 2 more notices'
+    visible: 'Rose isn.t reading your bank SMS, .* 1 more notice'
     timeout: 120000
 - assertNotVisible:
-    id: 'home-review-banner'
-- assertNotVisible:
     id: 'home-over-banner'
-- takeScreenshot: 'home-banners-three-light'
+- takeScreenshot: 'home-banners-two-light'
 - runFlow:
     file: _choose-theme.yaml
     env:
       THEME: dark
-- takeScreenshot: 'home-banners-three-dark'
+- takeScreenshot: 'home-banners-two-dark'
 - runFlow:
     file: _choose-theme.yaml
     env:
       THEME: extraDark
-- takeScreenshot: 'home-banners-three-extraDark'
+- takeScreenshot: 'home-banners-two-extraDark'
 
-# Allowed, the next one moves up, and it leads to the messages.
+# Allowed, the next one moves up.
 - launchApp:
     permissions:
       sms: allow
 - openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
 - extendedWaitUntil:
-    visible: '\d+ messages read on-device, Review before they join your ledger, 1 more notice'
+    visible: '\w+’s budget is used up, ₹6,170 over, with .*, Adjust'
     timeout: 120000
 - assertNotVisible:
     id: 'home-sms-banner'
-- tapOn:
-    id: 'home-review-banner'
-- extendedWaitUntil:
-    visible:
-      id: 'review-card'
-    timeout: 60000
-- back
 
-# A larger budget, and the messages are alone again.
+# A larger budget, and there is none.
 - tapOn:
     id: 'home-gauge-edit'
 - tapOn:
@@ -98,4 +84,5 @@ env:
 - tapOn: 'Save budget'
 - assertNotVisible: 'Save budget'
 - assertVisible: 'of ₹85,000 budget'
-- assertVisible: '\d+ messages read on-device, Review before they join your ledger'
+- assertNotVisible:
+    id: 'home-over-banner'

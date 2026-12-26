@@ -47,6 +47,8 @@ export const smsMessages = sqliteTable(
     // MurmurHash32 of the plaintext sender|date|body — dedupe key so overlapping
     // sync windows never enqueue the same SMS twice. Null on rows predating it.
     smsHash: text('sms_hash'),
+    // The user took its expense back (Undo, Move to review), so a scan never adds it by itself again.
+    takenBack: integer('taken_back', { mode: 'boolean' }).notNull().default(false),
   },
   (table) => ({
     uniqueSmsHash: uniqueIndex('unique_sms_hash').on(table.smsHash),
@@ -149,6 +151,8 @@ export const transactions = sqliteTable(
     parentId: integer('parent_id').references((): AnySQLiteColumn => transactions.id),
     // Moves money between the user's own accounts; not spending by itself.
     isTransfer: integer('is_transfer', { mode: 'boolean' }).notNull().default(false),
+    // The start of the scan that added it without asking, the same for all that scan added. Null when the user added it.
+    addedByScanAt: integer('added_by_scan_at', { mode: 'timestamp' }),
     // Soft delete, so re-importing a statement cannot bring the row back.
     deletedAt: integer('deleted_at', { mode: 'timestamp' }),
     createdAt: integer('created_at', { mode: 'timestamp' })
