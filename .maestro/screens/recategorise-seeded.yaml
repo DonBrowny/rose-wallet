@@ -40,7 +40,7 @@ tags:
 - assertVisible:
     id: 'recategorise-option-1'
     checked: true
-- assertVisible: 'Also use for all expenses from Swiggy, 1 past expense, and new ones as they arrive'
+- assertVisible: 'Also use for all expenses from Swiggy, 1 past expense, and new ones start there'
 - assertVisible:
     id: 'recategorise-move'
     text: 'Move to Food & dining'
