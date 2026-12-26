@@ -1,18 +1,18 @@
 import { Button } from '@/ui/atoms/button/button'
 import { Chip } from '@/ui/atoms/chip/chip'
-import { Icon } from '@/ui/atoms/icon/icon'
 import { IconButton } from '@/ui/atoms/icon-button/icon-button'
 import { Surface } from '@/ui/atoms/surface/surface'
 import { Text } from '@/ui/atoms/text/text'
 import { TextField } from '@/ui/atoms/text-field/text-field'
 import { CategoryAddedNote } from '@/ui/molecules/category-added-note/category-added-note'
 import { CategoryNameField } from '@/ui/molecules/category-name-field/category-name-field'
+import { SameMerchantRow } from '@/ui/molecules/same-merchant-row/same-merchant-row'
 import type { CategoryLook } from '@/utils/category/category-look'
 import { formatCurrency } from '@/utils/formatter/format-currency'
-import { Check, GitMerge, Pencil, Search } from 'lucide-react-native'
+import { Check, Pencil, Search } from 'lucide-react-native'
 import { useState } from 'react'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
-import { MERGE_ICON_SIZE, styles } from './merchant-card.styles'
+import { styles } from './merchant-card.styles'
 
 export interface MerchantCardCategory {
   name: string
@@ -199,26 +199,7 @@ export function MerchantCard({
       )}
 
       {suggestion && !mergedInto ? (
-        <View style={styles.suggestion}>
-          <Icon
-            icon={GitMerge}
-            color='brandOnSelected'
-            size={MERGE_ICON_SIZE}
-          />
-          <Text
-            variant='caption'
-            style={styles.suggestionText}
-          >
-            Same as{' '}
-            <Text
-              variant='caption'
-              weight='semibold'
-              style={styles.suggestionText}
-            >
-              {suggestion}
-            </Text>
-            ?
-          </Text>
+        <SameMerchantRow name={suggestion}>
           <Button
             testID={`${testID}-merge`}
             label='Merge'
@@ -228,7 +209,7 @@ export function MerchantCard({
             accessibilityLabel={`Merge into ${suggestion}`}
             onPress={() => run(onMerge)}
           />
-        </View>
+        </SameMerchantRow>
       ) : null}
 
       <View

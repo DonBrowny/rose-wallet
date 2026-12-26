@@ -18,7 +18,7 @@ import {
 import { CATEGORY_TOTALS_QUERY_KEY } from './use-get-category-totals'
 import { EXPENSES_BY_MONTH_QUERY_KEY } from './use-get-expenses-by-month'
 import { RECENT_EXPENSES_QUERY_KEY } from './use-get-recent-expenses'
-import { MERCHANT_CATEGORIES_QUERY_KEY } from './use-merchant-categories'
+import { KNOWN_MERCHANTS_QUERY_KEY } from './use-known-merchants'
 
 jest.mock('@/services/database/category-edits-repository', () => ({
   createStyledCategory: jest.fn(),
@@ -32,7 +32,7 @@ const SHOWN_KEYS = [
   ALL_CATEGORIES_QUERY_KEY,
   FAVORITE_CATEGORIES_QUERY_KEY,
   CATEGORY_USAGE_QUERY_KEY,
-  MERCHANT_CATEGORIES_QUERY_KEY,
+  KNOWN_MERCHANTS_QUERY_KEY,
   RECENT_EXPENSES_QUERY_KEY,
   [EXPENSES_BY_MONTH_QUERY_KEY, 2026, 11],
   [CATEGORY_TOTALS_QUERY_KEY, 2026, 11],

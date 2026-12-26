@@ -3,6 +3,8 @@ import { EXPENSES_BY_MONTH_QUERY_KEY } from '@/hooks/use-get-expenses-by-month'
 import { RECENT_EXPENSES_QUERY_KEY } from '@/hooks/use-get-recent-expenses'
 import {
   categories,
+  merchantAliases,
+  merchantAliasRejections,
   merchantCategoryGroups as merchantLinks,
   merchants,
   PATTERN_STATUS,
@@ -12,11 +14,13 @@ import {
 } from '@/db/schema'
 import * as categoriesRepository from '@/services/database/categories-repository'
 import * as categoryEdits from '@/services/database/category-edits-repository'
-import * as merchantCategoryGroups from '@/services/database/merchant-category-groups-repository'
+import { getMerchantCategoryIds } from '@/services/database/merchant-category-groups-repository'
+import * as saves from '@/services/database/save-expense'
 import { fetchExpensesByMonth } from '@/services/database/transactions-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
 import { SMSService } from '@/services/sms-parsing/sms-service'
+import * as knownMerchants from '@/services/transaction-ingest/known-merchants'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { settle } from '@/test-utils/settle'
 import { layOutCard } from '@/test-utils/swipe'
@@ -163,18 +167,28 @@ const chips = () =>
 // The three reads a card waits for, to make slow or to break.
 const { getAllCategories } = categoriesRepository
 const { getCategoryUsage } = categoryEdits
-const { getCategoryIdsByMerchantName } = merchantCategoryGroups
+const { loadKnownMerchants } = knownMerchants
+const { saveExpense } = saves
 const spyOnCategories = () => jest.spyOn(categoriesRepository, 'getAllCategories')
 const spyOnUsage = () => jest.spyOn(categoryEdits, 'getCategoryUsage')
-const spyOnMerchants = () => jest.spyOn(merchantCategoryGroups, 'getCategoryIdsByMerchantName')
+const spyOnMerchants = () => jest.spyOn(knownMerchants, 'loadKnownMerchants')
 const later = (ms = 100) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 const slowCategories = () => spyOnCategories().mockImplementation(async () => (await later(), getAllCategories()))
 const slowUsage = () => spyOnUsage().mockImplementation(async () => (await later(), getCategoryUsage()))
-const slowMerchants = () =>
-  spyOnMerchants().mockImplementation(async (db) => (await later(), getCategoryIdsByMerchantName(db)))
+const slowMerchants = () => spyOnMerchants().mockImplementation(async (db) => (await later(), loadKnownMerchants(db)))
 const broken = async () => {
   await later(20)
   throw new Error('disk I/O error')
+}
+
+/** The review cannot read the merchants. Saving, which looks them up itself, still can. */
+function breakMerchants() {
+  let saving = false
+  jest.spyOn(saves, 'saveExpense').mockImplementation(async (...args) => {
+    saving = true
+    return saveExpense(...args).finally(() => (saving = false))
+  })
+  spyOnMerchants().mockImplementation((db) => (saving ? loadKnownMerchants(db) : broken()))
 }
 
 /** Waits for the first moment a card shows. */
@@ -277,10 +291,7 @@ it('files the next spend of a merchant as the last one', async () => {
   expect(screen.getByRole('button', { name: 'Other' })).toBeSelected()
   await press('Food')
   // A slow read of the merchants' categories, so that a card shown before it ends would show the old one.
-  const read = merchantCategoryGroups.getCategoryIdsByMerchantName
-  jest
-    .spyOn(merchantCategoryGroups, 'getCategoryIdsByMerchantName')
-    .mockImplementation(async (db) => (await new Promise((resolve) => setTimeout(resolve, 100)), read(db)))
+  slowMerchants()
   await layOutCard('review-card')
   await press('Add')
   // From the first moment it shows: a swipe right away files it there too.
@@ -320,7 +331,7 @@ describe('the reads a card waits for', () => {
 
   it.each([
     ['categories', slowCategories],
-    ['merchants’ categories', slowMerchants],
+    ['merchants', slowMerchants],
   ])('shows no card before the %s are read', async (_, slow) => {
     slow()
     await renderScreen()
@@ -331,10 +342,10 @@ describe('the reads a card waits for', () => {
   })
 
   it.each([
-    ['categories', spyOnCategories, slowCategories, errorShows],
-    ['merchants’ categories', spyOnMerchants, slowMerchants, cardShows],
-  ])('waits for the %s again when it opens after a visit where they failed', async (_, spyOnRead, slow, ends) => {
-    spyOnRead().mockImplementation(broken)
+    ['categories', () => spyOnCategories().mockImplementation(broken), slowCategories, errorShows],
+    ['merchants', breakMerchants, slowMerchants, cardShows],
+  ])('waits for the %s again when it opens after a visit where they failed', async (_, breakRead, slow, ends) => {
+    breakRead()
     await renderScreen()
     await ends()
     await screen.unmount()
@@ -399,7 +410,7 @@ describe('the reads a card waits for', () => {
     // Never saved under Other, and the merchant stays under Food.
     await review('Add', 0)
     expect(await spent()).toEqual([[250, 'Food']])
-    expect([...(await getCategoryIdsByMerchantName(local.db)).values()]).toEqual([1])
+    expect([...(await getMerchantCategoryIds(local.db)).values()]).toEqual([1])
   })
 
   it('keeps the cards and their categories when the category list fails to load again', async () => {
@@ -419,12 +430,12 @@ describe('the reads a card waits for', () => {
 })
 
 it.each([
-  ['the last uses', spyOnUsage],
-  ['the merchants’ categories', spyOnMerchants],
-])('keeps the cards while %s, never read yet, fail to load again', async (_, spyOnRead) => {
+  ['the last uses', () => spyOnUsage().mockImplementation(broken)],
+  ['the merchants', breakMerchants],
+])('keeps the cards while %s, never read yet, fail to load again', async (_, breakRead) => {
   arrive(upi('250.00', 'swiggy@icici'), 2)
   arrive(upi('480.00', 'bluetokai@hdfc'), 1)
-  spyOnRead().mockImplementation(broken)
+  breakRead()
   await renderScreen()
   await cardShows()
 
@@ -489,6 +500,146 @@ it('asks whether a spend like one in the ledger is the same, and gives that one 
   await press('Undo')
   await settle()
   expect(await local.db.select().from(transactions)).toEqual(before)
+})
+
+it('keeps the name and category the user typed when a message is the same expense, unless one is picked here', async () => {
+  await fileUnder('Lunch with Asha', 'Food')
+  await local.db.insert(transactions).values({
+    amount: 250,
+    type: 'debit',
+    occurredAt: new Date(),
+    source: 'manual',
+    merchantId: 1,
+    categoryId: 1,
+  })
+  jest.spyOn(Alert, 'alert').mockImplementation((_title, _text, buttons) => {
+    buttons?.find(({ text }) => text === 'Same')?.onPress?.()
+  })
+  arrive(upi('250.00', 'swiggy@icici'), 0)
+  await renderScreen()
+  expect(screen.getByRole('button', { name: 'Other' })).toBeSelected()
+
+  await review('Add', 0)
+  expect(await local.db.select().from(transactions)).toMatchObject([{ merchantId: 1, categoryId: 1, smsId: 1 }])
+  await press('Undo')
+  await settle()
+
+  await press('Bills')
+  await review('Add', 0)
+  expect(await local.db.select().from(transactions)).toMatchObject([{ merchantId: 1, categoryId: 2, smsId: 1 }])
+})
+
+describe('a merchant whose name is new, but looks like one Rose knows', () => {
+  const ask = () => screen.queryByText('Same as Sunrise Dairy?')
+  const card = (amount: string, merchant: string) =>
+    `INR ${amount} spent on ICICI Bank Card XX0000 on 01-Dec-26 at ${merchant}. Avl Lmt: INR 50,000.00.`
+  const names = async () =>
+    (await local.db.select().from(merchantAliases)).map(({ aliasKey, merchantId }) => [aliasKey, merchantId])
+  const stored = async () => ({
+    transactions: await local.db.select().from(transactions),
+    merchants: await local.db.select().from(merchants),
+    aliases: await names(),
+    links: await local.db.select().from(merchantLinks),
+  })
+
+  beforeEach(async () => {
+    await fileUnder('Sunrise Dairy', 'Food')
+    arrive(card('90.00', 'SUNRISE DAIRY PV'), 3)
+    arrive(card('480.00', 'SUNRISE DAIRY PV'), 1)
+  })
+
+  it('takes its name and category after Yes, for every spend with that name, and Undo takes it all back', async () => {
+    const before = await stored()
+    await renderScreen()
+    expect(screen.getAllByText('SUNRISE DAIRY PV')).not.toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Other' })).toBeSelected()
+
+    await press('Yes, same as Sunrise Dairy')
+    expect(screen.getAllByText('Sunrise Dairy').length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+    // Nothing is saved yet: a skipped spend changes no merchant.
+    expect(await stored()).toEqual(before)
+
+    await review('Add', 1)
+    expect(await stored()).toMatchObject({
+      merchants: before.merchants,
+      transactions: [{ merchantId: 1, categoryId: 1 }],
+      aliases: [['sunrise dairy pv', 1]],
+    })
+    // The next one with that name is known: nothing to ask.
+    expect(screen.queryByTestId('review-merchant')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+
+    await press('Undo')
+    await settle()
+    expect(await stored()).toEqual(before)
+    // The card is as it was before Add.
+    expect(screen.getByRole('button', { name: 'Change, same as Sunrise Dairy' })).toBeTruthy()
+    await press('Change, same as Sunrise Dairy')
+    expect(ask()).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Other' })).toBeSelected()
+  })
+
+  it('keeps a category picked here after Yes', async () => {
+    await renderScreen()
+    await press('Bills')
+    await press('Yes, same as Sunrise Dairy')
+    expect(screen.getByRole('button', { name: 'Bills' })).toBeSelected()
+  })
+
+  it('is not asked about again after No, also when the spend is skipped or the review opens again', async () => {
+    await renderScreen()
+    await press('No, not Sunrise Dairy')
+    await settle()
+    expect(ask()).toBeNull()
+    expect(await local.db.select().from(merchantAliasRejections)).toMatchObject([
+      { aliasKey: 'sunrise dairy pv', merchantId: 1 },
+    ])
+
+    await review('Skip', 1)
+    expect(ask()).toBeNull()
+    await screen.unmount()
+    await renderScreen()
+    expect(ask()).toBeNull()
+
+    await review('Add', 0)
+    expect(await names()).toEqual([['sunrise dairy pv', 2]])
+  })
+
+  it('asks in the list too, under each spend with that name', async () => {
+    await renderScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+    expect(screen.getAllByText('Same as Sunrise Dairy?')).toHaveLength(2)
+
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Yes, same as Sunrise Dairy' })[0])
+    expect(screen.getAllByRole('button', { name: /^Add Sunrise Dairy,/ })).toHaveLength(2)
+    await press(/^Add .*480/)
+    await settle()
+    expect(screen.getByText('Added Sunrise Dairy')).toBeTruthy()
+    expect(await names()).toEqual([['sunrise dairy pv', 1]])
+  })
+
+  it('says so when a No cannot be saved, and keeps asking', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    await renderScreen()
+    jest.spyOn(local.db, 'insert').mockImplementation(() => {
+      throw new Error('disk I/O error')
+    })
+    await press('No, not Sunrise Dairy')
+    await waitFor(() => expect(screen.getByText('Couldn’t save your answer')).toBeTruthy())
+    expect(ask()).toBeTruthy()
+  })
+})
+
+it('shows a merchant Rose knows by its own name, with its category', async () => {
+  await fileUnder('Sunrise Dairy', 'Bills')
+  await local.db.insert(merchantAliases).values({ aliasKey: 'sd foods', merchantId: 1 })
+  arrive('INR 90.00 spent on ICICI Bank Card XX0000 on 01-Dec-26 at SD FOODS. Avl Lmt: INR 50,000.00.', 1)
+  await renderScreen()
+
+  expect(screen.getByText('Sunrise Dairy')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Bills' })).toBeSelected()
+  expect(screen.queryByTestId('review-merchant')).toBeNull()
 })
 
 it('brings the card back when the spend cannot be saved, and says so without the error', async () => {

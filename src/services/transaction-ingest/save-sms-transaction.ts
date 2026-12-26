@@ -1,4 +1,5 @@
 import {
+  merchantAliases,
   merchantCategoryGroups,
   merchants,
   TRANSACTION_SOURCE,
@@ -8,16 +9,22 @@ import {
   type TransactionType,
 } from '@/db/schema'
 import type { AppDb } from '@/services/database/app-db'
-import { getOrCreateCategoryIdByName } from '@/services/database/category-names-repository'
+import {
+  deleteUnusedCategory,
+  findCategoryByName,
+  getOrCreateCategoryIdByName,
+} from '@/services/database/category-names-repository'
 import { ensureMerchantCategoryGroup } from '@/services/database/merchant-category-groups-repository'
-import { getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
+import { deleteUnusedMerchant } from '@/services/database/merchants-repository'
 import { insertTransaction } from '@/services/database/transactions-repository'
+import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { bankFromSender } from '@/utils/sms/bank-from-sender'
 import { extractAccountHint } from '@/utils/transaction-identity/extract-account-hint'
 import type { DuplicateConfidence, TransactionFill } from '@/utils/transaction-identity/reconcile-transactions'
 import { referenceFromRow } from '@/utils/transaction-identity/reference-from-row'
 import { eq } from 'drizzle-orm'
 import { planIngest, type IngestRow } from './ingest-transactions'
+import { resolveMerchants } from './resolve-merchants'
 
 export interface SmsSaveInput {
   /** The SMS's sms_messages row. */
@@ -30,9 +37,14 @@ export interface SmsSaveInput {
   amount: number
   type: TransactionType
   currency?: string
-  /** As the user confirmed them. */
+  /** As read from the message. Blank or "Unknown" when it names none: the transaction then has no merchant. */
   merchantName: string
+  /** The merchant the user said the name is, when it is not one of its names yet. */
+  sameAsMerchantId?: number
+  /** The category shown when the user confirmed the SMS. */
   categoryName: string
+  /** The user chose that category for this SMS. One they left as it was shown does not replace a recorded one. */
+  isCategoryPicked: boolean
   description?: string
 }
 
@@ -66,7 +78,7 @@ export interface SmsSaveResult {
   /** `inserted`: a new row. `linked`: the SMS was recorded on the matched row. */
   kind: 'inserted' | 'linked'
   transactionId: number
-  merchantId: number
+  merchantId: number | null
   categoryId: number
   /** What undoSmsSave needs. */
   undo: SmsSaveUndo
@@ -78,6 +90,10 @@ export interface SmsSaveUndo {
   before: Omit<Transaction, 'id'> | null
   /** The link between the merchant and the category, when the save made it. */
   merchantCategoryId: number | null
+  /** The merchant, its new name (an alias) and the category, each when the save made it. */
+  createdMerchantId: number | null
+  addedAliasKey: string | null
+  createdCategoryId: number | null
 }
 
 export type SmsSaveCommit = ({ status: 'committed' } & SmsSaveResult) | { status: 'stale' }
@@ -129,7 +145,7 @@ export async function planSmsSave(db: AppDb, input: SmsSaveInput): Promise<SmsSa
       amount: existing.amount,
       occurredAt: existing.occurredAt ?? existing.createdAt,
       source: existing.source,
-      merchantName: existing.merchantName,
+      merchantName: merchantLookupKey(existing.merchantName ?? '') ? existing.merchantName : null,
     },
     needsReview: !isThisSms && (planned.needsReview || (isOtherSms && planned.confidence !== 'ref')),
     fill: planned.fill,
@@ -138,9 +154,13 @@ export async function planSmsSave(db: AppDb, input: SmsSaveInput): Promise<SmsSa
 
 /**
  * Write a plan. A new transaction is inserted with source `sms`. A matched one is updated
- * instead: the SMS is linked to it, its blank account, bank and reference are filled, and
- * it takes the merchant and category the user just confirmed. A soft-deleted match stays
- * deleted.
+ * instead: the SMS is linked to it, and its blank account, bank and reference are filled.
+ * It keeps its merchant and category: the SMS gives it a merchant only when it has none, and
+ * a category when it has none or the user picked one. A soft-deleted match stays deleted.
+ *
+ * The merchant is found or created as for any source (resolveMerchants), so its name in the
+ * SMS becomes one of its names. Rose files the merchant's next spends under the category only
+ * when the user picked it, as for a typed expense.
  *
  * The plan is made again first; when it changed, nothing is written and `stale` is returned.
  */
@@ -154,13 +174,31 @@ export async function commitSmsSave(db: AppDb, plan: SmsSavePlan, answer: SmsSav
     const fresh = await planSmsSave(tx, input)
     if (!samePlan(fresh, plan)) return { status: 'stale' }
 
-    const merchantId = await getOrCreateMerchantIdByName(tx, input.merchantName)
-    const categoryId = await getOrCreateCategoryIdByName(tx, input.categoryName)
-    const merchantCategoryId = await ensureMerchantCategoryGroup(tx, merchantId, categoryId)
+    const linked = answer.separate ? null : fresh.match
+    const [existing] = linked
+      ? await tx.select().from(transactions).where(eq(transactions.id, linked.existingId))
+      : [undefined]
+    // A match shown without a merchant's name has none: the shared "Unknown" of older versions is not one.
+    const keptMerchantId = linked?.merchantName ? existing!.merchantId : null
+    const keptCategoryId = input.isCategoryPicked ? null : (existing?.categoryId ?? null)
 
-    if (fresh.match && !answer.separate) {
-      const transactionId = fresh.match.existingId
-      const [{ id: _id, ...before }] = await tx.select().from(transactions).where(eq(transactions.id, transactionId))
+    const named =
+      keptMerchantId === null || input.sameAsMerchantId !== undefined ? await resolveMerchant(tx, input) : undefined
+    const merchantId = keptMerchantId ?? named?.merchantId ?? null
+    const category = keptCategoryId === null ? await findCategoryByName(tx, input.categoryName) : null
+    const categoryId = keptCategoryId ?? category?.id ?? (await getOrCreateCategoryIdByName(tx, input.categoryName))
+    const undo = {
+      merchantCategoryId:
+        input.isCategoryPicked && merchantId !== null
+          ? await ensureMerchantCategoryGroup(tx, merchantId, categoryId)
+          : null,
+      createdMerchantId: named?.created ? named.merchantId : null,
+      addedAliasKey: named?.aliasAdded ? merchantLookupKey(input.merchantName) : null,
+      createdCategoryId: keptCategoryId === null && !category ? categoryId : null,
+    }
+
+    if (existing) {
+      const { id: transactionId, ...before } = existing
       await tx
         .update(transactions)
         .set({
@@ -177,7 +215,7 @@ export async function commitSmsSave(db: AppDb, plan: SmsSavePlan, answer: SmsSav
         transactionId,
         merchantId,
         categoryId,
-        undo: { transactionId, before, merchantCategoryId },
+        undo: { ...undo, transactionId, before },
       }
     }
 
@@ -203,19 +241,18 @@ export async function commitSmsSave(db: AppDb, plan: SmsSavePlan, answer: SmsSav
       transactionId,
       merchantId,
       categoryId,
-      undo: { transactionId, before: null, merchantCategoryId },
+      undo: { ...undo, transactionId, before: null },
     }
   })
 }
 
 /**
  * Takes a save back, right after it. A row it inserted is deleted for good, not soft-deleted: saving the SMS again
- * would link it to the deleted row, and the expense would never show. A row it updated gets its old values back.
+ * would link it to the deleted row, and the expense would never show. A row it updated gets its old values back. What
+ * the save made for it (the merchant, its name, the category) goes too, unless something else uses it by now.
  */
-export async function undoSmsSave(
-  db: AppDb,
-  { transactionId, before, merchantCategoryId }: SmsSaveUndo
-): Promise<void> {
+export async function undoSmsSave(db: AppDb, undo: SmsSaveUndo): Promise<void> {
+  const { transactionId, before, merchantCategoryId, createdMerchantId, addedAliasKey, createdCategoryId } = undo
   await db.transaction(async (tx) => {
     const isThisRow = eq(transactions.id, transactionId)
     if (before) await tx.update(transactions).set(before).where(isThisRow)
@@ -225,6 +262,9 @@ export async function undoSmsSave(
     if (merchantCategoryId !== null) {
       await tx.delete(merchantCategoryGroups).where(eq(merchantCategoryGroups.id, merchantCategoryId))
     }
+    if (addedAliasKey !== null) await tx.delete(merchantAliases).where(eq(merchantAliases.aliasKey, addedAliasKey))
+    if (createdMerchantId !== null) await deleteUnusedMerchant(tx, createdMerchantId)
+    if (createdCategoryId !== null) await deleteUnusedCategory(tx, createdCategoryId)
   })
 }
 
@@ -247,6 +287,16 @@ export async function saveSmsTransaction(
     }
   }
   throw new Error('saveSmsTransaction: transactions kept changing while saving; try again')
+}
+
+async function resolveMerchant(db: AppDb, { merchantName, sameAsMerchantId }: SmsSaveInput) {
+  const key = merchantLookupKey(merchantName)
+  if (!key) return undefined
+  const merchants = await resolveMerchants(db, [key], {
+    names: new Map([[key, merchantName.trim()]]),
+    confirmed: sameAsMerchantId === undefined ? undefined : new Map([[key, sameAsMerchantId]]),
+  })
+  return merchants.get(key)
 }
 
 function toIngestRow(

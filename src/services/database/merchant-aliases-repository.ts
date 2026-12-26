@@ -1,10 +1,12 @@
 import {
   merchantAliases,
+  merchantAliasRejections,
   merchantCategoryGroups,
   merchants,
   transactions,
   type Merchant,
   type MerchantAlias,
+  type MerchantAliasRejection,
 } from '@/db/schema'
 import { eq, inArray } from 'drizzle-orm'
 import type { AppDb } from './app-db'
@@ -43,9 +45,18 @@ export async function addMerchantAlias(
   return row
 }
 
+export async function getMerchantAliasRejections(db: MerchantAliasDb): Promise<MerchantAliasRejection[]> {
+  return db.select().from(merchantAliasRejections)
+}
+
+/** Remember that `aliasKey` is not a name of this merchant: the user said so. */
+export async function rejectMerchantAlias(db: MerchantAliasDb, aliasKey: string, merchantId: number): Promise<void> {
+  await db.insert(merchantAliasRejections).values({ aliasKey, merchantId }).onConflictDoNothing()
+}
+
 /**
- * Fold `removedId` into `survivorId`: its aliases and transactions move to the survivor,
- * then it is deleted. The survivor's category wins: the removed merchant's category
+ * Fold `removedId` into `survivorId`: its aliases, the names the user said are not its own,
+ * and its transactions move to the survivor, then it is deleted. The survivor's category wins: the removed merchant's category
  * links move over only when the survivor has none. Transactions keep their own
  * category_id.
  *
@@ -67,6 +78,13 @@ export async function mergeMerchants(db: MerchantAliasDb, survivorId: number, re
   await db.transaction(async (tx) => {
     await tx.update(merchantAliases).set({ merchantId: survivorId }).where(eq(merchantAliases.merchantId, removedId))
     await tx.update(transactions).set({ merchantId: survivorId }).where(eq(transactions.merchantId, removedId))
+
+    const rejections = await tx
+      .select({ aliasKey: merchantAliasRejections.aliasKey })
+      .from(merchantAliasRejections)
+      .where(eq(merchantAliasRejections.merchantId, removedId))
+    for (const { aliasKey } of rejections) await rejectMerchantAlias(tx, aliasKey, survivorId)
+    await tx.delete(merchantAliasRejections).where(eq(merchantAliasRejections.merchantId, removedId))
 
     const survivorCategories = await tx
       .select({ id: merchantCategoryGroups.id })

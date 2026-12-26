@@ -12,6 +12,7 @@ const meta = {
     now: NOW,
     categories: STORY_PICKER_CATEGORIES,
     onSelectCategory: () => {},
+    onAnswerMerchant: () => {},
     onAdd: async (): Promise<boolean> => false,
     onSkip: async (): Promise<boolean> => false,
   },

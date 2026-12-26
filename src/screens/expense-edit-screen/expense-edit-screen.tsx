@@ -6,7 +6,8 @@ import { switchMerchantId } from '@/screens/expense-detail-screen/expense-detail
 import type { Expense } from '@/types/expense'
 import { ExpenseEditView } from '@/ui/organisms/expense-edit-view/expense-edit-view'
 import { expenseCategoryLook } from '@/utils/category/category-look'
-import { isTypedWithoutName, UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
+import { isTypedWithoutName } from '@/utils/expense/expense-title'
+import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
@@ -57,7 +58,7 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
       {
         id: expense.id,
         amount,
-        merchantName: merchant.trim() || (isTyped ? null : UNKNOWN_MERCHANT),
+        merchantName: merchantLookupKey(merchant) ? merchant.trim() : null,
         // A change of capitals only is a correction, and is kept.
         ignoreCase: isTyped && merchant.trim().toLowerCase() !== expense.merchantName.toLowerCase(),
         categoryId,

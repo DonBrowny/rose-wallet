@@ -1,5 +1,7 @@
 import {
   categories,
+  merchantAliases,
+  merchantAliasRejections,
   merchantCategoryGroups,
   merchants,
   smsMessages,
@@ -8,6 +10,10 @@ import {
   type NewTransaction,
 } from '@/db/schema'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
+import { importStatement } from '@/services/statement-import/import-statement'
+import { mergeMerchantInto } from '@/services/statement-import/import-merchant-review'
+import { addMerchantAlias, rejectMerchantAlias } from '@/services/database/merchant-aliases-repository'
+import type { ParsedStatementRow } from '@/utils/statement/types'
 import { asc, eq } from 'drizzle-orm'
 import { commitSmsSave, planSmsSave, saveSmsTransaction, undoSmsSave, type SmsSaveInput } from './save-sms-transaction'
 
@@ -49,6 +55,7 @@ describe('saveSmsTransaction', () => {
       type: TRANSACTION_TYPE.Debit,
       merchantName: 'Sunrise Dairy',
       categoryName: 'Groceries',
+      isCategoryPicked: false,
       ...overrides,
     }
   }
@@ -231,6 +238,245 @@ describe('saveSmsTransaction', () => {
     await expect(commitSmsSave(db, plan, { separate: true })).rejects.toThrow('marked for review')
   })
 
+  async function addCategory(name: string): Promise<number> {
+    const [row] = await db.insert(categories).values({ name }).returning({ id: categories.id })
+    return row.id
+  }
+
+  /** Everything a save can change, to compare before and after. */
+  async function ledger() {
+    return {
+      transactions: await db.select().from(transactions),
+      merchants: await db.select().from(merchants),
+      aliases: await db.select().from(merchantAliases),
+      rejections: await db.select().from(merchantAliasRejections),
+      categories: await db.select().from(categories),
+      links: await db.select().from(merchantCategoryGroups),
+    }
+  }
+
+  const aliases = async () =>
+    (await db.select().from(merchantAliases)).map(({ aliasKey, merchantId }) => [aliasKey, merchantId])
+
+  const CARD = 'Rs.200 spent on Card XX9876 at a shop.'
+  const spend = (overrides: Partial<SmsSaveInput> = {}) => smsInput({ body: CARD, ...overrides })
+
+  function statementRow(amount: number, day: string, shop: string): ParsedStatementRow {
+    const narration = `UPI/DR/000000000001/${shop}/HDFC/payee@okexmp`
+    return { rowIndex: 1, date: `2026-04-${day}`, amount, type: 'debit', narration, ref: '' }
+  }
+  const importRows = (...rows: ParsedStatementRow[]) =>
+    importStatement(
+      db,
+      { template: { id: 't', name: 'Test bank', bank: 'HDFC' }, fileName: 'april.csv', rows },
+      { encryptNarration: (plain) => plain }
+    )
+
+  describe('the merchant', () => {
+    it('is one merchant for a name in other capitals, and has the name in the message as one of its names', async () => {
+      const first = await saveSmsTransaction(db, await spend({ merchantName: 'McDonald’s' }), neverAsk)
+      const second = await saveSmsTransaction(
+        db,
+        await spend({ merchantName: 'MCDONALDS', occurredAt: new Date(2026, 5, 9) }),
+        neverAsk
+      )
+
+      expect(second.merchantId).toBe(first.merchantId)
+      expect(await db.select().from(merchants)).toEqual([{ id: first.merchantId, name: 'McDonald’s' }])
+      expect(await aliases()).toEqual([['mcdonalds', first.merchantId]])
+    })
+
+    it('from a statement is found by its spelling in an SMS once the user said they are the same', async () => {
+      await importRows(statementRow(90, '02', 'SUNRISE DAIRY'))
+      const [{ id: dairy }] = await db.select().from(merchants)
+
+      const said = await spend({ merchantName: 'SUNRISE DA PVT', sameAsMerchantId: dairy })
+      const first = await saveSmsTransaction(db, said, neverAsk)
+      const next = await spend({ merchantName: 'Sunrise Da Pvt', occurredAt: new Date(2026, 5, 9) })
+      const second = await saveSmsTransaction(db, next, neverAsk)
+
+      expect([first.merchantId, second.merchantId]).toEqual([dairy, dairy])
+      expect(await db.select().from(merchants)).toHaveLength(1)
+    })
+
+    it('from an SMS is found in a statement, by its own name and by one combined with it', async () => {
+      const sms = await saveSmsTransaction(db, await spend({ isCategoryPicked: true }), neverAsk)
+      const { mergeSuggestions } = await importRows(
+        statementRow(90, '02', 'SUNRISE DAIRY'),
+        statementRow(80, '05', 'SUNRISE DAIRY PV')
+      )
+      expect(mergeSuggestions).toEqual([
+        expect.objectContaining({
+          aliasKey: 'sunrise dairy pv',
+          suggestions: [expect.objectContaining({ merchantId: sms.merchantId, name: 'Sunrise Dairy' })],
+        }),
+      ])
+      await mergeMerchantInto(db, mergeSuggestions[0].merchantId, {
+        merchantId: sms.merchantId!,
+        name: 'Sunrise Dairy',
+      })
+      const again = await saveSmsTransaction(
+        db,
+        await spend({ merchantName: 'Sunrise Dairy PV', occurredAt: new Date(2026, 5, 9) }),
+        neverAsk
+      )
+
+      expect(again.merchantId).toBe(sms.merchantId)
+      const rows = await db.select().from(transactions)
+      expect(new Set(rows.map(({ merchantId }) => merchantId))).toEqual(new Set([sms.merchantId]))
+      expect(new Set(rows.map(({ categoryId }) => categoryId))).toEqual(new Set([sms.categoryId]))
+    })
+
+    it('is not suggested to a statement import after the user said the name is another one', async () => {
+      const dairy = await addMerchant('Sunrise Dairy')
+      await rejectMerchantAlias(db, 'sunrise dairy pv', dairy)
+
+      expect((await importRows(statementRow(80, '05', 'SUNRISE DAIRY PV'))).mergeSuggestions).toEqual([])
+    })
+
+    it('is not combined by an answer once the name has a merchant of its own', async () => {
+      const own = await saveSmsTransaction(db, await spend({ merchantName: 'Sunrise Dairy PV' }), neverAsk)
+      const dairy = await addMerchant('Sunrise Dairy')
+
+      const late = await spend({
+        merchantName: 'SUNRISE DAIRY PV',
+        sameAsMerchantId: dairy,
+        occurredAt: new Date(2026, 5, 9),
+      })
+      expect((await saveSmsTransaction(db, late, neverAsk)).merchantId).toBe(own.merchantId)
+    })
+
+    it('has a name in other letters found as it is written', async () => {
+      const first = await saveSmsTransaction(db, await spend({ merchantName: 'चाय वाला' }), neverAsk)
+      const second = await saveSmsTransaction(
+        db,
+        await spend({ merchantName: 'चाय वाला', occurredAt: new Date(2026, 5, 9) }),
+        neverAsk
+      )
+      const other = await saveSmsTransaction(
+        db,
+        await spend({ merchantName: 'दूध वाला', occurredAt: new Date(2026, 6, 9) }),
+        neverAsk
+      )
+
+      expect(second.merchantId).toBe(first.merchantId)
+      expect(other.merchantId).not.toBe(first.merchantId)
+    })
+
+    it('learns the category only when the user picked it', async () => {
+      await saveSmsTransaction(db, await spend({ categoryName: 'Other' }), neverAsk)
+      expect(await db.select().from(merchantCategoryGroups)).toEqual([])
+
+      const picked = await spend({ isCategoryPicked: true, occurredAt: new Date(2026, 5, 9) })
+      const { merchantId, categoryId } = await saveSmsTransaction(db, picked, neverAsk)
+      expect(await db.select().from(merchantCategoryGroups)).toEqual([
+        expect.objectContaining({ merchantId, categoryId }),
+      ])
+    })
+  })
+
+  describe('a spend without a merchant', () => {
+    it.each(['', '  ', 'Unknown', 'UNKNOWN'])('named "%s" has none, no alias, and teaches nothing', async (name) => {
+      const input = await spend({ merchantName: name, isCategoryPicked: true })
+      const saved = await saveSmsTransaction(db, input, neverAsk)
+
+      expect(saved.merchantId).toBeNull()
+      expect(await ledger()).toMatchObject({ merchants: [], aliases: [], links: [] })
+    })
+
+    it('is not joined to the shared "Unknown" of an older version, or taken for its expense without asking', async () => {
+      const unknown = await addMerchant('Unknown')
+      await addMerchantAlias(db, 'unknown', unknown)
+      await addStatementRow({ merchantId: unknown, description: 'POS' })
+      const input = await spend({ merchantName: 'Unknown', body: 'Rs.200 paid.' })
+
+      expect(await planSmsSave(db, input)).toMatchObject({ needsReview: true, match: { merchantName: null } })
+      const saved = await saveSmsTransaction(db, input, { confirmSameTransaction: async () => false })
+      expect(saved.merchantId).toBeNull()
+    })
+
+    it('gives a matched expense no merchant, and takes none away', async () => {
+      const typed = await addMerchant('Lunch with Asha')
+      await addStatementRow({ merchantId: typed })
+
+      const saved = await saveSmsTransaction(db, await spend({ merchantName: '' }), neverAsk)
+      expect(saved).toMatchObject({ kind: 'linked', merchantId: typed })
+    })
+  })
+
+  describe('a match', () => {
+    let typedId: number
+    let food: number
+    let lunch: number
+
+    beforeEach(async () => {
+      food = await addCategory('Food')
+      await addCategory('Other')
+      lunch = await addMerchant('Lunch with Asha')
+      typedId = await addStatementRow({ source: 'manual', sourceId: null, merchantId: lunch, categoryId: food })
+    })
+
+    const stored = async () => (await db.select().from(transactions).where(eq(transactions.id, typedId)))[0]
+    const sms = (overrides: Partial<SmsSaveInput> = {}) =>
+      smsInput({ merchantName: 'SWIGGY', categoryName: 'Other', ...overrides })
+
+    it('the user confirmed keeps its merchant and category, and has its blanks filled', async () => {
+      const input = await sms()
+      const plan = await planSmsSave(db, input)
+      expect(plan.needsReview).toBe(true)
+
+      const result = await saveSmsTransaction(db, input, { confirmSameTransaction: async () => true })
+
+      expect(result).toMatchObject({ kind: 'linked', transactionId: typedId, merchantId: lunch, categoryId: food })
+      expect(await stored()).toMatchObject({
+        merchantId: lunch,
+        categoryId: food,
+        smsId: input.smsId,
+        bank: 'HDFC',
+        account: '4321',
+        refNumber: REF,
+      })
+      // Nothing uses a merchant named SWIGGY, so there is none.
+      expect(await db.select().from(merchants)).toEqual([{ id: lunch, name: 'Lunch with Asha' }])
+      expect(await aliases()).toEqual([])
+    })
+
+    it('that is certain, and linked without a question, keeps them too', async () => {
+      await db.update(transactions).set({ refNumber: REF }).where(eq(transactions.id, typedId))
+
+      const result = await saveSmsTransaction(db, await sms(), neverAsk)
+
+      expect(neverAsk.confirmSameTransaction).not.toHaveBeenCalled()
+      expect(result).toMatchObject({ kind: 'linked', transactionId: typedId })
+      expect(await stored()).toMatchObject({ merchantId: lunch, categoryId: food })
+    })
+
+    it('takes a category picked on the card, and keeps its merchant', async () => {
+      const input = await sms({ categoryName: 'Groceries', isCategoryPicked: true })
+      const { categoryId } = await saveSmsTransaction(db, input, neverAsk)
+
+      expect(categoryId).not.toBe(food)
+      expect(await stored()).toMatchObject({ merchantId: lunch, categoryId })
+    })
+
+    it('without a merchant or a category gets the card’s', async () => {
+      await db.update(transactions).set({ merchantId: null, categoryId: null }).where(eq(transactions.id, typedId))
+      const { merchantId, categoryId } = await saveSmsTransaction(db, await sms(), neverAsk)
+
+      expect(await stored()).toMatchObject({ merchantId, categoryId })
+      expect(await db.select().from(merchants).where(eq(merchants.id, merchantId!))).toMatchObject([{ name: 'SWIGGY' }])
+    })
+
+    it('learns the other name of the merchant the user said it is, and still keeps its own', async () => {
+      const swiggy = await addMerchant('Swiggy')
+      const input = await sms({ merchantName: 'SWIGGY INSTAMART', sameAsMerchantId: swiggy })
+      await saveSmsTransaction(db, input, neverAsk)
+
+      expect(await stored()).toMatchObject({ merchantId: lunch })
+      expect(await aliases()).toEqual([['swiggy instamart', swiggy]])
+    })
+  })
+
   describe('undoSmsSave', () => {
     it('deletes the row the save inserted, so the same SMS can be saved again', async () => {
       const input = await smsInput()
@@ -256,10 +502,14 @@ describe('saveSmsTransaction', () => {
     })
 
     it('keeps a category link that was there before the save', async () => {
-      await saveSmsTransaction(db, await smsInput(), neverAsk)
+      await saveSmsTransaction(db, await smsInput({ isCategoryPicked: true }), neverAsk)
       const second = await saveSmsTransaction(
         db,
-        await smsInput({ body: 'Rs.200 spent on Card XX9876 at SUNRISE DAIRY.', occurredAt: new Date(2026, 5, 9) }),
+        await smsInput({
+          body: 'Rs.200 spent on Card XX9876 at SUNRISE DAIRY.',
+          occurredAt: new Date(2026, 5, 9),
+          isCategoryPicked: true,
+        }),
         neverAsk
       )
 
@@ -267,6 +517,56 @@ describe('saveSmsTransaction', () => {
 
       expect(await db.select().from(merchantCategoryGroups)).toHaveLength(1)
       expect(await db.select().from(transactions)).toHaveLength(1)
+    })
+
+    describe('puts everything back', () => {
+      it.each<[string, Partial<SmsSaveInput>]>([
+        ['a merchant and a category the save made', { categoryName: 'Dairy', isCategoryPicked: true }],
+        ['a new name of a merchant found by its name', { merchantName: 'ASHA STORES' }],
+        ['a new name the user confirmed', { merchantName: 'ASHA STO', sameAsMerchantId: 1, isCategoryPicked: true }],
+      ])('after %s', async (_, overrides) => {
+        await addMerchant('Asha Stores')
+        await addCategory('Groceries')
+        const before = await ledger()
+
+        const saved = await saveSmsTransaction(db, await spend(overrides), neverAsk)
+        expect((await ledger()).aliases).toHaveLength(1)
+        await undoSmsSave(db, saved.undo)
+
+        expect(await ledger()).toEqual(before)
+      })
+
+      it('after a match took the card’s merchant and category, or a name was combined on it', async () => {
+        const stores = await addMerchant('Asha Stores')
+        await addStatementRow({ refNumber: REF })
+        const before = await ledger()
+
+        const input = await smsInput({ merchantName: 'ASHA STO', sameAsMerchantId: stores, isCategoryPicked: true })
+        const saved = await saveSmsTransaction(db, input, neverAsk)
+        expect((await ledger()).transactions[0]).toMatchObject({ merchantId: stores })
+        await undoSmsSave(db, saved.undo)
+
+        expect(await ledger()).toEqual(before)
+      })
+    })
+
+    it('keeps what the save made once something else uses it, and forgets a No about a merchant that goes', async () => {
+      const saved = await saveSmsTransaction(db, await spend(), neverAsk)
+      await rejectMerchantAlias(db, 'sunrise dal', saved.merchantId!)
+      await addStatementRow({ amount: 5, merchantId: saved.merchantId, categoryId: saved.categoryId })
+      await undoSmsSave(db, saved.undo)
+      expect(await ledger()).toMatchObject({
+        merchants: [{ name: 'Sunrise Dairy' }],
+        categories: [{ name: 'Groceries' }],
+      })
+
+      await db.delete(transactions)
+      await db.delete(merchantAliasRejections)
+      await db.delete(merchants)
+      const alone = await saveSmsTransaction(db, await spend(), neverAsk)
+      await rejectMerchantAlias(db, 'sunrise dal', alone.merchantId!)
+      await undoSmsSave(db, alone.undo)
+      expect(await ledger()).toMatchObject({ merchants: [], rejections: [] })
     })
   })
 })

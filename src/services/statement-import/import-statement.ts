@@ -18,9 +18,8 @@ import {
   type PlannedRow,
   type PlanOptions,
 } from '@/services/transaction-ingest/ingest-transactions'
+import { loadKnownMerchants, type SuggestedMerchant } from '@/services/transaction-ingest/known-merchants'
 import { localDateFromCalendarDate } from '@/utils/date/local-date-from-calendar-date'
-import { merchantKeyFromName } from '@/utils/merchant/merchant-key-from-name'
-import { suggestMerchants, type AliasCandidate, type MerchantSuggestion } from '@/utils/merchant/suggest-merchants'
 import type { ParsedStatementRow, StatementTemplate } from '@/utils/statement/types'
 import type { DuplicateConfidence } from '@/utils/transaction-identity/reconcile-transactions'
 
@@ -85,7 +84,7 @@ export interface MerchantMergeSuggestion {
   merchantId: number
   name: string
   aliasKey: string
-  suggestions: (MerchantSuggestion & { name: string })[]
+  suggestions: SuggestedMerchant[]
 }
 
 export interface StatementImportReport {
@@ -268,11 +267,7 @@ function uncategorizedMerchants(
   return [...byMerchant.values()].sort((a, b) => b.total - a.total || a.merchantId - b.merchantId)
 }
 
-/**
- * Existing merchants each new merchant probably is. Candidates are every other
- * merchant's aliases plus the key of its name, since merchants made before aliases
- * existed have none.
- */
+/** The existing merchants each new merchant probably is, without those the user said it is not. */
 async function mergeSuggestions(
   db: AppDb,
   createdMerchantIds: number[],
@@ -280,24 +275,13 @@ async function mergeSuggestions(
 ): Promise<MerchantMergeSuggestion[]> {
   if (createdMerchantIds.length === 0) return []
 
+  const known = await loadKnownMerchants(db)
   const aliases = await getMerchantAliases(db)
-  const candidates: AliasCandidate[] = aliases.map(({ aliasKey, merchantId }) => ({ aliasKey, merchantId }))
-  for (const [merchantId, name] of merchantNames) {
-    const nameKey = merchantKeyFromName(name)
-    if (nameKey) candidates.push({ aliasKey: nameKey, merchantId })
-  }
-
   const result: MerchantMergeSuggestion[] = []
   for (const merchantId of createdMerchantIds) {
     const aliasKey = aliases.find((alias) => alias.merchantId === merchantId)?.aliasKey
-    if (!aliasKey) continue
-
-    const others = candidates.filter((candidate) => candidate.merchantId !== merchantId)
-    const suggestions = suggestMerchants(aliasKey, others).map((suggestion) => ({
-      ...suggestion,
-      name: merchantNames.get(suggestion.merchantId) ?? '',
-    }))
-    if (suggestions.length > 0) {
+    const suggestions = aliasKey ? known.suggest(aliasKey) : []
+    if (aliasKey && suggestions.length > 0) {
       result.push({ merchantId, name: merchantNames.get(merchantId) ?? '', aliasKey, suggestions })
     }
   }

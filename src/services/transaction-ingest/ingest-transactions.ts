@@ -2,8 +2,8 @@ import { transactions, type NewTransaction, type TransactionSource, type Transac
 import type { AppDb } from '@/services/database/app-db'
 import { localDateFromCalendarDate } from '@/utils/date/local-date-from-calendar-date'
 import { toLocalCalendarDate } from '@/utils/date/to-local-calendar-date'
-import { merchantKeyFromName } from '@/utils/merchant/merchant-key-from-name'
 import { merchantKeyFromNarration } from '@/utils/merchant/merchant-key-from-narration'
+import { isMerchantKey, merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import {
   DEFAULT_REVIEW_WINDOW_DAYS,
   DEFAULT_WINDOW_DAYS,
@@ -26,7 +26,10 @@ export interface IngestRow {
   narration: string
   /** Raw ref column value, when the source has one. The narration is read when it gives nothing. */
   ref?: string | null
-  /** A clean merchant name, when the source has one (SMS). Otherwise the key comes from the narration. */
+  /**
+   * A clean merchant name, when the source has one (SMS), blank when it found none. Left out or null, the key comes
+   * from the narration.
+   */
   merchantName?: string | null
   /** Last 4 digits. */
   account?: string | null
@@ -312,7 +315,6 @@ function sameDecision(a: PlannedRow, b: PlannedRow | undefined): boolean {
 }
 
 function prepareRow(row: IngestRow): PreparedRow {
-  const merchantName = row.merchantName?.trim()
   return {
     row,
     amount: row.amount,
@@ -321,8 +323,14 @@ function prepareRow(row: IngestRow): PreparedRow {
     account: row.account,
     bank: row.bank,
     refNumber: referenceFromRow(row.ref, row.narration),
-    merchantKey: (merchantName ? merchantKeyFromName(merchantName) : merchantKeyFromNarration(row.narration)) || null,
+    merchantKey: merchantKeyOf(row),
   }
+}
+
+function merchantKeyOf({ merchantName, narration }: IngestRow): string | null {
+  if (merchantName != null) return merchantLookupKey(merchantName)
+  const key = merchantKeyFromNarration(narration)
+  return key && isMerchantKey(key) ? key : null
 }
 
 async function loadExisting(db: AppDb, rows: readonly PreparedRow[], windowDays: number): Promise<LoadedTransaction[]> {

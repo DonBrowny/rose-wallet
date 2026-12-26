@@ -35,6 +35,10 @@ export const styles = StyleSheet.create((theme) => ({
     marginTop: theme.spacing.sm,
     marginHorizontal: 15,
   },
+  question: {
+    marginTop: theme.spacing.sm,
+    marginHorizontal: 15,
+  },
   foot: {
     flexDirection: 'row',
     alignItems: 'center',

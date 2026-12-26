@@ -55,6 +55,7 @@ const add = (txn: ReviewTxn) =>
       smsBody: txn.body,
       merchantName: txn.merchantRaw,
       categoryName: 'Food & dining',
+      isCategoryPicked: false,
       amount: txn.amount,
     },
     { confirmSameTransaction: async () => true }

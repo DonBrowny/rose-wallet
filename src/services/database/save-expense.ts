@@ -19,7 +19,9 @@ interface SaveExpense {
   smsSender: string
   smsBody: string
   merchantName: string
+  sameAsMerchantId?: number
   categoryName: string
+  isCategoryPicked: boolean
   patternId?: number
   amount: number
   currency?: string
@@ -50,7 +52,9 @@ export async function saveExpense(input: SaveExpense, options: SaveSmsOptions): 
         type: input.type ?? TRANSACTION_TYPE.Debit,
         currency: input.currency ?? 'INR',
         merchantName: input.merchantName.trim(),
+        sameAsMerchantId: input.sameAsMerchantId,
         categoryName: input.categoryName.trim(),
+        isCategoryPicked: input.isCategoryPicked,
         description,
       },
       options

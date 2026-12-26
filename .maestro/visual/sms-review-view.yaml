@@ -407,3 +407,66 @@ tags:
       STORY: organisms-smsreviewview--searching-category
       THEME: extraDark
       CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--same-merchant in light
+    env:
+      STORY: organisms-smsreviewview--same-merchant
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--same-merchant in dark
+    env:
+      STORY: organisms-smsreviewview--same-merchant
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--same-merchant in extraDark
+    env:
+      STORY: organisms-smsreviewview--same-merchant
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--same-merchant-confirmed in light
+    env:
+      STORY: organisms-smsreviewview--same-merchant-confirmed
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--same-merchant-confirmed in dark
+    env:
+      STORY: organisms-smsreviewview--same-merchant-confirmed
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--same-merchant-confirmed in extraDark
+    env:
+      STORY: organisms-smsreviewview--same-merchant-confirmed
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--same-merchant-list in light
+    env:
+      STORY: organisms-smsreviewview--same-merchant-list
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--same-merchant-list in dark
+    env:
+      STORY: organisms-smsreviewview--same-merchant-list
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--same-merchant-list in extraDark
+    env:
+      STORY: organisms-smsreviewview--same-merchant-list
+      THEME: extraDark
+      CROP: sms-review-frame

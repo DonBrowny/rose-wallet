@@ -78,6 +78,20 @@ describe('two-formats', () => {
   })
 })
 
+describe('same-merchant', () => {
+  it('has the shops and amounts that sms-same-merchant.yaml looks for', () => {
+    const formats = formatsIn(readSet('same-merchant.json'))
+
+    expect(formats.flatMap(({ transactions }) => transactions.map((sms) => [sms.amount, sms.merchantRaw]))).toEqual([
+      [312, 'DEMO CABS'],
+      [191, 'BIGBASKET DAILY'],
+      [184, 'BIGBASKET DAILY'],
+      [271, 'SWIGGY DEMO TOWN'],
+      [263, 'SWIGGY DEMO TOWN'],
+    ])
+  })
+})
+
 describe('same-amount', () => {
   // theme-phone-*.yaml looks at Android's own dialog, which only this question shows.
   it('is two spends on one day that Rose asks about: the same transaction, or not?', async () => {
@@ -93,7 +107,11 @@ describe('same-amount', () => {
         .values({ sender: 'enc', body: 'enc', dateTime: day })
         .returning({ id: smsMessages.id })
       const input = { ...sms, smsId: id, occurredAt: day, sender: 'AD-HDFCBK-S', type: TRANSACTION_TYPE.Debit }
-      await saveSmsTransaction(db, { ...input, categoryName: 'Other' }, { confirmSameTransaction: asked })
+      await saveSmsTransaction(
+        db,
+        { ...input, categoryName: 'Other', isCategoryPicked: false },
+        { confirmSameTransaction: asked }
+      )
     }
 
     const askedFirst = jest.fn(async () => true)

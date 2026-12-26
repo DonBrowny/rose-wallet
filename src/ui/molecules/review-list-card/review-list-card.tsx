@@ -1,9 +1,10 @@
-import type { ReviewSpend } from '@/types/review-spend'
+import type { MerchantAnswer, MerchantLikeness, ReviewSpend } from '@/types/review-spend'
 import { Button } from '@/ui/atoms/button/button'
 import { CategoryTile } from '@/ui/atoms/category-tile/category-tile'
 import { Icon } from '@/ui/atoms/icon/icon'
 import { MessageToken } from '@/ui/atoms/message-token/message-token'
 import { Text } from '@/ui/atoms/text/text'
+import { MerchantQuestion } from '@/ui/molecules/merchant-question/merchant-question'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { spendDetail } from '@/utils/sms/spend-detail'
 import { ChevronDown, Sparkles } from 'lucide-react-native'
@@ -15,14 +16,26 @@ export interface ReviewListCardProps {
   now: Date
   /** The category at the foot: opens the picker. */
   onPressCategory: () => void
+  /** The merchant Rose knows that this one looks like, if any. */
+  likeness?: MerchantLikeness | null
+  onAnswerMerchant: (answer: MerchantAnswer) => void
   onSkip: () => void
   onAdd: () => void
-  /** The category gets `${testID}-category`, the buttons `${testID}-skip` and `${testID}-add`. */
+  /** The category gets `${testID}-category`, the question about the merchant `${testID}-merchant`, the buttons `${testID}-skip` and `${testID}-add`. */
   testID?: string
 }
 
 /** A spend to review, as a card of the list (14), with its category, Skip and Add. */
-export function ReviewListCard({ spend, now, onPressCategory, onSkip, onAdd, testID }: ReviewListCardProps) {
+export function ReviewListCard({
+  spend,
+  now,
+  onPressCategory,
+  likeness,
+  onAnswerMerchant,
+  onSkip,
+  onAdd,
+  testID,
+}: ReviewListCardProps) {
   const { merchant, category } = spend
   const amount = formatCurrency(spend.amount, !Number.isInteger(spend.amount))
   const part = (name: string) => testID && `${testID}-${name}`
@@ -67,6 +80,14 @@ export function ReviewListCard({ spend, now, onPressCategory, onSkip, onAdd, tes
         parts={[{ text: spend.message }]}
         style={styles.message}
       />
+      {likeness ? (
+        <MerchantQuestion
+          testID={part('merchant')}
+          {...likeness}
+          onAnswer={onAnswerMerchant}
+          style={styles.question}
+        />
+      ) : null}
       <View style={styles.foot}>
         <Pressable
           testID={part('category')}
