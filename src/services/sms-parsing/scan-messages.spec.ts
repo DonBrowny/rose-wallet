@@ -1,0 +1,584 @@
+import {
+  categories,
+  merchantAliases,
+  merchantAliasRejections,
+  merchantCategoryGroups,
+  merchants,
+  patterns,
+  smsMessages,
+  transactions,
+  type NewTransaction,
+  type PatternStatus,
+} from '@/db/schema'
+import { saveExpense, undoSaveExpense } from '@/services/database/save-expense'
+import * as smsRepository from '@/services/database/sms-messages-repository'
+import {
+  deleteTransaction,
+  fetchLastScanAdditions,
+  getExpenseStats,
+  takeBackScanned,
+} from '@/services/database/transactions-repository'
+import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { setEncryptionSecret } from '@/utils/crypto/secure-text'
+import { storage } from '@/utils/mmkv/storage'
+import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
+import { eq } from 'drizzle-orm'
+import { Platform } from 'react-native'
+import { checkSMSPermission, readSMS, type SMSMessage } from 'rose-sms-reader'
+import { fetchReviewQueue } from './review-queue'
+import { scanMessages } from './scan-messages'
+
+// From the phone's inbox to the ledger, on a real database. Only the native reader is replaced.
+jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
+jest.mock('rose-sms-reader', () => ({
+  isAvailable: jest.fn(async () => true),
+  checkSMSPermission: jest.fn(),
+  readSMS: jest.fn(),
+}))
+let mockDb: LocalSqliteDb['db'] | undefined
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => mockDb }))
+
+const MINUTE = 60_000
+const DAY = 24 * 60 * MINUTE
+const NOW = new Date(2026, 7, 18, 20).getTime()
+
+const FOOD = 1
+const BILLS = 2
+const SHOPPING = 3
+const OTHER = 4
+
+let inbox: SMSMessage[]
+let local: LocalSqliteDb
+let dbFile: string
+
+// Synthetic messages only.
+const card = (amount: string, merchant: string) =>
+  `INR ${amount} spent on ICICI Bank Card XX0000 on 18-Aug-26 at ${merchant}. Avl Lmt: INR 50,000.00.`
+const upi = (amount: string, merchant: string, ref: string) =>
+  `Sent Rs.${amount}\nFrom HDFC Bank A/C *0000\nTo ${merchant}\nOn 18/08/26\nRef ${ref}\nNot You?\nCall 00000000000`
+
+function arrive(body: string, minutesAgo: number) {
+  inbox.push({
+    id: String(inbox.length + 1),
+    body,
+    address: 'AD-HDFCBK-S',
+    date: NOW - minutesAgo * MINUTE,
+    read: true,
+    type: 1,
+  })
+}
+
+async function addFormat(template: string, status: PatternStatus = 'approved') {
+  const groupingPattern = normalizeSMSTemplate(template.replace('<AMT>', '480.00').replace('<MERCHANT>', 'SHOP'))
+  await local.db
+    .insert(patterns)
+    .values({ name: groupingPattern, groupingPattern, extractionPattern: template, type: 'debit', status })
+}
+
+/** Expenses of a merchant, a month apart and before this one, as [amount, category]. */
+async function past(
+  merchantId: number | null,
+  expenses: [number, number | null][],
+  more: Partial<NewTransaction> = {}
+) {
+  await local.db.insert(transactions).values(
+    expenses.map(([amount, categoryId], index) => ({
+      amount,
+      categoryId,
+      merchantId,
+      type: 'debit' as const,
+      source: 'manual' as const,
+      occurredAt: new Date(NOW - (index + 1) * 30 * DAY),
+      ...more,
+    }))
+  )
+}
+
+async function addMerchant(name: string): Promise<number> {
+  const [{ id }] = await local.db.insert(merchants).values({ name }).returning()
+  return id
+}
+
+/** Swiggy, sure to be Food. */
+async function knowSwiggy() {
+  const id = await addMerchant('Swiggy')
+  await past(id, [
+    [120, FOOD],
+    [310, FOOD],
+    [95, FOOD],
+  ])
+  return id
+}
+
+/** The spends a scan added, and those that wait, by amount. */
+async function outcome() {
+  const last = await fetchLastScanAdditions(local.db)
+  const waiting = await fetchReviewQueue()
+  return {
+    added: last?.expenses.map(({ amount, categoryName }) => [amount, categoryName]) ?? [],
+    waiting: waiting.map(({ amount }) => amount),
+  }
+}
+
+async function scan() {
+  expect(await scanMessages()).toMatchObject({ inbox: 'read' })
+  return outcome()
+}
+
+/** Everything the ledger and what Rose has learned consist of. */
+const ledger = async () => ({
+  transactions: await local.db.select().from(transactions),
+  merchants: await local.db.select().from(merchants),
+  aliases: await local.db.select().from(merchantAliases),
+  rejections: await local.db.select().from(merchantAliasRejections),
+  links: await local.db.select().from(merchantCategoryGroups),
+  categories: await local.db.select().from(categories),
+  stats: await getExpenseStats(local.db),
+})
+
+const at = (time: number) => jest.setSystemTime(time)
+const addedIds = async () => (await fetchLastScanAdditions(local.db))?.expenses.map(({ id }) => id) ?? []
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+  jest.replaceProperty(Platform, 'OS', 'android')
+  storage.clearAll()
+  setEncryptionSecret('test-secret')
+  dbFile = tempDbPath()
+  local = await openLocalSqliteDb(dbFile)
+  mockDb = local.db
+  await local.db
+    .insert(categories)
+    .values([{ name: 'Food' }, { name: 'Bills' }, { name: 'Shopping' }, { name: 'Other' }])
+  await addFormat('INR <AMT> spent on ICICI Bank Card XX0000 on 18-Aug-26 at <MERCHANT>. Avl Lmt: INR 50,000.00.')
+  inbox = []
+  jest.mocked(checkSMSPermission).mockResolvedValue({ granted: true, canAskAgain: true, message: '' })
+  jest.mocked(readSMS).mockImplementation(async ({ startTimestamp, endTimestamp }) => ({
+    messages: inbox.filter(({ date }) => date >= startTimestamp && date <= endTimestamp),
+  }))
+})
+
+afterEach(() => {
+  jest.restoreAllMocks()
+  jest.useRealTimers()
+  local.client.close()
+  removeDbFile(dbFile)
+  mockDb = undefined
+})
+
+describe('what a scan adds', () => {
+  it('is a spend of a merchant that was always in one category, and the rest waits', async () => {
+    const swiggy = await knowSwiggy()
+    arrive(card('263.00', 'SWIGGY'), 2)
+    arrive(card('480.00', 'NEW SHOP'), 1)
+
+    expect(await scan()).toEqual({ added: [[263, 'Food']], waiting: [480] })
+    const [row] = await local.db.select().from(transactions).where(eq(transactions.amount, 263))
+    expect(row).toMatchObject({ merchantId: swiggy, source: 'sms', sourceId: 1, smsId: 1, account: '0000' })
+    expect(await local.db.select().from(smsMessages)).toMatchObject([
+      { matchStatus: 'matched' },
+      { matchStatus: 'unmatched' },
+    ])
+  })
+
+  it('is the bill paid from a wallet that is used for shopping too', async () => {
+    await past(await addMerchant('Paytm'), [
+      [799, BILLS],
+      [799, BILLS],
+      [1250, SHOPPING],
+      [340, SHOPPING],
+    ])
+    arrive(card('799.00', 'PAYTM'), 2)
+    arrive(card('512.00', 'PAYTM'), 1)
+
+    expect(await scan()).toEqual({ added: [[799, 'Bills']], waiting: [512] })
+  })
+
+  it('learns from expenses of every source, but from none deleted, moved between accounts, or a refund', async () => {
+    const swiggy = await addMerchant('Swiggy')
+    await past(swiggy, [[120, FOOD]])
+    await past(swiggy, [[310, FOOD]], { source: 'statement' })
+    arrive(card('263.00', 'SWIGGY'), 5)
+    for (const more of [{ deletedAt: new Date(NOW) }, { isTransfer: true }, { type: 'credit' as const }]) {
+      await past(swiggy, [[95, FOOD]], more)
+      expect(await scan()).toEqual({ added: [], waiting: [263] })
+    }
+
+    await past(swiggy, [[96, FOOD]], { source: 'sms' })
+    expect(await scan()).toEqual({ added: [[263, 'Food']], waiting: [] })
+  })
+
+  it('follows a category the user corrected', async () => {
+    const swiggy = await knowSwiggy()
+    arrive(card('263.00', 'SWIGGY'), 2)
+    await local.db.update(transactions).set({ categoryId: SHOPPING }).where(eq(transactions.amount, 120))
+    expect(await scan()).toEqual({ added: [], waiting: [263] })
+
+    await local.db.update(transactions).set({ categoryId: SHOPPING }).where(eq(transactions.merchantId, swiggy))
+    expect(await scan()).toEqual({ added: [[263, 'Shopping']], waiting: [] })
+  })
+
+  it('counts "Swiggy" and "SWIGGY" of an older version as one merchant, also to find them mixed', async () => {
+    await past(await addMerchant('SWIGGY'), [
+      [120, FOOD],
+      [310, FOOD],
+    ])
+    const namesake = await addMerchant('Swiggy')
+    await past(namesake, [[95, FOOD]])
+    arrive(card('263.00', 'SWIGGY'), 2)
+    expect(await scan()).toMatchObject({ added: [[263, 'Food']] })
+
+    await past(namesake, [[60, BILLS]])
+    arrive(card('264.00', 'SWIGGY'), 1)
+    expect(await scan()).toMatchObject({ waiting: [264] })
+  })
+
+  it('has what waited from before, once Rose is sure of it', async () => {
+    const swiggy = await addMerchant('Swiggy')
+    arrive(card('263.00', 'SWIGGY'), 2)
+    expect(await scan()).toEqual({ added: [], waiting: [263] })
+
+    await past(swiggy, [
+      [120, FOOD],
+      [310, FOOD],
+      [95, FOOD],
+    ])
+    expect(await scan()).toEqual({ added: [[263, 'Food']], waiting: [] })
+  })
+})
+
+describe('what a scan never adds', () => {
+  it('is a message whose format is not approved', async () => {
+    await knowSwiggy()
+    arrive(upi('263.00', 'SWIGGY', '000000000001'), 2)
+    await addFormat('Sent Rs.<AMT>\nFrom HDFC Bank A/C *0000\nTo <MERCHANT>\nOn 18/08/26', 'needs-review')
+    expect(await scan()).toEqual({ added: [], waiting: [263] })
+  })
+
+  it('is a possible duplicate of a typed or an imported expense, also one the user deleted', async () => {
+    const swiggy = await knowSwiggy()
+    const spend = { amount: 263, type: 'debit' as const, merchantId: swiggy, categoryId: FOOD }
+    for (const source of ['manual', 'statement'] as const) {
+      await local.db.delete(transactions).where(eq(transactions.amount, 263))
+      await local.db.insert(transactions).values({ ...spend, source, occurredAt: new Date(NOW - 2 * DAY) })
+      if (inbox.length === 0) arrive(card('263.00', 'SWIGGY'), 2)
+      expect(await scan()).toEqual({ added: [], waiting: [263] })
+    }
+
+    const [{ id }] = await local.db.select().from(transactions).where(eq(transactions.amount, 263))
+    await deleteTransaction(local.db, id)
+    expect(await scan()).toEqual({ added: [], waiting: [263] })
+  })
+
+  it('is a spend that shares its reference with another payment', async () => {
+    await knowSwiggy()
+    await addFormat(
+      'Sent Rs.<AMT>\nFrom HDFC Bank A/C *0000\nTo <MERCHANT>\nOn 18/08/26\nRef 000000000009\nNot You?\nCall 00000000000'
+    )
+    await past(null, [[900, null]], { refNumber: '987654321012', occurredAt: new Date(NOW) })
+    arrive(upi('263.00', 'SWIGGY', '987654321012'), 2)
+    arrive(upi('264.00', 'SWIGGY', '987654321013'), 1)
+    expect(await scan()).toEqual({ added: [[264, 'Food']], waiting: [263] })
+  })
+
+  it('is money that came in, or a payment that failed, though its format passes for an approved one', async () => {
+    await knowSwiggy()
+    await addFormat('INR <AMT> refunded to ICICI Bank Card XX0000 on 18-Aug-26 by <MERCHANT>.')
+    await addFormat('Payment of INR <AMT> at <MERCHANT> on 18-Aug-26 with card XX0000 was successful.')
+    arrive('INR 263.00 refunded to ICICI Bank Card XX0000 on 18-Aug-26 by SWIGGY.', 3)
+    arrive('Payment of INR 264.00 at SWIGGY on 18-Aug-26 with card XX0000 was declined.', 2)
+    await scan()
+    expect(await fetchLastScanAdditions(local.db)).toBeNull()
+  })
+
+  it('is a spend of the shared "Unknown" of older versions, or with no merchant', async () => {
+    const unknown = await addMerchant('Unknown')
+    await local.db.insert(merchantAliases).values({ aliasKey: 'pos', merchantId: unknown })
+    for (const merchantId of [unknown, null]) {
+      await past(merchantId, [
+        [263, FOOD],
+        [263, FOOD],
+        [263, FOOD],
+      ])
+    }
+    arrive(card('263.00', 'Unknown'), 3)
+    arrive(card('264.00', 'POS'), 2)
+    expect(await scan()).toEqual({ added: [], waiting: [264, 263] })
+  })
+
+  it('is a merchant whose name has a long number that its key drops', async () => {
+    await past(await addMerchant('Savings account'), [
+      [120, BILLS],
+      [310, BILLS],
+      [95, BILLS],
+    ])
+    arrive(card('263.00', 'Savings account 12345678'), 3)
+    arrive(card('264.00', 'Savings account'), 2)
+    expect(await scan()).toEqual({ added: [[264, 'Bills']], waiting: [263] })
+  })
+
+  it('is a merchant that only looks like one Rose knows', async () => {
+    await knowSwiggy()
+    arrive(card('263.00', 'SWIGGY DEMO TOWN'), 2)
+    expect(await scan()).toEqual({ added: [], waiting: [263] })
+  })
+})
+
+describe('several spends in one scan', () => {
+  it('are never sure on the word of each other', async () => {
+    const paytm = await addMerchant('Paytm')
+    await past(paytm, [[799, BILLS]])
+    // The third ₹799, a week apart, would have two before it.
+    arrive(card('799.00', 'PAYTM'), (14 * DAY) / MINUTE)
+    arrive(card('799.00', 'PAYTM'), (7 * DAY) / MINUTE)
+    arrive(card('799.00', 'PAYTM'), 1)
+    expect(await scan()).toEqual({ added: [], waiting: [799, 799, 799] })
+
+    // Sure of the first, it is sure of all three, and of what they are by then only in the next scan.
+    await past(paytm, [[799, BILLS]], { occurredAt: new Date(NOW - 90 * DAY) })
+    expect((await scan()).added).toHaveLength(3)
+  })
+
+  it('ask about the later of two with one amount and merchant, unless their references tell them apart', async () => {
+    await knowSwiggy()
+    arrive(card('263.00', 'SWIGGY'), 30)
+    arrive(card('263.00', 'SWIGGY'), 5)
+    expect(await scan()).toEqual({ added: [[263, 'Food']], waiting: [263] })
+    expect((await fetchReviewQueue())[0].date).toBe(NOW - 5 * MINUTE)
+
+    await addFormat(
+      'Sent Rs.<AMT>\nFrom HDFC Bank A/C *0000\nTo <MERCHANT>\nOn 18/08/26\nRef 000000000009\nNot You?\nCall 00000000000'
+    )
+    at(NOW + MINUTE)
+    arrive(upi('70.00', 'SWIGGY', '987654321012'), 4)
+    arrive(upi('70.00', 'SWIGGY', '987654321013'), 3)
+    expect((await scan()).added).toEqual([
+      [70, 'Food'],
+      [70, 'Food'],
+    ])
+  })
+})
+
+describe('taking back what a scan added', () => {
+  beforeEach(async () => {
+    await knowSwiggy()
+    arrive(card('263.00', 'SWIGGY'), 3)
+    arrive(card('271.00', 'SWIGGY'), 2)
+    arrive(card('480.00', 'NEW SHOP'), 1)
+  })
+
+  it('leaves the ledger, the queue and what Rose has learned as they were', async () => {
+    const before = await ledger()
+    expect(await scan()).toMatchObject({ waiting: [480] })
+    expect((await ledger()).stats.count).toBe(before.stats.count + 2)
+
+    await takeBackScanned(local.db, await addedIds())
+    expect(await ledger()).toEqual(before)
+    expect(await outcome()).toEqual({ added: [], waiting: [480, 271, 263] })
+    // Rose still says what it would file them under.
+    expect((await fetchReviewQueue()).map(({ sure }) => sure?.categoryId)).toEqual([undefined, FOOD, FOOD])
+  })
+
+  it('works for one, and then for the rest', async () => {
+    const before = await ledger()
+    await scan()
+    const [newest] = await addedIds()
+    await takeBackScanned(local.db, [newest])
+    expect(await outcome()).toEqual({ added: [[263, 'Food']], waiting: [480, 271] })
+
+    await takeBackScanned(local.db, await addedIds())
+    expect(await ledger()).toEqual(before)
+    expect(await outcome()).toEqual({ added: [], waiting: [480, 271, 263] })
+  })
+
+  it('has the user decide: the next scan does not add them again', async () => {
+    await scan()
+    await takeBackScanned(local.db, await addedIds())
+    at(NOW + DAY)
+    expect(await scan()).toEqual({ added: [], waiting: [480, 271, 263] })
+  })
+
+  it('leaves an expense deleted since deleted, and takes back one that was corrected', async () => {
+    await scan()
+    const [newest, oldest] = await addedIds()
+    await deleteTransaction(local.db, newest)
+    await local.db.update(transactions).set({ categoryId: OTHER }).where(eq(transactions.id, oldest))
+    expect(await addedIds()).toEqual([oldest])
+
+    await takeBackScanned(local.db, await addedIds())
+    expect(await outcome()).toEqual({ added: [], waiting: [480, 263] })
+  })
+
+  it('leaves expenses alone that no scan added', async () => {
+    const before = await ledger()
+    await takeBackScanned(local.db, [1, 2])
+    expect(await ledger()).toEqual(before)
+  })
+
+  it('can be done again after it was cut short, with each spend counted once', async () => {
+    const before = await ledger()
+    await scan()
+    const ids = await addedIds()
+    jest.spyOn(local.db, 'delete').mockImplementationOnce(() => {
+      throw new Error('closed')
+    })
+    await expect(takeBackScanned(local.db, ids)).rejects.toThrow('closed')
+
+    // A scan in between neither adds them again nor calls them done.
+    at(NOW + DAY)
+    await scan()
+    expect((await ledger()).stats.count).toBe(before.stats.count + 2)
+    expect(await addedIds()).toEqual(ids)
+
+    await takeBackScanned(local.db, ids)
+    expect(await ledger()).toEqual(before)
+    expect(await outcome()).toEqual({ added: [], waiting: [480, 271, 263] })
+  })
+
+  it('also has the user decide about a spend they added themselves and took back', async () => {
+    const [spend] = await fetchReviewQueueAfterSkippedScan()
+    const saved = await saveExpense(
+      {
+        smsId: spend.smsId,
+        smsDate: spend.date,
+        smsSender: spend.sender,
+        smsBody: spend.body,
+        merchantName: spend.merchantRaw,
+        categoryName: 'Food',
+        isCategoryPicked: false,
+        amount: spend.amount,
+      },
+      { confirmSameTransaction: async () => true }
+    )
+    await undoSaveExpense(saved)
+    await addFormat('Rs <AMT> paid to <MERCHANT> with Demo Wallet on 18-Aug-26.')
+    expect((await scan()).waiting).toContain(90)
+  })
+
+  /** A Swiggy spend that waits because its format is not approved yet. */
+  async function fetchReviewQueueAfterSkippedScan() {
+    inbox = []
+    arrive('Rs 90.00 paid to SWIGGY with Demo Wallet on 18-Aug-26.', 1)
+    await scan()
+    return fetchReviewQueue()
+  }
+})
+
+describe('a scan cut short', () => {
+  beforeEach(async () => {
+    await knowSwiggy()
+    arrive(card('263.00', 'SWIGGY'), 9)
+    arrive(card('271.00', 'SWIGGY'), 6)
+    arrive(card('284.00', 'SWIGGY'), 3)
+  })
+
+  const ALL = [
+    [284, 'Food'],
+    [271, 'Food'],
+    [263, 'Food'],
+  ]
+
+  it.each([
+    ['between the first expense and its message', 1],
+    ['before anything is added', 0],
+  ])('%s adds the others the next time, none twice, and tells of all', async (_, addedBefore) => {
+    const mark = smsRepository.updateSmsMatchStatusByIds
+    const closed = () => Promise.reject(new Error('closed'))
+    if (addedBefore === 0) jest.spyOn(smsRepository, 'getTakenBackSmsIds').mockImplementationOnce(closed)
+    let isClosed = addedBefore === 0
+    jest.spyOn(smsRepository, 'updateSmsMatchStatusByIds').mockImplementation((ids, status) => {
+      if (isClosed || status !== 'matched') return mark(ids, status)
+      isClosed = true
+      return closed()
+    })
+    await expect(scanMessages()).rejects.toThrow('closed')
+    expect((await outcome()).added).toHaveLength(addedBefore)
+
+    at(NOW + DAY)
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasAdded: true })
+    expect(await outcome()).toEqual({ added: ALL, waiting: [] })
+    expect((await getExpenseStats(local.db)).count).toBe(6)
+    expect(storage.contains(MMKV_KEYS.SMS.UNFINISHED_SCAN_AT)).toBe(false)
+  })
+
+  it('does not learn from what it added before it was cut short', async () => {
+    const paytm = await addMerchant('Paytm')
+    await past(paytm, [[799, BILLS]])
+    storage.set(MMKV_KEYS.SMS.UNFINISHED_SCAN_AT, NOW - DAY)
+    await past(paytm, [[799, BILLS]], { addedByScanAt: new Date(NOW - DAY), occurredAt: new Date(NOW - 20 * DAY) })
+    arrive(card('799.00', 'PAYTM'), 1)
+    expect((await scan()).waiting).toEqual([799])
+  })
+})
+
+describe('how a scan went', () => {
+  it('says that it added nothing when an earlier one did', async () => {
+    await knowSwiggy()
+    arrive(card('263.00', 'SWIGGY'), 3)
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasAdded: true })
+    at(NOW + MINUTE)
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasAdded: false })
+    expect((await outcome()).added).toEqual([[263, 'Food']])
+  })
+
+  it('says so when the clock was set back since the scan before', async () => {
+    await knowSwiggy()
+    at(NOW + 90 * DAY)
+    inbox.push({
+      id: '1',
+      body: card('263.00', 'SWIGGY'),
+      address: 'AD-HDFCBK-S',
+      date: Date.now(),
+      read: true,
+      type: 1,
+    })
+    await scan()
+    at(NOW)
+    arrive(card('271.00', 'SWIGGY'), 1)
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasAdded: true })
+    expect((await outcome()).added).toEqual([[271, 'Food']])
+  })
+
+  it('adds nothing when the messages cannot be read, or without SMS access', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const swiggy = await addMerchant('Swiggy')
+    arrive(card('263.00', 'SWIGGY'), 3)
+    await scan()
+    await past(swiggy, [
+      [120, FOOD],
+      [310, FOOD],
+      [95, FOOD],
+    ])
+
+    jest.mocked(readSMS).mockRejectedValueOnce(new Error('no cursor'))
+    expect(await scanMessages()).toEqual({ inbox: 'failed', hasAdded: false })
+    jest.mocked(checkSMSPermission).mockResolvedValue({ granted: false, canAskAgain: true, message: '' })
+    expect(await scanMessages()).toEqual({ inbox: 'off', hasAdded: false })
+    expect((await outcome()).waiting).toEqual([263])
+  })
+
+  it('is one scan when it is asked for twice', async () => {
+    await knowSwiggy()
+    arrive(card('263.00', 'SWIGGY'), 3)
+    jest.mocked(readSMS).mockClear()
+    await Promise.all([scanMessages(), scanMessages()])
+    expect(readSMS).toHaveBeenCalledTimes(1)
+    expect((await getExpenseStats(local.db)).count).toBe(4)
+  })
+})
+
+it('reads the last month first, and then from three days before the last scan', async () => {
+  jest.mocked(readSMS).mockClear()
+  await scan()
+  at(NOW + 40 * DAY)
+  await scan()
+
+  const ranges = jest
+    .mocked(readSMS)
+    .mock.calls.map(([{ startTimestamp, endTimestamp }]) => [startTimestamp, endTimestamp])
+  expect(ranges).toEqual([
+    [new Date(2026, 6, 18, 20).getTime(), NOW],
+    [NOW - 3 * DAY, NOW + 40 * DAY],
+  ])
+})

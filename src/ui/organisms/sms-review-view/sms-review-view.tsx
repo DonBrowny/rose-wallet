@@ -14,6 +14,7 @@ import { RecategoriseSheet } from '@/ui/organisms/recategorise-sheet/recategoris
 import { ReviewDeck, type ReviewDeckProps } from '@/ui/organisms/review-deck/review-deck'
 import { SEARCH_KEYBOARD_ROOM } from '@/ui/molecules/category-search/category-search'
 import { ToastRoom } from '@/ui/molecules/toast/toast-room'
+import { formatCurrency } from '@/utils/formatter/format-currency'
 import { FlashList } from '@shopify/flash-list'
 import {
   Braces,
@@ -22,11 +23,12 @@ import {
   GalleryVerticalEnd,
   Menu,
   MessageSquareOff,
+  MessageSquareText,
   RotateCcw,
   RotateCw,
 } from 'lucide-react-native'
-import { useState } from 'react'
-import { View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { AccessibilityInfo, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { CLEAR_ICON_SIZE, styles } from './sms-review-view.styles'
 
@@ -45,6 +47,12 @@ export interface SmsReviewViewProps extends Omit<ReviewDeckProps, 'spends'> {
   onUndo: () => void
   /** The queue could not be read. */
   failed?: boolean
+  /** What the last scan added without asking, to look at again. */
+  added?: { count: number; total: number }
+  onOpenAdded: () => void
+  /** A scan has run: with nothing to review, that is the news. Without one, the screen offers to scan. */
+  scanned?: boolean
+  onScan: () => void
   /** The phone's messages could not be read. What waits can be reviewed first: it shows once nothing is left. */
   inboxFailed?: boolean
   onRetry: () => void
@@ -64,6 +72,7 @@ const MODES: SegmentedOption<ReviewMode>[] = [
 /** The spends Rose read from messages, to add or skip: as a stack of cards (13) or a list (14), until none is left (15). */
 export function SmsReviewView(props: SmsReviewViewProps) {
   const { spends, mode, onMode, canUndo = false, failed = false, inboxFailed = false, smsOff = false, onBack } = props
+  const { scanned = false } = props
 
   function body() {
     if (failed) return <LoadError onRetry={props.onRetry} />
@@ -71,6 +80,7 @@ export function SmsReviewView(props: SmsReviewViewProps) {
     // After the last card, Undo stays in reach.
     if (spends.length === 0 && smsOff && !canUndo) return <SmsOff onAllow={props.onAllowSms} />
     if (spends.length === 0 && inboxFailed && !canUndo) return <LoadError onRetry={props.onRetry} />
+    if (spends.length === 0 && !scanned && !canUndo) return <NotScanned onScan={props.onScan} />
     if (spends.length > 0 && mode === 'list') {
       return (
         <ReviewList
@@ -89,24 +99,26 @@ export function SmsReviewView(props: SmsReviewViewProps) {
         bottomOffset={SEARCH_KEYBOARD_ROOM}
       >
         <Banners {...props} />
-        <View style={styles.count}>
-          <Text
-            testID='review-count'
-            variant='meta'
-            tone='muted'
-            tabular
-            accessibilityLiveRegion='polite'
-          >
-            {`${spends.length} left`}
-          </Text>
-          <TextButton
-            testID='review-undo'
-            label='Undo'
-            icon={RotateCcw}
-            disabled={!canUndo}
-            onPress={props.onUndo}
-          />
-        </View>
+        {spends.length > 0 || canUndo ? (
+          <View style={styles.count}>
+            <Text
+              testID='review-count'
+              variant='meta'
+              tone='muted'
+              tabular
+              accessibilityLiveRegion='polite'
+            >
+              {`${spends.length} left`}
+            </Text>
+            <TextButton
+              testID='review-undo'
+              label='Undo'
+              icon={RotateCcw}
+              disabled={!canUndo}
+              onPress={props.onUndo}
+            />
+          </View>
+        ) : null}
         {spends.length > 0 ? (
           <ReviewDeck
             {...props}
@@ -115,7 +127,11 @@ export function SmsReviewView(props: SmsReviewViewProps) {
         ) : inboxFailed ? (
           <LoadError onRetry={props.onRetry} />
         ) : (
-          <Clear onHome={props.onHome} />
+          <Clear
+            title={canUndo ? 'Queue clear' : 'Nothing new'}
+            text={canUndo ? 'Nothing left to review.' : 'Rose found no new spends in your messages.'}
+            onHome={props.onHome}
+          />
         )}
         <ToastRoom />
       </KeyboardAwareScrollView>
@@ -142,9 +158,9 @@ export function SmsReviewView(props: SmsReviewViewProps) {
   )
 }
 
-function Banners({ formats, onOpenFormats, smsOff, onAllowSms }: SmsReviewViewProps) {
+function Banners({ added, onOpenAdded, formats, onOpenFormats, smsOff, onAllowSms }: SmsReviewViewProps) {
   const hasFormats = !!formats && formats.toReview > 0
-  if (!hasFormats && !smsOff) return null
+  if (!added && !hasFormats && !smsOff) return null
 
   return (
     <View style={styles.banners}>
@@ -156,6 +172,15 @@ function Banners({ formats, onOpenFormats, smsOff, onAllowSms }: SmsReviewViewPr
           text='New messages aren’t read until you allow it'
           actionLabel='Allow'
           onPress={onAllowSms}
+        />
+      ) : null}
+      {added ? (
+        <Banner
+          testID='review-added'
+          icon={CircleCheck}
+          title={`Rose added ${added.count.toLocaleString('en-IN')} by itself`}
+          text={`${formatCurrency(added.total, !Number.isInteger(added.total))} in total. Check or undo.`}
+          onPress={onOpenAdded}
         />
       ) : null}
       {hasFormats ? (
@@ -229,7 +254,11 @@ function Gap() {
   return <View style={styles.gap} />
 }
 
-function Clear({ onHome }: { onHome: () => void }) {
+function Clear({ title, text, onHome }: { title: string; text: string; onHome: () => void }) {
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(`${title}. ${text}`)
+  }, [title, text])
+
   return (
     <View
       testID='review-clear'
@@ -244,14 +273,14 @@ function Clear({ onHome }: { onHome: () => void }) {
         accessibilityRole='header'
         style={styles.clearTitle}
       >
-        Queue clear
+        {title}
       </Text>
       <Text
         variant='meta'
         tone='subtle'
         style={styles.clearText}
       >
-        Nothing left to review.
+        {text}
       </Text>
       <Button
         testID='review-home'
@@ -272,6 +301,21 @@ function SmsOff({ onAllow }: { onAllow: () => void }) {
       text='Rose finds your spends by reading your bank messages on this phone. Allow SMS access to review them here.'
       actionLabel='Allow SMS access'
       onAction={onAllow}
+      style={styles.state}
+    />
+  )
+}
+
+/** Opened without a scan, from a link, or once SMS access was allowed in Android's settings: nothing was read yet. */
+function NotScanned({ onScan }: { onScan: () => void }) {
+  return (
+    <EmptyState
+      testID='review-not-scanned'
+      icon={MessageSquareText}
+      title='Scan your messages'
+      text='Rose reads your bank messages on this phone, only when you ask.'
+      actionLabel='Scan messages'
+      onAction={onScan}
       style={styles.state}
     />
   )

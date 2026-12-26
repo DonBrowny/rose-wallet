@@ -27,7 +27,7 @@ import { formatExpenseDay } from '@/utils/date/format-expense-day'
 import { monthDays } from '@/utils/date/month-days'
 import type { MonthSummary } from '@/utils/expense/summarize-month'
 import { formatCurrency } from '@/utils/formatter/format-currency'
-import { CircleAlert, MessageSquareText, RotateCw } from 'lucide-react-native'
+import { CircleAlert, RotateCw } from 'lucide-react-native'
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { AccessibilityInfo, ScrollView, View } from 'react-native'
 import { styles } from './home-view.styles'
@@ -46,8 +46,6 @@ export interface HomeViewProps {
   recent: Expense[]
   /** Rose has no SMS access. Its banner is the front one of the stack. */
   smsOff?: boolean
-  /** How many spends wait for review. The banner comes after the one about SMS access. */
-  toReview?: number
   /** The getting-started card, until the user skips or closes it. */
   gettingStarted?: Omit<GettingStartedCardProps, 'testID' | 'style'>
   /** The tour's tip at the add button shows (64). */
@@ -85,7 +83,6 @@ export function HomeView({
   categories,
   recent,
   smsOff = false,
-  toReview = 0,
   gettingStarted,
   tour,
   onHistory,
@@ -116,8 +113,8 @@ export function HomeView({
     if (hasCard) scrollRef.current?.scrollTo({ y: 0, animated: false })
   }, [hasCard])
 
-  // The order of the stack, the front one first. The two the user can act on come before the budget's, which cannot be
-  // closed and would hide them for the rest of the month; the gauge says it too.
+  // The order of the stack, the front one first. SMS access comes before the budget's, which cannot be closed and would
+  // hide it for the rest of the month; the gauge says it too.
   function banners(overBy: string | undefined): StackedBanner[] {
     const stack: StackedBanner[] = []
     if (smsOff) {
@@ -130,22 +127,6 @@ export function HomeView({
             moreNotices={moreNotices}
             onAllow={onAllowSms}
             onDismiss={onDismissSms}
-          />
-        ),
-      })
-    }
-    if (toReview > 0) {
-      stack.push({
-        key: 'review',
-        tone: 'info',
-        draw: (moreNotices) => (
-          <Banner
-            testID='home-review-banner'
-            icon={MessageSquareText}
-            title={`${toReview} ${toReview === 1 ? 'message' : 'messages'} read on-device`}
-            text={`Review before ${toReview === 1 ? 'it joins' : 'they join'} your ledger`}
-            moreNotices={moreNotices}
-            onPress={onScanMessages}
           />
         ),
       })
@@ -329,7 +310,7 @@ export function HomeView({
           anchorRadius='fab'
           anchorLabel='Add an expense'
           title='Add an expense'
-          text='Tap + to type one in: cash, a split bill, anything the bank doesn’t message you about.'
+          text='Tap + to scan your bank messages, or to type one in: cash, a split bill, anything the bank doesn’t message you about.'
           step={2}
           steps={TOUR_STEPS}
           nextLabel='Got it'

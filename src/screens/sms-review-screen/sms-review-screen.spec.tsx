@@ -1,5 +1,7 @@
 import { ALL_CATEGORIES_QUERY_KEY } from '@/hooks/use-categories'
 import { EXPENSES_BY_MONTH_QUERY_KEY } from '@/hooks/use-get-expenses-by-month'
+import { invalidateExpenseQueries } from '@/hooks/invalidate-expense-queries'
+import { useScanMessages } from '@/hooks/use-scan-messages'
 import { RECENT_EXPENSES_QUERY_KEY } from '@/hooks/use-get-recent-expenses'
 import {
   categories,
@@ -28,16 +30,19 @@ import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { SheetHost } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { storage } from '@/utils/mmkv/storage'
+import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { eq } from 'drizzle-orm'
-import { Alert } from 'react-native'
+import { eq, isNotNull } from 'drizzle-orm'
+import { useState, type ReactNode } from 'react'
+import { AccessibilityInfo, Alert, AppState, BackHandler, Pressable, type AppStateStatus } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import type { SMSMessage } from 'rose-sms-reader'
 import { SmsReviewScreen } from './sms-review-screen'
 
 // The whole review on a real database: only reading the phone's inbox is replaced.
 const mockRouter = { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() }
+let changeAppState: (state: AppStateStatus) => void
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
@@ -110,6 +115,10 @@ beforeEach(async () => {
   inbox = []
   setAccess(true)
   readInbox()
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+    changeAppState = listener
+    return { remove: jest.fn() }
+  })
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
 
@@ -121,16 +130,35 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-async function renderScreen() {
-  await render(
+/** The review, as "Scan messages" on another screen opens it. */
+function OpenedByScan() {
+  const scan = useScanMessages()
+  const [isOpen, setIsOpen] = useState(false)
+  if (isOpen) return <SmsReviewScreen />
+  return (
+    <Pressable
+      testID='scan'
+      onPress={() => {
+        scan()
+        setIsOpen(true)
+      }}
+    />
+  )
+}
+
+function renderApp(content: ReactNode) {
+  return render(
     <QueryClientProvider client={queryClient}>
-      <SheetHost>
-        <SmsReviewScreen />
-      </SheetHost>
+      <SheetHost>{content}</SheetHost>
       <ToastHost />
     </QueryClientProvider>,
     { wrapper: GestureHandlerRootView }
   )
+}
+
+async function renderScreen() {
+  await renderApp(<OpenedByScan />)
+  await fireEvent.press(screen.getByTestId('scan'))
   await settle()
 }
 
@@ -397,14 +425,14 @@ describe('the reads a card waits for', () => {
     await act(() => later(50))
     await errorShows()
 
-    // It works, slowly: no card before the list is there. The messages are read again too.
+    // It works, slowly: no card before the list is there. The messages were read already.
     slowCategories()
     const messageReads = jest.mocked(SMSService.getTransactionalSMS).mock.calls.length
     await press('Try again')
     await settle()
     expect(screen.queryByTestId('review-card')).toBeNull()
     await cardShows()
-    expect(SMSService.getTransactionalSMS).toHaveBeenCalledTimes(messageReads + 1)
+    expect(SMSService.getTransactionalSMS).toHaveBeenCalledTimes(messageReads)
     expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
 
     // Never saved under Other, and the merchant stays under Food.
@@ -780,4 +808,222 @@ it('says that SMS access is off when it was taken away after it was checked', as
 
   expect(screen.getByText('SMS access is off')).toBeTruthy()
   expect(screen.queryByText('Something went wrong')).toBeNull()
+})
+
+describe('spends Rose is sure about', () => {
+  const card = (amount: string, merchant: string) =>
+    `INR ${amount} spent on ICICI Bank Card XX0000 on 01-Dec-26 at ${merchant}. Avl Lmt: INR 50,000.00.`
+  const result = () => screen.queryByTestId('scan-result-title')?.children.join('')
+  const reads = () => jest.mocked(SMSService.getTransactionalSMS).mock.calls.length
+  /** Rows of the ledger, and what Rose has learned. */
+  const stored = async () => ({
+    transactions: await local.db.select().from(transactions),
+    merchants: await local.db.select().from(merchants),
+    aliases: await local.db.select().from(merchantAliases),
+    links: await local.db.select().from(merchantLinks),
+  })
+
+  beforeEach(async () => {
+    jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+    const extractionPattern = card('<AMT>', '<MERCHANT>')
+    const groupingPattern = normalizeSMSTemplate(card('480.00', 'SHOP'))
+    await local.db
+      .insert(patterns)
+      .values({ name: 'card', groupingPattern, extractionPattern, type: 'debit', status: PATTERN_STATUS.Approved })
+    const [{ id: merchantId }] = await local.db.insert(merchants).values({ name: 'Sunrise Dairy' }).returning()
+    await local.db.insert(transactions).values(
+      [31, 62, 93].map((days) => ({
+        amount: 60,
+        type: 'debit' as const,
+        source: 'manual' as const,
+        merchantId,
+        categoryId: 1,
+        occurredAt: new Date(Date.now() - days * 24 * 60 * 60_000),
+      }))
+    )
+    arrive(card('90.00', 'SUNRISE DAIRY'), 3)
+    arrive(card('480.50', 'SUNRISE DAIRY'), 2)
+    arrive(card('700.00', 'NEW SHOP'), 1)
+  })
+
+  it('are added and shown first, read out, and then the rest is reviewed', async () => {
+    fillHome()
+    await renderScreen()
+
+    expect(result()).toBe('Added 2 · 1 needs you')
+    expect(screen.getByText('₹570.50 in total')).toBeTruthy()
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
+      'Added 2, ₹570.50 in total. 1 needs you'
+    )
+    expect(isHomeStale()).toEqual([true, true])
+    expect(await spent()).toEqual(
+      expect.arrayContaining([
+        [90, 'Food'],
+        [480.5, 'Food'],
+      ])
+    )
+
+    await press('Review 1')
+    expect(left()).toBe('1 left')
+    expect(screen.getByText('₹700')).toBeTruthy()
+    // Back leads to the result, also Android's.
+    expect(screen.queryByTestId('review-added')).toBeNull()
+    await press('Back')
+    expect(result()).toBe('Added 2 · 1 needs you')
+    await press('Back')
+    expect(mockRouter.back).toHaveBeenCalledTimes(1)
+  })
+
+  it('go back to the review together, and leave everything as it was', async () => {
+    const before = await stored()
+    await renderScreen()
+    await press('Undo all')
+    await fireEvent.press(screen.getByTestId('scan-result-undo-dialog-confirm'))
+    await settle()
+
+    expect(await stored()).toEqual(before)
+    expect(left()).toBe('3 left')
+    expect(await statuses()).toEqual(['unmatched', 'unmatched', 'unmatched'])
+    // The next one shows what Rose filed it under.
+    await review('Skip', 2)
+    expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+  })
+
+  it('go to the review one by one, and the rest is undone together', async () => {
+    const before = await stored()
+    await renderScreen()
+    await press('Move Sunrise Dairy, ₹480.50, to review')
+    await settle()
+    expect(result()).toBe('Added 1 · 2 need you')
+
+    await press('Review 2')
+    expect(left()).toBe('2 left')
+    await press('Back')
+    await press('Undo')
+    await settle()
+    expect(await stored()).toEqual(before)
+    expect(left()).toBe('3 left')
+  })
+
+  it('stay in reach from the review after the screen was left, and a new scan adds none of them again', async () => {
+    await renderScreen()
+    await press('Move Sunrise Dairy, ₹90, to review')
+    await settle()
+    await screen.unmount()
+
+    await renderScreen()
+    expect(result()).toBeUndefined()
+    expect(left()).toBe('2 left')
+    await press('Rose added 1 by itself, ₹480.50 in total. Check or undo.')
+    expect(result()).toBe('Added 1 · 2 need you')
+    await press('Back')
+    expect(left()).toBe('2 left')
+  })
+
+  it('are no longer offered from the review a day later', async () => {
+    await renderScreen()
+    await screen.unmount()
+    await local.db
+      .update(transactions)
+      .set({ addedByScanAt: new Date(Date.now() - 25 * 60 * 60_000) })
+      .where(isNotNull(transactions.addedByScanAt))
+
+    await renderScreen()
+    expect(left()).toBe('1 left')
+    expect(screen.queryByTestId('review-added')).toBeNull()
+  })
+
+  it('open as expenses, and show what was changed there', async () => {
+    await renderScreen()
+    await press(/^Sunrise Dairy, ₹480.50, Food, /)
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(shared)/expense/[id]', params: { id: 5 } })
+
+    await local.db.update(transactions).set({ categoryId: 2 }).where(eq(transactions.id, 5))
+    await act(async () => invalidateExpenseQueries(queryClient))
+    await settle()
+    expect(screen.getByRole('button', { name: /^Sunrise Dairy, ₹480.50, Bills, / })).toBeTruthy()
+  })
+
+  it('stay as they are when they cannot be taken back, and it says so', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    await renderScreen()
+    jest.spyOn(local.db, 'delete').mockImplementationOnce(() => {
+      throw new Error('disk I/O error')
+    })
+    await press('Move Sunrise Dairy, ₹90, to review')
+    await settle()
+    expect(screen.getByText('Couldn’t move it to review')).toBeTruthy()
+    expect((await stored()).transactions).toHaveLength(5)
+
+    await press('Move Sunrise Dairy, ₹90, to review')
+    await settle()
+    expect((await stored()).transactions).toHaveLength(4)
+  })
+
+  it('are learned from again after each Add: a spend of another category makes Rose unsure', async () => {
+    await local.db.update(patterns).set({ status: PATTERN_STATUS.NeedsReview })
+    await renderScreen()
+    await review('Skip', 2)
+    // Not added, because its format is not approved, but with the best guess.
+    expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+    await press('Bills')
+    await review('Add', 1)
+    expect(screen.getByRole('button', { name: 'Bills' })).toBeSelected()
+  })
+
+  it('are not read when the app comes back, or when the review opens from a link', async () => {
+    await renderApp(<SmsReviewScreen />)
+    await settle()
+    expect(reads()).toBe(0)
+    expect(screen.getByText('Scan your messages')).toBeTruthy()
+
+    await press('Scan messages')
+    await settle()
+    expect(reads()).toBe(1)
+    expect(result()).toBe('Added 2 · 1 needs you')
+
+    await act(async () => changeAppState('active'))
+    await settle()
+    expect(reads()).toBe(1)
+    expect(result()).toBe('Added 2 · 1 needs you')
+  })
+
+  it('answers Android’s Back in the review with the result, and leaves the screen from there', async () => {
+    const handlers: (() => unknown)[] = []
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, listener) => {
+      const handler = listener as () => unknown
+      handlers.push(handler)
+      return { remove: () => handlers.splice(handlers.indexOf(handler), 1) }
+    })
+    await renderScreen()
+    expect(handlers).toEqual([])
+    await press('Review 1')
+    await act(async () => expect(handlers.at(-1)?.()).toBe(true))
+    expect(result()).toBe('Added 2 · 1 needs you')
+    expect(handlers).toEqual([])
+  })
+})
+
+it('says that a scan found nothing new', async () => {
+  await renderScreen()
+  expect(screen.getByText('Nothing new')).toBeTruthy()
+  expect(screen.queryByTestId('review-count')).toBeNull()
+})
+
+it('offers to scan once SMS access was allowed in Android’s settings, and reads nothing before', async () => {
+  arrive(upi('250.00', 'swiggy@icici'), 1)
+  setAccess(false)
+  jest.mocked(allowSmsAccess).mockResolvedValue(false)
+  await renderScreen()
+  await press('Allow SMS access')
+  await settle()
+  expect(screen.getByText('SMS access is off')).toBeTruthy()
+
+  setAccess(true)
+  await act(async () => changeAppState('active'))
+  await settle()
+  expect(SMSService.getTransactionalSMS).not.toHaveBeenCalled()
+  await press('Scan messages')
+  await settle()
+  expect(left()).toBe('1 left')
 })

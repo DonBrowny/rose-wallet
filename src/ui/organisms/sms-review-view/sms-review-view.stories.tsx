@@ -37,11 +37,14 @@ const meta = {
     onOpenFormats: noop,
     onRetry: noop,
     onAllowSms: noop,
+    onOpenAdded: noop,
+    scanned: true,
+    onScan: noop,
     onBack: noop,
     onHome: noop,
   },
   parameters: {
-    controls: { include: ['mode', 'canUndo', 'failed', 'inboxFailed', 'smsOff'] },
+    controls: { include: ['mode', 'canUndo', 'failed', 'inboxFailed', 'smsOff', 'scanned'] },
     hideFullScreenButton: true,
   },
   // A fixed size: the room Storybook leaves can change between two screenshots.
@@ -116,10 +119,16 @@ export const UnknownCard: Story = { args: { spends: [UNKNOWN] } }
 /** The queue as a list (14). */
 export const List: Story = { args: { mode: 'list' } }
 
-/** Nothing left (15). */
-export const Clear: Story = { args: { spends: [] } }
+/** A scan that found nothing, with nothing left from before. */
+export const NothingNew: Story = { args: { spends: [] } }
 
-/** Nothing left, and the last one can be taken back. */
+/** Opened without a scan, and nothing waits. */
+export const NotScanned: Story = { args: { spends: [], scanned: false } }
+
+/** The last scan added spends without asking: the review leads back to them. */
+export const Added: Story = { args: { added: { count: 9, total: 4210 } } }
+
+/** Nothing left (15), and the last one can be taken back. */
 export const ClearCanUndo: Story = { args: { spends: [], canUndo: true } }
 
 /** The messages are read. */

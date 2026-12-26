@@ -22,7 +22,7 @@ describe('AboutView', () => {
     await render(<About />)
 
     for (const feature of [
-      'Reads bank SMS as they arrive',
+      'Reads bank SMS when you ask',
       'Imports Excel and CSV statements',
       'Monthly budget with a daily pace',
       'Categories that learn from your choices',

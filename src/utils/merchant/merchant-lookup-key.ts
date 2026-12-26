@@ -1,5 +1,5 @@
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
-import { hasMaskedNumber, merchantKeyFromName } from './merchant-key-from-name'
+import { hasLongNumber, hasMaskedNumber, merchantKeyFromName } from './merchant-key-from-name'
 import { UPI_HANDLE } from './merchant-key-from-narration'
 
 const UNKNOWN_KEY = merchantKeyFromName(UNKNOWN_MERCHANT)
@@ -18,6 +18,10 @@ function losesIdentity(name: string, key: string): boolean {
   return hasMaskedNumber(name) || OTHER_LETTER.test(name) || length(key) * 2 < length(name)
 }
 
+function wholeName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
 /**
  * The key a clean merchant name is looked up by, whatever it was read from, or null when it names no merchant. A key
  * finds its merchant without a question, so two payees must never share one: a UPI handle is its own key, as in
@@ -25,11 +29,20 @@ function losesIdentity(name: string, key: string): boolean {
  * other than a to z ("चाय SHOP"). A long number beside a name is dropped: "SWIGGY 12345" is Swiggy.
  */
 export function merchantLookupKey(name: string): string | null {
-  const whole = name.trim().toLowerCase().replace(/\s+/g, ' ')
+  const whole = wholeName(name)
   const handle = whole.match(UPI_HANDLE)?.[0]
   if (handle) return handle
 
   const nameKey = merchantKeyFromName(whole)
   const key = losesIdentity(whole, nameKey) ? whole : nameKey
   return isMerchantKey(key) ? key : null
+}
+
+/**
+ * The key leaves out something that may tell this payee from another: a long number ("Savings account 12345678"), or
+ * the text around a UPI handle. Finding a merchant by it is then a good guess, not certain.
+ */
+export function isPartialKey(name: string): boolean {
+  const whole = wholeName(name)
+  return merchantLookupKey(name) !== whole && (hasLongNumber(whole) || UPI_HANDLE.test(whole))
 }

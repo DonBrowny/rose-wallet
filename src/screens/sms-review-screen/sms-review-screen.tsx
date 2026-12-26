@@ -5,21 +5,32 @@ import { useKnownMerchants } from '@/hooks/use-known-merchants'
 import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
 import { useReviewActions } from '@/hooks/use-review-actions'
+import { useScanAdditions } from '@/hooks/use-scan-additions'
+import { forgetScan, useScanMessages, useScanStore } from '@/hooks/use-scan-messages'
 import { useSmsAccess } from '@/hooks/use-sms-access'
 import { useSMSTransactions } from '@/hooks/use-sms-transactions'
+import { useTakeBackScanned } from '@/hooks/use-take-back-scanned'
 import { useToday } from '@/hooks/use-today'
+import type { QueuedSpend } from '@/services/sms-parsing/review-queue'
 import type { MerchantAnswer, MerchantLikeness, ReviewSpend } from '@/types/review-spend'
-import type { ReviewTxn } from '@/types/sms-parsing'
 import { hideToast, showToast } from '@/ui/molecules/toast/toast-host'
+import { ScanResultView } from '@/ui/organisms/scan-result-view/scan-result-view'
 import { SmsReviewView, type ReviewMode } from '@/ui/organisms/sms-review-view/sms-review-view'
 import { OTHER_LOOK } from '@/utils/category/category-look'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import type { UseQueryResult } from '@tanstack/react-query'
-import { useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { BackHandler } from 'react-native'
 
 const OTHER = 'Other'
+
+/** How long the review leads back to what the last scan added. */
+const ADDED_OFFERED_FOR = 24 * 60 * 60 * 1000
+
+/** What a scan added, then the review of the rest. */
+type Step = 'result' | 'review'
 
 /**
  * There is a result, or this screen's first read has ended without one. Not isError: a query with no result is pending
@@ -33,9 +44,15 @@ function hasDataOrFailed({ data, isFetchedAfterMount }: Pick<UseQueryResult, 'da
 export function SmsReviewScreen() {
   const router = useRouter()
   const now = useToday()
-  const { granted, allow } = useSmsAccess(now)
-  const { data, isLoadingError, isFetching, refetch } = useSMSTransactions(now)
-  const queue = data?.spends
+  const { granted, check, allow } = useSmsAccess(now)
+  const { data: queue, isLoadingError, refetch } = useSMSTransactions()
+  const { status, hasAdded } = useScanStore()
+  const scan = useScanMessages()
+  const additions = useScanAdditions()
+  const takeBack = useTakeBackScanned()
+  // The steps opened here, the last one in view. With none, the screen shows how the scan went: the result when it added
+  // spends, else the review.
+  const [steps, setSteps] = useState<Step[]>([])
   const { data: formats } = useMessageFormats()
   const merchants = useKnownMerchants()
   const categoryList = useGetAllCategories()
@@ -51,8 +68,50 @@ export function SmsReviewScreen() {
   const [sameAs, setSameAs] = useState<Record<string, number>>({})
   const undoToast = useRef<number | undefined>(undefined)
 
-  // Undo works only while this screen is open.
-  useEffect(() => () => hideUndoToast(), [])
+  const added = additions.data?.expenses ?? []
+  const step: Step = added.length === 0 ? 'review' : (steps.at(-1) ?? (hasAdded ? 'result' : 'review'))
+  const canStepBack = added.length > 0 && steps.length > 0
+
+  // Undo works only while this screen is open, and so does how the scan went.
+  useEffect(
+    () => () => {
+      hideUndoToast()
+      forgetScan()
+    },
+    []
+  )
+
+  // The scan says it when access was taken away after this screen checked it.
+  useEffect(() => {
+    if (status === 'off') check()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- check is new on each render
+  }, [status])
+
+  // Android Back does what the on-screen Back does. Leaving is left to the navigator.
+  // Only while this screen is on top: an expense opens over the result.
+  useFocusEffect(
+    useCallback(() => {
+      if (!canStepBack) return
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        stepBack()
+        return true
+      })
+      return () => subscription.remove()
+    }, [canStepBack])
+  )
+
+  function stepBack() {
+    setSteps((opened) => opened.slice(0, -1))
+  }
+
+  function open(next: Step) {
+    setSteps((opened) => [...opened, next])
+  }
+
+  function scanAgain() {
+    setSteps([])
+    scan()
+  }
 
   function hideUndoToast() {
     if (undoToast.current !== undefined) hideToast(undoToast.current)
@@ -97,10 +156,10 @@ export function SmsReviewScreen() {
     setSameAs(({ [key]: _, ...others }) => (answer === 'same' ? { ...others, [key]: merchant.merchantId } : others))
   }
 
-  function toSpend(txn: ReviewTxn): ReviewSpend {
+  function toSpend(txn: QueuedSpend): ReviewSpend {
     const key = merchantLookupKey(txn.merchantRaw)
     const merchant = (key && merchants.data?.find(key)) || confirmedMerchant(txn.merchantRaw)
-    const categoryId = picked[txn.smsId] ?? merchant?.categoryId
+    const categoryId = picked[txn.smsId] ?? txn.sure?.categoryId ?? merchant?.categoryId
     return {
       id: txn.smsId,
       merchant: merchant?.name || txn.merchantRaw || UNKNOWN_MERCHANT,
@@ -135,23 +194,39 @@ export function SmsReviewScreen() {
   }
 
   async function allowSms() {
-    if (await allow()) refetch()
+    if (await allow()) scanAgain()
   }
 
   // Waits for what a card starts from, so that it does not change its category or its chips while it is looked at.
   // Without the category list every spend would be filed under Other, so there is no card before there is one. The
   // merchants Rose knows and the last uses only suggest: a card goes without them once reading them has failed here.
-  const inboxFailed = data?.inbox === 'failed'
-  // Nothing waits, and the messages were not read last time: they failed, or access has just been allowed. Until this
-  // read ends nobody knows whether the queue is clear.
-  const isRetrying = data?.inbox !== 'read' && granted && queue?.length === 0 && isFetching
+  // The result is one step back when the review was opened from it. Otherwise a scan stays in reach for a day.
+  const canOfferAdded =
+    added.length > 0 && !canStepBack && now.getTime() - (additions.data?.scanAt.getTime() ?? 0) < ADDED_OFFERED_FOR
   const isReady =
     queue &&
-    !isRetrying &&
+    status !== 'running' &&
     granted !== undefined &&
+    hasDataOrFailed(additions) &&
     categoryList.data &&
     hasDataOrFailed(merchants) &&
     hasDataOrFailed(usage)
+
+  if (isReady && step === 'result') {
+    return (
+      <ScanResultView
+        added={added}
+        waiting={queue.length}
+        now={now}
+        onOpenExpense={(id) => router.push({ pathname: '/(shared)/expense/[id]', params: { id } })}
+        onMoveToReview={(id) => takeBack([id])}
+        onUndo={() => takeBack(added.map(({ id }) => id))}
+        onReview={() => open('review')}
+        onDone={() => router.back()}
+        onBack={canStepBack ? stepBack : () => router.back()}
+      />
+    )
+  }
 
   return (
     <SmsReviewView
@@ -180,14 +255,22 @@ export function SmsReviewScreen() {
       onOpenFormats={() => router.push('/(shared)/patterns')}
       failed={isLoadingError || categoryList.isLoadingError}
       onRetry={() => {
-        refetch()
+        if (status === 'failed') scanAgain()
+        else refetch()
         categoryList.refetch()
       }}
-      inboxFailed={inboxFailed}
-      // Access can go after it was checked. While the messages are read again, it may just have been allowed.
-      smsOff={granted === false || (data?.inbox === 'off' && !isFetching)}
+      inboxFailed={status === 'failed'}
+      smsOff={granted === false}
       onAllowSms={allowSms}
-      onBack={() => router.back()}
+      scanned={status === 'read'}
+      onScan={scanAgain}
+      added={
+        canOfferAdded
+          ? { count: added.length, total: added.reduce((total, { amount }) => total + amount, 0) }
+          : undefined
+      }
+      onOpenAdded={() => open('result')}
+      onBack={canStepBack ? stepBack : () => router.back()}
       onHome={() => router.dismissTo('/')}
     />
   )

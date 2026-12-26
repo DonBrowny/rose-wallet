@@ -11,7 +11,8 @@ import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { Alert, Platform } from 'react-native'
 import { checkSMSPermission, readSMS, type SMSMessage } from 'rose-sms-reader'
-import { fetchSMSTransactions } from './use-sms-transactions'
+import { fetchReviewQueue } from './review-queue'
+import { scanMessages } from './scan-messages'
 
 // From the phone's inbox to the review, on a real database. Only the native reader is replaced, by one that filters
 // as it does: on the date Android stores with the message.
@@ -45,7 +46,12 @@ function store(body: string, date: number) {
 }
 
 const at = (time: number) => jest.setSystemTime(time)
-const amounts = async () => (await fetchSMSTransactions()).spends.map(({ amount }) => amount)
+/** Scans the messages, and gives what waits then. */
+async function scanned() {
+  const { inbox: read } = await scanMessages()
+  return { inbox: read, spends: await fetchReviewQueue() }
+}
+const amounts = async () => (await scanned()).spends.map(({ amount }) => amount)
 const add = (txn: ReviewTxn) =>
   saveExpense(
     {
@@ -85,7 +91,7 @@ afterEach(() => {
 
 describe('a message stored after a read, with a date before it', () => {
   it('reaches the review when Android was slow to store it', async () => {
-    await fetchSMSTransactions()
+    await scanned()
 
     at(NOW + 12 * SECOND)
     store(upi('250', 'late@upi'), NOW - 2 * SECOND)
@@ -95,7 +101,7 @@ describe('a message stored after a read, with a date before it', () => {
 
   // Some messages apps may date a message by when the bank sent it, and a phone that was off gets it much later.
   it('reaches the review when it is dated two days earlier', async () => {
-    await fetchSMSTransactions()
+    await scanned()
 
     at(NOW + HOUR)
     store(upi('250', 'late@upi'), NOW - 2 * DAY)
@@ -116,7 +122,7 @@ describe('a message stored after a read, with a date before it', () => {
 describe('a phone whose clock was wrong', () => {
   it('has its messages read after the clock is set back, however far ahead it was', async () => {
     at(NOW + 90 * DAY)
-    await fetchSMSTransactions()
+    await scanned()
 
     store(upi('250', 'first@upi'), NOW + MINUTE)
     store(upi('99', 'second@upi'), NOW + 5 * DAY)
@@ -130,7 +136,7 @@ describe('a phone whose clock was wrong', () => {
 
   it('has its messages read when the app is opened only after the wrong time has passed', async () => {
     at(NOW + DAY)
-    await fetchSMSTransactions()
+    await scanned()
 
     store(upi('250', 'first@upi'), NOW + HOUR)
     at(NOW + 2 * DAY)
@@ -139,7 +145,7 @@ describe('a phone whose clock was wrong', () => {
   })
 
   it('has its messages read after the clock is set forward', async () => {
-    await fetchSMSTransactions()
+    await scanned()
     // The clock was a day slow when this one came.
     store(upi('250', 'first@upi'), NOW - DAY)
     at(NOW + HOUR)
@@ -162,7 +168,7 @@ describe('a message that is read again', () => {
 
   beforeEach(async () => {
     store(upi('250', 'shop@upi'), NOW - MINUTE)
-    ;[txn] = (await fetchSMSTransactions()).spends
+    ;[txn] = (await scanned()).spends
   })
 
   /** Reads the inbox three more times, and checks that each read had the message in it. */
@@ -259,16 +265,16 @@ it('reads past a message with no text or no sender, and stores neither', async (
   expect(await local.db.select().from(smsMessages)).toHaveLength(1)
 })
 
-it('stores a message once when two reads for the review and a scan overlap in time', async () => {
+it('stores a message once when two scans, which are one read, and a scan for formats overlap in time', async () => {
   store(upi('250', 'shop@upi'), NOW - MINUTE)
   store(upi('99', 'other@upi'), NOW - MINUTE)
-  // Each read gets its messages only once all three have asked.
+  // Each read gets its messages only once both have asked.
   let release = () => {}
-  const allAsked = new Promise<void>((resolve) => (release = resolve))
+  const bothAsked = new Promise<void>((resolve) => (release = resolve))
   jest.mocked(readSMS).mockClear()
   jest.mocked(readSMS).mockImplementation(async () => {
-    if (jest.mocked(readSMS).mock.calls.length === 3) release()
-    await allAsked
+    if (jest.mocked(readSMS).mock.calls.length === 2) release()
+    await bothAsked
     return { messages: inbox }
   })
 
@@ -282,14 +288,14 @@ it('stores a message once when two reads for the review and a scan overlap in ti
 })
 
 it('leaves the last-read time alone when the messages cannot be stored, and the next read has them', async () => {
-  await fetchSMSTransactions()
+  await scanned()
   at(NOW + HOUR)
   store(upi('250', 'shop@upi'), NOW + MINUTE)
   jest.spyOn(local.db, 'insert').mockImplementationOnce(() => {
     throw new Error('disk')
   })
 
-  await expect(fetchSMSTransactions()).rejects.toThrow('disk')
+  await expect(scanned()).rejects.toThrow('disk')
   expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW)
 
   at(NOW + 2 * HOUR)
@@ -308,7 +314,7 @@ describe('a read of the inbox that fails', () => {
   it('loses no message for the review when it is the first one', async () => {
     store(upi('250', 'old@upi'), NOW - 20 * DAY)
     failNextRead()
-    expect(await fetchSMSTransactions()).toEqual({ spends: [], inbox: 'failed' })
+    expect(await scanned()).toEqual({ spends: [], inbox: 'failed' })
 
     at(NOW + HOUR)
     expect(await amounts()).toEqual([250])
@@ -325,13 +331,13 @@ describe('a read of the inbox that fails', () => {
   })
 
   it('loses no message when reads keep failing for longer than the overlap', async () => {
-    await fetchSMSTransactions()
+    await scanned()
     await PatternDiscoveryService.scan()
     store(upi('250', 'shop@upi'), NOW + MINUTE)
     for (let day = 1; day <= 10; day++) {
       at(NOW + day * DAY)
       failNextRead()
-      expect(await fetchSMSTransactions()).toMatchObject({ inbox: 'failed' })
+      expect(await scanned()).toMatchObject({ inbox: 'failed' })
       failNextRead()
       await expect(PatternDiscoveryService.scan()).rejects.toThrow()
     }
@@ -347,7 +353,7 @@ describe('a read of the inbox that fails', () => {
     const blocked = Object.assign(new Error('Android blocks the reading of SMS messages'), { code: 'READ_BLOCKED' })
     jest.mocked(readSMS).mockRejectedValueOnce(blocked).mockRejectedValueOnce(blocked)
 
-    expect(await fetchSMSTransactions()).toEqual({ spends: [], inbox: 'failed' })
+    expect(await scanned()).toEqual({ spends: [], inbox: 'failed' })
     await expect(PatternDiscoveryService.scan()).rejects.toThrow('Android blocks')
     expect(storage.contains(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(false)
     expect(storage.contains(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)).toBe(false)
@@ -357,14 +363,14 @@ describe('a read of the inbox that fails', () => {
 
   it('keeps the messages that wait for review', async () => {
     store(upi('250', 'shop@upi'), NOW - MINUTE)
-    await fetchSMSTransactions()
+    await scanned()
     failNextRead()
 
     expect(await amounts()).toEqual([250])
   })
 
   it('is not what an empty inbox is', async () => {
-    expect(await fetchSMSTransactions()).toEqual({ spends: [], inbox: 'read' })
+    expect(await scanned()).toEqual({ spends: [], inbox: 'read' })
     expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW)
 
     await PatternDiscoveryService.scan()
@@ -379,7 +385,7 @@ describe('a read of the inbox that fails', () => {
       .mockResolvedValueOnce({ granted: true, canAskAgain: true, message: '' })
       .mockResolvedValue({ granted: false, canAskAgain: true, message: '' })
 
-    expect(await fetchSMSTransactions()).toEqual({ spends: [], inbox: 'off' })
+    expect(await scanned()).toEqual({ spends: [], inbox: 'off' })
     expect(storage.contains(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(false)
     expect(alert).not.toHaveBeenCalled()
     jest.mocked(checkSMSPermission).mockResolvedValue({ granted: true, canAskAgain: true, message: '' })

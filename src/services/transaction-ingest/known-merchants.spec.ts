@@ -39,7 +39,7 @@ describe('known merchants', () => {
     await addMerchantAlias(db, 'bundl technologies', swiggy)
     const known = await loadKnownMerchants(db)
 
-    const found = { merchantId: swiggy, name: 'Swiggy', categoryId: food }
+    const found = { merchantId: swiggy, name: 'Swiggy', categoryId: food, namesakeIds: [swiggy] }
     expect(known.find('bundl technologies')).toEqual({ ...found, byName: false })
     expect(known.find('swiggy')).toEqual({ ...found, byName: true })
     expect(known.find('zomato')).toBeNull()

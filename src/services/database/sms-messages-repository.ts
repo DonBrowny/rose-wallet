@@ -1,7 +1,15 @@
-import { patternSmsGroup, SMS_MATCH_STATUS, smsMessages, type SmsMatchStatus, type SmsMessage } from '@/db/schema'
+import {
+  patternSmsGroup,
+  SMS_MATCH_STATUS,
+  smsMessages,
+  transactions,
+  type SmsMatchStatus,
+  type SmsMessage,
+} from '@/db/schema'
 import { encryptText, tryDecryptText } from '@/utils/crypto/secure-text'
 import { murmurHash32 } from '@/utils/hash/murmur32'
-import { and, eq, getTableColumns, inArray, isNull } from 'drizzle-orm'
+import { and, eq, getTableColumns, inArray, isNotNull, isNull } from 'drizzle-orm'
+import type { AppDb } from './app-db'
 import { getDrizzleDb } from './db'
 
 export interface SmsInput {
@@ -117,4 +125,42 @@ export async function updateSmsMatchStatusByIds(ids: number[], status: SmsMatchS
   if (ids.length === 0) return
   const db = getDrizzleDb()
   await db.update(smsMessages).set({ matchStatus: status }).where(inArray(smsMessages.id, ids))
+}
+
+/** Puts SMS whose expense the user took back in the queue again, for the user to decide: a scan never adds them itself. */
+export async function returnSmsToReview(db: AppDb, ids: number[]): Promise<void> {
+  if (ids.length === 0) return
+  await db
+    .update(smsMessages)
+    .set({ matchStatus: SMS_MATCH_STATUS.Unmatched, takenBack: true })
+    .where(inArray(smsMessages.id, ids))
+}
+
+/** The queued SMS whose expense the user took back. */
+export async function getTakenBackSmsIds(db: AppDb): Promise<number[]> {
+  const rows = await db
+    .select({ id: smsMessages.id })
+    .from(smsMessages)
+    .where(and(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.Unmatched), eq(smsMessages.takenBack, true)))
+  return rows.map(({ id }) => id)
+}
+
+/**
+ * Takes SMS that have their transaction already out of the queue: the app was closed between saving the one and marking
+ * the other. One whose expense was taken back is left, since there the taking back was cut short.
+ */
+export async function markSavedSmsMatched(db: AppDb): Promise<void> {
+  await db
+    .update(smsMessages)
+    .set({ matchStatus: SMS_MATCH_STATUS.Matched })
+    .where(
+      and(
+        eq(smsMessages.matchStatus, SMS_MATCH_STATUS.Unmatched),
+        eq(smsMessages.takenBack, false),
+        inArray(
+          smsMessages.id,
+          db.select({ smsId: transactions.smsId }).from(transactions).where(isNotNull(transactions.smsId))
+        )
+      )
+    )
 }

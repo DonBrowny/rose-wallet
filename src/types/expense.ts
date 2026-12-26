@@ -62,6 +62,16 @@ export interface InsertTransactionInput extends Pick<
   /** Null for an expense typed in without one. */
   categoryId: number | null
   merchantId: number | null
+  /** The scan that adds it without asking. */
+  addedByScanAt?: Date
+}
+
+/** What the last scan that added spends by itself added, and is still there. */
+export interface ScanAdditions {
+  /** When that scan started. */
+  scanAt: Date
+  /** The newest first. */
+  expenses: Expense[]
 }
 
 export interface UpdateTransactionInput extends Pick<Transaction, 'id' | 'amount'> {

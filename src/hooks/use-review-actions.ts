@@ -3,8 +3,8 @@ import { getDrizzleDb } from '@/services/database/db'
 import { rejectMerchantAlias } from '@/services/database/merchant-aliases-repository'
 import { saveExpense, undoSaveExpense, type SavedExpense } from '@/services/database/save-expense'
 import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
+import { withSureSpends, type QueuedSpend } from '@/services/sms-parsing/review-queue'
 import type { SmsSaveMatch } from '@/services/transaction-ingest/save-sms-transaction'
-import type { ReviewTxn } from '@/types/sms-parsing'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { sameTransactionQuestion } from '@/utils/expense/same-transaction-question'
 import { useQueryClient } from '@tanstack/react-query'
@@ -14,12 +14,12 @@ import { invalidateExpenseQueries } from './invalidate-expense-queries'
 import { ALL_CATEGORIES_QUERY_KEY } from './use-categories'
 import { CATEGORY_USAGE_QUERY_KEY } from './use-category-usage'
 import { KNOWN_MERCHANTS_QUERY_KEY } from './use-known-merchants'
-import { SMS_TRANSACTIONS_QUERY_KEY, type ReviewQueue } from './use-sms-transactions'
+import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
 
 const QUEUE = [SMS_TRANSACTIONS_QUERY_KEY]
 
 interface Reviewed {
-  txn: ReviewTxn
+  txn: QueuedSpend
   /** Where it was in the queue. */
   index: number
   /** Set when it was added, not skipped. */
@@ -66,21 +66,21 @@ export function useReviewActions() {
     setCanUndo(reviewed !== null)
   }
 
-  // The list is changed in the cache, not read again: a refetch would run the whole SMS sync after every card.
+  // The list is changed in the cache, not read again: a refetch would match every message again after every card.
   // One that is under way is cancelled, or its older result would undo the change.
-  async function changeQueue(change: (spends: ReviewTxn[]) => ReviewTxn[]) {
+  async function changeQueue(change: (spends: QueuedSpend[]) => QueuedSpend[] | Promise<QueuedSpend[]>) {
     await queryClient.cancelQueries({ queryKey: QUEUE })
-    queryClient.setQueryData<ReviewQueue>(QUEUE, (queue = { spends: [], inbox: 'read' }) => ({
-      ...queue,
-      spends: change(queue.spends),
-    }))
+    queryClient.setQueryData(QUEUE, await change(queryClient.getQueryData<QueuedSpend[]>(QUEUE) ?? []))
   }
 
-  async function takeOut(txn: ReviewTxn, saved?: SavedExpense) {
-    const index =
-      queryClient.getQueryData<ReviewQueue>(QUEUE)?.spends.findIndex(({ smsId }) => smsId === txn.smsId) ?? 0
+  async function takeOut(txn: QueuedSpend, saved?: SavedExpense) {
+    const index = queryClient.getQueryData<QueuedSpend[]>(QUEUE)?.findIndex(({ smsId }) => smsId === txn.smsId) ?? 0
     remember({ txn, saved, index: Math.max(index, 0) })
-    await changeQueue((spends) => spends.filter(({ smsId }) => smsId !== txn.smsId))
+    await changeQueue((spends) => {
+      const others = spends.filter(({ smsId }) => smsId !== txn.smsId)
+      // Rose learns from what was added, before the next card shows.
+      return saved ? withSureSpends(others) : others
+    })
   }
 
   function refreshLedger() {
@@ -113,7 +113,7 @@ export function useReviewActions() {
     }
   }
 
-  function add(txn: ReviewTxn, choice: AddChoice): Promise<boolean> {
+  function add(txn: QueuedSpend, choice: AddChoice): Promise<boolean> {
     return run('Couldn’t add the expense', async () => {
       const saved = await saveExpense(
         {
@@ -144,7 +144,7 @@ export function useReviewActions() {
     })
   }
 
-  function skip(txn: ReviewTxn): Promise<boolean> {
+  function skip(txn: QueuedSpend): Promise<boolean> {
     return run('Couldn’t skip the message', async () => {
       await updateSmsMatchStatusByIds([txn.smsId], SMS_MATCH_STATUS.Ignored)
       await takeOut(txn)
@@ -169,7 +169,8 @@ export function useReviewActions() {
       await changeQueue((spends) => {
         const others = spends.filter(({ smsId }) => smsId !== txn.smsId)
         const at = toFront ? 0 : index
-        return [...others.slice(0, at), txn, ...others.slice(at)]
+        const all = [...others.slice(0, at), txn, ...others.slice(at)]
+        return saved ? withSureSpends(all) : all
       })
     })
   }

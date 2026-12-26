@@ -2,7 +2,7 @@ import { layOutCard } from '@/test-utils/swipe'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
-import { StyleSheet } from 'react-native'
+import { AccessibilityInfo, StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import * as stories from './sms-review-view.stories'
 
@@ -11,7 +11,9 @@ const {
   Cards,
   CanUndo,
   List,
-  Clear,
+  NothingNew,
+  NotScanned,
+  Added,
   ClearCanUndo,
   Loading,
   LoadingList,
@@ -74,7 +76,7 @@ describe('SmsReviewView', () => {
     expect(screen.getAllByRole('button', { name: /^Add / })).toHaveLength(2)
   })
 
-  it.each([Cards, List, Clear])('leads to the message formats while some need review', async (Story) => {
+  it.each([Cards, List, NothingNew])('leads to the message formats while some need review', async (Story) => {
     const onOpenFormats = jest.fn()
     await renderView(<Story onOpenFormats={onOpenFormats} />)
     await press('Message formats, 3 of 7 formats still need your review')
@@ -93,7 +95,7 @@ describe('SmsReviewView', () => {
   it('says when nothing is left, in both views, and leads home', async () => {
     const onHome = jest.fn()
     await renderView(
-      <Clear
+      <ClearCanUndo
         mode='list'
         onHome={onHome}
       />
@@ -105,6 +107,37 @@ describe('SmsReviewView', () => {
     expect(StyleSheet.flatten(screen.getByTestId('review-home').props.style).alignSelf).toBe('center')
     await press('Back to home')
     expect(onHome).toHaveBeenCalledTimes(1)
+  })
+
+  it('says that a scan found nothing new, with nothing to count or take back', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+    await renderView(<NothingNew />)
+    expect(screen.getByRole('header', { name: 'Nothing new' })).toBeTruthy()
+    expect(announce).toHaveBeenLastCalledWith('Nothing new. Rose found no new spends in your messages.')
+    expect(screen.queryByTestId('review-count')).toBeNull()
+    expect(screen.queryByTestId('review-undo')).toBeNull()
+  })
+
+  it('offers to scan when it was opened without a scan, but shows what waits', async () => {
+    const onScan = jest.fn()
+    await renderView(<NotScanned onScan={onScan} />)
+    await press('Scan messages')
+    expect(onScan).toHaveBeenCalledTimes(1)
+
+    await screen.rerender(<Cards scanned={false} />)
+    expect(screen.getByTestId('review-card')).toBeTruthy()
+  })
+
+  it.each(['cards', 'list'] as const)('leads back to what the last scan added, from the %s', async (mode) => {
+    const onOpenAdded = jest.fn()
+    await renderView(
+      <Added
+        mode={mode}
+        onOpenAdded={onOpenAdded}
+      />
+    )
+    await press('Rose added 9 by itself, ₹4,210 in total. Check or undo.')
+    expect(onOpenAdded).toHaveBeenCalledTimes(1)
   })
 
   it.each([undefined, true])('takes back the last one of the queue (SMS access off: %s)', async (smsOff) => {
@@ -173,7 +206,7 @@ describe('SmsReviewView', () => {
     expect(onUndo).toHaveBeenCalledTimes(1)
 
     // With nothing to take back, as when the queue could not be read.
-    await screen.rerender(<Clear inboxFailed />)
+    await screen.rerender(<NothingNew inboxFailed />)
     expect(screen.getByText('Something went wrong')).toBeTruthy()
     expect(screen.queryByTestId('review-count')).toBeNull()
   })

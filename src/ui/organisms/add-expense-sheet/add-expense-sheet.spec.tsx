@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { AddExpenseSheet } from './add-expense-sheet'
 import * as stories from './add-expense-sheet.stories'
 
-const { Playground, Open } = composeStories(stories)
+const { Playground, Open, Waiting } = composeStories(stories)
 
 describe('AddExpenseSheet', () => {
   it('calls the handler of the option pressed', async () => {
@@ -35,6 +35,14 @@ describe('AddExpenseSheet', () => {
   it('starts open in the Open story', async () => {
     await render(<Open />)
     expect(screen.getByText('Add an expense')).toBeTruthy()
+  })
+
+  it('says how many spends wait for review, once some do', async () => {
+    await render(<Open />)
+    expect(screen.getByRole('button', { name: 'Scan messages, Bank alerts, read on this phone' })).toBeTruthy()
+
+    await screen.rerender(<Waiting />)
+    expect(screen.getByRole('button', { name: 'Scan messages, 3 waiting for review' })).toBeTruthy()
   })
 
   it('opens and closes in the story', async () => {
