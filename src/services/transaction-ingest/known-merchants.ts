@@ -62,11 +62,13 @@ export async function loadKnownMerchants(db: AppDb): Promise<KnownMerchants> {
     // Before the review looked names up here, a statement's "Swiggy" and a message's "SWIGGY" were two merchants.
     const namesakeIds = [...new Set([merchantId, ...namesakes])]
     const withCategory = namesakeIds.find((id) => categoryIds.has(id))
+    const setting = oneSetting(namesakeIds.map((id) => settingById.get(id) ?? 'automatic'))
+    const linkedId = withCategory === undefined ? null : (categoryIds.get(withCategory) ?? null)
     return {
       merchantId,
       name: nameById.get(merchantId) ?? '',
-      categoryId: withCategory === undefined ? null : (categoryIds.get(withCategory) ?? null),
-      setting: oneSetting(namesakeIds.map((id) => settingById.get(id) ?? 'automatic')),
+      categoryId: typeof setting === 'object' ? setting.categoryId : linkedId,
+      setting,
       namesakeIds,
       byName: byAlias === undefined,
     }

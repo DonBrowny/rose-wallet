@@ -148,6 +148,23 @@ describe('import merchant review', () => {
     expect(await db.select().from(merchants)).toHaveLength(1)
   })
 
+  it('files a row under the category chosen on an older merchant with the same name, as a scan does', async () => {
+    const [groceries, dining] = await db
+      .insert(categories)
+      .values([{ name: 'Groceries' }, { name: 'Dining' }])
+      .returning()
+    const [first, second] = await db
+      .insert(merchants)
+      .values([{ name: 'Swiggy' }, { name: 'SWIGGY' }])
+      .returning()
+    await db.insert(merchantCategoryGroups).values({ merchantId: first.id, categoryId: dining.id })
+    await setMerchantCategorySetting(db, second.id, { categoryId: groceries.id })
+
+    await importStatement(db, statement([upi('2026-03-01', 120, 'SWIGGY')]), OPTIONS)
+
+    expect(await categoryOf(first.id)).toEqual(['Groceries'])
+  })
+
   it('merges into a merchant that goes by the new name too', async () => {
     const [existing] = await db.insert(merchants).values({ name: 'Swiggy' }).returning()
     await addMerchantAlias(db, 'swiggy instamart', existing.id)

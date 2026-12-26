@@ -74,6 +74,14 @@ describe('known merchants', () => {
     expect(await setting()).toBe('always-ask')
   })
 
+  it('gives the category chosen on a second merchant with the same name before the link of the first', async () => {
+    const [food, groceries] = [await addCategory('Food'), await addCategory('Groceries')]
+    await addMerchant('Swiggy', food)
+    await setMerchantCategorySetting(db, await addMerchant('SWIGGY'), { categoryId: groceries })
+
+    expect((await loadKnownMerchants(db)).find('swiggy')).toMatchObject({ categoryId: groceries })
+  })
+
   it('gives the category the user chose before the one it is linked to', async () => {
     const [food, groceries] = [await addCategory('Food'), await addCategory('Groceries')]
     const swiggy = await addMerchant('Swiggy', food)
