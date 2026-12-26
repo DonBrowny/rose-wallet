@@ -5,6 +5,7 @@ import { MerchantCombineScreen } from '@/screens/merchant-combine-screen/merchan
 import { MerchantsScreen } from '@/screens/merchants-screen/merchants-screen'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { showToast } from '@/ui/molecules/toast/toast-host'
+import * as findMerchants from '@/utils/merchant/find-merchants'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { asc } from 'drizzle-orm'
@@ -220,6 +221,14 @@ describe('MerchantCombineScreen', () => {
       [SWIGGY, FOOD],
       [4, FOOD],
     ])
+  })
+
+  it('looks for similar names once, not again when the dialog opens and closes', async () => {
+    const similar = jest.spyOn(findMerchants, 'similarMerchants')
+    await show(MerchantCombineScreen)
+    await fireEvent.press(await screen.findByRole('button', { name: /^SWIGGY INSTAMART, / }))
+    await press('Cancel')
+    expect(similar).toHaveBeenCalledTimes(1)
   })
 
   it('stays when it fails, with the other merchant still there to choose again', async () => {

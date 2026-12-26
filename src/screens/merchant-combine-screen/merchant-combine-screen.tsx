@@ -9,7 +9,7 @@ import { combineQuestion } from '@/utils/merchant/combine-message'
 import { similarMerchants } from '@/utils/merchant/find-merchants'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { GitMerge } from 'lucide-react-native'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Keyboard } from 'react-native'
 
 /**
@@ -25,6 +25,11 @@ export function MerchantCombineScreen() {
   const [isAsking, setIsAsking] = useState(false)
   const merchant = overviews?.find((row) => row.id === id)
   const others = listed?.filter((row) => row.id !== id)
+  // Compares every name with every other: slow with hundreds of merchants, so not on each render.
+  const similarIds = useMemo(
+    () => (merchant && overviews ? similarMerchants(merchant, overviews).map((row) => row.id) : []),
+    [merchant, overviews]
+  )
 
   function ask(otherId: number) {
     // Otherwise Android brings the keyboard back over the list when the dialog closes.
@@ -62,7 +67,7 @@ export function MerchantCombineScreen() {
       <MerchantsView
         title={merchant ? `Combine ${merchant.name} with` : 'Combine with'}
         merchants={others}
-        similar={merchant && others && similarMerchants(merchant, others)}
+        similar={similarIds.flatMap((similarId) => others?.find((row) => row.id === similarId) ?? [])}
         failed={failed}
         onBack={() => router.back()}
         onOpen={ask}
