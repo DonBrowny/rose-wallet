@@ -1,4 +1,4 @@
-import { isTransactionCandidate } from './is-transaction-candidate'
+import { isCompletedSpend, isTransactionCandidate } from './is-transaction-candidate'
 
 describe('isTransactionCandidate', () => {
   it('detects completed debits', () => {
@@ -39,5 +39,46 @@ describe('isTransactionCandidate', () => {
 
   it('rejects empty input', () => {
     expect(isTransactionCandidate('')).toBeNull()
+  })
+})
+
+describe('isCompletedSpend', () => {
+  const debit = 'INR 201.00 debited from A/c XX0000 to SWIGGY on 18-Aug-26'
+
+  it('is true for money that was spent, also when it says who was credited', () => {
+    expect(isCompletedSpend(`${debit}. UPI Ref 987654321012`)).toBe(true)
+    expect(isCompletedSpend('ICICI Bank Acct XX000 debited for Rs 90.00 on 18-Aug-26; SWIGGY credited.')).toBe(true)
+    expect(isCompletedSpend(`${debit}. Not you? SMS BLOCK 0000 to 5550100 to cancel the card.`)).toBe(true)
+  })
+
+  it.each([
+    'has been reversed',
+    'was refunded',
+    'was cancelled',
+    'was canceled',
+    'is pending',
+    'is on hold',
+    'was declined',
+    'has failed',
+    'due to failure at the merchant',
+    'was not successful',
+    'has not been processed',
+    'timed out',
+    'is in process',
+    'has been initiated',
+    'was requested',
+    'was returned',
+  ])('is false for a debit that %s', (more) => {
+    expect(isCompletedSpend(`${debit} ${more}. UPI Ref 987654321012`)).toBe(false)
+  })
+
+  it.each([
+    'Rs.250 will be debited from a/c XX0000 for SWIGGY on 18-Aug-26',
+    'Rs.250 to be debited from a/c XX0000 for SWIGGY on 18-Aug-26',
+    'SWIGGY requested Rs.250 to be paid from a/c XX0000',
+    'Rs.250 credited to a/c XX0000 from SWIGGY',
+    'Reversal of Rs.250 debited from a/c XX0000',
+  ])('is false for %p', (body) => {
+    expect(isCompletedSpend(body)).toBe(false)
   })
 })
