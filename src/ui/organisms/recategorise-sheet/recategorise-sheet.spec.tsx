@@ -7,7 +7,9 @@ import * as stories from './recategorise-sheet.stories'
 const {
   Playground,
   Open,
+  NewSpends,
   FirstFromMerchant,
+  AlwaysAsk,
   NoMerchant,
   TwelveCategories,
   Search,
@@ -39,14 +41,54 @@ function moveButton() {
 }
 
 describe('pastExpensesLine', () => {
+  const CHOSEN = { categoryId: 1 }
+
   it('counts the past expenses, and speaks of new ones only when there are none', () => {
-    expect(pastExpensesLine(6)).toBe('6 past expenses, and new ones as they arrive')
-    expect(pastExpensesLine(1)).toBe('1 past expense, and new ones as they arrive')
-    expect(pastExpensesLine(0)).toBe('New ones as they arrive')
+    expect(pastExpensesLine(6, CHOSEN)).toBe('6 past expenses, and new ones as they arrive')
+    expect(pastExpensesLine(1, CHOSEN)).toBe('1 past expense, and new ones as they arrive')
+    expect(pastExpensesLine(0, CHOSEN)).toBe('New ones as they arrive')
+  })
+
+  it('says for a merchant that is learned whether a scan files new ones there, or only starts them there', () => {
+    expect(pastExpensesLine(2, 'automatic', 'Groceries')).toBe('2 past expenses, and new ones as they arrive')
+    expect(pastExpensesLine(1, 'automatic', 'Groceries')).toBe('1 past expense, and new ones start there')
+    expect(pastExpensesLine(0, 'automatic', 'Groceries')).toBe('New ones start there')
+    expect(pastExpensesLine(6, 'automatic', 'Other')).toBe('6 past expenses, and new ones start there')
+  })
+
+  it('says that Rose still asks about new ones when the user set Always ask', () => {
+    expect(pastExpensesLine(3, 'always-ask')).toBe('3 past expenses. Rose still asks about new ones')
+    expect(pastExpensesLine(1, 'always-ask')).toBe('1 past expense. Rose still asks about new ones')
   })
 })
 
 describe('RecategoriseSheet', () => {
+  it('leaves the switch out for a merchant that is always asked about, when it has no other expense to move', async () => {
+    await show(<AlwaysAsk />)
+    expect(screen.getByRole('switch', { name: /3 past expenses. Rose still asks about new ones/ })).toBeTruthy()
+    await screen.unmount()
+
+    await show(<AlwaysAsk pastExpenseCount={0} />)
+    expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('speaks of new spends for a merchant, also while a new category is named', async () => {
+    const onMove = jest.fn()
+    await show(<NewSpends onMove={onMove} />)
+
+    expect(screen.getByText('New spends · Swiggy')).toBeTruthy()
+    expect(screen.getByText('Always file under')).toBeTruthy()
+    expect(screen.getByText('Use')).toBeTruthy()
+    expect(moveButton().props.accessibilityState.disabled).toBe(true)
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Groceries' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Use Groceries' }))
+    expect(onMove).toHaveBeenCalledWith(2, false)
+
+    await fireEvent.press(screen.getByTestId('recategorise-new'))
+    expect(screen.getByText('Create and use')).toBeTruthy()
+  })
+
   it('shows the merchant, the grid with the current category chosen, and the switch off', async () => {
     await show(<Open />)
 
@@ -127,7 +169,7 @@ describe('RecategoriseSheet', () => {
 
   it('shows the switch for a merchant with no other expense', async () => {
     await show(<FirstFromMerchant />)
-    expect(screen.getByText('New ones as they arrive')).toBeTruthy()
+    expect(screen.getByText('New ones start there')).toBeTruthy()
   })
 
   it('leaves the switch out for an expense with no merchant', async () => {

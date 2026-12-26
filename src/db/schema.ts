@@ -61,6 +61,10 @@ export const UNASSIGNED_COLOR_SLOT = -1
 export const merchants = sqliteTable('merchants', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
+  // What the user chose for its new spends in Settings › Merchants: always ask, or always this category. With neither,
+  // Rose learns it from past expenses (sureCategory). A category in merchant_category_groups is only a suggestion.
+  alwaysAsk: integer('always_ask', { mode: 'boolean' }).notNull().default(false),
+  chosenCategoryId: integer('chosen_category_id').references((): AnySQLiteColumn => categories.id),
 })
 
 export const categories = sqliteTable('categories', {

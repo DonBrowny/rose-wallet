@@ -252,7 +252,8 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
   `SheetHost`, or TalkBack cannot reach a toast shown over an open sheet. Specs use the library's Jest
   mock, extended in `jest-setup.js`.
 - **Dialogs** (`ConfirmDialog`) sit on `ModalLayer`: a `Modal` over the whole screen with the `Scrim`. A scrim tap and
-  the Android back button both call `onClose`; neither confirms anything. The caller owns `visible`. The layer's
+  the Android back button both call `onClose`; neither confirms anything. A text that does not fit scrolls, and the
+  buttons stay on the screen. Stories draw `ConfirmCard`, the dialog without its layer. The caller owns `visible`. The layer's
   scrim is hidden from TalkBack (`hiddenFromTalkBack`), so TalkBack starts on the dialog's title, not on the scrim;
   a TalkBack user closes the dialog with Cancel or Back.
 - **Toasts**: `showToast({ message, action })` with one `ToastHost` mounted over the screen. One at a

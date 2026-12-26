@@ -1,0 +1,242 @@
+# Visual test of a merchant's page (#205) in each of its states, and its Rename sheet, against their baselines. The dialogs
+# are Modals over the gallery, which hide the story's render marker: Jest and merchants-seeded.yaml cover them.
+#
+#   pnpm test:visual merchant-view           compare
+#   pnpm test:visual:update merchant-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Merchant page looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--learned in light
+    env:
+      STORY: organisms-merchantview--learned
+      THEME: light
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--learned in dark
+    env:
+      STORY: organisms-merchantview--learned
+      THEME: dark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--learned in extraDark
+    env:
+      STORY: organisms-merchantview--learned
+      THEME: extraDark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--not-sure in light
+    env:
+      STORY: organisms-merchantview--not-sure
+      THEME: light
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--not-sure in dark
+    env:
+      STORY: organisms-merchantview--not-sure
+      THEME: dark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--not-sure in extraDark
+    env:
+      STORY: organisms-merchantview--not-sure
+      THEME: extraDark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--chosen in light
+    env:
+      STORY: organisms-merchantview--chosen
+      THEME: light
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--chosen in dark
+    env:
+      STORY: organisms-merchantview--chosen
+      THEME: dark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--chosen in extraDark
+    env:
+      STORY: organisms-merchantview--chosen
+      THEME: extraDark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--always-ask in light
+    env:
+      STORY: organisms-merchantview--always-ask
+      THEME: light
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--always-ask in dark
+    env:
+      STORY: organisms-merchantview--always-ask
+      THEME: dark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--always-ask in extraDark
+    env:
+      STORY: organisms-merchantview--always-ask
+      THEME: extraDark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--no-expenses in light
+    env:
+      STORY: organisms-merchantview--no-expenses
+      THEME: light
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--no-expenses in dark
+    env:
+      STORY: organisms-merchantview--no-expenses
+      THEME: dark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--no-expenses in extraDark
+    env:
+      STORY: organisms-merchantview--no-expenses
+      THEME: extraDark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--long-narrow in light
+    env:
+      STORY: organisms-merchantview--long-narrow
+      THEME: light
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--long-narrow in dark
+    env:
+      STORY: organisms-merchantview--long-narrow
+      THEME: dark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--long-narrow in extraDark
+    env:
+      STORY: organisms-merchantview--long-narrow
+      THEME: extraDark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--loading in light
+    env:
+      STORY: organisms-merchantview--loading
+      THEME: light
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--loading in dark
+    env:
+      STORY: organisms-merchantview--loading
+      THEME: dark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--loading in extraDark
+    env:
+      STORY: organisms-merchantview--loading
+      THEME: extraDark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--failed in light
+    env:
+      STORY: organisms-merchantview--failed
+      THEME: light
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--failed in dark
+    env:
+      STORY: organisms-merchantview--failed
+      THEME: dark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--failed in extraDark
+    env:
+      STORY: organisms-merchantview--failed
+      THEME: extraDark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--missing in light
+    env:
+      STORY: organisms-merchantview--missing
+      THEME: light
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--missing in dark
+    env:
+      STORY: organisms-merchantview--missing
+      THEME: dark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-merchantview--missing in extraDark
+    env:
+      STORY: organisms-merchantview--missing
+      THEME: extraDark
+      CROP: merchant-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-renamemerchantsheet--open in light
+    env:
+      STORY: organisms-renamemerchantsheet--open
+      THEME: light
+      CROP: merchant-rename-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-renamemerchantsheet--open in dark
+    env:
+      STORY: organisms-renamemerchantsheet--open
+      THEME: dark
+      CROP: merchant-rename-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-renamemerchantsheet--open in extraDark
+    env:
+      STORY: organisms-renamemerchantsheet--open
+      THEME: extraDark
+      CROP: merchant-rename-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-renamemerchantsheet--unusable in light
+    env:
+      STORY: organisms-renamemerchantsheet--unusable
+      THEME: light
+      CROP: merchant-rename-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-renamemerchantsheet--unusable in dark
+    env:
+      STORY: organisms-renamemerchantsheet--unusable
+      THEME: dark
+      CROP: merchant-rename-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-renamemerchantsheet--unusable in extraDark
+    env:
+      STORY: organisms-renamemerchantsheet--unusable
+      THEME: extraDark
+      CROP: merchant-rename-sheet

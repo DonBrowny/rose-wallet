@@ -239,13 +239,25 @@ tags:
       STORY: organisms-recategorisesheet--search
       THEME: extraDark
       CROP: recategorise-sheet
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-recategorisesheet--search-typing in light
-    env:
-      STORY: organisms-recategorisesheet--search-typing
-      THEME: light
-      CROP: recategorise-sheet
+# The lower edge of the switch's card falls on one of two pixel rows here, by chance (two of six renders were a row
+# lower than the baseline). So it is opened again, after the story before it. A real change fails each time.
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          file: _check-story.yaml
+          label: organisms-recategorisesheet--search in extraDark, again
+          env:
+            STORY: organisms-recategorisesheet--search
+            THEME: extraDark
+            CROP: recategorise-sheet
+      - runFlow:
+          file: _check-story.yaml
+          label: organisms-recategorisesheet--search-typing in light
+          env:
+            STORY: organisms-recategorisesheet--search-typing
+            THEME: light
+            CROP: recategorise-sheet
 - runFlow:
     file: _check-story.yaml
     label: organisms-recategorisesheet--search-typing in dark
@@ -363,5 +375,47 @@ tags:
     label: organisms-recategorisesheet--search-without-create in extraDark
     env:
       STORY: organisms-recategorisesheet--search-without-create
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--new-spends in light
+    env:
+      STORY: organisms-recategorisesheet--new-spends
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--new-spends in dark
+    env:
+      STORY: organisms-recategorisesheet--new-spends
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--new-spends in extraDark
+    env:
+      STORY: organisms-recategorisesheet--new-spends
+      THEME: extraDark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--always-ask in light
+    env:
+      STORY: organisms-recategorisesheet--always-ask
+      THEME: light
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--always-ask in dark
+    env:
+      STORY: organisms-recategorisesheet--always-ask
+      THEME: dark
+      CROP: recategorise-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-recategorisesheet--always-ask in extraDark
+    env:
+      STORY: organisms-recategorisesheet--always-ask
       THEME: extraDark
       CROP: recategorise-sheet

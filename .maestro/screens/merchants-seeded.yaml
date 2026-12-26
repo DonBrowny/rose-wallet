@@ -1,0 +1,232 @@
+# Screen test of Settings › Merchants (#205), at large text (1.3), and of a scan that follows it, with messages that
+# arrive through Android.
+# - Demo Florist is always filed under Utilities, and renamed to Flower shop. The list finds it by its old name.
+# - Demo Canteen is always asked about, though every expense there was food.
+# - Demo Nursery loses the name Demo Plants. Renaming it to a name another merchant has asks to combine the two.
+# - The two bistros are combined, after the dialog has said what will happen.
+# - The scan adds ₹675 at the florist under Utilities and ₹235 at the second bistro to the first one. ₹145 at the canteen
+#   and ₹97 at Demo Plants wait, and nothing asks whether Demo Plants is the nursery.
+# - A rename after the scan shows in its result, and Undo still takes everything back.
+# Afterwards `pnpm device:data check merchants-combined` checks the database. The messages of earlier runs may be read
+# too: the flow counts on the order (newest first), not on a number.
+#
+#   pnpm test:screens merchants-seeded
+#   pnpm device:data check merchants-combined
+#
+# seed: merchants changes-data
+# sms: merchants
+# device: font=1.3
+appId: com.rosewallet.app
+name: Merchants are set, renamed and combined, and a scan follows
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-merchants'
+    direction: DOWN
+- tapOn:
+    id: 'settings-merchants'
+- assertVisible:
+    id: 'merchants-list'
+- assertVisible: 'Demo Bistro, Food & dining, 3 expenses'
+- assertVisible: 'DEMO BISTRO EXPRESS, Food & dining, 2 expenses'
+- assertNotVisible: 'Unknown, .*'
+- takeScreenshot: 'merchants-list'
+
+# Always the same category, and a new name. Android Back returns to the list, with the search as it was.
+- tapOn:
+    id: 'merchants-search'
+- inputText: 'florist'
+- assertNotVisible: 'Demo Bistro, .*'
+- tapOn: 'Demo Florist, Shopping, 1 expense'
+- assertVisible:
+    id: 'merchant-setting-automatic'
+    checked: true
+- tapOn:
+    id: 'merchant-setting-category'
+- assertVisible: 'Always file under'
+- takeScreenshot: 'merchant-category-sheet'
+- tapOn: 'Utilities'
+- tapOn: 'Use Utilities'
+- extendedWaitUntil:
+    visible:
+      id: 'merchant-setting-category'
+      text: 'Always the same, Utilities · tap to change'
+      checked: true
+    timeout: 10000
+- tapOn:
+    id: 'merchant-rename'
+- assertVisible: 'Rename merchant'
+- tapOn:
+    id: 'merchant-rename-name'
+- eraseText: 20
+- inputText: 'Flower shop'
+- takeScreenshot: 'merchant-rename'
+- tapOn:
+    id: 'merchant-rename-save'
+- extendedWaitUntil:
+    visible: 'Remove Demo Florist'
+    timeout: 10000
+- back
+- assertVisible: 'Flower shop, Also Demo Florist, 1 expense'
+- tapOn: 'Clear'
+
+# Always ask, instead of what Rose has learned.
+- scrollUntilVisible:
+    element: 'Demo Canteen, .*'
+    direction: DOWN
+- tapOn: 'Demo Canteen, .*'
+- assertVisible: 'Automatic, Food & dining, learned from past expenses'
+- tapOn:
+    id: 'merchant-setting-always-ask'
+- extendedWaitUntil:
+    visible:
+      id: 'merchant-setting-always-ask'
+      checked: true
+    timeout: 10000
+- takeScreenshot: 'merchant-always-ask'
+- tapOn: 'Back'
+- assertVisible: 'Demo Canteen, Always ask, 3 expenses'
+
+# Remove a name that is not its own. A name another merchant has leads to Combine; Cancel changes nothing.
+- tapOn: 'Demo Nursery, .*'
+- scrollUntilVisible:
+    element: 'Remove Demo Plants'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Remove Demo Plants'
+- assertVisible: 'Remove Demo Plants\?'
+- assertVisible: '.*New spends with this name no longer go to Demo Nursery\. Expenses already recorded there stay\.'
+- takeScreenshot: 'merchant-remove-name'
+- tapOn:
+    id: 'merchant-remove-dialog-confirm'
+- extendedWaitUntil:
+    notVisible: 'Remove Demo Plants'
+    timeout: 10000
+- tapOn:
+    id: 'merchant-rename'
+- tapOn:
+    id: 'merchant-rename-name'
+- eraseText: 20
+- inputText: 'flower shop'
+- tapOn:
+    id: 'merchant-rename-save'
+- assertVisible: 'Combine with Flower shop\?'
+- takeScreenshot: 'merchant-name-taken'
+- tapOn: 'Cancel'
+- assertVisible: 'Rename Demo Nursery'
+- tapOn: 'Back'
+
+# Combine the two bistros. The one that looks like it comes first, and the dialog says what happens.
+- tapOn: 'Demo Bistro, .*'
+- scrollUntilVisible:
+    element:
+      id: 'merchant-combine'
+    direction: DOWN
+- tapOn:
+    id: 'merchant-combine'
+- assertVisible: 'Combine Demo Bistro with'
+- assertVisible:
+    text: 'DEMO BISTRO EXPRESS, .*'
+    below: 'Similar names'
+    above: 'Other merchants'
+- takeScreenshot: 'merchant-combine-list'
+- tapOn: 'DEMO BISTRO EXPRESS, .*'
+- assertVisible: 'Combine DEMO BISTRO EXPRESS into Demo Bistro\?'
+- assertVisible: '.*Its 2 expenses move to Demo Bistro and keep their categories\. New spends from both go to Demo Bistro\. This can’t be undone\.'
+- takeScreenshot: 'merchant-combine-dialog'
+- tapOn: 'Cancel'
+- tapOn: 'DEMO BISTRO EXPRESS, .*'
+- tapOn:
+    id: 'merchant-combine-dialog-confirm'
+- extendedWaitUntil:
+    visible: '5 expenses · ₹1,435'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Remove Demo Bistro Express'
+    direction: DOWN
+- tapOn: 'Back'
+- assertVisible: 'Demo Bistro, Food & dining, 5 expenses'
+- assertNotVisible: 'DEMO BISTRO EXPRESS, .*'
+- tapOn: 'Back'
+- tapOn: 'Back'
+
+# The scan follows the settings and the names.
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'scan-result-title'
+    text: 'Added \d+ · \d+ need you'
+- assertVisible:
+    id: 'scan-added-0-open'
+    text: 'Demo Bistro, ₹235, Food & dining, Today'
+- assertVisible:
+    id: 'scan-added-1-open'
+    text: 'Flower shop, ₹675, Utilities, Today'
+- takeScreenshot: 'merchants-scan-result'
+- tapOn:
+    id: 'scan-result-review'
+- assertVisible:
+    id: 'review-card'
+- assertVisible: '₹97'
+- assertVisible: 'DEMO PLANTS'
+- scrollUntilVisible:
+    element:
+      id: 'review-skip'
+    direction: DOWN
+- assertNotVisible:
+    id: 'review-merchant'
+- tapOn:
+    id: 'review-skip'
+# Demo Canteen is asked about, with what Rose learned chosen already.
+- extendedWaitUntil:
+    visible: '₹145'
+    timeout: 15000
+- assertVisible: 'Demo Canteen'
+- scrollUntilVisible:
+    element: 'Food & dining'
+    direction: DOWN
+- assertVisible:
+    text: 'Food & dining'
+    selected: true
+- back
+- back
+
+# The result follows a rename made after the scan, and Undo takes all of it back.
+- openLink: rosewallet://settings/merchants
+- tapOn: 'Demo Bistro, Food & dining, \d+ expenses'
+- tapOn:
+    id: 'merchant-rename'
+- tapOn:
+    id: 'merchant-rename-name'
+- eraseText: 20
+- inputText: 'Lunch place'
+- tapOn:
+    id: 'merchant-rename-save'
+- extendedWaitUntil:
+    visible: 'Rename Lunch place'
+    timeout: 10000
+- openLink: rosewallet://add-expense
+- extendedWaitUntil:
+    visible:
+      id: 'review-added'
+    timeout: 15000
+- tapOn:
+    id: 'review-added'
+- assertVisible:
+    id: 'scan-added-0-open'
+    text: 'Lunch place, ₹235, Food & dining, Today'
+- tapOn:
+    id: 'scan-result-undo'
+- tapOn:
+    id: 'scan-result-undo-dialog-confirm'
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 15000
+- openLink: rosewallet://settings/merchants
+- assertVisible: 'Lunch place, Food & dining, 5 expenses'
+- assertVisible: 'Flower shop, Utilities, 1 expense'

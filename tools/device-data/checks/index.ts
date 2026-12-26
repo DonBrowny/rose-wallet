@@ -4,6 +4,7 @@ import { categoryLooks } from './category-looks'
 import { csvExport } from './csv-export'
 import { exportsRemoved } from './exports-removed'
 import { manageCategories } from './manage-categories'
+import { merchantsCombined } from './merchants-combined'
 import { newCategory } from './new-category'
 import { onboardingNewUser } from './onboarding-new-user'
 import { recategoriseMerchant } from './recategorise-merchant'
@@ -23,6 +24,7 @@ export const CHECKS: readonly Check[] = [
   manageCategories,
   pastImportsUndo,
   statementTemplatesDeleted,
+  merchantsCombined,
 ]
 
 export function findCheck(name: string): Check {

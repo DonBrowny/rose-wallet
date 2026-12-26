@@ -23,6 +23,7 @@ const meta = {
     onTheme: noop,
     onBudget: noop,
     onCategories: noop,
+    onMerchants: noop,
     onMessageFormats: noop,
     onSmsAccess: noop,
     onImport: noop,

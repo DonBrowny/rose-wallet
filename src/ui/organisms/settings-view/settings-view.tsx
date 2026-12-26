@@ -20,6 +20,7 @@ import {
   RotateCcw,
   Sheet,
   Sparkles,
+  Store,
   TriangleAlert,
 } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
@@ -46,6 +47,7 @@ export interface SettingsViewProps {
   onTheme: (choice: ThemeChoice) => void
   onBudget: () => void
   onCategories: () => void
+  onMerchants: () => void
   onMessageFormats: () => void
   onSmsAccess: () => void
   onImport: () => void
@@ -127,6 +129,7 @@ export function SettingsView({
   onTheme,
   onBudget,
   onCategories,
+  onMerchants,
   onMessageFormats,
   onSmsAccess,
   onImport,
@@ -178,6 +181,13 @@ export function SettingsView({
               subtitle:
                 homeStripCount === undefined ? undefined : `${homeStripCount} on your home strip · add your own`,
               onPress: onCategories,
+            },
+            {
+              testID: 'settings-merchants',
+              icon: Store,
+              title: 'Merchants',
+              subtitle: 'Set a category, rename or combine',
+              onPress: onMerchants,
             },
           ]}
         />

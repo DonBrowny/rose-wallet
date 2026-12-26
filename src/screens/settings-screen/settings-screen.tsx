@@ -80,6 +80,7 @@ export function SettingsScreen() {
         onTheme={setTheme}
         onBudget={() => setOpen('budget')}
         onCategories={() => router.push('/(shared)/settings/categories')}
+        onMerchants={() => router.push('/(shared)/settings/merchants')}
         onMessageFormats={() => router.push('/(shared)/patterns')}
         onSmsAccess={manageSms}
         onImport={() => router.push('/(shared)/import-statement')}

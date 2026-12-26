@@ -3,7 +3,7 @@ import { OTHER_CATEGORY } from '@/services/database/category-edits-repository'
 import { findCategoryByName } from '@/services/database/category-names-repository'
 import { fetchPastExpenses } from '@/services/database/transactions-repository'
 import type { ExtractedTxn } from '@/types/sms-parsing'
-import { sureCategory } from '@/utils/expense/sure-category'
+import { sureCategory, type MerchantCategorySetting } from '@/utils/expense/sure-category'
 import { isPartialKey, merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { loadKnownMerchants, type FoundMerchant } from './known-merchants'
 
@@ -15,8 +15,14 @@ export interface SureSpend {
   categoryId: number
 }
 
+export interface FoundSpend {
+  sure: SureSpend | null
+  /** The category to start from when the user is asked: also what Rose learned of a merchant set to Always ask. */
+  guessId: number | null
+}
+
 /**
- * What each spend is filed under when Rose is sure of its merchant and category (sureCategory), else null. A merchant is
+ * What each spend is filed under when Rose is sure of its merchant and category (sureCategory). A merchant is
  * sure when the message has one of its names, whole. One that only looks like it, or has no name of its own (the shared
  * "Unknown" of older versions), is not. `exceptScan`: a scan does not learn from what it adds itself.
  */
@@ -24,7 +30,7 @@ export async function findSureSpends(
   db: AppDb,
   spends: readonly Pick<ExtractedTxn, 'merchantRaw' | 'amount'>[],
   exceptScan?: Date
-): Promise<(SureSpend | null)[]> {
+): Promise<FoundSpend[]> {
   if (spends.length === 0) return []
   const known = await loadKnownMerchants(db)
 
@@ -41,16 +47,19 @@ export async function findSureSpends(
   const otherCategoryId = (await findCategoryByName(db, OTHER_CATEGORY))?.id ?? null
 
   return found.map((merchant, index) => {
-    if (!merchant) return null
-    const categoryId = sureCategory({
-      amount: spends[index].amount,
-      // Settings › Merchants (#205) will let the user choose; until then every merchant is learned.
-      setting: 'automatic',
-      past: merchant.namesakeIds.flatMap((id) => past.get(id) ?? []),
-      otherCategoryId,
-    })
-    return categoryId === null
-      ? null
-      : { merchantId: merchant.merchantId, namesakeIds: merchant.namesakeIds, categoryId }
+    if (!merchant) return { sure: null, guessId: null }
+    const { merchantId, namesakeIds, setting } = merchant
+    const categoryWith = (chosen: MerchantCategorySetting) =>
+      sureCategory({
+        amount: spends[index].amount,
+        setting: chosen,
+        past: namesakeIds.flatMap((id) => past.get(id) ?? []),
+        otherCategoryId,
+      })
+    const categoryId = categoryWith(setting)
+    return {
+      sure: categoryId === null ? null : { merchantId, namesakeIds, categoryId },
+      guessId: categoryId ?? categoryWith('automatic'),
+    }
   })
 }

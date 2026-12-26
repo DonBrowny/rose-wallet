@@ -4,6 +4,7 @@ import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker
 import { useUpdateExpense } from '@/hooks/use-update-expense'
 import { switchMerchantId } from '@/screens/expense-detail-screen/expense-detail-screen'
 import type { Expense } from '@/types/expense'
+import { showToast } from '@/ui/molecules/toast/toast-host'
 import { ExpenseEditView } from '@/ui/organisms/expense-edit-view/expense-edit-view'
 import { expenseCategoryLook } from '@/utils/category/category-look'
 import { isTypedWithoutName } from '@/utils/expense/expense-title'
@@ -40,7 +41,7 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
   // The switch moves the saved merchant's expenses: it is left out once the merchant is renamed.
   const isSameMerchant = merchant.trim() === expense.merchantName
   const merchantId = isSameMerchant ? switchMerchantId(expense) : null
-  const pastExpenseCount = useMerchantExpenseCount(merchantId, expense.id).data
+  const past = useMerchantExpenseCount(merchantId, expense.id).data
 
   const categoryId = moved?.categoryId ?? expense.categoryId ?? null
   const chosen = moved ? categories.find((category) => category.id === moved.categoryId) : undefined
@@ -50,8 +51,6 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
     look: chosen?.look ?? expenseCategoryLook(expense),
   }
 
-  const isTyped = expense.source === 'manual'
-
   function save() {
     if (amount === null || updateExpense.isPending) return
     updateExpense.mutate(
@@ -59,12 +58,16 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
         id: expense.id,
         amount,
         merchantName: merchantLookupKey(merchant) ? merchant.trim() : null,
-        // A change of capitals only is a correction, and is kept.
-        ignoreCase: isTyped && merchant.trim().toLowerCase() !== expense.merchantName.toLowerCase(),
+        isCorrection: merchantLookupKey(merchant) === merchantLookupKey(expense.merchantName),
         categoryId,
         allFromMerchant: !!moved?.allFromMerchant && merchantId !== null,
       },
-      { onSuccess: () => router.back() }
+      {
+        onSuccess: (savedAs) => {
+          router.back()
+          if (savedAs) showToast({ message: `Saved under ${savedAs}` })
+        },
+      }
     )
   }
 
@@ -79,7 +82,8 @@ function ExpenseEditForm({ expense }: { expense: Expense }) {
       recategorise={{
         visible: recategorising,
         categories,
-        pastExpenseCount: merchantId === null ? null : (pastExpenseCount ?? null),
+        pastExpenseCount: merchantId === null ? null : (past?.count ?? null),
+        merchantSetting: past?.setting,
         onClose: () => setRecategorising(false),
         onCreateCategory: createCategory,
         onMove: (id, allFromMerchant) => setMoved({ categoryId: id, allFromMerchant }),

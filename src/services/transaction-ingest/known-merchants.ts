@@ -1,14 +1,18 @@
 import type { AppDb } from '@/services/database/app-db'
 import { getMerchantAliases, getMerchantAliasRejections } from '@/services/database/merchant-aliases-repository'
 import { getMerchantCategoryIds } from '@/services/database/merchant-category-groups-repository'
-import { getMerchants } from '@/services/database/merchants-repository'
+import { getMerchants, merchantCategorySetting } from '@/services/database/merchants-repository'
+import type { MerchantCategorySetting } from '@/utils/expense/sure-category'
 import { isMerchantKey, merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { suggestMerchants, type AliasCandidate, type MerchantSuggestion } from '@/utils/merchant/suggest-merchants'
 
 export interface FoundMerchant {
   merchantId: number
   name: string
+  /** Where its spends probably go: the category the user chose for them, else the one it is linked to. */
   categoryId: number | null
+  /** What the user chose for its new spends. */
+  setting: MerchantCategorySetting
   /** Every merchant with this name, itself first: before aliases existed, "Swiggy" and "SWIGGY" were two. */
   namesakeIds: number[]
   /** Found by the merchant's name, not by an alias: the key is not yet its alias. */
@@ -38,6 +42,7 @@ export async function loadKnownMerchants(db: AppDb): Promise<KnownMerchants> {
   const rejections = await getMerchantAliasRejections(db)
 
   const nameById = new Map(merchants.map(({ id, name }) => [id, name]))
+  const settingById = new Map(merchants.map((merchant) => [merchant.id, merchantCategorySetting(merchant)]))
   const idByAlias = new Map(aliases.map(({ aliasKey, merchantId }) => [aliasKey, merchantId]))
   const idsByNameKey = new Map<string, number[]>()
   const candidates: AliasCandidate[] = [...aliases]
@@ -57,10 +62,13 @@ export async function loadKnownMerchants(db: AppDb): Promise<KnownMerchants> {
     // Before the review looked names up here, a statement's "Swiggy" and a message's "SWIGGY" were two merchants.
     const namesakeIds = [...new Set([merchantId, ...namesakes])]
     const withCategory = namesakeIds.find((id) => categoryIds.has(id))
+    const setting = oneSetting(namesakeIds.map((id) => settingById.get(id) ?? 'automatic'))
+    const linkedId = withCategory === undefined ? null : (categoryIds.get(withCategory) ?? null)
     return {
       merchantId,
       name: nameById.get(merchantId) ?? '',
-      categoryId: withCategory === undefined ? null : (categoryIds.get(withCategory) ?? null),
+      categoryId: typeof setting === 'object' ? setting.categoryId : linkedId,
+      setting,
       namesakeIds,
       byName: byAlias === undefined,
     }
@@ -83,4 +91,14 @@ export async function loadKnownMerchants(db: AppDb): Promise<KnownMerchants> {
   }
 
   return { find, suggest }
+}
+
+/** What the user chose for merchants with one name. When they differ, Rose asks. */
+function oneSetting(settings: MerchantCategorySetting[]): MerchantCategorySetting {
+  const chosen = settings.filter((setting) => setting !== 'automatic')
+  if (chosen.length === 0) return 'automatic'
+  const [first] = chosen
+  const isSame = (setting: MerchantCategorySetting) =>
+    typeof first === 'object' && typeof setting === 'object' && setting.categoryId === first.categoryId
+  return chosen.every(isSame) ? first : 'always-ask'
 }

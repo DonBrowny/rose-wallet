@@ -1,9 +1,9 @@
 import { categories } from '@/db/schema'
 import type { AppDb } from '@/services/database/app-db'
 import { getOrCreateCategory } from '@/services/database/category-names-repository'
-import { mergeMerchants } from '@/services/database/merchant-aliases-repository'
+import { findMerchantByAnyName, mergeMerchants } from '@/services/database/merchant-aliases-repository'
 import { getMerchantCategoryIds, setMerchantCategory } from '@/services/database/merchant-category-groups-repository'
-import { findMerchantByName, updateMerchantName } from '@/services/database/merchants-repository'
+import { getMerchantSetting, updateMerchantName } from '@/services/database/merchants-repository'
 import { eq } from 'drizzle-orm'
 import type { StatementImportReport } from './import-statement'
 
@@ -78,7 +78,8 @@ export async function categorizeMerchant(
 
 /**
  * Merge the merchant into an existing one: its transactions and aliases move over, and
- * when the existing merchant has a category, the moved transactions without one get it.
+ * when the existing merchant has a category, the moved transactions without one get it. Not
+ * when the user wants to be asked about it: they still pick one.
  */
 export async function mergeMerchantInto(
   db: AppDb,
@@ -89,7 +90,7 @@ export async function mergeMerchantInto(
 
   const categoryId = (await getMerchantCategoryIds(db, [survivor.merchantId])).get(survivor.merchantId)
   let categoryName: string | null = null
-  if (categoryId !== undefined) {
+  if (categoryId !== undefined && (await getMerchantSetting(db, survivor.merchantId)) !== 'always-ask') {
     await setMerchantCategory(db, survivor.merchantId, categoryId)
     categoryName = await getCategoryName(db, categoryId)
   }
@@ -97,8 +98,8 @@ export async function mergeMerchantInto(
 }
 
 /**
- * Rename the merchant. When another merchant already has that name, the two are the same
- * merchant: this one is merged into it.
+ * Rename the merchant. When another merchant already has that name, or goes by it too, the two
+ * are the same merchant: this one is merged into it.
  */
 export async function renameMerchant(
   db: AppDb,
@@ -108,7 +109,7 @@ export async function renameMerchant(
   const trimmed = name.trim()
   if (!trimmed) throw new Error('renameMerchant: the name is empty')
 
-  const sameName = await findMerchantByName(db, trimmed)
+  const sameName = await findMerchantByAnyName(db, trimmed)
   if (sameName && sameName.id !== merchant.merchantId) {
     return mergeMerchantInto(db, merchant.merchantId, { merchantId: sameName.id, name: sameName.name })
   }

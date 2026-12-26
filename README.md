@@ -36,6 +36,7 @@ A private expense tracker for Android. Rose adds up what you spend from bank SMS
 - **Typed expenses**: cash, a split bill, anything the bank misses.
 - **Monthly budget**: one number, with what is safe to spend each day and whether you are ahead of pace.
 - **Categories**: your own, each with an icon and a colour. A merchant keeps the category you gave it.
+- **Merchants**: say that a merchant always goes in one category or that Rose always asks, rename it, or combine two that are the same place.
 - **History**: the last six months next to your budget, and a CSV export.
 - **Three themes**: Light, Dark and Extra dark. Until you choose one, Rose follows the phone's light or dark mode.
 - **Private**: no account, no server, and no internet permission in the released app. Message text is stored encrypted.

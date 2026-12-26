@@ -70,6 +70,14 @@ export function insertSeed(db: DatabaseSync, data: SeedData, now: Date): void {
         .map((merchant) => ({ merchant_id: merchant.id, category_id: merchant.categoryId ?? null }))
     )
 
+    insert(
+      db,
+      'merchant_aliases',
+      data.merchants.flatMap(({ id, otherNames = [] }) =>
+        otherNames.map((aliasKey) => ({ alias_key: aliasKey, merchant_id: id, created_at: seconds(now) }))
+      )
+    )
+
     const statementRows = (data.statements ?? []).map((statement) => {
       const dates = data.transactions
         .filter((txn) => txn.statementId === statement.id)

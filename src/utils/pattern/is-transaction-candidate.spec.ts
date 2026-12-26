@@ -31,6 +31,18 @@ describe('isTransactionCandidate', () => {
   it('rejects future and scheduled payments', () => {
     expect(isTransactionCandidate('Rs.999 will be debited from your a/c on 01-09-25 towards autopay')).toBeNull()
     expect(isTransactionCandidate('Your credit card bill of Rs.12,000 is due on 05-09-25')).toBeNull()
+    expect(isTransactionCandidate('Rs.499 will be auto debited from your a/c for NETFLIX')).toBeNull()
+    expect(isTransactionCandidate('Rs.499 will be auto-debited from your a/c for NETFLIX')).toBeNull()
+    expect(isTransactionCandidate('Rs.499 will be automatically charged to your card')).toBeNull()
+  })
+
+  it.each([
+    'Rs.299 debited from a/c XX0000 for NETFLIX on 01-Dec. Next payment will be auto debited on 01-Jan.',
+    'Rs.299 paid to NETFLIX on 01-Dec-26. The next Rs.299 will be auto-debited on 01-Jan-27.',
+    'You spent Rs.299 at NETFLIX. Your plan will be automatically charged each month.',
+  ])('takes %p, a finished payment that names the next one, but a scan leaves it to the user', (body) => {
+    expect(isTransactionCandidate(body)).toBe('debit')
+    expect(isCompletedSpend(body)).toBe(false)
   })
 
   it('rejects transaction verbs without an amount', () => {
@@ -80,5 +92,58 @@ describe('isCompletedSpend', () => {
     'Reversal of Rs.250 debited from a/c XX0000',
   ])('is false for %p', (body) => {
     expect(isCompletedSpend(body)).toBe(false)
+  })
+  const FOOTERS = [
+    'If not initiated by you, call 00000000000.',
+    'If this was not requested by you, SMS BLOCK 0000 to 5550100.',
+    'If you have not initiated this transaction, call 00000000000.',
+    'Bank never requests OTP, PIN or CVV.',
+    'For cancellation or refund queries call 00000000000.',
+    'For any refund/cancellation related query, visit the branch.',
+  ]
+
+  it.each(FOOTERS)(
+    'is true with the standing advice %p, and false when the payment came back all the same',
+    (footer) => {
+      expect(isCompletedSpend(`${debit}. ${footer}`)).toBe(true)
+      expect(isCompletedSpend(`${debit} was cancelled. ${footer}`)).toBe(false)
+      expect(isCompletedSpend(`${debit} has been reversed. ${footer}`)).toBe(false)
+      expect(isCompletedSpend(`Refund of INR 201.00 debited from A/c XX0000 is initiated. ${footer}`)).toBe(false)
+    }
+  )
+
+  it.each([
+    'not initiated yet',
+    'was initiated by you',
+    'was requested by you',
+    'for refund of order 12',
+    'for cancellation of order 12',
+  ])('is false for a debit that %s: that is not advice', (more) => {
+    expect(isCompletedSpend(`${debit} ${more}`)).toBe(false)
+  })
+
+  describe('with a word of doubt in the merchant’s name', () => {
+    const at = (merchant: string, more = '') => `INR 201.00 debited from A/c XX0000 to ${merchant} on 18-Aug-26${more}.`
+
+    it.each(['The Returned Soldier Cafe', 'CANCELLED PLANS BAR', 'Pending (Books) Store'])('is true at %s', (name) => {
+      expect(isCompletedSpend(at(name), name)).toBe(true)
+      expect(isCompletedSpend(at(name).replace(/ /g, '  '), name)).toBe(true)
+      expect(isCompletedSpend(at(name, ' has been reversed'), name)).toBe(false)
+      expect(isCompletedSpend(at(name, ' was returned'), name)).toBe(false)
+      expect(isCompletedSpend(at(name, ' is pending'), name)).toBe(false)
+      expect(isCompletedSpend(at(name, '; the payment failed'), name)).toBe(false)
+    })
+
+    it.each([
+      'SWIGGY has been reversed',
+      'SWIGGY was returned today',
+      'SWIGGY CANCELLED',
+      'Returned',
+      'REFUND SWIGGY',
+      'SWIGGY REVERSAL DESK',
+      'SWIGGY failed pending review',
+    ])('waits when the name read is %p: it may say what happened to the payment', (name) => {
+      expect(isCompletedSpend(at(name), name)).toBe(false)
+    })
   })
 })

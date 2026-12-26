@@ -22,8 +22,9 @@ export interface ResolveOptions {
 }
 
 /**
- * The existing merchant for each merchant key, with its category, without writing anything
- * (see KnownMerchants.find). Keys with none are left out.
+ * The existing merchant for each merchant key, with the category its spends are filed under, without writing anything
+ * (see KnownMerchants.find). There is none for a merchant the user wants to be asked about. Keys with no merchant are
+ * left out.
  */
 export async function findMerchants(db: AppDb, keys: Iterable<string>): Promise<Map<string, FoundMerchant>> {
   const wanted = [...new Set(keys)].filter(Boolean)
@@ -33,7 +34,7 @@ export async function findMerchants(db: AppDb, keys: Iterable<string>): Promise<
   const known = await loadKnownMerchants(db)
   for (const key of wanted) {
     const merchant = known.find(key)
-    if (merchant) found.set(key, merchant)
+    if (merchant) found.set(key, merchant.setting === 'always-ask' ? { ...merchant, categoryId: null } : merchant)
   }
   return found
 }

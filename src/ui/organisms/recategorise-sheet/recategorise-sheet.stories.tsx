@@ -5,7 +5,7 @@ import { BehindSheets } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { OTHER_LOOK } from '@/utils/category/category-look'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
-import { RecategoriseSheet, type PickerCategory } from './recategorise-sheet'
+import { newSpendsWording, RecategoriseSheet, type PickerCategory } from './recategorise-sheet'
 
 const noop = () => {}
 
@@ -82,8 +82,18 @@ export const Playground: Story = {
 /** 60-Expense-recategorise as drawn: Groceries chosen, six past expenses. */
 export const Open: Story = {}
 
-/** The merchant has no other expense yet: the switch speaks of new ones only. */
+/** For a merchant's new spends, in Settings › Merchants: other words, nothing chosen yet, and no switch. */
+export const NewSpends: Story = {
+  args: { currentCategoryId: null, pastExpenseCount: null, wording: newSpendsWording('Swiggy') },
+}
+
+/** The merchant has no other expense yet: the switch speaks of new ones only, which start there but are asked about. */
 export const FirstFromMerchant: Story = { args: { pastExpenseCount: 0 } }
+
+/** The user set the merchant to Always ask: its other expenses move, and Rose still asks about new ones. */
+export const AlwaysAsk: Story = {
+  args: { merchantName: 'Paytm', pastExpenseCount: 3, merchantSetting: 'always-ask' },
+}
 
 /** An expense with no merchant: no switch. */
 export const NoMerchant: Story = { args: { merchantName: 'Unknown', pastExpenseCount: null } }

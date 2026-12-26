@@ -159,7 +159,7 @@ export function SmsReviewScreen() {
   function toSpend(txn: QueuedSpend): ReviewSpend {
     const key = merchantLookupKey(txn.merchantRaw)
     const merchant = (key && merchants.data?.find(key)) || confirmedMerchant(txn.merchantRaw)
-    const categoryId = picked[txn.smsId] ?? txn.sure?.categoryId ?? merchant?.categoryId
+    const categoryId = picked[txn.smsId] ?? txn.guessId ?? merchant?.categoryId
     return {
       id: txn.smsId,
       merchant: merchant?.name || txn.merchantRaw || UNKNOWN_MERCHANT,

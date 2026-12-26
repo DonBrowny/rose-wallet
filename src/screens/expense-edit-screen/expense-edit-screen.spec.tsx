@@ -1,13 +1,15 @@
 import type { Category } from '@/db/schema'
 import { getAllCategories } from '@/services/database/categories-repository'
+import { findMerchantByAnyName } from '@/services/database/merchant-aliases-repository'
 import { setMerchantCategory } from '@/services/database/merchant-category-groups-repository'
-import { findMerchantByName, getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
+import { getMerchantSetting, getOrCreateMerchantIdByName } from '@/services/database/merchants-repository'
 import {
   countMerchantExpenses,
   fetchExpenseDetail,
   updateTransaction,
 } from '@/services/database/transactions-repository'
 import type { ExpenseDetail } from '@/types/expense'
+import { showToast } from '@/ui/molecules/toast/toast-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -22,8 +24,14 @@ jest.mock('expo-router', () => ({
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/transactions-repository')
 jest.mock('@/services/database/merchants-repository')
+jest.mock('@/services/database/merchant-aliases-repository')
 jest.mock('@/services/database/categories-repository')
 jest.mock('@/services/database/merchant-category-groups-repository')
+
+jest.mock('@/ui/molecules/toast/toast-host', () => ({
+  ...jest.requireActual('@/ui/molecules/toast/toast-host'),
+  showToast: jest.fn(),
+}))
 
 const EXPENSE: ExpenseDetail = {
   id: 5,
@@ -54,6 +62,7 @@ beforeEach(() => {
   jest.mocked(getOrCreateMerchantIdByName).mockResolvedValue(11)
   jest.mocked(getAllCategories).mockResolvedValue(CATEGORIES)
   jest.mocked(countMerchantExpenses).mockResolvedValue(6)
+  jest.mocked(getMerchantSetting).mockResolvedValue('automatic')
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
 
@@ -96,11 +105,19 @@ describe('ExpenseEditScreen', () => {
 
   async function moveTo(name: string, allFromMerchant: boolean) {
     await fireEvent.press(screen.getByTestId('edit-category'))
-    await screen.findByText('6 past expenses, and new ones as they arrive')
+    await screen.findByText(/^6 past expenses, and new ones/)
     await fireEvent.press(screen.getByRole('radio', { name }))
     if (allFromMerchant) await fireEvent.press(screen.getByRole('switch'))
     await fireEvent.press(screen.getByTestId('recategorise-move'))
   }
+
+  it('says that Rose still asks about new ones when the user set the merchant to Always ask', async () => {
+    jest.mocked(getMerchantSetting).mockResolvedValue('always-ask')
+    await renderScreen()
+    await fireEvent.press(screen.getByTestId('edit-category'))
+
+    expect(await screen.findByText('6 past expenses. Rose still asks about new ones')).toBeTruthy()
+  })
 
   it('saves the merchant, the category chosen in the sheet and the amount, refreshes the lists, and goes back', async () => {
     const invalidate = jest.spyOn(queryClient, 'invalidateQueries')
@@ -237,14 +254,25 @@ describe('ExpenseEditScreen', () => {
     })
 
     it('finds the merchant whatever its capitals, as New expense does', async () => {
-      jest.mocked(findMerchantByName).mockResolvedValueOnce({ id: 4, name: 'Swiggy' })
+      jest.mocked(findMerchantByAnyName).mockResolvedValueOnce({ id: 4, name: 'Swiggy' })
       await renderTyped(typed(null, 'Unknown'))
 
       await fireEvent.changeText(screen.getByTestId('edit-merchant'), 'swiggy')
       await save()
 
-      expect(findMerchantByName).toHaveBeenCalledWith(undefined, 'swiggy')
+      expect(findMerchantByAnyName).toHaveBeenCalledWith(undefined, 'swiggy')
       expect(updateTransaction).toHaveBeenCalledWith(undefined, expect.objectContaining({ merchantId: 4 }))
+    })
+
+    it('says where it went when the name is another name of a merchant', async () => {
+      jest.mocked(findMerchantByAnyName).mockResolvedValueOnce({ id: 4, name: 'Swiggy' })
+      await renderTyped(typed(null, 'Unknown'))
+
+      await fireEvent.changeText(screen.getByTestId('edit-merchant'), 'Swiggy Instamart')
+      await save()
+
+      expect(updateTransaction).toHaveBeenCalledWith(undefined, expect.objectContaining({ merchantId: 4 }))
+      expect(showToast).toHaveBeenCalledWith({ message: 'Saved under Swiggy' })
     })
 
     it('keeps a change of capitals', async () => {
@@ -253,7 +281,7 @@ describe('ExpenseEditScreen', () => {
       await fireEvent.changeText(screen.getByTestId('edit-merchant'), 'Auto to office')
       await save()
 
-      expect(findMerchantByName).not.toHaveBeenCalled()
+      expect(findMerchantByAnyName).not.toHaveBeenCalled()
       expect(getOrCreateMerchantIdByName).toHaveBeenCalledWith(undefined, 'Auto to office')
     })
   })

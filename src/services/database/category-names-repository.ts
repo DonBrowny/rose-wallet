@@ -1,4 +1,4 @@
-import { categories, merchantCategoryGroups, transactions } from '@/db/schema'
+import { categories, merchantCategoryGroups, merchants, transactions } from '@/db/schema'
 import { sameCategoryName } from '@/utils/category/close-category-match'
 import { looksForNewCategories, usedColorSlots, type NewCategoryLook } from '@/utils/category/next-color-slot'
 import { eq } from 'drizzle-orm'
@@ -47,12 +47,18 @@ export async function getOrCreateCategory(db: AppDb, name: string): Promise<Cate
   return created
 }
 
-/** Deletes a category, unless a transaction or a merchant is filed under it. */
+/** Deletes a category, unless a transaction or a merchant is filed under it, or the user chose it for a merchant. */
 export async function deleteUnusedCategory(db: AppDb, id: number): Promise<void> {
   for (const table of [transactions, merchantCategoryGroups]) {
     const [used] = await db.select({ id: table.id }).from(table).where(eq(table.categoryId, id)).limit(1)
     if (used) return
   }
+  const [chosen] = await db
+    .select({ id: merchants.id })
+    .from(merchants)
+    .where(eq(merchants.chosenCategoryId, id))
+    .limit(1)
+  if (chosen) return
   await db.delete(categories).where(eq(categories.id, id))
 }
 

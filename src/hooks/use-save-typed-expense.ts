@@ -1,10 +1,14 @@
 import { getDrizzleDb } from '@/services/database/db'
-import { saveTypedExpense, type TypedExpense } from '@/services/transaction-ingest/save-typed-expense'
+import {
+  saveTypedExpense,
+  type SavedTypedExpense,
+  type TypedExpense,
+} from '@/services/transaction-ingest/save-typed-expense'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
 
 interface SaveTypedExpenseCallbacks {
-  onSuccess: () => void
+  onSuccess: (saved: SavedTypedExpense) => void
   onError: () => void
 }
 
@@ -14,9 +18,9 @@ export function useSaveTypedExpense({ onSuccess, onError }: SaveTypedExpenseCall
 
   return useMutation({
     mutationFn: (expense: TypedExpense) => saveTypedExpense(getDrizzleDb(), expense),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       invalidateExpenseQueries(queryClient)
-      onSuccess()
+      onSuccess(saved)
     },
     onError,
   })

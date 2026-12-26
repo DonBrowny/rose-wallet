@@ -225,7 +225,7 @@ describe('sure-spends seed, read by the app', () => {
         { amount: 655, merchantRaw: 'DEMO GARAGE' },
         { amount: 140, merchantRaw: 'DEMO TIFFIN' },
       ])
-      expect(await findSureSpends(app, spends)).toEqual([
+      expect((await findSureSpends(app, spends)).map(({ sure }) => sure)).toEqual([
         { merchantId: 2, namesakeIds: [2], categoryId: 2 },
         null,
         null,

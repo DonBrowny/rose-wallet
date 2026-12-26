@@ -6,7 +6,9 @@ import {
   useGetAllCategories,
   useUpdateCategory,
 } from '@/hooks/use-categories'
+import { useMerchants } from '@/hooks/use-merchants'
 import { CategoryNameTakenError, type CategoryUsage } from '@/services/database/category-edits-repository'
+import type { MerchantOverview } from '@/services/database/merchant-overviews-repository'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import {
   CategoryEditView,
@@ -25,7 +27,8 @@ export const NEW_CATEGORY_ID = 'new'
 export function toEditedCategory(
   categories: Category[],
   usage: CategoryUsage[],
-  id: number | null
+  id: number | null,
+  merchants: readonly Pick<MerchantOverview, 'setting'>[] = []
 ): EditedCategory | undefined {
   if (id === null) {
     const colorSlot = nextColorSlot(usedColorSlots(categories))
@@ -43,6 +46,7 @@ export function toEditedCategory(
     count: used?.count ?? 0,
     total: used?.total ?? 0,
     onStrip: category.isFavorite,
+    merchantCount: merchants.filter(({ setting }) => typeof setting === 'object' && setting.categoryId === id).length,
   }
 }
 
@@ -53,6 +57,8 @@ export function CategoryEditScreen() {
   const id = params.id === NEW_CATEGORY_ID ? null : Number(params.id)
   const all = useGetAllCategories()
   const usage = useCategoryUsage()
+  // Only for what the delete dialog says: the form does not wait for them.
+  const merchants = useMerchants()
   const create = useCreateStyledCategory()
   const update = useUpdateCategory()
   const remove = useDeleteCategory()
@@ -61,7 +67,7 @@ export function CategoryEditScreen() {
   const saving = useRef(false)
   const deleting = useRef(false)
   const isLoaded = all.data !== undefined && usage.data !== undefined
-  const edited = isLoaded ? toEditedCategory(all.data ?? [], usage.data ?? [], id) : undefined
+  const edited = isLoaded ? toEditedCategory(all.data ?? [], usage.data ?? [], id, merchants.data) : undefined
   const category = edited ?? deleted
 
   function failedToast(message: string) {

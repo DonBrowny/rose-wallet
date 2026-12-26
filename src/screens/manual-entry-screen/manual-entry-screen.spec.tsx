@@ -1,7 +1,7 @@
 import type { Category } from '@/db/schema'
 import { RECENT_EXPENSES_QUERY_KEY } from '@/hooks/use-get-recent-expenses'
 import { getEntryCategories } from '@/services/database/categories-repository'
-import { saveTypedExpense } from '@/services/transaction-ingest/save-typed-expense'
+import { saveTypedExpense, type SavedTypedExpense } from '@/services/transaction-ingest/save-typed-expense'
 import { hideToast, ToastHost } from '@/ui/molecules/toast/toast-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
@@ -29,7 +29,7 @@ beforeEach(() => {
   hideToast()
   jest.useFakeTimers({ now: NOW, doNotFake: ['setTimeout', 'setImmediate', 'queueMicrotask', 'nextTick'] })
   jest.mocked(getEntryCategories).mockResolvedValue(CATEGORIES)
-  jest.mocked(saveTypedExpense).mockResolvedValue(1)
+  jest.mocked(saveTypedExpense).mockResolvedValue({ id: 1, savedAs: null })
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 })
 
@@ -128,28 +128,32 @@ describe('ManualEntryScreen', () => {
   })
 
   it.each([
-    ['Expense saved', () => Promise.resolve(1)],
+    ['Expense saved', () => Promise.resolve({ id: 1, savedAs: null })],
+    ['Expense saved under Swiggy', () => Promise.resolve({ id: 1, savedAs: 'Swiggy' })],
     ['Couldn’t save the expense', () => Promise.reject(new Error('disk full'))],
-  ])('says "%s" even when the user left during the save, and stays where they went', async (message, finish) => {
-    let release = () => {}
-    const saving = new Promise<void>((resolve) => (release = resolve))
-    jest.mocked(saveTypedExpense).mockImplementationOnce(() => saving.then(finish))
-    const app = (isOpen: boolean) => (
-      <QueryClientProvider client={queryClient}>
-        {isOpen ? <ManualEntryScreen /> : null}
-        <ToastHost />
-      </QueryClientProvider>
-    )
-    const { rerender } = await render(app(true))
-    await press('5')
-    await save()
+  ] as [string, () => Promise<SavedTypedExpense>][])(
+    'says "%s" even when the user left during the save, and stays where they went',
+    async (message, finish) => {
+      let release = () => {}
+      const saving = new Promise<void>((resolve) => (release = resolve))
+      jest.mocked(saveTypedExpense).mockImplementationOnce(() => saving.then(finish))
+      const app = (isOpen: boolean) => (
+        <QueryClientProvider client={queryClient}>
+          {isOpen ? <ManualEntryScreen /> : null}
+          <ToastHost />
+        </QueryClientProvider>
+      )
+      const { rerender } = await render(app(true))
+      await press('5')
+      await save()
 
-    await rerender(app(false))
-    await act(async () => release())
+      await rerender(app(false))
+      await act(async () => release())
 
-    expect(await screen.findByText(message)).toBeTruthy()
-    expect(mockRouter.dismissTo).not.toHaveBeenCalled()
-  })
+      expect(await screen.findByText(message)).toBeTruthy()
+      expect(mockRouter.dismissTo).not.toHaveBeenCalled()
+    }
+  )
 
   it("hides the keypad while the phone's keyboard is up", async () => {
     await renderScreen()

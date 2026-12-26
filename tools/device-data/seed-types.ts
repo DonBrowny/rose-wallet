@@ -21,6 +21,8 @@ export interface SeedMerchant {
   name: string
   /** Remembered category for the merchant (merchant_category_groups). */
   categoryId?: number
+  /** Keys of its other names (merchant_aliases): "demo plants". */
+  otherNames?: string[]
 }
 
 export interface SeedStatement {

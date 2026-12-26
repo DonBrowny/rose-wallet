@@ -92,7 +92,7 @@ describe('useGettingStarted', () => {
   })
 
   it('leaves out money in, own transfers and deleted expenses', async () => {
-    const id = await saveTypedExpense(local.db, { ...EXPENSE, occurredAt: LAST_WEEK })
+    const { id } = await saveTypedExpense(local.db, { ...EXPENSE, occurredAt: LAST_WEEK })
     await deleteTransaction(local.db, id)
     await local.db.insert(transactions).values([
       { amount: 10, type: 'credit' },

@@ -1,4 +1,10 @@
 import { categories, merchantCategoryGroups, merchants, transactions } from '@/db/schema'
+import {
+  addMerchantAlias,
+  mergeMerchants,
+  renameMerchant as renameStored,
+} from '@/services/database/merchant-aliases-repository'
+import { setMerchantCategorySetting } from '@/services/database/merchants-repository'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import type { ParsedStatementRow } from '@/utils/statement/types'
 import { asc, eq } from 'drizzle-orm'
@@ -122,6 +128,89 @@ describe('import merchant review', () => {
     // The alias moved too: the next import goes straight to the existing merchant
     await importStatement(db, statement([upi('2026-03-09', 140, 'SUNRISE DAIRY')]), OPTIONS)
     expect(await categoryOf(existing.id)).toEqual(['Groceries', 'Groceries'])
+  })
+
+  it('sends the rows with either name of two combined merchants, and with an old name, to the one that is left', async () => {
+    const [swiggy, instamart] = await db
+      .insert(merchants)
+      .values([{ name: 'Swiggy' }, { name: 'SWIGGY INSTAMART' }])
+      .returning()
+    await mergeMerchants(db, swiggy.id, instamart.id)
+    await renameStored(db, swiggy.id, 'Food orders')
+
+    await importStatement(
+      db,
+      statement([upi('2026-03-01', 120, 'SWIGGY'), upi('2026-03-02', 80, 'SWIGGY INSTAMART')]),
+      OPTIONS
+    )
+
+    expect((await db.select().from(transactions)).map(({ merchantId }) => merchantId)).toEqual([swiggy.id, swiggy.id])
+    expect(await db.select().from(merchants)).toHaveLength(1)
+  })
+
+  it('files a row under the category chosen on an older merchant with the same name, as a scan does', async () => {
+    const [groceries, dining] = await db
+      .insert(categories)
+      .values([{ name: 'Groceries' }, { name: 'Dining' }])
+      .returning()
+    const [first, second] = await db
+      .insert(merchants)
+      .values([{ name: 'Swiggy' }, { name: 'SWIGGY' }])
+      .returning()
+    await db.insert(merchantCategoryGroups).values({ merchantId: first.id, categoryId: dining.id })
+    await setMerchantCategorySetting(db, second.id, { categoryId: groceries.id })
+
+    await importStatement(db, statement([upi('2026-03-01', 120, 'SWIGGY')]), OPTIONS)
+
+    expect(await categoryOf(first.id)).toEqual(['Groceries'])
+  })
+
+  it('merges into a merchant that goes by the new name too', async () => {
+    const [existing] = await db.insert(merchants).values({ name: 'Swiggy' }).returning()
+    await addMerchantAlias(db, 'swiggy instamart', existing.id)
+    const report = await importStatement(db, statement([upi('2026-03-01', 120, 'BUNDL')]), OPTIONS)
+
+    const update = await renameMerchant(db, merchantReviewItems(report)[0], 'Swiggy Instamart')
+
+    expect(update).toMatchObject({ merchantId: existing.id, name: 'Swiggy', mergedInto: 'Swiggy' })
+  })
+
+  it('files the rows of a merchant under the category the user chose, and asks about one set to Always ask', async () => {
+    const [groceries, dining] = await db
+      .insert(categories)
+      .values([{ name: 'Groceries' }, { name: 'Dining' }])
+      .returning()
+    const [dairy, wallet] = await db
+      .insert(merchants)
+      .values([{ name: 'Sunrise Dairy' }, { name: 'City Wallet' }])
+      .returning()
+    await db.insert(merchantCategoryGroups).values([
+      { merchantId: dairy.id, categoryId: dining.id },
+      { merchantId: wallet.id, categoryId: dining.id },
+    ])
+    await setMerchantCategorySetting(db, dairy.id, { categoryId: groceries.id })
+    await setMerchantCategorySetting(db, wallet.id, 'always-ask')
+
+    const report = await importStatement(
+      db,
+      statement([
+        upi('2026-03-01', 120, 'SUNRISE DAIRY'),
+        upi('2026-03-02', 80, 'CITY WALLET'),
+        upi('2026-03-03', 90, 'CITY WALLET PAY'),
+      ]),
+      OPTIONS
+    )
+
+    expect(await categoryOf(dairy.id)).toEqual(['Groceries'])
+    expect(await categoryOf(wallet.id)).toEqual([null])
+    const items = merchantReviewItems(report)
+    expect(items.map(({ name }) => name)).toEqual(['City Wallet Pay', 'City Wallet'])
+    // Saying that another one is the wallet gives it no category either.
+    expect(await mergeMerchantInto(db, items[0].merchantId, items[0].suggestions[0])).toMatchObject({
+      merchantId: wallet.id,
+      categoryName: null,
+    })
+    expect(await categoryOf(wallet.id)).toEqual([null, null])
   })
 
   it('merges without a category when the existing merchant has none', async () => {

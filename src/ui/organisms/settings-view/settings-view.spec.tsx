@@ -68,6 +68,7 @@ describe('SettingsView', () => {
     expect(rowLabels()).toEqual([
       'Monthly budget, ₹60,000 · resets on the 1st',
       'Categories, 4 on your home strip · add your own',
+      'Merchants, Set a category, rename or combine',
       'Message formats, How each bank’s SMS is read, 3 to review',
       'SMS access, On · tap to manage in Android settings, On',
       'Import a statement, Add expenses from an Excel or CSV statement',
@@ -124,6 +125,7 @@ describe('SettingsView', () => {
   it.each([
     ['settings-budget', 'onBudget'],
     ['settings-categories', 'onCategories'],
+    ['settings-merchants', 'onMerchants'],
     ['settings-formats', 'onMessageFormats'],
     ['settings-sms', 'onSmsAccess'],
     ['settings-import', 'onImport'],

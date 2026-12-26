@@ -35,6 +35,8 @@ export interface EditedCategory {
   count: number
   total: number
   onStrip: boolean
+  /** Merchants whose new spends the user always files under it. */
+  merchantCount?: number
 }
 
 /** What Save gives: the name (trimmed), icon and colour. */
@@ -302,11 +304,21 @@ function nameError(problem: CategoryNameProblem | null): string | undefined {
   return undefined
 }
 
-/** What the delete dialog says happens: where the expenses go, and that the Home strip loses it. */
-export function deleteMessage({ count, onStrip }: Pick<EditedCategory, 'count' | 'onStrip'>): string {
+/** What the delete dialog says happens: where the expenses go, which merchants lose it, and that the Home strip does. */
+export function deleteMessage({
+  count,
+  onStrip,
+  merchantCount = 0,
+}: Pick<EditedCategory, 'count' | 'onStrip' | 'merchantCount'>): string {
   const expenses =
     count === 0
       ? 'It has no expenses.'
       : `${count === 1 ? 'Its 1 expense moves' : `Its ${count.toLocaleString('en-IN')} expenses move`} to Other. Your totals stay the same.`
-  return onStrip ? `${expenses} It also leaves the Home strip.` : expenses
+  const merchants =
+    merchantCount === 0
+      ? ''
+      : merchantCount === 1
+        ? ' The merchant you always file under it goes back to Automatic.'
+        : ` The ${merchantCount} merchants you always file under it go back to Automatic.`
+  return `${expenses}${merchants}${onStrip ? ' It also leaves the Home strip.' : ''}`
 }

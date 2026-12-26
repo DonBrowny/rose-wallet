@@ -31,7 +31,7 @@ export function ExpenseDetailScreen() {
   const categories = usePickerCategories()
   const createCategory = useCreatePickerCategory()
   const merchantId = expense ? switchMerchantId(expense) : null
-  const pastExpenseCount = useMerchantExpenseCount(merchantId, id).data
+  const past = useMerchantExpenseCount(merchantId, id).data
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [recategorising, setRecategorising] = useState(false)
 
@@ -71,7 +71,8 @@ export function ExpenseDetailScreen() {
       recategorise={{
         visible: recategorising,
         categories,
-        pastExpenseCount: merchantId === null ? null : (pastExpenseCount ?? null),
+        pastExpenseCount: merchantId === null ? null : (past?.count ?? null),
+        merchantSetting: past?.setting,
         onClose: () => setRecategorising(false),
         onCreateCategory: createCategory,
         onMove: move,
