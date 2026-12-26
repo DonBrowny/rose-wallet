@@ -260,6 +260,8 @@ tags:
       STORY: organisms-smsreviewview--failed
       THEME: extraDark
       CROP: sms-review-frame
+# The app starts again halfway: after about 70 stories in one process, one does not show or is drawn incomplete.
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-smsreviewview--inbox-failed-can-undo in light
