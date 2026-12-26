@@ -3,12 +3,13 @@ import { Button } from '@/ui/atoms/button/button'
 import { Text } from '@/ui/atoms/text/text'
 import { BottomSheet } from '@/ui/organisms/bottom-sheet/bottom-sheet'
 import { BehindSheets } from '@/ui/organisms/bottom-sheet/sheet-host'
+import { combineQuestion } from '@/utils/merchant/combine-message'
 import type { Meta, StoryObj } from '@storybook/react-native'
-import { TriangleAlert, Undo2 } from 'lucide-react-native'
+import { GitMerge, TriangleAlert, Undo2 } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { ConfirmDialog, type ConfirmDialogProps } from './confirm-dialog'
+import { ConfirmCard, ConfirmDialog, type ConfirmDialogProps } from './confirm-dialog'
 
 type DialogContent = Pick<ConfirmDialogProps, 'title' | 'message' | 'confirmLabel' | 'destructive' | 'icon'>
 
@@ -68,6 +69,7 @@ function Demo({ open, ...content }: DialogContent & { open: string }) {
         {`Last closed: ${last}`}
       </Text>
       <ConfirmDialog
+        testID='confirm-demo'
         {...content}
         visible={visible}
         onClose={close('Cancel, scrim or Back')}
@@ -157,6 +159,65 @@ export const Plain: Story = {
   ),
 }
 
+/** The dialogs' cards, laid out as the layer does on a phone 360 dp wide: every other use of the dialog looks like one. */
+export const Cards: Story = {
+  render: () => (
+    <View
+      testID='confirm-cards-frame'
+      style={storyStyles.cards}
+    >
+      {[dialogs['Delete expense (61)'], dialogs['Reset app (56)'], { ...dialogs['Undo import (53)'], icon: null }].map(
+        (content) => (
+          <ConfirmCard
+            key={content.title}
+            {...content}
+            onClose={() => {}}
+            onConfirm={() => {}}
+          />
+        )
+      )}
+    </View>
+  ),
+}
+
+const LONG_DIALOG: DialogContent = {
+  ...combineQuestion({
+    kept: { name: 'SUNRISE ORGANIC DAIRY AND FARM PRODUCTS PVT LTD INDIRANAGAR', setting: { categoryId: 1 } },
+    removed: { name: 'SUNRISE ORGANIC DAIRY AND FARM PRODUCTS BANGALORE EAST', count: 12345, setting: 'always-ask' },
+    categoryName: () => 'Weekend trips with the family',
+  }),
+  confirmLabel: 'Combine',
+  destructive: true,
+  icon: GitMerge,
+}
+
+/** Two long names in less room than they need, at 360 dp: the text scrolls, and the buttons stay in sight. */
+export const LongNames: Story = {
+  render: () => (
+    <View
+      testID='confirm-long-frame'
+      style={storyStyles.small}
+    >
+      <ConfirmCard
+        {...LONG_DIALOG}
+        testID='confirm-long'
+        onClose={() => {}}
+        onConfirm={() => {}}
+      />
+    </View>
+  ),
+}
+
+/** The same dialog over the whole screen: for the largest text sizes. */
+export const LongNamesOpen: Story = {
+  render: () => (
+    <Demo
+      open='Combine two long names'
+      {...LONG_DIALOG}
+    />
+  ),
+}
+
 // A sheet with a delete button that asks first: the dialog opens over the open sheet.
 function OverSheetDemo() {
   const [isSheetOpen, setSheetOpen] = useState(false)
@@ -228,6 +289,20 @@ export const OverSheet: Story = {
 }
 
 const storyStyles = StyleSheet.create((theme) => ({
+  // 24 from the sides, as ModalLayer.
+  cards: {
+    width: 360,
+    gap: theme.spacing.md,
+    paddingHorizontal: theme.spacing.xl,
+    paddingVertical: theme.spacing.md,
+  },
+  small: {
+    width: 360,
+    height: 380,
+    justifyContent: 'center',
+    padding: theme.spacing.xl,
+    backgroundColor: theme.colors.bgScreen,
+  },
   demo: {
     gap: theme.spacing.xs,
     alignItems: 'flex-start',

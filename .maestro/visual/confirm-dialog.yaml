@@ -1,0 +1,56 @@
+# Visual test of the confirm dialog's card (#205): as its uses draw it, and with more text than there is room for,
+# against its baselines. The dialog itself is a Modal over the gallery, which hides the story's render marker: Jest and
+# confirm-dialog-large-text.yaml cover it.
+#
+#   pnpm test:visual confirm-dialog           compare
+#   pnpm test:visual:update confirm-dialog    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Confirm dialog looks
+tags:
+  - visual
+---
+# One theme after the other: Android tints a scroll bar by the light or dark in use when its view is made, which is still
+# the theme before when the story is the first of a theme.
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-confirmdialog--cards in light
+    env:
+      STORY: organisms-confirmdialog--cards
+      THEME: light
+      CROP: confirm-cards-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-confirmdialog--long-names in light
+    env:
+      STORY: organisms-confirmdialog--long-names
+      THEME: light
+      CROP: confirm-long-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-confirmdialog--cards in dark
+    env:
+      STORY: organisms-confirmdialog--cards
+      THEME: dark
+      CROP: confirm-cards-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-confirmdialog--long-names in dark
+    env:
+      STORY: organisms-confirmdialog--long-names
+      THEME: dark
+      CROP: confirm-long-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-confirmdialog--cards in extraDark
+    env:
+      STORY: organisms-confirmdialog--cards
+      THEME: extraDark
+      CROP: confirm-cards-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-confirmdialog--long-names in extraDark
+    env:
+      STORY: organisms-confirmdialog--long-names
+      THEME: extraDark
+      CROP: confirm-long-frame

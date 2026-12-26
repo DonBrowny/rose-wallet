@@ -2,7 +2,7 @@ import { getByHostType, getIcon } from '@/test-utils/host-queries'
 import { light } from '@/theme/light'
 import { paragraphLineHeight, typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen, within } from '@testing-library/react-native'
 import { Info, Trash2, Undo2 } from 'lucide-react-native'
 import { AccessibilityInfo, StyleSheet } from 'react-native'
 import { ConfirmDialog, type ConfirmDialogProps } from './confirm-dialog'
@@ -51,6 +51,19 @@ describe('ConfirmDialog', () => {
     expect(screen.getByTestId('dialog-confirm')).toHaveTextContent('Delete')
   })
 
+  it('scrolls the title and the text, and keeps the buttons outside, so that no name can push them off the screen', async () => {
+    await renderDialog({ testID: 'dialog' })
+    const text = within(screen.getByTestId('dialog-text'))
+
+    expect(text.getByText(TITLE)).toBeTruthy()
+    expect(text.getByText(MESSAGE)).toBeTruthy()
+    expect(text.queryByTestId('dialog-cancel')).toBeNull()
+    expect(text.queryByTestId('dialog-confirm')).toBeNull()
+    for (const part of ['dialog', 'dialog-text']) {
+      expect(StyleSheet.flatten(screen.getByTestId(part).props.style).flexShrink).toBe(1)
+    }
+  })
+
   it('shows nothing when not visible', async () => {
     await renderDialog({ visible: false })
 
@@ -91,6 +104,12 @@ describe('ConfirmDialog', () => {
       borderRadius: radius.lg,
       backgroundColor: colors.surface2,
       boxShadow: elevation.dialog.boxShadow,
+    })
+    // The part that scrolls gives back what it takes of the padding.
+    const { marginTop, marginRight } = StyleSheet.flatten(screen.getByTestId('dialog-text').props.style)
+    expect(StyleSheet.flatten(screen.getByTestId('dialog-text').props.contentContainerStyle)).toMatchObject({
+      paddingTop: -marginTop,
+      paddingRight: -marginRight,
     })
   })
 

@@ -1,0 +1,38 @@
+# Screen test of the confirm dialog at the largest text size (2.0), with a question about two long names (#205): the text
+# scrolls and both buttons are on the screen from the start. It runs on the gallery; the seed is there for the setting
+# of the phone, which needs one.
+#
+#   pnpm test:screens confirm-dialog-large-text
+#
+# seed: empty changes-data
+# device: font=2.0
+appId: com.rosewallet.app
+name: The confirm dialog with the largest text
+tags:
+  - screens
+  - seeded
+---
+- openLink: 'rosewallet://gallery?story=organisms-confirmdialog--long-names-open&theme=light'
+- extendedWaitUntil:
+    visible: 'Combine two long names'
+    timeout: 60000
+- tapOn: 'Combine two long names'
+- extendedWaitUntil:
+    visible:
+      id: 'confirm-demo-confirm'
+    timeout: 10000
+- assertVisible:
+    id: 'confirm-demo-cancel'
+- takeScreenshot: 'confirm-dialog-large-text'
+- swipe:
+    from:
+      id: 'confirm-demo-text'
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'confirm-dialog-large-text-end'
+- assertVisible:
+    id: 'confirm-demo-cancel'
+- tapOn:
+    id: 'confirm-demo-confirm'
+- assertVisible: 'Last closed: Combine'
