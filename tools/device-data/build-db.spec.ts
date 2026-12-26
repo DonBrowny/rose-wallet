@@ -209,7 +209,7 @@ describe('sure-spends seed, read by the app', () => {
       const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
       const sms = messages.map(({ sender, body }, index) => ({
         id: String(index),
-        body: body.replace('<REF>', '612345678901'),
+        body: body.replace('<ACCOUNT>', '4821'),
         address: sender,
         date: now.getTime(),
         read: true,
@@ -226,10 +226,10 @@ describe('sure-spends seed, read by the app', () => {
         { amount: 140, merchantRaw: 'DEMO TIFFIN' },
       ])
       expect(await findSureSpends(app, spends)).toEqual([
-        { merchantId: 2, categoryId: 2 },
+        { merchantId: 2, namesakeIds: [2], categoryId: 2 },
         null,
         null,
-        { merchantId: 1, categoryId: 1 },
+        { merchantId: 1, namesakeIds: [1], categoryId: 1 },
       ])
       expect(await fetchExpensesByMonth(app, now.getFullYear(), now.getMonth())).toEqual([])
     }

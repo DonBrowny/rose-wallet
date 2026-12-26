@@ -33,7 +33,7 @@ export const sureSpends: Seed = {
         id: 1,
         status: 'approved',
         template:
-          'Rose Test Pay: Rs.<AMT> sent from A/C *0000 to <MERCHANT> on 01/12/26. Ref 000000000001. Made-up message, no money moved.',
+          'Rose Test Pay: Rs.<AMT> sent from A/C *0000 to <MERCHANT> on 01/12/26. Made-up message, no money moved.',
       },
     ],
   },

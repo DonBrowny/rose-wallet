@@ -86,13 +86,13 @@ export function appPid(serial: string): string | undefined {
 export interface TestSms {
   /** As the phone shows it: a bank's sender ID (`AD-HDFCBK-S`) or a phone number. */
   sender: string
-  /** `<REF>` becomes a reference number no other message has, so Rose never takes one for a message of an earlier run. */
+  /** `<ACCOUNT>` becomes other digits each minute, so Rose never takes one for the same payment of an earlier run. */
   body: string
 }
 
-/** 12 digits, as a UPI reference has. */
-function newReference(): string {
-  return String(Date.now()).slice(-12)
+/** The last 4 digits of an account. */
+function newAccount(): string {
+  return String(Math.floor(Date.now() / 60_000) % 10_000).padStart(4, '0')
 }
 
 /** How many messages the inbox holds. Reads their ids only, never their text. */
@@ -110,7 +110,7 @@ export async function sendSms(serial: string, messages: readonly TestSms[]): Pro
   for (const { sender, body } of messages) {
     const before = inboxCount(serial)
     // The emulator console takes one line, and reads \n as a line break.
-    const line = body.replace('<REF>', newReference()).replace(/\n/g, '\\n')
+    const line = body.replace('<ACCOUNT>', newAccount()).replace(/\n/g, '\\n')
     const answer = adb(serial, ['emu', 'sms', 'send', sender, line])
     if (!answer.includes('OK'))
       throw new Error(`The emulator did not take the message from ${sender}: ${answer.trim()}`)

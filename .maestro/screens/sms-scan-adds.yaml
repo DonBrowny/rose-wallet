@@ -4,7 +4,7 @@
 # - "Scan messages" adds the ₹140 at Demo Tiffin, which was always food, and the wallet's ₹799 bill, under Utilities. The
 #   wallet's ₹512 and the ₹655 at a new merchant wait. An added spend opens as an expense, and Back returns.
 # - Move to review, then Undo for the rest: Home's month is as it was before the scan, and a new scan adds none of them.
-# The messages of earlier runs may be read too. They have other references, so they are added as well: the flow counts on
+# The messages of earlier runs may be read too. They are from other accounts, so they are added as well: the flow counts on
 # the order (newest first), not on a number.
 #
 #   pnpm test:screens sms-scan-adds
