@@ -1,4 +1,5 @@
 import { categories, merchants, transactions } from '@/db/schema'
+import { addMerchantAlias } from '@/services/database/merchant-aliases-repository'
 import { getMerchantCategoryIds } from '@/services/database/merchant-category-groups-repository'
 import {
   deleteTransaction,
@@ -38,7 +39,11 @@ describe('saveTypedExpense', () => {
     removeDbFile(dbFile)
   })
 
-  function save(overrides: Partial<TypedExpense> = {}) {
+  async function save(overrides: Partial<TypedExpense> = {}) {
+    return (await saveNamed(overrides)).id
+  }
+
+  function saveNamed(overrides: Partial<TypedExpense> = {}) {
     return saveTypedExpense(db, {
       amount: 120.5,
       categoryId: food,
@@ -143,6 +148,28 @@ describe('saveTypedExpense', () => {
     const id = await save({ categoryId: null })
 
     expect(await fetchExpenseById(db, id)).toMatchObject({ categoryId: null, categoryName: 'Uncategorized' })
+  })
+
+  describe('with another name of a merchant', () => {
+    it('is that merchant’s, and says so', async () => {
+      const [{ id: swiggy }] = await db.insert(merchants).values({ name: 'Swiggy' }).returning()
+      await addMerchantAlias(db, 'swiggy instamart', swiggy)
+
+      expect(await saveNamed({ name: 'Swiggy Instamart' })).toMatchObject({ savedAs: 'Swiggy' })
+      expect(await saveNamed({ name: 'swiggy' })).toMatchObject({ savedAs: null })
+      expect(await db.select().from(merchants)).toHaveLength(1)
+    })
+
+    it('is not guessed from a name with a long number in it', async () => {
+      const [{ id: savings }] = await db.insert(merchants).values({ name: 'Savings account 12345678' }).returning()
+      await addMerchantAlias(db, 'savings account', savings)
+
+      await saveNamed({ name: 'Savings account 87654321' })
+      expect((await db.select().from(merchants)).map(({ name }) => name)).toEqual([
+        'Savings account 12345678',
+        'Savings account 87654321',
+      ])
+    })
   })
 
   describe('when a statement brings the same expense', () => {

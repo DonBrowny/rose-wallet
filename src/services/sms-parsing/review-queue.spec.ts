@@ -37,12 +37,15 @@ const TRIAGED = {
 
 beforeEach(() => {
   jest.mocked(SmsSyncService.triageQueue).mockResolvedValue(TRIAGED as never)
-  jest.mocked(findSureSpends).mockResolvedValue([null, { merchantId: 1, namesakeIds: [1], categoryId: 2 }])
+  jest.mocked(findSureSpends).mockResolvedValue([
+    { sure: null, guessId: 4 },
+    { sure: { merchantId: 1, namesakeIds: [1], categoryId: 2 }, guessId: 2 },
+  ])
 })
 
 it('has the spends with an amount, newest first, with what Rose is sure of, and no money in', async () => {
   expect(await fetchReviewQueue()).toEqual([
-    expect.objectContaining({ smsId: 3, amount: 250, type: 'debit', sure: null }),
+    expect.objectContaining({ smsId: 3, amount: 250, type: 'debit', sure: null, guessId: 4 }),
     expect.objectContaining({
       smsId: 1,
       amount: 10,
@@ -58,7 +61,7 @@ it('still has them when what Rose is sure of cannot be read', async () => {
   jest.spyOn(console, 'warn').mockImplementation(() => {})
   jest.mocked(findSureSpends).mockRejectedValueOnce(new Error('disk I/O error'))
   expect(await fetchReviewQueue()).toMatchObject([
-    { smsId: 3, sure: null },
+    { smsId: 3, sure: null, guessId: null },
     { smsId: 1, sure: null },
   ])
 })

@@ -7,11 +7,12 @@ import { MONTHLY_TOTALS_QUERY_KEY } from './use-get-monthly-totals'
 import { MERCHANT_EXPENSE_COUNT_QUERY_KEY } from './use-merchant-expense-count'
 import { RECENT_EXPENSES_QUERY_KEY } from './use-get-recent-expenses'
 import { GETTING_STARTED_TRANSACTIONS_QUERY_KEY } from './use-getting-started'
+import { MERCHANTS_QUERY_KEY } from './use-merchants'
 import { SCAN_ADDITIONS_QUERY_KEY } from './use-scan-additions'
 
 /**
- * Refetch every expense list, total and open expense, after a change to any transaction, and each category's count
- * and last use.
+ * Refetch every expense list, total and open expense, after a change to any transaction, each category's count and last
+ * use, and each merchant's count.
  */
 export function invalidateExpenseQueries(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: [EXPENSES_BY_MONTH_QUERY_KEY] })
@@ -23,4 +24,5 @@ export function invalidateExpenseQueries(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: RECENT_EXPENSES_QUERY_KEY })
   queryClient.invalidateQueries({ queryKey: [GETTING_STARTED_TRANSACTIONS_QUERY_KEY] })
   queryClient.invalidateQueries({ queryKey: SCAN_ADDITIONS_QUERY_KEY })
+  queryClient.invalidateQueries({ queryKey: MERCHANTS_QUERY_KEY })
 }

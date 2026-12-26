@@ -16,7 +16,7 @@ export function ManualEntryScreen() {
   const isKeyboardShown = useIsKeyboardShown()
   const now = useNow()
   const saveExpense = useSaveTypedExpense({
-    onSuccess: () => showToast({ message: 'Expense saved' }),
+    onSuccess: ({ savedAs }) => showToast({ message: savedAs ? `Expense saved under ${savedAs}` : 'Expense saved' }),
     onError: () => showToast({ message: 'Couldn’t save the expense', tone: 'warning' }),
   })
   const [amount, setAmount] = useState('')

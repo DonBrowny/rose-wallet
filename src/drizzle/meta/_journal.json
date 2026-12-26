@@ -71,6 +71,13 @@
       "when": 1798255957209,
       "tag": "0009_classy_scarlet_witch",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798267555494,
+      "tag": "0010_wandering_deathstrike",
+      "breakpoints": true
     }
   ]
 }

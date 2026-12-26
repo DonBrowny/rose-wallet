@@ -1,5 +1,6 @@
 import { categories, merchantCategoryGroups, merchants } from '@/db/schema'
 import { addMerchantAlias, mergeMerchants, rejectMerchantAlias } from '@/services/database/merchant-aliases-repository'
+import { setMerchantCategorySetting } from '@/services/database/merchants-repository'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { loadKnownMerchants } from './known-merchants'
 
@@ -39,7 +40,7 @@ describe('known merchants', () => {
     await addMerchantAlias(db, 'bundl technologies', swiggy)
     const known = await loadKnownMerchants(db)
 
-    const found = { merchantId: swiggy, name: 'Swiggy', categoryId: food, namesakeIds: [swiggy] }
+    const found = { merchantId: swiggy, name: 'Swiggy', categoryId: food, setting: 'automatic', namesakeIds: [swiggy] }
     expect(known.find('bundl technologies')).toEqual({ ...found, byName: false })
     expect(known.find('swiggy')).toEqual({ ...found, byName: true })
     expect(known.find('zomato')).toBeNull()
@@ -52,6 +53,33 @@ describe('known merchants', () => {
     await addMerchant('SWIGGY', food)
 
     expect((await loadKnownMerchants(db)).find('swiggy')).toMatchObject({ merchantId: fromStatement, categoryId: food })
+  })
+
+  it('has what the user chose for the merchant, and asks when two with one name differ', async () => {
+    const [food, groceries] = [await addCategory('Food'), await addCategory('Groceries')]
+    const first = await addMerchant('Swiggy', food)
+    const second = await addMerchant('SWIGGY')
+    const setting = async () => (await loadKnownMerchants(db)).find('swiggy')?.setting
+    expect(await setting()).toBe('automatic')
+
+    await setMerchantCategorySetting(db, second, { categoryId: groceries })
+    expect(await setting()).toEqual({ categoryId: groceries })
+    await setMerchantCategorySetting(db, first, { categoryId: groceries })
+    expect(await setting()).toEqual({ categoryId: groceries })
+    await setMerchantCategorySetting(db, first, { categoryId: food })
+    expect(await setting()).toBe('always-ask')
+    await setMerchantCategorySetting(db, second, 'automatic')
+    expect(await setting()).toEqual({ categoryId: food })
+    await setMerchantCategorySetting(db, second, 'always-ask')
+    expect(await setting()).toBe('always-ask')
+  })
+
+  it('gives the category the user chose before the one it is linked to', async () => {
+    const [food, groceries] = [await addCategory('Food'), await addCategory('Groceries')]
+    const swiggy = await addMerchant('Swiggy', food)
+    await setMerchantCategorySetting(db, swiggy, { categoryId: groceries })
+
+    expect((await loadKnownMerchants(db)).find('swiggy')).toMatchObject({ categoryId: groceries })
   })
 
   it('suggests a merchant whose name is nearly the same, by any of its names, but never the one it is', async () => {

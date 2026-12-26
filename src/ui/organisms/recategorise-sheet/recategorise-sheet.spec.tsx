@@ -7,6 +7,7 @@ import * as stories from './recategorise-sheet.stories'
 const {
   Playground,
   Open,
+  NewSpends,
   FirstFromMerchant,
   NoMerchant,
   TwelveCategories,
@@ -47,6 +48,23 @@ describe('pastExpensesLine', () => {
 })
 
 describe('RecategoriseSheet', () => {
+  it('speaks of new spends for a merchant, also while a new category is named', async () => {
+    const onMove = jest.fn()
+    await show(<NewSpends onMove={onMove} />)
+
+    expect(screen.getByText('New spends · Swiggy')).toBeTruthy()
+    expect(screen.getByText('Always file under')).toBeTruthy()
+    expect(screen.getByText('Use')).toBeTruthy()
+    expect(moveButton().props.accessibilityState.disabled).toBe(true)
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Groceries' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Use Groceries' }))
+    expect(onMove).toHaveBeenCalledWith(2, false)
+
+    await fireEvent.press(screen.getByTestId('recategorise-new'))
+    expect(screen.getByText('Create and use')).toBeTruthy()
+  })
+
   it('shows the merchant, the grid with the current category chosen, and the switch off', async () => {
     await show(<Open />)
 

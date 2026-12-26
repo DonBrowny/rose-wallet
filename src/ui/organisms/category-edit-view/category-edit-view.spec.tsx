@@ -244,4 +244,13 @@ describe('deleteMessage', () => {
     )
     expect(deleteMessage({ count: 0, onStrip: true })).toBe('It has no expenses. It also leaves the Home strip.')
   })
+
+  it('says what happens to the merchants always filed under it', () => {
+    expect(deleteMessage({ count: 0, onStrip: false, merchantCount: 1 })).toBe(
+      'It has no expenses. The merchant you always file under it goes back to Automatic.'
+    )
+    expect(deleteMessage({ count: 1, onStrip: true, merchantCount: 3 })).toBe(
+      'Its 1 expense moves to Other. Your totals stay the same. The 3 merchants you always file under it go back to Automatic. It also leaves the Home strip.'
+    )
+  })
 })

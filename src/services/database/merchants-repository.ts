@@ -6,6 +6,7 @@ import {
   transactions,
   type Merchant,
 } from '@/db/schema'
+import type { MerchantCategorySetting } from '@/utils/expense/sure-category'
 import { and, count, eq, isNull, notExists, or, sql, sum } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
@@ -21,8 +22,10 @@ export async function createMerchant(db: AppDb, name: string): Promise<number> {
   return row.id
 }
 
-/** Deletes a merchant, unless a transaction, a category or another name still belongs to it. */
+/** Deletes a merchant, unless a transaction, a category, another name or a choice of the user still belongs to it. */
 export async function deleteUnusedMerchant(db: AppDb, id: number): Promise<void> {
+  const [merchant] = await db.select().from(merchants).where(eq(merchants.id, id))
+  if (!merchant || merchantCategorySetting(merchant) !== 'automatic') return
   for (const table of [transactions, merchantCategoryGroups, merchantAliases]) {
     const [used] = await db.select({ id: table.id }).from(table).where(eq(table.merchantId, id)).limit(1)
     if (used) return
@@ -85,4 +88,32 @@ export async function findMerchantByName(db: AppDb, name: string): Promise<Merch
 
 export async function updateMerchantName(db: AppDb, merchantId: number, name: string): Promise<void> {
   await db.update(merchants).set({ name: name.trim() }).where(eq(merchants.id, merchantId))
+}
+
+/** What the user chose for the merchant's new spends. */
+export function merchantCategorySetting({
+  alwaysAsk,
+  chosenCategoryId,
+}: Pick<Merchant, 'alwaysAsk' | 'chosenCategoryId'>): MerchantCategorySetting {
+  if (alwaysAsk) return 'always-ask'
+  return chosenCategoryId === null ? 'automatic' : { categoryId: chosenCategoryId }
+}
+
+export async function getMerchantSetting(db: AppDb, merchantId: number): Promise<MerchantCategorySetting> {
+  const [merchant] = await db.select().from(merchants).where(eq(merchants.id, merchantId))
+  return merchant ? merchantCategorySetting(merchant) : 'automatic'
+}
+
+export async function setMerchantCategorySetting(
+  db: AppDb,
+  merchantId: number,
+  setting: MerchantCategorySetting
+): Promise<void> {
+  await db
+    .update(merchants)
+    .set({
+      alwaysAsk: setting === 'always-ask',
+      chosenCategoryId: typeof setting === 'object' ? setting.categoryId : null,
+    })
+    .where(eq(merchants.id, merchantId))
 }

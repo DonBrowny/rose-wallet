@@ -1048,6 +1048,16 @@ describe('spends Rose is sure about', () => {
     expect(screen.getByRole('button', { name: 'Bills' })).toBeSelected()
   })
 
+  it('are none for a merchant set to Always ask, whose cards start from what Rose has learned', async () => {
+    await local.db.update(merchants).set({ alwaysAsk: true })
+    await renderScreen()
+    expect(screen.queryByTestId('scan-result-title')).toBeNull()
+    expect((await stored()).transactions).toHaveLength(3)
+    // The newest is from a merchant Rose does not know.
+    await review('Skip', 2)
+    expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+  })
+
   it('are not read when the app comes back, or when the review opens from a link', async () => {
     await renderApp(<SmsReviewScreen />)
     await settle()

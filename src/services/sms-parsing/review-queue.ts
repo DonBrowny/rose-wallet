@@ -1,13 +1,13 @@
 import { TRANSACTION_TYPE } from '@/db/schema'
 import { getDrizzleDb } from '@/services/database/db'
 import { markSavedSmsMatched } from '@/services/database/sms-messages-repository'
-import { findSureSpends, type SureSpend } from '@/services/transaction-ingest/find-sure-spends'
+import { findSureSpends, type FoundSpend, type SureSpend } from '@/services/transaction-ingest/find-sure-spends'
 import type { ReviewTxn } from '@/types/sms-parsing'
 import { SMSDataExtractor } from './sms-data-extractor-service'
 import { SmsSyncService, type SyncResult } from './sms-sync-service'
 
 /** A spend that waits for review. */
-export interface QueuedSpend extends ReviewTxn {
+export interface QueuedSpend extends ReviewTxn, FoundSpend {
   /** The merchant and category Rose is sure of, or null. A spend can wait all the same: it may be a duplicate, say. */
   sure: SureSpend | null
 }
@@ -65,11 +65,11 @@ export function spendsIn(result: SyncResult): ReviewTxn[] {
 
 /** The spends with what Rose is sure of by now. When that can't be read, it is sure of none: they can still be reviewed. */
 export async function withSureSpends(spends: readonly ReviewTxn[], exceptScan?: Date): Promise<QueuedSpend[]> {
-  let sure: (SureSpend | null)[] = []
+  let found: FoundSpend[] = []
   try {
-    sure = await findSureSpends(getDrizzleDb(), spends, exceptScan)
+    found = await findSureSpends(getDrizzleDb(), spends, exceptScan)
   } catch (error) {
     console.warn('Finding what Rose is sure about failed', error)
   }
-  return spends.map((spend, index) => ({ ...spend, sure: sure[index] ?? null }))
+  return spends.map((spend, index) => ({ ...spend, ...(found[index] ?? { sure: null, guessId: null }) }))
 }

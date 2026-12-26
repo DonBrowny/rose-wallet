@@ -18,6 +18,9 @@ let mockId = '2'
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: mockId }) }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/categories-repository')
+jest.mock('@/services/database/merchant-overviews-repository', () => ({
+  fetchMerchantOverviews: jest.fn().mockResolvedValue([]),
+}))
 jest.mock('@/services/database/category-edits-repository', () => ({
   ...jest.requireActual('@/services/database/category-edits-repository'),
   getCategoryUsage: jest.fn(),
@@ -206,8 +209,21 @@ describe('CategoryEditScreen', () => {
 })
 
 describe('toEditedCategory', () => {
+  it('counts the merchants always filed under it', () => {
+    const merchants = [
+      { setting: { categoryId: 2 } },
+      { setting: { categoryId: 4 } },
+      { setting: { categoryId: 2 } },
+      { setting: 'automatic' as const },
+      { setting: 'always-ask' as const },
+    ]
+    expect(toEditedCategory(ALL, [], 2, merchants)?.merchantCount).toBe(2)
+    expect(toEditedCategory(ALL, [], 2)?.merchantCount).toBe(0)
+  })
+
   it('reads a built-in category as built in, with no usage', () => {
     expect(toEditedCategory(ALL, [], 1)).toEqual({
+      merchantCount: 0,
       name: 'Food & dining',
       icon: 'utensils',
       colorSlot: 0,

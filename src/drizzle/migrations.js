@@ -11,6 +11,7 @@ import m0006 from './0006_stiff_rafael_vega.sql'
 import m0007 from './0007_icy_the_fury.sql'
 import m0008 from './0008_previous_galactus.sql'
 import m0009 from './0009_classy_scarlet_witch.sql'
+import m0010 from './0010_wandering_deathstrike.sql'
 
 export default {
   journal,
@@ -25,5 +26,6 @@ export default {
     m0007,
     m0008,
     m0009,
+    m0010,
   },
 }

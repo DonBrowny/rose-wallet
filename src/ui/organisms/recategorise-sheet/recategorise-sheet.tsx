@@ -26,6 +26,26 @@ export interface PickerCategory {
   lastUsed?: number | null
 }
 
+/** What the sheet says when the category is not for an expense. */
+export interface RecategoriseWording {
+  label: string
+  title: string
+  /** The button: "Use Groceries", or "Use" before a category is chosen. */
+  action: (category?: string) => string
+  /** The button while a new category is named: "Create and use". */
+  create: string
+}
+
+/** For a merchant's new spends (Settings › Merchants). */
+export function newSpendsWording(merchantName: string): RecategoriseWording {
+  return {
+    label: `New spends · ${merchantName}`,
+    title: 'Always file under',
+    action: (category) => (category ? `Use ${category}` : 'Use'),
+    create: 'Create and use',
+  }
+}
+
 export interface RecategoriseSheetProps {
   visible: boolean
   merchantName: string
@@ -37,6 +57,8 @@ export interface RecategoriseSheetProps {
    * out (an expense with no merchant).
    */
   pastExpenseCount: number | null
+  /** Defaults to moving an expense of the merchant. */
+  wording?: RecategoriseWording
   onClose: () => void
   /** "Move to …": the chosen category, and whether the merchant's other and new expenses follow. */
   onMove: (categoryId: number, allFromMerchant: boolean) => void
@@ -86,6 +108,12 @@ export function RecategoriseSheet({
   categories,
   currentCategoryId,
   pastExpenseCount,
+  wording = {
+    label: `Recategorise · ${merchantName}`,
+    title: 'Move to a category',
+    action: (category) => (category ? `Move to ${category}` : 'Move'),
+    create: 'Create and move',
+  },
   onClose,
   onMove,
   onCreateCategory,
@@ -194,21 +222,21 @@ export function RecategoriseSheet({
       testID='recategorise-sheet'
       visible={visible}
       onClose={close}
-      label={`Recategorise · ${merchantName}`}
-      title='Move to a category'
+      label={wording.label}
+      title={wording.title}
       scrollable
       actions={{
         secondary: { label: 'Cancel', onPress: close, testID: 'recategorise-cancel' },
         primary:
           naming || searchCreate !== null
             ? {
-                label: 'Create and move',
+                label: wording.create,
                 onPress: createAndMove,
                 disabled: searchCreate === null ? !canCreate : busy,
                 testID: 'recategorise-create-move',
               }
             : {
-                label: selected ? `Move to ${selected.name}` : 'Move',
+                label: wording.action(selected?.name),
                 onPress: move,
                 disabled: !canMove,
                 testID: 'recategorise-move',

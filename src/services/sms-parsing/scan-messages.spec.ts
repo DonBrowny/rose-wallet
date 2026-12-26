@@ -10,6 +10,9 @@ import {
   type NewTransaction,
   type PatternStatus,
 } from '@/db/schema'
+import { deleteCategory } from '@/services/database/category-edits-repository'
+import { mergeMerchants, removeMerchantAlias, renameMerchant } from '@/services/database/merchant-aliases-repository'
+import { setMerchantCategorySetting } from '@/services/database/merchants-repository'
 import { saveExpense, undoSaveExpense } from '@/services/database/save-expense'
 import * as smsRepository from '@/services/database/sms-messages-repository'
 import * as ledgerRepository from '@/services/database/transactions-repository'
@@ -19,6 +22,7 @@ import {
   getExpenseStats,
   takeBackScanned,
 } from '@/services/database/transactions-repository'
+import { loadKnownMerchants } from '@/services/transaction-ingest/known-merchants'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
@@ -688,4 +692,120 @@ it('reads the last month first, and then from three days before the last scan', 
     [new Date(2026, 6, 18, 20).getTime(), NOW],
     [NOW - 3 * DAY, NOW + 40 * DAY],
   ])
+})
+
+describe('what the user set in Settings › Merchants', () => {
+  it('is followed: a chosen category from the first spend on, and Always ask whatever Rose has learned', async () => {
+    const garage = await addMerchant('Demo Garage')
+    const swiggy = await knowSwiggy()
+    await setMerchantCategorySetting(local.db, garage, { categoryId: BILLS })
+    await setMerchantCategorySetting(local.db, swiggy, 'always-ask')
+    arrive(card('655.00', 'DEMO GARAGE'), 3)
+    arrive(card('120.00', 'SWIGGY'), 2)
+    expect(await scan()).toEqual({ added: [[655, 'Bills']], waiting: [120] })
+    // It is asked about with what Rose has learned to start from.
+    expect(await fetchReviewQueue()).toMatchObject([{ sure: null, guessId: FOOD }])
+
+    await setMerchantCategorySetting(local.db, swiggy, 'automatic')
+    expect(await scan()).toEqual({ added: [[120, 'Food']], waiting: [] })
+  })
+
+  it('goes before what Rose has learned, also when it is Other', async () => {
+    const swiggy = await knowSwiggy()
+    await setMerchantCategorySetting(local.db, swiggy, { categoryId: OTHER })
+    arrive(card('263.00', 'SWIGGY'), 2)
+    expect(await scan()).toEqual({ added: [[263, 'Other']], waiting: [] })
+  })
+
+  it('is Automatic for a merchant that only has a category from earlier spends', async () => {
+    const garage = await addMerchant('Demo Garage')
+    await local.db.insert(merchantCategoryGroups).values({ merchantId: garage, categoryId: SHOPPING })
+    arrive(card('655.00', 'DEMO GARAGE'), 2)
+    expect(await scan()).toEqual({ added: [], waiting: [655] })
+  })
+
+  it('is Automatic again once its category is deleted: nothing is filed under Other by itself', async () => {
+    const garage = await addMerchant('Demo Garage')
+    await setMerchantCategorySetting(local.db, garage, { categoryId: SHOPPING })
+    const [{ id: pets }] = await local.db.insert(categories).values({ name: 'Pets' }).returning()
+    const kennel = await addMerchant('Demo Kennel')
+    await setMerchantCategorySetting(local.db, kennel, { categoryId: pets })
+    await deleteCategory(pets)
+    arrive(card('655.00', 'DEMO GARAGE'), 2)
+    arrive(card('90.00', 'DEMO KENNEL'), 1)
+    expect(await scan()).toEqual({ added: [[655, 'Shopping']], waiting: [90] })
+  })
+})
+
+describe('after a change to a merchant', () => {
+  it('finds a renamed merchant by the name in its messages', async () => {
+    await renameMerchant(local.db, await knowSwiggy(), 'Food orders')
+    arrive(card('263.00', 'SWIGGY'), 2)
+    expect(await scan()).toEqual({ added: [[263, 'Food']], waiting: [] })
+    expect(await additions()).toMatchObject([{ merchantName: 'Food orders' }])
+  })
+
+  it('sends both names of combined merchants to the one that is left', async () => {
+    const swiggy = await knowSwiggy()
+    await mergeMerchants(local.db, swiggy, await addMerchant('INSTAMART'))
+    arrive(card('263.00', 'SWIGGY'), 3)
+    arrive(card('410.00', 'INSTAMART'), 2)
+    expect(await scan()).toEqual({
+      added: [
+        [410, 'Food'],
+        [263, 'Food'],
+      ],
+      waiting: [],
+    })
+    expect(new Set((await local.db.select().from(transactions)).map(({ merchantId }) => merchantId))).toEqual(
+      new Set([swiggy])
+    )
+  })
+
+  it('leaves a removed name alone: its spends wait, and it is not asked about again', async () => {
+    const swiggy = await knowSwiggy()
+    await renameMerchant(local.db, swiggy, 'Food orders')
+    await removeMerchantAlias(local.db, 'swiggy', swiggy)
+    arrive(card('263.00', 'SWIGGY'), 2)
+    expect(await scan()).toEqual({ added: [], waiting: [263] })
+    const known = await loadKnownMerchants(local.db)
+    expect(known.find('swiggy')).toBeNull()
+    expect(known.suggest('swiggy')).toEqual([])
+  })
+
+  it('has a result and an Undo that are still right', async () => {
+    const swiggy = await knowSwiggy()
+    const instamart = await addMerchant('INSTAMART')
+    await setMerchantCategorySetting(local.db, instamart, { categoryId: SHOPPING })
+    arrive(card('263.00', 'SWIGGY'), 3)
+    arrive(card('410.00', 'INSTAMART'), 2)
+    await scan()
+    const before = await getExpenseStats(local.db)
+
+    await mergeMerchants(local.db, swiggy, instamart)
+    await renameMerchant(local.db, swiggy, 'Food orders')
+    expect(await additions()).toMatchObject([
+      { amount: 410, merchantName: 'Food orders', categoryName: 'Shopping' },
+      { amount: 263, merchantName: 'Food orders', categoryName: 'Food' },
+    ])
+    expect(await getExpenseStats(local.db)).toEqual(before)
+
+    await takeBackScanned(local.db, await addedIds())
+    expect(await outcome()).toEqual({ added: [], waiting: [410, 263] })
+    expect(await getExpenseStats(local.db)).toEqual({ total: 525, count: 3 })
+    expect((await fetchReviewQueue()).map(({ sure }) => sure?.categoryId)).toEqual([SHOPPING, SHOPPING])
+  })
+})
+
+it('adds a spend whose message has the bank’s standing advice, or a merchant called "Returned", but none that came back', async () => {
+  await past(await addMerchant('Returned Soldier Cafe'), [
+    [120, FOOD],
+    [310, FOOD],
+    [95, FOOD],
+  ])
+  const advice = 'If not initiated by you, call 0000. Bank never requests OTP.'
+  await addFormat(`INR <AMT> debited from A/c XX0000 to <MERCHANT> on 18-Aug-26. ${advice}`)
+  arrive(`INR 201.00 debited from A/c XX0000 to RETURNED SOLDIER CAFE on 19-Aug-26. ${advice}`, 5)
+  arrive(`INR 202.00 debited from A/c XX0000 to RETURNED SOLDIER CAFE on 19-Aug-26 was returned. ${advice}`, 4)
+  expect(await scan()).toEqual({ added: [[201, 'Food']], waiting: [202] })
 })

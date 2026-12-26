@@ -12,7 +12,8 @@ import {
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { importStatement } from '@/services/statement-import/import-statement'
 import { mergeMerchantInto } from '@/services/statement-import/import-merchant-review'
-import { addMerchantAlias, rejectMerchantAlias } from '@/services/database/merchant-aliases-repository'
+import { addMerchantAlias, mergeMerchants, rejectMerchantAlias } from '@/services/database/merchant-aliases-repository'
+import { setMerchantCategorySetting } from '@/services/database/merchants-repository'
 import type { ParsedStatementRow } from '@/utils/statement/types'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { asc, eq } from 'drizzle-orm'
@@ -284,7 +285,7 @@ describe('saveSmsTransaction', () => {
       )
 
       expect(second.merchantId).toBe(first.merchantId)
-      expect(await db.select().from(merchants)).toEqual([{ id: first.merchantId, name: 'McDonald’s' }])
+      expect(await db.select().from(merchants)).toMatchObject([{ id: first.merchantId, name: 'McDonald’s' }])
       expect(await aliases()).toEqual([['mcdonalds', first.merchantId]])
     })
 
@@ -481,7 +482,7 @@ describe('saveSmsTransaction', () => {
         refNumber: REF,
       })
       // Nothing uses a merchant named SWIGGY, so there is none.
-      expect(await db.select().from(merchants)).toEqual([{ id: lunch, name: 'Lunch with Asha' }])
+      expect(await db.select().from(merchants)).toMatchObject([{ id: lunch, name: 'Lunch with Asha' }])
       expect(await aliases()).toEqual([])
     })
 
@@ -543,6 +544,27 @@ describe('saveSmsTransaction', () => {
       await undoSmsSave(db, saved.undo)
 
       expect(await db.select().from(transactions)).toEqual(before)
+    })
+
+    it('leaves the row with the merchant its own was combined into meanwhile', async () => {
+      const dairy = await addMerchant('SUNRISE DA')
+      const farms = await addMerchant('Sunrise Farms')
+      await addStatementRow({ refNumber: REF, merchantId: dairy })
+      const saved = await saveSmsTransaction(db, await smsInput(), neverAsk)
+      await mergeMerchants(db, farms, dairy)
+
+      await undoSmsSave(db, saved.undo)
+
+      expect(await db.select().from(transactions)).toMatchObject([{ merchantId: farms, smsId: null }])
+    })
+
+    it('keeps a merchant the user has set by now', async () => {
+      const saved = await saveSmsTransaction(db, await smsInput(), neverAsk)
+      await setMerchantCategorySetting(db, saved.merchantId!, 'always-ask')
+
+      await undoSmsSave(db, saved.undo)
+
+      expect(await db.select().from(merchants)).toMatchObject([{ id: saved.merchantId, alwaysAsk: true }])
     })
 
     it('keeps a category link that was there before the save', async () => {

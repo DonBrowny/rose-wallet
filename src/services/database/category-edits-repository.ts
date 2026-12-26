@@ -1,4 +1,4 @@
-import { categories, merchantCategoryGroups, transactions, type Category } from '@/db/schema'
+import { categories, merchantCategoryGroups, merchants, transactions, type Category } from '@/db/schema'
 import { categoryKind } from '@/utils/category/category-kind'
 import type { CategoryIconKey } from '@/utils/category/category-icons'
 import { categoryNameProblem } from '@/utils/category/category-name-problem'
@@ -109,8 +109,8 @@ export async function updateCategory(id: number, style: CategoryStyle): Promise<
 
 /**
  * Deletes a category of the user's own: its expenses (deleted ones too) and its merchants move to Other, made if
- * there is none, and it leaves the Home strip with its row. Totals do not change. Returns how many counted expenses
- * moved.
+ * there is none, and it leaves the Home strip with its row. Totals do not change. A merchant whose new spends the user
+ * filed under it is Automatic again: nobody chose Other for them. Returns how many counted expenses moved.
  *
  * The moves come before the delete: drizzle's expo-sqlite driver commits as soon as the transaction callback first
  * awaits, so on device this is not atomic, and calling it again finishes the job.
@@ -146,6 +146,8 @@ export async function deleteCategory(id: number): Promise<number> {
       .update(merchantCategoryGroups)
       .set({ categoryId: other.id })
       .where(eq(merchantCategoryGroups.categoryId, id))
+
+    await tx.update(merchants).set({ chosenCategoryId: null }).where(eq(merchants.chosenCategoryId, id))
 
     await tx.update(categories).set({ parentId: null }).where(eq(categories.parentId, id))
     await tx.delete(categories).where(eq(categories.id, id))

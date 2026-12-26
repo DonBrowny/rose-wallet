@@ -245,8 +245,17 @@ export async function undoSmsSave(db: AppDb, undo: SmsSaveUndo): Promise<void> {
   const { transactionId, before, merchantCategoryId, createdMerchantId, addedAliasKey, createdCategoryId } = undo
   await db.transaction(async (tx) => {
     const isThisRow = eq(transactions.id, transactionId)
-    if (before) await tx.update(transactions).set(before).where(isThisRow)
-    else await tx.delete(transactions).where(isThisRow)
+    if (before) {
+      const { merchantId, ...values } = before
+      const [merchant] =
+        merchantId === null ? [] : await tx.select().from(merchants).where(eq(merchants.id, merchantId))
+      // Combined with another one meanwhile, its merchant is gone: the row stays with the one that is left.
+      const isGone = merchantId !== null && !merchant
+      await tx
+        .update(transactions)
+        .set(isGone ? values : before)
+        .where(isThisRow)
+    } else await tx.delete(transactions).where(isThisRow)
 
     // Otherwise the merchant's next message would suggest the category the user took back.
     if (merchantCategoryId !== null) {

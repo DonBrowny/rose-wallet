@@ -5,7 +5,7 @@ import { BehindSheets } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { OTHER_LOOK } from '@/utils/category/category-look'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
-import { RecategoriseSheet, type PickerCategory } from './recategorise-sheet'
+import { newSpendsWording, RecategoriseSheet, type PickerCategory } from './recategorise-sheet'
 
 const noop = () => {}
 
@@ -81,6 +81,11 @@ export const Playground: Story = {
 
 /** 60-Expense-recategorise as drawn: Groceries chosen, six past expenses. */
 export const Open: Story = {}
+
+/** For a merchant's new spends, in Settings › Merchants: other words, nothing chosen yet, and no switch. */
+export const NewSpends: Story = {
+  args: { currentCategoryId: null, pastExpenseCount: null, wording: newSpendsWording('Swiggy') },
+}
 
 /** The merchant has no other expense yet: the switch speaks of new ones only. */
 export const FirstFromMerchant: Story = { args: { pastExpenseCount: 0 } }

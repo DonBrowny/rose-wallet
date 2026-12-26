@@ -25,7 +25,7 @@ const ALLOWED: { files: string[]; stories: RegExp; ratio: number; reason: string
     reason: 'Pressed: a button with no pressed fill of its own dims while the finger is on it.',
   },
   {
-    files: ['category-manage-row', 'expense-row', 'month-row', 'settings-row', 'toggle-row'].map(
+    files: ['category-manage-row', 'expense-row', 'merchant-row', 'month-row', 'settings-row', 'toggle-row'].map(
       (name) => `molecules/${name}`
     ),
     stories: /^(States|Danger)$/,

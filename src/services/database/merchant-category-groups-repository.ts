@@ -1,5 +1,5 @@
-import { merchantCategoryGroups, transactions } from '@/db/schema'
-import { and, eq, inArray, isNull, ne, or } from 'drizzle-orm'
+import { merchantCategoryGroups, merchants, transactions } from '@/db/schema'
+import { and, eq, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
 /** Links the merchant to the category. Returns the new link's id, or null when they were linked already. */
@@ -21,8 +21,8 @@ export async function ensureMerchantCategoryGroup(
 }
 
 /**
- * The category of each merchant that has one. A merchant linked to several categories
- * gets its first link. Without `merchantIds`, every merchant's.
+ * The category of each merchant that has one: the one the user chose for its new spends, else its first link. Without
+ * `merchantIds`, every merchant's.
  */
 export async function getMerchantCategoryIds(db: AppDb, merchantIds?: readonly number[]): Promise<Map<number, number>> {
   const categoryByMerchant = new Map<number, number>()
@@ -36,11 +36,18 @@ export async function getMerchantCategoryIds(db: AppDb, merchantIds?: readonly n
   for (const row of rows) {
     if (!categoryByMerchant.has(row.merchantId)) categoryByMerchant.set(row.merchantId, row.categoryId)
   }
+
+  const chosen = await db
+    .select({ merchantId: merchants.id, categoryId: merchants.chosenCategoryId })
+    .from(merchants)
+    .where(and(isNotNull(merchants.chosenCategoryId), merchantIds && inArray(merchants.id, [...new Set(merchantIds)])))
+  for (const row of chosen) categoryByMerchant.set(row.merchantId, row.categoryId as number)
   return categoryByMerchant
 }
 
 /**
- * Make `categoryId` the merchant's only category: the one its new expenses are filed under. Without
+ * Make `categoryId` the merchant's only category: the one its new expenses are filed under, also when the user chose
+ * another for them before. A merchant that is learned or always asked about stays that way. Without
  * `moveAll`, it goes to the merchant's transactions that have none, and the others keep theirs; with
  * `moveAll`, every transaction of the merchant moves to it. Returns how many transactions changed.
  *
@@ -56,6 +63,10 @@ export async function setMerchantCategory(
   return db.transaction(async (tx) => {
     await tx.delete(merchantCategoryGroups).where(eq(merchantCategoryGroups.merchantId, merchantId))
     await tx.insert(merchantCategoryGroups).values({ merchantId, categoryId })
+    await tx
+      .update(merchants)
+      .set({ chosenCategoryId: categoryId })
+      .where(and(eq(merchants.id, merchantId), isNotNull(merchants.chosenCategoryId)))
 
     const uncategorized = isNull(transactions.categoryId)
     const toMove = moveAll ? or(uncategorized, ne(transactions.categoryId, categoryId)) : uncategorized
