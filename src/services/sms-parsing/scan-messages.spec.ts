@@ -419,9 +419,9 @@ describe('several spends in one scan', () => {
   it('are all added when there are many, also when the app is closed between two parts of them', async () => {
     await knowSwiggy()
     for (let index = 0; index < 120; index += 1) arrive(card(`${1000 + index}.00`, 'SWIGGY'), 200 - index)
-    const real = ledgerRepository.insertTransactions
+    const real = ledgerRepository.insertSmsTransactions
     let calls = 0
-    jest.spyOn(ledgerRepository, 'insertTransactions').mockImplementation((...args) => {
+    jest.spyOn(ledgerRepository, 'insertSmsTransactions').mockImplementation((...args) => {
       calls += 1
       return calls === 2 ? Promise.reject(new Error('closed')) : real(...args)
     })
@@ -527,20 +527,24 @@ describe('taking back what a scan added', () => {
     expect(await ledger()).toEqual(before)
   })
 
-  it('can be done again after it was cut short, with each spend counted once', async () => {
+  // Also when the app is killed meanwhile: tools/device-data/spends-cut-short.spec.ts.
+  it('takes back none when it fails, and can be done again', async () => {
     const before = await ledger()
     await scan()
     const ids = await addedIds()
-    jest.spyOn(local.db, 'delete').mockImplementationOnce(() => {
+    const added = await ledger()
+    jest.spyOn(smsRepository, 'returnSmsToReview').mockImplementationOnce(() => {
       throw new Error('closed')
     })
     await expect(takeBackScanned(local.db, ids)).rejects.toThrow('closed')
-
-    // A scan in between neither adds them again nor calls them done.
-    at(NOW + DAY)
-    await scan()
-    expect((await ledger()).stats.count).toBe(before.stats.count + 2)
-    expect(await addedIds()).toEqual(ids)
+    expect(await ledger()).toEqual(added)
+    expect(await outcome()).toMatchObject({
+      added: [
+        [271, 'Food'],
+        [263, 'Food'],
+      ],
+      waiting: [480],
+    })
 
     await takeBackScanned(local.db, ids)
     expect(await ledger()).toEqual(before)
@@ -591,17 +595,13 @@ describe('a scan cut short', () => {
   ]
 
   it.each([
-    ['between the expenses and their messages', 3],
+    ['once the expenses are added', 3],
     ['before anything is added', 0],
   ])('%s adds the others the next time, none twice, and tells of all', async (_, addedBefore) => {
-    const mark = smsRepository.updateSmsMatchStatusByIds
-    const closed = () => Promise.reject(new Error('closed'))
-    if (addedBefore === 0) jest.spyOn(smsRepository, 'getTakenBackSms').mockImplementationOnce(closed)
-    let isClosed = addedBefore === 0
-    jest.spyOn(smsRepository, 'updateSmsMatchStatusByIds').mockImplementation((ids, status) => {
-      if (isClosed || status !== 'matched') return mark(ids, status)
-      isClosed = true
-      return closed()
+    const insert = ledgerRepository.insertSmsTransactions
+    jest.spyOn(ledgerRepository, 'insertSmsTransactions').mockImplementationOnce(async (...args) => {
+      if (addedBefore > 0) await insert(...args)
+      throw new Error('closed')
     })
     await expect(scanMessages()).rejects.toThrow('closed')
     expect((await outcome()).added).toHaveLength(addedBefore)

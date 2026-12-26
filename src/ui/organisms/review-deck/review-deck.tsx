@@ -1,8 +1,11 @@
-import type { MerchantAnswer, MerchantLikeness, ReviewSpend } from '@/types/review-spend'
+import { useTapPause } from '@/hooks/use-tap-pause'
+import type { MerchantAnswer, MerchantLikeness, MoreSpendsOffer, ReviewSpend } from '@/types/review-spend'
 import { ActionPair } from '@/ui/molecules/action-pair/action-pair'
 import { CategoryChips, type CategoryChipsProps } from '@/ui/molecules/category-chips/category-chips'
 import { MerchantQuestion } from '@/ui/molecules/merchant-question/merchant-question'
+import { MoreSpendsCard, moreSpendsActions } from '@/ui/molecules/more-spends-card/more-spends-card'
 import { ReviewCard } from '@/ui/molecules/review-card/review-card'
+import { styles as cardStyles } from '@/ui/molecules/review-card/review-card.styles'
 import { SwipeCard, type SwipeCardHandle } from '@/ui/molecules/swipe-card/swipe-card'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { useRef } from 'react'
@@ -25,9 +28,16 @@ export interface ReviewDeckProps {
   /** Each resolves to whether it was done: if not, the card comes back. */
   onAdd: (spend: ReviewSpend) => Promise<boolean>
   onSkip: (spend: ReviewSpend) => Promise<boolean>
+  /** What can be added together, after an Add that made Rose sure about more, the newest first. It comes before the spends. */
+  offers?: MoreSpendsOffer[]
+  onAddMore: (offer: MoreSpendsOffer) => void
+  onOneByOne: (offer: MoreSpendsOffer) => void
 }
 
-/** The queue as a stack of cards (13): swipe the top one, or use Skip and Add, which do the same. */
+/**
+ * The queue as a stack of cards (13): swipe the top one, or use Skip and Add, which do the same. An offer to add several
+ * is a card of its own on top. It can't be swiped: a swipe that was meant for a spend would add them all.
+ */
 export function ReviewDeck({
   spends,
   now,
@@ -39,10 +49,16 @@ export function ReviewDeck({
   startChips,
   onAdd,
   onSkip,
+  offers = [],
+  onAddMore,
+  onOneByOne,
 }: ReviewDeckProps) {
   const card = useRef<SwipeCardHandle>(null)
-  const [top, ...behind] = spends.slice(0, DECK_SIZE)
-  const likeness = merchantLikeness?.(top)
+  const [offer] = offers
+  const [top] = spends
+  const behind = offer ? spends.slice(0, DECK_SIZE - 1) : spends.slice(1, DECK_SIZE)
+  const likeness = offer ? null : merchantLikeness?.(top)
+  const isSettled = useTapPause(offer ? `offer-${offer.id}` : 'spend')
 
   return (
     <View style={styles.deck}>
@@ -56,24 +72,36 @@ export function ReviewDeck({
               importantForAccessibility='no-hide-descendants'
               style={styles.behind(index + 1)}
             >
-              <ReviewCard
-                spend={spend}
-                now={now}
-              />
+              {offer ? (
+                <View style={cardStyles.card} />
+              ) : (
+                <ReviewCard
+                  spend={spend}
+                  now={now}
+                />
+              )}
             </View>
           ))
           .reverse()}
-        <SwipeCard
-          key={top.id}
-          ref={card}
-          testID='review-card'
-          onLeave={(kind) => (kind === 'add' ? onAdd(top) : onSkip(top))}
-        >
-          <ReviewCard
-            spend={top}
+        {offer ? (
+          <MoreSpendsCard
+            testID='review-more'
+            offer={offer}
             now={now}
           />
-        </SwipeCard>
+        ) : (
+          <SwipeCard
+            key={top.id}
+            ref={card}
+            testID='review-card'
+            onLeave={(kind) => (kind === 'add' ? onAdd(top) : onSkip(top))}
+          >
+            <ReviewCard
+              spend={top}
+              now={now}
+            />
+          </SwipeCard>
+        )}
       </View>
       {likeness ? (
         <MerchantQuestion
@@ -83,19 +111,33 @@ export function ReviewDeck({
         />
       ) : null}
       {/* Keyed by the card: a name half typed, or the line about a new category, belongs to that card. */}
-      <CategoryChips
-        key={top.id}
-        testID='review-category'
-        size='s'
-        categories={categories}
-        selectedId={top.category.id}
-        onSelect={(categoryId) => onSelectCategory(top, categoryId)}
-        onCreateCategory={onCreateCategory}
-        {...startChips}
-      />
+      {offer ? null : (
+        <CategoryChips
+          key={top.id}
+          testID='review-category'
+          size='s'
+          categories={categories}
+          selectedId={top.category.id}
+          onSelect={(categoryId) => onSelectCategory(top, categoryId)}
+          onCreateCategory={onCreateCategory}
+          {...startChips}
+        />
+      )}
       <ActionPair
-        secondary={{ label: 'Skip', onPress: () => card.current?.leave('skip'), testID: 'review-skip' }}
-        primary={{ label: 'Add', onPress: () => card.current?.leave('add'), testID: 'review-add' }}
+        {...(offer
+          ? moreSpendsActions(
+              offer,
+              () => isSettled() && onOneByOne(offer),
+              () => isSettled() && onAddMore(offer)
+            )
+          : {
+              secondary: {
+                testID: 'review-skip',
+                label: 'Skip',
+                onPress: () => isSettled() && card.current?.leave('skip'),
+              },
+              primary: { testID: 'review-add', label: 'Add', onPress: () => isSettled() && card.current?.leave('add') },
+            })}
       />
     </View>
   )

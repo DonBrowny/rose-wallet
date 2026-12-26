@@ -1,16 +1,10 @@
-import { PATTERN_STATUS, SMS_MATCH_STATUS } from '@/db/schema'
 import { getDrizzleDb } from '@/services/database/db'
-import { ensurePatternSmsLinks, getPatterns } from '@/services/database/patterns-repository'
-import { getTakenBackSms, updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
-import { fetchScanAdditions, insertTransactions } from '@/services/database/transactions-repository'
-import { smsRow, type SmsTransaction } from '@/services/transaction-ingest/save-sms-transaction'
-import { withoutPossibleDuplicates, type SureSms } from '@/services/transaction-ingest/without-possible-duplicates'
+import { fetchScanAdditions } from '@/services/database/transactions-repository'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
-import type { ReviewTxn } from '@/types/sms-parsing'
 import { storage } from '@/utils/mmkv/storage'
-import { isCompletedSpend } from '@/utils/pattern/is-transaction-candidate'
+import { addableSpends, addSpends } from './addable-spends'
 import { nextReadStart } from './next-read-start'
-import { fetchReviewQueue, spendsIn, type QueuedSpend } from './review-queue'
+import { fetchReviewQueue } from './review-queue'
 import { SMSPermissionService } from './sms-permission-service'
 import { SmsReadError } from './sms-read-error'
 import { SmsSyncService } from './sms-sync-service'
@@ -72,10 +66,9 @@ async function readNewMessages(): Promise<void> {
 const INSERT_CHUNK = 50
 
 /**
- * Adds the queued spends Rose is sure about, the oldest first: of two that may be one, the later one is asked about.
- * What is sure is decided before the first is added, so no spend is filed on the word of another in the same scan.
+ * Adds the queued spends Rose is sure about (addableSpends). What is sure is decided before the first is added, so no
+ * spend is filed on the word of another in the same scan.
  *
- * An addition is one new row and nothing else: no name, merchant or category. So deleting it takes everything back.
  * A scan cut short goes on as the same scan the next time, so its result has every spend the user was not told about,
  * and none is added twice: the queue leaves out one that has its expense already.
  */
@@ -84,19 +77,7 @@ async function addSureSpends(): Promise<boolean> {
   const unfinished = storage.getNumber(MMKV_KEYS.SMS.UNFINISHED_SCAN_AT)
   const scanAt = new Date(unfinished ?? newScanTime())
 
-  const queue = await fetchReviewQueue({ exceptScan: scanAt })
-  const approved = await approvedFormatIds()
-  const takenBack = await getTakenBackSms(db)
-  const takenBackIds = new Set(takenBack.map(({ id }) => id))
-  const sure = queue
-    .reverse()
-    .filter((spend) => isSettled(spend, approved) && !takenBackIds.has(spend.smsId))
-    .flatMap(({ sure, ...spend }) => (sure ? { spend, sure, sms: toSms(spend) } : []))
-  const toAdd = await withoutPossibleDuplicates(
-    db,
-    sure,
-    spendsIn(await SmsSyncService.triageStored(takenBack)).map(toSms)
-  )
+  const toAdd = await addableSpends(await fetchReviewQueue({ exceptScan: scanAt }))
 
   // What was added before the scan was cut short is news too.
   const hasAdded = toAdd.length > 0 || (unfinished !== undefined && (await fetchScanAdditions(db, scanAt)).length > 0)
@@ -112,46 +93,4 @@ async function addSureSpends(): Promise<boolean> {
 /** Now, but never the second of the scan before: the database keeps whole seconds, and the clock may be set back. */
 function newScanTime(): number {
   return Math.max(Date.now(), (storage.getNumber(MMKV_KEYS.SMS.LAST_ADDING_SCAN_AT) ?? 0) + 1000)
-}
-
-async function approvedFormatIds(): Promise<Set<number>> {
-  const { active } = await getPatterns()
-  return new Set(active.filter(({ status }) => status === PATTERN_STATUS.Approved).map(({ id }) => id))
-}
-
-/**
- * The user approved its format, and the message says that the money is spent. A message is matched with a format by how
- * alike they are, and every format counts as money out: a payment that came back, is on hold or failed can pass for one.
- */
-function isSettled({ patternId, body, merchantRaw }: QueuedSpend, approved: ReadonlySet<number>): boolean {
-  return patternId !== undefined && approved.has(patternId) && isCompletedSpend(body, merchantRaw)
-}
-
-function toSms(spend: ReviewTxn): SmsTransaction {
-  return {
-    smsId: spend.smsId,
-    occurredAt: new Date(spend.date),
-    sender: spend.sender,
-    body: spend.body,
-    amount: spend.amount,
-    type: spend.type,
-    merchantName: spend.merchantRaw,
-  }
-}
-
-async function addSpends(spends: readonly (SureSms & { spend: ReviewTxn })[], scanAt: Date): Promise<void> {
-  await insertTransactions(
-    getDrizzleDb(),
-    spends.map(({ sms, sure: { merchantId, categoryId } }) => ({
-      ...smsRow(sms, { merchantId, categoryId }),
-      addedByScanAt: scanAt,
-    }))
-  )
-  await updateSmsMatchStatusByIds(
-    spends.map(({ sms }) => sms.smsId),
-    SMS_MATCH_STATUS.Matched
-  )
-  await ensurePatternSmsLinks(
-    spends.flatMap(({ spend: { patternId, smsId } }) => (patternId === undefined ? [] : { patternId, smsId }))
-  )
 }

@@ -1,7 +1,8 @@
+import { MORE_SWIGGY } from '@/gallery/sample-more-spends'
 import { APOLLO, SPENDS, SWIGGY } from '@/gallery/sample-spends'
 import { drag, layOutCard } from '@/test-utils/swipe'
 import { composeStories } from '@storybook/react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import * as stories from './review-deck.stories'
@@ -45,6 +46,16 @@ describe('ReviewDeck', () => {
     expect(screen.getByRole('button', { name: 'Groceries' })).toBeSelected()
     await fireEvent.press(screen.getByText('Bills'))
     expect(onSelectCategory).toHaveBeenCalledWith(SWIGGY, 4)
+  })
+
+  it('has empty frames behind an offer, and the next cards behind a spend', async () => {
+    const behind = () =>
+      screen.getAllByTestId(/^review-behind-/, { includeHiddenElements: true }).map((card) => within(card))
+    const texts = () => behind().map((card) => card.queryAllByText(/./, { includeHiddenElements: true }).length > 0)
+    await render(<Playground offers={[MORE_SWIGGY]} />, { wrapper: GestureHandlerRootView })
+    expect(texts()).toEqual([false, false])
+    await screen.rerender(<Playground />)
+    expect(texts()).toEqual([true, true])
   })
 
   it('moves on when the first spend is gone', async () => {

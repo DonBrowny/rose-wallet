@@ -1,4 +1,10 @@
-import { SURE_SAME_AMOUNT, SURE_SAME_MERCHANT, sureCategory, type SureCategoryInput } from './sure-category'
+import {
+  isSureOfAnyAmount,
+  SURE_SAME_AMOUNT,
+  SURE_SAME_MERCHANT,
+  sureCategory,
+  type SureCategoryInput,
+} from './sure-category'
 
 const FOOD = 1
 const BILLS = 2
@@ -92,4 +98,25 @@ it('is never sure of Other', () => {
 it('is never sure of no category', () => {
   expect(sure(250, times(5, 250, null))).toBeNull()
   expect(sureCategory({ amount: 1, setting: 'automatic', past: [], otherCategoryId: null })).toBeNull()
+})
+
+describe('isSureOfAnyAmount', () => {
+  const any = (past: [number, number | null][], setting: SureCategoryInput['setting'] = 'automatic') =>
+    isSureOfAnyAmount({
+      setting,
+      past: past.map(([amount, categoryId]) => ({ amount, categoryId })),
+      otherCategoryId: OTHER,
+    })
+
+  it('is what the user set, or a merchant always in one category that is not Other', () => {
+    expect(any([], { categoryId: BILLS })).toBe(true)
+    expect(any(times(5, 250, FOOD), 'always-ask')).toBe(false)
+    expect(any(times(3, 250, FOOD))).toBe(true)
+    expect(any(times(3, 250, OTHER))).toBe(false)
+  })
+
+  it('is false when Rose is sure of one amount only', () => {
+    expect(any(times(2, 799, BILLS))).toBe(false)
+    expect(any([...times(2, 799, BILLS), [1250, SHOPPING]])).toBe(false)
+  })
 })

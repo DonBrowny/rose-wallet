@@ -1,0 +1,55 @@
+# Screen test of the offer to add more spends (#207) when what waits changes behind the screen, with messages that arrive
+# through Android: in the list, two Adds make Rose sure of a wallet's ₹799, and it offers the 3 more. Message formats,
+# opened from the banner, then stops using their format. Back in the review, the offer has gone with its spends.
+#
+#   pnpm test:screens sms-more-spends-format-ignored
+#
+# seed: review changes-data
+# sms: more-spends
+appId: com.rosewallet.app
+name: An offer goes with the format of its spends
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- tapOn: 'List view'
+- tapOn: 'Category for \w+WALLET, Other'
+- tapOn:
+    id: 'recategorise-option-2'
+- tapOn: 'Move to Utilities'
+- tapOn:
+    id: 'review-item-0-add'
+- extendedWaitUntil:
+    visible: 'Added \w+WALLET'
+    timeout: 15000
+- tapOn:
+    id: 'review-item-0-add'
+- extendedWaitUntil:
+    visible: '3 more of ₹799 from \w+WALLET'
+    timeout: 15000
+
+- tapOn:
+    id: 'review-formats'
+- extendedWaitUntil:
+    visible: '.*, In use, .*Rose Test Pay.*'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: '.*, In use, .*Rose Test Pay.*'
+- tapOn:
+    id: 'format-stop-using'
+- extendedWaitUntil:
+    visible: 'Format ignored'
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: 'List view'
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: 'review-more'
+    timeout: 15000
+- assertNotVisible: '\d+ more .*'
+- assertNotVisible: '.*WALLET.*'

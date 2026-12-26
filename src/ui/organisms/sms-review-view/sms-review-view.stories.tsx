@@ -1,3 +1,4 @@
+import { MANY_MORE, MORE_SWIGGY } from '@/gallery/sample-more-spends'
 import { APOLLO, LONG, NOW, PVR, SPENDS, SWIGGY, UNKNOWN } from '@/gallery/sample-spends'
 import { STORY_PICKER_CATEGORIES, STORY_SEARCH_CATEGORIES } from '@/gallery/story-categories'
 import type { ReviewSpend } from '@/types/review-spend'
@@ -33,6 +34,8 @@ const meta = {
     onCreateCategory: createCategory,
     onAdd: async () => false,
     onSkip: async () => false,
+    onAddMore: noop,
+    onOneByOne: noop,
     onUndo: noop,
     onOpenFormats: noop,
     onRetry: noop,
@@ -204,5 +207,20 @@ export const SameMerchantList: Story = {
           ? { name: 'Apollo Pharmacy', confirmed: true }
           : null,
   },
+  decorators: narrow,
+}
+
+/** After the Add that made Rose sure: more of that merchant to add together, before the next spend (#207). */
+export const MoreSpends: Story = { args: { canUndo: true, offers: [MORE_SWIGGY] } }
+
+/** The same in the list, where the spend was. */
+export const MoreSpendsList: Story = { args: { mode: 'list', offers: [{ ...MORE_SWIGGY, position: 1 }] } }
+
+/** 360 dp wide: more than a hundred, a long merchant and category, and amounts in crores. */
+export const NarrowMoreSpends: Story = { args: { canUndo: true, offers: [MANY_MORE] }, decorators: narrow }
+
+/** The same in the list. */
+export const NarrowMoreSpendsList: Story = {
+  args: { mode: 'list', offers: [{ ...MANY_MORE, position: 0 }] },
   decorators: narrow,
 }

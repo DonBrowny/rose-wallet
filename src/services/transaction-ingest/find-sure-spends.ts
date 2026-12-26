@@ -3,7 +3,7 @@ import { OTHER_CATEGORY } from '@/services/database/category-edits-repository'
 import { findCategoryByName } from '@/services/database/category-names-repository'
 import { fetchPastExpenses } from '@/services/database/transactions-repository'
 import type { ExtractedTxn } from '@/types/sms-parsing'
-import { sureCategory, type MerchantCategorySetting } from '@/utils/expense/sure-category'
+import { isSureOfAnyAmount, sureCategory, type MerchantCategorySetting } from '@/utils/expense/sure-category'
 import { isPartialKey, merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { loadKnownMerchants, type FoundMerchant } from './known-merchants'
 
@@ -13,6 +13,8 @@ export interface SureSpend {
   /** Every merchant with its name (FoundMerchant.namesakeIds). */
   namesakeIds: number[]
   categoryId: number
+  /** Rose is as sure of the merchant's other spends. False when it is sure of this amount only: a wallet's bill. */
+  isAnyAmount: boolean
 }
 
 export interface FoundSpend {
@@ -49,16 +51,13 @@ export async function findSureSpends(
   return found.map((merchant, index) => {
     if (!merchant) return { sure: null, guessId: null }
     const { merchantId, namesakeIds, setting } = merchant
+    const learnedFrom = { past: namesakeIds.flatMap((id) => past.get(id) ?? []), otherCategoryId }
     const categoryWith = (chosen: MerchantCategorySetting) =>
-      sureCategory({
-        amount: spends[index].amount,
-        setting: chosen,
-        past: namesakeIds.flatMap((id) => past.get(id) ?? []),
-        otherCategoryId,
-      })
+      sureCategory({ ...learnedFrom, amount: spends[index].amount, setting: chosen })
     const categoryId = categoryWith(setting)
+    const isAnyAmount = isSureOfAnyAmount({ ...learnedFrom, setting })
     return {
-      sure: categoryId === null ? null : { merchantId, namesakeIds, categoryId },
+      sure: categoryId === null ? null : { merchantId, namesakeIds, categoryId, isAnyAmount },
       guessId: categoryId ?? categoryWith('automatic'),
     }
   })

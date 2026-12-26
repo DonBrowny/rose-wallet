@@ -22,3 +22,19 @@ export interface MerchantLikeness {
 
 /** What the user says to "Same as Swiggy?". `unsure` takes a "same" back. */
 export type MerchantAnswer = 'same' | 'different' | 'unsure'
+
+/** More waiting spends of the merchant the user just added one of, to add together. */
+export interface MoreSpendsOffer {
+  /** The spend the user added. */
+  id: number
+  merchant: string
+  count: number
+  total: number
+  /** Set when only spends of this amount are offered: the merchant is used for several things. */
+  amount?: number
+  category: ReviewSpend['category']
+  /** The newest of them, newest first. */
+  latest: Pick<ReviewSpend, 'id' | 'date' | 'amount'>[]
+  /** Its place in the list: how many of the waiting spends come before it. */
+  position: number
+}

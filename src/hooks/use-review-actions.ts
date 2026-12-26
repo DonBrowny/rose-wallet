@@ -3,6 +3,8 @@ import { getDrizzleDb } from '@/services/database/db'
 import { rejectMerchantAlias } from '@/services/database/merchant-aliases-repository'
 import { saveExpense, undoSaveExpense, type SavedExpense } from '@/services/database/save-expense'
 import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
+import { takeBackSpends } from '@/services/database/transactions-repository'
+import { addMoreSpends, findMoreSpends, type AddedSpend, type MoreSpends } from '@/services/sms-parsing/more-spends'
 import { withSureSpends, type QueuedSpend } from '@/services/sms-parsing/review-queue'
 import type { SmsSaveMatch } from '@/services/transaction-ingest/save-sms-transaction'
 import { showToast } from '@/ui/molecules/toast/toast-host'
@@ -19,11 +21,24 @@ import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
 const QUEUE = [SMS_TRANSACTIONS_QUERY_KEY]
 
 interface Reviewed {
-  txn: QueuedSpend
-  /** Where it was in the queue. */
-  index: number
-  /** Set when it was added, not skipped. */
-  saved?: SavedExpense
+  /** What it took out of the queue: one spend, or all those of an offer. */
+  spends: QueuedSpend[]
+  /** Where the one was in the queue. */
+  index?: number
+  /** Something was added, not skipped. */
+  isAdded: boolean
+  takeBack: () => Promise<void>
+}
+
+/** More waiting spends of the merchant the user added one of, which Rose is now sure about. */
+export interface MoreOffer {
+  /** The spend the user added. */
+  after: QueuedSpend
+  added: AddedSpend
+  /** The merchant, and every other one with its name. */
+  merchantIds: number[]
+  /** Null while fewer than two are left of it. */
+  more: MoreSpends | null
 }
 
 /** What the card showed when the user added it. */
@@ -50,9 +65,24 @@ export function askSameTransaction(match: SmsSaveMatch): Promise<boolean> {
   })
 }
 
+function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
+  return [items.filter(test), items.filter((item) => !test(item))]
+}
+
+/** The queue with these spends where their dates put them. */
+function putBack(queue: QueuedSpend[], spends: readonly QueuedSpend[]): QueuedSpend[] {
+  const all = [...queue]
+  for (const spend of spends) {
+    const next = all.findIndex(({ date, smsId }) => date < spend.date || (date === spend.date && smsId < spend.smsId))
+    all.splice(next === -1 ? all.length : next, 0, spend)
+  }
+  return all
+}
+
 /**
- * Add, Skip and Undo for the SMS review queue. Each resolves to whether it was done: one that fails says so in a
- * toast, and one called while another runs does nothing. Undo takes back the last Add or Skip only.
+ * Add, Skip and Undo for the SMS review queue, and the offer to add more spends of a merchant. Each resolves to whether
+ * it was done: one that fails says so in a toast, and one called while another runs does nothing. Undo takes back the
+ * last one only.
  */
 export function useReviewActions() {
   const queryClient = useQueryClient()
@@ -60,6 +90,11 @@ export function useReviewActions() {
   // A ref, because the Undo of a toast calls the undo() of an earlier render.
   const last = useRef<Reviewed | null>(null)
   const [canUndo, setCanUndo] = useState(false)
+  // The offers the user has not answered, the newest first. A ref beside the state, as for the last one.
+  const [offers, setOffers] = useState<MoreOffer[]>([])
+  const openOffers = useRef<MoreOffer[]>([])
+  // The merchants an offer was made for since this screen opened: one each, whatever the answer.
+  const offeredFor = useRef(new Set<number>())
 
   function remember(reviewed: Reviewed | null) {
     last.current = reviewed
@@ -73,13 +108,47 @@ export function useReviewActions() {
     queryClient.setQueryData(QUEUE, await change(queryClient.getQueryData<QueuedSpend[]>(QUEUE) ?? []))
   }
 
+  function showOffers(next: MoreOffer[]) {
+    openOffers.current = next
+    setOffers(next)
+  }
+
+  /** These offers for the spends that wait now, with one for the spend just added if there is more like it. */
+  async function offersFor(queue: QueuedSpend[], open: MoreOffer[], after?: QueuedSpend, merchantId?: number | null) {
+    const isNew = after && typeof merchantId === 'number' && !offeredFor.current.has(merchantId)
+    const asked = isNew ? [{ merchantId, amount: after.amount }] : []
+    if (!isNew && open.length === 0) return []
+    try {
+      const found = await findMoreSpends(queue, [...asked, ...open.map(({ added }) => added)])
+      const next = open.map((offer, index) => ({ ...offer, more: found[asked.length + index] }))
+      const more = isNew ? found[0] : null
+      if (!isNew || !more) return next
+      const merchantIds = more.spends[0].sure.namesakeIds
+      for (const id of merchantIds) offeredFor.current.add(id)
+      return [{ after, added: asked[0], merchantIds, more }, ...next]
+    } catch (error) {
+      // An offer only suggests: the spends can be added one by one.
+      console.warn('Finding more spends to add failed', error)
+      return []
+    }
+  }
+
   async function takeOut(txn: QueuedSpend, saved?: SavedExpense) {
     const index = queryClient.getQueryData<QueuedSpend[]>(QUEUE)?.findIndex(({ smsId }) => smsId === txn.smsId) ?? 0
-    remember({ txn, saved, index: Math.max(index, 0) })
-    await changeQueue((spends) => {
+    remember({
+      spends: [txn],
+      index: Math.max(index, 0),
+      isAdded: saved !== undefined,
+      takeBack: () =>
+        saved ? undoSaveExpense(saved) : updateSmsMatchStatusByIds([txn.smsId], SMS_MATCH_STATUS.Unmatched),
+    })
+    await changeQueue(async (spends) => {
       const others = spends.filter(({ smsId }) => smsId !== txn.smsId)
       // Rose learns from what was added, before the next card shows.
-      return saved ? withSureSpends(others) : others
+      const next = saved ? await withSureSpends(others) : others
+      // Before the queue changes, so that an offer is there before the next card.
+      showOffers(await offersFor(next, openOffers.current, saved && txn, saved?.merchantId))
+      return next
     })
   }
 
@@ -151,29 +220,100 @@ export function useReviewActions() {
     })
   }
 
-  /** `toFront` brings it back as the first card; otherwise it goes where it was. */
+  /**
+   * Adds the spends of an offer, all or none. Resolves to how many: 0 when it failed, and when other spends wait by now
+   * than it showed. The offer then stays, as it is now. `leftOut`: see addMoreSpends.
+   */
+  async function addMore({ after, more }: MoreOffer, leftOut: ReadonlySet<number>): Promise<number> {
+    let count = 0
+    await run('Couldn’t add the expenses', async () => {
+      const offer = openOffers.current.find((open) => open.after.smsId === after.smsId)
+      if (!more || !offer) return
+      const ids = await addMoreSpends(more, offer.added, leftOut)
+      if (!ids) {
+        await queryClient.refetchQueries({ queryKey: QUEUE })
+        const queue = queryClient.getQueryData<QueuedSpend[]>(QUEUE) ?? []
+        showOffers(await offersFor(queue, openOffers.current))
+        showToast({ message: 'These spends changed, so none were added', tone: 'warning' })
+        return
+      }
+      count = ids.length
+      refreshLedger()
+      await refetchSuggestions()
+
+      const added = new Set(more.spends.map(({ sms }) => sms.smsId).filter((id) => !leftOut.has(id)))
+      const queue = queryClient.getQueryData<QueuedSpend[]>(QUEUE) ?? []
+      remember({
+        spends: queue.filter(({ smsId }) => added.has(smsId)),
+        isAdded: true,
+        takeBack: () => takeBackSpends(getDrizzleDb(), ids),
+      })
+      let others: MoreOffer[] = []
+      await changeQueue(async (spends) => {
+        const next = await withSureSpends(spends.filter(({ smsId }) => !added.has(smsId)))
+        others = await offersFor(
+          next,
+          openOffers.current.filter((open) => open !== offer)
+        )
+        return next
+      })
+      // After the queue, so that none of the spends just added shows as the next card.
+      showOffers(others)
+    })
+    return count
+  }
+
+  /** The user goes through its spends one by one: they stay where they are. */
+  function closeOffer({ after }: MoreOffer) {
+    if (!isBusy.current) showOffers(openOffers.current.filter((open) => open.after.smsId !== after.smsId))
+  }
+
+  /** `toFront` brings one spend back as the first card; otherwise it goes where it was. Several go by their dates. */
   function undo({ toFront }: { toFront: boolean }): Promise<boolean> {
     return run('Couldn’t undo', async () => {
       const reviewed = last.current
       if (!reviewed) return
-      const { txn, index, saved } = reviewed
+      const { spends: back, index = 0, isAdded, takeBack } = reviewed
 
-      if (saved) {
-        await undoSaveExpense(saved)
+      await takeBack()
+      if (isAdded) {
         refreshLedger()
         await refetchSuggestions()
-      } else {
-        await updateSmsMatchStatusByIds([txn.smsId], SMS_MATCH_STATUS.Unmatched)
       }
       remember(null)
-      await changeQueue((spends) => {
-        const others = spends.filter(({ smsId }) => smsId !== txn.smsId)
+      const ids = new Set(back.map(({ smsId }) => smsId))
+      // An offer that was not answered goes with the Add it followed, and can come after the next one.
+      const [gone, open] = partition(openOffers.current, ({ after }) => ids.has(after.smsId))
+      for (const id of gone.flatMap(({ merchantIds }) => merchantIds)) offeredFor.current.delete(id)
+      let next: MoreOffer[] = []
+      await changeQueue(async (spends) => {
+        const others = spends.filter(({ smsId }) => !ids.has(smsId))
         const at = toFront ? 0 : index
-        const all = [...others.slice(0, at), txn, ...others.slice(at)]
-        return saved ? withSureSpends(all) : all
+        const all = back.length > 1 ? putBack(others, back) : [...others.slice(0, at), ...back, ...others.slice(at)]
+        const queue = isAdded ? await withSureSpends(all) : all
+        next = await offersFor(queue, open)
+        return queue
       })
+      showOffers(next)
     })
   }
 
-  return { add, skip, keepApart, undo, canUndo }
+  // What an offer named can have left the queue meanwhile, on another screen: its format was ignored, say.
+  const waitingIds = new Set((queryClient.getQueryData<QueuedSpend[]>(QUEUE) ?? []).map(({ smsId }) => smsId))
+  const offersNow = offers.map((offer) => {
+    const spends = offer.more?.spends.filter(({ sms }) => waitingIds.has(sms.smsId)) ?? []
+    return { ...offer, more: offer.more && spends.length > 1 ? { ...offer.more, spends } : null }
+  })
+
+  return {
+    add,
+    skip,
+    keepApart,
+    undo,
+    canUndo,
+    offers: offersNow,
+    addMore,
+    closeOffer,
+    closeOffers: () => showOffers([]),
+  }
 }

@@ -4,7 +4,7 @@ import { useCategoryUsage } from '@/hooks/use-category-usage'
 import { useKnownMerchants } from '@/hooks/use-known-merchants'
 import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
-import { useReviewActions } from '@/hooks/use-review-actions'
+import { useReviewActions, type MoreOffer } from '@/hooks/use-review-actions'
 import { useScanAdditions } from '@/hooks/use-scan-additions'
 import { forgetScan, useScanMessages, useScanStore } from '@/hooks/use-scan-messages'
 import { useSmsAccess } from '@/hooks/use-sms-access'
@@ -12,12 +12,13 @@ import { useSMSTransactions } from '@/hooks/use-sms-transactions'
 import { useTakeBackScanned } from '@/hooks/use-take-back-scanned'
 import { useToday } from '@/hooks/use-today'
 import type { QueuedSpend } from '@/services/sms-parsing/review-queue'
-import type { MerchantAnswer, MerchantLikeness, ReviewSpend } from '@/types/review-spend'
+import type { MerchantAnswer, MerchantLikeness, MoreSpendsOffer, ReviewSpend } from '@/types/review-spend'
 import { hideToast, showToast } from '@/ui/molecules/toast/toast-host'
 import { ScanResultView } from '@/ui/organisms/scan-result-view/scan-result-view'
 import { SmsReviewView, type ReviewMode } from '@/ui/organisms/sms-review-view/sms-review-view'
 import { OTHER_LOOK } from '@/utils/category/category-look'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
+import { formatCount } from '@/utils/expense/more-spends-text'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useFocusEffect, useRouter } from 'expo-router'
@@ -59,7 +60,7 @@ export function SmsReviewScreen() {
   const usage = useCategoryUsage()
   const categories = usePickerCategories()
   const createCategory = useCreatePickerCategory()
-  const { add, skip, keepApart, undo, canUndo } = useReviewActions()
+  const { add, skip, keepApart, undo, canUndo, offers, addMore, closeOffer, closeOffers } = useReviewActions()
   const [mode, setMode] = useState<ReviewMode>('cards')
   // The categories picked here, by message.
   const [picked, setPicked] = useState<Record<number, number>>({})
@@ -110,6 +111,8 @@ export function SmsReviewScreen() {
 
   function scanAgain() {
     setSteps([])
+    // The scan adds what Rose is sure about by itself.
+    closeOffers()
     scan()
   }
 
@@ -172,6 +175,52 @@ export function SmsReviewScreen() {
     }
   }
 
+  /** Those of an offer that the user has picked another category for here: they are not like the others. */
+  function pickedApart({ more }: MoreOffer): Set<number> {
+    const ids = more?.spends.map(({ sms }) => sms.smsId) ?? []
+    return new Set(ids.filter((id) => picked[id] !== undefined && picked[id] !== more?.categoryId))
+  }
+
+  function toOffer(offer: MoreOffer): MoreSpendsOffer[] {
+    const { after, more } = offer
+    // Until the spend just added has left the queue, its card is still on top; and it is back there after Undo.
+    if (!queue || !more || queue.some(({ smsId }) => smsId === after.smsId)) return []
+    const apart = pickedApart(offer)
+    const spends = more.spends.map(({ spend }) => spend).filter(({ smsId }) => !apart.has(smsId))
+    if (spends.length < 2) return []
+    const [{ merchantRaw }] = spends
+    const next = queue.findIndex(({ date, smsId }) => date < after.date || (date === after.date && smsId < after.smsId))
+    const category = categories.find(({ id }) => id === more.categoryId)
+    if (!category) return []
+    return [
+      {
+        id: after.smsId,
+        merchant: merchants.data?.find(merchantLookupKey(merchantRaw) ?? '')?.name || merchantRaw,
+        count: spends.length,
+        total: Math.round(spends.reduce((total, { amount }) => total + amount, 0) * 100) / 100,
+        amount: more.amount,
+        category,
+        latest: spends.slice(0, 3).map(({ smsId, date, amount }) => ({ id: smsId, date: new Date(date), amount })),
+        position: next === -1 ? queue.length : next,
+      },
+    ]
+  }
+
+  async function addTogether({ id, merchant }: MoreSpendsOffer) {
+    const offer = offers.find(({ after }) => after.smsId === id)
+    if (!offer) return
+    hideUndoToast()
+    const count = await addMore(offer, pickedApart(offer))
+    if (count === 0) return
+    const message = `Added ${formatCount(count)} from ${merchant}`
+    undoToast.current = showToast({ message, action: undoAction() })
+  }
+
+  /** The list has no Undo of its own, as the cards do. */
+  function undoAction() {
+    return mode === 'list' ? { label: 'Undo', onPress: () => undo({ toFront: false }) } : undefined
+  }
+
   async function review(spend: ReviewSpend, action: 'add' | 'skip'): Promise<boolean> {
     const txn = queue?.find(({ smsId }) => smsId === spend.id)
     if (!txn) return false
@@ -183,12 +232,9 @@ export function SmsReviewScreen() {
           sameAsMerchantId: confirmedMerchant(txn.merchantRaw)?.merchantId,
         })
       : skip(txn))
-    // The list has no Undo of its own, as the cards do.
     if (isDone && mode === 'list') {
-      undoToast.current = showToast({
-        message: `${action === 'add' ? 'Added' : 'Skipped'} ${spend.merchant}`,
-        action: { label: 'Undo', onPress: () => undo({ toFront: false }) },
-      })
+      const message = `${action === 'add' ? 'Added' : 'Skipped'} ${spend.merchant}`
+      undoToast.current = showToast({ message, action: undoAction() })
     }
     return isDone
   }
@@ -240,6 +286,12 @@ export function SmsReviewScreen() {
       onCreateCategory={createCategory}
       onAdd={(spend) => review(spend, 'add')}
       onSkip={(spend) => review(spend, 'skip')}
+      offers={offers.flatMap(toOffer)}
+      onAddMore={addTogether}
+      onOneByOne={({ id }) => {
+        const offer = offers.find(({ after }) => after.smsId === id)
+        if (offer) closeOffer(offer)
+      }}
       canUndo={canUndo}
       onUndo={() => {
         hideUndoToast()

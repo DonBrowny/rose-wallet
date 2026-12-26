@@ -1,0 +1,46 @@
+[
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.206.00 debited from A/C *<ACCOUNT> to DEMO PRESS on 01/12/26. Later: UPI Ref 412345678901. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.205.00 sent from A/C *<ACCOUNT> to CORNER SHOP on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Second: Rs.207.00 debited from A/C *<ACCOUNT> on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: First: Rs.207.00 debited from A/C *<ACCOUNT> on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.206.00 debited from A/C *<ACCOUNT> to DEMO PRESS on 01/12/26. Again: UPI Ref 412345678901. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.206.00 debited from A/C *<ACCOUNT> to DEMO PRESS on 01/12/26. Paid: UPI Ref 412345678901. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.208.00 sent from A/C *<ACCOUNT> to DEMO DINER on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.204.00 sent from A/C *<ACCOUNT> to DEMO CINEMA on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.203.00 sent from A/C *<ACCOUNT> to DEMO GYM on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.202.00 sent from A/C *<ACCOUNT> to DEMO CANTEEN on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.201.00 sent from A/C *<ACCOUNT> to SUNRISE DAIRY on 01/12/26. Made-up message, no money moved."
+  }
+]

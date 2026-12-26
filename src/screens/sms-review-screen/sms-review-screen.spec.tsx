@@ -1,7 +1,9 @@
 import { ALL_CATEGORIES_QUERY_KEY } from '@/hooks/use-categories'
 import { EXPENSES_BY_MONTH_QUERY_KEY } from '@/hooks/use-get-expenses-by-month'
 import { invalidateExpenseQueries } from '@/hooks/invalidate-expense-queries'
+import { invalidateFormatQueries } from '@/hooks/use-message-formats'
 import { useScanMessages } from '@/hooks/use-scan-messages'
+import { TAP_PAUSE } from '@/hooks/use-tap-pause'
 import { RECENT_EXPENSES_QUERY_KEY } from '@/hooks/use-get-recent-expenses'
 import {
   categories,
@@ -17,6 +19,7 @@ import {
 import * as categoriesRepository from '@/services/database/categories-repository'
 import * as categoryEdits from '@/services/database/category-edits-repository'
 import { getMerchantCategoryIds } from '@/services/database/merchant-category-groups-repository'
+import { setMessageFormatStatus } from '@/services/database/message-formats-repository'
 import * as saves from '@/services/database/save-expense'
 import { deleteTransaction, fetchExpensesByMonth } from '@/services/database/transactions-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
@@ -1024,9 +1027,7 @@ describe('spends Rose is sure about', () => {
   it('stay as they are when they cannot be taken back, and it says so', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {})
     await renderScreen()
-    jest.spyOn(local.db, 'delete').mockImplementationOnce(() => {
-      throw new Error('disk I/O error')
-    })
+    jest.spyOn(local.db, 'transaction').mockRejectedValueOnce(new Error('disk I/O error'))
     await press('Move Sunrise Dairy, ₹90, to review')
     await settle()
     expect(screen.getByText('Couldn’t move it to review')).toBeTruthy()
@@ -1088,6 +1089,313 @@ describe('spends Rose is sure about', () => {
     await act(async () => expect(handlers.at(-1)?.()).toBe(true))
     expect(result()).toBe('Added 2 · 1 needs you')
     expect(handlers).toEqual([])
+  })
+})
+
+describe('more spends of a merchant Rose has become sure about', () => {
+  const card = (amount: string, merchant: string) =>
+    `INR ${amount} spent on ICICI Bank Card XX0000 on 01-Dec-26 at ${merchant}. Avl Lmt: INR 50,000.00.`
+  const title = () => screen.queryByText(/ more (of .*)?from /)?.children.join('')
+  const ledger = async () => ({
+    transactions: await local.db.select().from(transactions),
+    merchants: await local.db.select().from(merchants),
+    aliases: await local.db.select().from(merchantAliases),
+    links: await local.db.select().from(merchantLinks),
+  })
+  const listed = () =>
+    screen.getAllByRole('button', { name: /^Add / }).map(({ props }) => props.accessibilityLabel as string)
+  /** The list draws in new places what comes later; once more from the start, the order is the one on the screen. */
+  async function listAgain() {
+    await fireEvent.press(screen.getByRole('radio', { name: 'Card view' }))
+    await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+  }
+  const answer = async (name: string) => {
+    await act(() => later(TAP_PAUSE))
+    await press(name)
+    await settle()
+  }
+
+  beforeEach(async () => {
+    jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+    const groupingPattern = normalizeSMSTemplate(card('480.00', 'SHOP'))
+    await local.db.insert(patterns).values({
+      name: 'card',
+      groupingPattern,
+      extractionPattern: card('<AMT>', '<MERCHANT>'),
+      type: 'debit',
+      status: PATTERN_STATUS.Approved,
+    })
+    await local.db.insert(merchants).values([{ name: 'Sunrise Dairy' }, { name: 'Uber' }])
+    // Two each: one more, and Rose is sure.
+    await local.db.insert(transactions).values(
+      [31, 62].flatMap((days) =>
+        [1, 2].map((merchantId) => ({
+          amount: 60 + days,
+          type: 'debit' as const,
+          source: 'manual' as const,
+          merchantId,
+          categoryId: merchantId,
+          occurredAt: new Date(Date.now() - days * 24 * 60 * 60_000),
+        }))
+      )
+    )
+    arrive(card('480.00', 'SUNRISE DAIRY'), 9)
+    arrive(card('90.50', 'SUNRISE DAIRY'), 8)
+    arrive(card('700.00', 'NEW SHOP'), 7)
+    arrive(card('130.00', 'SUNRISE DAIRY'), 5)
+    arrive(card('55.00', 'SUNRISE DAIRY'), 3)
+    arrive(card('210.00', 'SUNRISE DAIRY'), 1)
+  })
+
+  /** Files the top card under Food: its merchant has only a suggestion so far. */
+  async function addFood(then: number) {
+    await press('Food')
+    await review('Add', then)
+  }
+
+  it('are offered before the next spend, read out, and added together, with one Undo for them', async () => {
+    await renderScreen()
+    expect(title()).toBeUndefined()
+    await addFood(5)
+
+    expect(title()).toBe('4 more from Sunrise Dairy')
+    expect(screen.getByText('₹755.50 in total · Food')).toBeTruthy()
+    expect(screen.getByText('and 1 more')).toBeTruthy()
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
+      '4 more from Sunrise Dairy. ₹755.50 in total · Food'
+    )
+    // Neither a card to swipe nor chips.
+    expect(screen.queryByTestId('review-card')).toBeNull()
+    expect(screen.queryByText('Bills')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull()
+
+    const before = await ledger()
+    await answer('Add 4 from Sunrise Dairy')
+    expect(screen.getByText('Added 4 from Sunrise Dairy')).toBeTruthy()
+    expect(left()).toBe('1 left')
+    expect(screen.getByText('₹700')).toBeTruthy()
+    expect(title()).toBeUndefined()
+    expect((await ledger()).transactions).toHaveLength(before.transactions.length + 4)
+    // The user added them: they are not among what Rose added by itself.
+    expect(screen.queryByTestId('review-added')).toBeNull()
+
+    await press('Undo')
+    await settle()
+    expect(await ledger()).toEqual(before)
+    expect(left()).toBe('5 left')
+    expect(screen.getByText('₹55')).toBeTruthy()
+    expect(title()).toBeUndefined()
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+    // Nor after the next Add in this visit.
+    await act(() => later(TAP_PAUSE))
+    await review('Add', 4)
+    expect(title()).toBeUndefined()
+  })
+
+  it('stay where they are after One by one, and are not offered again', async () => {
+    await renderScreen()
+    await addFood(5)
+    await answer('One by one, Sunrise Dairy')
+    expect(title()).toBeUndefined()
+    expect(left()).toBe('5 left')
+    expect(screen.getByText('₹55')).toBeTruthy()
+    await act(() => later(TAP_PAUSE))
+    await review('Add', 4)
+    expect(title()).toBeUndefined()
+    expect(screen.getByText('₹130')).toBeTruthy()
+  })
+
+  it('ignores a second tap meant for the buttons that were there before', async () => {
+    await renderScreen()
+    await addFood(5)
+    // The third of three quick taps on Add.
+    await press('Add 4 from Sunrise Dairy')
+    await settle()
+    expect(title()).toBe('4 more from Sunrise Dairy')
+
+    await answer('One by one, Sunrise Dairy')
+    await press('Skip')
+    await act(() => later(250))
+    expect(left()).toBe('5 left')
+    expect(await statuses()).not.toContain('ignored')
+  })
+
+  it('are offered once when Add 4 is tapped twice', async () => {
+    await renderScreen()
+    await addFood(5)
+    await act(() => later(TAP_PAUSE))
+    const add = screen.getByRole('button', { name: 'Add 4 from Sunrise Dairy' })
+    await fireEvent.press(add)
+    await fireEvent.press(add)
+    await settle()
+    expect((await ledger()).transactions).toHaveLength(4 + 1 + 4)
+    expect(left()).toBe('1 left')
+  })
+
+  it('are offered in the list where the spend was, and go down as they are reviewed there', async () => {
+    // Its cards start from Food.
+    await local.db.insert(merchantLinks).values({ merchantId: 1, categoryId: 1 })
+    await renderScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+    await press('Add Sunrise Dairy, ₹130')
+    await settle()
+    await listAgain()
+    expect(listed()).toEqual([
+      'Add Sunrise Dairy, ₹210',
+      'Add Sunrise Dairy, ₹55',
+      'Add 4 from Sunrise Dairy',
+      'Add NEW SHOP, ₹700',
+      'Add Sunrise Dairy, ₹90.50',
+      'Add Sunrise Dairy, ₹480',
+    ])
+
+    await press('Skip Sunrise Dairy, ₹55')
+    await settle()
+    expect(title()).toBe('3 more from Sunrise Dairy')
+    await listAgain()
+    expect(listed().indexOf('Add 3 from Sunrise Dairy')).toBe(1)
+
+    // Skip is taken back, and the offer has it again. Another merchant does not matter to it.
+    await press('Undo')
+    await settle()
+    expect(title()).toBe('4 more from Sunrise Dairy')
+    await press('Skip NEW SHOP, ₹700')
+    await settle()
+
+    await press('Add 4 from Sunrise Dairy')
+    await settle()
+    expect(screen.getByText('Added 4 from Sunrise Dairy')).toBeTruthy()
+    expect(left()).toBe('0 left')
+    // Beside the count and in the message: the same Undo.
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Undo' })[0])
+    await settle()
+    await listAgain()
+    expect(listed()).toEqual([
+      'Add Sunrise Dairy, ₹210',
+      'Add Sunrise Dairy, ₹55',
+      'Add Sunrise Dairy, ₹90.50',
+      'Add Sunrise Dairy, ₹480',
+    ])
+  })
+
+  it('leave out one the user has picked another category for', async () => {
+    await local.db.insert(merchantLinks).values({ merchantId: 1, categoryId: 1 })
+    await renderScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+    await press('Add Sunrise Dairy, ₹210')
+    await settle()
+    expect(title()).toBe('4 more from Sunrise Dairy')
+
+    // The newest of the four.
+    const pick = async (category: string) => {
+      const [first] = screen.getAllByRole('button', { name: /^Category for Sunrise Dairy, / })
+      await fireEvent.press(first)
+      await fireEvent.press(screen.getByRole('radio', { name: category, includeHiddenElements: true }))
+      await fireEvent.press(screen.getByRole('button', { name: `Move to ${category}`, includeHiddenElements: true }))
+      await settle()
+    }
+    await pick('Bills')
+    expect(title()).toBe('3 more from Sunrise Dairy')
+    expect(screen.getByText('₹700.50 in total · Food')).toBeTruthy()
+    await answer('Add 3 from Sunrise Dairy')
+    expect(screen.getByText('Added 3 from Sunrise Dairy')).toBeTruthy()
+    expect((await spent()).filter(([amount]) => amount === 55)).toEqual([])
+    expect(screen.getByRole('button', { name: 'Category for Sunrise Dairy, Bills' })).toBeTruthy()
+
+    await press('Undo')
+    await settle()
+    expect((await ledger()).transactions).toHaveLength(4 + 1)
+  })
+
+  describe('in the list', () => {
+    beforeEach(async () => {
+      await local.db.insert(merchantLinks).values({ merchantId: 1, categoryId: 1 })
+      // In another layout, so it waits whatever becomes of the format.
+      arrive(upi('333.00', 'demochai@upi'), 20)
+      await renderScreen()
+      await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+      await press('Add Sunrise Dairy, ₹210')
+      await settle()
+      expect(title()).toBe('4 more from Sunrise Dairy')
+    })
+
+    it('are not added by the second tap of a double tap on Add, nor is the next spend after One by one', async () => {
+      const before = await ledger()
+      await press('Add 4 from Sunrise Dairy')
+      await settle()
+      expect(await ledger()).toEqual(before)
+      expect(title()).toBe('4 more from Sunrise Dairy')
+
+      await answer('One by one, Sunrise Dairy')
+      await press('Add Sunrise Dairy, ₹55')
+      await press('Skip Sunrise Dairy, ₹55')
+      await settle()
+      expect(await ledger()).toEqual(before)
+      expect(listed()).toHaveLength(6)
+    })
+
+    it('are counted from what waits: with their format ignored meanwhile there is no offer', async () => {
+      // As Message formats does, opened from the banner over the review.
+      const change = async (status: 'rejected' | 'approved') => {
+        await setMessageFormatStatus(1, status)
+        await act(async () => invalidateFormatQueries(queryClient))
+        await settle()
+      }
+      await change('rejected')
+      expect(title()).toBeUndefined()
+      await change('approved')
+      expect(title()).toBe('4 more from Sunrise Dairy')
+
+      // One of them is gone: the others are what it says, and what it adds.
+      await local.db.update(smsMessages).set({ matchStatus: 'ignored' }).where(eq(smsMessages.id, 2))
+      await act(async () => queryClient.invalidateQueries({ queryKey: ['sms-transactions'] }))
+      await settle()
+      expect(title()).toBe('3 more from Sunrise Dairy')
+      await answer('Add 3 from Sunrise Dairy')
+      expect(screen.getByText('Added 3 from Sunrise Dairy')).toBeTruthy()
+    })
+  })
+
+  it('come again after the Add before them is taken back and done again', async () => {
+    await renderScreen()
+    await addFood(5)
+    await press('Undo')
+    await settle()
+    expect(title()).toBeUndefined()
+    expect(screen.getByText('₹210')).toBeTruthy()
+
+    await act(() => later(TAP_PAUSE))
+    await review('Add', 5)
+    expect(title()).toBe('4 more from Sunrise Dairy')
+  })
+
+  it('stay on offer when they cannot be added, and it says so', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    await renderScreen()
+    await addFood(5)
+    const before = await ledger()
+    jest.spyOn(local.db, 'transaction').mockRejectedValueOnce(new Error('disk I/O error'))
+    await answer('Add 4 from Sunrise Dairy')
+    expect(screen.getByText('Couldn’t add the expenses')).toBeTruthy()
+    expect(title()).toBe('4 more from Sunrise Dairy')
+    expect(await ledger()).toEqual(before)
+    expect(left()).toBe('5 left')
+
+    await answer('Add 4 from Sunrise Dairy')
+    expect(left()).toBe('1 left')
+  })
+
+  it('are shown again, and none added, when other spends wait by then', async () => {
+    await renderScreen()
+    await addFood(5)
+    const before = await ledger()
+    await local.db.update(smsMessages).set({ matchStatus: 'ignored' }).where(eq(smsMessages.id, 2))
+    await answer('Add 4 from Sunrise Dairy')
+    expect(screen.getByText('These spends changed, so none were added')).toBeTruthy()
+    expect(await ledger()).toEqual(before)
+    expect(title()).toBe('3 more from Sunrise Dairy')
+    await answer('Add 3 from Sunrise Dairy')
+    expect(left()).toBe('1 left')
   })
 })
 

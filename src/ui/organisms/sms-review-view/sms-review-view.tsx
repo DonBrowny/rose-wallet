@@ -1,4 +1,5 @@
-import type { ReviewSpend } from '@/types/review-spend'
+import { useTapPause } from '@/hooks/use-tap-pause'
+import type { MoreSpendsOffer, ReviewSpend } from '@/types/review-spend'
 import { Button } from '@/ui/atoms/button/button'
 import { Icon } from '@/ui/atoms/icon/icon'
 import { Segmented, type SegmentedOption } from '@/ui/atoms/segmented/segmented'
@@ -8,12 +9,14 @@ import { Text } from '@/ui/atoms/text/text'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { Banner } from '@/ui/molecules/banner/banner'
 import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
+import { MoreSpendsCard, moreSpendsActions } from '@/ui/molecules/more-spends-card/more-spends-card'
 import { REVIEW_CARD_HEIGHT } from '@/ui/molecules/review-card/review-card.styles'
 import { ReviewListCard } from '@/ui/molecules/review-list-card/review-list-card'
 import { RecategoriseSheet } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { ReviewDeck, type ReviewDeckProps } from '@/ui/organisms/review-deck/review-deck'
 import { SEARCH_KEYBOARD_ROOM } from '@/ui/molecules/category-search/category-search'
 import { ToastRoom } from '@/ui/molecules/toast/toast-room'
+import { moreSpendsSummary, moreSpendsTitle } from '@/utils/expense/more-spends-text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { FlashList } from '@shopify/flash-list'
 import {
@@ -72,7 +75,14 @@ const MODES: SegmentedOption<ReviewMode>[] = [
 /** The spends Rose read from messages, to add or skip: as a stack of cards (13) or a list (14), until none is left (15). */
 export function SmsReviewView(props: SmsReviewViewProps) {
   const { spends, mode, onMode, canUndo = false, failed = false, inboxFailed = false, smsOff = false, onBack } = props
-  const { scanned = false } = props
+  const { scanned = false, offers } = props
+  const offer = offers?.[0]
+  const offerText = offer && `${moreSpendsTitle(offer)}. ${moreSpendsSummary(offer)}`
+
+  // When it shows, and again when there are fewer of them.
+  useEffect(() => {
+    if (offerText) AccessibilityInfo.announceForAccessibility(offerText)
+  }, [offerText])
 
   function body() {
     if (failed) return <LoadError onRetry={props.onRetry} />
@@ -198,9 +208,24 @@ function Banners({ added, onOpenAdded, formats, onOpenFormats, smsOff, onAllowSm
   )
 }
 
+type ListItem = { spend: ReviewSpend; index: number } | { offer: MoreSpendsOffer }
+
+/** The spends, with each offer where the spend was that the user added. */
+function listItems(spends: ReviewSpend[], offers: MoreSpendsOffer[]): ListItem[] {
+  const items: ListItem[] = spends.map((spend, index) => ({ spend, index }))
+  // From the end, so that one does not move the place of another.
+  const fromLast = [...offers].sort((a, b) => b.position - a.position)
+  for (const offer of fromLast) items.splice(offer.position, 0, { offer })
+  return items
+}
+
 function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
   const { spends, now, categories, onSelectCategory, onCreateCategory, onAdd, onSkip } = props
+  const { offers = [], onAddMore, onOneByOne } = props
   const { merchantLikeness, onAnswerMerchant } = props
+  // An offer comes where the spend was that the user added, and what is under it takes its place when it goes. The
+  // sheet that asks about a duplicate comes and goes over the cards.
+  const isSettled = useTapPause(offers.map(({ id }) => id).join())
   const [picking, setPicking] = useState<ReviewSpend | null>(null)
   const [isPickerOpen, setIsPickerOpen] = useState(false)
 
@@ -208,23 +233,37 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
     <>
       <FlashList
         testID='review-list'
-        data={spends}
-        keyExtractor={({ id }) => String(id)}
-        renderItem={({ item, index }) => (
-          <ReviewListCard
-            testID={`review-item-${index}`}
-            spend={item}
-            now={now}
-            onPressCategory={() => {
-              setPicking(item)
-              setIsPickerOpen(true)
-            }}
-            likeness={merchantLikeness?.(item)}
-            onAnswerMerchant={(answer) => onAnswerMerchant(item, answer)}
-            onSkip={() => onSkip(item)}
-            onAdd={() => onAdd(item)}
-          />
-        )}
+        data={listItems(spends, offers)}
+        keyExtractor={(item) => ('offer' in item ? `offer-${item.offer.id}` : String(item.spend.id))}
+        getItemType={(item) => ('offer' in item ? 'offer' : 'spend')}
+        renderItem={({ item }) =>
+          'offer' in item ? (
+            <MoreSpendsCard
+              testID='review-more'
+              offer={item.offer}
+              now={now}
+              actions={moreSpendsActions(
+                item.offer,
+                () => isSettled() && onOneByOne(item.offer),
+                () => isSettled() && onAddMore(item.offer)
+              )}
+            />
+          ) : (
+            <ReviewListCard
+              testID={`review-item-${item.index}`}
+              spend={item.spend}
+              now={now}
+              onPressCategory={() => {
+                setPicking(item.spend)
+                setIsPickerOpen(true)
+              }}
+              likeness={merchantLikeness?.(item.spend)}
+              onAnswerMerchant={(answer) => onAnswerMerchant(item.spend, answer)}
+              onSkip={() => isSettled() && onSkip(item.spend)}
+              onAdd={() => isSettled() && onAdd(item.spend)}
+            />
+          )
+        }
         extraData={now}
         ItemSeparatorComponent={Gap}
         ListHeaderComponent={

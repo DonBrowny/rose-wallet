@@ -127,13 +127,17 @@ export async function updateSmsMatchStatusByIds(ids: number[], status: SmsMatchS
   await db.update(smsMessages).set({ matchStatus: status }).where(inArray(smsMessages.id, ids))
 }
 
-/** Puts SMS whose expense the user took back in the queue again, for the user to decide: a scan never adds them itself. */
-export async function returnSmsToReview(db: AppDb, ids: number[]): Promise<void> {
-  if (ids.length === 0) return
-  await db
+/**
+ * Puts SMS whose expense the user took back in the queue again, for the user to decide: a scan never adds them itself.
+ * Not an async function: Expo's driver has written it, or thrown, when this returns, so that it can be one with another
+ * write (takeBackSpends).
+ */
+export function returnSmsToReview(db: AppDb, ids: number[]): unknown {
+  return db
     .update(smsMessages)
     .set({ matchStatus: SMS_MATCH_STATUS.Unmatched, takenBack: true })
     .where(inArray(smsMessages.id, ids))
+    .run()
 }
 
 /** The SMS whose expense the user took back and has not added again: those that wait, and those they skipped since. */

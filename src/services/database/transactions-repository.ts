@@ -1,6 +1,7 @@
 import {
   categories,
   merchants,
+  SMS_MATCH_STATUS,
   smsMessages,
   statementImports,
   TRANSACTION_SOURCE,
@@ -80,9 +81,30 @@ export async function insertTransaction(db: AppDb, input: InsertTransactionInput
   return row.id
 }
 
-/** Adds several in one statement: all of them, or none. */
-export async function insertTransactions(db: AppDb, inputs: readonly InsertTransactionInput[]): Promise<void> {
-  if (inputs.length > 0) await db.insert(transactions).values(inputs.map(toNewTransaction))
+/**
+ * Adds the spends of messages that waited for review, and takes the messages out of the queue: all of it or nothing,
+ * also when the app is killed meanwhile. Resolves to the ids of the new rows.
+ *
+ * Expo's driver commits a transaction once its callback returns, awaited or not. So both writes are made before the
+ * first await: that is what keeps them together.
+ */
+export async function insertSmsTransactions(
+  db: AppDb,
+  inputs: readonly (InsertTransactionInput & { smsId: number })[]
+): Promise<number[]> {
+  if (inputs.length === 0) return []
+  const smsIds = inputs.map(({ smsId }) => smsId)
+  const [rows] = await db.transaction((tx) =>
+    Promise.all([
+      tx.insert(transactions).values(inputs.map(toNewTransaction)).returning({ id: transactions.id }).all(),
+      tx
+        .update(smsMessages)
+        .set({ matchStatus: SMS_MATCH_STATUS.Matched })
+        .where(inArray(smsMessages.id, smsIds))
+        .run(),
+    ])
+  )
+  return rows.map(({ id }) => id)
 }
 
 function toNewTransaction(input: InsertTransactionInput): NewTransaction {
@@ -131,19 +153,35 @@ export async function deleteTransaction(db: AppDb, id: number): Promise<void> {
   await db.update(transactions).set({ deletedAt: now, updatedAt: now }).where(eq(transactions.id, id))
 }
 
-/**
- * Takes expenses a scan added out of the ledger, and has their messages wait for review again. The row goes for good:
- * soft-deleted, saving its message later would link it and never show. The messages come first: cut short in between,
- * each spend is still counted once, and doing it again finishes the job.
- */
+/** Takes expenses a scan added out of the ledger, and has their messages wait for review again (takeBackSpends). */
 export async function takeBackScanned(db: AppDb, ids: readonly number[]): Promise<void> {
-  const added = and(inArray(transactions.id, [...ids]), isNotNull(transactions.addedByScanAt))
-  const rows = await db.select({ smsId: transactions.smsId }).from(transactions).where(added)
-  await returnSmsToReview(
+  const scanned = await db
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(and(inArray(transactions.id, [...ids]), isNotNull(transactions.addedByScanAt)))
+  await takeBackSpends(
     db,
-    rows.flatMap(({ smsId }) => smsId ?? [])
+    scanned.map(({ id }) => id)
   )
-  await db.delete(transactions).where(added)
+}
+
+/**
+ * Takes the rows of insertSmsTransactions out of the ledger again, and has their messages wait for review: all of it or
+ * nothing, as there. The rows go for good: soft-deleted, saving their messages later would link them and never show.
+ */
+export async function takeBackSpends(db: AppDb, ids: readonly number[]): Promise<void> {
+  if (ids.length === 0) return
+  const added = inArray(transactions.id, [...ids])
+  const rows = await db.select({ smsId: transactions.smsId }).from(transactions).where(added)
+  await db.transaction((tx) =>
+    Promise.all([
+      returnSmsToReview(
+        tx,
+        rows.flatMap(({ smsId }) => smsId ?? [])
+      ),
+      tx.delete(transactions).where(added).run(),
+    ])
+  )
 }
 
 /** Undoes deleteTransaction. */

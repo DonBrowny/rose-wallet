@@ -15,6 +15,8 @@ const meta = {
     onAnswerMerchant: () => {},
     onAdd: async (): Promise<boolean> => false,
     onSkip: async (): Promise<boolean> => false,
+    onAddMore: () => {},
+    onOneByOne: () => {},
   },
   decorators: [
     (Story) => (
