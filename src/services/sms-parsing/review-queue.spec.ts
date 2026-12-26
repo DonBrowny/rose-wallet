@@ -37,7 +37,7 @@ const TRIAGED = {
 
 beforeEach(() => {
   jest.mocked(SmsSyncService.triageQueue).mockResolvedValue(TRIAGED as never)
-  jest.mocked(findSureSpends).mockResolvedValue([null, { merchantId: 1, categoryId: 2 }])
+  jest.mocked(findSureSpends).mockResolvedValue([null, { merchantId: 1, namesakeIds: [1], categoryId: 2 }])
 })
 
 it('has the spends with an amount, newest first, with what Rose is sure of, and no money in', async () => {
@@ -48,7 +48,7 @@ it('has the spends with an amount, newest first, with what Rose is sure of, and 
       amount: 10,
       patternId: 7,
       merchantRaw: 'Shop',
-      sure: { merchantId: 1, categoryId: 2 },
+      sure: { merchantId: 1, namesakeIds: [1], categoryId: 2 },
     }),
   ])
   expect(SmsSyncService.syncWithQueue).not.toHaveBeenCalled()

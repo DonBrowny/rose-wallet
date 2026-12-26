@@ -9,7 +9,7 @@ import {
   fetchRecentExpenses,
 } from '@/services/database/transactions-repository'
 import { countReviewedFormats, getPatterns } from '@/services/database/patterns-repository'
-import { getTakenBackSmsIds } from '@/services/database/sms-messages-repository'
+import { getTakenBackSms } from '@/services/database/sms-messages-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
 import { SmsSyncService, type SyncResult } from '@/services/sms-parsing/sms-sync-service'
@@ -41,7 +41,7 @@ jest.mock('@/services/transaction-ingest/find-sure-spends')
 jest.mock('@/services/database/transactions-repository')
 jest.mock('@/services/sms-parsing/allow-sms-access')
 jest.mock('@/services/sms-parsing/sms-sync-service', () => ({
-  SmsSyncService: { syncWithQueue: jest.fn(), triageQueue: jest.fn() },
+  SmsSyncService: { syncWithQueue: jest.fn(), triageQueue: jest.fn(), triageStored: jest.fn() },
 }))
 jest.mock('@/services/sms-parsing/sms-permission-service', () => ({
   SMSPermissionService: { checkPermission: jest.fn() },
@@ -86,7 +86,7 @@ beforeEach(() => {
   setQueue(0)
   jest.mocked(findSureSpends).mockResolvedValue([])
   jest.mocked(getPatterns).mockResolvedValue({ active: [], rejected: [] })
-  jest.mocked(getTakenBackSmsIds).mockResolvedValue([])
+  jest.mocked(getTakenBackSms).mockResolvedValue([])
   jest.mocked(getFavoriteCategories).mockResolvedValue([food, bills])
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
@@ -110,6 +110,7 @@ function setQueue(length: number) {
   const result = { extracted, candidates: [], heldBack: [], ignored: 0, totalRead: length } as unknown as SyncResult
   jest.mocked(SmsSyncService.syncWithQueue).mockResolvedValue(result)
   jest.mocked(SmsSyncService.triageQueue).mockResolvedValue(result)
+  jest.mocked(SmsSyncService.triageStored).mockResolvedValue({ ...result, extracted: [] })
 }
 
 async function renderHome(expenses: Expense[]) {

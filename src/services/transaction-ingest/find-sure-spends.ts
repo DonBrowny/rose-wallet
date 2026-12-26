@@ -2,11 +2,18 @@ import type { AppDb } from '@/services/database/app-db'
 import { OTHER_CATEGORY } from '@/services/database/category-edits-repository'
 import { findCategoryByName } from '@/services/database/category-names-repository'
 import { fetchPastExpenses } from '@/services/database/transactions-repository'
-import type { SureSpend } from '@/services/transaction-ingest/save-sms-transaction'
 import type { ExtractedTxn } from '@/types/sms-parsing'
 import { sureCategory } from '@/utils/expense/sure-category'
 import { isPartialKey, merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { loadKnownMerchants, type FoundMerchant } from './known-merchants'
+
+/** What a scan files an SMS under without asking. */
+export interface SureSpend {
+  merchantId: number
+  /** Every merchant with its name (FoundMerchant.namesakeIds). */
+  namesakeIds: number[]
+  categoryId: number
+}
 
 /**
  * What each spend is filed under when Rose is sure of its merchant and category (sureCategory), else null. A merchant is
@@ -42,6 +49,8 @@ export async function findSureSpends(
       past: merchant.namesakeIds.flatMap((id) => past.get(id) ?? []),
       otherCategoryId,
     })
-    return categoryId === null ? null : { merchantId: merchant.merchantId, categoryId }
+    return categoryId === null
+      ? null
+      : { merchantId: merchant.merchantId, namesakeIds: merchant.namesakeIds, categoryId }
   })
 }

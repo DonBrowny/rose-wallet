@@ -24,7 +24,7 @@ import { extractAccountHint } from '@/utils/transaction-identity/extract-account
 import type { DuplicateConfidence, TransactionFill } from '@/utils/transaction-identity/reconcile-transactions'
 import { referenceFromRow } from '@/utils/transaction-identity/reference-from-row'
 import { eq } from 'drizzle-orm'
-import { planIngest, type IngestRow, type PlannedRow } from './ingest-transactions'
+import { planIngest, type IngestRow } from './ingest-transactions'
 import { resolveMerchants } from './resolve-merchants'
 
 /** A spend or a payment read from an SMS. */
@@ -74,12 +74,6 @@ export interface SmsSavePlan {
   fill: TransactionFill
 }
 
-/** What a scan files an SMS under without asking. */
-export interface SureSpend {
-  merchantId: number
-  categoryId: number
-}
-
 export interface SmsSaveAnswer {
   /** The user says the matched row is a different transaction: insert the SMS as its own row. */
   separate?: boolean
@@ -117,11 +111,6 @@ export interface SaveSmsOptions {
 // A plan goes stale only when the ledger changes between planning and writing.
 const MAX_ATTEMPTS = 3
 
-async function planSms(db: AppDb, sms: SmsTransaction): Promise<PlannedRow> {
-  const { rows } = await planIngest(db, { source: TRANSACTION_SOURCE.Sms, rows: [toIngestRow(sms)] })
-  return rows[0]
-}
-
 /**
  * Decide whether an SMS the user confirmed is a new transaction or one already in the
  * ledger (from a statement, another SMS, or this same SMS saved before), without writing.
@@ -131,7 +120,8 @@ async function planSms(db: AppDb, sms: SmsTransaction): Promise<PlannedRow> {
  * two SMS for the same amount on the same day are as likely two purchases as one.
  */
 export async function planSmsSave(db: AppDb, input: SmsSaveInput): Promise<SmsSavePlan> {
-  const planned = await planSms(db, input)
+  const ingest = await planIngest(db, { source: TRANSACTION_SOURCE.Sms, rows: [toIngestRow(input)] })
+  const planned = ingest.rows[0]
   if (planned.kind === 'insert') return { input, match: null, needsReview: false, fill: {} }
 
   const [existing] = await db
@@ -234,7 +224,7 @@ export async function commitSmsSave(db: AppDb, plan: SmsSavePlan, answer: SmsSav
       }
     }
 
-    const transactionId = await insertSms(tx, input, { categoryId, merchantId })
+    const transactionId = await insertTransaction(tx, smsRow(input, { categoryId, merchantId }))
     return {
       status: 'committed',
       kind: 'inserted',
@@ -243,44 +233,6 @@ export async function commitSmsSave(db: AppDb, plan: SmsSavePlan, answer: SmsSav
       categoryId,
       undo: { ...undo, transactionId, before: null },
     }
-  })
-}
-
-/**
- * Adds an SMS a scan is sure about, and resolves to whether it did. It writes nothing for one that may be in the ledger
- * already, or shares its reference with another transaction: the user decides then. The expense is all it makes, no
- * name, merchant or category, so deleting it takes everything back.
- */
-export async function addSureSms(db: AppDb, sms: SmsTransaction, sure: SureSpend, scanAt: Date): Promise<boolean> {
-  return db.transaction(async (tx) => {
-    // Without the merchant, which only decides whether to ask about a match: a scan asks about every one, and looking all
-    // merchants up again for each spend would be slow.
-    const planned = await planSms(tx, { ...sms, merchantName: '' })
-    if (planned.kind !== 'insert' || planned.warnings.length > 0) return false
-    await insertSms(tx, sms, { ...sure, addedByScanAt: scanAt })
-    return true
-  })
-}
-
-function insertSms(
-  db: AppDb,
-  sms: SmsTransaction,
-  filed: Pick<InsertTransactionInput, 'merchantId' | 'categoryId' | 'addedByScanAt'>
-): Promise<number> {
-  const { ref, account, bank } = toIngestRow(sms)
-  return insertTransaction(db, {
-    ...filed,
-    smsId: sms.smsId,
-    amount: sms.amount,
-    currency: sms.currency ?? 'INR',
-    type: sms.type,
-    description: sms.description,
-    occurredAt: sms.occurredAt,
-    source: TRANSACTION_SOURCE.Sms,
-    sourceId: sms.smsId,
-    bank,
-    account,
-    refNumber: ref,
   })
 }
 
@@ -337,7 +289,29 @@ async function resolveMerchant(db: AppDb, { merchantName, sameAsMerchantId }: Sm
   return merchants.get(key)
 }
 
-function toIngestRow(
+/** The transaction an SMS becomes. */
+export function smsRow(
+  sms: SmsTransaction,
+  filed: Pick<InsertTransactionInput, 'merchantId' | 'categoryId'>
+): InsertTransactionInput {
+  const { ref, account, bank } = toIngestRow(sms)
+  return {
+    ...filed,
+    smsId: sms.smsId,
+    amount: sms.amount,
+    currency: sms.currency ?? 'INR',
+    type: sms.type,
+    description: sms.description,
+    occurredAt: sms.occurredAt,
+    source: TRANSACTION_SOURCE.Sms,
+    sourceId: sms.smsId,
+    bank,
+    account,
+    refNumber: ref,
+  }
+}
+
+export function toIngestRow(
   input: SmsTransaction
 ): IngestRow & { ref: string | null; account: string | null; bank: string | null } {
   return {

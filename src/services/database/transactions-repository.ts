@@ -6,6 +6,7 @@ import {
   TRANSACTION_SOURCE,
   TRANSACTION_TYPE,
   transactions,
+  type NewTransaction,
   type Transaction,
 } from '@/db/schema'
 import type {
@@ -15,7 +16,6 @@ import type {
   ExpenseMonthStats,
   InsertTransactionInput,
   MonthTotal,
-  ScanAdditions,
   UpdateTransactionInput,
 } from '@/types/expense'
 import { FilterOptions } from '@/types/filters'
@@ -76,26 +76,32 @@ export async function fetchTransactionSummaries(
 }
 
 export async function insertTransaction(db: AppDb, input: InsertTransactionInput): Promise<number> {
-  const [row] = await db
-    .insert(transactions)
-    .values({
-      smsId: input.smsId ?? null,
-      amount: input.amount,
-      currency: input.currency,
-      type: input.type,
-      description: input.description ?? null,
-      categoryId: input.categoryId,
-      merchantId: input.merchantId,
-      occurredAt: input.occurredAt,
-      source: input.source,
-      sourceId: input.sourceId ?? null,
-      bank: input.bank ?? null,
-      account: input.account ?? null,
-      refNumber: input.refNumber ?? null,
-      addedByScanAt: input.addedByScanAt ?? null,
-    })
-    .returning({ id: transactions.id })
+  const [row] = await db.insert(transactions).values(toNewTransaction(input)).returning({ id: transactions.id })
   return row.id
+}
+
+/** Adds several in one statement: all of them, or none. */
+export async function insertTransactions(db: AppDb, inputs: readonly InsertTransactionInput[]): Promise<void> {
+  if (inputs.length > 0) await db.insert(transactions).values(inputs.map(toNewTransaction))
+}
+
+function toNewTransaction(input: InsertTransactionInput): NewTransaction {
+  return {
+    smsId: input.smsId ?? null,
+    amount: input.amount,
+    currency: input.currency,
+    type: input.type,
+    description: input.description ?? null,
+    categoryId: input.categoryId,
+    merchantId: input.merchantId,
+    occurredAt: input.occurredAt,
+    source: input.source,
+    sourceId: input.sourceId ?? null,
+    bank: input.bank ?? null,
+    account: input.account ?? null,
+    refNumber: input.refNumber ?? null,
+    addedByScanAt: input.addedByScanAt ?? null,
+  }
 }
 
 export async function updateTransaction(db: AppDb, input: UpdateTransactionInput): Promise<void> {
@@ -260,25 +266,16 @@ export async function fetchRecentExpenses(db: AppDb, limit: number = DEFAULT_LIM
   return result.map(toExpense)
 }
 
-/** What the last scan that added spends without asking added, unless none of it is left. */
-export async function fetchLastScanAdditions(db: AppDb): Promise<ScanAdditions | null> {
-  // By id, not by time: the phone's clock may have been set back.
-  const [last] = await db
-    .select({ scanAt: transactions.addedByScanAt })
-    .from(transactions)
-    .where(and(countedExpenses(), isNotNull(transactions.addedByScanAt)))
-    .orderBy(desc(transactions.id))
-    .limit(1)
-  if (!last?.scanAt) return null
-
+/** What the scan that started at `scanAt` added without asking, as it is now: without what was deleted or taken back. */
+export async function fetchScanAdditions(db: AppDb, scanAt: Date): Promise<Expense[]> {
   const rows = await db
     .select(listColumns)
     .from(transactions)
     .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
-    .where(and(countedExpenses(), eq(transactions.addedByScanAt, last.scanAt)))
+    .where(and(countedExpenses(), eq(transactions.addedByScanAt, scanAt)))
     .orderBy(desc(transactions.occurredAt), desc(transactions.id))
-  return { scanAt: last.scanAt, expenses: rows.map(toExpense) }
+  return rows.map(toExpense)
 }
 
 /** The amount and category of every counted expense of these merchants, by merchant, without those `exceptScan` added. */

@@ -18,7 +18,7 @@ import * as categoriesRepository from '@/services/database/categories-repository
 import * as categoryEdits from '@/services/database/category-edits-repository'
 import { getMerchantCategoryIds } from '@/services/database/merchant-category-groups-repository'
 import * as saves from '@/services/database/save-expense'
-import { fetchExpensesByMonth } from '@/services/database/transactions-repository'
+import { deleteTransaction, fetchExpensesByMonth } from '@/services/database/transactions-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
 import { SMSService } from '@/services/sms-parsing/sms-service'
@@ -28,6 +28,7 @@ import { settle } from '@/test-utils/settle'
 import { layOutCard } from '@/test-utils/swipe'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { SheetHost } from '@/ui/organisms/bottom-sheet/sheet-host'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { storage } from '@/utils/mmkv/storage'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
@@ -200,6 +201,12 @@ const { saveExpense } = saves
 const spyOnCategories = () => jest.spyOn(categoriesRepository, 'getAllCategories')
 const spyOnUsage = () => jest.spyOn(categoryEdits, 'getCategoryUsage')
 const spyOnMerchants = () => jest.spyOn(knownMerchants, 'loadKnownMerchants')
+/** Holds a read back until the test lets it end. */
+function held() {
+  let release = () => {}
+  const wait = new Promise<void>((resolve) => (release = resolve))
+  return { wait, release: () => act(async () => release()) }
+}
 const later = (ms = 100) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 const slowCategories = () => spyOnCategories().mockImplementation(async () => (await later(), getAllCategories()))
 const slowUsage = () => spyOnUsage().mockImplementation(async () => (await later(), getCategoryUsage()))
@@ -357,14 +364,20 @@ describe('the reads a card waits for', () => {
     arrive(upi('250.00', 'swiggy@icici'), 1)
   })
 
+  // Held, not slow: on a busy machine a slow read could end before the first check.
   it.each([
-    ['categories', slowCategories],
-    ['merchants', slowMerchants],
-  ])('shows no card before the %s are read', async (_, slow) => {
-    slow()
+    ['categories', (wait: Promise<void>) => spyOnCategories().mockImplementation(() => wait.then(getAllCategories))],
+    [
+      'merchants',
+      (wait: Promise<void>) => spyOnMerchants().mockImplementation((db) => wait.then(() => loadKnownMerchants(db))),
+    ],
+  ])('shows no card before the %s are read', async (_, hold) => {
+    const { wait, release } = held()
+    hold(wait)
     await renderScreen()
     expect(screen.getByTestId('review-loading')).toBeTruthy()
 
+    await release()
     await cardShows()
     expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
   })
@@ -425,12 +438,14 @@ describe('the reads a card waits for', () => {
     await act(() => later(50))
     await errorShows()
 
-    // It works, slowly: no card before the list is there. The messages were read already.
-    slowCategories()
+    // It works, after a while: no card before the list is there. The messages were read already.
+    const { wait, release } = held()
+    spyOnCategories().mockImplementation(() => wait.then(getAllCategories))
     const messageReads = jest.mocked(SMSService.getTransactionalSMS).mock.calls.length
     await press('Try again')
     await settle()
     expect(screen.queryByTestId('review-card')).toBeNull()
+    await release()
     await cardShows()
     expect(SMSService.getTransactionalSMS).toHaveBeenCalledTimes(messageReads)
     expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
@@ -920,12 +935,74 @@ describe('spends Rose is sure about', () => {
     expect(left()).toBe('2 left')
   })
 
+  describe('with an earlier scan that added some too', () => {
+    /** Scans the first messages, long ago or a moment ago, then one more message, and shows the result of that. */
+    async function scanTwice(daysBetween: number) {
+      await renderScreen()
+      expect(result()).toBe('Added 2 · 1 needs you')
+      await screen.unmount()
+      const earlier = new Date(Date.now() - daysBetween * 24 * 60 * 60_000)
+      await local.db.update(transactions).set({ addedByScanAt: earlier }).where(isNotNull(transactions.addedByScanAt))
+      arrive(card('55.00', 'SUNRISE DAIRY'), 0)
+      await renderScreen()
+      expect(result()).toBe('Added 1 · 1 needs you')
+    }
+    const fromEarlier = async () =>
+      (await stored()).transactions.filter(({ addedByScanAt }) => addedByScanAt !== null).map(({ amount }) => amount)
+    const deleteLast = async () => {
+      await deleteTransaction(local.db, (await stored()).transactions.at(-1)!.id)
+      await act(async () => invalidateExpenseQueries(queryClient))
+    }
+
+    it.each([
+      ['Undo', 40, () => press('Undo')],
+      ['Undo', 0.01, () => press('Undo')],
+      ['moving the last one to review', 40, () => press('Move Sunrise Dairy, ₹55, to review')],
+      ['deleting the last one on its own page', 40, deleteLast],
+    ])('shows the review after %s (%p days apart), and never the earlier scan', async (_, days, takeLast) => {
+      await scanTwice(days)
+      await takeLast()
+      await settle()
+
+      expect(result()).toBeUndefined()
+      expect(screen.getByTestId('review-card')).toBeTruthy()
+      expect(screen.queryByTestId('review-added')).toBeNull()
+      const kept = await fromEarlier()
+      expect(kept.filter((amount) => amount !== 55)).toEqual([90, 480.5])
+
+      // Nor after the app was started again.
+      await screen.unmount()
+      queryClient.clear()
+      await renderApp(<SmsReviewScreen />)
+      await settle()
+      expect(screen.queryByTestId('review-added')).toBeNull()
+      expect(result()).toBeUndefined()
+    })
+
+    it('leads back to the later one after the app was started again, and Undo takes that one only', async () => {
+      await scanTwice(0.01)
+      await screen.unmount()
+      queryClient.clear()
+      await renderApp(<SmsReviewScreen />)
+      await settle()
+
+      await press('Rose added 1 by itself, ₹55 in total. Check or undo.')
+      expect(result()).toBe('Added 1 · 1 needs you')
+      await press('Undo')
+      await settle()
+      expect(result()).toBeUndefined()
+      expect(await fromEarlier()).toEqual([90, 480.5])
+    })
+  })
+
   it('are no longer offered from the review a day later', async () => {
     await renderScreen()
     await screen.unmount()
+    const scanAt = Date.now() - 25 * 60 * 60_000
+    storage.set(MMKV_KEYS.SMS.LAST_ADDING_SCAN_AT, scanAt)
     await local.db
       .update(transactions)
-      .set({ addedByScanAt: new Date(Date.now() - 25 * 60 * 60_000) })
+      .set({ addedByScanAt: new Date(scanAt) })
       .where(isNotNull(transactions.addedByScanAt))
 
     await renderScreen()

@@ -8,7 +8,7 @@ import {
 } from '@/db/schema'
 import { encryptText, tryDecryptText } from '@/utils/crypto/secure-text'
 import { murmurHash32 } from '@/utils/hash/murmur32'
-import { and, eq, getTableColumns, inArray, isNotNull, isNull } from 'drizzle-orm'
+import { and, eq, getTableColumns, inArray, isNotNull, isNull, ne } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { getDrizzleDb } from './db'
 
@@ -136,13 +136,14 @@ export async function returnSmsToReview(db: AppDb, ids: number[]): Promise<void>
     .where(inArray(smsMessages.id, ids))
 }
 
-/** The queued SMS whose expense the user took back. */
-export async function getTakenBackSmsIds(db: AppDb): Promise<number[]> {
-  const rows = await db
-    .select({ id: smsMessages.id })
-    .from(smsMessages)
-    .where(and(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.Unmatched), eq(smsMessages.takenBack, true)))
-  return rows.map(({ id }) => id)
+/** The SMS whose expense the user took back and has not added again: those that wait, and those they skipped since. */
+export async function getTakenBackSms(db: AppDb): Promise<QueuedSms[]> {
+  return decryptRows(
+    await db
+      .select()
+      .from(smsMessages)
+      .where(and(ne(smsMessages.matchStatus, SMS_MATCH_STATUS.Matched), eq(smsMessages.takenBack, true)))
+  )
 }
 
 /**

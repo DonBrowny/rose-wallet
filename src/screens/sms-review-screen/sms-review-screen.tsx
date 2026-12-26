@@ -68,7 +68,7 @@ export function SmsReviewScreen() {
   const [sameAs, setSameAs] = useState<Record<string, number>>({})
   const undoToast = useRef<number | undefined>(undefined)
 
-  const added = additions.data?.expenses ?? []
+  const added = additions.data ?? []
   const step: Step = added.length === 0 ? 'review' : (steps.at(-1) ?? (hasAdded ? 'result' : 'review'))
   const canStepBack = added.length > 0 && steps.length > 0
 
@@ -201,8 +201,7 @@ export function SmsReviewScreen() {
   // Without the category list every spend would be filed under Other, so there is no card before there is one. The
   // merchants Rose knows and the last uses only suggest: a card goes without them once reading them has failed here.
   // The result is one step back when the review was opened from it. Otherwise a scan stays in reach for a day.
-  const canOfferAdded =
-    added.length > 0 && !canStepBack && now.getTime() - (additions.data?.scanAt.getTime() ?? 0) < ADDED_OFFERED_FOR
+  const canOfferAdded = added.length > 0 && !canStepBack && now.getTime() - (additions.scanAt ?? 0) < ADDED_OFFERED_FOR
   const isReady =
     queue &&
     status !== 'running' &&

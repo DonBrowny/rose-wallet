@@ -9,7 +9,7 @@ import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
 interface ScanState {
   /** `idle`: no scan since the review was last closed. Then how it went; `failed` too when it could not be saved. */
   status: 'idle' | 'running' | ScanResult['inbox']
-  /** The scan added spends without asking. */
+  /** The scan added spends without asking (useScanAdditions). */
   hasAdded: boolean
 }
 

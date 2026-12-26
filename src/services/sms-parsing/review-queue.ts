@@ -1,11 +1,10 @@
 import { TRANSACTION_TYPE } from '@/db/schema'
 import { getDrizzleDb } from '@/services/database/db'
 import { markSavedSmsMatched } from '@/services/database/sms-messages-repository'
-import { findSureSpends } from '@/services/transaction-ingest/find-sure-spends'
-import type { SureSpend } from '@/services/transaction-ingest/save-sms-transaction'
+import { findSureSpends, type SureSpend } from '@/services/transaction-ingest/find-sure-spends'
 import type { ReviewTxn } from '@/types/sms-parsing'
 import { SMSDataExtractor } from './sms-data-extractor-service'
-import { SmsSyncService } from './sms-sync-service'
+import { SmsSyncService, type SyncResult } from './sms-sync-service'
 
 /** A spend that waits for review. */
 export interface QueuedSpend extends ReviewTxn {
@@ -19,8 +18,11 @@ export interface QueuedSpend extends ReviewTxn {
  */
 export async function fetchReviewQueue({ exceptScan }: { exceptScan?: Date } = {}): Promise<QueuedSpend[]> {
   await markSavedSmsMatched(getDrizzleDb())
-  const result = await SmsSyncService.triageQueue()
+  return withSureSpends(spendsIn(await SmsSyncService.triageQueue()), exceptScan)
+}
 
+/** The spends of a triage, newest first. */
+export function spendsIn(result: SyncResult): ReviewTxn[] {
   // Pattern-matched messages: deterministic extraction, linked to their pattern.
   // Everything here is queue-row-backed, so sms.id is the DB id.
   const fromPatterns: ReviewTxn[] = result.extracted.map((e) => ({
@@ -56,10 +58,9 @@ export async function fetchReviewQueue({ exceptScan }: { exceptScan?: Date } = {
   }
 
   // Money in is not a spend. Its messages stay in the queue, where the scan for message formats finds them.
-  const spends = [...fromPatterns, ...fromCandidates]
+  return [...fromPatterns, ...fromCandidates]
     .filter(({ type }) => type === TRANSACTION_TYPE.Debit)
     .sort((a, b) => b.date - a.date || b.smsId - a.smsId)
-  return withSureSpends(spends, exceptScan)
 }
 
 /** The spends with what Rose is sure of by now. When that can't be read, it is sure of none: they can still be reviewed. */
