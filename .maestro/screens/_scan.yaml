@@ -1,0 +1,14 @@
+# From Home: "Scan messages" on the add sheet, until the scan has ended.
+appId: com.rosewallet.app
+name: Scan messages
+---
+- tapOn:
+    id: 'home-add'
+- tapOn: 'Scan messages.*'
+- extendedWaitUntil:
+    visible: 'Review detected spends'
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: 'review-loading'
+    timeout: 60000

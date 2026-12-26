@@ -9,9 +9,10 @@ in that order. With `# sms: <set> while-open` they are sent while the flow runs,
 `AD-HDFCBK-S` (`src/utils/sms/is-transactional-sender.ts`). The messages stay in the emulator's inbox, and a later run
 adds them again: a flow must work with more messages, and more formats, than its set has.
 
-| Set                  | Messages                                                                                                                                           |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bank-messages.json` | The layouts of HDFC, SBI and ICICI: four spends and one credit, and four the app must leave out (a friend, a declined payment, a bill due, an OTP) |
-| `two-formats.json`   | Two payments and two card spends of a made-up bank, in layouts no bank uses, so a flow finds their two formats by "Rose Test" in the text          |
-| `same-amount.json`   | Two card spends of the same amount, with no reference, so Rose asks whether the second is the first: "Already recorded?"                           |
-| `same-merchant.json` | Five card spends: two at a shop whose name looks like Swiggy, two at one like BigBasket, and one of the ₹312 that the `standard` seed has as typed |
+| Set                  | Messages                                                                                                                                                                                                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bank-messages.json` | The layouts of HDFC, SBI and ICICI: four spends and one credit, and four the app must leave out (a friend, a declined payment, a bill due, an OTP)                                                                                                                |
+| `two-formats.json`   | Two payments and two card spends of a made-up bank, in layouts no bank uses, so a flow finds their two formats by "Rose Test" in the text                                                                                                                         |
+| `same-amount.json`   | Two card spends of the same amount, with no reference, so Rose asks whether the second is the first: "Already recorded?"                                                                                                                                          |
+| `same-merchant.json` | Five card spends: two at a shop whose name looks like Swiggy, two at one like BigBasket, and one of the ₹312 that the `standard` seed has as typed                                                                                                                |
+| `sure-spends.json`   | Four payments of a made-up bank, for the `sure-spends` seed: a scan adds the wallet's ₹799 and the ₹140 at a merchant it knows, and asks about the other two. `<REF>` becomes a new reference each time, so an earlier run's messages are not possible duplicates |

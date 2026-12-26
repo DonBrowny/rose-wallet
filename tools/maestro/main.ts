@@ -156,7 +156,7 @@ async function runGroup(
   const early = sms.filter(({ whileOpen }) => !whileOpen)
   if (early.length) {
     device = resolveSerial(serial)
-    // The app is closed while they arrive, and reads them all at its next start. With the app open, a read could
+    // The app is closed while they arrive, and the flow's first scan reads them all. With the app open, a read could
     // end while Android was still storing one, and it would come only with the read after that. The app used to
     // miss it for good (#183): sms-late-messages.yaml has its messages sent while the app is open.
     stopApp(device)

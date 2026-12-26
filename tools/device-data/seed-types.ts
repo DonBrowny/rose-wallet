@@ -85,7 +85,7 @@ export interface Seed {
   name: string
   description: string
   settings: SeedSettings
-  /** false: the app starts without SMS access. Default: with it, and Home then reads the last days of the inbox. */
+  /** false: the app starts without SMS access. Default: with it. */
   smsAccess?: boolean
   /** Default: every migration. A seed written at an older schema (legacy-categories) names its tag. */
   defaultAt?: string

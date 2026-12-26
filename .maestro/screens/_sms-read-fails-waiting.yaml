@@ -16,14 +16,13 @@ name: The inbox cannot be read any more
 - back
 - extendedWaitUntil:
     visible:
-      id: 'home-review-banner'
+      id: 'home-add'
     timeout: 30000
 - assertNotVisible: 'Something went wrong'
 - assertNotVisible:
     id: 'home-sms-banner'
 
-- tapOn:
-    id: 'home-review-banner'
+- runFlow: _scan.yaml
 - extendedWaitUntil:
     visible: 'HAPPY TAILS'
     timeout: 30000
@@ -31,7 +30,7 @@ name: The inbox cannot be read any more
     timeout: 3000
 - assertNotVisible: 'Something went wrong'
 - repeat:
-    times: 400
+    times: 800
     while:
       visible:
         id: 'review-card'

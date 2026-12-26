@@ -1,0 +1,116 @@
+# Screen test of a scan that adds what Rose is sure about (#204), with messages that arrive through Android and at large
+# text (1.3).
+# - Opening the app, leaving Home and coming back, and coming back to the app read no message: the add sheet says so.
+# - "Scan messages" adds the ₹140 at Demo Tiffin, which was always food, and the wallet's ₹799 bill, under Utilities. The
+#   wallet's ₹512 and the ₹655 at a new merchant wait. An added spend opens as an expense, and Back returns.
+# - Move to review, then Undo for the rest: Home's month is as it was before the scan, and a new scan adds none of them.
+# The messages of earlier runs may be read too. They have other references, so they are added as well: the flow counts on
+# the order (newest first), not on a number.
+#
+#   pnpm test:screens sms-scan-adds
+#
+# seed: sure-spends changes-data
+# sms: sure-spends
+# device: font=1.3
+appId: com.rosewallet.app
+name: A scan adds the spends Rose is sure about
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _leave-home-and-back.yaml
+- pressKey: Home
+- runFlow: ../common/open-home.yaml
+- tapOn:
+    id: 'home-add'
+- assertVisible: 'Scan messages, Bank alerts, read on this phone'
+- back
+- scrollUntilVisible:
+    element: 'See all 0'
+    direction: DOWN
+
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'scan-result-title'
+    text: 'Added \d+ · \d+ need you'
+- assertVisible: '₹[\d,]+ in total'
+- assertVisible:
+    id: 'scan-added-0-open'
+    text: 'Demo Tiffin, ₹140, Food & dining, Today'
+- assertVisible:
+    id: 'scan-added-1-open'
+    text: 'Demo Wallet, ₹799, Utilities, Today'
+- takeScreenshot: 'scan-result'
+
+# Check one: it is an expense like any other. Android Back returns to the result.
+- tapOn:
+    id: 'scan-added-1-open'
+- assertVisible: 'Category, Utilities'
+- back
+- assertVisible:
+    id: 'scan-result-title'
+
+# Move one to the review: it is the newest there, and Rose still suggests where it goes. Back returns to the result.
+- tapOn: 'Move Demo Tiffin, ₹140, to review'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-added-0-open'
+      text: 'Demo Wallet, ₹799, Utilities, Today'
+    timeout: 15000
+- tapOn:
+    id: 'scan-result-review'
+- assertVisible:
+    id: 'review-card'
+- assertVisible: '₹140'
+- assertVisible: 'Demo Tiffin'
+- scrollUntilVisible:
+    element:
+      text: 'Food & dining'
+    direction: DOWN
+- assertVisible:
+    text: 'Food & dining'
+    selected: true
+- back
+- assertVisible:
+    id: 'scan-result-title'
+
+# Undo the rest. One alone is undone at once; several ask first.
+- tapOn:
+    id: 'scan-result-undo'
+- runFlow:
+    when:
+      visible: 'Undo all \d+\?'
+    commands:
+      - tapOn:
+          id: 'scan-result-undo-dialog-confirm'
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 15000
+- assertNotVisible:
+    id: 'review-added'
+- copyTextFrom:
+    id: 'review-count'
+- evalScript: ${output.left = maestro.copiedText}
+- back
+- scrollUntilVisible:
+    element: 'See all 0'
+    direction: DOWN
+
+# They wait, and a new scan leaves them to the user.
+- tapOn:
+    id: 'home-add'
+- assertVisible: 'Scan messages, \d+ waiting for review'
+- takeScreenshot: 'scan-waiting'
+- back
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'review-count'
+    text: ${output.left}
+- assertNotVisible:
+    id: 'scan-result-title'
+- back
+- scrollUntilVisible:
+    element: 'See all 0'
+    direction: DOWN

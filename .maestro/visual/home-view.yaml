@@ -325,27 +325,6 @@ tags:
       CROP: home-view-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-homeview--to-review in light
-    env:
-      STORY: organisms-homeview--to-review
-      THEME: light
-      CROP: home-view-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-homeview--to-review in dark
-    env:
-      STORY: organisms-homeview--to-review
-      THEME: dark
-      CROP: home-view-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-homeview--to-review in extraDark
-    env:
-      STORY: organisms-homeview--to-review
-      THEME: extraDark
-      CROP: home-view-frame
-- runFlow:
-    file: _check-story.yaml
     label: organisms-homeview--getting-started in light
     env:
       STORY: organisms-homeview--getting-started
@@ -491,88 +470,69 @@ tags:
       STORY: organisms-homeview--tour-add-narrow
       THEME: extraDark
       CROP: home-view-frame
+# Again: after about 75 stories in one process, one did not show (see restart-app.yaml).
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
-    label: organisms-homeview--three-banners in light
+    label: organisms-homeview--over-budget-sms-off in light
     env:
-      STORY: organisms-homeview--three-banners
+      STORY: organisms-homeview--over-budget-sms-off
       THEME: light
       CROP: home-view-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-homeview--three-banners in dark
+    label: organisms-homeview--over-budget-sms-off in dark
     env:
-      STORY: organisms-homeview--three-banners
+      STORY: organisms-homeview--over-budget-sms-off
       THEME: dark
       CROP: home-view-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-homeview--three-banners in extraDark
+    label: organisms-homeview--over-budget-sms-off in extraDark
     env:
-      STORY: organisms-homeview--three-banners
+      STORY: organisms-homeview--over-budget-sms-off
       THEME: extraDark
       CROP: home-view-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-homeview--three-banners-narrow in light
+    label: organisms-homeview--over-budget-sms-off-narrow in light
     env:
-      STORY: organisms-homeview--three-banners-narrow
+      STORY: organisms-homeview--over-budget-sms-off-narrow
       THEME: light
       CROP: home-view-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-homeview--three-banners-narrow in dark
+    label: organisms-homeview--over-budget-sms-off-narrow in dark
     env:
-      STORY: organisms-homeview--three-banners-narrow
+      STORY: organisms-homeview--over-budget-sms-off-narrow
       THEME: dark
       CROP: home-view-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-homeview--three-banners-narrow in extraDark
+    label: organisms-homeview--over-budget-sms-off-narrow in extraDark
     env:
-      STORY: organisms-homeview--three-banners-narrow
+      STORY: organisms-homeview--over-budget-sms-off-narrow
       THEME: extraDark
       CROP: home-view-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-homeview--three-banners-getting-started in light
+    label: organisms-homeview--over-budget-sms-off-getting-started in light
     env:
-      STORY: organisms-homeview--three-banners-getting-started
+      STORY: organisms-homeview--over-budget-sms-off-getting-started
       THEME: light
       CROP: home-view-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-homeview--three-banners-getting-started in dark
+    label: organisms-homeview--over-budget-sms-off-getting-started in dark
     env:
-      STORY: organisms-homeview--three-banners-getting-started
+      STORY: organisms-homeview--over-budget-sms-off-getting-started
       THEME: dark
       CROP: home-view-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-homeview--three-banners-getting-started in extraDark
+    label: organisms-homeview--over-budget-sms-off-getting-started in extraDark
     env:
-      STORY: organisms-homeview--three-banners-getting-started
-      THEME: extraDark
-      CROP: home-view-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-homeview--over-budget-to-review in light
-    env:
-      STORY: organisms-homeview--over-budget-to-review
-      THEME: light
-      CROP: home-view-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-homeview--over-budget-to-review in dark
-    env:
-      STORY: organisms-homeview--over-budget-to-review
-      THEME: dark
-      CROP: home-view-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-homeview--over-budget-to-review in extraDark
-    env:
-      STORY: organisms-homeview--over-budget-to-review
+      STORY: organisms-homeview--over-budget-sms-off-getting-started
       THEME: extraDark
       CROP: home-view-frame
 - runFlow:

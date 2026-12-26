@@ -14,7 +14,7 @@ name: The inbox can be read again
 - back
 - extendedWaitUntil:
     visible:
-      id: 'home-review-banner'
+      id: 'home-add'
     timeout: 30000
 - openLink: 'rosewallet:///patterns'
 - extendedWaitUntil:

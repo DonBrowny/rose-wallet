@@ -76,12 +76,6 @@ tags:
     env:
       TEXT: 'Rose Test Bank'
 - tapOn: 'Back'
-# Home has read the new messages by now, or does so soon: its banner about them moves the card down.
-- extendedWaitUntil:
-    visible:
-      id: 'home-review-banner'
-    timeout: 10000
-    optional: true
 - scrollUntilVisible:
     element: '.*1/2 reviewed'
     direction: DOWN

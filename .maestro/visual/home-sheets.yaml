@@ -91,3 +91,24 @@ tags:
       STORY: organisms-editbudgetsheet--over-budget
       THEME: extraDark
       CROP: edit-budget-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-addexpensesheet--waiting in light
+    env:
+      STORY: organisms-addexpensesheet--waiting
+      THEME: light
+      CROP: add-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-addexpensesheet--waiting in dark
+    env:
+      STORY: organisms-addexpensesheet--waiting
+      THEME: dark
+      CROP: add-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-addexpensesheet--waiting in extraDark
+    env:
+      STORY: organisms-addexpensesheet--waiting
+      THEME: extraDark
+      CROP: add-expense-sheet

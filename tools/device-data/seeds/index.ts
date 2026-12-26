@@ -13,6 +13,7 @@ import { sixMonths } from './six-months'
 import { smsOff } from './sms-off'
 import { standard } from './standard'
 import { statements } from './statements'
+import { sureSpends } from './sure-spends'
 
 export const SEEDS: readonly Seed[] = [
   standard,
@@ -30,6 +31,7 @@ export const SEEDS: readonly Seed[] = [
   gettingStarted,
   statements,
   smsOff,
+  sureSpends,
 ]
 
 export function findSeed(name: string): Seed {

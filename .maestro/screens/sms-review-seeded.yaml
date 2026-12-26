@@ -84,14 +84,13 @@ env:
     id: 'review-sms-off'
 - assertNotVisible:
     id: 'review-error'
-- assertVisible: '\d+ left'
 - runFlow:
     when:
       visible:
         id: 'review-clear'
     commands:
-      - assertVisible: 'Queue clear'
-      - assertVisible: 'Nothing left to review.'
+      - assertVisible: 'Nothing new'
+      - assertVisible: 'Rose found no new spends in your messages.'
       - tapOn: 'List view'
       - assertVisible:
           id: 'review-clear'
@@ -104,6 +103,7 @@ env:
       visible:
         id: 'review-card'
     commands:
+      - assertVisible: '\d+ left'
       - copyTextFrom:
           id: 'review-count'
       - evalScript: ${output.before = maestro.copiedText}
