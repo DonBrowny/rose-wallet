@@ -1,4 +1,11 @@
-import { merchantCategoryGroups, merchants, transactions, type Merchant } from '@/db/schema'
+import {
+  merchantAliases,
+  merchantAliasRejections,
+  merchantCategoryGroups,
+  merchants,
+  transactions,
+  type Merchant,
+} from '@/db/schema'
 import { and, count, eq, isNull, notExists, or, sql, sum } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
@@ -12,6 +19,16 @@ export async function getOrCreateMerchantIdByName(db: AppDb, name: string): Prom
 export async function createMerchant(db: AppDb, name: string): Promise<number> {
   const [row] = await db.insert(merchants).values({ name }).returning({ id: merchants.id })
   return row.id
+}
+
+/** Deletes a merchant, unless a transaction, a category or another name still belongs to it. */
+export async function deleteUnusedMerchant(db: AppDb, id: number): Promise<void> {
+  for (const table of [transactions, merchantCategoryGroups, merchantAliases]) {
+    const [used] = await db.select({ id: table.id }).from(table).where(eq(table.merchantId, id)).limit(1)
+    if (used) return
+  }
+  await db.delete(merchantAliasRejections).where(eq(merchantAliasRejections.merchantId, id))
+  await db.delete(merchants).where(eq(merchants.id, id))
 }
 
 export async function getMerchants(db: AppDb): Promise<Merchant[]> {

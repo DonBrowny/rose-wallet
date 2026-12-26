@@ -14,7 +14,7 @@ import {
 } from '@/services/database/category-edits-repository'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
-import { MERCHANT_CATEGORIES_QUERY_KEY } from './use-merchant-categories'
+import { KNOWN_MERCHANTS_QUERY_KEY } from './use-known-merchants'
 
 export const FAVORITE_CATEGORIES_QUERY_KEY = ['favorite-categories'] as const
 export const ALL_CATEGORIES_QUERY_KEY = ['all-categories'] as const
@@ -87,7 +87,7 @@ export function useCreateCategory() {
 export function invalidateCategoryQueries(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: ALL_CATEGORIES_QUERY_KEY })
   queryClient.invalidateQueries({ queryKey: FAVORITE_CATEGORIES_QUERY_KEY })
-  queryClient.invalidateQueries({ queryKey: MERCHANT_CATEGORIES_QUERY_KEY })
+  queryClient.invalidateQueries({ queryKey: KNOWN_MERCHANTS_QUERY_KEY })
   invalidateExpenseQueries(queryClient)
 }
 

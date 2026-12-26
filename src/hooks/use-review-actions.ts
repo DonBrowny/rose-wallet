@@ -1,10 +1,11 @@
 import { SMS_MATCH_STATUS, TRANSACTION_TYPE } from '@/db/schema'
+import { getDrizzleDb } from '@/services/database/db'
+import { rejectMerchantAlias } from '@/services/database/merchant-aliases-repository'
 import { saveExpense, undoSaveExpense, type SavedExpense } from '@/services/database/save-expense'
 import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
 import type { SmsSaveMatch } from '@/services/transaction-ingest/save-sms-transaction'
 import type { ReviewTxn } from '@/types/sms-parsing'
 import { showToast } from '@/ui/molecules/toast/toast-host'
-import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import { sameTransactionQuestion } from '@/utils/expense/same-transaction-question'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
@@ -12,7 +13,7 @@ import { Alert } from 'react-native'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
 import { ALL_CATEGORIES_QUERY_KEY } from './use-categories'
 import { CATEGORY_USAGE_QUERY_KEY } from './use-category-usage'
-import { MERCHANT_CATEGORIES_QUERY_KEY } from './use-merchant-categories'
+import { KNOWN_MERCHANTS_QUERY_KEY } from './use-known-merchants'
 import { SMS_TRANSACTIONS_QUERY_KEY, type ReviewQueue } from './use-sms-transactions'
 
 const QUEUE = [SMS_TRANSACTIONS_QUERY_KEY]
@@ -23,6 +24,15 @@ interface Reviewed {
   index: number
   /** Set when it was added, not skipped. */
   saved?: SavedExpense
+}
+
+/** What the card showed when the user added it. */
+export interface AddChoice {
+  categoryName: string
+  /** The user chose the category on this card. */
+  isCategoryPicked: boolean
+  /** The merchant the user said it is. */
+  sameAsMerchantId?: number
 }
 
 /** Ask inline whether the SMS is a transaction already in the ledger. "Same" is the default. */
@@ -75,8 +85,17 @@ export function useReviewActions() {
 
   function refreshLedger() {
     invalidateExpenseQueries(queryClient)
-    queryClient.invalidateQueries({ queryKey: MERCHANT_CATEGORIES_QUERY_KEY })
+    queryClient.invalidateQueries({ queryKey: KNOWN_MERCHANTS_QUERY_KEY })
     queryClient.invalidateQueries({ queryKey: ALL_CATEGORIES_QUERY_KEY })
+  }
+
+  // Before the next card shows: one from the same merchant is filed as this one, and its chips are the categories used
+  // last.
+  async function refetchSuggestions() {
+    await Promise.all([
+      queryClient.refetchQueries({ queryKey: KNOWN_MERCHANTS_QUERY_KEY }),
+      queryClient.refetchQueries({ queryKey: CATEGORY_USAGE_QUERY_KEY }),
+    ])
   }
 
   async function run(failure: string, work: () => Promise<void>): Promise<boolean> {
@@ -94,7 +113,7 @@ export function useReviewActions() {
     }
   }
 
-  function add(txn: ReviewTxn, categoryName: string): Promise<boolean> {
+  function add(txn: ReviewTxn, choice: AddChoice): Promise<boolean> {
     return run('Couldn’t add the expense', async () => {
       const saved = await saveExpense(
         {
@@ -102,8 +121,8 @@ export function useReviewActions() {
           smsDate: txn.date,
           smsSender: txn.sender,
           smsBody: txn.body,
-          merchantName: txn.merchantRaw || UNKNOWN_MERCHANT,
-          categoryName,
+          merchantName: txn.merchantRaw,
+          ...choice,
           patternId: txn.patternId,
           amount: txn.amount,
           currency: 'INR',
@@ -112,13 +131,16 @@ export function useReviewActions() {
         { confirmSameTransaction: askSameTransaction }
       )
       refreshLedger()
-      // Before the next card shows: one from the same merchant is filed as this one, and its chips are the categories
-      // used last.
-      await Promise.all([
-        queryClient.refetchQueries({ queryKey: MERCHANT_CATEGORIES_QUERY_KEY }),
-        queryClient.refetchQueries({ queryKey: CATEGORY_USAGE_QUERY_KEY }),
-      ])
+      await refetchSuggestions()
       await takeOut(txn, saved)
+    })
+  }
+
+  /** Remembers that the name with this key is not the merchant's: not asked again, here or by a statement import. */
+  function keepApart(key: string, merchantId: number): Promise<boolean> {
+    return run('Couldn’t save your answer', async () => {
+      await rejectMerchantAlias(getDrizzleDb(), key, merchantId)
+      await queryClient.refetchQueries({ queryKey: KNOWN_MERCHANTS_QUERY_KEY })
     })
   }
 
@@ -139,6 +161,7 @@ export function useReviewActions() {
       if (saved) {
         await undoSaveExpense(saved)
         refreshLedger()
+        await refetchSuggestions()
       } else {
         await updateSmsMatchStatusByIds([txn.smsId], SMS_MATCH_STATUS.Unmatched)
       }
@@ -151,5 +174,5 @@ export function useReviewActions() {
     })
   }
 
-  return { add, skip, undo, canUndo }
+  return { add, skip, keepApart, undo, canUndo }
 }

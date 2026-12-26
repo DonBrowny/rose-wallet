@@ -86,7 +86,7 @@ The app uses Drizzle ORM with expo-sqlite for local-first data storage. Database
 - **transactions**: One table for every source (SMS, statement, typed), with amount, type, merchant, category
 - **patterns**: Message formats (grouping + extraction templates) with a status. The app says "message format"; the code and the database say pattern
 - **patternSmsGroup**: Links patterns to SMS messages with confidence scores
-- **merchants**, **merchantAliases**: Merchants, and the other names they appear under
+- **merchants**, **merchantAliases**, **merchantAliasRejections**: Merchants, the other names they appear under, and the names the user said are not theirs. SMS and statements look a name up with `loadKnownMerchants()` and save it with `resolveMerchants()` (`src/services/transaction-ingest`), so one shop is one merchant; a typed expense and an edit still look only at the merchants' own names. A UPI handle, a phone number or an account is a key of its own, digits and all (`merchantLookupKey()`), so two payees are never joined. A spend with no merchant has none in the database: "Unknown" is only what the screens show
 - **categories**: Spending categories, each with an icon and a colour slot
 - **merchantCategoryGroups**: Associates merchants with categories
 - **statementImports**, **statementTemplates**: Imported statements (so one can be undone), and the bank layouts the user made

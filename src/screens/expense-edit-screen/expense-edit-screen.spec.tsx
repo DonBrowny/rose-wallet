@@ -172,14 +172,15 @@ describe('ExpenseEditScreen', () => {
     expect(mockRouter.back).not.toHaveBeenCalled()
   })
 
-  it('saves a cleared merchant as Unknown, as before', async () => {
+  it('saves a cleared merchant as none', async () => {
     await renderScreen()
 
     await fireEvent.changeText(screen.getByTestId('edit-merchant'), '  ')
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
     await act(async () => {})
 
-    expect(getOrCreateMerchantIdByName).toHaveBeenCalledWith(undefined, 'Unknown')
+    expect(getOrCreateMerchantIdByName).not.toHaveBeenCalled()
+    expect(updateTransaction).toHaveBeenCalledWith(undefined, expect.objectContaining({ merchantId: null }))
   })
 
   describe('a typed expense', () => {

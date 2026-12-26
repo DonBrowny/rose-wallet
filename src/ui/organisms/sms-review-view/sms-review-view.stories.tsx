@@ -1,4 +1,4 @@
-import { LONG, NOW, SPENDS, SWIGGY, UNKNOWN } from '@/gallery/sample-spends'
+import { APOLLO, LONG, NOW, PVR, SPENDS, SWIGGY, UNKNOWN } from '@/gallery/sample-spends'
 import { STORY_PICKER_CATEGORIES, STORY_SEARCH_CATEGORIES } from '@/gallery/story-categories'
 import type { ReviewSpend } from '@/types/review-spend'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
@@ -8,6 +8,8 @@ import { View } from 'react-native'
 import { SmsReviewView } from './sms-review-view'
 
 const noop = () => {}
+
+const [FOOD] = STORY_PICKER_CATEGORIES
 
 const PETS: PickerCategory = { id: 12, name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 6 } }
 
@@ -27,6 +29,7 @@ const meta = {
     categories: STORY_PICKER_CATEGORIES,
     onMode: noop,
     onSelectCategory: noop,
+    onAnswerMerchant: noop,
     onCreateCategory: createCategory,
     onAdd: async () => false,
     onSkip: async () => false,
@@ -167,4 +170,30 @@ export const ManyCategories: Story = { args: { categories: STORY_SEARCH_CATEGORI
 /** Thirteen categories, "Search" pressed and "Pet care" typed: Create first, then the close matches. */
 export const SearchingCategory: Story = {
   args: { categories: STORY_SEARCH_CATEGORIES, startChips: { startQuery: 'Pet care' } },
+}
+
+/** A merchant whose name is new but looks like one Rose knows: the card asks (#203). */
+export const SameMerchant: Story = { args: { merchantLikeness: () => ({ name: 'Swiggy', confirmed: false }) } }
+
+/** After Yes: the card has the merchant's own name and category. */
+export const SameMerchantConfirmed: Story = {
+  args: {
+    spends: [{ ...SWIGGY, merchant: 'Swiggy', category: FOOD }, ...SPENDS.slice(1)],
+    merchantLikeness: () => ({ name: 'Swiggy', confirmed: true }),
+  },
+}
+
+/** The same in the list, 360 dp wide: a long name, one answered with Yes, and one that needs no question. */
+export const SameMerchantList: Story = {
+  args: {
+    mode: 'list',
+    spends: [SWIGGY, APOLLO, PVR],
+    merchantLikeness: ({ id }) =>
+      id === SWIGGY.id
+        ? { name: 'Swiggy Instamart Quick Commerce Private Limited', confirmed: false }
+        : id === APOLLO.id
+          ? { name: 'Apollo Pharmacy', confirmed: true }
+          : null,
+  },
+  decorators: narrow,
 }

@@ -103,6 +103,24 @@ export const merchantAliases = sqliteTable(
   })
 )
 
+// Names the user said are not a merchant's ("Same as Swiggy?" No), so that they are not asked about it again.
+export const merchantAliasRejections = sqliteTable(
+  'merchant_alias_rejections',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    aliasKey: text('alias_key').notNull(),
+    merchantId: integer('merchant_id')
+      .references(() => merchants.id)
+      .notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => ({
+    uniqueRejection: uniqueIndex('unique_merchant_alias_rejections').on(table.aliasKey, table.merchantId),
+  })
+)
+
 export const transactions = sqliteTable(
   'transactions',
   {
@@ -236,6 +254,9 @@ export type NewCategory = typeof categories.$inferInsert
 
 export type MerchantAlias = typeof merchantAliases.$inferSelect
 export type NewMerchantAlias = typeof merchantAliases.$inferInsert
+
+export type MerchantAliasRejection = typeof merchantAliasRejections.$inferSelect
+export type NewMerchantAliasRejection = typeof merchantAliasRejections.$inferInsert
 
 export type MerchantCategoryGroup = typeof merchantCategoryGroups.$inferSelect
 export type NewMerchantCategoryGroup = typeof merchantCategoryGroups.$inferInsert

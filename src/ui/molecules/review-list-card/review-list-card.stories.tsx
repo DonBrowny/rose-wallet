@@ -9,7 +9,7 @@ const noop = () => {}
 const meta = {
   title: 'Molecules/ReviewListCard',
   component: ReviewListCard,
-  args: { spend: SWIGGY, now: NOW, onPressCategory: noop, onSkip: noop, onAdd: noop },
+  args: { spend: SWIGGY, now: NOW, onPressCategory: noop, onAnswerMerchant: noop, onSkip: noop, onAdd: noop },
 } satisfies Meta<typeof ReviewListCard>
 
 export default meta

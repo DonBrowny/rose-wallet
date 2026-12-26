@@ -4,7 +4,6 @@ import { asc } from 'drizzle-orm'
 import { findMerchants } from '@/services/transaction-ingest/resolve-merchants'
 import {
   ensureMerchantCategoryGroup,
-  getCategoryIdsByMerchantName,
   getMerchantCategoryIds,
   recategoriseExpense,
   setMerchantCategory,
@@ -62,14 +61,15 @@ describe('merchant category groups repository', () => {
     ])
   })
 
-  it('reads the first category of each merchant by its name', async () => {
+  it('reads the first category of every merchant, or of the ones asked for', async () => {
     const dairy = await addMerchant('Sunrise Dairy')
-    await addMerchant('River Cafe')
+    const cafe = await addMerchant('River Cafe')
     const groceries = await addCategory('Groceries')
     await ensureMerchantCategoryGroup(db, dairy, groceries)
     await ensureMerchantCategoryGroup(db, dairy, await addCategory('Treats'))
 
-    expect(await getCategoryIdsByMerchantName(db)).toEqual(new Map([['Sunrise Dairy', groceries]]))
+    expect(await getMerchantCategoryIds(db)).toEqual(new Map([[dairy, groceries]]))
+    expect(await getMerchantCategoryIds(db, [cafe])).toEqual(new Map())
   })
 
   describe('setMerchantCategory', () => {

@@ -9,6 +9,7 @@ import m0004 from './0004_sticky_cammi.sql'
 import m0005 from './0005_curly_war_machine.sql'
 import m0006 from './0006_stiff_rafael_vega.sql'
 import m0007 from './0007_icy_the_fury.sql'
+import m0008 from './0008_previous_galactus.sql'
 
 export default {
   journal,
@@ -21,5 +22,6 @@ export default {
     m0005,
     m0006,
     m0007,
+    m0008,
   },
 }

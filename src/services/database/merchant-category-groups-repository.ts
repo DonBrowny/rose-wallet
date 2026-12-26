@@ -1,4 +1,4 @@
-import { merchantCategoryGroups, merchants, transactions } from '@/db/schema'
+import { merchantCategoryGroups, transactions } from '@/db/schema'
 import { and, eq, inArray, isNull, ne, or } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
@@ -20,31 +20,17 @@ export async function ensureMerchantCategoryGroup(
   return link.id
 }
 
-/** The category id of every merchant that has one, by the merchant's name. */
-export async function getCategoryIdsByMerchantName(db: AppDb): Promise<Map<string, number>> {
-  const rows = await db
-    .select({ name: merchants.name, categoryId: merchantCategoryGroups.categoryId })
-    .from(merchantCategoryGroups)
-    .innerJoin(merchants, eq(merchants.id, merchantCategoryGroups.merchantId))
-    .orderBy(merchantCategoryGroups.id)
-
-  const categoryIds = new Map<string, number>()
-  for (const { name, categoryId } of rows) if (!categoryIds.has(name)) categoryIds.set(name, categoryId)
-  return categoryIds
-}
-
 /**
  * The category of each merchant that has one. A merchant linked to several categories
- * gets its first link, as getCategoryIdsByMerchantName reads it.
+ * gets its first link. Without `merchantIds`, every merchant's.
  */
-export async function getMerchantCategoryIds(db: AppDb, merchantIds: readonly number[]): Promise<Map<number, number>> {
+export async function getMerchantCategoryIds(db: AppDb, merchantIds?: readonly number[]): Promise<Map<number, number>> {
   const categoryByMerchant = new Map<number, number>()
-  if (merchantIds.length === 0) return categoryByMerchant
 
   const rows = await db
     .select({ merchantId: merchantCategoryGroups.merchantId, categoryId: merchantCategoryGroups.categoryId })
     .from(merchantCategoryGroups)
-    .where(inArray(merchantCategoryGroups.merchantId, [...new Set(merchantIds)]))
+    .where(merchantIds && inArray(merchantCategoryGroups.merchantId, [...new Set(merchantIds)]))
     .orderBy(merchantCategoryGroups.id)
 
   for (const row of rows) {

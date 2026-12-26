@@ -79,7 +79,7 @@ describe('SQL migration 0007, which fails at its second statement', () => {
     expect({ categories: categoryRows(), expenses: expenseRows() }).toEqual(before)
 
     await migrate(app, sqlMigrations())
-    expect(lastAppliedMigration(db)).toBe(journal[7].when)
+    expect(lastAppliedMigration(db)).toBe(journal[journal.length - 1].when)
     expect(expenseRows()).toEqual(before.expenses)
   })
 })
