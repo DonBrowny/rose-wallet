@@ -65,7 +65,7 @@ tags:
     timeout: 15000
 # One with another category picked is not like the others.
 - tapOn:
-    id: 'review-item-1-category'
+    id: 'review-item-0-category'
 - tapOn:
     id: 'recategorise-option-3'
 - tapOn: 'Move to Shopping'
@@ -73,7 +73,7 @@ tags:
     visible: '2 more of ₹799 from \w+WALLET'
     timeout: 15000
 - tapOn:
-    id: 'review-item-1-category'
+    id: 'review-item-0-category'
 - tapOn:
     id: 'recategorise-option-2'
 - tapOn: 'Move to Utilities'
