@@ -16,6 +16,8 @@ const {
   SmsOff,
   SmsOffEmpty,
   FirstScan,
+  NotScanned,
+  NotScannedWithFormats,
   Loading,
   Empty,
   Failed,
@@ -142,12 +144,28 @@ describe('MessageFormatsView', () => {
     expect(screen.getByRole('button', { name: 'Rescan messages' })).toBeDisabled()
   })
 
+  it('offers to scan when no message was scanned yet, with and without formats, and not beside SMS access off', async () => {
+    const onRescan = jest.fn()
+    await render(<NotScanned onRescan={onRescan} />)
+    expect(screen.getByText('Scan your messages')).toBeTruthy()
+    await press('Scan SMS')
+
+    await render(<NotScannedWithFormats onRescan={onRescan} />)
+    await press('Not scanned yet, Rose reads your messages only when you ask, Scan SMS')
+    expect(onRescan).toHaveBeenCalledTimes(2)
+
+    await screen.rerender(<NotScannedWithFormats scanning />)
+    expect(screen.queryByTestId('formats-not-scanned')).toBeNull()
+    await screen.rerender(<NotScannedWithFormats smsOff />)
+    expect(screen.queryByTestId('formats-not-scanned')).toBeNull()
+  })
+
   it('offers another scan when none were found', async () => {
     const onRescan = jest.fn()
     await render(<Empty onRescan={onRescan} />)
 
     expect(screen.getByText('No message formats yet')).toBeTruthy()
-    await press('Scan again')
+    await press('Scan SMS')
     expect(onRescan).toHaveBeenCalledTimes(1)
   })
 
@@ -214,7 +232,7 @@ describe('MessageFormatsView', () => {
       await render(<TourEmpty />)
 
       expect(screen.queryByTestId('formats-tour')).toBeNull()
-      expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Scan SMS' })).toBeTruthy()
     })
 
     it('renders at 360 dp wide', async () => {

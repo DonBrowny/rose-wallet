@@ -27,9 +27,15 @@ tags:
 - assertVisible: '.*0/2 reviewed'
 - assertVisible: '.*0/2 added'
 
-# Start on the first task: Message formats scans the inbox, and the tip points at the first format.
+# Start on the first task: Message formats waits for "Scan SMS", and then the tip points at the first format.
 - tapOn:
     id: 'getting-started-formats-start'
+- extendedWaitUntil:
+    visible: 'Scan your messages'
+    timeout: 15000
+- assertNotVisible:
+    id: 'formats-tour-tip'
+- runFlow: _scan-formats.yaml
 - extendedWaitUntil:
     visible:
       id: 'formats-tour-tip'

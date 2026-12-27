@@ -15,6 +15,8 @@ export function seedSettingsUrl(settings: SeedSettings): string {
   const params = [
     `onboarding=${settings.onboardingCompleted ? 1 : 0}`,
     `gettingStarted=${settings.gettingStartedSeen ? 1 : 0}`,
+    // A seed has no messages: what an earlier run scanned says nothing about it.
+    'formatsScanned=0',
     `budget=${settings.monthlyBudget ?? 'none'}`,
     // Whatever theme an earlier flow chose, or left behind when it failed.
     'theme=light',

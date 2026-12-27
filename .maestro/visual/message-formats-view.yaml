@@ -324,3 +324,45 @@ tags:
       STORY: organisms-messageformatsview--tour-narrow
       THEME: extraDark
       CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--not-scanned in light
+    env:
+      STORY: organisms-messageformatsview--not-scanned
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--not-scanned in dark
+    env:
+      STORY: organisms-messageformatsview--not-scanned
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--not-scanned in extraDark
+    env:
+      STORY: organisms-messageformatsview--not-scanned
+      THEME: extraDark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--not-scanned-with-formats in light
+    env:
+      STORY: organisms-messageformatsview--not-scanned-with-formats
+      THEME: light
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--not-scanned-with-formats in dark
+    env:
+      STORY: organisms-messageformatsview--not-scanned-with-formats
+      THEME: dark
+      CROP: message-formats-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-messageformatsview--not-scanned-with-formats in extraDark
+    env:
+      STORY: organisms-messageformatsview--not-scanned-with-formats
+      THEME: extraDark
+      CROP: message-formats-frame

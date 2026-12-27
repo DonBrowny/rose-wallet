@@ -17,8 +17,5 @@ name: The inbox can be read again
       id: 'home-add'
     timeout: 30000
 - openLink: 'rosewallet:///patterns'
-- extendedWaitUntil:
-    visible:
-      id: 'formats-summary'
-    timeout: 60000
+- runFlow: _scan-formats.yaml
 - assertNotVisible: 'Something went wrong'

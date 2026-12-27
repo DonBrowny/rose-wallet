@@ -23,6 +23,7 @@ tags:
     centerElement: true
 - tapOn:
     id: 'getting-started-formats-start'
+- runFlow: _scan-formats.yaml
 - extendedWaitUntil:
     visible:
       id: 'formats-tour-tip'
@@ -63,20 +64,12 @@ tags:
     visible: 'HAPPY TAILS'
     timeout: 30000
 - assertVisible: '₹215'
-- scrollUntilVisible:
-    element:
-      id: 'review-add'
-    direction: DOWN
 - tapOn:
     id: 'review-add'
 - extendedWaitUntil:
     visible: 'BOOK NOOK'
     timeout: 15000
 - assertVisible: '₹1,349'
-- scrollUntilVisible:
-    element:
-      id: 'review-add'
-    direction: DOWN
 - tapOn:
     id: 'review-add'
 - extendedWaitUntil:

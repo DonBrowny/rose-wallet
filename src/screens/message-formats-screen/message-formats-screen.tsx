@@ -13,8 +13,8 @@ import { useIsFocused, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 
 /**
- * The message formats. It scans by itself only when there is nothing to show yet, or when messages were never
- * scanned; after that, on Rescan.
+ * The message formats. It reads the phone's messages only on a tap: Scan SMS when none were scanned yet or none was
+ * found, and Rescan.
  */
 export function MessageFormatsScreen() {
   const router = useRouter()
@@ -31,12 +31,6 @@ export function MessageFormatsScreen() {
   // Left before the tip was seen, for example with no formats yet: it does not wait for the next visit.
   useEffect(() => () => hideTip('formats'), [])
 
-  const isScanDue =
-    granted === true &&
-    state === 'idle' &&
-    formats !== undefined &&
-    (formats.length === 0 || lastScannedAt === undefined)
-
   async function rescan() {
     if (!granted && !(await allow())) return
     if (await scan()) return
@@ -44,11 +38,6 @@ export function MessageFormatsScreen() {
     if (!(await check())) return
     if (formats?.length) showToast({ message: 'Couldn’t scan your messages', tone: 'warning' })
   }
-
-  useEffect(() => {
-    if (isScanDue) rescan()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when a scan becomes due
-  }, [isScanDue])
 
   function open({ id, status }: MessageFormat) {
     if (status === PATTERN_STATUS.NeedsReview) {
@@ -71,11 +60,11 @@ export function MessageFormatsScreen() {
       filter={filter}
       onFilter={setFilter}
       lastScannedAt={lastScannedAt === undefined ? undefined : new Date(lastScannedAt)}
-      scanning={state === 'running' || isScanDue}
+      scanning={state === 'running'}
       failed={isLoadingError || state === 'failed'}
       smsOff={granted === false}
       onBack={() => router.back()}
-      onRescan={rescan}
+      onRescan={() => void rescan()}
       onRetry={() => (isLoadingError ? refetch() : rescan())}
       onAllowSms={rescan}
       onOpen={open}

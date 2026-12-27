@@ -23,8 +23,5 @@ tags:
     id: 'review-card'
 - back
 - openLink: 'rosewallet:///patterns'
-- extendedWaitUntil:
-    visible:
-      id: 'formats-summary'
-    timeout: 60000
+- runFlow: _scan-formats.yaml
 # It ends here, on the formats: the second flow scans again.
