@@ -1,0 +1,125 @@
+# Screen test of the end of the review (#212): once nothing is left, it leads to the message formats that need review. To
+# get there whatever the emulator's inbox holds, every format but the seed's "Rose Test Bill" is set aside first, on
+# Message formats, and what then still waits is skipped.
+# - While spends wait, in the cards and in the list, the review says nothing of the formats.
+# - "Queue clear" has "Back to home", then the one format to review, then the link to what was skipped. The banner opens
+#   Message formats, and Android Back returns to it.
+# - A new scan finds nothing new, and leads there too. Once that format is set aside as well, it no longer does.
+#
+#   pnpm test:screens sms-review-done
+#
+# seed: review changes-data
+# sms: more-spends
+appId: com.rosewallet.app
+name: The end of the review leads to the message formats
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- back
+- openLink: 'rosewallet:///patterns'
+- tapOn:
+    id: 'formats-not-scanned'
+- extendedWaitUntil:
+    notVisible:
+      id: 'formats-not-scanned'
+    timeout: 60000
+- tapOn:
+    id: 'formats-filter-inUse'
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: '.*, In use, .*Rose Test Pay.*'
+- tapOn:
+    id: 'format-stop-using'
+- extendedWaitUntil:
+    visible: 'Format ignored'
+    timeout: 15000
+- tapOn:
+    id: 'formats-filter-needsReview'
+- repeat:
+    times: 30
+    while:
+      visible: '(?!.*Rose Test Bill).*, Needs review, .*'
+    commands:
+      - tapOn: '(?!.*Rose Test Bill).*, Needs review, .*'
+      - tapOn:
+          id: 'tagging-not-expense'
+      - extendedWaitUntil:
+          visible:
+            id: 'formats-list'
+          timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 3000
+- assertVisible: '.*, Needs review, .*Rose Test Bill.*'
+- back
+
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'review-card'
+- assertNotVisible:
+    id: 'review-formats'
+- tapOn: 'List view'
+- assertVisible:
+    id: 'review-item-0'
+- assertNotVisible:
+    id: 'review-formats'
+- tapOn: 'Card view'
+- repeat:
+    times: 100
+    while:
+      visible:
+        id: 'review-card'
+    commands:
+      - tapOn:
+          id: 'review-skip'
+          optional: true
+
+- assertVisible: 'Queue clear'
+- assertVisible: '0 left'
+- assertVisible:
+    id: 'review-home'
+- assertVisible: '1 message format to review, Rose can then add spends by itself when sure'
+- assertVisible:
+    id: 'review-skipped'
+- takeScreenshot: review-done
+- tapOn: '1 message format to review, .*'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-list'
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: 'Queue clear'
+    timeout: 15000
+- tapOn:
+    id: 'review-home'
+- assertVisible:
+    id: 'home-add'
+
+- runFlow: _scan.yaml
+- assertVisible: 'Nothing new'
+- assertNotVisible:
+    id: 'review-undo'
+- takeScreenshot: review-nothing-new
+- tapOn: '1 message format to review, .*'
+- extendedWaitUntil:
+    visible: '.*, Needs review, .*Rose Test Bill.*'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: '.*, Needs review, .*Rose Test Bill.*'
+- tapOn:
+    id: 'tagging-not-expense'
+- extendedWaitUntil:
+    visible: 'Format ignored'
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: 'Nothing new'
+    timeout: 15000
+- assertNotVisible:
+    id: 'review-formats'
+- assertVisible:
+    id: 'review-home'

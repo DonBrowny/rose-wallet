@@ -1,4 +1,4 @@
-import { LONG, NOW, SPENDS, SWIGGY, UNKNOWN } from '@/gallery/sample-spends'
+import { LONG, NOW, SEVEN_LINES, SPENDS, SWIGGY, UNKNOWN } from '@/gallery/sample-spends'
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
@@ -9,7 +9,16 @@ const noop = () => {}
 const meta = {
   title: 'Molecules/ReviewListCard',
   component: ReviewListCard,
-  args: { spend: SWIGGY, now: NOW, onPressCategory: noop, onAnswerMerchant: noop, onSkip: noop, onAdd: noop },
+  args: {
+    spend: SWIGGY,
+    now: NOW,
+    isMessageOpen: false,
+    onToggleMessage: noop,
+    onPressCategory: noop,
+    onAnswerMerchant: noop,
+    onSkip: noop,
+    onAdd: noop,
+  },
 } satisfies Meta<typeof ReviewListCard>
 
 export default meta
@@ -19,7 +28,7 @@ type Story = StoryObj<typeof meta>
 /** Change the props in the controls panel. */
 export const Playground: Story = {}
 
-/** The three spends the design draws: from today and from yesterday. */
+/** The three spends the design draws, from today and from yesterday, each with one line of its message (#212). */
 export const Spends: Story = {
   render: (args) => (
     <StoryScroll>
@@ -55,3 +64,6 @@ export const Edges: Story = {
     </StoryScroll>
   ),
 }
+
+/** After a tap on the message: all of it, in place. */
+export const MessageOpen: Story = { args: { spend: SEVEN_LINES, isMessageOpen: true } }

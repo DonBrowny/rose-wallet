@@ -65,3 +65,15 @@ export const LONG: ReviewSpend = {
     look: categoryLook({ name: 'Weekend trips', icon: null, colorSlot: 5 }),
   },
 }
+
+/** A message of seven lines, as HDFC Bank writes them for UPI. */
+export const SEVEN_LINES: ReviewSpend = {
+  id: 6,
+  merchant: 'SWIGGY DEMO TOWN',
+  amount: 263,
+  date: new Date(2026, 7, 18, 20, 41),
+  sender: 'AD-HDFCBK-S',
+  message:
+    'Sent Rs.263.00\nFrom HDFC Bank A/C *4412\nTo SWIGGY DEMO TOWN\nOn 18/08/26\nRef 000000000001\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000',
+  category: { id: null, name: 'Other', look: OTHER_LOOK },
+}

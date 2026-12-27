@@ -258,6 +258,7 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
   a TalkBack user closes the dialog with Cancel or Back.
 - **Toasts**: `showToast({ message, action })` with one `ToastHost` mounted over the screen. One at a
   time, 4 s (8 s with an action), inverted. `useToastInset()` is how far the FAB moves up meanwhile.
+  TalkBack reads it, unless the screen says its words together with something else (`isSpokenElsewhere`).
   A toast sits 16 above the footer of the screen or sheet the user sees, also when that screen opened after the toast.
   FooterActionBar and BottomSheet (its buttons, or the whole of a sheet of options) see to that. A footer drawn another
   way passes `useToastFooter()` to its `onLayout`, as New expense and OnboardingPage do. While the keyboard is up it

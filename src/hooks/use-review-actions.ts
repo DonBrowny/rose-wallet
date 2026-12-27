@@ -14,6 +14,7 @@ import { addMoreSpends, findMoreSpends, type AddedSpend, type MoreSpends } from 
 import { withSureSpends, type QueuedSpend } from '@/services/sms-parsing/review-queue'
 import type { SameExpenseAnswer, SmsSaveMatch } from '@/services/transaction-ingest/save-sms-transaction'
 import { showToast } from '@/ui/molecules/toast/toast-host'
+import { formatCount } from '@/utils/expense/more-spends-text'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
@@ -32,6 +33,8 @@ interface Reviewed {
   index?: number
   /** Something was added, not skipped. */
   isAdded: boolean
+  /** What it did, where the card that comes next does not show it. */
+  told?: string
   takeBack: () => Promise<void>
 }
 
@@ -81,6 +84,12 @@ function toSave(txn: QueuedSpend, choice: AddChoice): SaveExpense {
 
 /** `added`: a new expense. `recorded`: the one that was there. `stays-deleted`: that one, which the user deleted. */
 export type AddOutcome = 'added' | 'recorded' | 'stays-deleted'
+
+/** What the user is told of an Add that made no new expense. */
+export const NOT_NEW: Record<Exclude<AddOutcome, 'added'>, string> = {
+  recorded: 'Already recorded',
+  'stays-deleted': 'It stays deleted',
+}
 
 function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
   return [items.filter(test), items.filter((item) => !test(item))]
@@ -158,12 +167,13 @@ export function useReviewActions() {
     }
   }
 
-  async function takeOut(txn: QueuedSpend, saved?: SavedExpense) {
+  async function takeOut(txn: QueuedSpend, saved?: SavedExpense, told?: string) {
     const index = queryClient.getQueryData<QueuedSpend[]>(QUEUE)?.findIndex(({ smsId }) => smsId === txn.smsId) ?? 0
     remember({
       spends: [txn],
       index: Math.max(index, 0),
       isAdded: saved !== undefined,
+      told,
       takeBack: () =>
         saved ? undoSaveExpense(saved) : updateSmsMatchStatusByIds([txn.smsId], SMS_MATCH_STATUS.Unmatched),
     })
@@ -242,9 +252,10 @@ export function useReviewActions() {
       }
       refreshLedger()
       await refetchSuggestions()
-      await takeOut(txn, saved)
+      const done: AddOutcome = saved.isDeleted ? 'stays-deleted' : saved.kind === 'linked' ? 'recorded' : 'added'
+      await takeOut(txn, saved, done === 'added' ? undefined : NOT_NEW[done])
       setQuestion(null)
-      outcome = saved.isDeleted ? 'stays-deleted' : saved.kind === 'linked' ? 'recorded' : 'added'
+      outcome = done
     })
     return outcome
   }
@@ -277,11 +288,16 @@ export function useReviewActions() {
   }
 
   /**
-   * Adds the spends of an offer, all or none. Resolves to how many: 0 when it failed, and when other spends wait by now
-   * than it showed. The offer then stays, as it is now. `leftOut`: see addMoreSpends.
+   * Adds the spends of an offer, all or none. Resolves to what was done, "Added 9 from Swiggy", or to null when it
+   * failed, and when other spends wait by now than it showed. The offer then stays, as it is now. `leftOut`: see
+   * addMoreSpends.
    */
-  async function addMore({ after, more }: MoreOffer, leftOut: ReadonlySet<number>): Promise<number> {
-    let count = 0
+  async function addMore(
+    { after, more }: MoreOffer,
+    merchant: string,
+    leftOut: ReadonlySet<number>
+  ): Promise<string | null> {
+    let told: string | null = null
     await run('Couldn’t add the expenses', async () => {
       const offer = openOffers.current.find((open) => open.after.smsId === after.smsId)
       if (!more || !offer) return
@@ -293,7 +309,7 @@ export function useReviewActions() {
         showToast({ message: 'These spends changed, so none were added', tone: 'warning' })
         return
       }
-      count = ids.length
+      const done = `Added ${formatCount(ids.length)} from ${merchant}`
       refreshLedger()
       await refetchSuggestions()
 
@@ -302,6 +318,7 @@ export function useReviewActions() {
       remember({
         spends: queue.filter(({ smsId }) => added.has(smsId)),
         isAdded: true,
+        told: done,
         takeBack: () => takeBackSpends(getDrizzleDb(), ids),
       })
       let others: MoreOffer[] = []
@@ -315,8 +332,9 @@ export function useReviewActions() {
       })
       // After the queue, so that none of the spends just added shows as the next card.
       showOffers(others)
+      told = done
     })
-    return count
+    return told
   }
 
   /** The user goes through its spends one by one: they stay where they are. */
@@ -374,6 +392,8 @@ export function useReviewActions() {
     keepApart,
     undo,
     canUndo,
+    /** The last Add or Skip. It is set before the queue changes, so the card that comes next already has it. */
+    done: undoable,
     offers: offersNow,
     addMore,
     closeOffer,

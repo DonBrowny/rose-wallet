@@ -1,7 +1,7 @@
 import { MANY_MORE, MORE_SWIGGY } from '@/gallery/sample-more-spends'
-import { APOLLO, LONG, NOW, PVR, SPENDS, SWIGGY, UNKNOWN } from '@/gallery/sample-spends'
+import { APOLLO, LONG, NOW, PVR, SEVEN_LINES, SPENDS, SWIGGY, UNKNOWN } from '@/gallery/sample-spends'
 import { STORY_PICKER_CATEGORIES, STORY_SEARCH_CATEGORIES } from '@/gallery/story-categories'
-import type { ReviewSpend } from '@/types/review-spend'
+import type { MerchantAnswer, ReviewSpend } from '@/types/review-spend'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
@@ -26,7 +26,7 @@ const meta = {
     spends: SPENDS,
     now: NOW,
     mode: 'cards',
-    formats: { toReview: 3, total: 7 },
+    formatsToReview: 3,
     categories: STORY_PICKER_CATEGORIES,
     onMode: noop,
     onSelectCategory: noop,
@@ -116,8 +116,8 @@ export const Playground: Story = {
 /** The queue as cards (13). */
 export const Cards: Story = {}
 
-/** After an Add or a Skip: Undo is on, and every format has been reviewed. */
-export const CanUndo: Story = { args: { canUndo: true, spends: SPENDS.slice(1), formats: { toReview: 0, total: 7 } } }
+/** After an Add or a Skip: Undo is on. */
+export const CanUndo: Story = { args: { canUndo: true, spends: SPENDS.slice(1) } }
 
 /** Nothing known but the amount, and no card behind it. */
 export const UnknownCard: Story = { args: { spends: [UNKNOWN] } }
@@ -125,8 +125,11 @@ export const UnknownCard: Story = { args: { spends: [UNKNOWN] } }
 /** The queue as a list (14). */
 export const List: Story = { args: { mode: 'list' } }
 
-/** A scan that found nothing, with nothing left from before. */
+/** A scan that found nothing, with nothing left from before. The formats that need review come last (#212). */
 export const NothingNew: Story = { args: { spends: [] } }
+
+/** The same when every format has been reviewed. */
+export const NothingNewNoFormats: Story = { args: { spends: [], formatsToReview: 0 } }
 
 /** Opened without a scan, and nothing waits. */
 export const NotScanned: Story = { args: { spends: [], scanned: false } }
@@ -160,7 +163,7 @@ export const InboxFailedCanUndo: Story = { args: { spends: [], canUndo: true, in
 
 /** 360 dp wide: a long merchant, message and category, and a large amount. The card is as high as its message. */
 export const Narrow: Story = {
-  args: { spends: [LONG, SWIGGY], formats: { toReview: 1, total: 1 } },
+  args: { spends: [LONG, SWIGGY] },
   decorators: narrow,
 }
 
@@ -198,7 +201,23 @@ export const SameMerchantConfirmed: Story = {
   },
 }
 
-/** The same in the list, 360 dp wide: a long name, one answered with Yes, and one that needs no question. */
+/** The least room there is: a small phone, 360 by 640 dp, a message of seven lines and the question under it (#212). */
+export const SameMerchantNarrow: Story = {
+  args: {
+    canUndo: true,
+    spends: [SEVEN_LINES, ...SPENDS],
+    merchantLikeness: () => ({ name: 'Swiggy', confirmed: false }),
+  },
+  decorators: [
+    (Story) => (
+      <View style={{ height: 640, width: 360 }}>
+        <Story />
+      </View>
+    ),
+  ],
+}
+
+/** The question in the list, 360 dp wide: a long name, one answered with Yes, and one that needs no question. */
 export const SameMerchantList: Story = {
   args: {
     mode: 'list',
@@ -211,6 +230,33 @@ export const SameMerchantList: Story = {
           : null,
   },
   decorators: narrow,
+}
+
+/** The second spend asks, so its No comes up where the first one's Skip was; after No, its own Skip is there (#211). */
+export const ListAnswers: Story = {
+  args: { mode: 'list' },
+  render: function Answered(args) {
+    const [spends, setSpends] = useState(SPENDS)
+    const [answer, setAnswer] = useState<MerchantAnswer>('unsure')
+
+    async function take(spend: ReviewSpend) {
+      setSpends((current) => current.filter(({ id }) => id !== spend.id))
+      return true
+    }
+
+    return (
+      <SmsReviewView
+        {...args}
+        spends={spends}
+        onAdd={take}
+        onSkip={take}
+        merchantLikeness={({ id }) =>
+          id === APOLLO.id && answer !== 'different' ? { name: 'Apollo', confirmed: answer === 'same' } : null
+        }
+        onAnswerMerchant={(_, given) => setAnswer(given)}
+      />
+    )
+  },
 }
 
 /** After the Add that made Rose sure: more of that merchant to add together, before the next spend (#207). */
@@ -229,13 +275,26 @@ export const NarrowMoreSpendsList: Story = {
 }
 
 /** The link to the skipped spends ends the content: under the cards (#207). */
-export const Skipped: Story = { args: { spends: [SWIGGY], skipped: 4, formats: { toReview: 0, total: 7 } } }
+export const Skipped: Story = { args: { spends: [SWIGGY], skipped: 4 } }
 
 /** At the end of the list. */
 export const SkippedList: Story = { args: { mode: 'list', spends: [SWIGGY], skipped: 4 } }
 
-/** Nothing left: what was skipped stays in reach. */
-export const SkippedClear: Story = { args: { spends: [], canUndo: true, skipped: 1250 } }
+/** Nothing left: what was skipped stays in reach, under the one format to review. */
+export const SkippedClear: Story = { args: { spends: [], canUndo: true, skipped: 1250, formatsToReview: 1 } }
+
+/** All there can be once nothing is left, on a phone 360 dp wide: SMS access is off, and the last scan added some. */
+export const NarrowClear: Story = {
+  args: {
+    spends: [],
+    canUndo: true,
+    smsOff: true,
+    added: { count: 9, total: 4210 },
+    skipped: 1250,
+    formatsToReview: 1250,
+  },
+  decorators: narrow,
+}
 
 /** Opened without a scan, with nothing waiting. */
 export const SkippedNotScanned: Story = { args: { spends: [], scanned: false, skipped: 4 } }

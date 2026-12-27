@@ -303,6 +303,19 @@ it('adds a spend with the category picked, and takes it out of the ledger again 
   expect(await spent()).toEqual([[480, 'Bills']])
 })
 
+it('names on the card the category a spend is filed under, and follows the chips at once', async () => {
+  arrive(upi('480.00', 'bluetokai@hdfc'), 1)
+  await renderScreen()
+  const named = () => screen.getByTestId('review-top-category-name')
+  expect(named()).toHaveTextContent('Other')
+  await press('Bills')
+  expect(named()).toHaveTextContent('Bills')
+  await press('Food')
+  expect(named()).toHaveTextContent('Food')
+  await review('Add', 0)
+  expect(await spent()).toEqual([[480, 'Food']])
+})
+
 it('skips a spend, and brings it back on Undo, also when it was the last', async () => {
   arrive(upi('250.00', 'swiggy@icici'), 2)
   await renderScreen()
@@ -539,6 +552,62 @@ it('takes back from the list with the toast, to where it was, until the screen c
   expect(screen.queryByText('Undo')).toBeNull()
 })
 
+describe('what TalkBack hears in the cards', () => {
+  let said: string[]
+  const heard = () => said.splice(0)
+  const region = () => screen.getByTestId('toast-host').props.accessibilityLiveRegion
+
+  beforeEach(async () => {
+    said = []
+    jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation((text) => said.push(text))
+    arrive(upi('250.50', 'swiggy@icici'), 3)
+    arrive(upi('99.00', 'demochai@upi'), 2)
+    arrive(upi('480.00', 'bluetokai@hdfc'), 1)
+    await renderScreen()
+    heard()
+  })
+
+  it('is one announcement for each Add, Skip and Undo, also at the end', async () => {
+    await review('Add', 2)
+    expect(heard()).toEqual(['demochai@upi, ₹99. 2 left'])
+    await review('Skip', 1)
+    expect(heard()).toEqual(['swiggy@icici, ₹250.50. 1 left'])
+    await press('Undo')
+    await settle()
+    expect(heard()).toEqual(['demochai@upi, ₹99. 2 left'])
+    await review('Skip', 1)
+    await review('Skip', 0)
+    heard()
+    await press('Undo')
+    await settle()
+    expect(heard()).toEqual(['swiggy@icici, ₹250.50. 1 left'])
+    await review('Skip', 0)
+    expect(heard()).toEqual(['Queue clear. Nothing left to review.'])
+  })
+
+  it('is nothing for a category, for the other view, and for an Add that failed, which the toast tells', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    await press('Bills')
+    await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+    await fireEvent.press(screen.getByRole('radio', { name: 'Card view' }))
+    jest.spyOn(local.db, 'transaction').mockRejectedValue(new Error('disk I/O error'))
+    await layOutCard('review-card')
+    await press('Add')
+    await waitFor(() => expect(screen.getByText('Couldn’t add the expense')).toBeTruthy())
+    await settle()
+    expect(region()).toBe('polite')
+    expect(heard()).toEqual([])
+  })
+
+  it('is nothing more in the list, where the toast tells it', async () => {
+    await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+    await press(/^Skip .*480/)
+    await settle()
+    expect(heard()).toEqual([])
+    expect(region()).toBe('polite')
+  })
+})
+
 describe('a spend that may be recorded already', () => {
   const REFERENCE = '412345678901'
   // The library's mock draws the sheet in the screen, which is hidden from TalkBack while it is open.
@@ -716,13 +785,20 @@ describe('a spend that may be recorded already', () => {
 
   it('is linked without a question when it is certain, and says that it was recorded', async () => {
     await record({ refNumber: REFERENCE })
+    arrive(upi('90.00', 'demochai@upi'), 2)
     await renderScreen()
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
     await layOutCard('review-card')
     await press('Add')
-    await waitFor(() => expect(left()).toBe('0 left'))
+    await waitFor(() => expect(left()).toBe('1 left'))
     await settle()
     expect(isAsked()).toBe(false)
     expect(screen.getByText('Already recorded')).toBeTruthy()
+    // Said once and first, so that it is not taken for the next card.
+    expect(announce.mock.calls.flat().filter((text) => /recorded|₹90/.test(text))).toEqual([
+      'Already recorded. demochai@upi, ₹90. 1 left',
+    ])
+    expect(screen.getByTestId('toast-host').props.accessibilityLiveRegion).toBe('none')
     expect(await local.db.select().from(transactions)).toHaveLength(1)
   })
 
@@ -732,6 +808,7 @@ describe('a spend that may be recorded already', () => {
 
     it('stays deleted, says so, and comes back to the review on Undo', async () => {
       await record(deleted)
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
       await renderScreen()
       const before = await local.db.select().from(transactions)
       await layOutCard('review-card')
@@ -742,6 +819,7 @@ describe('a spend that may be recorded already', () => {
       await answer('Leave it deleted')
 
       expect(screen.getByText('It stays deleted')).toBeTruthy()
+      expect(announce).toHaveBeenLastCalledWith('It stays deleted. Queue clear. Nothing left to review.')
       expect(left()).toBe('0 left')
       expect(await spent()).toEqual([])
       await press('Undo')
@@ -811,10 +889,12 @@ describe('a merchant whose name is new, but looks like one Rose knows', () => {
     await renderScreen()
     expect(screen.getAllByText('SUNRISE DAIRY PV')).not.toHaveLength(0)
     expect(screen.getByRole('button', { name: 'Other' })).toBeSelected()
+    expect(screen.getByTestId('review-top-category-name')).toHaveTextContent('Other')
 
     await press('Yes, same as Sunrise Dairy')
     expect(screen.getAllByText('Sunrise Dairy').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+    expect(screen.getByTestId('review-top-category-name')).toHaveTextContent('Food')
     // Nothing is saved yet: a skipped spend changes no merchant.
     expect(await stored()).toEqual(before)
 
@@ -895,8 +975,11 @@ describe('a merchant whose name is new, but looks like one Rose knows', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
     await fireEvent.press(screen.getAllByRole('button', { name: 'No, not Sunrise Dairy' })[0])
     await settle()
+    // The question goes, and what is under it moves up: a tap counts once that can be seen.
+    await act(() => later(TAP_PAUSE))
     await press('No, not Blue Tokai Coffee')
     await settle()
+    await act(() => later(TAP_PAUSE))
     await press(/^Skip .*₹700/)
     await settle()
     await press('Undo')
@@ -975,7 +1058,7 @@ it('leads to the message formats and home', async () => {
   ])
   await renderScreen()
 
-  await press('Message formats, 1 of 2 formats still needs your review')
+  await press('1 message format to review, Rose can then add spends by itself when sure')
   expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/patterns')
   await press('Back to home')
   expect(mockRouter.dismissTo).toHaveBeenCalledWith('/')
@@ -1426,8 +1509,12 @@ describe('more spends of a merchant Rose has become sure about', () => {
     expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull()
 
     const before = await ledger()
+    jest.mocked(AccessibilityInfo.announceForAccessibility).mockClear()
     await answer('Add 4 from Sunrise Dairy')
     expect(screen.getByText('Added 4 from Sunrise Dairy')).toBeTruthy()
+    expect(jest.mocked(AccessibilityInfo.announceForAccessibility).mock.calls.flat()).toEqual([
+      'Added 4 from Sunrise Dairy. NEW SHOP, ₹700. 1 left',
+    ])
     expect(left()).toBe('1 left')
     expect(screen.getByText('₹700')).toBeTruthy()
     expect(title()).toBeUndefined()
@@ -1588,7 +1675,7 @@ describe('more spends of a merchant Rose has become sure about', () => {
     })
 
     it('are counted from what waits: with their format ignored meanwhile there is no offer', async () => {
-      // As Message formats does, opened from the banner over the review.
+      // As Message formats does, opened over the review by its link: no way leads there while spends wait.
       const change = async (status: 'rejected' | 'approved') => {
         await setMessageFormatStatus(1, status)
         await act(async () => invalidateFormatQueries(queryClient))
@@ -1774,6 +1861,72 @@ describe('a tap in the list right after a spend has gone', () => {
       expect(await local.db.select().from(transactions)).toHaveLength(added + 1)
     }
   )
+
+  describe('on the question about the next spend’s merchant, which comes up under the finger', () => {
+    const no = () => screen.queryByRole('button', { name: 'No, not Sunrise Dairy' })
+    const yes = () => screen.queryByRole('button', { name: 'Yes, same as Sunrise Dairy' })
+    const rejections = () => local.db.select().from(merchantAliasRejections)
+
+    beforeEach(async () => {
+      await fileUnder('Sunrise Dairy', 'Food')
+      arrive('INR 75.00 spent on ICICI Bank Card XX0000 on 01-Dec-26 at SUNRISE DAIRY PV. Avl Lmt: INR 50,000.00.', 0.5)
+      arrive(upi('60.00', 'demostall@upi'), 0.2)
+    })
+
+    it.each([
+      ['Skip', /^Skip .*₹60/],
+      ['Add', /^Add .*₹60/],
+    ])('answers nothing right after %s, and a moment later it does', async (_, first) => {
+      await renderScreen()
+      await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+      await press(first)
+      await settle()
+      await fireEvent.press(no()!)
+      await settle()
+      await fireEvent.press(yes()!)
+      await settle()
+      expect(await rejections()).toEqual([])
+      expect(no()).toBeTruthy()
+
+      await act(() => later(TAP_PAUSE))
+      await fireEvent.press(yes()!)
+      expect(yes()).toBeNull()
+      // "Change" is now where Yes was: a second tap takes nothing back.
+      const change = () => press('Change, same as Sunrise Dairy')
+      await change()
+      expect(yes()).toBeNull()
+      await act(() => later(TAP_PAUSE))
+      await change()
+      expect(yes()).toBeTruthy()
+
+      await act(() => later(TAP_PAUSE))
+      await fireEvent.press(no()!)
+      await settle()
+      expect(await rejections()).toHaveLength(1)
+      expect(no()).toBeNull()
+      // Skip and Add have moved up to where No and Yes were.
+      const left = waiting()
+      await press(/^Skip .*₹75/)
+      await press(/^Add .*₹75/)
+      await settle()
+      expect(waiting()).toBe(left)
+      await act(() => later(TAP_PAUSE))
+      await press(/^Skip .*₹75/)
+      await settle()
+      expect(waiting()).toBe(left - 1)
+    })
+
+    it('answers at once with TalkBack on', async () => {
+      jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true)
+      await renderScreen()
+      await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+      await press(/^Skip .*₹60/)
+      await settle()
+      await fireEvent.press(no()!)
+      await settle()
+      expect(await rejections()).toHaveLength(1)
+    })
+  })
 
   it('counts at once with TalkBack on', async () => {
     jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true)

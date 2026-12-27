@@ -30,6 +30,11 @@ tags:
 
 - assertVisible: '₹263'
 - assertVisible: 'SWIGGY DEMO TOWN'
+# The category in words, above the buttons before anything is scrolled, and again after Yes (#212).
+- assertVisible:
+    id: 'review-top-category-name'
+    text: 'Other'
+- takeScreenshot: same-merchant-card
 - scrollUntilVisible:
     element:
       id: 'review-merchant-yes'
@@ -41,6 +46,11 @@ tags:
     id: 'review-merchant-yes'
 - assertVisible: 'Same as Swiggy'
 - takeScreenshot: same-merchant-yes
+- scrollUntilVisible:
+    element:
+      id: 'review-top-category-name'
+      text: 'Food & dining'
+    direction: UP
 - scrollUntilVisible:
     element:
       text: 'Food & dining'

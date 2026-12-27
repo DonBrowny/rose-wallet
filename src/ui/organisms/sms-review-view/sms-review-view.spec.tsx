@@ -1,8 +1,10 @@
+import { TAP_PAUSE } from '@/hooks/use-tap-pause'
 import { MORE_SWIGGY } from '@/gallery/sample-more-spends'
 import { SPENDS } from '@/gallery/sample-spends'
 import { layOutCard } from '@/test-utils/swipe'
+import { talkBackStops } from '@/test-utils/talkback'
 import { composeStories } from '@storybook/react'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
 import { AccessibilityInfo, ScrollView, StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -11,7 +13,7 @@ import * as stories from './sms-review-view.stories'
 const {
   Playground,
   Cards,
-  CanUndo,
+  UnknownCard,
   List,
   NothingNew,
   NotScanned,
@@ -137,20 +139,87 @@ describe('SmsReviewView', () => {
     expect(screen.getAllByRole('button', { name: /^Add / })).toHaveLength(2)
   })
 
-  it.each([Cards, List, NothingNew])('leads to the message formats while some need review', async (Story) => {
-    const onOpenFormats = jest.fn()
-    await renderView(<Story onOpenFormats={onOpenFormats} />)
-    await press('Message formats, 3 of 7 formats still need your review')
-    expect(onOpenFormats).toHaveBeenCalledTimes(1)
+  it('keeps a message in the list open while other spends go and come back, and opens no other', async () => {
+    const open = () =>
+      screen
+        .getAllByRole('button', { name: /^Message, / })
+        .filter(({ props }) => props.accessibilityState.expanded)
+        .map(({ props }) => props.accessibilityLabel.match(/to (.*)\. Ref/)[1])
+    await renderView(<Playground mode='list' />)
+    expect(open()).toEqual([])
+    await press(/^Message, .*APOLLO/)
+    expect(open()).toEqual(['APOLLO PHARM'])
+
+    // The spend above it goes, then the one below.
+    await press(/^Skip Swiggy Instamart/)
+    expect(open()).toEqual(['APOLLO PHARM'])
+    await act(() => new Promise((resolve) => setTimeout(resolve, TAP_PAUSE)))
+    await press(/^Add PVR Cinemas/)
+    expect(open()).toEqual(['APOLLO PHARM'])
+
+    // Its own row goes to nobody else.
+    await act(() => new Promise((resolve) => setTimeout(resolve, TAP_PAUSE)))
+    await press(/^Message, .*APOLLO/)
+    expect(open()).toEqual([])
   })
 
-  it('says it for one format, and leaves the banner out when none needs review', async () => {
-    await renderView(<Narrow />)
-    expect(screen.getByText('1 of 1 format still needs your review')).toBeTruthy()
-    await screen.rerender(<CanUndo />)
-    expect(screen.queryByTestId('review-formats')).toBeNull()
-    await screen.rerender(<Cards formats={undefined} />)
-    expect(screen.queryByTestId('review-formats')).toBeNull()
+  it('opens no message when the spend of the open one goes and the next takes its row', async () => {
+    await renderView(<Playground mode='list' />)
+    await press(/^Message, .*SWIGGY/)
+    await press(/^Skip Swiggy Instamart/)
+    expect(screen.getAllByRole('button', { name: /^Message, / }).map(({ props }) => props.accessibilityState)).toEqual([
+      expect.objectContaining({ expanded: false }),
+      expect.objectContaining({ expanded: false }),
+    ])
+  })
+
+  describe('the message formats that need review', () => {
+    const banner = () => screen.queryByTestId('review-formats')
+
+    it.each([
+      ['a queue that is done', ClearCanUndo],
+      ['a scan that found nothing', NothingNew],
+    ])('are led to after %s, under the one filled button', async (_, Story) => {
+      const onOpenFormats = jest.fn()
+      await renderView(
+        <Story
+          skipped={4}
+          onOpenFormats={onOpenFormats}
+        />
+      )
+      const stops = talkBackStops(screen.container).map(({ name }) => name)
+      expect(stops.slice(-3)).toEqual([
+        'Back to home',
+        '3 message formats to review, Rose can then add spends by itself when sure',
+        'Skipped spends, 4',
+      ])
+      await press(/^3 message formats to review/)
+      expect(onOpenFormats).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([1, 1250])('are counted: %s', async (count) => {
+      await renderView(<NothingNew formatsToReview={count} />)
+      const title = count === 1 ? '1 message format to review' : '1,250 message formats to review'
+      expect(screen.getByText(title)).toBeTruthy()
+    })
+
+    it.each([0, undefined])('have no banner when there are none (%s)', async (count) => {
+      await renderView(<NothingNew formatsToReview={count} />)
+      expect(banner()).toBeNull()
+    })
+
+    it.each([
+      ['over the cards', Cards],
+      ['over the list', List],
+      ['before a scan', NotScanned],
+      ['while it loads', Loading],
+      ['without SMS access', SmsOffEmpty],
+      ['when the queue could not be read', Failed],
+      ['when the new messages could not be read', InboxFailedCanUndo],
+    ])('have none %s', async (_, Story) => {
+      await renderView(<Story />)
+      expect(banner()).toBeNull()
+    })
   })
 
   it('says when nothing is left, in both views, and leads home', async () => {
@@ -168,6 +237,31 @@ describe('SmsReviewView', () => {
     expect(StyleSheet.flatten(screen.getByTestId('review-home').props.style).alignSelf).toBe('center')
     await press('Back to home')
     expect(onHome).toHaveBeenCalledTimes(1)
+  })
+
+  it('has TalkBack hear each card that comes on top, and the count is not read a second time', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+    announce.mockClear()
+    await renderView(<Playground />)
+    await layOutCard('review-card')
+    expect(announce).not.toHaveBeenCalled()
+    await press('Skip')
+    await waitFor(() => expect(screen.getByTestId('review-count')).toHaveTextContent('2 left'))
+    await press('Undo')
+    expect(announce.mock.calls.flat()).toEqual(['Apollo Pharmacy, ₹385. 2 left', 'Swiggy Instamart, ₹642. 3 left'])
+    expect(screen.getByTestId('review-count').props.accessibilityLiveRegion).toBeUndefined()
+  })
+
+  it('has TalkBack hear that nothing is left, or why it can’t say so', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+    await renderView(<UnknownCard />)
+    announce.mockClear()
+    await screen.rerender(<ClearCanUndo />)
+    expect(announce.mock.calls.flat()).toEqual(['Queue clear. Nothing left to review.'])
+    await screen.rerender(<UnknownCard inboxFailed />)
+    announce.mockClear()
+    await screen.rerender(<InboxFailedCanUndo />)
+    expect(announce.mock.calls.flat()).toEqual(['0 left. Something went wrong'])
   })
 
   it('says that a scan found nothing new, with nothing to count or take back', async () => {

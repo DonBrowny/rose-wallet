@@ -20,6 +20,17 @@ export const styles = StyleSheet.create((theme) => ({
     paddingTop: 22,
     paddingHorizontal: theme.spacing.lg,
   },
+  spend: {
+    gap: 14,
+  },
+  category: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  categoryName: {
+    flex: 1,
+  },
   merchant: {
     marginTop: theme.spacing.xxs,
   },

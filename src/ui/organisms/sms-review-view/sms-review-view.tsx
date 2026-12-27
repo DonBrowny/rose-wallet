@@ -1,3 +1,4 @@
+import { useAnnounceTopCard } from '@/hooks/use-announce-top-card'
 import { useTapPause } from '@/hooks/use-tap-pause'
 import type { MoreSpendsOffer, ReviewSpend, SameExpenseChoice, SameExpenseQuestion } from '@/types/review-spend'
 import { Button } from '@/ui/atoms/button/button'
@@ -23,7 +24,7 @@ import { SameExpenseSheet } from '@/ui/organisms/same-expense-sheet/same-expense
 import { SEARCH_KEYBOARD_ROOM } from '@/ui/molecules/category-search/category-search'
 import type { SwipeCardHandle } from '@/ui/molecules/swipe-card/swipe-card'
 import { ToastRoom } from '@/ui/molecules/toast/toast-room'
-import { formatCount, moreSpendsSummary, moreSpendsTitle } from '@/utils/expense/more-spends-text'
+import { formatCount } from '@/utils/expense/more-spends-text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { FlashList } from '@shopify/flash-list'
 import {
@@ -38,7 +39,7 @@ import {
   RotateCw,
 } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, View } from 'react-native'
+import { View } from 'react-native'
 import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 import { CLEAR_ICON_SIZE, styles } from './sms-review-view.styles'
 
@@ -50,11 +51,13 @@ export interface SmsReviewViewProps
   spends?: ReviewSpend[]
   mode: ReviewMode
   onMode: (mode: ReviewMode) => void
-  /** How many message formats there are, and how many need review. The banner shows when some do. */
-  formats?: { toReview: number; total: number }
+  /** How many message formats need review. Once nothing is left here, a banner leads to them. */
+  formatsToReview?: number
   onOpenFormats: () => void
   /** There is an Add or a Skip to take back. */
   canUndo?: boolean
+  /** That Add or Skip, with what TalkBack hears of it before the card that comes next. */
+  done?: { told?: string } | null
   onUndo: () => void
   /** The spend the user is adding may be recorded already: the sheet asks. Null while there is nothing to ask. */
   question?: SameExpenseQuestion | null
@@ -88,6 +91,10 @@ const MODES: SegmentedOption<ReviewMode>[] = [
   { value: 'list', icon: Menu, accessibilityLabel: 'List view' },
 ]
 
+const QUEUE_CLEAR = { title: 'Queue clear', text: 'Nothing left to review.' }
+const NOTHING_NEW = { title: 'Nothing new', text: 'Rose found no new spends in your messages.' }
+const LOAD_ERROR = 'Something went wrong'
+
 /** The spends Rose read from messages, to add or skip: as a stack of cards (13) or a list (14), until none is left (15). */
 export function SmsReviewView(props: SmsReviewViewProps) {
   const { spends, mode, onMode, canUndo = false, failed = false, inboxFailed = false, smsOff = false, onBack } = props
@@ -96,12 +103,16 @@ export function SmsReviewView(props: SmsReviewViewProps) {
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null)
   const offer = offers?.[0]
   const topCard = offer ? `offer-${offer.id}` : spends?.[0]?.id
-  const offerText = offer && `${moreSpendsTitle(offer)}. ${moreSpendsSummary(offer)}`
-
-  // When it shows, and again when there are fewer of them.
-  useEffect(() => {
-    if (offerText) AccessibilityInfo.announceForAccessibility(offerText)
-  }, [offerText])
+  // After the last card, Undo stays in reach.
+  const isEnd = !failed && spends?.length === 0 && (canUndo || (scanned && !smsOff && !inboxFailed))
+  const end = canUndo ? QUEUE_CLEAR : NOTHING_NEW
+  useAnnounceTopCard({
+    mode,
+    spends,
+    offer,
+    end: isEnd ? (inboxFailed ? `0 left. ${LOAD_ERROR}` : `${end.title}. ${end.text}`) : undefined,
+    done: props.done,
+  })
 
   // The buttons stay in reach wherever the page is scrolled to, so the next card starts with its amount in view.
   useEffect(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), [topCard])
@@ -109,8 +120,7 @@ export function SmsReviewView(props: SmsReviewViewProps) {
   function body() {
     if (failed) return <LoadError onRetry={props.onRetry} />
     if (!spends) return <Loading mode={mode} />
-    // After the last card, Undo stays in reach.
-    if (spends.length === 0 && !canUndo && (smsOff || inboxFailed || !scanned)) {
+    if (spends.length === 0 && !isEnd) {
       return (
         <>
           {smsOff ? (
@@ -151,7 +161,6 @@ export function SmsReviewView(props: SmsReviewViewProps) {
                 variant='meta'
                 tone='muted'
                 tabular
-                accessibilityLiveRegion='polite'
               >
                 {`${spends.length} left`}
               </Text>
@@ -173,11 +182,13 @@ export function SmsReviewView(props: SmsReviewViewProps) {
           ) : inboxFailed ? (
             <LoadError onRetry={props.onRetry} />
           ) : (
-            <Clear
-              title={canUndo ? 'Queue clear' : 'Nothing new'}
-              text={canUndo ? 'Nothing left to review.' : 'Rose found no new spends in your messages.'}
-              onHome={props.onHome}
-            />
+            <>
+              <Clear
+                {...end}
+                onHome={props.onHome}
+              />
+              <FormatsBanner {...props} />
+            </>
           )}
           <SkippedLink {...props} />
           <ToastRoom />
@@ -235,9 +246,8 @@ function SkippedLink({ skipped = 0, onOpenSkipped }: Pick<SmsReviewViewProps, 's
   )
 }
 
-function Banners({ added, onOpenAdded, formats, onOpenFormats, smsOff, onAllowSms }: SmsReviewViewProps) {
-  const hasFormats = !!formats && formats.toReview > 0
-  if (!added && !hasFormats && !smsOff) return null
+function Banners({ added, onOpenAdded, smsOff, onAllowSms }: SmsReviewViewProps) {
+  if (!added && !smsOff) return null
 
   return (
     <View style={styles.banners}>
@@ -260,18 +270,26 @@ function Banners({ added, onOpenAdded, formats, onOpenFormats, smsOff, onAllowSm
           onPress={onOpenAdded}
         />
       ) : null}
-      {hasFormats ? (
-        <Banner
-          testID='review-formats'
-          icon={Braces}
-          title='Message formats'
-          text={`${formats.toReview} of ${formats.total} ${formats.total === 1 ? 'format' : 'formats'} still ${
-            formats.toReview === 1 ? 'needs' : 'need'
-          } your review`}
-          onPress={onOpenFormats}
-        />
-      ) : null}
     </View>
+  )
+}
+
+/** A next step for when the review is done: over the cards it took the room of the spend, and there was no time for it. */
+function FormatsBanner({
+  formatsToReview = 0,
+  onOpenFormats,
+}: Pick<SmsReviewViewProps, 'formatsToReview' | 'onOpenFormats'>) {
+  if (formatsToReview === 0) return null
+
+  return (
+    <Banner
+      testID='review-formats'
+      icon={Braces}
+      title={`${formatCount(formatsToReview)} message ${formatsToReview === 1 ? 'format' : 'formats'} to review`}
+      // Only a scan adds by itself, and only what is sure: "can".
+      text='Rose can then add spends by itself when sure'
+      onPress={onOpenFormats}
+    />
   )
 }
 
@@ -290,13 +308,27 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
   const { spends, now, categories, onSelectCategory, onCreateCategory, onAdd, onSkip } = props
   const { offers = [], onAddMore, onOneByOne } = props
   const { merchantLikeness, onAnswerMerchant } = props
+  // The spend whose "Same as Swiggy?" was answered last. After Yes, "Change" is where Yes was.
+  const [answered, setAnswered] = useState<ReviewSpend | null>(null)
+  const likeness = answered && merchantLikeness?.(answered)
+  const goneQuestion = answered && !likeness ? answered.id : null
+  const isAnswerSettled = useTapPause(`${answered?.id} ${likeness?.confirmed}`)
   // When a spend or an offer goes, what is under it takes its place, and an offer comes where the spend was that the
-  // user added. The sheet that asks about a duplicate comes and goes over the cards.
+  // user added. After No the question goes, and Skip and Add move up to it. The sheet that asks about a duplicate comes
+  // and goes over the cards.
   const isSettled = useTapPause(
-    props.question ? 'question' : `${spends.length} spends, offers ${offers.map(({ id }) => id).join()}`
+    props.question
+      ? 'question'
+      : `${spends.length} spends, offers ${offers.map(({ id }) => id).join()}, question gone ${goneQuestion}`
   )
+  // By spend, not by row: the list gives a row to another spend when one goes, and when it scrolls.
+  const [openMessages, setOpenMessages] = useState<ReadonlySet<number>>(new Set())
   const [picking, setPicking] = useState<ReviewSpend | null>(null)
   const [isPickerOpen, setIsPickerOpen] = useState(false)
+
+  function toggleMessage(id: number) {
+    setOpenMessages((open) => new Set(open.has(id) ? [...open].filter((other) => other !== id) : [...open, id]))
+  }
 
   return (
     <>
@@ -322,12 +354,18 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
               testID={`review-item-${item.index}`}
               spend={item.spend}
               now={now}
+              isMessageOpen={openMessages.has(item.spend.id)}
+              onToggleMessage={() => toggleMessage(item.spend.id)}
               onPressCategory={() => {
                 setPicking(item.spend)
                 setIsPickerOpen(true)
               }}
               likeness={merchantLikeness?.(item.spend)}
-              onAnswerMerchant={(answer) => onAnswerMerchant(item.spend, answer)}
+              onAnswerMerchant={(answer) => {
+                if (!isSettled() || !isAnswerSettled()) return
+                setAnswered(item.spend)
+                onAnswerMerchant(item.spend, answer)
+              }}
               onSkip={() => isSettled() && onSkip(item.spend)}
               onAdd={() => isSettled() && onAdd(item.spend)}
             />
@@ -371,10 +409,6 @@ function Gap() {
 }
 
 function Clear({ title, text, onHome }: { title: string; text: string; onHome: () => void }) {
-  useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(`${title}. ${text}`)
-  }, [title, text])
-
   return (
     <View
       testID='review-clear'
@@ -442,7 +476,7 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
     <EmptyState
       testID='review-error'
       icon={CircleAlert}
-      title='Something went wrong'
+      title={LOAD_ERROR}
       text='Rose couldn’t get the messages to review. Your messages are safe on this phone. Try again, and if it keeps happening, restart the app.'
       actionLabel='Try again'
       actionIcon={RotateCw}
@@ -454,7 +488,7 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
 
 function Loading({ mode }: { mode: ReviewMode }) {
   const label = 'Reading your messages'
-  const heights = mode === 'cards' ? [REVIEW_CARD_HEIGHT] : [190, 190, 190]
+  const heights = mode === 'cards' ? [REVIEW_CARD_HEIGHT] : [169, 169, 169]
 
   return (
     <SkeletonGroup
