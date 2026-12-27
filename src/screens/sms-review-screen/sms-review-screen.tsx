@@ -146,21 +146,22 @@ export function SmsReviewScreen() {
     return found?.confirmed ? found.merchant : null
   }
 
-  function rawMerchant(spend: ReviewSpend): string {
-    return queue?.find(({ smsId }) => smsId === spend.id)?.merchantRaw ?? ''
+  function queued(spend: ReviewSpend): QueuedSpend | undefined {
+    return queue?.find(({ smsId }) => smsId === spend.id)
   }
 
   function merchantLikeness(spend: ReviewSpend): MerchantLikeness | null {
-    const found = lookalike(rawMerchant(spend))
+    const found = lookalike(queued(spend)?.merchantRaw ?? '')
     return found && { name: found.merchant.name, confirmed: found.confirmed }
   }
 
   function answerMerchant(spend: ReviewSpend, answer: MerchantAnswer) {
-    const found = lookalike(rawMerchant(spend))
+    const txn = queued(spend)
+    const found = txn && lookalike(txn.merchantRaw)
     if (!found) return
     const { key, merchant } = found
     if (answer === 'different') {
-      keepApart(key, merchant.merchantId)
+      keepApart(txn, key, merchant.merchantId)
       return
     }
     setSameAs(({ [key]: _, ...others }) => (answer === 'same' ? { ...others, [key]: merchant.merchantId } : others))
@@ -243,19 +244,19 @@ export function SmsReviewScreen() {
   }
 
   async function canAdd(spend: ReviewSpend): Promise<boolean> {
-    const txn = queue?.find(({ smsId }) => smsId === spend.id)
+    const txn = queued(spend)
     return !!txn && actions.canAdd(txn, addChoice(txn, spend))
   }
 
   async function addSpend(spend: ReviewSpend): Promise<boolean> {
-    const txn = queue?.find(({ smsId }) => smsId === spend.id)
+    const txn = queued(spend)
     if (!txn) return false
     hideUndoToast()
     return tellAdded(spend, await add(txn, addChoice(txn, spend)))
   }
 
   async function skipSpend(spend: ReviewSpend): Promise<boolean> {
-    const txn = queue?.find(({ smsId }) => smsId === spend.id)
+    const txn = queued(spend)
     if (!txn) return false
     hideUndoToast()
     const isDone = await skip(txn)

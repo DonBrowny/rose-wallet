@@ -863,6 +863,50 @@ describe('a merchant whose name is new, but looks like one Rose knows', () => {
     expect(await names()).toEqual([['sunrise dairy pv', 2]])
   })
 
+  it.each(['Skip', 'Add'] as const)(
+    'is asked about again after Undo of the %s of the card with the No',
+    async (button) => {
+      await renderScreen()
+      const before = await stored()
+      await press('No, not Sunrise Dairy')
+      await settle()
+      await review(button, 1)
+      expect(ask()).toBeNull()
+
+      await press('Undo')
+      await settle()
+      expect(ask()).toBeTruthy()
+      expect(await stored()).toEqual(before)
+      expect(await local.db.select().from(merchantAliasRejections)).toEqual([])
+      // Yes works now, as if No was never said.
+      await press('Yes, same as Sunrise Dairy')
+      await review('Add', 1)
+      expect(await names()).toEqual([['sunrise dairy pv', 1]])
+    }
+  )
+
+  it('stays another merchant after Undo on another card: only the No given on that one is taken back', async () => {
+    await fileUnder('Blue Tokai Coffee', 'Food')
+    // Said in an earlier visit, about another name of the same merchant.
+    await local.db.insert(merchantAliasRejections).values({ aliasKey: 'sunrise bakery', merchantId: 1 })
+    arrive(card('700.00', 'BLUE TOKAI COFFEE RO'), 0)
+    await renderScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+    await fireEvent.press(screen.getAllByRole('button', { name: 'No, not Sunrise Dairy' })[0])
+    await settle()
+    await press('No, not Blue Tokai Coffee')
+    await settle()
+    await press(/^Skip .*₹700/)
+    await settle()
+    await press('Undo')
+    await settle()
+
+    expect(ask()).toBeNull()
+    expect(screen.getByText('Same as Blue Tokai Coffee?')).toBeTruthy()
+    const kept = await local.db.select().from(merchantAliasRejections)
+    expect(kept.map(({ aliasKey }) => aliasKey)).toEqual(['sunrise bakery', 'sunrise dairy pv'])
+  })
+
   it('asks in the list too, under each spend with that name', async () => {
     await renderScreen()
     await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))

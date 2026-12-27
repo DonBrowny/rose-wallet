@@ -1,6 +1,6 @@
 import { SMS_MATCH_STATUS, TRANSACTION_TYPE } from '@/db/schema'
 import { getDrizzleDb } from '@/services/database/db'
-import { rejectMerchantAlias } from '@/services/database/merchant-aliases-repository'
+import { forgetMerchantAliasRejections, rejectMerchantAlias } from '@/services/database/merchant-aliases-repository'
 import {
   findExpenseToAskAbout,
   saveExpense,
@@ -111,6 +111,8 @@ export function useReviewActions() {
   // The offers the user has not answered, the newest first. A ref beside the state, as for the last one.
   const [offers, setOffers] = useState<MoreOffer[]>([])
   const openOffers = useRef<MoreOffer[]>([])
+  // Each "No" to "Same as Swiggy?" given here, by the spend it was given on.
+  const saidNoOn = useRef(new Map<number, number[]>())
   // The merchants an offer was made for since this screen opened: one each, whatever the answer.
   const offeredFor = useRef(new Set<number>())
 
@@ -254,10 +256,14 @@ export function useReviewActions() {
     return add(txn, choice, { match, isSame })
   }
 
-  /** Remembers that the name with this key is not the merchant's: not asked again, here or by a statement import. */
-  function keepApart(key: string, merchantId: number): Promise<boolean> {
+  /**
+   * Remembers that the name with this key is not the merchant's: not asked again, here or by a statement import. Undo
+   * of what then happens to the spend it was said on takes it back.
+   */
+  function keepApart(txn: QueuedSpend, key: string, merchantId: number): Promise<boolean> {
     return run('Couldn’t save your answer', async () => {
-      await rejectMerchantAlias(getDrizzleDb(), key, merchantId)
+      const id = await rejectMerchantAlias(getDrizzleDb(), key, merchantId)
+      if (id !== null) saidNoOn.current.set(txn.smsId, [...(saidNoOn.current.get(txn.smsId) ?? []), id])
       await queryClient.refetchQueries({ queryKey: KNOWN_MERCHANTS_QUERY_KEY })
     })
   }
@@ -325,11 +331,14 @@ export function useReviewActions() {
       if (!reviewed) return
       const { spends: back, index = 0, isAdded, takeBack } = reviewed
 
+      // First: when what comes after fails, Undo can be done again, and there is no harm in being asked again.
+      const noes = back.flatMap(({ smsId }) => saidNoOn.current.get(smsId) ?? [])
+      if (noes.length > 0) await forgetMerchantAliasRejections(getDrizzleDb(), noes)
       await takeBack()
-      if (isAdded) {
-        refreshLedger()
-        await refetchSuggestions()
-      } else changeSkipped((spends) => spends.filter(({ smsId }) => !back.some((spend) => spend.smsId === smsId)))
+      for (const { smsId } of back) saidNoOn.current.delete(smsId)
+      if (isAdded) refreshLedger()
+      else changeSkipped((spends) => spends.filter(({ smsId }) => !back.some((spend) => spend.smsId === smsId)))
+      if (isAdded || noes.length > 0) await refetchSuggestions()
       remember(null)
       const ids = new Set(back.map(({ smsId }) => smsId))
       // An offer that was not answered goes with the Add it followed, and can come after the next one.
