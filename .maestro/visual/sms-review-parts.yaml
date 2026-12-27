@@ -83,6 +83,42 @@ tags:
       THEME: extraDark
 - runFlow:
     file: _check-story.yaml
+    label: molecules-reviewlistcard--message-open in light
+    env:
+      STORY: molecules-reviewlistcard--message-open
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-reviewlistcard--message-open in dark
+    env:
+      STORY: molecules-reviewlistcard--message-open
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-reviewlistcard--message-open in extraDark
+    env:
+      STORY: molecules-reviewlistcard--message-open
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-reviewmessage--states in light
+    env:
+      STORY: molecules-reviewmessage--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-reviewmessage--states in dark
+    env:
+      STORY: molecules-reviewmessage--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-reviewmessage--states in extraDark
+    env:
+      STORY: molecules-reviewmessage--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
     label: organisms-reviewdeck--last-card in light
     env:
       STORY: organisms-reviewdeck--last-card

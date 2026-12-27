@@ -313,8 +313,14 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
   const isSettled = useTapPause(
     props.question ? 'question' : `${spends.length} spends, offers ${offers.map(({ id }) => id).join()}`
   )
+  // By spend, not by row: the list gives a row to another spend when one goes, and when it scrolls.
+  const [openMessages, setOpenMessages] = useState<ReadonlySet<number>>(new Set())
   const [picking, setPicking] = useState<ReviewSpend | null>(null)
   const [isPickerOpen, setIsPickerOpen] = useState(false)
+
+  function toggleMessage(id: number) {
+    setOpenMessages((open) => new Set(open.has(id) ? [...open].filter((other) => other !== id) : [...open, id]))
+  }
 
   return (
     <>
@@ -340,6 +346,8 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
               testID={`review-item-${item.index}`}
               spend={item.spend}
               now={now}
+              isMessageOpen={openMessages.has(item.spend.id)}
+              onToggleMessage={() => toggleMessage(item.spend.id)}
               onPressCategory={() => {
                 setPicking(item.spend)
                 setIsPickerOpen(true)
@@ -468,7 +476,7 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
 
 function Loading({ mode }: { mode: ReviewMode }) {
   const label = 'Reading your messages'
-  const heights = mode === 'cards' ? [REVIEW_CARD_HEIGHT] : [190, 190, 190]
+  const heights = mode === 'cards' ? [REVIEW_CARD_HEIGHT] : [169, 169, 169]
 
   return (
     <SkeletonGroup

@@ -1,9 +1,10 @@
+import { TAP_PAUSE } from '@/hooks/use-tap-pause'
 import { MORE_SWIGGY } from '@/gallery/sample-more-spends'
 import { SPENDS } from '@/gallery/sample-spends'
 import { layOutCard } from '@/test-utils/swipe'
 import { talkBackStops } from '@/test-utils/talkback'
 import { composeStories } from '@storybook/react'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
 import { AccessibilityInfo, ScrollView, StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -136,6 +137,40 @@ describe('SmsReviewView', () => {
 
     await press(/^Skip Apollo Pharmacy/)
     expect(screen.getAllByRole('button', { name: /^Add / })).toHaveLength(2)
+  })
+
+  it('keeps a message in the list open while other spends go and come back, and opens no other', async () => {
+    const open = () =>
+      screen
+        .getAllByRole('button', { name: /^Message, / })
+        .filter(({ props }) => props.accessibilityState.expanded)
+        .map(({ props }) => props.accessibilityLabel.match(/to (.*)\. Ref/)[1])
+    await renderView(<Playground mode='list' />)
+    expect(open()).toEqual([])
+    await press(/^Message, .*APOLLO/)
+    expect(open()).toEqual(['APOLLO PHARM'])
+
+    // The spend above it goes, then the one below.
+    await press(/^Skip Swiggy Instamart/)
+    expect(open()).toEqual(['APOLLO PHARM'])
+    await act(() => new Promise((resolve) => setTimeout(resolve, TAP_PAUSE)))
+    await press(/^Add PVR Cinemas/)
+    expect(open()).toEqual(['APOLLO PHARM'])
+
+    // Its own row goes to nobody else.
+    await act(() => new Promise((resolve) => setTimeout(resolve, TAP_PAUSE)))
+    await press(/^Message, .*APOLLO/)
+    expect(open()).toEqual([])
+  })
+
+  it('opens no message when the spend of the open one goes and the next takes its row', async () => {
+    await renderView(<Playground mode='list' />)
+    await press(/^Message, .*SWIGGY/)
+    await press(/^Skip Swiggy Instamart/)
+    expect(screen.getAllByRole('button', { name: /^Message, / }).map(({ props }) => props.accessibilityState)).toEqual([
+      expect.objectContaining({ expanded: false }),
+      expect.objectContaining({ expanded: false }),
+    ])
   })
 
   describe('the message formats that need review', () => {

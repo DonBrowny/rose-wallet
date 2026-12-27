@@ -2,9 +2,9 @@ import type { MerchantAnswer, MerchantLikeness, ReviewSpend } from '@/types/revi
 import { Button } from '@/ui/atoms/button/button'
 import { CategoryTile } from '@/ui/atoms/category-tile/category-tile'
 import { Icon } from '@/ui/atoms/icon/icon'
-import { MessageToken } from '@/ui/atoms/message-token/message-token'
 import { Text } from '@/ui/atoms/text/text'
 import { MerchantQuestion } from '@/ui/molecules/merchant-question/merchant-question'
+import { ReviewMessage } from '@/ui/molecules/review-message/review-message'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { spendDetail } from '@/utils/sms/spend-detail'
 import { ChevronDown, Sparkles } from 'lucide-react-native'
@@ -14,6 +14,9 @@ import { CATEGORY_CHEVRON_SIZE, CATEGORY_ICON_SIZE, styles } from './review-list
 export interface ReviewListCardProps {
   spend: ReviewSpend
   now: Date
+  /** The whole message shows, not only its first line. Kept outside: a list gives the card to another spend. */
+  isMessageOpen: boolean
+  onToggleMessage: () => void
   /** The category at the foot: opens the picker. */
   onPressCategory: () => void
   /** The merchant Rose knows that this one looks like, if any. */
@@ -21,7 +24,10 @@ export interface ReviewListCardProps {
   onAnswerMerchant: (answer: MerchantAnswer) => void
   onSkip: () => void
   onAdd: () => void
-  /** The category gets `${testID}-category`, the question about the merchant `${testID}-merchant`, the buttons `${testID}-skip` and `${testID}-add`. */
+  /**
+   * The message gets `${testID}-message`, the category `${testID}-category`, the question about the merchant
+   * `${testID}-merchant`, the buttons `${testID}-skip` and `${testID}-add`.
+   */
   testID?: string
 }
 
@@ -29,6 +35,8 @@ export interface ReviewListCardProps {
 export function ReviewListCard({
   spend,
   now,
+  isMessageOpen,
+  onToggleMessage,
   onPressCategory,
   likeness,
   onAnswerMerchant,
@@ -76,8 +84,12 @@ export function ReviewListCard({
           </Text>
         </View>
       </View>
-      <MessageToken
-        parts={[{ text: spend.message }]}
+      <ReviewMessage
+        key={spend.id}
+        testID={part('message')}
+        message={spend.message}
+        isOpen={isMessageOpen}
+        onToggle={onToggleMessage}
         style={styles.message}
       />
       {likeness ? (

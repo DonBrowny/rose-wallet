@@ -1,0 +1,74 @@
+# Screen test of the review's list (#212), with messages of seven lines that arrive through Android.
+# Each spend shows one line of its message. A tap opens all of it, and it stays open while the spend above it goes and
+# comes back, and after the list was scrolled; no other message opens. Another tap closes it.
+# Older messages of the emulator's inbox may follow these three; the flow leaves them.
+#
+#   pnpm test:screens sms-review-list
+#
+# seed: standard changes-data
+# sms: review-list
+appId: com.rosewallet.app
+name: One line of each message in the review's list
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- tapOn: 'List view'
+- assertVisible:
+    id: 'review-item-0-message'
+    text: 'Message, Sent Rs.65.00'
+- assertVisible:
+    id: 'review-item-1-message'
+    text: 'Message, Sent Rs.66.00'
+- takeScreenshot: review-list
+
+- tapOn:
+    id: 'review-item-1-message'
+- assertVisible:
+    id: 'review-item-1-message'
+    text: 'Message, Sent Rs.66.00.*To SWIGGY DEMO TOWN.*'
+- assertVisible:
+    id: 'review-item-0-message'
+    text: 'Message, Sent Rs.65.00'
+- takeScreenshot: review-list-open
+- tapOn:
+    id: 'review-item-0-skip'
+- extendedWaitUntil:
+    visible:
+      id: 'review-item-0-message'
+      text: 'Message, Sent Rs.66.00.*To SWIGGY DEMO TOWN.*'
+    timeout: 15000
+- assertVisible:
+    id: 'review-item-1-message'
+    text: 'Message, Sent Rs.67.00'
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    visible:
+      id: 'review-item-1-message'
+      text: 'Message, Sent Rs.66.00.*To SWIGGY DEMO TOWN.*'
+    timeout: 15000
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          direction: UP
+          duration: 300
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          direction: DOWN
+          duration: 300
+- assertVisible:
+    id: 'review-item-0-message'
+    text: 'Message, Sent Rs.65.00'
+- assertVisible:
+    id: 'review-item-1-message'
+    text: 'Message, Sent Rs.66.00.*To SWIGGY DEMO TOWN.*'
+- tapOn:
+    id: 'review-item-1-message'
+- assertVisible:
+    id: 'review-item-1-message'
+    text: 'Message, Sent Rs.66.00'
