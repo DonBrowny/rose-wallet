@@ -1,7 +1,7 @@
 import { MANY_MORE, MORE_SWIGGY } from '@/gallery/sample-more-spends'
 import { APOLLO, LONG, NOW, PVR, SEVEN_LINES, SPENDS, SWIGGY, UNKNOWN } from '@/gallery/sample-spends'
 import { STORY_PICKER_CATEGORIES, STORY_SEARCH_CATEGORIES } from '@/gallery/story-categories'
-import type { ReviewSpend } from '@/types/review-spend'
+import type { MerchantAnswer, ReviewSpend } from '@/types/review-spend'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
@@ -230,6 +230,33 @@ export const SameMerchantList: Story = {
           : null,
   },
   decorators: narrow,
+}
+
+/** The second spend asks, so its No comes up where the first one's Skip was; after No, its own Skip is there (#211). */
+export const ListAnswers: Story = {
+  args: { mode: 'list' },
+  render: function Answered(args) {
+    const [spends, setSpends] = useState(SPENDS)
+    const [answer, setAnswer] = useState<MerchantAnswer>('unsure')
+
+    async function take(spend: ReviewSpend) {
+      setSpends((current) => current.filter(({ id }) => id !== spend.id))
+      return true
+    }
+
+    return (
+      <SmsReviewView
+        {...args}
+        spends={spends}
+        onAdd={take}
+        onSkip={take}
+        merchantLikeness={({ id }) =>
+          id === APOLLO.id && answer !== 'different' ? { name: 'Apollo', confirmed: answer === 'same' } : null
+        }
+        onAnswerMerchant={(_, given) => setAnswer(given)}
+      />
+    )
+  },
 }
 
 /** After the Add that made Rose sure: more of that merchant to add together, before the next spend (#207). */

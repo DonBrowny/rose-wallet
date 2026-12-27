@@ -308,10 +308,18 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
   const { spends, now, categories, onSelectCategory, onCreateCategory, onAdd, onSkip } = props
   const { offers = [], onAddMore, onOneByOne } = props
   const { merchantLikeness, onAnswerMerchant } = props
+  // The spend whose "Same as Swiggy?" was answered last. After Yes, "Change" is where Yes was.
+  const [answered, setAnswered] = useState<ReviewSpend | null>(null)
+  const likeness = answered && merchantLikeness?.(answered)
+  const goneQuestion = answered && !likeness ? answered.id : null
+  const isAnswerSettled = useTapPause(`${answered?.id} ${likeness?.confirmed}`)
   // When a spend or an offer goes, what is under it takes its place, and an offer comes where the spend was that the
-  // user added. The sheet that asks about a duplicate comes and goes over the cards.
+  // user added. After No the question goes, and Skip and Add move up to it. The sheet that asks about a duplicate comes
+  // and goes over the cards.
   const isSettled = useTapPause(
-    props.question ? 'question' : `${spends.length} spends, offers ${offers.map(({ id }) => id).join()}`
+    props.question
+      ? 'question'
+      : `${spends.length} spends, offers ${offers.map(({ id }) => id).join()}, question gone ${goneQuestion}`
   )
   // By spend, not by row: the list gives a row to another spend when one goes, and when it scrolls.
   const [openMessages, setOpenMessages] = useState<ReadonlySet<number>>(new Set())
@@ -353,7 +361,11 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
                 setIsPickerOpen(true)
               }}
               likeness={merchantLikeness?.(item.spend)}
-              onAnswerMerchant={(answer) => onAnswerMerchant(item.spend, answer)}
+              onAnswerMerchant={(answer) => {
+                if (!isSettled() || !isAnswerSettled()) return
+                setAnswered(item.spend)
+                onAnswerMerchant(item.spend, answer)
+              }}
               onSkip={() => isSettled() && onSkip(item.spend)}
               onAdd={() => isSettled() && onAdd(item.spend)}
             />

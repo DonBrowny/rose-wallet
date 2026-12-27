@@ -1,0 +1,43 @@
+# Screen test of a double tap in the review's list (#211, #212), on a story: a spend goes at once there, so the second tap
+# falls on what has just moved up every time. In the app that takes as long as saving does, and the second tap often comes
+# too early to prove anything.
+# - Skip, twice: one spend goes, and "No" of the next one's "Same as Apollo?", now under the finger, is no answer.
+# - No, twice: it is the answer, and Skip of that spend, which moves up to there, does nothing.
+# - Unhurried taps on the same places count.
+#
+#   pnpm test:screens sms-review-double-tap
+appId: com.rosewallet.app
+name: A double tap in the review's list
+tags:
+  - screens
+---
+# Another story first: the gallery keeps the state of one that shows already.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-smsreviewview--list
+      THEME: light
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-smsreviewview--list-answers
+      THEME: light
+- assertVisible: 'Skip Swiggy Instamart, ₹642'
+- doubleTapOn:
+    id: 'review-item-0-skip'
+    delay: 300
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertNotVisible: 'Skip Swiggy Instamart, ₹642'
+- assertVisible: 'Same as Apollo\?'
+- doubleTapOn:
+    id: 'review-item-0-merchant-no'
+    delay: 300
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertNotVisible: 'Same as Apollo\?'
+- assertVisible: 'Skip Apollo Pharmacy, ₹385'
+- tapOn:
+    id: 'review-item-0-skip'
+- assertNotVisible: 'Skip Apollo Pharmacy, ₹385'
+- assertVisible: 'Skip PVR Cinemas, ₹940'

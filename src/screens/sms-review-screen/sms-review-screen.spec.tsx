@@ -973,8 +973,11 @@ describe('a merchant whose name is new, but looks like one Rose knows', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
     await fireEvent.press(screen.getAllByRole('button', { name: 'No, not Sunrise Dairy' })[0])
     await settle()
+    // The question goes, and what is under it moves up: a tap counts once that can be seen.
+    await act(() => later(TAP_PAUSE))
     await press('No, not Blue Tokai Coffee')
     await settle()
+    await act(() => later(TAP_PAUSE))
     await press(/^Skip .*₹700/)
     await settle()
     await press('Undo')
@@ -1857,6 +1860,72 @@ describe('a tap in the list right after a spend has gone', () => {
       expect(await local.db.select().from(transactions)).toHaveLength(added + 1)
     }
   )
+
+  describe('on the question about the next spend’s merchant, which comes up under the finger', () => {
+    const no = () => screen.queryByRole('button', { name: 'No, not Sunrise Dairy' })
+    const yes = () => screen.queryByRole('button', { name: 'Yes, same as Sunrise Dairy' })
+    const rejections = () => local.db.select().from(merchantAliasRejections)
+
+    beforeEach(async () => {
+      await fileUnder('Sunrise Dairy', 'Food')
+      arrive('INR 75.00 spent on ICICI Bank Card XX0000 on 01-Dec-26 at SUNRISE DAIRY PV. Avl Lmt: INR 50,000.00.', 0.5)
+      arrive(upi('60.00', 'demostall@upi'), 0.2)
+    })
+
+    it.each([
+      ['Skip', /^Skip .*₹60/],
+      ['Add', /^Add .*₹60/],
+    ])('answers nothing right after %s, and a moment later it does', async (_, first) => {
+      await renderScreen()
+      await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+      await press(first)
+      await settle()
+      await fireEvent.press(no()!)
+      await settle()
+      await fireEvent.press(yes()!)
+      await settle()
+      expect(await rejections()).toEqual([])
+      expect(no()).toBeTruthy()
+
+      await act(() => later(TAP_PAUSE))
+      await fireEvent.press(yes()!)
+      expect(yes()).toBeNull()
+      // "Change" is now where Yes was: a second tap takes nothing back.
+      const change = () => press('Change, same as Sunrise Dairy')
+      await change()
+      expect(yes()).toBeNull()
+      await act(() => later(TAP_PAUSE))
+      await change()
+      expect(yes()).toBeTruthy()
+
+      await act(() => later(TAP_PAUSE))
+      await fireEvent.press(no()!)
+      await settle()
+      expect(await rejections()).toHaveLength(1)
+      expect(no()).toBeNull()
+      // Skip and Add have moved up to where No and Yes were.
+      const left = waiting()
+      await press(/^Skip .*₹75/)
+      await press(/^Add .*₹75/)
+      await settle()
+      expect(waiting()).toBe(left)
+      await act(() => later(TAP_PAUSE))
+      await press(/^Skip .*₹75/)
+      await settle()
+      expect(waiting()).toBe(left - 1)
+    })
+
+    it('answers at once with TalkBack on', async () => {
+      jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true)
+      await renderScreen()
+      await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+      await press(/^Skip .*₹60/)
+      await settle()
+      await fireEvent.press(no()!)
+      await settle()
+      expect(await rejections()).toHaveLength(1)
+    })
+  })
 
   it('counts at once with TalkBack on', async () => {
     jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true)
