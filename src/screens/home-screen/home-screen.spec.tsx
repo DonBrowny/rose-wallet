@@ -9,7 +9,7 @@ import {
   fetchRecentExpenses,
 } from '@/services/database/transactions-repository'
 import { countReviewedFormats, getPatterns } from '@/services/database/patterns-repository'
-import { getTakenBackSms } from '@/services/database/sms-messages-repository'
+import { getSmsLeftToUser } from '@/services/database/sms-messages-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
 import { SmsSyncService, type SyncResult } from '@/services/sms-parsing/sms-sync-service'
@@ -86,7 +86,7 @@ beforeEach(() => {
   setQueue(0)
   jest.mocked(findSureSpends).mockResolvedValue([])
   jest.mocked(getPatterns).mockResolvedValue({ active: [], rejected: [] })
-  jest.mocked(getTakenBackSms).mockResolvedValue([])
+  jest.mocked(getSmsLeftToUser).mockResolvedValue([])
   jest.mocked(getFavoriteCategories).mockResolvedValue([food, bills])
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
@@ -156,7 +156,7 @@ describe('HomeScreen', () => {
 
   it.each([
     ['Type it in', '/(shared)/manual-entry'],
-    ['Scan messages', '/(shared)/add-expense'],
+    ['Scan SMS', '/(shared)/add-expense'],
     ['Import a statement', '/(shared)/import-statement'],
   ])('opens %s from the add sheet and closes the sheet', async (option, href) => {
     await renderHome([expense(1, 1000, EARLIER)])
@@ -239,9 +239,9 @@ describe('HomeScreen', () => {
   })
 
   it.each([
-    ['the add sheet', [expense(1, 1000, EARLIER)], 'Scan messages'],
+    ['the add sheet', [expense(1, 1000, EARLIER)], 'Scan SMS'],
     ['the ways in of an empty Home', [], 'Scan your bank SMS'],
-  ])('reads them on a tap on "Scan messages", from %s', async (_, expenses, option) => {
+  ])('reads them on a tap on "Scan SMS", from %s', async (_, expenses, option) => {
     await renderHome(expenses)
     if (expenses.length > 0) await fireEvent.press(screen.getByTestId('home-add'))
     await fireEvent.press(screen.getByText(option))
@@ -257,7 +257,7 @@ describe('HomeScreen', () => {
     expect(screen.queryByText(/messages read|waiting/)).toBeNull()
 
     await fireEvent.press(screen.getByTestId('home-add'))
-    expect(screen.getByRole('button', { name: 'Scan messages, 3 waiting for review' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Scan SMS, 3 waiting for review' })).toBeTruthy()
   })
 
   it('shows the month when the waiting messages cannot be read', async () => {

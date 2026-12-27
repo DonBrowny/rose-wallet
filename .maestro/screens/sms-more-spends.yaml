@@ -1,0 +1,212 @@
+# Screen test of the offer to add more spends of a merchant (#207), with messages that arrive through Android and at
+# large text (1.3). The merchants' names are new in each run, so their counts do not depend on what the inbox still
+# holds. Rose knows neither: it learns them here.
+# - In the list: a wallet's ₹799, added twice under Utilities, makes Rose sure of that amount only. It offers the 3 more
+#   of ₹799, not the ₹512, and 2 while one of them is skipped or has another category picked. "One by one" leaves them
+#   where they are, and the offer does not come back after the next Add.
+# - In the cards: after three Adds, exactly 2 more are offered, before the next spend and its "Same as Stationery?".
+#   Undo of the Add takes the offer along, and the next Add brings it again. The second ₹140 may be the same payment,
+#   the ₹160 was reversed, and the format of the ₹170 is not approved: none is counted. The card can't be swiped. "Add
+#   2" adds them, and Undo brings both back. The offer does not return, and a new scan adds none of them.
+#
+#   pnpm test:screens sms-more-spends
+#
+# seed: review changes-data
+# sms: more-spends
+# device: font=1.3
+appId: com.rosewallet.app
+name: The review offers more spends of a merchant
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'review-card'
+
+# In the list: the wallet.
+- tapOn: 'List view'
+- tapOn: 'Category for \w+WALLET, Other'
+- tapOn:
+    id: 'recategorise-option-2'
+- tapOn: 'Move to Utilities'
+- assertVisible: 'Category for \w+WALLET, Utilities'
+- tapOn:
+    id: 'review-item-0-add'
+- extendedWaitUntil:
+    visible: 'Added \w+WALLET'
+    timeout: 15000
+- assertNotVisible:
+    id: 'review-more'
+- waitForAnimationToEnd:
+    timeout: 3000
+# A double tap adds one: the offer that takes its place is still whole.
+- doubleTapOn:
+    id: 'review-item-0-add'
+- extendedWaitUntil:
+    visible:
+      id: 'review-more'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: '3 more of ₹799 from \w+WALLET'
+- assertVisible: '₹2,397 in total · Utilities'
+- takeScreenshot: more-spends-list
+# One of them is skipped meanwhile: it offers the others. Undo brings it back into the offer.
+- tapOn:
+    id: 'review-item-0-skip'
+- extendedWaitUntil:
+    visible: '2 more of ₹799 from \w+WALLET'
+    timeout: 15000
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    visible: '3 more of ₹799 from \w+WALLET'
+    timeout: 15000
+# One with another category picked is not like the others.
+- tapOn:
+    id: 'review-item-0-category'
+- tapOn:
+    id: 'recategorise-option-3'
+- tapOn: 'Move to Shopping'
+- extendedWaitUntil:
+    visible: '2 more of ₹799 from \w+WALLET'
+    timeout: 15000
+- tapOn:
+    id: 'review-item-0-category'
+- tapOn:
+    id: 'recategorise-option-2'
+- tapOn: 'Move to Utilities'
+- extendedWaitUntil:
+    visible: '3 more of ₹799 from \w+WALLET'
+    timeout: 15000
+- tapOn:
+    id: 'review-more-one-by-one'
+- assertNotVisible:
+    id: 'review-more'
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'review-item-0-add'
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Added \w+WALLET'
+- assertNotVisible:
+    id: 'review-more'
+
+# In the cards. The wallet's other three first.
+- tapOn: 'Card view'
+- assertVisible: '₹799'
+- tapOn:
+    id: 'review-skip'
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'review-skip'
+- extendedWaitUntil:
+    visible: '₹512'
+    timeout: 15000
+- tapOn:
+    id: 'review-skip'
+- extendedWaitUntil:
+    visible: '₹130'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Food & dining'
+    direction: DOWN
+- tapOn: 'Food & dining'
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: '₹120'
+    timeout: 15000
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: '₹110'
+    timeout: 15000
+- copyTextFrom:
+    id: 'review-count'
+- evalScript: ${output.beforeLast = parseInt(maestro.copiedText)}
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible:
+      id: 'review-more'
+    timeout: 15000
+- assertVisible: '2 more from \w+THALI'
+- assertVisible: '₹290 in total · Food & dining'
+- assertNotVisible: 'and \d+ more'
+- assertNotVisible:
+    id: 'review-skip'
+- assertNotVisible: 'Same as Stationery\?'
+- takeScreenshot: more-spends-cards
+- tapOn:
+    id: 'review-undo'
+- extendedWaitUntil:
+    visible: '₹110'
+    timeout: 15000
+- assertNotVisible:
+    id: 'review-more'
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: '2 more from \w+THALI'
+    timeout: 15000
+# A swipe does nothing.
+- swipe:
+    from:
+      id: 'review-more'
+    direction: RIGHT
+- swipe:
+    from:
+      id: 'review-more'
+    direction: LEFT
+- assertVisible:
+    id: 'review-more'
+- assertVisible:
+    id: 'review-count'
+    text: ${(output.beforeLast - 1) + ' left'}
+
+# Tapped twice, it adds them once, and the second tap does not add the next card.
+- doubleTapOn:
+    id: 'review-more-add'
+- extendedWaitUntil:
+    visible: 'Added 2 from \w+THALI'
+    timeout: 15000
+- takeScreenshot: more-spends-added
+- assertVisible:
+    id: 'review-count'
+    text: ${(output.beforeLast - 3) + ' left'}
+- scrollUntilVisible:
+    element: 'Same as Stationery\?'
+    direction: DOWN
+# The message lies above the buttons, not on them.
+- assertVisible:
+    id: 'review-skip'
+- assertVisible:
+    id: 'review-add'
+
+- tapOn:
+    id: 'review-undo'
+- extendedWaitUntil:
+    visible:
+      id: 'review-count'
+      text: ${(output.beforeLast - 1) + ' left'}
+    timeout: 15000
+- assertNotVisible:
+    id: 'review-more'
+- assertNotVisible:
+    id: 'review-added'
+- back
+
+# A new scan leaves them to the user.
+- runFlow: _scan.yaml
+- assertNotVisible:
+    id: 'scan-result-title'
+- assertVisible:
+    id: 'review-count'
+    text: ${(output.beforeLast - 1) + ' left'}
+- assertVisible: '₹75'

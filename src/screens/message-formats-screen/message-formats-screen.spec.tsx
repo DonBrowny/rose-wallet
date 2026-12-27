@@ -144,39 +144,55 @@ describe('MessageFormatsScreen', () => {
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
   })
 
-  it('scans by itself, once, when there are no formats yet', async () => {
+  it('reads nothing when it opens for the first time, until Scan SMS', async () => {
+    storage.remove(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)
     stored = []
     found = [DEBIT]
     await renderScreen()
+    expect(screen.getByText('Scan your messages')).toBeTruthy()
+    expect(scan).not.toHaveBeenCalled()
 
+    // Nor when it opens again.
+    await screen.unmount()
+    await renderScreen()
+    expect(scan).not.toHaveBeenCalled()
+
+    await press('Scan SMS')
     expect(scan).toHaveBeenCalledTimes(1)
     expect(cards()).toHaveLength(1)
+    expect(screen.queryByText('Scan SMS')).toBeNull()
   })
 
-  it('scans by itself when messages were never scanned, as after an update', async () => {
+  it('reads nothing when there are formats but no scan yet, as after an update, until Scan SMS', async () => {
     storage.remove(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)
     await renderScreen()
-
-    expect(scan).toHaveBeenCalledTimes(1)
     expect(cards()).toHaveLength(3)
+    expect(scan).not.toHaveBeenCalled()
+
+    await press(/Scan SMS$/)
+    expect(scan).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('formats-not-scanned')).toBeNull()
   })
 
   it('shows the scan while it runs, never the empty state', async () => {
     stored = []
     scan.mockReturnValue(new Promise(() => {}))
     await renderScreen()
+    await press('Scan SMS')
 
     expect(screen.getByLabelText('Looking for formats in your messages')).toBeTruthy()
     expect(screen.queryByText('No message formats yet')).toBeNull()
   })
 
   it('says when a scan found nothing, and scans again when asked', async () => {
+    storage.remove(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)
     stored = []
     await renderScreen()
+    await press('Scan SMS')
     expect(screen.getByText('No message formats yet')).toBeTruthy()
 
     found = [DEBIT]
-    await press('Scan again')
+    await press('Scan SMS')
     expect(cards()).toHaveLength(1)
   })
 
@@ -185,6 +201,7 @@ describe('MessageFormatsScreen', () => {
     found = [DEBIT]
     scan.mockRejectedValueOnce(new Error('Failed to read SMS'))
     await renderScreen()
+    await press('Scan SMS')
     expect(screen.getByText('Something went wrong')).toBeTruthy()
 
     await press('Try again')
@@ -201,7 +218,7 @@ describe('MessageFormatsScreen', () => {
       throw new Error('SMS permission not granted')
     })
     await renderScreen()
-    if (formats.length) await press('Rescan messages')
+    await press(formats.length ? 'Rescan messages' : 'Scan SMS')
 
     expect(scan).toHaveBeenCalledTimes(1)
     expect(screen.getByText(/^SMS access is off/)).toBeTruthy()
@@ -266,10 +283,13 @@ describe('MessageFormatsScreen', () => {
     })
 
     it('shows the tip once the first scan has found a format', async () => {
+      storage.remove(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)
       stored = []
       found = [DEBIT]
       await renderScreen()
+      expect(screen.queryByTestId('formats-tour-tip')).toBeNull()
 
+      await press('Scan SMS')
       expect(screen.getByTestId('formats-tour-tip')).toBeTruthy()
     })
 

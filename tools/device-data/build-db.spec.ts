@@ -1,4 +1,5 @@
 import * as schema from '@/db/schema'
+import { merchants } from '@/db/schema'
 import { getFavoriteCategories } from '@/services/database/categories-repository'
 import { getDrizzleDb } from '@/services/database/db'
 import { fetchMessageFormats } from '@/services/database/message-formats-repository'
@@ -10,10 +11,13 @@ import {
   fetchRecentExpenses,
 } from '@/services/database/transactions-repository'
 import { recomputeStaleGroupingPatterns } from '@/services/migrations/normalizer-recompute-migration'
+import { SMSDataExtractor } from '@/services/sms-parsing/sms-data-extractor-service'
 import { findSureSpends } from '@/services/transaction-ingest/find-sure-spends'
+import { loadKnownMerchants } from '@/services/transaction-ingest/known-merchants'
 import { paceState } from '@/theme/pace'
 import { monthDays } from '@/utils/date/month-days'
 import { summarizeMonth } from '@/utils/expense/summarize-month'
+import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
 import { drizzle } from 'drizzle-orm/expo-sqlite/driver'
 import * as fs from 'fs'
@@ -21,7 +25,7 @@ import { DatabaseSync } from 'node:sqlite'
 import * as os from 'os'
 import * as path from 'path'
 import { buildDatabase } from './build-db'
-import type { TestSms } from './device'
+import { fillIn, type TestSms } from './device'
 import { lastAppliedMigration, readJournal } from './migrations'
 import { expoSqliteOn } from './node-expo-sqlite'
 import { paceSpend } from './pace-target'
@@ -29,6 +33,7 @@ import { seedData, type Seed } from './seed-types'
 import { SEEDS } from './seeds'
 import { BEFORE_CATEGORY_LOOKS, legacyCategories } from './seeds/legacy-categories'
 import { messageFormats } from './seeds/message-formats'
+import { review } from './seeds/review'
 import { PACE_BUDGET, paceAhead, paceOn, paceUnder, splitAmount } from './seeds/pace'
 import { sixMonths } from './seeds/six-months'
 import { standard } from './seeds/standard'
@@ -226,12 +231,108 @@ describe('sure-spends seed, read by the app', () => {
         { amount: 140, merchantRaw: 'DEMO TIFFIN' },
       ])
       expect((await findSureSpends(app, spends)).map(({ sure }) => sure)).toEqual([
-        { merchantId: 2, namesakeIds: [2], categoryId: 2 },
+        { merchantId: 2, namesakeIds: [2], categoryId: 2, isAnyAmount: false },
         null,
         null,
-        { merchantId: 1, namesakeIds: [1], categoryId: 1 },
+        { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
       ])
       expect(await fetchExpensesByMonth(app, now.getFullYear(), now.getMonth())).toEqual([])
     }
   )
+})
+
+describe('review seed, read by the app', () => {
+  const NOW = new Date(2026, 11, 27, 12)
+  /** The spends of a message set, newest first, as triage reads them with the seed's format. */
+  async function spendsOf(name: string) {
+    const file = path.join(__dirname, `../../.maestro/sms/${name}.json`)
+    const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+    const sms = messages.map(({ sender, body }, index) => ({
+      id: String(index),
+      body: fillIn(body, NOW.getTime()),
+      address: sender,
+      date: NOW.getTime() + index,
+      read: true,
+      type: 1,
+    }))
+    const { active } = await getPatterns()
+    const { extracted, candidates } = triageSms(sms, {
+      activeCandidates: toMatchCandidates(active),
+      rejectedCandidates: [],
+    })
+    return {
+      read: extracted.map(({ amount, merchantRaw = '' }) => [
+        amount,
+        merchantRaw.replace(/^[A-Z]{4}(?=[A-Z]{4,}$)/, ''),
+      ]),
+      unread: candidates.map(({ sms: { body } }) => SMSDataExtractor.extract(body, 'expense')),
+      names: extracted.map(({ merchantRaw = '' }) => merchantRaw),
+    }
+  }
+
+  it('reads what sms-more-spends.yaml counts on: the reversed payment is not read by the format', async () => {
+    asAppDb(build(review, NOW))
+    const { read, unread } = await spendsOf('more-spends')
+    expect(read.toReversed()).toEqual([
+      ...[1, 2, 3, 4, 5].map(() => [799, 'WALLET']),
+      [512, 'WALLET'],
+      [130, 'THALI'],
+      [120, 'THALI'],
+      [110, 'THALI'],
+      [75, 'STATIONERY MART'],
+      [140, 'THALI'],
+      [150, 'THALI'],
+      [140, 'THALI'],
+      // By a format that is still to review: only that keeps it out.
+      [170, 'THALI'],
+    ])
+    expect(unread.map(({ amount, merchant }) => [amount?.value, merchant?.trim().slice(4)])).toEqual([[160, 'THALI']])
+  })
+
+  it.each(['recorded-already', 'skipped-spends', 'more-spends'])(
+    'asks about no merchant of %s but the one that is meant to look like Stationery',
+    async (name) => {
+      const app = asAppDb(build(review, NOW))
+      const { names } = await spendsOf(name)
+      expect(names.length).toBeGreaterThan(4)
+      for (const merchant of new Set(names)) {
+        await app.insert(merchants).values({ name: merchant })
+      }
+      const known = await loadKnownMerchants(app)
+      for (const merchant of names) {
+        const asked = merchant === 'STATIONERY MART' ? ['Stationery'] : []
+        expect(known.suggest(merchantLookupKey(merchant)!).map((other) => other.name)).toEqual(asked)
+      }
+    }
+  )
+
+  it('has each spend of recorded-already meet its own expense', async () => {
+    asAppDb(build(review, NOW))
+    const { read, unread } = await spendsOf('recorded-already')
+    expect(read.toReversed()).toEqual([
+      [201, 'SUNRISE DAIRY'],
+      [202, 'DEMO CANTEEN'],
+      [203, 'DEMO GYM'],
+      [204, 'DEMO CINEMA'],
+      [208, 'DEMO DINER'],
+      [205, 'CORNER SHOP'],
+    ])
+    expect(unread.map(({ amount, merchant }) => [amount?.value, merchant?.trim()]).reverse()).toEqual([
+      [206, 'DEMO PRESS'],
+      [206, 'DEMO PRESS'],
+      [207, undefined],
+      [207, undefined],
+      [206, 'DEMO PRESS'],
+    ])
+  })
+
+  it('reads the long messages without a format, for sms-review-large-text.yaml', async () => {
+    asAppDb(build(standard, NOW))
+    const { read, unread } = await spendsOf('long-messages')
+    expect(read).toEqual([])
+    expect(unread.map(({ amount, merchant }) => [amount?.value, merchant?.trim()])).toEqual([
+      [732, expect.stringMatching(/^[A-Z]{4}TAILOR$/)],
+      [731, expect.stringMatching(/^[A-Z]{4}LAUNDRY$/)],
+    ])
+  })
 })

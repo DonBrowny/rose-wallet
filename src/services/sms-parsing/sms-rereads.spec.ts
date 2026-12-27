@@ -1,9 +1,10 @@
 import { PATTERN_STATUS, smsMessages, transactions } from '@/db/schema'
 import { fetchMessageFormats, setMessageFormatStatus } from '@/services/database/message-formats-repository'
-import { saveExpense, undoSaveExpense } from '@/services/database/save-expense'
+import { undoSaveExpense } from '@/services/database/save-expense'
 import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
 import { deleteTransaction } from '@/services/database/transactions-repository'
 import { PatternDiscoveryService } from '@/services/sms-parsing/pattern-discovery-service'
+import { saveExpenseAnswered } from '@/test-utils/save-answered'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import type { ReviewTxn } from '@/types/sms-parsing'
 import { encryptText, setEncryptionSecret } from '@/utils/crypto/secure-text'
@@ -53,19 +54,16 @@ async function scanned() {
 }
 const amounts = async () => (await scanned()).spends.map(({ amount }) => amount)
 const add = (txn: ReviewTxn) =>
-  saveExpense(
-    {
-      smsId: txn.smsId,
-      smsDate: txn.date,
-      smsSender: txn.sender,
-      smsBody: txn.body,
-      merchantName: txn.merchantRaw,
-      categoryName: 'Food & dining',
-      isCategoryPicked: false,
-      amount: txn.amount,
-    },
-    { confirmSameTransaction: async () => true }
-  )
+  saveExpenseAnswered({
+    smsId: txn.smsId,
+    smsDate: txn.date,
+    smsSender: txn.sender,
+    smsBody: txn.body,
+    merchantName: txn.merchantRaw,
+    categoryName: 'Food & dining',
+    isCategoryPicked: false,
+    amount: txn.amount,
+  })
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })

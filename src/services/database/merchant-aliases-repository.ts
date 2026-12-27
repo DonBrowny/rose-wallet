@@ -59,9 +59,26 @@ export async function getMerchantAliasRejections(db: MerchantAliasDb): Promise<M
   return db.select().from(merchantAliasRejections)
 }
 
-/** Remember that `aliasKey` is not a name of this merchant: the user said so. */
-export async function rejectMerchantAlias(db: MerchantAliasDb, aliasKey: string, merchantId: number): Promise<void> {
-  await db.insert(merchantAliasRejections).values({ aliasKey, merchantId }).onConflictDoNothing()
+/**
+ * Remember that `aliasKey` is not a name of this merchant: the user said so. Resolves to the id of the answer, for
+ * forgetMerchantAliasRejections, or null when they had said it before.
+ */
+export async function rejectMerchantAlias(
+  db: MerchantAliasDb,
+  aliasKey: string,
+  merchantId: number
+): Promise<number | null> {
+  const [row] = await db
+    .insert(merchantAliasRejections)
+    .values({ aliasKey, merchantId })
+    .onConflictDoNothing()
+    .returning({ id: merchantAliasRejections.id })
+  return row?.id ?? null
+}
+
+/** Takes these answers of rejectMerchantAlias back: the user may be asked again. */
+export async function forgetMerchantAliasRejections(db: MerchantAliasDb, ids: readonly number[]): Promise<void> {
+  await db.delete(merchantAliasRejections).where(inArray(merchantAliasRejections.id, [...ids]))
 }
 
 /**

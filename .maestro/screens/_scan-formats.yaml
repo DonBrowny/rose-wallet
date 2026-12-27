@@ -1,0 +1,14 @@
+# On Message formats before the first scan: it reads no message until "Scan SMS" is tapped (#207), then shows the
+# formats.
+appId: com.rosewallet.app
+name: Scan for message formats
+---
+- extendedWaitUntil:
+    visible: 'Scan your messages'
+    timeout: 15000
+- tapOn:
+    id: 'formats-empty-action'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-summary'
+    timeout: 60000

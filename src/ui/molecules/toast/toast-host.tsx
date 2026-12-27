@@ -1,3 +1,4 @@
+import { useScreenReaderEnabled } from '@/hooks/use-screen-reader-enabled'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native'
 import { create } from 'zustand'
@@ -45,24 +46,6 @@ export function hideToast(id?: number) {
  */
 export function useToastInset(): number {
   return useToastStore((state) => (state.toast && state.height > 0 ? state.height + TOAST_GAP_ABOVE : 0))
-}
-
-function useScreenReaderEnabled(): boolean {
-  const [isEnabled, setIsEnabled] = useState(false)
-
-  useEffect(() => {
-    let isMounted = true
-    AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
-      if (isMounted) setIsEnabled(enabled)
-    })
-    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setIsEnabled)
-    return () => {
-      isMounted = false
-      subscription.remove()
-    }
-  }, [])
-
-  return isEnabled
 }
 
 /**

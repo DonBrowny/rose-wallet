@@ -13,9 +13,9 @@ export interface SureSms {
 }
 
 /**
- * The spends a scan may add without asking: those that nothing in the ledger, no spend the user took back, and none
- * before them in the list may be. A scan asks about every match an SMS or a statement would have, certain or not, and
- * about two more:
+ * The spends a scan may add without asking: those that nothing in the ledger, no spend the user took back or skipped,
+ * and none before them in the list may be. A scan asks about every match an SMS or a statement would have, certain or
+ * not, and about two more:
  * - a reference shared with a transaction of another amount or direction: a refund, or a number read wrong;
  * - the same merchant, amount and day with another reference. A bank and a wallet each give one payment a number of
  *   their own, and counting it twice is worse than a question. Two accounts that differ are two payments.
@@ -25,18 +25,18 @@ export interface SureSms {
 export async function withoutPossibleDuplicates<Spend extends SureSms>(
   db: AppDb,
   spends: readonly Spend[],
-  takenBack: readonly SmsTransaction[]
+  leftToUser: readonly SmsTransaction[]
 ): Promise<Spend[]> {
   if (spends.length === 0) return []
   const rows = spends.map(({ sms }) => prepareRow(toIngestRow(sms)))
   const known = new Lookup(await loadExisting(db, rows, DEFAULT_REVIEW_WINDOW_DAYS))
 
-  const takenRows = takenBack.map((sms) => prepareRow(toIngestRow(sms)))
+  const leftRows = leftToUser.map((sms) => prepareRow(toIngestRow(sms)))
   const merchants = await findMerchants(
     db,
-    takenRows.flatMap(({ merchantKey }) => merchantKey ?? [])
+    leftRows.flatMap(({ merchantKey }) => merchantKey ?? [])
   )
-  for (const row of takenRows) known.add(asExisting(row, merchants.get(row.merchantKey ?? '')?.merchantId ?? null))
+  for (const row of leftRows) known.add(asExisting(row, merchants.get(row.merchantKey ?? '')?.merchantId ?? null))
 
   return spends.filter(({ sure }, index) => {
     const row = rows[index]

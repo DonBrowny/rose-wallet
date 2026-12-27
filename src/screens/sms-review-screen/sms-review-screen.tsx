@@ -4,27 +4,33 @@ import { useCategoryUsage } from '@/hooks/use-category-usage'
 import { useKnownMerchants } from '@/hooks/use-known-merchants'
 import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
-import { useReviewActions } from '@/hooks/use-review-actions'
+import { useReviewActions, type AddOutcome, type MoreOffer } from '@/hooks/use-review-actions'
 import { useScanAdditions } from '@/hooks/use-scan-additions'
 import { forgetScan, useScanMessages, useScanStore } from '@/hooks/use-scan-messages'
 import { useSmsAccess } from '@/hooks/use-sms-access'
+import { useSkippedSpends } from '@/hooks/use-skipped-spends'
 import { useSMSTransactions } from '@/hooks/use-sms-transactions'
 import { useTakeBackScanned } from '@/hooks/use-take-back-scanned'
 import { useToday } from '@/hooks/use-today'
 import type { QueuedSpend } from '@/services/sms-parsing/review-queue'
-import type { MerchantAnswer, MerchantLikeness, ReviewSpend } from '@/types/review-spend'
+import type {
+  MerchantAnswer,
+  MerchantLikeness,
+  MoreSpendsOffer,
+  ReviewSpend,
+  SameExpenseChoice,
+  SameExpenseQuestion,
+} from '@/types/review-spend'
 import { hideToast, showToast } from '@/ui/molecules/toast/toast-host'
 import { ScanResultView } from '@/ui/organisms/scan-result-view/scan-result-view'
 import { SmsReviewView, type ReviewMode } from '@/ui/organisms/sms-review-view/sms-review-view'
-import { OTHER_LOOK } from '@/utils/category/category-look'
-import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
+import { formatCount } from '@/utils/expense/more-spends-text'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackHandler } from 'react-native'
-
-const OTHER = 'Other'
+import { knownMerchant, toReviewSpend } from './to-review-spend'
 
 /** How long the review leads back to what the last scan added. */
 const ADDED_OFFERED_FOR = 24 * 60 * 60 * 1000
@@ -49,6 +55,7 @@ export function SmsReviewScreen() {
   const { status, hasAdded } = useScanStore()
   const scan = useScanMessages()
   const additions = useScanAdditions()
+  const { data: skipped = [] } = useSkippedSpends()
   const takeBack = useTakeBackScanned()
   // The steps opened here, the last one in view. With none, the screen shows how the scan went: the result when it added
   // spends, else the review.
@@ -59,7 +66,8 @@ export function SmsReviewScreen() {
   const usage = useCategoryUsage()
   const categories = usePickerCategories()
   const createCategory = useCreatePickerCategory()
-  const { add, skip, keepApart, undo, canUndo } = useReviewActions()
+  const { add, skip, keepApart, undo, canUndo, offers, addMore, closeOffer, closeOffers, ...actions } =
+    useReviewActions()
   const [mode, setMode] = useState<ReviewMode>('cards')
   // The categories picked here, by message.
   const [picked, setPicked] = useState<Record<number, number>>({})
@@ -110,6 +118,8 @@ export function SmsReviewScreen() {
 
   function scanAgain() {
     setSteps([])
+    // The scan adds what Rose is sure about by itself.
+    closeOffers()
     scan()
   }
 
@@ -136,61 +146,136 @@ export function SmsReviewScreen() {
     return found?.confirmed ? found.merchant : null
   }
 
-  function rawMerchant(spend: ReviewSpend): string {
-    return queue?.find(({ smsId }) => smsId === spend.id)?.merchantRaw ?? ''
+  function queued(spend: ReviewSpend): QueuedSpend | undefined {
+    return queue?.find(({ smsId }) => smsId === spend.id)
   }
 
   function merchantLikeness(spend: ReviewSpend): MerchantLikeness | null {
-    const found = lookalike(rawMerchant(spend))
+    const found = lookalike(queued(spend)?.merchantRaw ?? '')
     return found && { name: found.merchant.name, confirmed: found.confirmed }
   }
 
   function answerMerchant(spend: ReviewSpend, answer: MerchantAnswer) {
-    const found = lookalike(rawMerchant(spend))
+    const txn = queued(spend)
+    const found = txn && lookalike(txn.merchantRaw)
     if (!found) return
     const { key, merchant } = found
     if (answer === 'different') {
-      keepApart(key, merchant.merchantId)
+      keepApart(txn, key, merchant.merchantId)
       return
     }
     setSameAs(({ [key]: _, ...others }) => (answer === 'same' ? { ...others, [key]: merchant.merchantId } : others))
   }
 
   function toSpend(txn: QueuedSpend): ReviewSpend {
-    const key = merchantLookupKey(txn.merchantRaw)
-    const merchant = (key && merchants.data?.find(key)) || confirmedMerchant(txn.merchantRaw)
-    const categoryId = picked[txn.smsId] ?? txn.guessId ?? merchant?.categoryId
+    const merchant = knownMerchant(txn, merchants.data) ?? confirmedMerchant(txn.merchantRaw)
+    return toReviewSpend(txn, { merchant, categories, pickedId: picked[txn.smsId] })
+  }
+
+  function toQuestion({ txn, choice, match }: NonNullable<typeof actions.question>): SameExpenseQuestion {
     return {
-      id: txn.smsId,
-      merchant: merchant?.name || txn.merchantRaw || UNKNOWN_MERCHANT,
-      amount: txn.amount,
-      date: new Date(txn.date),
-      sender: txn.sender,
-      message: txn.body,
-      category: categories.find(({ id }) => id === categoryId) ??
-        categories.find(({ name }) => name === OTHER) ?? { id: null, name: OTHER, look: OTHER_LOOK },
+      spend: toSpend(txn),
+      isCategoryPicked: choice.isCategoryPicked,
+      recorded: {
+        id: match.existingId,
+        merchant: match.merchantName,
+        category: match.categoryName,
+        amount: match.amount,
+        date: match.occurredAt,
+        source: match.source,
+        isDeleted: match.isDeleted,
+      },
+    }
+  }
+  const question = actions.question && toQuestion(actions.question)
+
+  /** Those of an offer that the user has picked another category for here: they are not like the others. */
+  function pickedApart({ more }: MoreOffer): Set<number> {
+    const ids = more?.spends.map(({ sms }) => sms.smsId) ?? []
+    return new Set(ids.filter((id) => picked[id] !== undefined && picked[id] !== more?.categoryId))
+  }
+
+  function toOffer(offer: MoreOffer): MoreSpendsOffer[] {
+    const { after, more } = offer
+    // Until the spend just added has left the queue, its card is still on top; and it is back there after Undo.
+    if (!queue || !more || queue.some(({ smsId }) => smsId === after.smsId)) return []
+    const apart = pickedApart(offer)
+    const spends = more.spends.map(({ spend }) => spend).filter(({ smsId }) => !apart.has(smsId))
+    if (spends.length < 2) return []
+    const [{ merchantRaw }] = spends
+    const next = queue.findIndex(({ date, smsId }) => date < after.date || (date === after.date && smsId < after.smsId))
+    const category = categories.find(({ id }) => id === more.categoryId)
+    if (!category) return []
+    return [
+      {
+        id: after.smsId,
+        merchant: merchants.data?.find(merchantLookupKey(merchantRaw) ?? '')?.name || merchantRaw,
+        count: spends.length,
+        total: Math.round(spends.reduce((total, { amount }) => total + amount, 0) * 100) / 100,
+        amount: more.amount,
+        category,
+        latest: spends.slice(0, 3).map(({ smsId, date, amount }) => ({ id: smsId, date: new Date(date), amount })),
+        position: next === -1 ? queue.length : next,
+      },
+    ]
+  }
+
+  async function addTogether({ id, merchant }: MoreSpendsOffer) {
+    const offer = offers.find(({ after }) => after.smsId === id)
+    if (!offer) return
+    hideUndoToast()
+    const count = await addMore(offer, pickedApart(offer))
+    if (count === 0) return
+    tellWithUndo(`Added ${formatCount(count)} from ${merchant}`)
+  }
+
+  /** With Undo in the list, which has none of its own, as the cards do. */
+  function tellWithUndo(message: string) {
+    const action = mode === 'list' ? { label: 'Undo', onPress: () => undo({ toFront: false }) } : undefined
+    undoToast.current = showToast({ message, action })
+  }
+
+  function addChoice(txn: QueuedSpend, spend: ReviewSpend) {
+    return {
+      categoryName: spend.category.name,
+      isCategoryPicked: picked[txn.smsId] !== undefined,
+      sameAsMerchantId: confirmedMerchant(txn.merchantRaw)?.merchantId,
     }
   }
 
-  async function review(spend: ReviewSpend, action: 'add' | 'skip'): Promise<boolean> {
-    const txn = queue?.find(({ smsId }) => smsId === spend.id)
+  async function canAdd(spend: ReviewSpend): Promise<boolean> {
+    const txn = queued(spend)
+    return !!txn && actions.canAdd(txn, addChoice(txn, spend))
+  }
+
+  async function addSpend(spend: ReviewSpend): Promise<boolean> {
+    const txn = queued(spend)
     if (!txn) return false
     hideUndoToast()
-    const isDone = await (action === 'add'
-      ? add(txn, {
-          categoryName: spend.category.name,
-          isCategoryPicked: picked[txn.smsId] !== undefined,
-          sameAsMerchantId: confirmedMerchant(txn.merchantRaw)?.merchantId,
-        })
-      : skip(txn))
-    // The list has no Undo of its own, as the cards do.
-    if (isDone && mode === 'list') {
-      undoToast.current = showToast({
-        message: `${action === 'add' ? 'Added' : 'Skipped'} ${spend.merchant}`,
-        action: { label: 'Undo', onPress: () => undo({ toFront: false }) },
-      })
-    }
+    return tellAdded(spend, await add(txn, addChoice(txn, spend)))
+  }
+
+  async function skipSpend(spend: ReviewSpend): Promise<boolean> {
+    const txn = queued(spend)
+    if (!txn) return false
+    hideUndoToast()
+    const isDone = await skip(txn)
+    if (isDone && mode === 'list') tellWithUndo(`Skipped ${spend.merchant}`)
     return isDone
+  }
+
+  async function answerQuestion(choice: SameExpenseChoice) {
+    if (!question) return
+    hideUndoToast()
+    tellAdded(question.spend, await actions.answerQuestion(choice === 'same'))
+  }
+
+  /** Says what an Add did, and gives whether it did something. In the cards a new expense needs no words. */
+  function tellAdded(spend: ReviewSpend, outcome: AddOutcome | null): boolean {
+    if (outcome === 'recorded') tellWithUndo('Already recorded')
+    else if (outcome === 'stays-deleted') tellWithUndo('It stays deleted')
+    else if (outcome === 'added' && mode === 'list') tellWithUndo(`Added ${spend.merchant}`)
+    return outcome !== null
   }
 
   async function allowSms() {
@@ -238,8 +323,18 @@ export function SmsReviewScreen() {
       merchantLikeness={merchantLikeness}
       onAnswerMerchant={answerMerchant}
       onCreateCategory={createCategory}
-      onAdd={(spend) => review(spend, 'add')}
-      onSkip={(spend) => review(spend, 'skip')}
+      canAdd={canAdd}
+      onAdd={addSpend}
+      onSkip={skipSpend}
+      question={question}
+      onAnswerQuestion={answerQuestion}
+      onCloseQuestion={actions.closeQuestion}
+      offers={offers.flatMap(toOffer)}
+      onAddMore={addTogether}
+      onOneByOne={({ id }) => {
+        const offer = offers.find(({ after }) => after.smsId === id)
+        if (offer) closeOffer(offer)
+      }}
       canUndo={canUndo}
       onUndo={() => {
         hideUndoToast()
@@ -269,6 +364,8 @@ export function SmsReviewScreen() {
           : undefined
       }
       onOpenAdded={() => open('result')}
+      skipped={skipped.length}
+      onOpenSkipped={() => router.push('/(shared)/skipped-spends')}
       onBack={canStepBack ? stepBack : () => router.back()}
       onHome={() => router.dismissTo('/')}
     />

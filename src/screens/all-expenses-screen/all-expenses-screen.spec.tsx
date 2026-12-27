@@ -133,7 +133,7 @@ describe('AllExpensesScreen', () => {
 
   it.each([
     ['Type it in', '/(shared)/manual-entry'],
-    ['Scan messages', '/(shared)/add-expense'],
+    ['Scan SMS', '/(shared)/add-expense'],
     ['Import a statement', '/(shared)/import-statement'],
   ])('opens %s from the add sheet and closes the sheet', async (option, href) => {
     jest.mocked(fetchExpensesByMonth).mockResolvedValue([])
@@ -144,8 +144,8 @@ describe('AllExpensesScreen', () => {
 
     expect(mockRouter.push).toHaveBeenCalledWith(href)
     expect(screen.queryByText(option)).toBeNull()
-    // Only "Scan messages" reads the phone's messages.
-    expect(scanMessages).toHaveBeenCalledTimes(option === 'Scan messages' ? 1 : 0)
+    // Only "Scan SMS" reads the phone's messages.
+    expect(scanMessages).toHaveBeenCalledTimes(option === 'Scan SMS' ? 1 : 0)
   })
 
   it('says on the add sheet how many spends wait', async () => {
@@ -153,6 +153,6 @@ describe('AllExpensesScreen', () => {
     jest.mocked(fetchReviewQueue).mockResolvedValue([{}, {}] as QueuedSpend[])
     await renderScreen()
     await fireEvent.press(screen.getByTestId('expenses-add'))
-    expect(screen.getByRole('button', { name: 'Scan messages, 2 waiting for review' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Scan SMS, 2 waiting for review' })).toBeTruthy()
   })
 })

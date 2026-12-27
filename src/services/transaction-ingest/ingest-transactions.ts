@@ -10,6 +10,7 @@ import {
   reconcileTransactions,
   type DuplicateConfidence,
   type ExistingTransaction,
+  type ReconcileDecision,
   type ReconcileTransaction,
   type ReconcileWarning,
   type TransactionFill,
@@ -48,11 +49,17 @@ export interface PlanOptions {
   windowDays?: number
   /** Days apart a `possible` pair, for the user to confirm, may be. Default 3. */
   reviewWindowDays?: number
+  /**
+   * A deleted transaction matches only a row that no other one matches. By default they match alike, so importing a
+   * statement again never brings a deleted one back.
+   */
+  deletedLast?: boolean
 }
 
-interface Windows {
+interface MatchOptions {
   windowDays: number
   reviewWindowDays: number
+  deletedLast: boolean
 }
 
 export interface CommitOptions {
@@ -92,6 +99,7 @@ export interface IngestPlan {
   source: TransactionSource
   windowDays: number
   reviewWindowDays: number
+  deletedLast: boolean
   /** One decision per batch row, in the same order. */
   rows: PlannedRow[]
   /** @internal The prepared batch rows, reused by the commit. */
@@ -166,12 +174,13 @@ export async function planIngest(
   batch: Pick<IngestBatch, 'source' | 'rows'>,
   options: PlanOptions = {}
 ): Promise<IngestPlan> {
-  const windows: Windows = {
+  const match: MatchOptions = {
     windowDays: options.windowDays ?? DEFAULT_WINDOW_DAYS,
     reviewWindowDays: options.reviewWindowDays ?? DEFAULT_REVIEW_WINDOW_DAYS,
+    deletedLast: options.deletedLast ?? false,
   }
   const prepared = batch.rows.map(prepareRow)
-  return { source: batch.source, ...windows, rows: await decide(db, prepared, windows), prepared }
+  return { source: batch.source, ...match, rows: await decide(db, prepared, match), prepared }
 }
 
 /**
@@ -275,14 +284,13 @@ export async function ingestTransactions(db: AppDb, batch: IngestBatch, options:
   return { rows: result.rows, createdMerchantIds: result.createdMerchantIds }
 }
 
-async function decide(db: AppDb, prepared: readonly PreparedRow[], windows: Windows): Promise<PlannedRow[]> {
+async function decide(db: AppDb, prepared: readonly PreparedRow[], match: MatchOptions): Promise<PlannedRow[]> {
   if (prepared.length === 0) return []
 
-  const existing = await loadExisting(db, prepared, Math.max(windows.windowDays, windows.reviewWindowDays))
-  const decisions = reconcileTransactions(prepared, existing, {
-    windowDays: windows.windowDays,
-    reviewWindowDays: windows.reviewWindowDays,
-  })
+  const existing = await loadExisting(db, prepared, Math.max(match.windowDays, match.reviewWindowDays))
+  const decisions = match.deletedLast
+    ? reconcileDeletedLast(prepared, existing, match)
+    : reconcileTransactions(prepared, existing, match)
   const merchants = await findMerchants(
     db,
     prepared.flatMap((row) => (row.merchantKey ? [row.merchantKey] : []))
@@ -307,6 +315,30 @@ async function decide(db: AppDb, prepared: readonly PreparedRow[], windows: Wind
     const needsReview = decision.confidence === 'possible' || (decision.confidence === 'weak' && !sameMerchant)
     return { ...decision, needsReview }
   })
+}
+
+function reconcileDeletedLast(
+  rows: readonly PreparedRow[],
+  existing: readonly LoadedTransaction[],
+  match: MatchOptions
+): ReconcileDecision[] {
+  const isDeleted = ({ deletedAt }: LoadedTransaction) => deletedAt !== null
+  const decisions = reconcileTransactions(
+    rows,
+    existing.filter((row) => !isDeleted(row)),
+    match
+  )
+  const open = decisions.flatMap(({ kind }, index) => (kind === 'insert' ? [index] : []))
+  const withDeleted = reconcileTransactions(
+    open.map((index) => rows[index]),
+    existing.filter(isDeleted),
+    match
+  )
+  open.forEach((index, at) => {
+    const warnings = [...decisions[index].warnings, ...withDeleted[at].warnings]
+    decisions[index] = { ...withDeleted[at], warnings }
+  })
+  return decisions
 }
 
 function sameDecision(a: PlannedRow, b: PlannedRow | undefined): boolean {

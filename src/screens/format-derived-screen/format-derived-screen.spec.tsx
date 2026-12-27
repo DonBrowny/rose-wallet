@@ -104,6 +104,7 @@ describe('FormatDerivedScreen', () => {
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['message-formats'],
       ['sms-transactions'],
+      ['skipped-spends'],
       ['getting-started-patterns'],
     ])
   })

@@ -36,6 +36,13 @@ export function sureCategory({ amount, setting, past, otherCategoryId }: SureCat
   return learned === otherCategoryId ? null : learned
 }
 
+/** Whether sureCategory gives the merchant's spends a category whatever they cost, not only for one amount. */
+export function isSureOfAnyAmount({ setting, past, otherCategoryId }: Omit<SureCategoryInput, 'amount'>): boolean {
+  if (setting !== 'automatic') return setting !== 'always-ask'
+  const learned = onlyCategory(past, SURE_SAME_MERCHANT)
+  return learned !== null && learned !== otherCategoryId
+}
+
 /** The one category of all these expenses, when there are at least `atLeast`. */
 function onlyCategory(expenses: readonly PastExpense[], atLeast: number): number | null {
   if (expenses.length < atLeast) return null

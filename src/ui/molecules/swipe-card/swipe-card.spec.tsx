@@ -15,11 +15,12 @@ const position = () => {
   return transform[0].translateX as number
 }
 
-async function renderCard(onLeave = jest.fn(async () => true)) {
+async function renderCard(onLeave = jest.fn(async () => true), canLeave?: () => Promise<boolean>) {
   const ref = createRef<SwipeCardHandle>()
   await render(
     <SwipeCard
       ref={ref}
+      canLeave={canLeave}
       onLeave={onLeave}
     >
       <Text>A spend</Text>
@@ -71,6 +72,23 @@ describe('SwipeCard', () => {
     await waitFor(() => expect(onLeave).toHaveBeenCalledWith(kind))
     await wait(300)
     expect(onLeave).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['its button', (leave: (kind: 'add') => Promise<void>) => leave('add')],
+    ['a swipe', () => drag('swipe-card', 200)],
+  ])('stays when it may not leave, by %s, and can be asked again', async (_, go) => {
+    const canLeave = jest.fn(async () => false)
+    const { onLeave, leave } = await renderCard(undefined, canLeave)
+    await go(leave)
+    await wait(400)
+    expect(canLeave).toHaveBeenCalledWith('add')
+    expect(position()).toBe(0)
+    expect(onLeave).not.toHaveBeenCalled()
+
+    canLeave.mockResolvedValue(true)
+    await go(leave)
+    await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1))
   })
 
   it('comes back when it was not taken, and can be swiped again', async () => {

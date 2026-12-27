@@ -1,6 +1,6 @@
 import { smsMessages, TRANSACTION_TYPE } from '@/db/schema'
 import { draftPatterns } from '@/services/sms-parsing/draft-patterns'
-import { saveSmsTransaction } from '@/services/transaction-ingest/save-sms-transaction'
+import { saveSmsAnswered } from '@/test-utils/save-answered'
 import { openLocalSqliteDb, removeDbFile, tempDbPath } from '@/test-utils/local-sqlite-db'
 import { buildTemplateFromLabels } from '@/utils/pattern/build-template-from-labels'
 import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
@@ -107,7 +107,7 @@ describe('same-amount', () => {
         .values({ sender: 'enc', body: 'enc', dateTime: day })
         .returning({ id: smsMessages.id })
       const input = { ...sms, smsId: id, occurredAt: day, sender: 'AD-HDFCBK-S', type: TRANSACTION_TYPE.Debit }
-      await saveSmsTransaction(
+      await saveSmsAnswered(
         db,
         { ...input, categoryName: 'Other', isCategoryPicked: false },
         { confirmSameTransaction: asked }

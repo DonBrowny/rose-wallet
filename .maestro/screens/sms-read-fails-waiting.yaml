@@ -5,8 +5,8 @@
 #   pnpm test:screens sms-read-fails-waiting
 #
 # The runner puts the phone's setting back, also after a failure.
-# It skips every spend that waits, about 4 seconds each, with the older messages of the emulator's inbox: with 400 of
-# them it takes 25 minutes.
+# It skips every spend that waits, about 2.5 seconds each, with the older messages of the emulator's inbox: with 400 of
+# them it takes 17 minutes. With about 700 the emulator runs out of memory, and Android closes the app (#199).
 #
 # seed: empty changes-data
 # sms: bank-messages
@@ -23,8 +23,5 @@ tags:
     id: 'review-card'
 - back
 - openLink: 'rosewallet:///patterns'
-- extendedWaitUntil:
-    visible:
-      id: 'formats-summary'
-    timeout: 60000
+- runFlow: _scan-formats.yaml
 # It ends here, on the formats: the second flow scans again.

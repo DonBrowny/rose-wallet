@@ -95,12 +95,12 @@ export class SmsSyncService {
     await updateSmsMatchStatusByIds(heldBackIds, SMS_MATCH_STATUS.FormatIgnored)
 
     // Queue rows that are neither extractable nor candidates anymore are noise —
-    // flush them so the queue stays small.
+    // flush them so the queue stays small. Not one the user brought back: it was a spend to them.
     const keptIds = new Set([
       ...heldBackIds,
       ...[...result.extracted, ...result.candidates].map(({ sms }) => Number(sms.id)),
     ])
-    const ignoredIds = queue.filter((row) => !keptIds.has(row.id)).map((row) => row.id)
+    const ignoredIds = queue.filter((row) => !keptIds.has(row.id) && !row.takenBack).map((row) => row.id)
     await updateSmsMatchStatusByIds(ignoredIds, SMS_MATCH_STATUS.Ignored)
 
     return result

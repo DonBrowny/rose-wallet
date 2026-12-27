@@ -20,7 +20,7 @@ tags:
 - runFlow: ../common/open-home.yaml
 - tapOn:
     id: 'home-add'
-- tapOn: 'Scan messages'
+- tapOn: 'Scan SMS'
 - extendedWaitUntil:
     visible:
       id: 'review-card'
@@ -68,10 +68,6 @@ tags:
 - assertVisible:
     text: 'Pet care'
     selected: true
-- scrollUntilVisible:
-    element:
-      id: 'review-add'
-    direction: DOWN
 - tapOn:
     id: 'review-add'
 
@@ -102,10 +98,6 @@ tags:
 - assertVisible:
     text: 'Gym'
     selected: true
-- scrollUntilVisible:
-    element:
-      id: 'review-add'
-    direction: DOWN
 - tapOn:
     id: 'review-add'
 
@@ -140,10 +132,6 @@ tags:
 - tapOn: 'Card view'
 - assertVisible: 'GREEN LEAF CAFE'
 - assertVisible: '₹640'
-- scrollUntilVisible:
-    element:
-      id: 'review-add'
-    direction: DOWN
 - tapOn:
     text: 'Crafts'
     enabled: true

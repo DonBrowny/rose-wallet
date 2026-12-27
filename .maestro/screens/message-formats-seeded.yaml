@@ -116,7 +116,7 @@ env:
 - assertVisible: 'Ignored 0'
 - assertVisible: 'No ignored formats.'
 
-# With SMS access, opening the screen scans once and Rescan scans again.
+# With SMS access, opening the screen scans nothing: it offers to, and Rescan does the same.
 - launchApp:
     permissions:
       sms: allow
@@ -127,11 +127,14 @@ env:
     timeout: 120000
 - openLink: 'rosewallet:///settings'
 - tapOn: 'Message formats'
+- assertVisible: 'Not scanned yet, Rose reads your messages only when you ask, Scan SMS'
+- assertNotVisible: 'Last scanned .*'
 - assertNotVisible: 'SMS access is off.*'
 - tapOn:
     id: 'formats-rescan'
 - extendedWaitUntil:
     visible: 'Last scanned \d{1,2} \w{3}, \d{1,2}:\d{2} [AP]M'
     timeout: 60000
+- assertNotVisible: 'Not scanned yet.*'
 - assertVisible:
     id: 'formats-card-0'

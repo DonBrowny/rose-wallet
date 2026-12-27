@@ -69,10 +69,10 @@ const texts = FOLDERS.flatMap((folder) => sourceFiles(path.join(__dirname, folde
 // `/(shared)/patterns` and test IDs do not.
 const isRead = ({ text, inJsx }: FoundText) => inJsx || (!text.startsWith('/') && /\s|^[A-Z]/.test(text))
 
-const NEVER = /\brosie\b|\bpatterns?\b|\bpdf\b|\bmessage cop(y|ies)\b/i
+const NEVER = /\brosie\b|\bpatterns?\b|\bpdf\b|\bmessage cop(y|ies)\b|^scan messages$/i
 
 describe('the wording of the app', () => {
-  it('says Rose, message formats, and Excel or CSV', () => {
+  it('says Rose, message formats, Excel or CSV, and Scan SMS on its button', () => {
     const wrong = texts.filter(
       (found) => isRead(found) && NEVER.test(found.text) && !INTERNAL.some((file) => file.test(found.name))
     )
@@ -100,6 +100,8 @@ describe('the wording of the app', () => {
     'This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.',
     'Review … message formats',
     'Delete this expense of ₹……? It comes off your totals straight away.',
+    'Scan SMS',
+    'Rose reads your bank messages on this phone, only when you ask.',
     'Light',
     'Dark',
     'Extra dark',
@@ -120,6 +122,8 @@ describe('the wording of the app', () => {
     ["router.push('/(shared)/patterns')", false],
     ["import { matchPattern } from '@/utils/pattern/match-pattern'", false],
     ['<Text>Review 2 message formats</Text>', false],
+    ["<SheetOption title='Scan messages' />", true],
+    ['<Text>Scan your messages</Text>', false],
   ])('reads %s', (source, isWrong) => {
     expect(textsIn(source).some((found) => isRead(found) && NEVER.test(found.text))).toBe(isWrong)
   })

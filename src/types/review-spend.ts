@@ -1,3 +1,4 @@
+import type { TransactionSource } from '@/db/schema'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 
 /** A spend read from a message, as the SMS review shows it. */
@@ -22,3 +23,39 @@ export interface MerchantLikeness {
 
 /** What the user says to "Same as Swiggy?". `unsure` takes a "same" back. */
 export type MerchantAnswer = 'same' | 'different' | 'unsure'
+
+/** More waiting spends of the merchant the user just added one of, to add together. */
+export interface MoreSpendsOffer {
+  /** The spend the user added. */
+  id: number
+  merchant: string
+  count: number
+  total: number
+  /** Set when only spends of this amount are offered: the merchant is used for several things. */
+  amount?: number
+  category: ReviewSpend['category']
+  /** The newest of them, newest first. */
+  latest: Pick<ReviewSpend, 'id' | 'date' | 'amount'>[]
+  /** Its place in the list: how many of the waiting spends come before it. */
+  position: number
+}
+
+/** A spend beside the recorded expense it may be: "Already recorded?" */
+export interface SameExpenseQuestion {
+  spend: ReviewSpend
+  /** The user picked its category on the card. */
+  isCategoryPicked: boolean
+  recorded: {
+    id: number
+    /** Null when it has none. */
+    merchant: string | null
+    category: string | null
+    amount: number
+    date: Date
+    source: TransactionSource
+    isDeleted: boolean
+  }
+}
+
+/** `same`: the recorded expense stays the one there is, deleted or not. `new`: the spend is another one. */
+export type SameExpenseChoice = 'same' | 'new'

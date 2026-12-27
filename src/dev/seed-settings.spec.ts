@@ -18,6 +18,13 @@ describe('seedSettingsWrites', () => {
     ])
   })
 
+  it('forgets an earlier scan for message formats with formatsScanned=0', () => {
+    expect(seedSettingsWrites({ formatsScanned: '0' })).toEqual([
+      { key: MMKV_KEYS.PATTERNS.LAST_SCANNED_AT, remove: true },
+    ])
+    expect(() => seedSettingsWrites({ formatsScanned: '1' })).toThrow('formatsScanned must be 0')
+  })
+
   it('leaves out what the link leaves out, and removes the budget for "none"', () => {
     expect(seedSettingsWrites({ onboarding: '0', budget: 'none' })).toEqual([
       { key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: false },

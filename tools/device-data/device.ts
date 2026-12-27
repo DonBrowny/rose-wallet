@@ -86,13 +86,20 @@ export function appPid(serial: string): string | undefined {
 export interface TestSms {
   /** As the phone shows it: a bank's sender ID (`AD-HDFCBK-S`) or a phone number. */
   sender: string
-  /** `<ACCOUNT>` becomes other digits each minute, so Rose never takes one for the same payment of an earlier run. */
+  /**
+   * `<ACCOUNT>` becomes other digits each minute, so Rose never takes one for the same payment of an earlier run, and
+   * `<RUN>` other letters: a merchant with it in its name is new in each run, whatever the inbox still holds.
+   */
   body: string
 }
 
-/** The last 4 digits of an account. */
-function newAccount(): string {
-  return String(Math.floor(Date.now() / 60_000) % 10_000).padStart(4, '0')
+/** The body with its placeholders filled in (see TestSms.body). */
+export function fillIn(body: string, now: number): string {
+  const minute = Math.floor(now / 60_000)
+  const account = String(minute % 10_000).padStart(4, '0')
+  // The letter that changes each minute comes first: two runs then start differently.
+  const run = [0, 1, 2, 3].map((place) => String.fromCharCode(65 + (Math.floor(minute / 26 ** place) % 26))).join('')
+  return body.replace('<ACCOUNT>', account).replace('<RUN>', run)
 }
 
 /** How many messages the inbox holds. Reads their ids only, never their text. */
@@ -107,10 +114,12 @@ function inboxCount(serial: string): number {
  */
 export async function sendSms(serial: string, messages: readonly TestSms[]): Promise<void> {
   if (!serial.startsWith('emulator-')) throw new Error(`Only an emulator can be sent messages, not ${serial}.`)
+  // One time for all of them: a merchant has one name in a run that goes past the minute.
+  const now = Date.now()
   for (const { sender, body } of messages) {
     const before = inboxCount(serial)
     // The emulator console takes one line, and reads \n as a line break.
-    const line = body.replace('<ACCOUNT>', newAccount()).replace(/\n/g, '\\n')
+    const line = fillIn(body, now).replace(/\n/g, '\\n')
     const answer = adb(serial, ['emu', 'sms', 'send', sender, line])
     if (!answer.includes('OK'))
       throw new Error(`The emulator did not take the message from ${sender}: ${answer.trim()}`)

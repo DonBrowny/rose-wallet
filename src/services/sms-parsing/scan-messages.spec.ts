@@ -9,11 +9,13 @@ import {
   transactions,
   type NewTransaction,
   type PatternStatus,
+  type SmsMatchStatus,
 } from '@/db/schema'
 import { deleteCategory } from '@/services/database/category-edits-repository'
 import { mergeMerchants, removeMerchantAlias, renameMerchant } from '@/services/database/merchant-aliases-repository'
 import { setMerchantCategorySetting } from '@/services/database/merchants-repository'
-import { saveExpense, undoSaveExpense } from '@/services/database/save-expense'
+import { setMessageFormatStatus } from '@/services/database/message-formats-repository'
+import { undoSaveExpense } from '@/services/database/save-expense'
 import * as smsRepository from '@/services/database/sms-messages-repository'
 import * as ledgerRepository from '@/services/database/transactions-repository'
 import {
@@ -23,6 +25,7 @@ import {
   takeBackScanned,
 } from '@/services/database/transactions-repository'
 import { loadKnownMerchants } from '@/services/transaction-ingest/known-merchants'
+import { saveExpenseAnswered } from '@/test-utils/save-answered'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
@@ -31,7 +34,8 @@ import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { eq, inArray } from 'drizzle-orm'
 import { Platform } from 'react-native'
 import { checkSMSPermission, readSMS, type SMSMessage } from 'rose-sms-reader'
-import { fetchReviewQueue } from './review-queue'
+import { findMoreSpends } from './more-spends'
+import { fetchReviewQueue, fetchSkippedSpends } from './review-queue'
 import { scanMessages } from './scan-messages'
 
 // From the phone's inbox to the ledger, on a real database. Only the native reader is replaced.
@@ -419,9 +423,9 @@ describe('several spends in one scan', () => {
   it('are all added when there are many, also when the app is closed between two parts of them', async () => {
     await knowSwiggy()
     for (let index = 0; index < 120; index += 1) arrive(card(`${1000 + index}.00`, 'SWIGGY'), 200 - index)
-    const real = ledgerRepository.insertTransactions
+    const real = ledgerRepository.insertSmsTransactions
     let calls = 0
-    jest.spyOn(ledgerRepository, 'insertTransactions').mockImplementation((...args) => {
+    jest.spyOn(ledgerRepository, 'insertSmsTransactions').mockImplementation((...args) => {
       calls += 1
       return calls === 2 ? Promise.reject(new Error('closed')) : real(...args)
     })
@@ -475,7 +479,7 @@ describe('taking back what a scan added', () => {
 
   it.each([
     ['waits', 'unmatched'],
-    ['was skipped', 'ignored'],
+    ['was skipped', 'skipped'],
   ] as const)('keeps a spend that may be the same payment waiting, while the one taken back %s', async (_, status) => {
     arrive(card('263.00', 'SWIGGY'), 1)
     expect(await scan()).toMatchObject({ waiting: [263, 480] })
@@ -527,20 +531,24 @@ describe('taking back what a scan added', () => {
     expect(await ledger()).toEqual(before)
   })
 
-  it('can be done again after it was cut short, with each spend counted once', async () => {
+  // Also when the app is killed meanwhile: tools/device-data/spends-cut-short.spec.ts.
+  it('takes back none when it fails, and can be done again', async () => {
     const before = await ledger()
     await scan()
     const ids = await addedIds()
-    jest.spyOn(local.db, 'delete').mockImplementationOnce(() => {
+    const added = await ledger()
+    jest.spyOn(smsRepository, 'returnSmsToReview').mockImplementationOnce(() => {
       throw new Error('closed')
     })
     await expect(takeBackScanned(local.db, ids)).rejects.toThrow('closed')
-
-    // A scan in between neither adds them again nor calls them done.
-    at(NOW + DAY)
-    await scan()
-    expect((await ledger()).stats.count).toBe(before.stats.count + 2)
-    expect(await addedIds()).toEqual(ids)
+    expect(await ledger()).toEqual(added)
+    expect(await outcome()).toMatchObject({
+      added: [
+        [271, 'Food'],
+        [263, 'Food'],
+      ],
+      waiting: [480],
+    })
 
     await takeBackScanned(local.db, ids)
     expect(await ledger()).toEqual(before)
@@ -549,19 +557,16 @@ describe('taking back what a scan added', () => {
 
   it('also has the user decide about a spend they added themselves and took back', async () => {
     const [spend] = await fetchReviewQueueAfterSkippedScan()
-    const saved = await saveExpense(
-      {
-        smsId: spend.smsId,
-        smsDate: spend.date,
-        smsSender: spend.sender,
-        smsBody: spend.body,
-        merchantName: spend.merchantRaw,
-        categoryName: 'Food',
-        isCategoryPicked: false,
-        amount: spend.amount,
-      },
-      { confirmSameTransaction: async () => true }
-    )
+    const saved = await saveExpenseAnswered({
+      smsId: spend.smsId,
+      smsDate: spend.date,
+      smsSender: spend.sender,
+      smsBody: spend.body,
+      merchantName: spend.merchantRaw,
+      categoryName: 'Food',
+      isCategoryPicked: false,
+      amount: spend.amount,
+    })
     await undoSaveExpense(saved)
     await addFormat('Rs <AMT> paid to <MERCHANT> with Demo Wallet on 18-Aug-26.')
     expect((await scan()).waiting).toContain(90)
@@ -574,6 +579,101 @@ describe('taking back what a scan added', () => {
     await scan()
     return fetchReviewQueue()
   }
+})
+
+describe('spends the user skipped', () => {
+  const skip = (amount: number) => setStatus(amount, 'skipped')
+  async function setStatus(amount: number, status: SmsMatchStatus) {
+    const spend = (await fetchReviewQueue()).find((queued) => queued.amount === amount)!
+    await smsRepository.updateSmsMatchStatusByIds([spend.smsId], status)
+    return spend.smsId
+  }
+  const skipped = async () => (await fetchSkippedSpends()).map(({ amount }) => amount)
+  const bringBack = (smsId: number) => smsRepository.returnSmsToReview(local.db, [smsId])
+
+  beforeEach(() => {
+    arrive(card('263.00', 'SWIGGY'), 9)
+    arrive(card('480.00', 'NEW SHOP'), 6)
+    arrive(card('271.00', 'SWIGGY'), 3)
+  })
+
+  it('are listed newest first, and no message Rose set aside itself is among them', async () => {
+    arrive('Your parcel for Rs.99.00 is out for delivery today.', 5)
+    await scan()
+    // A message that was a candidate once, and is noise by the rules of now.
+    await smsRepository.storeSms([{ sender: 'AD-HDFCBK-S', body: 'Rs.5 off your next order', date: NOW }], 'unmatched')
+    // Skipped before skips had a status of their own.
+    await setStatus(480, 'ignored')
+    await skip(263)
+    await skip(271)
+
+    expect(await skipped()).toEqual([271, 263])
+    const statuses = (await local.db.select().from(smsMessages)).map(({ matchStatus }) => matchStatus)
+    expect(statuses.sort()).toEqual(['ignored', 'ignored', 'skipped', 'skipped'])
+  })
+
+  it('are never added by a scan, once Rose is sure of them, nor when they are brought back', async () => {
+    await scan()
+    await skip(263)
+    const id = await skip(271)
+    await knowSwiggy()
+    at(NOW + DAY)
+    expect(await scan()).toEqual({ added: [], waiting: [480] })
+
+    await bringBack(id)
+    expect(await skipped()).toEqual([263])
+    expect(await scan()).toEqual({ added: [], waiting: [271, 480] })
+    // It is the user's to add now, and Rose says where it would go.
+    expect((await fetchReviewQueue())[0].sure?.categoryId).toBe(FOOD)
+  })
+
+  it('have another message that may be about the same payment wait too, from a scan and from an offer', async () => {
+    arrive(card('263.00', 'SWIGGY'), 8)
+    arrive(card('284.00', 'SWIGGY'), 2)
+    await scan()
+    const [twin] = (await fetchReviewQueue()).filter(({ amount }) => amount === 263)
+    await smsRepository.updateSmsMatchStatusByIds([twin.smsId], 'skipped')
+    const id = await knowSwiggy()
+
+    const [more] = await findMoreSpends(await fetchReviewQueue(), [{ merchantId: id, amount: 95 }])
+    expect(more?.spends.map(({ sms }) => sms.amount)).toEqual([284, 271])
+    expect(await scan()).toEqual({
+      added: [
+        [284, 'Food'],
+        [271, 'Food'],
+      ],
+      waiting: [480, 263],
+    })
+  })
+
+  it('wait where their date puts them once they are brought back, also after messages are read again', async () => {
+    await scan()
+    const id = await skip(480)
+    await bringBack(id)
+    at(NOW + MINUTE)
+    await scan()
+    expect((await outcome()).waiting).toEqual([271, 480, 263])
+    expect(await skipped()).toEqual([])
+  })
+
+  it('are not set aside as noise after they were brought back, whatever Rose makes of them by then', async () => {
+    await smsRepository.storeSms([{ sender: 'AD-HDFCBK-S', body: 'Rs.5 off your next order', date: NOW }], 'skipped')
+    await bringBack(1)
+    await scan()
+    expect(await local.db.select().from(smsMessages).where(eq(smsMessages.id, 1))).toMatchObject([
+      { matchStatus: 'unmatched', takenBack: true },
+    ])
+  })
+
+  it('are left out while their format is ignored, and are there again with it', async () => {
+    await scan()
+    await skip(263)
+    await setMessageFormatStatus(1, 'rejected')
+    expect(await skipped()).toEqual([])
+    await setMessageFormatStatus(1, 'approved')
+    expect(await skipped()).toEqual([263])
+    expect((await outcome()).waiting).toEqual([271, 480])
+  })
 })
 
 describe('a scan cut short', () => {
@@ -591,17 +691,13 @@ describe('a scan cut short', () => {
   ]
 
   it.each([
-    ['between the expenses and their messages', 3],
+    ['once the expenses are added', 3],
     ['before anything is added', 0],
   ])('%s adds the others the next time, none twice, and tells of all', async (_, addedBefore) => {
-    const mark = smsRepository.updateSmsMatchStatusByIds
-    const closed = () => Promise.reject(new Error('closed'))
-    if (addedBefore === 0) jest.spyOn(smsRepository, 'getTakenBackSms').mockImplementationOnce(closed)
-    let isClosed = addedBefore === 0
-    jest.spyOn(smsRepository, 'updateSmsMatchStatusByIds').mockImplementation((ids, status) => {
-      if (isClosed || status !== 'matched') return mark(ids, status)
-      isClosed = true
-      return closed()
+    const insert = ledgerRepository.insertSmsTransactions
+    jest.spyOn(ledgerRepository, 'insertSmsTransactions').mockImplementationOnce(async (...args) => {
+      if (addedBefore > 0) await insert(...args)
+      throw new Error('closed')
     })
     await expect(scanMessages()).rejects.toThrow('closed')
     expect((await outcome()).added).toHaveLength(addedBefore)

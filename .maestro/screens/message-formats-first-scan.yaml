@@ -1,0 +1,41 @@
+# Screen test of Message formats before the first scan (#207), with messages that arrive through Android: opening it,
+# leaving and coming back read none of them, and it offers "Scan SMS". Only that tap finds their formats. Rescan is
+# there from the start.
+#
+#   pnpm test:screens message-formats-first-scan
+#
+# seed: empty changes-data
+# sms: two-formats
+appId: com.rosewallet.app
+name: Message formats waits for Scan SMS
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet:///patterns'
+- extendedWaitUntil:
+    visible: 'Scan your messages'
+    timeout: 15000
+- assertVisible: 'Rose finds formats by reading your bank messages on this phone, only when you ask.'
+- assertVisible:
+    id: 'formats-rescan'
+    enabled: true
+# Long enough for a scan to show what it found.
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: 'formats-loading'
+- assertVisible: 'Scan your messages'
+- takeScreenshot: formats-not-scanned
+- back
+- assertVisible:
+    id: 'home-add'
+- openLink: 'rosewallet:///patterns'
+- runFlow: _scan-formats.yaml
+- assertVisible: 'Last scanned .*'
+- assertNotVisible: 'Scan SMS'
+- runFlow:
+    file: _find-format.yaml
+    env:
+      TEXT: 'Rose Test'

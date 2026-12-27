@@ -20,9 +20,9 @@ tags:
 # The add sheet closes with Back, and its options open their screens.
 - tapOn:
     id: 'home-add'
-- assertVisible: 'Scan messages'
+- assertVisible: 'Scan SMS'
 - back
-- assertNotVisible: 'Scan messages'
+- assertNotVisible: 'Scan SMS'
 - tapOn:
     id: 'home-add'
 - tapOn: 'Type it in'
@@ -30,13 +30,13 @@ tags:
 - back
 - tapOn:
     id: 'home-add'
-- tapOn: 'Scan messages'
+- tapOn: 'Scan SMS'
 - assertVisible: 'Review detected spends'
 - back
 - tapOn:
     id: 'home-add'
 - tapOn: 'Import a statement'
-- assertNotVisible: 'Scan messages'
+- assertNotVisible: 'Scan SMS'
 - assertVisible: 'Import a statement'
 - back
 - assertVisible:

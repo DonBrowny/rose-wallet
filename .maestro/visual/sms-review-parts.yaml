@@ -135,3 +135,111 @@ tags:
     env:
       STORY: molecules-merchantquestion--states
       THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-morespendscard--list in light
+    env:
+      STORY: molecules-morespendscard--list
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-morespendscard--list in dark
+    env:
+      STORY: molecules-morespendscard--list
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-morespendscard--list in extraDark
+    env:
+      STORY: molecules-morespendscard--list
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-morespendscard--long in light
+    env:
+      STORY: molecules-morespendscard--long
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-morespendscard--long in dark
+    env:
+      STORY: molecules-morespendscard--long
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-morespendscard--long in extraDark
+    env:
+      STORY: molecules-morespendscard--long
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-duplicatesides--states in light
+    env:
+      STORY: molecules-duplicatesides--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-duplicatesides--states in dark
+    env:
+      STORY: molecules-duplicatesides--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-duplicatesides--states in extraDark
+    env:
+      STORY: molecules-duplicatesides--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-reviewdeck--naming-category in light
+    env:
+      STORY: organisms-reviewdeck--naming-category
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-reviewdeck--naming-category in dark
+    env:
+      STORY: organisms-reviewdeck--naming-category
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-reviewdeck--naming-category in extraDark
+    env:
+      STORY: organisms-reviewdeck--naming-category
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-reviewdeck--category-created in light
+    env:
+      STORY: organisms-reviewdeck--category-created
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-reviewdeck--category-created in dark
+    env:
+      STORY: organisms-reviewdeck--category-created
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-reviewdeck--category-created in extraDark
+    env:
+      STORY: organisms-reviewdeck--category-created
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-reviewdeck--searching-category in light
+    env:
+      STORY: organisms-reviewdeck--searching-category
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-reviewdeck--searching-category in dark
+    env:
+      STORY: organisms-reviewdeck--searching-category
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-reviewdeck--searching-category in extraDark
+    env:
+      STORY: organisms-reviewdeck--searching-category
+      THEME: extraDark

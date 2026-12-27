@@ -50,6 +50,7 @@ function mockCandidates(candidates: CandidateSms[]) {
       body: sms.body,
       date: sms.date,
       matchStatus: 'unmatched' as const,
+      takenBack: false,
     }))
   )
 }

@@ -30,6 +30,11 @@ tags:
 # The scan: there is no format yet, so it runs by itself.
 - openLink: 'rosewallet:///patterns'
 - extendedWaitUntil:
+    visible: 'Scan your messages'
+    timeout: 15000
+- tapOn:
+    id: 'formats-empty-action'
+- extendedWaitUntil:
     visible:
       id: 'formats-error'
     timeout: 30000
@@ -80,7 +85,7 @@ tags:
 
 - tapOn:
     id: 'home-add'
-- tapOn: 'Scan messages'
+- tapOn: 'Scan SMS'
 - extendedWaitUntil:
     visible:
       id: 'review-error'

@@ -2,14 +2,21 @@ import { ADDED, LONG, NOW } from '@/gallery/sample-scan'
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
-import { ScanAddedRow } from './scan-added-row'
+import { ScanAddedRow, toScanAddedSpend } from './scan-added-row'
 
 const noop = () => {}
 
 const meta = {
   title: 'Molecules/ScanAddedRow',
   component: ScanAddedRow,
-  args: { testID: 'added', expense: ADDED[0], now: NOW, onPress: noop, onMoveToReview: noop },
+  args: {
+    testID: 'added',
+    spend: toScanAddedSpend(ADDED[0]),
+    now: NOW,
+    onPress: noop,
+    action: 'move',
+    onAction: noop,
+  },
   parameters: { controls: { disable: true } },
 } satisfies Meta<typeof ScanAddedRow>
 
@@ -27,14 +34,14 @@ export const States: Story = {
         <ScanAddedRow {...args} />
         <ScanAddedRow
           {...args}
-          expense={ADDED[3]}
+          spend={toScanAddedSpend(ADDED[3])}
         />
       </StorySection>
       <StorySection title='long, 320 dp'>
         <View style={{ width: 320 }}>
           <ScanAddedRow
             {...args}
-            expense={LONG}
+            spend={toScanAddedSpend(LONG)}
           />
         </View>
       </StorySection>

@@ -128,7 +128,7 @@ function AddExpenseDemo() {
           />
           <SheetOption
             icon={SOURCES.sms.icon}
-            title='Scan messages'
+            title='Scan SMS'
             description='3 new bank alerts waiting'
             onPress={close}
           />

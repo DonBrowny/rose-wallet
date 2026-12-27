@@ -80,6 +80,12 @@ export const SmsOff: Story = { args: { smsOff: true } }
 /** No SMS access, and nothing scanned yet. */
 export const SmsOffEmpty: Story = { args: { formats: [], lastScannedAt: undefined, smsOff: true } }
 
+/** Opened for the first time: it reads nothing until Scan SMS (#207). */
+export const NotScanned: Story = { args: { formats: [], lastScannedAt: undefined } }
+
+/** Formats from before an update, and no scan since. */
+export const NotScannedWithFormats: Story = { args: { lastScannedAt: undefined } }
+
 /** The first scan. */
 export const FirstScan: Story = { args: { formats: [], lastScannedAt: undefined, scanning: true } }
 

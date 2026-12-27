@@ -18,7 +18,7 @@ export interface SheetOptionProps {
 
 /**
  * One choice in a bottom sheet: an icon tile, a title, a line of description and a chevron, on a card
- * with a lineStrong edge (Type it in, Scan messages, Import a statement). Options sit in a column 8 apart.
+ * with a lineStrong edge (Type it in, Scan SMS, Import a statement). Options sit in a column 8 apart.
  */
 export function SheetOption({ icon, title, description, onPress, showPressed = false, testID }: SheetOptionProps) {
   return (

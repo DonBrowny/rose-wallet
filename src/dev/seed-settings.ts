@@ -1,6 +1,7 @@
 // Dev only: the saved settings a device-test seed needs (tools/device-data), from the link
-// rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&budget=60000&theme=light. Metro hides src/dev and
-// src/app/dev from a release build (metro.config.js), so none of this ships. Never import it from app code.
+// rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&budget=60000&theme=light. Metro hides
+// src/dev and src/app/dev from a release build (metro.config.js), so none of this ships. Never import it from app
+// code.
 import { themeNames } from '@/theme/themes'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 
@@ -8,6 +9,8 @@ import { MMKV_KEYS } from '@/types/mmkv-keys'
 export interface SeedSettingsParams {
   onboarding?: string
   gettingStarted?: string
+  /** 0: no scan for message formats was made yet. */
+  formatsScanned?: string
   budget?: string
   theme?: string
 }
@@ -24,7 +27,13 @@ function flag(name: string, value: string): boolean {
 }
 
 /** The writes a link asks for. Only these keys; a parameter left out is left alone. Throws on a bad value. */
-export function seedSettingsWrites({ onboarding, gettingStarted, budget, theme }: SeedSettingsParams): SettingWrite[] {
+export function seedSettingsWrites({
+  onboarding,
+  gettingStarted,
+  formatsScanned,
+  budget,
+  theme,
+}: SeedSettingsParams): SettingWrite[] {
   const writes: SettingWrite[] = []
   if (onboarding !== undefined) {
     writes.push({ key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: flag('onboarding', onboarding) })
@@ -34,6 +43,10 @@ export function seedSettingsWrites({ onboarding, gettingStarted, budget, theme }
     writes.push({ key: MMKV_KEYS.APP.GETTING_STARTED_SEEN, value: seen })
     // A first tour, whatever "Show the tour again" an earlier run left.
     if (!seen) writes.push({ key: MMKV_KEYS.APP.GETTING_STARTED_SEEN_AT, remove: true })
+  }
+  if (formatsScanned !== undefined) {
+    if (formatsScanned !== '0') throw new Error(`formatsScanned must be 0, not "${formatsScanned}".`)
+    writes.push({ key: MMKV_KEYS.PATTERNS.LAST_SCANNED_AT, remove: true })
   }
   if (budget === 'none') {
     writes.push({ key: MMKV_KEYS.BUDGET.MONTHLY_BUDGET, remove: true })

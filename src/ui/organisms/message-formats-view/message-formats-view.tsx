@@ -27,7 +27,7 @@ export interface MessageFormatsViewProps {
   now: Date
   filter: FormatFilter
   onFilter: (filter: FormatFilter) => void
-  /** Up to when messages were scanned. */
+  /** Up to when messages were scanned. Undefined when they never were: the screen then offers to. */
   lastScannedAt?: Date
   scanning?: boolean
   /** The formats could not be loaded, or the scan that should have found the first ones failed. */
@@ -120,10 +120,13 @@ export function MessageFormatsView(props: MessageFormatsViewProps) {
           <State
             testID='formats-empty'
             icon={MessageSquareText}
-            title='No message formats yet'
-            text='Rose found no bank messages with an amount. Scan again after a few arrive.'
-            actionLabel='Scan again'
-            actionIcon={RotateCw}
+            title={props.lastScannedAt ? 'No message formats yet' : 'Scan your messages'}
+            text={
+              props.lastScannedAt
+                ? 'Rose found no bank messages with an amount. Scan again after a few arrive.'
+                : 'Rose finds formats by reading your bank messages on this phone, only when you ask.'
+            }
+            actionLabel='Scan SMS'
             onAction={onRescan}
           />
         ) : (
@@ -172,6 +175,7 @@ function FormatList({
   scanning,
   smsOff,
   onAllowSms,
+  onRescan,
   onOpen,
   firstCardRef,
   onLaidOut,
@@ -209,6 +213,16 @@ function FormatList({
               text='New messages aren’t scanned until you allow it'
               actionLabel='Allow'
               onPress={onAllowSms}
+              style={styles.banner}
+            />
+          ) : !lastScannedAt && !scanning ? (
+            <Banner
+              testID='formats-not-scanned'
+              icon={MessageSquareText}
+              title='Not scanned yet'
+              text='Rose reads your messages only when you ask'
+              actionLabel='Scan SMS'
+              onPress={onRescan}
               style={styles.banner}
             />
           ) : null}

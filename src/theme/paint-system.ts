@@ -3,7 +3,7 @@ import { Appearance } from 'react-native'
 import type { AppTheme } from './light'
 
 /**
- * Gives Android the theme's side: its own dialogs in light or dark ("Already recorded?" in the SMS review), and the
+ * Gives Android the theme's side: its own dialogs in light or dark, should one show, and the
  * window behind the app in the screens' colour, which shows until the first screen is drawn.
  *
  * While the app follows the phone, Android keeps its own mode, which is the theme's already. Forced, it would give the

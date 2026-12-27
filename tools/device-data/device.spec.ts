@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'child_process'
-import { emulatorShell, sendSms } from './device'
+import { emulatorShell, fillIn, sendSms } from './device'
 
 jest.mock('child_process', () => ({ execFileSync: jest.fn(), spawnSync: jest.fn() }))
 
@@ -11,6 +11,19 @@ describe('sendSms', () => {
 
     expect(execFileSync).not.toHaveBeenCalled()
     expect(spawnSync).not.toHaveBeenCalled()
+  })
+})
+
+describe('fillIn', () => {
+  const NOW = new Date(2026, 11, 27, 9, 30).getTime()
+  const filled = (now: number) => fillIn('A/C *<ACCOUNT> to <RUN>THALI', now)
+
+  it('gives an account and a name of their own to each run, and leaves the rest', () => {
+    expect(filled(NOW)).toMatch(/^A\/C \*\d{4} to [A-Z]{4}THALI$/)
+    expect(filled(NOW + 30_000)).toBe(filled(NOW))
+    const names = Array.from({ length: 1000 }, (_, minute) => filled(NOW + minute * 60_000))
+    expect(new Set(names).size).toBe(1000)
+    expect(fillIn('A/C *1111 to DEMO', NOW)).toBe('A/C *1111 to DEMO')
   })
 })
 

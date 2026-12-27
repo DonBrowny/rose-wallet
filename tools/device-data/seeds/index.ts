@@ -10,6 +10,7 @@ import { merchants } from './merchants'
 import { messageFormats } from './message-formats'
 import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
+import { review } from './review'
 import { sixMonths } from './six-months'
 import { smsOff } from './sms-off'
 import { standard } from './standard'
@@ -34,6 +35,7 @@ export const SEEDS: readonly Seed[] = [
   smsOff,
   sureSpends,
   merchants,
+  review,
 ]
 
 export function findSeed(name: string): Seed {

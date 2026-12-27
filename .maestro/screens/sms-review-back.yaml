@@ -8,8 +8,8 @@
 # Message formats, over a search that had the focus, and with `# keyboard: free` the runner then asks Android what the
 # keyboard app holds. Without the fix it is the search field.
 #
-# The runner sends the messages of .maestro/sms/bank-messages.json, for the cards. Message formats is opened first: it
-# scans them, and the formats it finds, all still to review, are what the banner is about.
+# The runner sends the messages of .maestro/sms/bank-messages.json, for the cards. Message formats is opened first, to
+# scan them, and the formats it finds, all still to review, are what the banner is about.
 #
 #   pnpm test:screens sms-review-back
 #
@@ -24,6 +24,7 @@ tags:
 ---
 - runFlow: ../common/open-home.yaml
 - openLink: 'rosewallet:///patterns'
+- runFlow: _scan-formats.yaml
 - extendedWaitUntil:
     visible:
       id: 'formats-card-0'
@@ -31,7 +32,7 @@ tags:
 - tapOn: 'Back'
 - tapOn:
     id: 'home-add'
-- tapOn: 'Scan messages'
+- tapOn: 'Scan SMS'
 - extendedWaitUntil:
     visible:
       id: 'review-card'
@@ -101,7 +102,7 @@ tags:
 # Once more, to end on Message formats: the runner now reads what the keyboard app holds.
 - tapOn:
     id: 'home-add'
-- tapOn: 'Scan messages'
+- tapOn: 'Scan SMS'
 - extendedWaitUntil:
     visible:
       id: 'review-card'

@@ -23,23 +23,15 @@ tags:
 - runFlow: ../common/open-home.yaml
 - tapOn:
     id: 'home-add'
-- tapOn: 'Scan messages'
+- tapOn: 'Scan SMS'
 - extendedWaitUntil:
     visible: 'HAPPY TAILS'
     timeout: 60000
-- scrollUntilVisible:
-    element:
-      id: 'review-add'
-    direction: DOWN
 - tapOn:
     id: 'review-add'
 - extendedWaitUntil:
     visible: 'BOOK NOOK'
     timeout: 15000
-- scrollUntilVisible:
-    element:
-      id: 'review-add'
-    direction: DOWN
 - tapOn:
     id: 'review-add'
 - extendedWaitUntil:

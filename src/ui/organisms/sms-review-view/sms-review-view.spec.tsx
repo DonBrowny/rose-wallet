@@ -1,8 +1,10 @@
+import { MORE_SWIGGY } from '@/gallery/sample-more-spends'
+import { SPENDS } from '@/gallery/sample-spends'
 import { layOutCard } from '@/test-utils/swipe'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
-import { AccessibilityInfo, StyleSheet } from 'react-native'
+import { AccessibilityInfo, ScrollView, StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import * as stories from './sms-review-view.stories'
 
@@ -28,6 +30,7 @@ const {
   CategoryCreated,
   ManyCategories,
   SearchingCategory,
+  MoreSpends,
 } = composeStories(stories)
 
 const PETS = { id: 40, name: 'Pets', look: { kind: 'letter', letter: 'P', slot: 6 } } as const
@@ -59,6 +62,64 @@ describe('SmsReviewView', () => {
     expect(screen.getByTestId('review-count')).toHaveTextContent('3 left')
     expect(screen.getByText('Swiggy Instamart')).toBeTruthy()
     expect(undo()).toBeDisabled()
+  })
+
+  describe('the buttons', () => {
+    /** The views a view lies in, the nearest first. */
+    function ancestors(testID: string) {
+      const found = []
+      for (let node = screen.getByTestId(testID).parent; node; node = node.parent) found.push(node)
+      return found
+    }
+    const isInScroll = (testID: string) => ancestors(testID).some(({ type }) => type === 'RCTScrollView')
+
+    it.each([
+      ['Skip and Add', <Narrow key='spend' />, ['review-skip', 'review-add'], 'review-category-1'],
+      [
+        'the answers to an offer',
+        <MoreSpends key='offer' />,
+        ['review-more-one-by-one', 'review-more-add'],
+        'review-more',
+      ],
+    ])('are pinned under what scrolls: %s', async (_, story, buttons, content) => {
+      await renderView(story)
+      expect(isInScroll(content)).toBe(true)
+      for (const button of buttons) expect(isInScroll(button)).toBe(false)
+    })
+
+    it('are not there once nothing is left, nor in the list, where each spend has its own', async () => {
+      await renderView(<ClearCanUndo />)
+      expect(screen.queryByTestId('review-actions')).toBeNull()
+      await renderView(<List />)
+      expect(screen.queryByTestId('review-actions')).toBeNull()
+    })
+  })
+
+  it('has an offer come before the question about the next spend’s merchant', async () => {
+    const likeness = { merchantLikeness: () => ({ name: 'Swiggy', confirmed: false }) }
+    await renderView(<MoreSpends {...likeness} />)
+    expect(screen.getByText('9 more from Swiggy')).toBeTruthy()
+    expect(screen.queryByTestId('review-merchant')).toBeNull()
+    await screen.rerender(
+      <MoreSpends
+        {...likeness}
+        offers={[]}
+      />
+    )
+    expect(screen.getByTestId('review-merchant')).toBeTruthy()
+  })
+
+  it('starts each card from its top, wherever the last one was scrolled to', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo')
+    await renderView(<Cards />)
+    scrollTo.mockClear()
+    await screen.rerender(<Cards canUndo />)
+    expect(scrollTo).not.toHaveBeenCalled()
+    await screen.rerender(<Cards offers={[MORE_SWIGGY]} />)
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    await screen.rerender(<Cards spends={SPENDS.slice(1)} />)
+    expect(scrollTo).toHaveBeenCalledTimes(2)
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false })
   })
 
   it('shows the same queue as a list, each with its own category', async () => {
@@ -121,7 +182,7 @@ describe('SmsReviewView', () => {
   it('offers to scan when it was opened without a scan, but shows what waits', async () => {
     const onScan = jest.fn()
     await renderView(<NotScanned onScan={onScan} />)
-    await press('Scan messages')
+    await press('Scan SMS')
     expect(onScan).toHaveBeenCalledTimes(1)
 
     await screen.rerender(<Cards scanned={false} />)

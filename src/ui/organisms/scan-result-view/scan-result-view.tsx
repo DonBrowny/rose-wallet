@@ -3,7 +3,7 @@ import { TextButton } from '@/ui/atoms/text-button/text-button'
 import { Text } from '@/ui/atoms/text/text'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-bar'
-import { ScanAddedRow } from '@/ui/molecules/scan-added-row/scan-added-row'
+import { ScanAddedRow, toScanAddedSpend } from '@/ui/molecules/scan-added-row/scan-added-row'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { FlashList } from '@shopify/flash-list'
@@ -73,10 +73,11 @@ export function ScanResultView({
         renderItem={({ item, index }) => (
           <ScanAddedRow
             testID={`scan-added-${index}`}
-            expense={item}
+            spend={toScanAddedSpend(item)}
             now={now}
             onPress={() => onOpenExpense(item.id)}
-            onMoveToReview={() => onMoveToReview(item.id)}
+            action='move'
+            onAction={() => onMoveToReview(item.id)}
           />
         )}
         extraData={now}

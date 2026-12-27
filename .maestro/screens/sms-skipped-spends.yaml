@@ -1,0 +1,195 @@
+# Screen test of the skipped spends (#207), with messages that arrive through Android. One merchant's name is new in
+# each run, so no older message of it waits.
+# - Undo of a Skip takes the spend off the list again: the link to it goes.
+# - ₹65 and ₹61 are skipped, and three Adds then make Rose sure of the ₹61's merchant. The app starts again, and a scan
+#   adds neither, nor the other ₹61, which may be the same payment. Both are in the list, newest first.
+# - The last one skipped is brought back while Undo is on for it: nothing is left to undo.
+# - While the format is ignored, the list has nothing of it.
+# - Bring back has the ₹61 wait on top, and a new scan does not add it. After the last one, "Nothing skipped" leads
+#   back to the review.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+#   pnpm test:screens sms-skipped-spends
+#
+# seed: review changes-data
+# sms: skipped-spends
+appId: com.rosewallet.app
+name: Skipped spends can be brought back
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- assertVisible: '₹65'
+- assertNotVisible:
+    id: 'review-skipped'
+- tapOn:
+    id: 'review-skip'
+- extendedWaitUntil:
+    visible: '₹61'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Skipped spends, 1'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'review-undo'
+    direction: UP
+- tapOn:
+    id: 'review-undo'
+- extendedWaitUntil:
+    visible: '₹65'
+    timeout: 15000
+- scroll
+- assertNotVisible:
+    id: 'review-skipped'
+
+- tapOn:
+    id: 'review-skip'
+- extendedWaitUntil:
+    visible: '₹61'
+    timeout: 15000
+- tapOn:
+    id: 'review-skip'
+- extendedWaitUntil:
+    visible: '₹62'
+    timeout: 15000
+# Brought back from the list, the last one skipped has nothing left to undo.
+- scrollUntilVisible:
+    element: 'Skipped spends, 2'
+    direction: DOWN
+- tapOn: 'Skipped spends, 2'
+- tapOn: 'Bring back \w+CHAI, ₹61'
+- extendedWaitUntil:
+    notVisible: 'Bring back \w+CHAI, ₹61'
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: '₹61'
+    timeout: 15000
+- assertVisible:
+    id: 'review-undo'
+    enabled: false
+- tapOn:
+    id: 'review-skip'
+- extendedWaitUntil:
+    visible: '₹62'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Food & dining'
+    direction: DOWN
+- tapOn: 'Food & dining'
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: '₹63'
+    timeout: 15000
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: '₹64'
+    timeout: 15000
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    notVisible: '₹64'
+    timeout: 15000
+# The skipped one is not offered.
+- assertNotVisible:
+    id: 'review-more'
+
+# After a new start and a new scan, they are where they were.
+- runFlow: ../common/restart-app.yaml
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- assertNotVisible:
+    id: 'scan-result-title'
+# The other ₹61 may be the same payment as the one skipped: it waits too, though Rose is sure of its merchant.
+- assertVisible: '₹61'
+- assertNotVisible: '₹65'
+- copyTextFrom:
+    id: 'review-count'
+- evalScript: ${output.waiting = parseInt(maestro.copiedText)}
+- scrollUntilVisible:
+    element: 'Skipped spends, 2'
+    direction: DOWN
+- tapOn: 'Skipped spends, 2'
+- extendedWaitUntil:
+    visible: 'Bring back DEMO KIOSK, ₹65'
+    timeout: 15000
+- assertVisible: 'DEMO KIOSK, ₹65, Other, .*'
+- assertVisible: '\w+CHAI, ₹61, Food & dining, .*'
+- takeScreenshot: skipped-spends
+- tapOn: 'Bring back \w+CHAI, ₹61'
+- extendedWaitUntil:
+    notVisible: 'Bring back \w+CHAI, ₹61'
+    timeout: 15000
+- assertVisible: 'Bring back DEMO KIOSK, ₹65'
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'review-count'
+      text: ${(output.waiting + 1) + ' left'}
+    timeout: 15000
+- assertVisible: '₹61'
+- back
+- runFlow: _scan.yaml
+- assertNotVisible:
+    id: 'scan-result-title'
+- assertVisible:
+    id: 'review-count'
+    text: ${(output.waiting + 1) + ' left'}
+
+# While its format is ignored, the skipped one is not listed: the review could not show it either.
+- back
+- openLink: 'rosewallet:///patterns'
+- extendedWaitUntil:
+    visible: '.*, In use, .*Rose Test Pay.*'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: '.*, In use, .*Rose Test Pay.*'
+- tapOn:
+    id: 'format-stop-using'
+- extendedWaitUntil:
+    visible: 'Format ignored'
+    timeout: 15000
+- back
+- runFlow: _scan.yaml
+- scroll
+- assertNotVisible:
+    id: 'review-skipped'
+- back
+- openLink: 'rosewallet:///patterns'
+- extendedWaitUntil:
+    visible: '.*, Ignored, .*Rose Test Pay.*'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: '.*, Ignored, .*Rose Test Pay.*'
+- tapOn:
+    id: 'format-bring-back'
+- extendedWaitUntil:
+    visible: 'Format is back in Needs review'
+    timeout: 15000
+- back
+- runFlow: _scan.yaml
+
+# The last one.
+- scrollUntilVisible:
+    element: 'Skipped spends, 1'
+    direction: DOWN
+- tapOn: 'Skipped spends, 1'
+- tapOn: 'Bring back DEMO KIOSK, ₹65'
+- extendedWaitUntil:
+    visible: 'Nothing skipped'
+    timeout: 15000
+- takeScreenshot: skipped-spends-empty
+- tapOn: 'Back to review'
+- extendedWaitUntil:
+    visible: '₹65'
+    timeout: 15000
+- scroll
+- assertNotVisible:
+    id: 'review-skipped'

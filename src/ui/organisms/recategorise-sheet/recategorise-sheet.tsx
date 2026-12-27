@@ -100,8 +100,8 @@ export function pastExpensesLine(count: number, setting: MerchantCategorySetting
 
   const isLearned = count + 1 >= SURE_SAME_MERCHANT && !isNeutralCategoryName(categoryName ?? '')
   const isFiled = setting !== 'automatic' || isLearned
-  if (count === 0) return isFiled ? 'New ones as they arrive' : 'New ones start there'
-  return `${past}, and new ones ${isFiled ? 'as they arrive' : 'start there'}`
+  if (count === 0) return isFiled ? 'New ones as they arrive' : 'Rose suggests it for new ones'
+  return `${past}, and ${isFiled ? 'new ones as they arrive' : 'Rose suggests it for new ones'}`
 }
 
 /**

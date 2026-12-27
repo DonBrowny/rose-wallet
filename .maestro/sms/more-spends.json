@@ -1,0 +1,62 @@
+[
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Bill: Rs.170.00 paid at <RUN>THALI on 01-12-26 with your demo card. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.140.00 sent from A/C *<ACCOUNT> to <RUN>THALI on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.150.00 sent from A/C *<ACCOUNT> to <RUN>THALI on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.140.00 sent from A/C *<ACCOUNT> to <RUN>THALI on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.160.00 sent from A/C *<ACCOUNT> to <RUN>THALI on 01/12/26. Made-up message, no money moved. It has been reversed."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.75.00 sent from A/C *<ACCOUNT> to STATIONERY MART on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.110.00 sent from A/C *<ACCOUNT> to <RUN>THALI on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.120.00 sent from A/C *<ACCOUNT> to <RUN>THALI on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.130.00 sent from A/C *<ACCOUNT> to <RUN>THALI on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.512.00 sent from A/C *<ACCOUNT> to <RUN>WALLET on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.799.00 sent from A/C *5555 to <RUN>WALLET on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.799.00 sent from A/C *4444 to <RUN>WALLET on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.799.00 sent from A/C *3333 to <RUN>WALLET on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.799.00 sent from A/C *2222 to <RUN>WALLET on 01/12/26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Pay: Rs.799.00 sent from A/C *1111 to <RUN>WALLET on 01/12/26. Made-up message, no money moved."
+  }
+]

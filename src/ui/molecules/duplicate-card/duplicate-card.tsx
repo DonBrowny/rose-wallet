@@ -1,9 +1,8 @@
 import type { TransactionSource } from '@/db/schema'
-import { SOURCES, type SourceKey } from '@/theme/expense-tokens'
 import { Icon } from '@/ui/atoms/icon/icon'
-import { SourceMark } from '@/ui/atoms/source-mark/source-mark'
 import { Surface } from '@/ui/atoms/surface/surface'
 import { Text } from '@/ui/atoms/text/text'
+import { DuplicateSides, type ComparedSide } from '@/ui/molecules/duplicate-sides/duplicate-sides'
 import { formatDayMonthYear } from '@/utils/date/format-day-month-year'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { Check } from 'lucide-react-native'
@@ -32,57 +31,13 @@ export interface DuplicateCardProps {
   style?: StyleProp<ViewStyle>
 }
 
-const MARKED: Record<string, SourceKey> = { sms: 'sms', manual: 'manual', statement: 'statement' }
-
-function Side({ title, side, showSource }: { title: string; side: DuplicateSide; showSource: boolean }) {
-  const merchant = side.merchant ?? 'No merchant'
-  const date = side.occurredAt ? formatDayMonthYear(side.occurredAt) : 'No date'
-  const source = showSource ? MARKED[side.source] : undefined
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${title}: ${merchant}, ${formatCurrency(side.amount, true)}, ${date}${source ? `, ${SOURCES[source].label}` : ''}`}
-      style={styles.side}
-    >
-      <Text
-        variant='label'
-        tone='subtle'
-      >
-        {title}
-      </Text>
-      <Text
-        weight='medium'
-        numberOfLines={1}
-        style={styles.merchant}
-      >
-        {merchant}
-      </Text>
-      <View style={styles.amount}>
-        {/* A large amount shrinks to one line on a narrow phone instead of breaking inside the number */}
-        <Text
-          variant='headingSm'
-          tabular
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {formatCurrency(side.amount, true)}
-        </Text>
-      </View>
-      <Text
-        variant='meta'
-        tone='subtle'
-        style={styles.date}
-      >
-        {date}
-      </Text>
-      {source ? (
-        <SourceMark
-          source={source}
-          style={styles.source}
-        />
-      ) : null}
-    </View>
-  )
+function toSide(title: string, { merchant, amount, occurredAt }: DuplicateSide): ComparedSide {
+  return {
+    title,
+    merchant,
+    amount: formatCurrency(amount, true),
+    date: occurredAt ? formatDayMonthYear(occurredAt) : 'No date',
+  }
 }
 
 function Choice({
@@ -132,19 +87,9 @@ export function DuplicateCard({ statement, existing, different, onChange, testID
       testID={testID}
       style={[styles.card(different), style]}
     >
-      <View style={styles.sides}>
-        <Side
-          title='Statement'
-          side={statement}
-          showSource={false}
-        />
-        <View style={styles.rule} />
-        <Side
-          title='In Rose'
-          side={existing}
-          showSource
-        />
-      </View>
+      <DuplicateSides
+        sides={[toSide('Statement', statement), { ...toSide('In Rose', existing), source: existing.source }]}
+      />
       <View
         accessibilityRole='radiogroup'
         accessibilityLabel='Is it the same transaction?'
