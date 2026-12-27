@@ -15,12 +15,15 @@ export const TRANSACTION_TYPE = {
   Credit: 'credit',
 } as const satisfies Record<string, TransactionType>
 
-export const SMS_MATCH_STATUSES = ['matched', 'unmatched', 'ignored', 'format-ignored'] as const
+export const SMS_MATCH_STATUSES = ['matched', 'unmatched', 'ignored', 'skipped', 'format-ignored'] as const
 export type SmsMatchStatus = (typeof SMS_MATCH_STATUSES)[number]
 export const SMS_MATCH_STATUS = {
   Matched: 'matched',
   Unmatched: 'unmatched',
+  // Noise: Rose itself found no spend in it. Before the user's skips had a status of their own, they had this one too.
   Ignored: 'ignored',
+  // The user skipped it in the review. It can be brought back.
+  Skipped: 'skipped',
   // Held back while its message format is ignored: unmatched again when the format is brought back.
   FormatIgnored: 'format-ignored',
 } as const satisfies Record<string, SmsMatchStatus>

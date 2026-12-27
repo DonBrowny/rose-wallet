@@ -29,6 +29,10 @@ export const styles = StyleSheet.create((theme, rt) => ({
   gap: {
     height: 11,
   },
+  skipped: {
+    alignSelf: 'center',
+    marginTop: theme.spacing.sm,
+  },
   clear: {
     alignItems: 'center',
     paddingVertical: 40,

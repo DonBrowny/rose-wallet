@@ -9,7 +9,7 @@ import {
   fetchRecentExpenses,
 } from '@/services/database/transactions-repository'
 import { countReviewedFormats, getPatterns } from '@/services/database/patterns-repository'
-import { getTakenBackSms } from '@/services/database/sms-messages-repository'
+import { getSmsLeftToUser } from '@/services/database/sms-messages-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
 import { SmsSyncService, type SyncResult } from '@/services/sms-parsing/sms-sync-service'
@@ -86,7 +86,7 @@ beforeEach(() => {
   setQueue(0)
   jest.mocked(findSureSpends).mockResolvedValue([])
   jest.mocked(getPatterns).mockResolvedValue({ active: [], rejected: [] })
-  jest.mocked(getTakenBackSms).mockResolvedValue([])
+  jest.mocked(getSmsLeftToUser).mockResolvedValue([])
   jest.mocked(getFavoriteCategories).mockResolvedValue([food, bills])
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })

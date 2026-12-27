@@ -9,10 +9,12 @@ import {
   transactions,
   type NewTransaction,
   type PatternStatus,
+  type SmsMatchStatus,
 } from '@/db/schema'
 import { deleteCategory } from '@/services/database/category-edits-repository'
 import { mergeMerchants, removeMerchantAlias, renameMerchant } from '@/services/database/merchant-aliases-repository'
 import { setMerchantCategorySetting } from '@/services/database/merchants-repository'
+import { setMessageFormatStatus } from '@/services/database/message-formats-repository'
 import { saveExpense, undoSaveExpense } from '@/services/database/save-expense'
 import * as smsRepository from '@/services/database/sms-messages-repository'
 import * as ledgerRepository from '@/services/database/transactions-repository'
@@ -31,7 +33,8 @@ import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { eq, inArray } from 'drizzle-orm'
 import { Platform } from 'react-native'
 import { checkSMSPermission, readSMS, type SMSMessage } from 'rose-sms-reader'
-import { fetchReviewQueue } from './review-queue'
+import { findMoreSpends } from './more-spends'
+import { fetchReviewQueue, fetchSkippedSpends } from './review-queue'
 import { scanMessages } from './scan-messages'
 
 // From the phone's inbox to the ledger, on a real database. Only the native reader is replaced.
@@ -475,7 +478,7 @@ describe('taking back what a scan added', () => {
 
   it.each([
     ['waits', 'unmatched'],
-    ['was skipped', 'ignored'],
+    ['was skipped', 'skipped'],
   ] as const)('keeps a spend that may be the same payment waiting, while the one taken back %s', async (_, status) => {
     arrive(card('263.00', 'SWIGGY'), 1)
     expect(await scan()).toMatchObject({ waiting: [263, 480] })
@@ -578,6 +581,101 @@ describe('taking back what a scan added', () => {
     await scan()
     return fetchReviewQueue()
   }
+})
+
+describe('spends the user skipped', () => {
+  const skip = (amount: number) => setStatus(amount, 'skipped')
+  async function setStatus(amount: number, status: SmsMatchStatus) {
+    const spend = (await fetchReviewQueue()).find((queued) => queued.amount === amount)!
+    await smsRepository.updateSmsMatchStatusByIds([spend.smsId], status)
+    return spend.smsId
+  }
+  const skipped = async () => (await fetchSkippedSpends()).map(({ amount }) => amount)
+  const bringBack = (smsId: number) => smsRepository.returnSmsToReview(local.db, [smsId])
+
+  beforeEach(() => {
+    arrive(card('263.00', 'SWIGGY'), 9)
+    arrive(card('480.00', 'NEW SHOP'), 6)
+    arrive(card('271.00', 'SWIGGY'), 3)
+  })
+
+  it('are listed newest first, and no message Rose set aside itself is among them', async () => {
+    arrive('Your parcel for Rs.99.00 is out for delivery today.', 5)
+    await scan()
+    // A message that was a candidate once, and is noise by the rules of now.
+    await smsRepository.storeSms([{ sender: 'AD-HDFCBK-S', body: 'Rs.5 off your next order', date: NOW }], 'unmatched')
+    // Skipped before skips had a status of their own.
+    await setStatus(480, 'ignored')
+    await skip(263)
+    await skip(271)
+
+    expect(await skipped()).toEqual([271, 263])
+    const statuses = (await local.db.select().from(smsMessages)).map(({ matchStatus }) => matchStatus)
+    expect(statuses.sort()).toEqual(['ignored', 'ignored', 'skipped', 'skipped'])
+  })
+
+  it('are never added by a scan, once Rose is sure of them, nor when they are brought back', async () => {
+    await scan()
+    await skip(263)
+    const id = await skip(271)
+    await knowSwiggy()
+    at(NOW + DAY)
+    expect(await scan()).toEqual({ added: [], waiting: [480] })
+
+    await bringBack(id)
+    expect(await skipped()).toEqual([263])
+    expect(await scan()).toEqual({ added: [], waiting: [271, 480] })
+    // It is the user's to add now, and Rose says where it would go.
+    expect((await fetchReviewQueue())[0].sure?.categoryId).toBe(FOOD)
+  })
+
+  it('have another message that may be about the same payment wait too, from a scan and from an offer', async () => {
+    arrive(card('263.00', 'SWIGGY'), 8)
+    arrive(card('284.00', 'SWIGGY'), 2)
+    await scan()
+    const [twin] = (await fetchReviewQueue()).filter(({ amount }) => amount === 263)
+    await smsRepository.updateSmsMatchStatusByIds([twin.smsId], 'skipped')
+    const id = await knowSwiggy()
+
+    const [more] = await findMoreSpends(await fetchReviewQueue(), [{ merchantId: id, amount: 95 }])
+    expect(more?.spends.map(({ sms }) => sms.amount)).toEqual([284, 271])
+    expect(await scan()).toEqual({
+      added: [
+        [284, 'Food'],
+        [271, 'Food'],
+      ],
+      waiting: [480, 263],
+    })
+  })
+
+  it('wait where their date puts them once they are brought back, also after messages are read again', async () => {
+    await scan()
+    const id = await skip(480)
+    await bringBack(id)
+    at(NOW + MINUTE)
+    await scan()
+    expect((await outcome()).waiting).toEqual([271, 480, 263])
+    expect(await skipped()).toEqual([])
+  })
+
+  it('are not set aside as noise after they were brought back, whatever Rose makes of them by then', async () => {
+    await smsRepository.storeSms([{ sender: 'AD-HDFCBK-S', body: 'Rs.5 off your next order', date: NOW }], 'skipped')
+    await bringBack(1)
+    await scan()
+    expect(await local.db.select().from(smsMessages).where(eq(smsMessages.id, 1))).toMatchObject([
+      { matchStatus: 'unmatched', takenBack: true },
+    ])
+  })
+
+  it('are left out while their format is ignored, and are there again with it', async () => {
+    await scan()
+    await skip(263)
+    await setMessageFormatStatus(1, 'rejected')
+    expect(await skipped()).toEqual([])
+    await setMessageFormatStatus(1, 'approved')
+    expect(await skipped()).toEqual([263])
+    expect((await outcome()).waiting).toEqual([271, 480])
+  })
 })
 
 describe('a scan cut short', () => {

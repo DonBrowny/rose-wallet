@@ -7,17 +7,17 @@ const { Playground, States } = composeStories(stories)
 
 it('opens the expense, or moves it to the review', async () => {
   const onPress = jest.fn()
-  const onMoveToReview = jest.fn()
+  const onAction = jest.fn()
   await render(
     <Playground
       onPress={onPress}
-      onMoveToReview={onMoveToReview}
+      onAction={onAction}
     />
   )
   await fireEvent.press(screen.getByRole('button', { name: 'Swiggy, ₹263, Food & dining, Today' }))
-  expect([onPress, onMoveToReview].map(({ mock }) => mock.calls.length)).toEqual([1, 0])
+  expect([onPress, onAction].map(({ mock }) => mock.calls.length)).toEqual([1, 0])
   await fireEvent.press(screen.getByRole('button', { name: 'Move Swiggy, ₹263, to review' }))
-  expect([onPress, onMoveToReview].map(({ mock }) => mock.calls.length)).toEqual([1, 1])
+  expect([onPress, onAction].map(({ mock }) => mock.calls.length)).toEqual([1, 1])
 })
 
 it('is two stops for TalkBack: the amount is read with the expense', async () => {
@@ -26,6 +26,23 @@ it('is two stops for TalkBack: the amount is read with the expense', async () =>
     'Swiggy, ₹263, Food & dining, Today',
     'Move Swiggy, ₹263, to review',
   ])
+})
+
+it('is a skipped spend with Bring back, and nothing to open', async () => {
+  const onAction = jest.fn()
+  await render(
+    <Playground
+      onPress={undefined}
+      action='bring-back'
+      onAction={onAction}
+    />
+  )
+  expect(talkBackStops(screen.container)).toMatchObject([
+    { name: 'Swiggy, ₹263, Food & dining, Today', isPressable: false, states: [] },
+    { name: 'Bring back Swiggy, ₹263', role: 'button' },
+  ])
+  await fireEvent.press(screen.getByText('Bring back'))
+  expect(onAction).toHaveBeenCalledTimes(1)
 })
 
 it('shows each of its states', async () => {

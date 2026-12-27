@@ -2,6 +2,7 @@ import { fetchMessageFormat, fetchMessageFormats } from '@/services/database/mes
 import { getPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
 import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { GETTING_STARTED_PATTERNS_QUERY_KEY } from './use-getting-started'
+import { SKIPPED_SPENDS_QUERY_KEY } from './use-skipped-spends'
 import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
 
 const MESSAGE_FORMATS_QUERY_KEY = 'message-formats'
@@ -26,8 +27,11 @@ export function useMessageFormat(id: number) {
 /** Read again everything that depends on the formats: their lists, the messages to review, getting started. */
 export async function invalidateFormatQueries(queryClient: QueryClient): Promise<void> {
   await Promise.all(
-    [MESSAGE_FORMATS_QUERY_KEY, SMS_TRANSACTIONS_QUERY_KEY, GETTING_STARTED_PATTERNS_QUERY_KEY].map((key) =>
-      queryClient.invalidateQueries({ queryKey: [key] })
-    )
+    [
+      MESSAGE_FORMATS_QUERY_KEY,
+      SMS_TRANSACTIONS_QUERY_KEY,
+      SKIPPED_SPENDS_QUERY_KEY,
+      GETTING_STARTED_PATTERNS_QUERY_KEY,
+    ].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))
   )
 }

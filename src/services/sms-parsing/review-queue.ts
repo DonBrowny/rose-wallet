@@ -1,6 +1,6 @@
 import { TRANSACTION_TYPE } from '@/db/schema'
 import { getDrizzleDb } from '@/services/database/db'
-import { markSavedSmsMatched } from '@/services/database/sms-messages-repository'
+import { getSkippedSms, markSavedSmsMatched } from '@/services/database/sms-messages-repository'
 import { findSureSpends, type FoundSpend, type SureSpend } from '@/services/transaction-ingest/find-sure-spends'
 import type { ReviewTxn } from '@/types/sms-parsing'
 import { SMSDataExtractor } from './sms-data-extractor-service'
@@ -19,6 +19,14 @@ export interface QueuedSpend extends ReviewTxn, FoundSpend {
 export async function fetchReviewQueue({ exceptScan }: { exceptScan?: Date } = {}): Promise<QueuedSpend[]> {
   await markSavedSmsMatched(getDrizzleDb())
   return withSureSpends(spendsIn(await SmsSyncService.triageQueue()), exceptScan)
+}
+
+/**
+ * The spends the user skipped, newest first, read as the queue reads them: each one here shows in the review once it is
+ * brought back. One whose format is ignored by now is left out until the format is used again.
+ */
+export async function fetchSkippedSpends(): Promise<QueuedSpend[]> {
+  return withSureSpends(spendsIn(await SmsSyncService.triageStored(await getSkippedSms())))
 }
 
 /** The spends of a triage, newest first. */

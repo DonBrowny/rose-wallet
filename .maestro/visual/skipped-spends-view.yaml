@@ -1,0 +1,115 @@
+# Visual test of the skipped spends (#207) in each state against its baselines.
+#
+#   pnpm test:visual skipped-spends-view           compare
+#   pnpm test:visual:update skipped-spends-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Skipped spends look
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--list in light
+    env:
+      STORY: organisms-skippedspendsview--list
+      THEME: light
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--list in dark
+    env:
+      STORY: organisms-skippedspendsview--list
+      THEME: dark
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--list in extraDark
+    env:
+      STORY: organisms-skippedspendsview--list
+      THEME: extraDark
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--narrow in light
+    env:
+      STORY: organisms-skippedspendsview--narrow
+      THEME: light
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--narrow in dark
+    env:
+      STORY: organisms-skippedspendsview--narrow
+      THEME: dark
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--narrow in extraDark
+    env:
+      STORY: organisms-skippedspendsview--narrow
+      THEME: extraDark
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--empty in light
+    env:
+      STORY: organisms-skippedspendsview--empty
+      THEME: light
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--empty in dark
+    env:
+      STORY: organisms-skippedspendsview--empty
+      THEME: dark
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--empty in extraDark
+    env:
+      STORY: organisms-skippedspendsview--empty
+      THEME: extraDark
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--loading in light
+    env:
+      STORY: organisms-skippedspendsview--loading
+      THEME: light
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--loading in dark
+    env:
+      STORY: organisms-skippedspendsview--loading
+      THEME: dark
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--loading in extraDark
+    env:
+      STORY: organisms-skippedspendsview--loading
+      THEME: extraDark
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--failed in light
+    env:
+      STORY: organisms-skippedspendsview--failed
+      THEME: light
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--failed in dark
+    env:
+      STORY: organisms-skippedspendsview--failed
+      THEME: dark
+      CROP: skipped-spends-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-skippedspendsview--failed in extraDark
+    env:
+      STORY: organisms-skippedspendsview--failed
+      THEME: extraDark
+      CROP: skipped-spends-frame

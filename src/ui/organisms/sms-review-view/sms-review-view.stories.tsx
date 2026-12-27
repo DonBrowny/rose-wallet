@@ -41,6 +41,7 @@ const meta = {
     onRetry: noop,
     onAllowSms: noop,
     onOpenAdded: noop,
+    onOpenSkipped: noop,
     scanned: true,
     onScan: noop,
     onBack: noop,
@@ -224,3 +225,15 @@ export const NarrowMoreSpendsList: Story = {
   args: { mode: 'list', offers: [{ ...MANY_MORE, position: 0 }] },
   decorators: narrow,
 }
+
+/** The link to the skipped spends ends the content: under the cards (#207). */
+export const Skipped: Story = { args: { spends: [SWIGGY], skipped: 4, formats: { toReview: 0, total: 7 } } }
+
+/** At the end of the list. */
+export const SkippedList: Story = { args: { mode: 'list', spends: [SWIGGY], skipped: 4 } }
+
+/** Nothing left: what was skipped stays in reach. */
+export const SkippedClear: Story = { args: { spends: [], canUndo: true, skipped: 1250 } }
+
+/** Opened without a scan, with nothing waiting. */
+export const SkippedNotScanned: Story = { args: { spends: [], scanned: false, skipped: 4 } }

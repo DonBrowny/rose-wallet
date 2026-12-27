@@ -3,6 +3,8 @@ import { EXPENSES_BY_MONTH_QUERY_KEY } from '@/hooks/use-get-expenses-by-month'
 import { invalidateExpenseQueries } from '@/hooks/invalidate-expense-queries'
 import { invalidateFormatQueries } from '@/hooks/use-message-formats'
 import { useScanMessages } from '@/hooks/use-scan-messages'
+import { SKIPPED_SPENDS_QUERY_KEY } from '@/hooks/use-skipped-spends'
+import { SMS_TRANSACTIONS_QUERY_KEY } from '@/hooks/use-sms-transactions'
 import { TAP_PAUSE } from '@/hooks/use-tap-pause'
 import { RECENT_EXPENSES_QUERY_KEY } from '@/hooks/use-get-recent-expenses'
 import {
@@ -21,8 +23,11 @@ import * as categoryEdits from '@/services/database/category-edits-repository'
 import { getMerchantCategoryIds } from '@/services/database/merchant-category-groups-repository'
 import { setMessageFormatStatus } from '@/services/database/message-formats-repository'
 import * as saves from '@/services/database/save-expense'
+import * as smsRepository from '@/services/database/sms-messages-repository'
+import { returnSmsToReview } from '@/services/database/sms-messages-repository'
 import { deleteTransaction, fetchExpensesByMonth } from '@/services/database/transactions-repository'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
+import { fetchSkippedSpends, type QueuedSpend } from '@/services/sms-parsing/review-queue'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
 import { SMSService } from '@/services/sms-parsing/sms-service'
 import * as knownMerchants from '@/services/transaction-ingest/known-merchants'
@@ -299,7 +304,7 @@ it('skips a spend, and brings it back on Undo, also when it was the last', async
   await review('Skip', 0)
 
   expect(screen.getByText('Queue clear')).toBeTruthy()
-  expect(await statuses()).toEqual(['ignored'])
+  expect(await statuses()).toEqual(['skipped'])
   expect(await spent()).toEqual([])
 
   await press('Undo')
@@ -508,7 +513,7 @@ it('takes back from the list with the toast, to where it was, until the screen c
   await press(/^Skip .*250/)
   await settle()
   expect(screen.getAllByRole('button', { name: /^Add / })).toHaveLength(1)
-  expect(screen.getByText(/^Skipped /)).toBeTruthy()
+  expect(screen.getByText('Skipped swiggy@icici')).toBeTruthy()
 
   await press('Undo')
   await settle()
@@ -1217,7 +1222,7 @@ describe('more spends of a merchant Rose has become sure about', () => {
     await press('Skip')
     await act(() => later(250))
     expect(left()).toBe('5 left')
-    expect(await statuses()).not.toContain('ignored')
+    expect(await statuses()).not.toContain('skipped')
   })
 
   it('are offered once when Add 4 is tapped twice', async () => {
@@ -1347,8 +1352,8 @@ describe('more spends of a merchant Rose has become sure about', () => {
       expect(title()).toBe('4 more from Sunrise Dairy')
 
       // One of them is gone: the others are what it says, and what it adds.
-      await local.db.update(smsMessages).set({ matchStatus: 'ignored' }).where(eq(smsMessages.id, 2))
-      await act(async () => queryClient.invalidateQueries({ queryKey: ['sms-transactions'] }))
+      await local.db.update(smsMessages).set({ matchStatus: 'skipped' }).where(eq(smsMessages.id, 2))
+      await act(async () => queryClient.invalidateQueries({ queryKey: [SMS_TRANSACTIONS_QUERY_KEY] }))
       await settle()
       expect(title()).toBe('3 more from Sunrise Dairy')
       await answer('Add 3 from Sunrise Dairy')
@@ -1396,6 +1401,87 @@ describe('more spends of a merchant Rose has become sure about', () => {
     expect(title()).toBe('3 more from Sunrise Dairy')
     await answer('Add 3 from Sunrise Dairy')
     expect(left()).toBe('1 left')
+  })
+})
+
+describe('the link to the skipped spends', () => {
+  const link = () => screen.queryByTestId('review-skipped')?.props.accessibilityLabel
+  // What the list of them does, on a screen of its own over this one.
+  const bringBack = async (smsId: number) => {
+    await returnSmsToReview(local.db, [smsId])
+    await act(async () => {
+      await Promise.all(
+        [SKIPPED_SPENDS_QUERY_KEY, SMS_TRANSACTIONS_QUERY_KEY].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] })
+        )
+      )
+    })
+    await settle()
+  }
+
+  beforeEach(() => {
+    arrive(upi('250.00', 'swiggy@icici'), 3)
+    arrive(upi('480.00', 'bluetokai@hdfc'), 2)
+    arrive(upi('99.00', 'demochai@upi'), 1)
+  })
+
+  it('counts what was skipped, in the cards and in the list, and Undo takes it off again', async () => {
+    await renderScreen()
+    expect(link()).toBeUndefined()
+    await review('Skip', 2)
+    expect(link()).toBe('Skipped spends, 1')
+    await press('Undo')
+    await settle()
+    expect(link()).toBeUndefined()
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+    await press(/^Skip .*480/)
+    await settle()
+    expect(screen.getByText('Skipped · 1')).toBeTruthy()
+    await press('Skipped spends, 1')
+    expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/skipped-spends')
+    // The list of them, as the next screen shows it at once, is what the database has.
+    const shown = queryClient.getQueryData<QueuedSpend[]>([SKIPPED_SPENDS_QUERY_KEY])
+    expect(shown).toMatchObject((await fetchSkippedSpends()).map(({ smsId }) => ({ smsId })))
+  })
+
+  it('does not read all skipped messages again after each Skip', async () => {
+    await renderScreen()
+    const read = jest.spyOn(smsRepository, 'getSkippedSms')
+    await review('Skip', 2)
+    await review('Skip', 1)
+    await press('Undo')
+    await settle()
+    expect(link()).toBe('Skipped spends, 1')
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('stays when nothing is left, and after the review opens again without a scan', async () => {
+    await renderScreen()
+    await review('Skip', 2)
+    await review('Skip', 1)
+    await review('Skip', 0)
+    expect(screen.getByText('Queue clear')).toBeTruthy()
+    expect(link()).toBe('Skipped spends, 3')
+
+    await screen.unmount()
+    queryClient.clear()
+    await renderApp(<SmsReviewScreen />)
+    await settle()
+    expect(screen.getByText('Scan your messages')).toBeTruthy()
+    expect(link()).toBe('Skipped spends, 3')
+  })
+
+  it('has a spend that was brought back wait by its date, with nothing left to undo', async () => {
+    await renderScreen()
+    await review('Skip', 2)
+    await review('Skip', 1)
+    // The 480 was skipped last.
+    await bringBack(2)
+    expect(left()).toBe('2 left')
+    expect(link()).toBe('Skipped spends, 1')
+    expect(screen.getByText('₹480')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
   })
 })
 

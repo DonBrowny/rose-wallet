@@ -16,6 +16,7 @@ import { invalidateExpenseQueries } from './invalidate-expense-queries'
 import { ALL_CATEGORIES_QUERY_KEY } from './use-categories'
 import { CATEGORY_USAGE_QUERY_KEY } from './use-category-usage'
 import { KNOWN_MERCHANTS_QUERY_KEY } from './use-known-merchants'
+import { SKIPPED_SPENDS_QUERY_KEY } from './use-skipped-spends'
 import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
 
 const QUEUE = [SMS_TRANSACTIONS_QUERY_KEY]
@@ -89,7 +90,7 @@ export function useReviewActions() {
   const isBusy = useRef(false)
   // A ref, because the Undo of a toast calls the undo() of an earlier render.
   const last = useRef<Reviewed | null>(null)
-  const [canUndo, setCanUndo] = useState(false)
+  const [undoable, setUndoable] = useState<Reviewed | null>(null)
   // The offers the user has not answered, the newest first. A ref beside the state, as for the last one.
   const [offers, setOffers] = useState<MoreOffer[]>([])
   const openOffers = useRef<MoreOffer[]>([])
@@ -98,7 +99,7 @@ export function useReviewActions() {
 
   function remember(reviewed: Reviewed | null) {
     last.current = reviewed
-    setCanUndo(reviewed !== null)
+    setUndoable(reviewed)
   }
 
   // The list is changed in the cache, not read again: a refetch would match every message again after every card.
@@ -150,6 +151,15 @@ export function useReviewActions() {
       showOffers(await offersFor(next, openOffers.current, saved && txn, saved?.merchantId))
       return next
     })
+  }
+
+  /** Changed in the cache too, for the same reason: it is the count of the link to them. */
+  async function changeSkipped(change: (spends: QueuedSpend[]) => QueuedSpend[]) {
+    const queryKey = [SKIPPED_SPENDS_QUERY_KEY]
+    const isRead = queryClient.getQueryState(queryKey)?.fetchStatus === 'idle'
+    // A read that is under way may miss the change, or have it already.
+    if (!isRead) return queryClient.invalidateQueries({ queryKey })
+    queryClient.setQueryData<QueuedSpend[]>(queryKey, (spends) => spends && change(spends))
   }
 
   function refreshLedger() {
@@ -215,7 +225,8 @@ export function useReviewActions() {
 
   function skip(txn: QueuedSpend): Promise<boolean> {
     return run('Couldn’t skip the message', async () => {
-      await updateSmsMatchStatusByIds([txn.smsId], SMS_MATCH_STATUS.Ignored)
+      await updateSmsMatchStatusByIds([txn.smsId], SMS_MATCH_STATUS.Skipped)
+      changeSkipped((spends) => putBack(spends, [txn]))
       await takeOut(txn)
     })
   }
@@ -279,7 +290,7 @@ export function useReviewActions() {
       if (isAdded) {
         refreshLedger()
         await refetchSuggestions()
-      }
+      } else changeSkipped((spends) => spends.filter(({ smsId }) => !back.some((spend) => spend.smsId === smsId)))
       remember(null)
       const ids = new Set(back.map(({ smsId }) => smsId))
       // An offer that was not answered goes with the Add it followed, and can come after the next one.
@@ -298,12 +309,16 @@ export function useReviewActions() {
     })
   }
 
+  const waiting = queryClient.getQueryData<QueuedSpend[]>(QUEUE) ?? []
   // What an offer named can have left the queue meanwhile, on another screen: its format was ignored, say.
-  const waitingIds = new Set((queryClient.getQueryData<QueuedSpend[]>(QUEUE) ?? []).map(({ smsId }) => smsId))
+  const waitingIds = new Set(waiting.map(({ smsId }) => smsId))
   const offersNow = offers.map((offer) => {
     const spends = offer.more?.spends.filter(({ sms }) => waitingIds.has(sms.smsId)) ?? []
     return { ...offer, more: offer.more && spends.length > 1 ? { ...offer.more, spends } : null }
   })
+
+  // A skipped spend can be brought back from the list of them meanwhile: then it waits already.
+  const canUndo = undoable !== null && !waiting.some(({ smsId }) => smsId === undoable.spends[0]?.smsId)
 
   return {
     add,

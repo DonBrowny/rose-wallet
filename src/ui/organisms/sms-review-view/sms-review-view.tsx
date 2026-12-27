@@ -16,7 +16,7 @@ import { RecategoriseSheet } from '@/ui/organisms/recategorise-sheet/recategoris
 import { ReviewDeck, type ReviewDeckProps } from '@/ui/organisms/review-deck/review-deck'
 import { SEARCH_KEYBOARD_ROOM } from '@/ui/molecules/category-search/category-search'
 import { ToastRoom } from '@/ui/molecules/toast/toast-room'
-import { moreSpendsSummary, moreSpendsTitle } from '@/utils/expense/more-spends-text'
+import { formatCount, moreSpendsSummary, moreSpendsTitle } from '@/utils/expense/more-spends-text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { FlashList } from '@shopify/flash-list'
 import {
@@ -53,6 +53,9 @@ export interface SmsReviewViewProps extends Omit<ReviewDeckProps, 'spends'> {
   /** What the last scan added without asking, to look at again. */
   added?: { count: number; total: number }
   onOpenAdded: () => void
+  /** How many skipped spends there are, to bring back. The link to them hides when there are none. */
+  skipped?: number
+  onOpenSkipped: () => void
   /** A scan has run: with nothing to review, that is the news. Without one, the screen offers to scan. */
   scanned?: boolean
   onScan: () => void
@@ -88,9 +91,20 @@ export function SmsReviewView(props: SmsReviewViewProps) {
     if (failed) return <LoadError onRetry={props.onRetry} />
     if (!spends) return <Loading mode={mode} />
     // After the last card, Undo stays in reach.
-    if (spends.length === 0 && smsOff && !canUndo) return <SmsOff onAllow={props.onAllowSms} />
-    if (spends.length === 0 && inboxFailed && !canUndo) return <LoadError onRetry={props.onRetry} />
-    if (spends.length === 0 && !scanned && !canUndo) return <NotScanned onScan={props.onScan} />
+    if (spends.length === 0 && !canUndo && (smsOff || inboxFailed || !scanned)) {
+      return (
+        <>
+          {smsOff ? (
+            <SmsOff onAllow={props.onAllowSms} />
+          ) : inboxFailed ? (
+            <LoadError onRetry={props.onRetry} />
+          ) : (
+            <NotScanned onScan={props.onScan} />
+          )}
+          <SkippedLink {...props} />
+        </>
+      )
+    }
     if (spends.length > 0 && mode === 'list') {
       return (
         <ReviewList
@@ -143,6 +157,7 @@ export function SmsReviewView(props: SmsReviewViewProps) {
             onHome={props.onHome}
           />
         )}
+        <SkippedLink {...props} />
         <ToastRoom />
       </KeyboardAwareScrollView>
     )
@@ -168,6 +183,23 @@ export function SmsReviewView(props: SmsReviewViewProps) {
   )
 }
 
+/** Last, and quiet: what the user skipped is for the rare time they skipped too much. */
+function SkippedLink({ skipped = 0, onOpenSkipped }: Pick<SmsReviewViewProps, 'skipped' | 'onOpenSkipped'>) {
+  if (skipped === 0) return null
+  const count = formatCount(skipped)
+
+  return (
+    <TextButton
+      testID='review-skipped'
+      label={`Skipped · ${count}`}
+      accessibilityLabel={`Skipped spends, ${count}`}
+      tone='muted'
+      onPress={onOpenSkipped}
+      style={styles.skipped}
+    />
+  )
+}
+
 function Banners({ added, onOpenAdded, formats, onOpenFormats, smsOff, onAllowSms }: SmsReviewViewProps) {
   const hasFormats = !!formats && formats.toReview > 0
   if (!added && !hasFormats && !smsOff) return null
@@ -188,7 +220,7 @@ function Banners({ added, onOpenAdded, formats, onOpenFormats, smsOff, onAllowSm
         <Banner
           testID='review-added'
           icon={CircleCheck}
-          title={`Rose added ${added.count.toLocaleString('en-IN')} by itself`}
+          title={`Rose added ${formatCount(added.count)} by itself`}
           text={`${formatCurrency(added.total, !Number.isInteger(added.total))} in total. Check or undo.`}
           onPress={onOpenAdded}
         />
@@ -271,7 +303,12 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
             <Banners {...props} />
           </View>
         }
-        ListFooterComponent={ToastRoom}
+        ListFooterComponent={
+          <>
+            <SkippedLink {...props} />
+            <ToastRoom />
+          </>
+        }
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       />

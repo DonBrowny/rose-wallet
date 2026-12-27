@@ -8,6 +8,7 @@ import { useReviewActions, type MoreOffer } from '@/hooks/use-review-actions'
 import { useScanAdditions } from '@/hooks/use-scan-additions'
 import { forgetScan, useScanMessages, useScanStore } from '@/hooks/use-scan-messages'
 import { useSmsAccess } from '@/hooks/use-sms-access'
+import { useSkippedSpends } from '@/hooks/use-skipped-spends'
 import { useSMSTransactions } from '@/hooks/use-sms-transactions'
 import { useTakeBackScanned } from '@/hooks/use-take-back-scanned'
 import { useToday } from '@/hooks/use-today'
@@ -16,16 +17,13 @@ import type { MerchantAnswer, MerchantLikeness, MoreSpendsOffer, ReviewSpend } f
 import { hideToast, showToast } from '@/ui/molecules/toast/toast-host'
 import { ScanResultView } from '@/ui/organisms/scan-result-view/scan-result-view'
 import { SmsReviewView, type ReviewMode } from '@/ui/organisms/sms-review-view/sms-review-view'
-import { OTHER_LOOK } from '@/utils/category/category-look'
-import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import { formatCount } from '@/utils/expense/more-spends-text'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackHandler } from 'react-native'
-
-const OTHER = 'Other'
+import { knownMerchant, toReviewSpend } from './to-review-spend'
 
 /** How long the review leads back to what the last scan added. */
 const ADDED_OFFERED_FOR = 24 * 60 * 60 * 1000
@@ -50,6 +48,7 @@ export function SmsReviewScreen() {
   const { status, hasAdded } = useScanStore()
   const scan = useScanMessages()
   const additions = useScanAdditions()
+  const { data: skipped = [] } = useSkippedSpends()
   const takeBack = useTakeBackScanned()
   // The steps opened here, the last one in view. With none, the screen shows how the scan went: the result when it added
   // spends, else the review.
@@ -160,19 +159,8 @@ export function SmsReviewScreen() {
   }
 
   function toSpend(txn: QueuedSpend): ReviewSpend {
-    const key = merchantLookupKey(txn.merchantRaw)
-    const merchant = (key && merchants.data?.find(key)) || confirmedMerchant(txn.merchantRaw)
-    const categoryId = picked[txn.smsId] ?? txn.guessId ?? merchant?.categoryId
-    return {
-      id: txn.smsId,
-      merchant: merchant?.name || txn.merchantRaw || UNKNOWN_MERCHANT,
-      amount: txn.amount,
-      date: new Date(txn.date),
-      sender: txn.sender,
-      message: txn.body,
-      category: categories.find(({ id }) => id === categoryId) ??
-        categories.find(({ name }) => name === OTHER) ?? { id: null, name: OTHER, look: OTHER_LOOK },
-    }
+    const merchant = knownMerchant(txn, merchants.data) ?? confirmedMerchant(txn.merchantRaw)
+    return toReviewSpend(txn, { merchant, categories, pickedId: picked[txn.smsId] })
   }
 
   /** Those of an offer that the user has picked another category for here: they are not like the others. */
@@ -321,6 +309,8 @@ export function SmsReviewScreen() {
           : undefined
       }
       onOpenAdded={() => open('result')}
+      skipped={skipped.length}
+      onOpenSkipped={() => router.push('/(shared)/skipped-spends')}
       onBack={canStepBack ? stepBack : () => router.back()}
       onHome={() => router.dismissTo('/')}
     />

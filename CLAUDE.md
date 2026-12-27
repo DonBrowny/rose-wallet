@@ -82,7 +82,7 @@ After creating a release:
 
 The app uses Drizzle ORM with expo-sqlite for local-first data storage. Database schema is defined in `src/db/schema.ts` with the following core entities:
 
-- **smsMessages**: SMS that may be a transaction; sender and body are stored encrypted. `taken_back` marks one whose expense the user took back: a scan never adds it by itself again
+- **smsMessages**: SMS that may be a transaction; sender and body are stored encrypted. `match_status` says what became of it: `skipped` is one the user skipped, `ignored` is noise that Rose set aside itself (and what the user skipped before #207). `taken_back` marks one whose expense the user took back, or that they brought back from the skipped ones: a scan never adds it by itself again, and no triage sets it aside as noise
 - **transactions**: One table for every source (SMS, statement, typed), with amount, type, merchant, category. `added_by_scan_at` names the scan that added it without asking
 - **patterns**: Message formats (grouping + extraction templates) with a status. The app says "message format"; the code and the database say pattern
 - **patternSmsGroup**: Links patterns to SMS messages with confidence scores
@@ -117,13 +117,15 @@ The SMS parsing system is the core of the app, consisting of several services:
 
 5. **The scan** (`scanMessages()` in `src/services/sms-parsing/scan-messages.ts`, started with `useScanMessages()`):
    - The phone's messages are read only when the user taps **Scan messages** (and by the scan for message formats, on its own screen). Opening the app, coming back to it, or a link to `add-expense` reads none: those screens show the stored queue (`fetchReviewQueue()`)
-   - It adds the spends Rose is sure about, and the rest waits for review. Sure means: the format is approved; the message says the money is spent (`isCompletedSpend()`: not reversed, refunded, on hold…); the merchant is found by its whole name (`findSureSpends()`); the rules of `sureCategory()` (`src/utils/expense/sure-category.ts`) give a category; and nothing may be the same payment (`withoutPossibleDuplicates()`), in the ledger, in this scan or among the spends the user took back. When in doubt, it waits
+   - It adds the spends Rose is sure about, and the rest waits for review. Sure means: the format is approved; the message says the money is spent (`isCompletedSpend()`: not reversed, refunded, on hold…); the merchant is found by its whole name (`findSureSpends()`); the rules of `sureCategory()` (`src/utils/expense/sure-category.ts`) give a category; and nothing may be the same payment (`withoutPossibleDuplicates()`), in the ledger, in this scan or among the spends the user took back or skipped. When in doubt, it waits
    - The rules look at past expenses from before this scan, so its own additions never count. The setting of Settings › Merchants goes before them: a chosen category is followed, Always ask is never added. A statement import follows both too
    - Those checks are in `addableSpends()` (`addable-spends.ts`). The review shares them: after an Add that makes Rose sure about two or more waiting spends of that merchant, it offers them together (`more-spends.ts`, "9 more from Swiggy"), once per merchant while the screen is open. The user adds those, so `added_by_scan_at` stays empty
    - An addition is one new row and nothing else, so taking it back (`takeBackScanned()`: Undo, Move to review) is deleting it. A scan is known by when it started: `added_by_scan_at` on its rows, `LAST_ADDING_SCAN_AT` for the last one that added something. Never look for "the last scan" in the rows: with all of them undone, that finds an earlier scan
    - Several spends are added, and taken back, all or none, also when the app is killed: `insertSmsTransactions()` and `takeBackSpends()` make both writes before the first await, because Expo's driver commits a transaction when its callback returns (`tools/device-data/spends-cut-short.spec.ts`)
    - A scan cut short goes on as the same scan the next time (`UNFINISHED_SCAN_AT`), so its result tells of everything it added
    - The result is `ScanResultView`, a step of the review screen: "Added 9 · 3 need you". For a day the review leads back to it
+
+6. **Skipped spends** (`src/screens/skipped-spends-screen`, route `skipped-spends`): what the user skipped, from "Skipped · 4" at the end of the review. `fetchSkippedSpends()` reads them as the queue is read, so each one there can wait for review again: Bring back is `returnSmsToReview()`
 
 ### Settings › Merchants
 

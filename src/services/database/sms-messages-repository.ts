@@ -8,7 +8,7 @@ import {
 } from '@/db/schema'
 import { encryptText, tryDecryptText } from '@/utils/crypto/secure-text'
 import { murmurHash32 } from '@/utils/hash/murmur32'
-import { and, eq, getTableColumns, inArray, isNotNull, isNull, ne } from 'drizzle-orm'
+import { and, eq, getTableColumns, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { getDrizzleDb } from './db'
 
@@ -24,6 +24,8 @@ export interface QueuedSms {
   body: string
   date: number
   matchStatus: SmsMatchStatus
+  /** The user took its expense back, or brought it back from the skipped ones: it is theirs to decide about. */
+  takenBack: boolean
 }
 
 export function computeSmsHash(input: SmsInput): string {
@@ -92,7 +94,8 @@ function decryptRows(rows: SmsMessage[]): QueuedSms[] {
       unreadableIds.push(row.id)
       continue
     }
-    queue.push({ id: row.id, sender, body, date: row.dateTime.getTime(), matchStatus: row.matchStatus })
+    const { id, dateTime, matchStatus, takenBack } = row
+    queue.push({ id, sender, body, date: dateTime.getTime(), matchStatus, takenBack })
   }
 
   if (unreadableIds.length > 0) {
@@ -107,6 +110,12 @@ function decryptRows(rows: SmsMessage[]): QueuedSms[] {
 export async function getUnmatchedSms(): Promise<QueuedSms[]> {
   const db = getDrizzleDb()
   return decryptRows(await db.select().from(smsMessages).where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.Unmatched)))
+}
+
+/** The SMS the user skipped in the review, decrypted. */
+export async function getSkippedSms(): Promise<QueuedSms[]> {
+  const db = getDrizzleDb()
+  return decryptRows(await db.select().from(smsMessages).where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.Skipped)))
 }
 
 /** Stored SMS that belong to no pattern yet, decrypted. */
@@ -128,9 +137,9 @@ export async function updateSmsMatchStatusByIds(ids: number[], status: SmsMatchS
 }
 
 /**
- * Puts SMS whose expense the user took back in the queue again, for the user to decide: a scan never adds them itself.
- * Not an async function: Expo's driver has written it, or thrown, when this returns, so that it can be one with another
- * write (takeBackSpends).
+ * Puts SMS whose expense the user took back, or that they had skipped, in the queue again, for the user to decide: a
+ * scan never adds them itself. Not an async function: Expo's driver has written it, or thrown, when this returns, so
+ * that it can be one with another write (takeBackSpends).
  */
 export function returnSmsToReview(db: AppDb, ids: number[]): unknown {
   return db
@@ -140,13 +149,22 @@ export function returnSmsToReview(db: AppDb, ids: number[]): unknown {
     .run()
 }
 
-/** The SMS whose expense the user took back and has not added again: those that wait, and those they skipped since. */
-export async function getTakenBackSms(db: AppDb): Promise<QueuedSms[]> {
+/**
+ * The SMS the user has decided about themselves, and that are no expense: those they skipped, and those whose expense
+ * they took back or that they brought back from the skipped ones. Another message that may be about the same payment
+ * is theirs to decide about too.
+ */
+export async function getSmsLeftToUser(db: AppDb): Promise<QueuedSms[]> {
   return decryptRows(
     await db
       .select()
       .from(smsMessages)
-      .where(and(ne(smsMessages.matchStatus, SMS_MATCH_STATUS.Matched), eq(smsMessages.takenBack, true)))
+      .where(
+        and(
+          ne(smsMessages.matchStatus, SMS_MATCH_STATUS.Matched),
+          or(eq(smsMessages.takenBack, true), eq(smsMessages.matchStatus, SMS_MATCH_STATUS.Skipped))
+        )
+      )
   )
 }
 
