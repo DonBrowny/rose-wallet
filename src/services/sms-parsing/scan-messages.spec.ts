@@ -15,7 +15,7 @@ import { deleteCategory } from '@/services/database/category-edits-repository'
 import { mergeMerchants, removeMerchantAlias, renameMerchant } from '@/services/database/merchant-aliases-repository'
 import { setMerchantCategorySetting } from '@/services/database/merchants-repository'
 import { setMessageFormatStatus } from '@/services/database/message-formats-repository'
-import { saveExpense, undoSaveExpense } from '@/services/database/save-expense'
+import { undoSaveExpense } from '@/services/database/save-expense'
 import * as smsRepository from '@/services/database/sms-messages-repository'
 import * as ledgerRepository from '@/services/database/transactions-repository'
 import {
@@ -25,6 +25,7 @@ import {
   takeBackScanned,
 } from '@/services/database/transactions-repository'
 import { loadKnownMerchants } from '@/services/transaction-ingest/known-merchants'
+import { saveExpenseAnswered } from '@/test-utils/save-answered'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
@@ -556,19 +557,16 @@ describe('taking back what a scan added', () => {
 
   it('also has the user decide about a spend they added themselves and took back', async () => {
     const [spend] = await fetchReviewQueueAfterSkippedScan()
-    const saved = await saveExpense(
-      {
-        smsId: spend.smsId,
-        smsDate: spend.date,
-        smsSender: spend.sender,
-        smsBody: spend.body,
-        merchantName: spend.merchantRaw,
-        categoryName: 'Food',
-        isCategoryPicked: false,
-        amount: spend.amount,
-      },
-      { confirmSameTransaction: async () => true }
-    )
+    const saved = await saveExpenseAnswered({
+      smsId: spend.smsId,
+      smsDate: spend.date,
+      smsSender: spend.sender,
+      smsBody: spend.body,
+      merchantName: spend.merchantRaw,
+      categoryName: 'Food',
+      isCategoryPicked: false,
+      amount: spend.amount,
+    })
     await undoSaveExpense(saved)
     await addFormat('Rs <AMT> paid to <MERCHANT> with Demo Wallet on 18-Aug-26.')
     expect((await scan()).waiting).toContain(90)

@@ -1,0 +1,115 @@
+# Visual test of the "Already recorded?" sheet, open, (#207) in each of its states against its baselines.
+#
+#   pnpm test:visual same-expense-sheet           compare
+#   pnpm test:visual:update same-expense-sheet    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Already recorded sheet looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--typed in light
+    env:
+      STORY: organisms-sameexpensesheet--typed
+      THEME: light
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--typed in dark
+    env:
+      STORY: organisms-sameexpensesheet--typed
+      THEME: dark
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--typed in extraDark
+    env:
+      STORY: organisms-sameexpensesheet--typed
+      THEME: extraDark
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--from-sms in light
+    env:
+      STORY: organisms-sameexpensesheet--from-sms
+      THEME: light
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--from-sms in dark
+    env:
+      STORY: organisms-sameexpensesheet--from-sms
+      THEME: dark
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--from-sms in extraDark
+    env:
+      STORY: organisms-sameexpensesheet--from-sms
+      THEME: extraDark
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--no-merchant in light
+    env:
+      STORY: organisms-sameexpensesheet--no-merchant
+      THEME: light
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--no-merchant in dark
+    env:
+      STORY: organisms-sameexpensesheet--no-merchant
+      THEME: dark
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--no-merchant in extraDark
+    env:
+      STORY: organisms-sameexpensesheet--no-merchant
+      THEME: extraDark
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--deleted in light
+    env:
+      STORY: organisms-sameexpensesheet--deleted
+      THEME: light
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--deleted in dark
+    env:
+      STORY: organisms-sameexpensesheet--deleted
+      THEME: dark
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--deleted in extraDark
+    env:
+      STORY: organisms-sameexpensesheet--deleted
+      THEME: extraDark
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--long in light
+    env:
+      STORY: organisms-sameexpensesheet--long
+      THEME: light
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--long in dark
+    env:
+      STORY: organisms-sameexpensesheet--long
+      THEME: dark
+      CROP: same-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-sameexpensesheet--long in extraDark
+    env:
+      STORY: organisms-sameexpensesheet--long
+      THEME: extraDark
+      CROP: same-expense-sheet

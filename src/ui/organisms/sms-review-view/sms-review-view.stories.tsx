@@ -37,6 +37,8 @@ const meta = {
     onAddMore: noop,
     onOneByOne: noop,
     onUndo: noop,
+    onAnswerQuestion: noop,
+    onCloseQuestion: noop,
     onOpenFormats: noop,
     onRetry: noop,
     onAllowSms: noop,

@@ -1,4 +1,5 @@
 import {
+  categories,
   merchantAliases,
   merchantCategoryGroups,
   merchants,
@@ -61,6 +62,10 @@ export interface SmsSaveMatch {
   occurredAt: Date
   source: TransactionSource
   merchantName: string | null
+  /** Null when it has none. */
+  categoryName: string | null
+  /** The user deleted it: linked, the SMS shows nowhere. */
+  isDeleted: boolean
 }
 
 /** What saving an SMS would do, worked out without writing anything. */
@@ -83,8 +88,11 @@ export interface SmsSaveResult {
   /** `inserted`: a new row. `linked`: the SMS was recorded on the matched row. */
   kind: 'inserted' | 'linked'
   transactionId: number
+  /** The matched row was deleted, and stays that. */
+  isDeleted: boolean
   merchantId: number | null
-  categoryId: number
+  /** Null only for a deleted row that had none. */
+  categoryId: number | null
   /** What undoSmsSave needs. */
   undo: SmsSaveUndo
 }
@@ -101,12 +109,23 @@ export interface SmsSaveUndo {
   createdCategoryId: number | null
 }
 
+const NOTHING_MADE = {
+  merchantCategoryId: null,
+  createdMerchantId: null,
+  addedAliasKey: null,
+  createdCategoryId: null,
+} satisfies Partial<SmsSaveUndo>
+
 export type SmsSaveCommit = ({ status: 'committed' } & SmsSaveResult) | { status: 'stale' }
 
-export interface SaveSmsOptions {
-  /** Asked when the plan needs review. Resolve true for "same transaction". */
-  confirmSameTransaction: (match: SmsSaveMatch) => Promise<boolean>
+/** What the user said about the match they were shown. */
+export interface SameExpenseAnswer {
+  match: SmsSaveMatch
+  isSame: boolean
 }
+
+/** A save that is done, or the match to ask the user about first: nothing is written then. */
+export type SmsSaveOutcome = ({ status: 'saved' } & SmsSaveResult) | { status: 'ask'; match: SmsSaveMatch }
 
 // A plan goes stale only when the ledger changes between planning and writing.
 const MAX_ATTEMPTS = 3
@@ -118,10 +137,15 @@ const MAX_ATTEMPTS = 3
  * The reconciler decides, as for a statement import, with one more rule: a match without a
  * shared reference against a row another SMS already brought is always asked about, since
  * two SMS for the same amount on the same day are as likely two purchases as one.
+ *
+ * An expense the user deleted counts only when no other one matches. Such a match is always
+ * asked about: linked to it, the spend would show nowhere, and nothing would say so. The
+ * other way round, an expense deleted and typed again would hide behind the deleted one, and
+ * adding the SMS as new would count the payment twice.
  */
 export async function planSmsSave(db: AppDb, input: SmsSaveInput): Promise<SmsSavePlan> {
-  const ingest = await planIngest(db, { source: TRANSACTION_SOURCE.Sms, rows: [toIngestRow(input)] })
-  const planned = ingest.rows[0]
+  const batch = { source: TRANSACTION_SOURCE.Sms, rows: [toIngestRow(input)] }
+  const [planned] = (await planIngest(db, batch, { deletedLast: true })).rows
   if (planned.kind === 'insert') return { input, match: null, needsReview: false, fill: {} }
 
   const [existing] = await db
@@ -133,14 +157,18 @@ export async function planSmsSave(db: AppDb, input: SmsSaveInput): Promise<SmsSa
       sourceId: transactions.sourceId,
       smsId: transactions.smsId,
       merchantName: merchants.name,
+      categoryName: categories.name,
+      deletedAt: transactions.deletedAt,
     })
     .from(transactions)
     .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
+    .leftJoin(categories, eq(transactions.categoryId, categories.id))
     .where(eq(transactions.id, planned.existingId))
 
   const linkedSmsId = existing.smsId ?? (existing.source === TRANSACTION_SOURCE.Sms ? existing.sourceId : null)
   const isThisSms = linkedSmsId === input.smsId
   const isOtherSms = linkedSmsId !== null && !isThisSms
+  const isDeleted = existing.deletedAt !== null
 
   return {
     input,
@@ -151,8 +179,10 @@ export async function planSmsSave(db: AppDb, input: SmsSaveInput): Promise<SmsSa
       occurredAt: existing.occurredAt ?? existing.createdAt,
       source: existing.source,
       merchantName: merchantLookupKey(existing.merchantName ?? '') ? existing.merchantName : null,
+      categoryName: existing.categoryName,
+      isDeleted,
     },
-    needsReview: !isThisSms && (planned.needsReview || (isOtherSms && planned.confidence !== 'ref')),
+    needsReview: isDeleted || (!isThisSms && (planned.needsReview || (isOtherSms && planned.confidence !== 'ref'))),
     fill: planned.fill,
   }
 }
@@ -161,7 +191,8 @@ export async function planSmsSave(db: AppDb, input: SmsSaveInput): Promise<SmsSa
  * Write a plan. A new transaction is inserted with source `sms`. A matched one is updated
  * instead: the SMS is linked to it, and its blank account, bank and reference are filled.
  * It keeps its merchant and category: the SMS gives it a merchant only when it has none, and
- * a category when it has none or the user picked one. A soft-deleted match stays deleted.
+ * a category when it has none or the user picked one. A soft-deleted match stays deleted, and
+ * keeps both: the SMS is only linked to it.
  *
  * The merchant is found or created as for any source (resolveMerchants), so its name in the
  * SMS becomes one of its names. Rose files the merchant's next spends under the category only
@@ -183,6 +214,24 @@ export async function commitSmsSave(db: AppDb, plan: SmsSavePlan, answer: SmsSav
     const [existing] = linked
       ? await tx.select().from(transactions).where(eq(transactions.id, linked.existingId))
       : [undefined]
+    if (existing && linked?.isDeleted) {
+      const { id: transactionId, ...before } = existing
+      await tx
+        .update(transactions)
+        .set({ ...fresh.fill, smsId: before.smsId ?? input.smsId, updatedAt: new Date() })
+        .where(eq(transactions.id, transactionId))
+      const { merchantId, categoryId } = before
+      return {
+        status: 'committed',
+        kind: 'linked',
+        isDeleted: true,
+        transactionId,
+        merchantId,
+        categoryId,
+        undo: { transactionId, before, ...NOTHING_MADE },
+      }
+    }
+
     // A match shown without a merchant's name has none: the shared "Unknown" of older versions is not one.
     const keptMerchantId = linked?.merchantName ? existing!.merchantId : null
     const keptCategoryId = input.isCategoryPicked ? null : (existing?.categoryId ?? null)
@@ -217,6 +266,7 @@ export async function commitSmsSave(db: AppDb, plan: SmsSavePlan, answer: SmsSav
       return {
         status: 'committed',
         kind: 'linked',
+        isDeleted: false,
         transactionId,
         merchantId,
         categoryId,
@@ -228,6 +278,7 @@ export async function commitSmsSave(db: AppDb, plan: SmsSavePlan, answer: SmsSav
     return {
       status: 'committed',
       kind: 'inserted',
+      isDeleted: false,
       transactionId,
       merchantId,
       categoryId,
@@ -268,22 +319,20 @@ export async function undoSmsSave(db: AppDb, undo: SmsSaveUndo): Promise<void> {
 }
 
 /**
- * Plan, ask the user when the plan needs review, and commit. When the ledger changes in
- * between, plans and asks again.
+ * Plan and commit. When the plan needs the user, it writes nothing and gives the match to ask about: call it again with
+ * the answer. An answer about another match, because the ledger has changed since, counts for nothing.
  */
 export async function saveSmsTransaction(
   db: AppDb,
   input: SmsSaveInput,
-  options: SaveSmsOptions
-): Promise<SmsSaveResult> {
+  answer?: SameExpenseAnswer
+): Promise<SmsSaveOutcome> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const plan = await planSmsSave(db, input)
-    const same = plan.needsReview && plan.match ? await options.confirmSameTransaction(plan.match) : true
-    const result = await commitSmsSave(db, plan, { separate: !same })
-    if (result.status === 'committed') {
-      const { status: _status, ...saved } = result
-      return saved
-    }
+    const isAsked = plan.needsReview && plan.match !== null
+    if (isAsked && !(answer && isSameMatch(answer.match, plan.match))) return { status: 'ask', match: plan.match! }
+    const result = await commitSmsSave(db, plan, { separate: isAsked && !answer?.isSame })
+    if (result.status === 'committed') return { ...result, status: 'saved' }
   }
   throw new Error('saveSmsTransaction: transactions kept changing while saving; try again')
 }
@@ -336,7 +385,10 @@ export function toIngestRow(
 }
 
 function samePlan(a: SmsSavePlan, b: SmsSavePlan): boolean {
-  if (a.needsReview !== b.needsReview) return false
-  if (!a.match || !b.match) return a.match === b.match
-  return a.match.existingId === b.match.existingId && a.match.confidence === b.match.confidence
+  return a.needsReview === b.needsReview && isSameMatch(a.match, b.match)
+}
+
+function isSameMatch(a: SmsSaveMatch | null, b: SmsSaveMatch | null): boolean {
+  if (!a || !b) return a === b
+  return a.existingId === b.existingId && a.confidence === b.confidence && a.isDeleted === b.isDeleted
 }

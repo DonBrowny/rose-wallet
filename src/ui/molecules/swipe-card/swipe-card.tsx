@@ -28,6 +28,11 @@ export interface SwipeCardHandle {
 
 export interface SwipeCardProps {
   ref?: Ref<SwipeCardHandle>
+  /**
+   * Asked before the card leaves, by a swipe or by its buttons. When it resolves to false, the card goes back to its
+   * place and onLeave is not called.
+   */
+  canLeave?: (kind: SwipeStampKind) => Promise<boolean>
   /** Called once the card is off the screen. The caller takes it away, or resolves to false to bring it back. */
   onLeave: (kind: SwipeStampKind) => Promise<boolean>
   children: ReactNode
@@ -36,21 +41,33 @@ export interface SwipeCardProps {
 }
 
 /** A card to swipe right to add or left to skip (13). While it is dragged, a stamp says which of the two it will be. */
-export function SwipeCard({ ref, onLeave, children, testID = 'swipe-card' }: SwipeCardProps) {
+export function SwipeCard({ ref, canLeave, onLeave, children, testID = 'swipe-card' }: SwipeCardProps) {
   const x = useSharedValue(0)
   const width = useSharedValue(0)
   const isLeaving = useSharedValue(false)
 
-  async function finish(kind: SwipeStampKind) {
-    if (await onLeave(kind)) return
+  function comeBack() {
     isLeaving.set(false)
     x.set(withTiming(0))
+  }
+
+  async function finish(kind: SwipeStampKind) {
+    if (!(await onLeave(kind))) comeBack()
+  }
+
+  async function ask(kind: SwipeStampKind) {
+    if (!canLeave || (await canLeave(kind))) flyOff(kind)
+    else comeBack()
   }
 
   function leave(kind: SwipeStampKind) {
     'worklet'
     if (isLeaving.get()) return
     isLeaving.set(true)
+    scheduleOnRN(ask, kind)
+  }
+
+  function flyOff(kind: SwipeStampKind) {
     // Its width and a half: past the edge of the screen, whatever the margin around the card.
     const end = (kind === 'add' ? 1.5 : -1.5) * width.get()
     x.set(

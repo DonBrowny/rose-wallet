@@ -25,6 +25,8 @@ export interface ReviewDeckProps {
   onCreateCategory?: (name: string) => Promise<PickerCategory>
   /** Opens the chips naming a category (67), just after making one (68), or searching (71): for the gallery. */
   startChips?: Pick<CategoryChipsProps, 'startNaming' | 'startCreated' | 'startFailed' | 'startQuery'>
+  /** Asked before the card of a spend leaves to be added. When it resolves to false, the card stays. */
+  canAdd?: (spend: ReviewSpend) => Promise<boolean>
   /** Each resolves to whether it was done: if not, the card comes back. */
   onAdd: (spend: ReviewSpend) => Promise<boolean>
   onSkip: (spend: ReviewSpend) => Promise<boolean>
@@ -47,6 +49,7 @@ export function ReviewDeck({
   onAnswerMerchant,
   onCreateCategory,
   startChips,
+  canAdd,
   onAdd,
   onSkip,
   offers = [],
@@ -94,6 +97,7 @@ export function ReviewDeck({
             key={top.id}
             ref={card}
             testID='review-card'
+            canLeave={async (kind) => kind === 'skip' || !canAdd || canAdd(top)}
             onLeave={(kind) => (kind === 'add' ? onAdd(top) : onSkip(top))}
           >
             <ReviewCard

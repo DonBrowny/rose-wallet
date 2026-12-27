@@ -1,0 +1,298 @@
+# Screen test of "Already recorded?" (#207), with messages that arrive through Android and at large text (1.3). The
+# seed has an expense of today for each of the five, two of them deleted.
+# - ₹201: the sheet opens by the Add button and by a swipe. Android's Back, a tap outside and a swipe down each cancel:
+#   the card stays, and Home still has its four expenses. Then "Same expense": it is the typed one, once.
+# - ₹202: with Utilities picked first, the sheet names it. "Add as new" makes a second expense.
+# - ₹203 and ₹204 were deleted. One stays deleted, the other is added as new. ₹208 was deleted and typed again: it asks
+#   about the one that is there.
+# - ₹206 comes in two messages with one reference number: the second is linked without a question, and says so.
+#   Once the expense is deleted, a third asks. ₹207 comes twice with no merchant.
+# - ₹205, from the list, is one from another SMS, so both sides have a time. Its message has Undo.
+#
+#   pnpm test:screens sms-recorded-already
+#
+# seed: review changes-data
+# sms: recorded-already
+# device: font=1.3
+appId: com.rosewallet.app
+name: The review asks whether a spend is recorded already
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- scrollUntilVisible:
+    element: 'See all 4'
+    direction: DOWN
+- runFlow: _scan.yaml
+- assertVisible: '₹201'
+- copyTextFrom:
+    id: 'review-count'
+- evalScript: ${output.waiting = parseInt(maestro.copiedText)}
+
+# By the button, closed with Android's Back.
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'Already recorded\?'
+    timeout: 15000
+- assertVisible: 'This SMS: SUNRISE DAIRY, ₹201, \d+ \w+, \d+:\d+ [AP]M'
+- assertVisible: 'In Rose: Chai with Ravi, ₹201, \d+ \w+, Typed in'
+- assertVisible: 'Same expense keeps “Chai with Ravi” under Food & dining\.'
+- assertVisible: 'Add as new'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: recorded-already-typed
+- back
+- extendedWaitUntil:
+    notVisible: 'Already recorded\?'
+    timeout: 10000
+- assertVisible:
+    id: 'review-count'
+    text: ${output.waiting + ' left'}
+- assertVisible: '₹201'
+
+# By a swipe, closed with a tap outside.
+- swipe:
+    from:
+      id: 'review-card'
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: 'Already recorded\?'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    point: '50%,8%'
+- extendedWaitUntil:
+    notVisible: 'Already recorded\?'
+    timeout: 10000
+- assertVisible: '₹201'
+
+# Closed with a swipe down.
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'Already recorded\?'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- swipe:
+    from: 'Already recorded\?'
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible: 'Already recorded\?'
+    timeout: 10000
+- assertVisible:
+    id: 'review-count'
+    text: ${output.waiting + ' left'}
+- assertVisible: '₹201'
+- assertVisible:
+    id: 'review-undo'
+    enabled: false
+
+# Nothing was saved.
+- back
+- scrollUntilVisible:
+    element: 'See all 4'
+    direction: DOWN
+- runFlow: _scan.yaml
+- assertVisible: '₹201'
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'Already recorded\?'
+    timeout: 15000
+- tapOn:
+    id: 'same-expense-same'
+- extendedWaitUntil:
+    visible: 'Already recorded'
+    timeout: 15000
+- assertVisible: '₹202'
+
+# A category picked first, and a second expense.
+- scrollUntilVisible:
+    element: 'Utilities'
+    direction: DOWN
+- tapOn: 'Utilities'
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'Already recorded\?'
+    timeout: 15000
+- assertVisible: 'Same expense keeps “Team lunch” and files it under Utilities\.'
+# Tapped twice, it is added once: see the count at the end.
+- doubleTapOn:
+    id: 'same-expense-new'
+- extendedWaitUntil:
+    visible: '₹203'
+    timeout: 15000
+
+# Deleted ones.
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'Deleted in Rose: Old gym pass, ₹203, .*'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: recorded-already-deleted
+- tapOn: 'Leave it deleted'
+- extendedWaitUntil:
+    visible: 'It stays deleted'
+    timeout: 15000
+- assertVisible: '₹204'
+# Undo has it wait again, and it asks again.
+- tapOn:
+    id: 'review-undo'
+- extendedWaitUntil:
+    visible: '₹203'
+    timeout: 15000
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'Deleted in Rose: Old gym pass, ₹203, .*'
+    timeout: 15000
+- tapOn: 'Leave it deleted'
+- extendedWaitUntil:
+    visible: '₹204'
+    timeout: 15000
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'Deleted in Rose: Movie night, ₹204, .*'
+    timeout: 15000
+- tapOn: 'Add as new'
+- extendedWaitUntil:
+    visible: '₹208'
+    timeout: 15000
+
+# Deleted and typed again: it asks about the one that counts, so the payment is not counted twice.
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'In Rose: Dinner with Asha, ₹208, \d+ \w+, Typed in'
+    timeout: 15000
+- assertNotVisible: 'Deleted in Rose: .*'
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Same expense'
+- extendedWaitUntil:
+    visible: '₹206'
+    timeout: 15000
+
+# Two messages with one reference number: the second is certain, so there is nothing to ask.
+- copyTextFrom:
+    id: 'review-count'
+- evalScript: ${output.first206 = parseInt(maestro.copiedText)}
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible:
+      id: 'review-count'
+      text: ${(output.first206 - 1) + ' left'}
+    timeout: 15000
+- assertVisible: '₹206'
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'Already recorded'
+    timeout: 15000
+- assertNotVisible: 'Already recorded\?'
+
+# No merchant in either of two messages.
+- assertVisible: '₹207'
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible:
+      id: 'review-count'
+      text: ${(output.first206 - 3) + ' left'}
+    timeout: 15000
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'This SMS: No merchant, ₹207, .*'
+    timeout: 15000
+- assertVisible: 'In Rose: No merchant, ₹207, \d+ \w+, \d+:\d+ [AP]M, Read from SMS'
+- assertVisible: 'Same expense keeps it under Other\.'
+- tapOn: 'Same expense'
+- extendedWaitUntil:
+    visible: '₹205'
+    timeout: 15000
+
+# From the list.
+- tapOn: 'List view'
+- tapOn: 'Add CORNER SHOP, ₹205'
+- extendedWaitUntil:
+    visible: 'In Rose: Stationery, ₹205, \d+ \w+, \d+:\d+ [AP]M, Read from SMS'
+    timeout: 15000
+- tapOn:
+    id: 'same-expense-same'
+- extendedWaitUntil:
+    visible: 'Already recorded'
+    timeout: 15000
+- assertNotVisible: 'Add CORNER SHOP, ₹205'
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    visible: 'Add CORNER SHOP, ₹205'
+    timeout: 15000
+- back
+
+# The four from before, the two added as new, and one each of ₹206 and ₹207.
+- openLink: 'rosewallet:///expenses'
+- extendedWaitUntil:
+    visible: '\w+ expenses'
+    timeout: 15000
+- assertVisible: 'DEMO CANTEEN, ₹202, .*'
+- assertVisible: 'DEMO CINEMA, ₹204, .*'
+- assertVisible: 'DEMO PRESS, ₹206, .*'
+- assertVisible: 'Chai with Ravi, ₹201, .*'
+- assertVisible: 'Team lunch, ₹202, .*'
+- assertVisible: 'Dinner with Asha, ₹208, .*'
+- assertNotVisible: 'DEMO DINER, .*'
+- assertNotVisible: 'SUNRISE DAIRY, .*'
+- assertNotVisible: 'Old gym pass, .*'
+- assertNotVisible: 'DEMO GYM, .*'
+- assertNotVisible: 'Movie night, .*'
+- back
+- scrollUntilVisible:
+    element: 'See all 8'
+    direction: DOWN
+
+# The ₹206 is deleted, and one more message with its reference number comes: certain, but asked about all the same.
+- openLink: 'rosewallet:///expenses'
+# By its id: Home, under this screen, has a row with the same text.
+- extendedWaitUntil:
+    visible:
+      id: 'expenses-row-2'
+      text: 'DEMO PRESS, ₹206, .*'
+    timeout: 15000
+- tapOn:
+    id: 'expenses-row-2'
+- tapOn: 'Delete expense'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    notVisible: 'DEMO PRESS, ₹206, .*'
+    timeout: 15000
+- back
+- runFlow: _scan.yaml
+- assertVisible: '₹205'
+- tapOn:
+    id: 'review-skip'
+- extendedWaitUntil:
+    visible: '₹206'
+    timeout: 15000
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: 'Deleted in Rose: DEMO PRESS, ₹206, .*'
+    timeout: 15000
+- tapOn: 'Leave it deleted'
+- extendedWaitUntil:
+    notVisible: '₹206'
+    timeout: 15000
+- back
+- scrollUntilVisible:
+    element: 'See all 7'
+    direction: DOWN

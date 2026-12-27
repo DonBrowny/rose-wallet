@@ -17,6 +17,7 @@ import {
   patterns,
   smsMessages,
   transactions,
+  type NewTransaction,
 } from '@/db/schema'
 import * as categoriesRepository from '@/services/database/categories-repository'
 import * as categoryEdits from '@/services/database/category-edits-repository'
@@ -33,7 +34,7 @@ import { SMSService } from '@/services/sms-parsing/sms-service'
 import * as knownMerchants from '@/services/transaction-ingest/known-merchants'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { settle } from '@/test-utils/settle'
-import { layOutCard } from '@/test-utils/swipe'
+import { drag, layOutCard } from '@/test-utils/swipe'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { SheetHost } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
@@ -44,7 +45,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { eq, isNotNull } from 'drizzle-orm'
 import { useState, type ReactNode } from 'react'
-import { AccessibilityInfo, Alert, AppState, BackHandler, Pressable, type AppStateStatus } from 'react-native'
+import { AccessibilityInfo, AppState, BackHandler, Pressable, StyleSheet, type AppStateStatus } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import type { SMSMessage } from 'rose-sms-reader'
 import { SmsReviewScreen } from './sms-review-screen'
@@ -205,7 +206,7 @@ const chips = () =>
 const { getAllCategories } = categoriesRepository
 const { getCategoryUsage } = categoryEdits
 const { loadKnownMerchants } = knownMerchants
-const { saveExpense } = saves
+const { findExpenseToAskAbout, saveExpense } = saves
 const spyOnCategories = () => jest.spyOn(categoriesRepository, 'getAllCategories')
 const spyOnUsage = () => jest.spyOn(categoryEdits, 'getCategoryUsage')
 const spyOnMerchants = () => jest.spyOn(knownMerchants, 'loadKnownMerchants')
@@ -227,6 +228,10 @@ const broken = async () => {
 /** The review cannot read the merchants. Saving, which looks them up itself, still can. */
 function breakMerchants() {
   let saving = false
+  jest.spyOn(saves, 'findExpenseToAskAbout').mockImplementation(async (...args) => {
+    saving = true
+    return findExpenseToAskAbout(...args).finally(() => (saving = false))
+  })
   jest.spyOn(saves, 'saveExpense').mockImplementation(async (...args) => {
     saving = true
     return saveExpense(...args).finally(() => (saving = false))
@@ -533,51 +538,252 @@ it('takes back from the list with the toast, to where it was, until the screen c
   expect(screen.queryByText('Undo')).toBeNull()
 })
 
-it('asks whether a spend like one in the ledger is the same, and gives that one its values back on Undo', async () => {
-  arrive(upi('250.00', 'swiggy@icici'), 0)
-  await local.db
-    .insert(transactions)
-    .values({ amount: 250, type: 'debit', occurredAt: new Date(), source: 'manual', description: 'lunch' })
-  const before = await local.db.select().from(transactions)
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _text, buttons) => {
-    buttons?.find(({ text }) => text === 'Same')?.onPress?.()
+describe('a spend that may be recorded already', () => {
+  const REFERENCE = '412345678901'
+  // The library's mock draws the sheet in the screen, which is hidden from TalkBack while it is open.
+  const HIDDEN = { includeHiddenElements: true }
+  const isAsked = () => screen.queryByTestId('same-expense-sheet', HIDDEN) !== null
+  const line = () => screen.getByTestId('same-expense-line', HIDDEN).children.join('')
+  const pause = () => act(() => later(TAP_PAUSE))
+  const answer = async (name: string) => {
+    await pause()
+    await fireEvent.press(screen.getByRole('button', { name, ...HIDDEN }))
+    await settle()
+  }
+  const ledger = async () => ({
+    transactions: await local.db.select().from(transactions),
+    merchants: await local.db.select().from(merchants),
+    aliases: await local.db.select().from(merchantAliases),
+    links: await local.db.select().from(merchantLinks),
+    categories: await local.db.select().from(categories),
+    statuses: await statuses(),
   })
-  await renderScreen()
-  await review('Add', 0)
+  const cardAt = () => {
+    const [{ translateX }] = StyleSheet.flatten(screen.getByTestId('review-card', HIDDEN).props.style).transform
+    return translateX
+  }
+  /** Taps Add, or swipes, and waits for the sheet. */
+  async function askBy(way: 'button' | 'swipe') {
+    // Not right after the sheet closed over the buttons.
+    await pause()
+    await layOutCard('review-card')
+    if (way === 'button') await press('Add')
+    else await drag('review-card', 200)
+    await waitFor(() => expect(isAsked()).toBe(true))
+    await settle()
+  }
+  const record = (more: Partial<NewTransaction> = {}) =>
+    local.db.insert(transactions).values({
+      amount: 250,
+      type: 'debit',
+      occurredAt: new Date(),
+      source: 'manual',
+      merchantId: 1,
+      categoryId: 1,
+      ...more,
+    })
+  const scrim = () => fireEvent.press(screen.getByTestId('same-expense-sheet-scrim', HIDDEN))
 
-  expect(alert.mock.calls[0][0]).toBe('Already recorded?')
-  expect(await local.db.select().from(transactions)).toEqual([expect.objectContaining({ id: before[0].id, smsId: 1 })])
-
-  await press('Undo')
-  await settle()
-  expect(await local.db.select().from(transactions)).toEqual(before)
-})
-
-it('keeps the name and category the user typed when a message is the same expense, unless one is picked here', async () => {
-  await fileUnder('Lunch with Asha', 'Food')
-  await local.db.insert(transactions).values({
-    amount: 250,
-    type: 'debit',
-    occurredAt: new Date(),
-    source: 'manual',
-    merchantId: 1,
-    categoryId: 1,
+  beforeEach(async () => {
+    await fileUnder('Lunch with Asha', 'Food')
+    arrive(upi('250.00', 'swiggy@icici').replace(/Ref \d+/, `Ref ${REFERENCE}`), 1)
   })
-  jest.spyOn(Alert, 'alert').mockImplementation((_title, _text, buttons) => {
-    buttons?.find(({ text }) => text === 'Same')?.onPress?.()
+
+  it.each(['button', 'swipe'] as const)(
+    'asks with the card in its place, by the %s, and adds nothing yet',
+    async (way) => {
+      await record()
+      await renderScreen()
+      const before = await ledger()
+      // A card is saved once it has left.
+      const save = jest.spyOn(saves, 'saveExpense')
+      await askBy(way)
+      expect(save).not.toHaveBeenCalled()
+
+      expect(screen.getByLabelText(/^This SMS: swiggy@icici, ₹250, /, HIDDEN)).toBeTruthy()
+      expect(screen.getByLabelText(/^In Rose: Lunch with Asha, ₹250, .*Typed in$/, HIDDEN)).toBeTruthy()
+      expect(line()).toBe('Same expense keeps “Lunch with Asha” under Food.')
+      await act(() => later(400))
+      expect(cardAt()).toBe(0)
+      expect(await ledger()).toEqual(before)
+    }
+  )
+
+  it('takes no answer from the second tap of a double tap on Add, and adds nothing right after it closed', async () => {
+    await record()
+    await renderScreen()
+    const before = await ledger()
+    await askBy('button')
+    for (const name of ['Same expense', 'Add as new']) {
+      await fireEvent.press(screen.getByRole('button', { name, ...HIDDEN }))
+    }
+    await settle()
+    expect(isAsked()).toBe(true)
+    expect(await ledger()).toEqual(before)
+
+    await scrim()
+    await press('Skip')
+    await act(() => later(250))
+    expect(await ledger()).toEqual(before)
+    expect(left()).toBe('1 left')
   })
-  arrive(upi('250.00', 'swiggy@icici'), 0)
-  await renderScreen()
-  expect(screen.getByRole('button', { name: 'Other' })).toBeSelected()
 
-  await review('Add', 0)
-  expect(await local.db.select().from(transactions)).toMatchObject([{ merchantId: 1, categoryId: 1, smsId: 1 }])
-  await press('Undo')
-  await settle()
+  it('cancels the Add when it is closed: a new category, merchant or name is not saved either', async () => {
+    await record()
+    await renderScreen()
+    await press('Bills')
+    const before = await ledger()
+    for (const way of ['button', 'swipe', 'button'] as const) {
+      await askBy(way)
+      expect(line()).toBe('Same expense keeps “Lunch with Asha” and files it under Bills.')
+      await scrim()
+      await settle()
+      expect(isAsked()).toBe(false)
+      expect(left()).toBe('1 left')
+      expect(await ledger()).toEqual(before)
+    }
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+    // The card can still be skipped.
+    await act(() => later(400))
+    await review('Skip', 0)
+  })
 
-  await press('Bills')
-  await review('Add', 0)
-  expect(await local.db.select().from(transactions)).toMatchObject([{ merchantId: 1, categoryId: 2, smsId: 1 }])
+  it('gives the recorded expense its values back on Undo after Same expense', async () => {
+    await record({ merchantId: null, categoryId: null, description: 'lunch' })
+    await renderScreen()
+    const before = await local.db.select().from(transactions)
+    await askBy('button')
+    await answer('Same expense')
+
+    expect(isAsked()).toBe(false)
+    expect(left()).toBe('0 left')
+    expect(screen.getByText('Already recorded')).toBeTruthy()
+    expect(await local.db.select().from(transactions)).toMatchObject([{ id: before[0].id, smsId: 1 }])
+
+    await press('Undo')
+    await settle()
+    expect(await local.db.select().from(transactions)).toEqual(before)
+  })
+
+  it('keeps the name and category the user typed, unless a category is picked here', async () => {
+    await record()
+    await renderScreen()
+    expect(screen.getByRole('button', { name: 'Other' })).toBeSelected()
+    await askBy('button')
+    await answer('Same expense')
+    expect(await local.db.select().from(transactions)).toMatchObject([{ merchantId: 1, categoryId: 1, smsId: 1 }])
+    await press('Undo')
+    await settle()
+
+    await press('Bills')
+    await askBy('button')
+    await answer('Same expense')
+    expect(await local.db.select().from(transactions)).toMatchObject([{ merchantId: 1, categoryId: 2, smsId: 1 }])
+  })
+
+  it('is a second expense after Add as new, once, however often it is tapped', async () => {
+    await record()
+    await renderScreen()
+    await askBy('swipe')
+    await pause()
+    const add = screen.getByRole('button', { name: 'Add as new', ...HIDDEN })
+    await fireEvent.press(add)
+    await fireEvent.press(add)
+    await settle()
+    expect(await spent()).toHaveLength(2)
+    expect(left()).toBe('0 left')
+    // A new expense, as any other: the card says nothing more.
+    expect(screen.queryByText('Already recorded')).toBeNull()
+  })
+
+  it('keeps the sheet when saving fails, to answer again', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    await record()
+    await renderScreen()
+    await askBy('button')
+    const before = await ledger()
+    jest.spyOn(local.db, 'transaction').mockRejectedValueOnce(new Error('disk I/O error'))
+    await answer('Same expense')
+    expect(screen.getByText('Couldn’t add the expense')).toBeTruthy()
+    expect(isAsked()).toBe(true)
+    expect(await ledger()).toEqual(before)
+
+    await answer('Same expense')
+    expect(left()).toBe('0 left')
+  })
+
+  it('is linked without a question when it is certain, and says that it was recorded', async () => {
+    await record({ refNumber: REFERENCE })
+    await renderScreen()
+    await layOutCard('review-card')
+    await press('Add')
+    await waitFor(() => expect(left()).toBe('0 left'))
+    await settle()
+    expect(isAsked()).toBe(false)
+    expect(screen.getByText('Already recorded')).toBeTruthy()
+    expect(await local.db.select().from(transactions)).toHaveLength(1)
+  })
+
+  describe('and was deleted', () => {
+    // Certain by its reference, and asked about all the same.
+    const deleted = { refNumber: REFERENCE, deletedAt: new Date() }
+
+    it('stays deleted, says so, and comes back to the review on Undo', async () => {
+      await record(deleted)
+      await renderScreen()
+      const before = await local.db.select().from(transactions)
+      await layOutCard('review-card')
+      await press('Add')
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Leave it deleted', ...HIDDEN })).toBeTruthy())
+      await settle()
+      expect(screen.getByLabelText(/^Deleted in Rose: Lunch with Asha, ₹250, /, HIDDEN)).toBeTruthy()
+      await answer('Leave it deleted')
+
+      expect(screen.getByText('It stays deleted')).toBeTruthy()
+      expect(left()).toBe('0 left')
+      expect(await spent()).toEqual([])
+      await press('Undo')
+      await settle()
+      expect(left()).toBe('1 left')
+      expect(await local.db.select().from(transactions)).toEqual(before)
+    })
+
+    it('is added as new when the user says so', async () => {
+      await record(deleted)
+      await renderScreen()
+      await layOutCard('review-card')
+      await press('Add')
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Add as new', ...HIDDEN })).toBeTruthy())
+      await settle()
+      await answer('Add as new')
+      expect(await spent()).toEqual([[250, 'Other']])
+    })
+  })
+
+  it('asks from the list too, where the message has Undo', async () => {
+    await record()
+    await renderScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+    const before = await ledger()
+    await press(/^Add .*₹250/)
+    await settle()
+    expect(isAsked()).toBe(true)
+    await scrim()
+    await settle()
+    expect(await ledger()).toEqual(before)
+    expect(screen.queryByText('Undo')).toBeNull()
+
+    await pause()
+    await press(/^Add .*₹250/)
+    await settle()
+    await answer('Same expense')
+    expect(screen.getByText('Already recorded')).toBeTruthy()
+    // The message's own, beside the one next to the count.
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Undo' }).at(-1)!)
+    await settle()
+    expect((await ledger()).transactions).toEqual(before.transactions)
+  })
 })
 
 describe('a merchant whose name is new, but looks like one Rose knows', () => {

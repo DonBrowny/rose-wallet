@@ -1,17 +1,21 @@
 import { SMS_MATCH_STATUS, TRANSACTION_TYPE } from '@/db/schema'
 import { getDrizzleDb } from '@/services/database/db'
 import { rejectMerchantAlias } from '@/services/database/merchant-aliases-repository'
-import { saveExpense, undoSaveExpense, type SavedExpense } from '@/services/database/save-expense'
+import {
+  findExpenseToAskAbout,
+  saveExpense,
+  undoSaveExpense,
+  type SaveExpense,
+  type SavedExpense,
+} from '@/services/database/save-expense'
 import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
 import { takeBackSpends } from '@/services/database/transactions-repository'
 import { addMoreSpends, findMoreSpends, type AddedSpend, type MoreSpends } from '@/services/sms-parsing/more-spends'
 import { withSureSpends, type QueuedSpend } from '@/services/sms-parsing/review-queue'
-import type { SmsSaveMatch } from '@/services/transaction-ingest/save-sms-transaction'
+import type { SameExpenseAnswer, SmsSaveMatch } from '@/services/transaction-ingest/save-sms-transaction'
 import { showToast } from '@/ui/molecules/toast/toast-host'
-import { sameTransactionQuestion } from '@/utils/expense/same-transaction-question'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { Alert } from 'react-native'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
 import { ALL_CATEGORIES_QUERY_KEY } from './use-categories'
 import { CATEGORY_USAGE_QUERY_KEY } from './use-category-usage'
@@ -51,20 +55,32 @@ export interface AddChoice {
   sameAsMerchantId?: number
 }
 
-/** Ask inline whether the SMS is a transaction already in the ledger. "Same" is the default. */
-export function askSameTransaction(match: SmsSaveMatch): Promise<boolean> {
-  return new Promise((resolve) => {
-    Alert.alert(
-      'Already recorded?',
-      sameTransactionQuestion(match),
-      [
-        { text: 'Different', onPress: () => resolve(false) },
-        { text: 'Same', style: 'default', isPreferred: true, onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(true) }
-    )
-  })
+/** A spend to add that may be recorded already: the user says whether it is. */
+export interface OpenQuestion {
+  txn: QueuedSpend
+  choice: AddChoice
+  match: SmsSaveMatch
 }
+
+const ADD_FAILED = 'Couldn’t add the expense'
+
+function toSave(txn: QueuedSpend, choice: AddChoice): SaveExpense {
+  return {
+    smsId: txn.smsId,
+    smsDate: txn.date,
+    smsSender: txn.sender,
+    smsBody: txn.body,
+    merchantName: txn.merchantRaw,
+    ...choice,
+    patternId: txn.patternId,
+    amount: txn.amount,
+    currency: 'INR',
+    type: TRANSACTION_TYPE.Debit,
+  }
+}
+
+/** `added`: a new expense. `recorded`: the one that was there. `stays-deleted`: that one, which the user deleted. */
+export type AddOutcome = 'added' | 'recorded' | 'stays-deleted'
 
 function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
   return [items.filter(test), items.filter((item) => !test(item))]
@@ -91,6 +107,7 @@ export function useReviewActions() {
   // A ref, because the Undo of a toast calls the undo() of an earlier render.
   const last = useRef<Reviewed | null>(null)
   const [undoable, setUndoable] = useState<Reviewed | null>(null)
+  const [question, setQuestion] = useState<OpenQuestion | null>(null)
   // The offers the user has not answered, the newest first. A ref beside the state, as for the last one.
   const [offers, setOffers] = useState<MoreOffer[]>([])
   const openOffers = useRef<MoreOffer[]>([])
@@ -115,8 +132,13 @@ export function useReviewActions() {
   }
 
   /** These offers for the spends that wait now, with one for the spend just added if there is more like it. */
-  async function offersFor(queue: QueuedSpend[], open: MoreOffer[], after?: QueuedSpend, merchantId?: number | null) {
-    const isNew = after && typeof merchantId === 'number' && !offeredFor.current.has(merchantId)
+  async function offersFor(
+    queue: QueuedSpend[],
+    open: MoreOffer[],
+    after?: QueuedSpend,
+    merchantId: number | null = null
+  ) {
+    const isNew = after && merchantId !== null && !offeredFor.current.has(merchantId)
     const asked = isNew ? [{ merchantId, amount: after.amount }] : []
     if (!isNew && open.length === 0) return []
     try {
@@ -148,7 +170,8 @@ export function useReviewActions() {
       // Rose learns from what was added, before the next card shows.
       const next = saved ? await withSureSpends(others) : others
       // Before the queue changes, so that an offer is there before the next card.
-      showOffers(await offersFor(next, openOffers.current, saved && txn, saved?.merchantId))
+      const learned = saved && !saved.isDeleted ? saved.merchantId : null
+      showOffers(await offersFor(next, openOffers.current, txn, learned))
       return next
     })
   }
@@ -192,27 +215,43 @@ export function useReviewActions() {
     }
   }
 
-  function add(txn: QueuedSpend, choice: AddChoice): Promise<boolean> {
-    return run('Couldn’t add the expense', async () => {
-      const saved = await saveExpense(
-        {
-          smsId: txn.smsId,
-          smsDate: txn.date,
-          smsSender: txn.sender,
-          smsBody: txn.body,
-          merchantName: txn.merchantRaw,
-          ...choice,
-          patternId: txn.patternId,
-          amount: txn.amount,
-          currency: 'INR',
-          type: TRANSACTION_TYPE.Debit,
-        },
-        { confirmSameTransaction: askSameTransaction }
-      )
+  /**
+   * Whether the spend can be added without a question, looked up before its card leaves. If not, the question opens.
+   * Nothing is written.
+   */
+  async function canAdd(txn: QueuedSpend, choice: AddChoice): Promise<boolean> {
+    let isFree = false
+    await run(ADD_FAILED, async () => {
+      const match = await findExpenseToAskAbout(toSave(txn, choice))
+      if (match) setQuestion({ txn, choice, match })
+      isFree = match === null
+    })
+    return isFree
+  }
+
+  /** Resolves to null when it failed, and when the question opens: nothing is saved then. */
+  async function add(txn: QueuedSpend, choice: AddChoice, answer?: SameExpenseAnswer): Promise<AddOutcome | null> {
+    let outcome: AddOutcome | null = null
+    await run(ADD_FAILED, async () => {
+      const saved = await saveExpense(toSave(txn, choice), answer)
+      if ('question' in saved) {
+        setQuestion({ txn, choice, match: saved.question })
+        return
+      }
       refreshLedger()
       await refetchSuggestions()
       await takeOut(txn, saved)
+      setQuestion(null)
+      outcome = saved.isDeleted ? 'stays-deleted' : saved.kind === 'linked' ? 'recorded' : 'added'
     })
+    return outcome
+  }
+
+  /** Adds the spend of the open question. The question stays when that fails, to answer again. */
+  async function answerQuestion(isSame: boolean): Promise<AddOutcome | null> {
+    if (!question) return null
+    const { txn, choice, match } = question
+    return add(txn, choice, { match, isSame })
   }
 
   /** Remembers that the name with this key is not the merchant's: not asked again, here or by a statement import. */
@@ -329,6 +368,10 @@ export function useReviewActions() {
     offers: offersNow,
     addMore,
     closeOffer,
+    canAdd,
+    question,
+    answerQuestion,
+    closeQuestion: () => setQuestion(null),
     closeOffers: () => showOffers([]),
   }
 }

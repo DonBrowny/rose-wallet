@@ -125,7 +125,9 @@ The SMS parsing system is the core of the app, consisting of several services:
    - A scan cut short goes on as the same scan the next time (`UNFINISHED_SCAN_AT`), so its result tells of everything it added
    - The result is `ScanResultView`, a step of the review screen: "Added 9 · 3 need you". For a day the review leads back to it
 
-6. **Skipped spends** (`src/screens/skipped-spends-screen`, route `skipped-spends`): what the user skipped, from "Skipped · 4" at the end of the review. `fetchSkippedSpends()` reads them as the queue is read, so each one there can wait for review again: Bring back is `returnSmsToReview()`
+6. **A spend that may be recorded already**: `saveExpense()` writes nothing and gives the match back as the question, until it is called again with the user's answer (`SameExpenseAnswer`); an answer about another match counts for nothing. The cards ask before the card leaves (`findExpenseToAskAbout()`), in `SameExpenseSheet`. Closing it cancels the Add. A certain match is linked without asking. An expense the user deleted matches only when no other one does (`deletedLast`), and is always asked about: a statement import, which never brings one back, matches both alike. `sameExpenseLine()` says what "Same expense" keeps, and its spec compares that with what is saved
+
+7. **Skipped spends** (`src/screens/skipped-spends-screen`, route `skipped-spends`): what the user skipped, from "Skipped · 4" at the end of the review. `fetchSkippedSpends()` reads them as the queue is read, so each one there can wait for review again: Bring back is `returnSmsToReview()`
 
 ### Settings › Merchants
 

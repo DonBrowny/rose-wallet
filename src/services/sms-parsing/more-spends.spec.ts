@@ -9,9 +9,10 @@ import {
   type PatternStatus,
 } from '@/db/schema'
 import { setMerchantCategorySetting } from '@/services/database/merchants-repository'
-import { saveExpense, undoSaveExpense } from '@/services/database/save-expense'
+import { undoSaveExpense } from '@/services/database/save-expense'
 import * as ledgerRepository from '@/services/database/transactions-repository'
 import { fetchScanAdditions, takeBackSpends } from '@/services/database/transactions-repository'
+import { saveExpenseAnswered } from '@/test-utils/save-answered'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
@@ -269,19 +270,16 @@ describe('adding what is offered', () => {
 
   it('leaves an expense alone that was added before it', async () => {
     const [, first] = await fetchReviewQueue()
-    const saved = await saveExpense(
-      {
-        smsId: first.smsId,
-        smsDate: first.date,
-        smsSender: first.sender,
-        smsBody: first.body,
-        merchantName: first.merchantRaw,
-        categoryName: 'Food',
-        isCategoryPicked: false,
-        amount: first.amount,
-      },
-      { confirmSameTransaction: async () => true }
-    )
+    const saved = await saveExpenseAnswered({
+      smsId: first.smsId,
+      smsDate: first.date,
+      smsSender: first.sender,
+      smsBody: first.body,
+      merchantName: first.merchantRaw,
+      categoryName: 'Food',
+      isCategoryPicked: false,
+      amount: first.amount,
+    })
     const before = await ledger()
     const ids = (await addMoreSpends((await offer())!, added()))!
     expect(ids).toHaveLength(2)

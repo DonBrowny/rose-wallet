@@ -1,5 +1,5 @@
 import { useTapPause } from '@/hooks/use-tap-pause'
-import type { MoreSpendsOffer, ReviewSpend } from '@/types/review-spend'
+import type { MoreSpendsOffer, ReviewSpend, SameExpenseChoice, SameExpenseQuestion } from '@/types/review-spend'
 import { Button } from '@/ui/atoms/button/button'
 import { Icon } from '@/ui/atoms/icon/icon'
 import { Segmented, type SegmentedOption } from '@/ui/atoms/segmented/segmented'
@@ -14,6 +14,7 @@ import { REVIEW_CARD_HEIGHT } from '@/ui/molecules/review-card/review-card.style
 import { ReviewListCard } from '@/ui/molecules/review-list-card/review-list-card'
 import { RecategoriseSheet } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { ReviewDeck, type ReviewDeckProps } from '@/ui/organisms/review-deck/review-deck'
+import { SameExpenseSheet } from '@/ui/organisms/same-expense-sheet/same-expense-sheet'
 import { SEARCH_KEYBOARD_ROOM } from '@/ui/molecules/category-search/category-search'
 import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { formatCount, moreSpendsSummary, moreSpendsTitle } from '@/utils/expense/more-spends-text'
@@ -48,6 +49,11 @@ export interface SmsReviewViewProps extends Omit<ReviewDeckProps, 'spends'> {
   /** There is an Add or a Skip to take back. */
   canUndo?: boolean
   onUndo: () => void
+  /** The spend the user is adding may be recorded already: the sheet asks. Null while there is nothing to ask. */
+  question?: SameExpenseQuestion | null
+  onAnswerQuestion: (choice: SameExpenseChoice) => void
+  /** Closes the sheet: the spend is not added. */
+  onCloseQuestion: () => void
   /** The queue could not be read. */
   failed?: boolean
   /** What the last scan added without asking, to look at again. */
@@ -179,6 +185,11 @@ export function SmsReviewView(props: SmsReviewViewProps) {
         }
       />
       {body()}
+      <SameExpenseSheet
+        question={props.question ?? null}
+        onAnswer={props.onAnswerQuestion}
+        onClose={props.onCloseQuestion}
+      />
     </View>
   )
 }
@@ -257,7 +268,7 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
   const { merchantLikeness, onAnswerMerchant } = props
   // An offer comes where the spend was that the user added, and what is under it takes its place when it goes. The
   // sheet that asks about a duplicate comes and goes over the cards.
-  const isSettled = useTapPause(offers.map(({ id }) => id).join())
+  const isSettled = useTapPause(props.question ? 'question' : offers.map(({ id }) => id).join())
   const [picking, setPicking] = useState<ReviewSpend | null>(null)
   const [isPickerOpen, setIsPickerOpen] = useState(false)
 
