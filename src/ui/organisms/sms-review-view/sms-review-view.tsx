@@ -23,7 +23,7 @@ import { SameExpenseSheet } from '@/ui/organisms/same-expense-sheet/same-expense
 import { SEARCH_KEYBOARD_ROOM } from '@/ui/molecules/category-search/category-search'
 import type { SwipeCardHandle } from '@/ui/molecules/swipe-card/swipe-card'
 import { ToastRoom } from '@/ui/molecules/toast/toast-room'
-import { formatCount, moreSpendsSummary, moreSpendsTitle } from '@/utils/expense/more-spends-text'
+import { formatCount, moreSpendsSpoken } from '@/utils/expense/more-spends-text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { FlashList } from '@shopify/flash-list'
 import {
@@ -96,7 +96,7 @@ export function SmsReviewView(props: SmsReviewViewProps) {
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null)
   const offer = offers?.[0]
   const topCard = offer ? `offer-${offer.id}` : spends?.[0]?.id
-  const offerText = offer && `${moreSpendsTitle(offer)}. ${moreSpendsSummary(offer)}`
+  const offerText = offer && moreSpendsSpoken(offer)
 
   // When it shows, and again when there are fewer of them.
   useEffect(() => {

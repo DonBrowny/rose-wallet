@@ -1,8 +1,8 @@
 import type { ReviewSpend } from '@/types/review-spend'
-import { CategoryTile } from '@/ui/atoms/category-tile/category-tile'
 import { Icon } from '@/ui/atoms/icon/icon'
 import { MessageToken } from '@/ui/atoms/message-token/message-token'
 import { Text } from '@/ui/atoms/text/text'
+import { CategoryHeading } from '@/ui/molecules/category-heading/category-heading'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { spendDetail } from '@/utils/sms/spend-detail'
 import { Pointer } from 'lucide-react-native'
@@ -12,44 +12,58 @@ import { HINT_ICON_SIZE, styles } from './review-card.styles'
 export interface ReviewCardProps {
   spend: ReviewSpend
   now: Date
+  /** The category's name gets `${testID}-category-name`. */
   testID?: string
 }
 
-/** A spend to review, as a card of the stack (13): the amount, the merchant, when and where from, and the message. */
+/**
+ * A spend to review, as a card of the stack (13): the category it is filed under, the amount, the merchant, when and
+ * where from, and the message. The category comes first: whatever is under it, its name is in view above Skip and Add.
+ */
 export function ReviewCard({ spend, now, testID }: ReviewCardProps) {
+  const amount = formatCurrency(spend.amount, !Number.isInteger(spend.amount))
+  const detail = spendDetail(spend, now)
+
   return (
     <View
       testID={testID}
       style={styles.card}
     >
       <View style={styles.content}>
-        <CategoryTile
-          look={spend.category.look}
-          size={46}
-        />
-        <View accessible>
-          <Text
-            variant='headingXl'
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {formatCurrency(spend.amount, !Number.isInteger(spend.amount))}
-          </Text>
-          <Text
-            variant='title'
-            weight='regular'
-            numberOfLines={2}
-            style={styles.merchant}
-          >
-            {spend.merchant}
-          </Text>
-          <Text
-            variant='meta'
-            tone='subtle'
-            style={styles.detail}
-          >
-            {spendDetail(spend, now)}
-          </Text>
+        <View
+          accessible
+          accessibilityLabel={`${amount}, ${spend.merchant}, ${detail}, Category ${spend.category.name}`}
+          style={styles.spend}
+        >
+          <CategoryHeading
+            testID={testID && `${testID}-category`}
+            category={spend.category}
+            size={46}
+          />
+          <View>
+            <Text
+              variant='headingXl'
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {amount}
+            </Text>
+            <Text
+              variant='title'
+              weight='regular'
+              numberOfLines={2}
+              style={styles.merchant}
+            >
+              {spend.merchant}
+            </Text>
+            <Text
+              variant='meta'
+              tone='subtle'
+              style={styles.detail}
+            >
+              {detail}
+            </Text>
+          </View>
         </View>
         <MessageToken parts={[{ text: spend.message }]} />
       </View>

@@ -17,6 +17,10 @@ tags:
 - runFlow: ../common/open-home.yaml
 - runFlow: _scan.yaml
 - assertVisible: '₹731'
+# The category in words too (#212).
+- assertVisible:
+    id: 'review-top-category-name'
+    text: 'Other'
 - assertVisible:
     id: 'review-skip'
 - assertVisible:
@@ -55,6 +59,11 @@ tags:
 - assertVisible:
     text: 'Gym'
     selected: true
+- scrollUntilVisible:
+    element:
+      id: 'review-top-category-name'
+      text: 'Gym'
+    direction: UP
 - tapOn:
     id: 'review-add'
 - extendedWaitUntil:

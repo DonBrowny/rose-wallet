@@ -108,6 +108,7 @@ export function ReviewDeck({
             onLeave={(kind) => (kind === 'add' ? onAdd(top) : onSkip(top))}
           >
             <ReviewCard
+              testID='review-top'
               spend={top}
               now={now}
             />

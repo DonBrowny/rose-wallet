@@ -1,11 +1,11 @@
 import type { MoreSpendsOffer } from '@/types/review-spend'
 import { Button } from '@/ui/atoms/button/button'
-import { CategoryTile } from '@/ui/atoms/category-tile/category-tile'
 import { Text } from '@/ui/atoms/text/text'
 import type { ActionPairButton } from '@/ui/molecules/action-pair/action-pair'
+import { CategoryHeading } from '@/ui/molecules/category-heading/category-heading'
 import { formatClock } from '@/utils/date/format-clock'
 import { formatExpenseDay } from '@/utils/date/format-expense-day'
-import { formatCount, moreSpendsSummary, moreSpendsTitle } from '@/utils/expense/more-spends-text'
+import { formatCount, moreSpendsSpoken, moreSpendsSummary, moreSpendsTitle } from '@/utils/expense/more-spends-text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { View } from 'react-native'
 import { styles } from './more-spends-card.styles'
@@ -38,6 +38,7 @@ export interface MoreSpendsCardProps {
   now: Date
   /** In the list, the card has its own buttons. On the stack they are where Skip and Add are. */
   actions?: ReturnType<typeof moreSpendsActions>
+  /** The category's name gets `${testID}-category-name`. */
   testID?: string
 }
 
@@ -52,20 +53,27 @@ export function MoreSpendsCard({ offer, now, actions, testID }: MoreSpendsCardPr
       style={styles.card(place)}
     >
       <View style={styles.content(place)}>
-        <CategoryTile
-          look={offer.category.look}
-          size={place === 'stack' ? 46 : 36}
-        />
-        <View accessible>
-          <Text variant='headingMd'>{moreSpendsTitle(offer)}</Text>
-          <Text
-            variant='caption'
-            tone='muted'
-            tabular
-            style={styles.summary}
-          >
-            {moreSpendsSummary(offer)}
-          </Text>
+        <View
+          accessible
+          accessibilityLabel={moreSpendsSpoken(offer)}
+          style={styles.what(place)}
+        >
+          <CategoryHeading
+            testID={testID && `${testID}-category`}
+            category={offer.category}
+            size={place === 'stack' ? 46 : 36}
+          />
+          <View>
+            <Text variant='headingMd'>{moreSpendsTitle(offer)}</Text>
+            <Text
+              variant='caption'
+              tone='muted'
+              tabular
+              style={styles.summary}
+            >
+              {moreSpendsSummary(offer)}
+            </Text>
+          </View>
         </View>
         <View style={styles.rows}>
           {offer.latest.map(({ id, date, amount }) => (

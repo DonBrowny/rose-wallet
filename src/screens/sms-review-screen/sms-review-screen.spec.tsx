@@ -303,6 +303,19 @@ it('adds a spend with the category picked, and takes it out of the ledger again 
   expect(await spent()).toEqual([[480, 'Bills']])
 })
 
+it('names on the card the category a spend is filed under, and follows the chips at once', async () => {
+  arrive(upi('480.00', 'bluetokai@hdfc'), 1)
+  await renderScreen()
+  const named = () => screen.getByTestId('review-top-category-name')
+  expect(named()).toHaveTextContent('Other')
+  await press('Bills')
+  expect(named()).toHaveTextContent('Bills')
+  await press('Food')
+  expect(named()).toHaveTextContent('Food')
+  await review('Add', 0)
+  expect(await spent()).toEqual([[480, 'Food']])
+})
+
 it('skips a spend, and brings it back on Undo, also when it was the last', async () => {
   arrive(upi('250.00', 'swiggy@icici'), 2)
   await renderScreen()
@@ -1415,10 +1428,11 @@ describe('more spends of a merchant Rose has become sure about', () => {
     await addFood(5)
 
     expect(title()).toBe('4 more from Sunrise Dairy')
-    expect(screen.getByText('₹755.50 in total · Food')).toBeTruthy()
+    expect(screen.getByText('₹755.50 in total')).toBeTruthy()
+    expect(screen.getByTestId('review-more-category-name')).toHaveTextContent('Food')
     expect(screen.getByText('and 1 more')).toBeTruthy()
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
-      '4 more from Sunrise Dairy. ₹755.50 in total · Food'
+      '4 more from Sunrise Dairy. ₹755.50 in total. Category Food'
     )
     // Neither a card to swipe nor chips.
     expect(screen.queryByTestId('review-card')).toBeNull()
@@ -1549,7 +1563,7 @@ describe('more spends of a merchant Rose has become sure about', () => {
     }
     await pick('Bills')
     expect(title()).toBe('3 more from Sunrise Dairy')
-    expect(screen.getByText('₹700.50 in total · Food')).toBeTruthy()
+    expect(screen.getByText('₹700.50 in total')).toBeTruthy()
     await answer('Add 3 from Sunrise Dairy')
     expect(screen.getByText('Added 3 from Sunrise Dairy')).toBeTruthy()
     expect((await spent()).filter(([amount]) => amount === 55)).toEqual([])

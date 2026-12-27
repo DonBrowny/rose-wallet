@@ -1,5 +1,5 @@
 import { MANY_MORE, MORE_SWIGGY } from '@/gallery/sample-more-spends'
-import { APOLLO, LONG, NOW, PVR, SPENDS, SWIGGY, UNKNOWN } from '@/gallery/sample-spends'
+import { APOLLO, LONG, NOW, PVR, SEVEN_LINES, SPENDS, SWIGGY, UNKNOWN } from '@/gallery/sample-spends'
 import { STORY_PICKER_CATEGORIES, STORY_SEARCH_CATEGORIES } from '@/gallery/story-categories'
 import type { ReviewSpend } from '@/types/review-spend'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
@@ -198,7 +198,23 @@ export const SameMerchantConfirmed: Story = {
   },
 }
 
-/** The same in the list, 360 dp wide: a long name, one answered with Yes, and one that needs no question. */
+/** The least room there is: a small phone, 360 by 640 dp, a message of seven lines and the question under it (#212). */
+export const SameMerchantNarrow: Story = {
+  args: {
+    canUndo: true,
+    spends: [SEVEN_LINES, ...SPENDS],
+    merchantLikeness: () => ({ name: 'Swiggy', confirmed: false }),
+  },
+  decorators: [
+    (Story) => (
+      <View style={{ height: 640, width: 360 }}>
+        <Story />
+      </View>
+    ),
+  ],
+}
+
+/** The question in the list, 360 dp wide: a long name, one answered with Yes, and one that needs no question. */
 export const SameMerchantList: Story = {
   args: {
     mode: 'list',
