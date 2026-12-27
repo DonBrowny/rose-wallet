@@ -1,6 +1,7 @@
 # Screen test of the offer to add more spends (#207) when what waits changes behind the screen, with messages that arrive
-# through Android: in the list, two Adds make Rose sure of a wallet's ₹799, and it offers the 3 more. Message formats,
-# opened from the banner, then stops using their format. Back in the review, the offer has gone with its spends.
+# through Android: in the list, two Adds make Rose sure of a wallet's ₹799, and it offers the 3 more. Message formats
+# then opens over the review and stops using their format. Back in the review, the offer has gone with its spends.
+# It opens from its link: while spends wait, no button of the review leads there any more (#212).
 #
 #   pnpm test:screens sms-more-spends-format-ignored
 #
@@ -32,8 +33,9 @@ tags:
     visible: '3 more of ₹799 from \w+WALLET'
     timeout: 15000
 
-- tapOn:
+- assertNotVisible:
     id: 'review-formats'
+- openLink: 'rosewallet:///patterns'
 - extendedWaitUntil:
     visible: '.*, In use, .*Rose Test Pay.*'
     timeout: 15000

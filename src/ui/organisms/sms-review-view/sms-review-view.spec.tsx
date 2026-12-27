@@ -1,6 +1,7 @@
 import { MORE_SWIGGY } from '@/gallery/sample-more-spends'
 import { SPENDS } from '@/gallery/sample-spends'
 import { layOutCard } from '@/test-utils/swipe'
+import { talkBackStops } from '@/test-utils/talkback'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
@@ -137,20 +138,53 @@ describe('SmsReviewView', () => {
     expect(screen.getAllByRole('button', { name: /^Add / })).toHaveLength(2)
   })
 
-  it.each([Cards, List, NothingNew])('leads to the message formats while some need review', async (Story) => {
-    const onOpenFormats = jest.fn()
-    await renderView(<Story onOpenFormats={onOpenFormats} />)
-    await press('Message formats, 3 of 7 formats still need your review')
-    expect(onOpenFormats).toHaveBeenCalledTimes(1)
-  })
+  describe('the message formats that need review', () => {
+    const banner = () => screen.queryByTestId('review-formats')
 
-  it('says it for one format, and leaves the banner out when none needs review', async () => {
-    await renderView(<Narrow />)
-    expect(screen.getByText('1 of 1 format still needs your review')).toBeTruthy()
-    await screen.rerender(<CanUndo />)
-    expect(screen.queryByTestId('review-formats')).toBeNull()
-    await screen.rerender(<Cards formats={undefined} />)
-    expect(screen.queryByTestId('review-formats')).toBeNull()
+    it.each([
+      ['a queue that is done', ClearCanUndo],
+      ['a scan that found nothing', NothingNew],
+    ])('are led to after %s, under the one filled button', async (_, Story) => {
+      const onOpenFormats = jest.fn()
+      await renderView(
+        <Story
+          skipped={4}
+          onOpenFormats={onOpenFormats}
+        />
+      )
+      const stops = talkBackStops(screen.container).map(({ name }) => name)
+      expect(stops.slice(-3)).toEqual([
+        'Back to home',
+        '3 message formats to review, Rose can then add spends by itself when sure',
+        'Skipped spends, 4',
+      ])
+      await press(/^3 message formats to review/)
+      expect(onOpenFormats).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([1, 1250])('are counted: %s', async (count) => {
+      await renderView(<NothingNew formatsToReview={count} />)
+      const title = count === 1 ? '1 message format to review' : '1,250 message formats to review'
+      expect(screen.getByText(title)).toBeTruthy()
+    })
+
+    it.each([0, undefined])('have no banner when there are none (%s)', async (count) => {
+      await renderView(<NothingNew formatsToReview={count} />)
+      expect(banner()).toBeNull()
+    })
+
+    it.each([
+      ['over the cards', Cards],
+      ['over the list', List],
+      ['before a scan', NotScanned],
+      ['while it loads', Loading],
+      ['without SMS access', SmsOffEmpty],
+      ['when the queue could not be read', Failed],
+      ['when the new messages could not be read', InboxFailedCanUndo],
+    ])('have none %s', async (_, Story) => {
+      await renderView(<Story />)
+      expect(banner()).toBeNull()
+    })
   })
 
   it('says when nothing is left, in both views, and leads home', async () => {

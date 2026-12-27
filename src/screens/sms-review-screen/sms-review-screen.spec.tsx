@@ -988,7 +988,7 @@ it('leads to the message formats and home', async () => {
   ])
   await renderScreen()
 
-  await press('Message formats, 1 of 2 formats still needs your review')
+  await press('1 message format to review, Rose can then add spends by itself when sure')
   expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/patterns')
   await press('Back to home')
   expect(mockRouter.dismissTo).toHaveBeenCalledWith('/')
@@ -1602,7 +1602,7 @@ describe('more spends of a merchant Rose has become sure about', () => {
     })
 
     it('are counted from what waits: with their format ignored meanwhile there is no offer', async () => {
-      // As Message formats does, opened from the banner over the review.
+      // As Message formats does, opened over the review by its link: no way leads there while spends wait.
       const change = async (status: 'rejected' | 'approved') => {
         await setMessageFormatStatus(1, status)
         await act(async () => invalidateFormatQueries(queryClient))

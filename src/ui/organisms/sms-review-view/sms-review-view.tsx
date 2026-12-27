@@ -50,8 +50,8 @@ export interface SmsReviewViewProps
   spends?: ReviewSpend[]
   mode: ReviewMode
   onMode: (mode: ReviewMode) => void
-  /** How many message formats there are, and how many need review. The banner shows when some do. */
-  formats?: { toReview: number; total: number }
+  /** How many message formats need review. Once nothing is left here, a banner leads to them. */
+  formatsToReview?: number
   onOpenFormats: () => void
   /** There is an Add or a Skip to take back. */
   canUndo?: boolean
@@ -173,11 +173,14 @@ export function SmsReviewView(props: SmsReviewViewProps) {
           ) : inboxFailed ? (
             <LoadError onRetry={props.onRetry} />
           ) : (
-            <Clear
-              title={canUndo ? 'Queue clear' : 'Nothing new'}
-              text={canUndo ? 'Nothing left to review.' : 'Rose found no new spends in your messages.'}
-              onHome={props.onHome}
-            />
+            <>
+              <Clear
+                title={canUndo ? 'Queue clear' : 'Nothing new'}
+                text={canUndo ? 'Nothing left to review.' : 'Rose found no new spends in your messages.'}
+                onHome={props.onHome}
+              />
+              <FormatsBanner {...props} />
+            </>
           )}
           <SkippedLink {...props} />
           <ToastRoom />
@@ -235,9 +238,8 @@ function SkippedLink({ skipped = 0, onOpenSkipped }: Pick<SmsReviewViewProps, 's
   )
 }
 
-function Banners({ added, onOpenAdded, formats, onOpenFormats, smsOff, onAllowSms }: SmsReviewViewProps) {
-  const hasFormats = !!formats && formats.toReview > 0
-  if (!added && !hasFormats && !smsOff) return null
+function Banners({ added, onOpenAdded, smsOff, onAllowSms }: SmsReviewViewProps) {
+  if (!added && !smsOff) return null
 
   return (
     <View style={styles.banners}>
@@ -260,18 +262,26 @@ function Banners({ added, onOpenAdded, formats, onOpenFormats, smsOff, onAllowSm
           onPress={onOpenAdded}
         />
       ) : null}
-      {hasFormats ? (
-        <Banner
-          testID='review-formats'
-          icon={Braces}
-          title='Message formats'
-          text={`${formats.toReview} of ${formats.total} ${formats.total === 1 ? 'format' : 'formats'} still ${
-            formats.toReview === 1 ? 'needs' : 'need'
-          } your review`}
-          onPress={onOpenFormats}
-        />
-      ) : null}
     </View>
+  )
+}
+
+/** A next step for when the review is done: over the cards it took the room of the spend, and there was no time for it. */
+function FormatsBanner({
+  formatsToReview = 0,
+  onOpenFormats,
+}: Pick<SmsReviewViewProps, 'formatsToReview' | 'onOpenFormats'>) {
+  if (formatsToReview === 0) return null
+
+  return (
+    <Banner
+      testID='review-formats'
+      icon={Braces}
+      title={`${formatCount(formatsToReview)} message ${formatsToReview === 1 ? 'format' : 'formats'} to review`}
+      // Only a scan adds by itself, and only what is sure: "can".
+      text='Rose can then add spends by itself when sure'
+      onPress={onOpenFormats}
+    />
   )
 }
 

@@ -115,6 +115,27 @@ tags:
       CROP: sms-review-frame
 - runFlow:
     file: _check-story.yaml
+    label: organisms-smsreviewview--nothing-new-no-formats in light
+    env:
+      STORY: organisms-smsreviewview--nothing-new-no-formats
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--nothing-new-no-formats in dark
+    env:
+      STORY: organisms-smsreviewview--nothing-new-no-formats
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--nothing-new-no-formats in extraDark
+    env:
+      STORY: organisms-smsreviewview--nothing-new-no-formats
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
     label: organisms-smsreviewview--clear-can-undo in light
     env:
       STORY: organisms-smsreviewview--clear-can-undo
@@ -618,6 +639,27 @@ tags:
     label: organisms-smsreviewview--skipped-clear in extraDark
     env:
       STORY: organisms-smsreviewview--skipped-clear
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--narrow-clear in light
+    env:
+      STORY: organisms-smsreviewview--narrow-clear
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--narrow-clear in dark
+    env:
+      STORY: organisms-smsreviewview--narrow-clear
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--narrow-clear in extraDark
+    env:
+      STORY: organisms-smsreviewview--narrow-clear
       THEME: extraDark
       CROP: sms-review-frame
 - runFlow:

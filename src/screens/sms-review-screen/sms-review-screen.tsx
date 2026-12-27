@@ -340,12 +340,7 @@ export function SmsReviewScreen() {
         hideUndoToast()
         undo({ toFront: true })
       }}
-      formats={
-        formats && {
-          toReview: formats.filter(({ status }) => status === PATTERN_STATUS.NeedsReview).length,
-          total: formats.length,
-        }
-      }
+      formatsToReview={formats?.filter(({ status }) => status === PATTERN_STATUS.NeedsReview).length}
       onOpenFormats={() => router.push('/(shared)/patterns')}
       failed={isLoadingError || categoryList.isLoadingError}
       onRetry={() => {

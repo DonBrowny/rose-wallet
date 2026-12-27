@@ -1,15 +1,14 @@
 # Screen test of Android Back over a screen with a text field (#191), on the `many-categories` seed. In the SMS review, a
-# card's category search has the focus when the banner opens Message formats on top. Android Back must return to the
-# review, and from there to Home. Back on the card, the search has its text and takes more.
+# card's category search has the focus when the link at the end opens the skipped spends on top. Android Back must return
+# to the review, and from there to Home. Back on the card, the search has its text and takes more.
 #
 # Back could be lost there: Gboard kept the session of the covered field, whose connection Android had closed, and took
 # Back for it. Whether it takes Back depends on its version: 16.4.3 did (see template-builder-back), 18.8.4 does not, so
 # the presses alone prove nothing on a newer one. That it keeps the session does not depend on it. So the flow ends on
-# Message formats, over a search that had the focus, and with `# keyboard: free` the runner then asks Android what the
+# the skipped spends, over a search that had the focus, and with `# keyboard: free` the runner then asks Android what the
 # keyboard app holds. Without the fix it is the search field.
 #
-# The runner sends the messages of .maestro/sms/bank-messages.json, for the cards. Message formats is opened first, to
-# scan them, and the formats it finds, all still to review, are what the banner is about.
+# The runner sends the messages of .maestro/sms/bank-messages.json, for the cards. The first one is skipped, for the link.
 #
 #   pnpm test:screens sms-review-back
 #
@@ -17,26 +16,19 @@
 # sms: bank-messages
 # keyboard: free
 appId: com.rosewallet.app
-name: Android Back on Message formats, opened over a card's search
+name: Android Back on the skipped spends, opened over a card's search
 tags:
   - screens
   - seeded
 ---
 - runFlow: ../common/open-home.yaml
-- openLink: 'rosewallet:///patterns'
-- runFlow: _scan-formats.yaml
-- extendedWaitUntil:
-    visible:
-      id: 'formats-card-0'
-    timeout: 60000
-- tapOn: 'Back'
+- runFlow: _scan.yaml
+- assertVisible: '₹215'
 - tapOn:
-    id: 'home-add'
-- tapOn: 'Scan SMS'
+    id: 'review-skip'
 - extendedWaitUntil:
-    visible:
-      id: 'review-card'
-    timeout: 60000
+    visible: '₹1,349'
+    timeout: 15000
 
 # Type in the card's search, the last letters with the on-screen keyboard hidden.
 - scrollUntilVisible:
@@ -56,30 +48,30 @@ tags:
     text: 'gym'
 - hideKeyboard
 
-# The banner opens Message formats over the review; Android Back returns.
+# The link opens the skipped spends over the review; Android Back returns.
 - scrollUntilVisible:
     element:
-      id: 'review-formats'
-    direction: UP
+      id: 'review-skipped'
+    direction: DOWN
 - tapOn:
-    id: 'review-formats'
+    id: 'review-skipped'
 - extendedWaitUntil:
     visible:
-      id: 'formats-list'
+      id: 'skipped-list'
     timeout: 10000
 - back
 - extendedWaitUntil:
     visible:
-      id: 'review-formats'
+      id: 'review-skipped'
     timeout: 5000
 - assertNotVisible:
-    id: 'formats-list'
+    id: 'skipped-list'
 
 # The card is as it was: the search has its text, and typing in it works.
 - scrollUntilVisible:
     element:
       id: 'review-category-find-input'
-    direction: DOWN
+    direction: UP
 - assertVisible:
     id: 'review-category-find-input'
     text: 'gym'
@@ -99,14 +91,8 @@ tags:
       id: 'home-add'
     timeout: 5000
 
-# Once more, to end on Message formats: the runner now reads what the keyboard app holds.
-- tapOn:
-    id: 'home-add'
-- tapOn: 'Scan SMS'
-- extendedWaitUntil:
-    visible:
-      id: 'review-card'
-    timeout: 60000
+# Once more, to end on the skipped spends: the runner now reads what the keyboard app holds.
+- runFlow: _scan.yaml
 - scrollUntilVisible:
     element:
       id: 'review-category-search'
@@ -122,13 +108,13 @@ tags:
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      id: 'review-formats'
-    direction: UP
+      id: 'review-skipped'
+    direction: DOWN
 - tapOn:
-    id: 'review-formats'
+    id: 'review-skipped'
 - extendedWaitUntil:
     visible:
-      id: 'formats-list'
+      id: 'skipped-list'
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 3000
