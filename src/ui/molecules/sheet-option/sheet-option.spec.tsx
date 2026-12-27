@@ -99,7 +99,7 @@ describe('SheetOption', () => {
     expect(screen.getByText('Type it in · 1')).toBeTruthy()
 
     await render(<AddExpense />)
-    expect(screen.getByText('Scan messages')).toBeTruthy()
+    expect(screen.getByText('Scan SMS')).toBeTruthy()
 
     await render(<States />)
     expect(screen.getByText('Import a statement')).toBeTruthy()

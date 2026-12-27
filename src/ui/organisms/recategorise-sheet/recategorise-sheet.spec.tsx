@@ -51,9 +51,9 @@ describe('pastExpensesLine', () => {
 
   it('says for a merchant that is learned whether a scan files new ones there, or only starts them there', () => {
     expect(pastExpensesLine(2, 'automatic', 'Groceries')).toBe('2 past expenses, and new ones as they arrive')
-    expect(pastExpensesLine(1, 'automatic', 'Groceries')).toBe('1 past expense, and new ones start there')
-    expect(pastExpensesLine(0, 'automatic', 'Groceries')).toBe('New ones start there')
-    expect(pastExpensesLine(6, 'automatic', 'Other')).toBe('6 past expenses, and new ones start there')
+    expect(pastExpensesLine(1, 'automatic', 'Groceries')).toBe('1 past expense, and Rose suggests it for new ones')
+    expect(pastExpensesLine(0, 'automatic', 'Groceries')).toBe('Rose suggests it for new ones')
+    expect(pastExpensesLine(6, 'automatic', 'Other')).toBe('6 past expenses, and Rose suggests it for new ones')
   })
 
   it('says that Rose still asks about new ones when the user set Always ask', () => {
@@ -169,7 +169,7 @@ describe('RecategoriseSheet', () => {
 
   it('shows the switch for a merchant with no other expense', async () => {
     await show(<FirstFromMerchant />)
-    expect(screen.getByText('New ones start there')).toBeTruthy()
+    expect(screen.getByText('Rose suggests it for new ones')).toBeTruthy()
   })
 
   it('leaves the switch out for an expense with no merchant', async () => {

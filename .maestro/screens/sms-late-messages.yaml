@@ -52,40 +52,24 @@ tags:
     visible: 'HAPPY TAILS'
     timeout: 30000
 - assertVisible: '₹215'
-- scrollUntilVisible:
-    element:
-      id: 'review-skip'
-    direction: DOWN
 - tapOn:
     id: 'review-skip'
 - extendedWaitUntil:
     visible: 'BOOK NOOK'
     timeout: 15000
 - assertVisible: '₹1,349'
-- scrollUntilVisible:
-    element:
-      id: 'review-skip'
-    direction: DOWN
 - tapOn:
     id: 'review-skip'
 - extendedWaitUntil:
     visible: 'SUNNY CRAFTS'
     timeout: 15000
 - assertVisible: '₹475'
-- scrollUntilVisible:
-    element:
-      id: 'review-skip'
-    direction: DOWN
 - tapOn:
     id: 'review-skip'
 - extendedWaitUntil:
     visible: 'GREEN LEAF CAFE'
     timeout: 15000
 - assertVisible: '₹640'
-- scrollUntilVisible:
-    element:
-      id: 'review-skip'
-    direction: DOWN
 - tapOn:
     id: 'review-skip'
 - extendedWaitUntil:

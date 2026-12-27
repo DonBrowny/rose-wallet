@@ -169,7 +169,7 @@ describe('ExpenseDetailScreen', () => {
 
   async function openSheet() {
     await fireEvent.press(screen.getByRole('button', { name: 'Recategorise' }))
-    await screen.findByText(/^6 past expenses, and new ones/)
+    await screen.findByText(/^6 past expenses, and Rose suggests it/)
   }
 
   it('opens Recategorise with the user’s categories, the current one chosen, and the merchant’s past expenses', async () => {

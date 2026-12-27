@@ -29,20 +29,20 @@ name: The inbox cannot be read any more
 - waitForAnimationToEnd:
     timeout: 3000
 - assertNotVisible: 'Something went wrong'
+# Several at a time, for the hundreds that wait after some runs. A tap while a card leaves does nothing.
 - repeat:
-    times: 800
+    times: 1000
     while:
       visible:
         id: 'review-card'
     commands:
-      - scrollUntilVisible:
-          element:
-            id: 'review-skip'
-          direction: DOWN
-      - tapOn:
-          id: 'review-skip'
-      - waitForAnimationToEnd:
-          timeout: 2000
+      - repeat:
+          times: 5
+          commands:
+            - tapOn:
+                id: 'review-skip'
+                optional: true
+                waitToSettleTimeoutMs: 400
 
 - extendedWaitUntil:
     visible:

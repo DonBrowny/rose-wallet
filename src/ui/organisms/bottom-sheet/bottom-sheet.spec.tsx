@@ -384,7 +384,7 @@ describe('BottomSheet', () => {
 
     await render(<AddExpense />)
     await fireEvent.press(screen.getByRole('button', { name: 'Add an expense' }))
-    await fireEvent.press(screen.getByRole('button', { name: 'Scan messages, 3 new bank alerts waiting' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Scan SMS, 3 new bank alerts waiting' }))
     expect(screen.getByText('Last closed: an option')).toBeTruthy()
 
     await render(<WithKeyboard />)

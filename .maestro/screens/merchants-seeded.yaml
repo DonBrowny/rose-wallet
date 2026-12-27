@@ -173,10 +173,6 @@ tags:
     id: 'review-card'
 - assertVisible: '₹97'
 - assertVisible: 'DEMO PLANTS'
-- scrollUntilVisible:
-    element:
-      id: 'review-skip'
-    direction: DOWN
 - assertNotVisible:
     id: 'review-merchant'
 - tapOn:

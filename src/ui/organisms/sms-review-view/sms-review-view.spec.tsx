@@ -182,7 +182,7 @@ describe('SmsReviewView', () => {
   it('offers to scan when it was opened without a scan, but shows what waits', async () => {
     const onScan = jest.fn()
     await renderView(<NotScanned onScan={onScan} />)
-    await press('Scan messages')
+    await press('Scan SMS')
     expect(onScan).toHaveBeenCalledTimes(1)
 
     await screen.rerender(<Cards scanned={false} />)

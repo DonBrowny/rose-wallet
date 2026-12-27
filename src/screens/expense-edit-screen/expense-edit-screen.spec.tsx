@@ -105,7 +105,7 @@ describe('ExpenseEditScreen', () => {
 
   async function moveTo(name: string, allFromMerchant: boolean) {
     await fireEvent.press(screen.getByTestId('edit-category'))
-    await screen.findByText(/^6 past expenses, and new ones/)
+    await screen.findByText(/^6 past expenses, and Rose suggests it/)
     await fireEvent.press(screen.getByRole('radio', { name }))
     if (allFromMerchant) await fireEvent.press(screen.getByRole('switch'))
     await fireEvent.press(screen.getByTestId('recategorise-move'))

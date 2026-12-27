@@ -428,7 +428,7 @@ function NotScanned({ onScan }: { onScan: () => void }) {
       icon={MessageSquareText}
       title='Scan your messages'
       text='Rose reads your bank messages on this phone, only when you ask.'
-      actionLabel='Scan messages'
+      actionLabel='Scan SMS'
       onAction={onScan}
       style={styles.state}
     />

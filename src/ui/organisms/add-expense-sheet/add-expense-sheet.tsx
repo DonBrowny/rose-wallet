@@ -39,7 +39,7 @@ export function AddExpenseSheet({
         />
         <SheetOption
           icon={SOURCES.sms.icon}
-          title='Scan messages'
+          title='Scan SMS'
           description={
             waiting > 0 ? `${waiting.toLocaleString('en-IN')} waiting for review` : 'Bank alerts, read on this phone'
           }

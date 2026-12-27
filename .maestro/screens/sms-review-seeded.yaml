@@ -28,7 +28,7 @@ env:
     timeout: 120000
 - tapOn:
     id: 'home-add'
-- tapOn: 'Scan messages'
+- tapOn: 'Scan SMS'
 - assertVisible: 'Review detected spends'
 - extendedWaitUntil:
     visible:
@@ -57,7 +57,7 @@ env:
     id: 'home-add'
 - tapOn:
     id: 'home-add'
-- tapOn: 'Scan messages'
+- tapOn: 'Scan SMS'
 - assertVisible:
     id: 'review-sms-off'
 - tapOn: 'Back'
@@ -75,7 +75,7 @@ env:
     timeout: 120000
 - tapOn:
     id: 'home-add'
-- tapOn: 'Scan messages'
+- tapOn: 'Scan SMS'
 - extendedWaitUntil:
     notVisible:
       id: 'review-loading'

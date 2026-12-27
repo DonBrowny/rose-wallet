@@ -140,7 +140,7 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-/** The review, as "Scan messages" on another screen opens it. */
+/** The review, as "Scan SMS" on another screen opens it. */
 function OpenedByScan() {
   const scan = useScanMessages()
   const [isOpen, setIsOpen] = useState(false)
@@ -1320,7 +1320,7 @@ describe('spends Rose is sure about', () => {
     expect(reads()).toBe(0)
     expect(screen.getByText('Scan your messages')).toBeTruthy()
 
-    await press('Scan messages')
+    await press('Scan SMS')
     await settle()
     expect(reads()).toBe(1)
     expect(result()).toBe('Added 2 · 1 needs you')
@@ -1754,7 +1754,7 @@ it('offers to scan once SMS access was allowed in Android’s settings, and read
   await act(async () => changeAppState('active'))
   await settle()
   expect(SMSService.getTransactionalSMS).not.toHaveBeenCalled()
-  await press('Scan messages')
+  await press('Scan SMS')
   await settle()
   expect(left()).toBe('1 left')
 })

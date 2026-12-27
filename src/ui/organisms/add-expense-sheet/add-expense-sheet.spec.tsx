@@ -24,7 +24,7 @@ describe('AddExpenseSheet', () => {
     expect(onTypeExpense).toHaveBeenCalledTimes(1)
     expect(onScanMessages).not.toHaveBeenCalled()
 
-    await fireEvent.press(screen.getByRole('button', { name: /^Scan messages/ }))
+    await fireEvent.press(screen.getByRole('button', { name: /^Scan SMS/ }))
     expect(onScanMessages).toHaveBeenCalledTimes(1)
     expect(onImportStatement).not.toHaveBeenCalled()
 
@@ -39,17 +39,17 @@ describe('AddExpenseSheet', () => {
 
   it('says how many spends wait for review, once some do', async () => {
     await render(<Open />)
-    expect(screen.getByRole('button', { name: 'Scan messages, Bank alerts, read on this phone' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Scan SMS, Bank alerts, read on this phone' })).toBeTruthy()
 
     await screen.rerender(<Waiting />)
-    expect(screen.getByRole('button', { name: 'Scan messages, 3 waiting for review' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Scan SMS, 3 waiting for review' })).toBeTruthy()
   })
 
   it('opens and closes in the story', async () => {
     await render(<Playground />)
-    expect(screen.queryByText('Scan messages')).toBeNull()
+    expect(screen.queryByText('Scan SMS')).toBeNull()
     await fireEvent.press(screen.getByText('Open the sheet'))
-    await fireEvent.press(screen.getByText('Scan messages'))
-    expect(screen.queryByText('Scan messages')).toBeNull()
+    await fireEvent.press(screen.getByText('Scan SMS'))
+    expect(screen.queryByText('Scan SMS')).toBeNull()
   })
 })
