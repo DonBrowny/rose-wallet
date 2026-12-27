@@ -68,6 +68,8 @@ tags:
     notVisible: 'Already recorded\?'
     timeout: 10000
 - assertVisible: '₹201'
+- waitForAnimationToEnd:
+    timeout: 3000
 
 # Closed with a swipe down.
 - tapOn:
@@ -103,6 +105,8 @@ tags:
 - extendedWaitUntil:
     visible: 'Already recorded\?'
     timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: 'same-expense-same'
 - extendedWaitUntil:
@@ -121,12 +125,16 @@ tags:
     visible: 'Already recorded\?'
     timeout: 15000
 - assertVisible: 'Same expense keeps “Team lunch” and files it under Utilities\.'
+- waitForAnimationToEnd:
+    timeout: 3000
 # Tapped twice, it is added once: see the count at the end.
 - doubleTapOn:
     id: 'same-expense-new'
 - extendedWaitUntil:
     visible: '₹203'
     timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
 
 # Deleted ones.
 - tapOn:
@@ -153,19 +161,27 @@ tags:
 - extendedWaitUntil:
     visible: 'Deleted in Rose: Old gym pass, ₹203, .*'
     timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn: 'Leave it deleted'
 - extendedWaitUntil:
     visible: '₹204'
     timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: 'review-add'
 - extendedWaitUntil:
     visible: 'Deleted in Rose: Movie night, ₹204, .*'
     timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn: 'Add as new'
 - extendedWaitUntil:
     visible: '₹208'
     timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
 
 # Deleted and typed again: it asks about the one that counts, so the payment is not counted twice.
 - tapOn:
@@ -180,6 +196,8 @@ tags:
 - extendedWaitUntil:
     visible: '₹206'
     timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
 
 # Two messages with one reference number: the second is certain, so there is nothing to ask.
 - copyTextFrom:
@@ -216,6 +234,8 @@ tags:
     timeout: 15000
 - assertVisible: 'In Rose: No merchant, ₹207, \d+ \w+, \d+:\d+ [AP]M, Read from SMS'
 - assertVisible: 'Same expense keeps it under Other\.'
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn: 'Same expense'
 - extendedWaitUntil:
     visible: '₹205'
@@ -227,6 +247,8 @@ tags:
 - extendedWaitUntil:
     visible: 'In Rose: Stationery, ₹205, \d+ \w+, \d+:\d+ [AP]M, Read from SMS'
     timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: 'same-expense-same'
 - extendedWaitUntil:
@@ -288,6 +310,8 @@ tags:
 - extendedWaitUntil:
     visible: 'Deleted in Rose: DEMO PRESS, ₹206, .*'
     timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn: 'Leave it deleted'
 - extendedWaitUntil:
     notVisible: '₹206'

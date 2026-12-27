@@ -290,9 +290,11 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
   const { spends, now, categories, onSelectCategory, onCreateCategory, onAdd, onSkip } = props
   const { offers = [], onAddMore, onOneByOne } = props
   const { merchantLikeness, onAnswerMerchant } = props
-  // An offer comes where the spend was that the user added, and what is under it takes its place when it goes. The
-  // sheet that asks about a duplicate comes and goes over the cards.
-  const isSettled = useTapPause(props.question ? 'question' : offers.map(({ id }) => id).join())
+  // When a spend or an offer goes, what is under it takes its place, and an offer comes where the spend was that the
+  // user added. The sheet that asks about a duplicate comes and goes over the cards.
+  const isSettled = useTapPause(
+    props.question ? 'question' : `${spends.length} spends, offers ${offers.map(({ id }) => id).join()}`
+  )
   const [picking, setPicking] = useState<ReviewSpend | null>(null)
   const [isPickerOpen, setIsPickerOpen] = useState(false)
 

@@ -526,6 +526,7 @@ it('takes back from the list with the toast, to where it was, until the screen c
   expect(amounts).toEqual([expect.stringContaining('₹480'), expect.stringContaining('₹250')])
   expect(await statuses()).toEqual(['unmatched', 'unmatched'])
 
+  await act(() => later(TAP_PAUSE))
   await press(/^Add .*480/)
   await settle()
   expect(await spent()).toEqual([[480, 'Other']])
@@ -1504,8 +1505,7 @@ describe('more spends of a merchant Rose has become sure about', () => {
       'Add Sunrise Dairy, ₹480',
     ])
 
-    await press('Skip Sunrise Dairy, ₹55')
-    await settle()
+    await answer('Skip Sunrise Dairy, ₹55')
     expect(title()).toBe('3 more from Sunrise Dairy')
     await listAgain()
     expect(listed().indexOf('Add 3 from Sunrise Dairy')).toBe(1)
@@ -1514,11 +1514,9 @@ describe('more spends of a merchant Rose has become sure about', () => {
     await press('Undo')
     await settle()
     expect(title()).toBe('4 more from Sunrise Dairy')
-    await press('Skip NEW SHOP, ₹700')
-    await settle()
+    await answer('Skip NEW SHOP, ₹700')
 
-    await press('Add 4 from Sunrise Dairy')
-    await settle()
+    await answer('Add 4 from Sunrise Dairy')
     expect(screen.getByText('Added 4 from Sunrise Dairy')).toBeTruthy()
     expect(left()).toBe('0 left')
     // Beside the count and in the message: the same Undo.
@@ -1732,6 +1730,60 @@ describe('the link to the skipped spends', () => {
     expect(link()).toBe('Skipped spends, 1')
     expect(screen.getByText('₹480')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  })
+})
+
+describe('a tap in the list right after a spend has gone', () => {
+  const buttons = () =>
+    screen.getAllByRole('button', { name: /^(Add|Skip) .*₹/ }).map(({ props }) => props.accessibilityLabel as string)
+  const waiting = () => buttons().filter((name) => name.startsWith('Add')).length
+
+  beforeEach(async () => {
+    arrive(upi('250.00', 'swiggy@icici'), 3)
+    arrive(upi('480.00', 'bluetokai@hdfc'), 2)
+    arrive(upi('99.00', 'demochai@upi'), 1)
+  })
+
+  async function openList() {
+    await renderScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'List view' }))
+    expect(waiting()).toBe(3)
+  }
+
+  it.each([
+    ['Add', /^Add .*₹99/, 1],
+    ['Skip', /^Skip .*₹99/, 0],
+  ])(
+    'does not add or skip the one that moved up after %s, and the next one a moment later does',
+    async (_, first, added) => {
+      await openList()
+      await press(first)
+      await settle()
+      expect(waiting()).toBe(2)
+
+      await press(/^Add .*₹480/)
+      await press(/^Skip .*₹480/)
+      await settle()
+      expect(waiting()).toBe(2)
+      expect(await local.db.select().from(transactions)).toHaveLength(added)
+
+      await act(() => later(TAP_PAUSE))
+      await press(/^Add .*₹480/)
+      await settle()
+      expect(waiting()).toBe(1)
+      expect(await local.db.select().from(transactions)).toHaveLength(added + 1)
+    }
+  )
+
+  it('counts at once with TalkBack on', async () => {
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true)
+    await openList()
+    await press(/^Add .*₹99/)
+    await settle()
+    await press(/^Add .*₹480/)
+    await settle()
+    expect(waiting()).toBe(1)
+    expect(await local.db.select().from(transactions)).toHaveLength(2)
   })
 })
 

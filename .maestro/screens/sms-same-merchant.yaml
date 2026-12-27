@@ -191,6 +191,8 @@ tags:
     timeout: 15000
 - assertVisible: 'In Rose: Uber, ₹312, .*Typed in'
 - assertVisible: 'Same expense keeps “Uber” under Transportation\.'
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn: 'Same expense'
 - extendedWaitUntil:
     visible: 'Already recorded'

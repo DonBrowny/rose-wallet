@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native'
-import { AccessibilityInfo } from 'react-native'
+import { AccessibilityInfo, type EmitterSubscription } from 'react-native'
 import { TAP_PAUSE, useTapPause } from './use-tap-pause'
 
 const NOW = new Date(2026, 11, 27, 9).getTime()
@@ -32,4 +32,20 @@ it('counts every tap with TalkBack on: it goes to the button that was read out',
   const { counts, change } = await renderPause(true)
   await change('offer')
   expect(counts()).toBe(true)
+})
+
+it('follows TalkBack when it is turned on and off while the screen is open', async () => {
+  let turn: (isOn: boolean) => void = () => {}
+  jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation((...[event, listener]) => {
+    if (event === 'screenReaderChanged') turn = listener as typeof turn
+    return { remove: jest.fn() } as unknown as EmitterSubscription
+  })
+  const { counts, change } = await renderPause(false)
+  await change('offer')
+  expect(counts()).toBe(false)
+
+  await act(async () => turn(true))
+  expect(counts()).toBe(true)
+  await act(async () => turn(false))
+  expect(counts()).toBe(false)
 })
