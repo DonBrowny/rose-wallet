@@ -1,3 +1,4 @@
+import { useAnnounceTopCard } from '@/hooks/use-announce-top-card'
 import { useTapPause } from '@/hooks/use-tap-pause'
 import type { MoreSpendsOffer, ReviewSpend, SameExpenseChoice, SameExpenseQuestion } from '@/types/review-spend'
 import { Button } from '@/ui/atoms/button/button'
@@ -23,7 +24,7 @@ import { SameExpenseSheet } from '@/ui/organisms/same-expense-sheet/same-expense
 import { SEARCH_KEYBOARD_ROOM } from '@/ui/molecules/category-search/category-search'
 import type { SwipeCardHandle } from '@/ui/molecules/swipe-card/swipe-card'
 import { ToastRoom } from '@/ui/molecules/toast/toast-room'
-import { formatCount, moreSpendsSpoken } from '@/utils/expense/more-spends-text'
+import { formatCount } from '@/utils/expense/more-spends-text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { FlashList } from '@shopify/flash-list'
 import {
@@ -38,7 +39,7 @@ import {
   RotateCw,
 } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, View } from 'react-native'
+import { View } from 'react-native'
 import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 import { CLEAR_ICON_SIZE, styles } from './sms-review-view.styles'
 
@@ -55,6 +56,8 @@ export interface SmsReviewViewProps
   onOpenFormats: () => void
   /** There is an Add or a Skip to take back. */
   canUndo?: boolean
+  /** That Add or Skip, with what TalkBack hears of it before the card that comes next. */
+  done?: { told?: string } | null
   onUndo: () => void
   /** The spend the user is adding may be recorded already: the sheet asks. Null while there is nothing to ask. */
   question?: SameExpenseQuestion | null
@@ -88,6 +91,10 @@ const MODES: SegmentedOption<ReviewMode>[] = [
   { value: 'list', icon: Menu, accessibilityLabel: 'List view' },
 ]
 
+const QUEUE_CLEAR = { title: 'Queue clear', text: 'Nothing left to review.' }
+const NOTHING_NEW = { title: 'Nothing new', text: 'Rose found no new spends in your messages.' }
+const LOAD_ERROR = 'Something went wrong'
+
 /** The spends Rose read from messages, to add or skip: as a stack of cards (13) or a list (14), until none is left (15). */
 export function SmsReviewView(props: SmsReviewViewProps) {
   const { spends, mode, onMode, canUndo = false, failed = false, inboxFailed = false, smsOff = false, onBack } = props
@@ -96,12 +103,16 @@ export function SmsReviewView(props: SmsReviewViewProps) {
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null)
   const offer = offers?.[0]
   const topCard = offer ? `offer-${offer.id}` : spends?.[0]?.id
-  const offerText = offer && moreSpendsSpoken(offer)
-
-  // When it shows, and again when there are fewer of them.
-  useEffect(() => {
-    if (offerText) AccessibilityInfo.announceForAccessibility(offerText)
-  }, [offerText])
+  // After the last card, Undo stays in reach.
+  const isEnd = !failed && spends?.length === 0 && (canUndo || (scanned && !smsOff && !inboxFailed))
+  const end = canUndo ? QUEUE_CLEAR : NOTHING_NEW
+  useAnnounceTopCard({
+    mode,
+    spends,
+    offer,
+    end: isEnd ? (inboxFailed ? `0 left. ${LOAD_ERROR}` : `${end.title}. ${end.text}`) : undefined,
+    done: props.done,
+  })
 
   // The buttons stay in reach wherever the page is scrolled to, so the next card starts with its amount in view.
   useEffect(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), [topCard])
@@ -109,8 +120,7 @@ export function SmsReviewView(props: SmsReviewViewProps) {
   function body() {
     if (failed) return <LoadError onRetry={props.onRetry} />
     if (!spends) return <Loading mode={mode} />
-    // After the last card, Undo stays in reach.
-    if (spends.length === 0 && !canUndo && (smsOff || inboxFailed || !scanned)) {
+    if (spends.length === 0 && !isEnd) {
       return (
         <>
           {smsOff ? (
@@ -151,7 +161,6 @@ export function SmsReviewView(props: SmsReviewViewProps) {
                 variant='meta'
                 tone='muted'
                 tabular
-                accessibilityLiveRegion='polite'
               >
                 {`${spends.length} left`}
               </Text>
@@ -175,8 +184,7 @@ export function SmsReviewView(props: SmsReviewViewProps) {
           ) : (
             <>
               <Clear
-                title={canUndo ? 'Queue clear' : 'Nothing new'}
-                text={canUndo ? 'Nothing left to review.' : 'Rose found no new spends in your messages.'}
+                {...end}
                 onHome={props.onHome}
               />
               <FormatsBanner {...props} />
@@ -381,10 +389,6 @@ function Gap() {
 }
 
 function Clear({ title, text, onHome }: { title: string; text: string; onHome: () => void }) {
-  useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(`${title}. ${text}`)
-  }, [title, text])
-
   return (
     <View
       testID='review-clear'
@@ -452,7 +456,7 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
     <EmptyState
       testID='review-error'
       icon={CircleAlert}
-      title='Something went wrong'
+      title={LOAD_ERROR}
       text='Rose couldn’t get the messages to review. Your messages are safe on this phone. Try again, and if it keeps happening, restart the app.'
       actionLabel='Try again'
       actionIcon={RotateCw}

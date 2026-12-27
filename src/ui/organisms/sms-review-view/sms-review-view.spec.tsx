@@ -12,7 +12,7 @@ import * as stories from './sms-review-view.stories'
 const {
   Playground,
   Cards,
-  CanUndo,
+  UnknownCard,
   List,
   NothingNew,
   NotScanned,
@@ -202,6 +202,31 @@ describe('SmsReviewView', () => {
     expect(StyleSheet.flatten(screen.getByTestId('review-home').props.style).alignSelf).toBe('center')
     await press('Back to home')
     expect(onHome).toHaveBeenCalledTimes(1)
+  })
+
+  it('has TalkBack hear each card that comes on top, and the count is not read a second time', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+    announce.mockClear()
+    await renderView(<Playground />)
+    await layOutCard('review-card')
+    expect(announce).not.toHaveBeenCalled()
+    await press('Skip')
+    await waitFor(() => expect(screen.getByTestId('review-count')).toHaveTextContent('2 left'))
+    await press('Undo')
+    expect(announce.mock.calls.flat()).toEqual(['Apollo Pharmacy, ₹385. 2 left', 'Swiggy Instamart, ₹642. 3 left'])
+    expect(screen.getByTestId('review-count').props.accessibilityLiveRegion).toBeUndefined()
+  })
+
+  it('has TalkBack hear that nothing is left, or why it can’t say so', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+    await renderView(<UnknownCard />)
+    announce.mockClear()
+    await screen.rerender(<ClearCanUndo />)
+    expect(announce.mock.calls.flat()).toEqual(['Queue clear. Nothing left to review.'])
+    await screen.rerender(<UnknownCard inboxFailed />)
+    announce.mockClear()
+    await screen.rerender(<InboxFailedCanUndo />)
+    expect(announce.mock.calls.flat()).toEqual(['0 left. Something went wrong'])
   })
 
   it('says that a scan found nothing new, with nothing to count or take back', async () => {

@@ -53,6 +53,16 @@ describe('ToastHost', () => {
     expect(screen.queryByTestId('toast')).toBeNull()
   })
 
+  it('has TalkBack read a toast, unless the screen has it said with something else', async () => {
+    await renderHost()
+    const region = () => screen.getByTestId('toast-host').props.accessibilityLiveRegion
+    await show({ message: 'Added 9 from Swiggy', isSpokenElsewhere: true })
+    expect(region()).toBe('none')
+    expect(screen.getByLabelText('Added 9 from Swiggy')).toBeTruthy()
+    await show({ message: 'Couldn’t undo' })
+    expect(region()).toBe('polite')
+  })
+
   it('hides a toast after 4 s', async () => {
     await renderHost()
     await show({ message: '5 expenses imported' })

@@ -4,7 +4,7 @@ import { useCategoryUsage } from '@/hooks/use-category-usage'
 import { useKnownMerchants } from '@/hooks/use-known-merchants'
 import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
-import { useReviewActions, type AddOutcome, type MoreOffer } from '@/hooks/use-review-actions'
+import { NOT_NEW, useReviewActions, type AddOutcome, type MoreOffer } from '@/hooks/use-review-actions'
 import { useScanAdditions } from '@/hooks/use-scan-additions'
 import { forgetScan, useScanMessages, useScanStore } from '@/hooks/use-scan-messages'
 import { useSmsAccess } from '@/hooks/use-sms-access'
@@ -24,7 +24,6 @@ import type {
 import { hideToast, showToast } from '@/ui/molecules/toast/toast-host'
 import { ScanResultView } from '@/ui/organisms/scan-result-view/scan-result-view'
 import { SmsReviewView, type ReviewMode } from '@/ui/organisms/sms-review-view/sms-review-view'
-import { formatCount } from '@/utils/expense/more-spends-text'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useFocusEffect, useRouter } from 'expo-router'
@@ -66,7 +65,7 @@ export function SmsReviewScreen() {
   const usage = useCategoryUsage()
   const categories = usePickerCategories()
   const createCategory = useCreatePickerCategory()
-  const { add, skip, keepApart, undo, canUndo, offers, addMore, closeOffer, closeOffers, ...actions } =
+  const { add, skip, keepApart, undo, canUndo, done, offers, addMore, closeOffer, closeOffers, ...actions } =
     useReviewActions()
   const [mode, setMode] = useState<ReviewMode>('cards')
   // The categories picked here, by message.
@@ -224,15 +223,20 @@ export function SmsReviewScreen() {
     const offer = offers.find(({ after }) => after.smsId === id)
     if (!offer) return
     hideUndoToast()
-    const count = await addMore(offer, pickedApart(offer))
-    if (count === 0) return
-    tellWithUndo(`Added ${formatCount(count)} from ${merchant}`)
+    const told = await addMore(offer, merchant, pickedApart(offer))
+    if (told) tellWithUndo(told)
   }
 
-  /** With Undo in the list, which has none of its own, as the cards do. */
+  /**
+   * With Undo in the list, which has none of its own, as the cards do. In the cards TalkBack hears it before the card
+   * that comes next, in one announcement: after it, it would seem to be about that card.
+   */
   function tellWithUndo(message: string) {
-    const action = mode === 'list' ? { label: 'Undo', onPress: () => undo({ toFront: false }) } : undefined
-    undoToast.current = showToast({ message, action })
+    undoToast.current = showToast(
+      mode === 'list'
+        ? { message, action: { label: 'Undo', onPress: () => undo({ toFront: false }) } }
+        : { message, isSpokenElsewhere: true }
+    )
   }
 
   function addChoice(txn: QueuedSpend, spend: ReviewSpend) {
@@ -272,10 +276,10 @@ export function SmsReviewScreen() {
 
   /** Says what an Add did, and gives whether it did something. In the cards a new expense needs no words. */
   function tellAdded(spend: ReviewSpend, outcome: AddOutcome | null): boolean {
-    if (outcome === 'recorded') tellWithUndo('Already recorded')
-    else if (outcome === 'stays-deleted') tellWithUndo('It stays deleted')
-    else if (outcome === 'added' && mode === 'list') tellWithUndo(`Added ${spend.merchant}`)
-    return outcome !== null
+    if (outcome === null) return false
+    if (outcome !== 'added') tellWithUndo(NOT_NEW[outcome])
+    else if (mode === 'list') tellWithUndo(`Added ${spend.merchant}`)
+    return true
   }
 
   async function allowSms() {
@@ -336,6 +340,7 @@ export function SmsReviewScreen() {
         if (offer) closeOffer(offer)
       }}
       canUndo={canUndo}
+      done={done}
       onUndo={() => {
         hideUndoToast()
         undo({ toFront: true })

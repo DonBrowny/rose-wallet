@@ -10,7 +10,10 @@ import { styles, TOAST_GAP_ABOVE } from './toast.styles'
 export const TOAST_DURATION = 4000
 export const TOAST_ACTION_DURATION = 8000
 
-export type ToastRequest = Pick<ToastProps, 'message' | 'tone' | 'icon' | 'action'>
+export interface ToastRequest extends Pick<ToastProps, 'message' | 'tone' | 'icon' | 'action'> {
+  /** The screen has TalkBack say it, in one announcement with what else has changed. */
+  isSpokenElsewhere?: boolean
+}
 
 interface ShownToast extends ToastRequest {
   id: number
@@ -52,7 +55,8 @@ export function useToastInset(): number {
  * Where toasts appear: one at a time, at the foot of the screen, 20 from the sides and 16 above the
  * navigation bar or the footer of the screen or sheet the user sees (useToastFooter): a toast that stays while the
  * screen changes moves with it. Mount one, last, over the whole screen and outside SheetHost, which hides the screens
- * from TalkBack while a sheet is open (the app root has it). TalkBack reads each toast politely when it appears.
+ * from TalkBack while a sheet is open (the app root has it). TalkBack reads each toast politely when it appears, unless
+ * the screen has it said (isSpokenElsewhere).
  *
  * A toast hides after 4 s, or 8 s with an action, or longer when the phone's "Time to take action"
  * accessibility setting asks for it. It stays while a finger is on it. With TalkBack on, a toast with
@@ -100,7 +104,7 @@ export function ToastHost() {
       testID='toast-host'
       pointerEvents='box-none'
       // The host stays mounted, so TalkBack reads a toast as a change to this region.
-      accessibilityLiveRegion='polite'
+      accessibilityLiveRegion={toast?.isSpokenElsewhere ? 'none' : 'polite'}
       style={styles.host(footerHeight, windowHeight - toastHeight)}
     >
       {toast ? (
