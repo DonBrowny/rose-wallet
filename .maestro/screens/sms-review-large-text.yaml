@@ -1,0 +1,74 @@
+# Screen test of Skip and Add at the foot of the review's cards (#207), at the largest text Android has (2.0) and with
+# messages longer than the screen, that arrive through Android. Both buttons are there from the start, wherever the
+# page is scrolled to. The category search opens under the card, takes text and shows what it finds with the keyboard
+# open, and the buttons are back when the keyboard goes. After Add, the next card starts from its top.
+#
+#   pnpm test:screens sms-review-large-text
+#
+# seed: many-categories changes-data
+# sms: long-messages
+# device: font=2.0
+appId: com.rosewallet.app
+name: Skip and Add stay in reach at the largest text
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- assertVisible: '₹731'
+- assertVisible:
+    id: 'review-skip'
+- assertVisible:
+    id: 'review-add'
+- takeScreenshot: large-text-card
+
+- scrollUntilVisible:
+    element:
+      id: 'review-category-search'
+    direction: DOWN
+- assertNotVisible: '₹731'
+- assertVisible:
+    id: 'review-skip'
+- assertVisible:
+    id: 'review-add'
+- takeScreenshot: large-text-end
+- tapOn:
+    id: 'review-category-search'
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 20
+- inputText: 'gym'
+- assertVisible:
+    id: 'review-category-find-input'
+    text: 'gym'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: large-text-keyboard
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Gym, Your category · 2 expenses'
+    direction: DOWN
+- assertVisible:
+    id: 'review-add'
+- tapOn: 'Gym, Your category · 2 expenses'
+- assertVisible:
+    text: 'Gym'
+    selected: true
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: '₹732'
+    timeout: 15000
+- assertVisible:
+    id: 'review-skip'
+- tapOn:
+    id: 'review-skip'
+- extendedWaitUntil:
+    notVisible: '₹732'
+    timeout: 15000
+- back
+- openLink: 'rosewallet:///expenses'
+- scrollUntilVisible:
+    element: '\w+LAUNDRY, ₹731, .*'
+    direction: DOWN

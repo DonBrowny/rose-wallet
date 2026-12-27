@@ -1,18 +1,20 @@
 import { useTapPause } from '@/hooks/use-tap-pause'
 import type { MerchantAnswer, MerchantLikeness, MoreSpendsOffer, ReviewSpend } from '@/types/review-spend'
-import { ActionPair } from '@/ui/molecules/action-pair/action-pair'
 import { CategoryChips, type CategoryChipsProps } from '@/ui/molecules/category-chips/category-chips'
+import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-bar'
 import { MerchantQuestion } from '@/ui/molecules/merchant-question/merchant-question'
 import { MoreSpendsCard, moreSpendsActions } from '@/ui/molecules/more-spends-card/more-spends-card'
 import { ReviewCard } from '@/ui/molecules/review-card/review-card'
 import { styles as cardStyles } from '@/ui/molecules/review-card/review-card.styles'
 import { SwipeCard, type SwipeCardHandle } from '@/ui/molecules/swipe-card/swipe-card'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
-import { useRef } from 'react'
+import type { Ref, RefObject } from 'react'
 import { View } from 'react-native'
 import { DECK_SIZE, styles } from './review-deck.styles'
 
 export interface ReviewDeckProps {
+  /** The top card, for ReviewDeckActions to send off. */
+  ref?: Ref<SwipeCardHandle>
   /** The queue, the top card first. At least one. */
   spends: ReviewSpend[]
   now: Date
@@ -30,17 +32,26 @@ export interface ReviewDeckProps {
   /** Each resolves to whether it was done: if not, the card comes back. */
   onAdd: (spend: ReviewSpend) => Promise<boolean>
   onSkip: (spend: ReviewSpend) => Promise<boolean>
-  /** What can be added together, after an Add that made Rose sure about more, the newest first. It comes before the spends. */
+  /** What can be added together, after an Add that made Rose sure about more, the newest first. Before the spends. */
   offers?: MoreSpendsOffer[]
+}
+
+export interface ReviewDeckActionsProps extends Pick<ReviewDeckProps, 'offers'> {
+  card: RefObject<SwipeCardHandle | null>
+  /** The sheet that asks about a duplicate is open over the buttons. */
+  isAsking?: boolean
   onAddMore: (offer: MoreSpendsOffer) => void
   onOneByOne: (offer: MoreSpendsOffer) => void
 }
 
 /**
- * The queue as a stack of cards (13): swipe the top one, or use Skip and Add, which do the same. An offer to add several
- * is a card of its own on top. It can't be swiped: a swipe that was meant for a spend would add them all.
+ * The queue as a stack of cards (13): swipe the top one, or use Skip and Add (ReviewDeckActions), which do the same.
+ * An offer to add several is a card of its own on top. It can't be swiped: a swipe that was meant for a spend would
+ * add them all. What is behind it are empty frames: it is lower than most cards, and a strip of theirs would show
+ * half a line.
  */
 export function ReviewDeck({
+  ref,
   spends,
   now,
   categories,
@@ -53,15 +64,11 @@ export function ReviewDeck({
   onAdd,
   onSkip,
   offers = [],
-  onAddMore,
-  onOneByOne,
 }: ReviewDeckProps) {
-  const card = useRef<SwipeCardHandle>(null)
   const [offer] = offers
   const [top] = spends
   const behind = offer ? spends.slice(0, DECK_SIZE - 1) : spends.slice(1, DECK_SIZE)
   const likeness = offer ? null : merchantLikeness?.(top)
-  const isSettled = useTapPause(offer ? `offer-${offer.id}` : 'spend')
 
   return (
     <View style={styles.deck}>
@@ -95,7 +102,7 @@ export function ReviewDeck({
         ) : (
           <SwipeCard
             key={top.id}
-            ref={card}
+            ref={ref}
             testID='review-card'
             canLeave={async (kind) => kind === 'skip' || !canAdd || canAdd(top)}
             onLeave={(kind) => (kind === 'add' ? onAdd(top) : onSkip(top))}
@@ -127,22 +134,41 @@ export function ReviewDeck({
           {...startChips}
         />
       )}
-      <ActionPair
-        {...(offer
-          ? moreSpendsActions(
-              offer,
-              () => isSettled() && onOneByOne(offer),
-              () => isSettled() && onAddMore(offer)
-            )
-          : {
-              secondary: {
-                testID: 'review-skip',
-                label: 'Skip',
-                onPress: () => isSettled() && card.current?.leave('skip'),
-              },
-              primary: { testID: 'review-add', label: 'Add', onPress: () => isSettled() && card.current?.leave('add') },
-            })}
-      />
     </View>
+  )
+}
+
+/**
+ * Skip and Add for the top card, or the two answers to the offer on top. They are pinned to the foot of the screen,
+ * under the scrolling deck: a long message, a banner or large text never moves them out of reach.
+ */
+export function ReviewDeckActions({
+  card,
+  offers = [],
+  isAsking = false,
+  onAddMore,
+  onOneByOne,
+}: ReviewDeckActionsProps) {
+  const [offer] = offers
+  const isSettled = useTapPause(isAsking ? 'question' : offer ? `offer-${offer.id}` : 'spend')
+
+  return (
+    <FooterActionBar
+      testID='review-actions'
+      {...(offer
+        ? moreSpendsActions(
+            offer,
+            () => isSettled() && onOneByOne(offer),
+            () => isSettled() && onAddMore(offer)
+          )
+        : {
+            secondary: {
+              testID: 'review-skip',
+              label: 'Skip',
+              onPress: () => isSettled() && card.current?.leave('skip'),
+            },
+            primary: { testID: 'review-add', label: 'Add', onPress: () => isSettled() && card.current?.leave('add') },
+          })}
+    />
   )
 }

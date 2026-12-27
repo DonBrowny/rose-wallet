@@ -13,6 +13,11 @@ export const styles = StyleSheet.create((theme, rt) => ({
     paddingHorizontal: theme.spacing.lg,
     paddingBottom: 22 + rt.insets.bottom,
   },
+  // The buttons at the foot keep clear of the navigation bar.
+  aboveActions: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: 22,
+  },
   banners: {
     gap: theme.spacing.xs,
     marginTop: theme.spacing.md,

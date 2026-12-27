@@ -327,48 +327,6 @@ tags:
       CROP: sms-review-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-smsreviewview--naming-category in light
-    env:
-      STORY: organisms-smsreviewview--naming-category
-      THEME: light
-      CROP: sms-review-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-smsreviewview--naming-category in dark
-    env:
-      STORY: organisms-smsreviewview--naming-category
-      THEME: dark
-      CROP: sms-review-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-smsreviewview--naming-category in extraDark
-    env:
-      STORY: organisms-smsreviewview--naming-category
-      THEME: extraDark
-      CROP: sms-review-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-smsreviewview--category-created in light
-    env:
-      STORY: organisms-smsreviewview--category-created
-      THEME: light
-      CROP: sms-review-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-smsreviewview--category-created in dark
-    env:
-      STORY: organisms-smsreviewview--category-created
-      THEME: dark
-      CROP: sms-review-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-smsreviewview--category-created in extraDark
-    env:
-      STORY: organisms-smsreviewview--category-created
-      THEME: extraDark
-      CROP: sms-review-frame
-- runFlow:
-    file: _check-story.yaml
     label: organisms-smsreviewview--many-categories in light
     env:
       STORY: organisms-smsreviewview--many-categories
@@ -386,27 +344,6 @@ tags:
     label: organisms-smsreviewview--many-categories in extraDark
     env:
       STORY: organisms-smsreviewview--many-categories
-      THEME: extraDark
-      CROP: sms-review-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-smsreviewview--searching-category in light
-    env:
-      STORY: organisms-smsreviewview--searching-category
-      THEME: light
-      CROP: sms-review-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-smsreviewview--searching-category in dark
-    env:
-      STORY: organisms-smsreviewview--searching-category
-      THEME: dark
-      CROP: sms-review-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-smsreviewview--searching-category in extraDark
-    env:
-      STORY: organisms-smsreviewview--searching-category
       THEME: extraDark
       CROP: sms-review-frame
 - runFlow:
@@ -512,5 +449,174 @@ tags:
     label: organisms-smsreviewview--added in extraDark
     env:
       STORY: organisms-smsreviewview--added
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--more-spends in light
+    env:
+      STORY: organisms-smsreviewview--more-spends
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--more-spends in dark
+    env:
+      STORY: organisms-smsreviewview--more-spends
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--more-spends in extraDark
+    env:
+      STORY: organisms-smsreviewview--more-spends
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--more-spends-list in light
+    env:
+      STORY: organisms-smsreviewview--more-spends-list
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--more-spends-list in dark
+    env:
+      STORY: organisms-smsreviewview--more-spends-list
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--more-spends-list in extraDark
+    env:
+      STORY: organisms-smsreviewview--more-spends-list
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--narrow-more-spends in light
+    env:
+      STORY: organisms-smsreviewview--narrow-more-spends
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--narrow-more-spends in dark
+    env:
+      STORY: organisms-smsreviewview--narrow-more-spends
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--narrow-more-spends in extraDark
+    env:
+      STORY: organisms-smsreviewview--narrow-more-spends
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--narrow-more-spends-list in light
+    env:
+      STORY: organisms-smsreviewview--narrow-more-spends-list
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--narrow-more-spends-list in dark
+    env:
+      STORY: organisms-smsreviewview--narrow-more-spends-list
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--narrow-more-spends-list in extraDark
+    env:
+      STORY: organisms-smsreviewview--narrow-more-spends-list
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--skipped in light
+    env:
+      STORY: organisms-smsreviewview--skipped
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--skipped in dark
+    env:
+      STORY: organisms-smsreviewview--skipped
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--skipped in extraDark
+    env:
+      STORY: organisms-smsreviewview--skipped
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--skipped-list in light
+    env:
+      STORY: organisms-smsreviewview--skipped-list
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--skipped-list in dark
+    env:
+      STORY: organisms-smsreviewview--skipped-list
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--skipped-list in extraDark
+    env:
+      STORY: organisms-smsreviewview--skipped-list
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--skipped-clear in light
+    env:
+      STORY: organisms-smsreviewview--skipped-clear
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--skipped-clear in dark
+    env:
+      STORY: organisms-smsreviewview--skipped-clear
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--skipped-clear in extraDark
+    env:
+      STORY: organisms-smsreviewview--skipped-clear
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--skipped-not-scanned in light
+    env:
+      STORY: organisms-smsreviewview--skipped-not-scanned
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--skipped-not-scanned in dark
+    env:
+      STORY: organisms-smsreviewview--skipped-not-scanned
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--skipped-not-scanned in extraDark
+    env:
+      STORY: organisms-smsreviewview--skipped-not-scanned
       THEME: extraDark
       CROP: sms-review-frame

@@ -13,9 +13,15 @@ import { MoreSpendsCard, moreSpendsActions } from '@/ui/molecules/more-spends-ca
 import { REVIEW_CARD_HEIGHT } from '@/ui/molecules/review-card/review-card.styles'
 import { ReviewListCard } from '@/ui/molecules/review-list-card/review-list-card'
 import { RecategoriseSheet } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
-import { ReviewDeck, type ReviewDeckProps } from '@/ui/organisms/review-deck/review-deck'
+import {
+  ReviewDeck,
+  ReviewDeckActions,
+  type ReviewDeckActionsProps,
+  type ReviewDeckProps,
+} from '@/ui/organisms/review-deck/review-deck'
 import { SameExpenseSheet } from '@/ui/organisms/same-expense-sheet/same-expense-sheet'
 import { SEARCH_KEYBOARD_ROOM } from '@/ui/molecules/category-search/category-search'
+import type { SwipeCardHandle } from '@/ui/molecules/swipe-card/swipe-card'
 import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { formatCount, moreSpendsSummary, moreSpendsTitle } from '@/utils/expense/more-spends-text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
@@ -31,14 +37,15 @@ import {
   RotateCcw,
   RotateCw,
 } from 'lucide-react-native'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 import { CLEAR_ICON_SIZE, styles } from './sms-review-view.styles'
 
 export type ReviewMode = 'cards' | 'list'
 
-export interface SmsReviewViewProps extends Omit<ReviewDeckProps, 'spends'> {
+export interface SmsReviewViewProps
+  extends Omit<ReviewDeckProps, 'spends' | 'ref'>, Omit<ReviewDeckActionsProps, 'offers' | 'card' | 'isAsking'> {
   /** The queue, newest first. Undefined while it loads. */
   spends?: ReviewSpend[]
   mode: ReviewMode
@@ -85,13 +92,19 @@ const MODES: SegmentedOption<ReviewMode>[] = [
 export function SmsReviewView(props: SmsReviewViewProps) {
   const { spends, mode, onMode, canUndo = false, failed = false, inboxFailed = false, smsOff = false, onBack } = props
   const { scanned = false, offers } = props
+  const card = useRef<SwipeCardHandle>(null)
+  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null)
   const offer = offers?.[0]
+  const topCard = offer ? `offer-${offer.id}` : spends?.[0]?.id
   const offerText = offer && `${moreSpendsTitle(offer)}. ${moreSpendsSummary(offer)}`
 
   // When it shows, and again when there are fewer of them.
   useEffect(() => {
     if (offerText) AccessibilityInfo.announceForAccessibility(offerText)
   }, [offerText])
+
+  // The buttons stay in reach wherever the page is scrolled to, so the next card starts with its amount in view.
+  useEffect(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), [topCard])
 
   function body() {
     if (failed) return <LoadError onRetry={props.onRetry} />
@@ -120,52 +133,63 @@ export function SmsReviewView(props: SmsReviewViewProps) {
       )
     }
     return (
-      <KeyboardAwareScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-        // A field stays above the keyboard, with room under it for its close match, its line or the first results
-        // of the search, and the buttons under it take the first tap.
-        keyboardShouldPersistTaps='handled'
-        bottomOffset={SEARCH_KEYBOARD_ROOM}
-      >
-        <Banners {...props} />
-        {spends.length > 0 || canUndo ? (
-          <View style={styles.count}>
-            <Text
-              testID='review-count'
-              variant='meta'
-              tone='muted'
-              tabular
-              accessibilityLiveRegion='polite'
-            >
-              {`${spends.length} left`}
-            </Text>
-            <TextButton
-              testID='review-undo'
-              label='Undo'
-              icon={RotateCcw}
-              disabled={!canUndo}
-              onPress={props.onUndo}
+      <>
+        <KeyboardAwareScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={spends.length > 0 ? styles.aboveActions : styles.content}
+          // A field stays above the keyboard, with room under it for its close match, its line or the first results
+          // of the search, and the buttons under it take the first tap.
+          keyboardShouldPersistTaps='handled'
+          bottomOffset={SEARCH_KEYBOARD_ROOM}
+        >
+          <Banners {...props} />
+          {spends.length > 0 || canUndo ? (
+            <View style={styles.count}>
+              <Text
+                testID='review-count'
+                variant='meta'
+                tone='muted'
+                tabular
+                accessibilityLiveRegion='polite'
+              >
+                {`${spends.length} left`}
+              </Text>
+              <TextButton
+                testID='review-undo'
+                label='Undo'
+                icon={RotateCcw}
+                disabled={!canUndo}
+                onPress={props.onUndo}
+              />
+            </View>
+          ) : null}
+          {spends.length > 0 ? (
+            <ReviewDeck
+              {...props}
+              ref={card}
+              spends={spends}
             />
-          </View>
-        ) : null}
+          ) : inboxFailed ? (
+            <LoadError onRetry={props.onRetry} />
+          ) : (
+            <Clear
+              title={canUndo ? 'Queue clear' : 'Nothing new'}
+              text={canUndo ? 'Nothing left to review.' : 'Rose found no new spends in your messages.'}
+              onHome={props.onHome}
+            />
+          )}
+          <SkippedLink {...props} />
+          <ToastRoom />
+        </KeyboardAwareScrollView>
         {spends.length > 0 ? (
-          <ReviewDeck
+          <ReviewDeckActions
             {...props}
-            spends={spends}
+            card={card}
+            isAsking={!!props.question}
           />
-        ) : inboxFailed ? (
-          <LoadError onRetry={props.onRetry} />
-        ) : (
-          <Clear
-            title={canUndo ? 'Queue clear' : 'Nothing new'}
-            text={canUndo ? 'Nothing left to review.' : 'Rose found no new spends in your messages.'}
-            onHome={props.onHome}
-          />
-        )}
-        <SkippedLink {...props} />
-        <ToastRoom />
-      </KeyboardAwareScrollView>
+        ) : null}
+      </>
     )
   }
 
@@ -308,6 +332,9 @@ function ReviewList(props: SmsReviewViewProps & { spends: ReviewSpend[] }) {
           )
         }
         extraData={now}
+        // An offer, or a spend that Undo brings back, comes where the spend was: by default the list would scroll
+        // past it.
+        maintainVisibleContentPosition={{ disabled: true }}
         ItemSeparatorComponent={Gap}
         ListHeaderComponent={
           <View style={styles.listHead}>
