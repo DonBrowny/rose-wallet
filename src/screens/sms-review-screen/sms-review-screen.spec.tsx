@@ -889,10 +889,12 @@ describe('a merchant whose name is new, but looks like one Rose knows', () => {
     await renderScreen()
     expect(screen.getAllByText('SUNRISE DAIRY PV')).not.toHaveLength(0)
     expect(screen.getByRole('button', { name: 'Other' })).toBeSelected()
+    expect(screen.getByTestId('review-top-category-name')).toHaveTextContent('Other')
 
     await press('Yes, same as Sunrise Dairy')
     expect(screen.getAllByText('Sunrise Dairy').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+    expect(screen.getByTestId('review-top-category-name')).toHaveTextContent('Food')
     // Nothing is saved yet: a skipped spend changes no merchant.
     expect(await stored()).toEqual(before)
 
@@ -1496,11 +1498,10 @@ describe('more spends of a merchant Rose has become sure about', () => {
     await addFood(5)
 
     expect(title()).toBe('4 more from Sunrise Dairy')
-    expect(screen.getByText('₹755.50 in total')).toBeTruthy()
-    expect(screen.getByTestId('review-more-category-name')).toHaveTextContent('Food')
+    expect(screen.getByText('₹755.50 in total · Food')).toBeTruthy()
     expect(screen.getByText('and 1 more')).toBeTruthy()
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
-      '4 more from Sunrise Dairy. ₹755.50 in total. Category Food'
+      '4 more from Sunrise Dairy. ₹755.50 in total · Food'
     )
     // Neither a card to swipe nor chips.
     expect(screen.queryByTestId('review-card')).toBeNull()
@@ -1635,7 +1636,7 @@ describe('more spends of a merchant Rose has become sure about', () => {
     }
     await pick('Bills')
     expect(title()).toBe('3 more from Sunrise Dairy')
-    expect(screen.getByText('₹700.50 in total')).toBeTruthy()
+    expect(screen.getByText('₹700.50 in total · Food')).toBeTruthy()
     await answer('Add 3 from Sunrise Dairy')
     expect(screen.getByText('Added 3 from Sunrise Dairy')).toBeTruthy()
     expect((await spent()).filter(([amount]) => amount === 55)).toEqual([])

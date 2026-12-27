@@ -51,10 +51,7 @@ tags:
 - waitForAnimationToEnd:
     timeout: 3000
 - assertVisible: '3 more of ₹799 from \w+WALLET'
-- assertVisible: '₹2,397 in total'
-- assertVisible:
-    id: 'review-more-category-name'
-    text: 'Utilities'
+- assertVisible: '₹2,397 in total · Utilities'
 - takeScreenshot: more-spends-list
 # One of them is skipped meanwhile: it offers the others. Undo brings it back into the offer.
 - tapOn:
@@ -138,10 +135,7 @@ tags:
       id: 'review-more'
     timeout: 15000
 - assertVisible: '2 more from \w+THALI'
-- assertVisible: '₹290 in total'
-- assertVisible:
-    id: 'review-more-category-name'
-    text: 'Food & dining'
+- assertVisible: '₹290 in total · Food & dining'
 - assertNotVisible: 'and \d+ more'
 - assertNotVisible:
     id: 'review-skip'

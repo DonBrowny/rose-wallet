@@ -12,8 +12,7 @@ describe('MoreSpendsCard', () => {
   it('says how many, from whom, what they cost, where they go, and shows the newest', async () => {
     await render(<Playground />)
     expect(screen.getByText('9 more from Swiggy')).toBeTruthy()
-    expect(screen.getByText('₹3,870 in total')).toBeTruthy()
-    expect(screen.getByText('Food & dining')).toBeTruthy()
+    expect(screen.getByText('₹3,870 in total · Food & dining')).toBeTruthy()
     expect(screen.getByText('Today, 1:12 PM')).toBeTruthy()
     expect(screen.getByText('Yesterday, 8:40 PM')).toBeTruthy()
     expect(screen.getByText('Sun, 16 Aug, 9:05 PM')).toBeTruthy()
@@ -49,8 +48,7 @@ describe('MoreSpendsCard', () => {
   it('groups large counts, and shows whole amounts and names', async () => {
     await render(<Long />)
     expect(screen.getByText(/^1,125 more from The Very Long Name .* Private Limited$/)).toBeTruthy()
-    expect(screen.getByText('₹12,34,56,789.50 in total')).toBeTruthy()
-    expect(screen.getByText(/^Weekend trips/)).toBeTruthy()
+    expect(screen.getByText(/^₹12,34,56,789.50 in total · Weekend trips/)).toBeTruthy()
     expect(screen.getByText('and 1,122 more')).toBeTruthy()
     expect(screen.getByText('Add 1,125')).toBeTruthy()
   })
@@ -58,7 +56,7 @@ describe('MoreSpendsCard', () => {
   it('is read by TalkBack as one heading, then each spend with its amount', async () => {
     await render(<Playground />)
     expect(talkBackStops(screen.container).slice(0, 2)).toEqual([
-      expect.objectContaining({ name: '9 more from Swiggy. ₹3,870 in total. Category Food & dining' }),
+      expect.objectContaining({ name: '9 more from Swiggy, ₹3,870 in total · Food & dining' }),
       expect.objectContaining({ name: 'Today, 1:12 PM, ₹263' }),
     ])
   })

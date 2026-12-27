@@ -23,6 +23,14 @@ export const styles = StyleSheet.create((theme) => ({
   spend: {
     gap: 14,
   },
+  category: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  categoryName: {
+    flex: 1,
+  },
   merchant: {
     marginTop: theme.spacing.xxs,
   },

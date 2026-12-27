@@ -17,9 +17,6 @@ export const styles = StyleSheet.create((theme) => ({
     place === 'stack'
       ? { gap: 14, paddingTop: 22, paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.lg }
       : { gap: theme.spacing.sm, paddingTop: 14, paddingHorizontal: 15 },
-  what: (place: MoreSpendsPlace) => ({
-    gap: place === 'stack' ? 14 : theme.spacing.sm,
-  }),
   summary: {
     marginTop: theme.spacing.xxs,
   },

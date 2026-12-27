@@ -43,6 +43,7 @@ describe('ReviewCard', () => {
     expect(screen.getByText('₹99.50')).toBeTruthy()
     expect(screen.getByText('₹1,23,45,678.90')).toBeTruthy()
     expect(getIcon(Shapes)).toBeTruthy()
+    expect(screen.getByText(/^Weekend trips with the whole family/).props.numberOfLines).toBe(2)
     expect(screen.getByText('Other')).toBeTruthy()
   })
 

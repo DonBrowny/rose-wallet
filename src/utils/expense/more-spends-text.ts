@@ -12,12 +12,7 @@ export function moreSpendsTitle({ count, amount, merchant }: MoreSpendsOffer): s
   return `${formatCount(count)} more ${amount === undefined ? '' : `of ${money(amount)} `}from ${merchant}`
 }
 
-/** "₹3,870 in total". */
-export function moreSpendsSummary({ total }: MoreSpendsOffer): string {
-  return `${money(total)} in total`
-}
-
-/** The whole offer, for TalkBack: "9 more from Swiggy. ₹3,870 in total. Category Food". */
-export function moreSpendsSpoken(offer: MoreSpendsOffer): string {
-  return `${moreSpendsTitle(offer)}. ${moreSpendsSummary(offer)}. Category ${offer.category.name}`
+/** "₹3,870 in total · Food": what adding them does. */
+export function moreSpendsSummary({ total, category }: MoreSpendsOffer): string {
+  return `${money(total)} in total · ${category.name}`
 }

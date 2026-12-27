@@ -1,5 +1,5 @@
 import type { MoreSpendsOffer, ReviewSpend } from '@/types/review-spend'
-import { moreSpendsSpoken } from '@/utils/expense/more-spends-text'
+import { moreSpendsSummary, moreSpendsTitle } from '@/utils/expense/more-spends-text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { useEffect, useRef } from 'react'
 import { AccessibilityInfo } from 'react-native'
@@ -29,7 +29,7 @@ export function useAnnounceTopCard({ mode, spends, offer, end, done = null }: To
   const isInFront = useIsScreenFocused()
   const isCards = mode === 'cards'
   const top = spends?.[0]
-  const offerText = offer && moreSpendsSpoken(offer)
+  const offerText = offer && `${moreSpendsTitle(offer)}. ${moreSpendsSummary(offer)}`
   let key: string | undefined
   if (top) key = isCards ? `${offerText ?? top.id}, ${spends?.length} left` : (offerText ?? 'spends')
   else if (spends) key = end ?? 'end'

@@ -1,8 +1,8 @@
 import type { ReviewSpend } from '@/types/review-spend'
+import { CategoryTile } from '@/ui/atoms/category-tile/category-tile'
 import { Icon } from '@/ui/atoms/icon/icon'
 import { MessageToken } from '@/ui/atoms/message-token/message-token'
 import { Text } from '@/ui/atoms/text/text'
-import { CategoryHeading } from '@/ui/molecules/category-heading/category-heading'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { spendDetail } from '@/utils/sms/spend-detail'
 import { Pointer } from 'lucide-react-native'
@@ -35,11 +35,20 @@ export function ReviewCard({ spend, now, testID }: ReviewCardProps) {
           accessibilityLabel={`${amount}, ${spend.merchant}, ${detail}, Category ${spend.category.name}`}
           style={styles.spend}
         >
-          <CategoryHeading
-            testID={testID && `${testID}-category`}
-            category={spend.category}
-            size={46}
-          />
+          <View style={styles.category}>
+            <CategoryTile
+              look={spend.category.look}
+              size={46}
+            />
+            <Text
+              testID={testID && `${testID}-category-name`}
+              tone='muted'
+              numberOfLines={2}
+              style={styles.categoryName}
+            >
+              {spend.category.name}
+            </Text>
+          </View>
           <View>
             <Text
               variant='headingXl'

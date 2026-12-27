@@ -9,7 +9,7 @@ jest.mock('./use-is-screen-focused', () => ({ useIsScreenFocused: jest.fn() }))
 
 type Props = Parameters<typeof useAnnounceTopCard>[0]
 
-const OFFER = '9 more from Swiggy. ₹3,870 in total. Category Food & dining'
+const OFFER = '9 more from Swiggy. ₹3,870 in total · Food & dining'
 const END = 'Queue clear. Nothing left to review.'
 
 let said: string[]
