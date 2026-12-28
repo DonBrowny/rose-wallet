@@ -18,6 +18,8 @@ it('says that the new one has no date when none was read', () => {
 it('tells the time of the recorded one only when it has one', () => {
   expect(comparedSides('This SMS', SAME_AS_TYPED)[1].date).toBe('3 Mar')
   expect(comparedSides('This SMS', SAME_AS_SMS)[1].date).toBe('3 Mar, 9:05 AM')
+  const recorded = { ...SAME_AS_SMS.recorded, source: 'screenshot' as const }
+  expect(comparedSides('This SMS', { ...SAME_AS_SMS, recorded })[1].date).toBe('3 Mar, 9:05 AM')
 })
 
 it('says when the recorded one was deleted', () => {

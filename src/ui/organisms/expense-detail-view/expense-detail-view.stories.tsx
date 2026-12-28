@@ -119,6 +119,7 @@ const FROM_SCREENSHOT: ExpenseDetail = {
   amount: 480,
   merchantName: 'Blue Tokai Coffee',
   occurredAt: new Date(2026, 11, 28, 9, 12),
+  source: 'screenshot',
   bank: 'HDFC',
   account: '4412',
   upiReference: '636248107352',
@@ -127,7 +128,7 @@ const FROM_SCREENSHOT: ExpenseDetail = {
 
 /** Read from a payment screenshot (82): the part Rose read, which opens the whole image. */
 export const FromScreenshot: Story = {
-  args: { expense: FROM_SCREENSHOT, screenshot: COFFEE_SHOT, isFromScreenshot: true, onOpenScreenshot: noop },
+  args: { expense: FROM_SCREENSHOT, screenshot: COFFEE_SHOT, onOpenScreenshot: noop },
   // Its card reaches lower than a message.
   parameters: { frameHeight: 780 },
 }

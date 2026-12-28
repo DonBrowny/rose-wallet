@@ -12,7 +12,7 @@ export const QUOTED_CATEGORY = 'Food, drinks & "treats"'
 /** Merchants of the rows that are not exported: a deleted expense and a transfer. */
 export const NOT_EXPORTED_MERCHANTS = ['Deleted Dhaba', 'HDFC Credit Card']
 /** Rows in the file: every transaction but the deleted one and the transfer. */
-export const EXPORTED_ROWS = 7
+export const EXPORTED_ROWS = 8
 
 const categories = [
   { id: 1, name: QUOTED_CATEGORY, favorite: true, look: { icon: 'utensils', slot: 0 } },
@@ -82,6 +82,7 @@ export const csvExport: Seed = {
         source: 'sms',
         isTransfer: true,
       },
+      { id: 10, amount: 315, merchantId: 5, categoryId: 2, at: monthsAgo(2, 14, '18:40'), source: 'screenshot' },
       // Older than History's six months: the export has every expense.
       { id: 8, amount: 350, merchantId: 1, categoryId: 2, at: monthsAgo(8, 3, '07:15'), source: 'sms' },
       {
