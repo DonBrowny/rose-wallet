@@ -1,6 +1,7 @@
 import { resetApp } from './reset-app-service'
 import { resetDatabase } from '@/services/database/db'
 import { removeExports } from '@/services/export/export-expenses-csv'
+import { removeAllScreenshots } from '@/services/screenshots/screenshot-folders'
 import { storage } from '@/utils/mmkv/storage'
 import { Appearance } from 'react-native'
 
@@ -9,6 +10,8 @@ jest.mock('@/services/database/db', () => ({
 }))
 
 jest.mock('@/services/export/export-expenses-csv', () => ({ removeExports: jest.fn() }))
+
+jest.mock('@/services/screenshots/screenshot-folders', () => ({ removeAllScreenshots: jest.fn() }))
 
 jest.mock('@/utils/mmkv/storage', () => ({
   storage: {
@@ -33,8 +36,11 @@ describe('resetApp', () => {
     expect(storage.clearAll).toHaveBeenCalledTimes(1)
   })
 
-  it('deletes the CSV files exported before, first, so a failure there deletes nothing', () => {
-    jest.mocked(removeExports).mockImplementationOnce(() => {
+  it.each([
+    ['the CSV files exported before', removeExports],
+    ['the payment screenshots', removeAllScreenshots],
+  ])('deletes %s first, so a failure there deletes no data', (_, remove) => {
+    jest.mocked(remove).mockImplementationOnce(() => {
       throw new Error('disk')
     })
 

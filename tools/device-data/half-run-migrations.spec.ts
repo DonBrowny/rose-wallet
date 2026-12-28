@@ -20,6 +20,7 @@ import { LEGACY_CATEGORIES, legacyCategories } from './seeds/legacy-categories'
 // Real AES-GCM: the library's own Jest mock is Node's crypto.
 jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
+jest.mock('expo-file-system', () => jest.requireActual('@/test-utils/phone-files').expoFileSystem)
 
 const SAMPLES_KEY = MMKV_KEYS.PATTERNS.DISCOVERY_SAMPLES_V2
 // Synthetic messages only.

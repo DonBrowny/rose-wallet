@@ -10,6 +10,7 @@ import {
 } from '@/services/database/save-expense'
 import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
 import { takeBackSpends } from '@/services/database/transactions-repository'
+import { removeScreenshotsOfGone } from '@/services/screenshots/clean-up-screenshots'
 import { addMoreSpends, findMoreSpends, type AddedSpend, type MoreSpends } from '@/services/sms-parsing/more-spends'
 import { withSureSpends, type QueuedSpend } from '@/services/sms-parsing/review-queue'
 import type { SameExpenseAnswer, SmsSaveMatch } from '@/services/transaction-ingest/save-sms-transaction'
@@ -353,6 +354,7 @@ export function useReviewActions() {
       const noes = back.flatMap(({ smsId }) => saidNoOn.current.get(smsId) ?? [])
       if (noes.length > 0) await forgetMerchantAliasRejections(getDrizzleDb(), noes)
       await takeBack()
+      if (isAdded) await removeScreenshotsOfGone(getDrizzleDb())
       for (const { smsId } of back) saidNoOn.current.delete(smsId)
       if (isAdded) refreshLedger()
       else changeSkipped((spends) => spends.filter(({ smsId }) => !back.some((spend) => spend.smsId === smsId)))
