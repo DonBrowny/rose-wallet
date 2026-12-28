@@ -51,4 +51,4 @@ tags:
 # And the app still reads
 - runFlow:
     file: _read-image.yaml
-    env: { FILE: rose-test-gpay-person.png, RESULT: read-image-mark, TEXT: 'd5ff20d0' }
+    env: { FILE: rose-test-gpay-person.png, RESULT: read-image-mark, TEXT: '08bf5025' }
