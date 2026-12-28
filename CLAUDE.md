@@ -233,6 +233,7 @@ Custom Expo module in `modules/rose-sms-reader/`:
 `src/services/image-reader/image-reader.ts`, on the native module `modules/rose-text-reader` (Kotlin, Android only): `readText(path)`, `shrinkImage(path, maxWidth)` and `isAvailable()`. The types are in `src/types/read-image.ts`; a spec mocks it with `jest.mock('@/services/image-reader/image-reader')`, which uses its `__mocks__`.
 
 - **On the phone only.** The model for Latin script is inside the app (`com.google.mlkit:text-recognition`; never `play-services-mlkit-text-recognition`, which gets its model over the network). ML Kit's usage reporting (`com.google.android.datatransport`) is taken out of the manifest of every build by the module's `app.plugin.js`
+- **Release builds** run R8, which removes what ML Kit makes by name unless `modules/rose-text-reader/android/consumer-rules.pro` keeps it. Then every read fails, and only there: after an update of ML Kit, try a read in a release build
 - **Everything or an `ImageReadError`**: `NOT_AN_IMAGE`, or `READ_FAILED` (also a file that ends too early, on Android 9 and later). An image without text is a good read with no lines. A build without the module rejects each read
 - **Boxes are in pixels of the image as it is shown**: a photo stored on its side is read upright. Above 8 megapixels it is read at a smaller size, and the boxes are scaled back
 - **Order**: from top to bottom, and lines side by side from left to right (`orderLines()`). ML Kit itself gives them by block

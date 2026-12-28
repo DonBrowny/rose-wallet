@@ -1,5 +1,7 @@
 import type { AndroidManifest } from 'expo/config-plugins'
 import type { ExpoConfig } from 'expo/config'
+import * as fs from 'fs'
+import * as path from 'path'
 import withoutReporting from './app.plugin'
 
 const REPORTING = 'com.google.android.datatransport.runtime'
@@ -41,4 +43,12 @@ it('leaves the other services alone, and says it once when it runs again', async
 
   expect(application?.[0].service).toEqual([other, removed(DISCOVERY), removed(JOB)])
   expect(application?.[0].receiver).toEqual([removed(ALARM)])
+})
+
+it('keeps what ML Kit makes by name in a release build', () => {
+  const read = (file: string) => fs.readFileSync(path.join(__dirname, 'android', file), 'utf8')
+
+  // Without them every read of a release build fails, and only there: R8 does not run in a development build.
+  expect(read('build.gradle')).toContain("consumerProguardFiles 'consumer-rules.pro'")
+  expect(read('consumer-rules.pro')).toContain('ComponentRegistrar { <init>(); }')
 })
