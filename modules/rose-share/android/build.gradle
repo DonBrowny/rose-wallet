@@ -1,0 +1,23 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.roseshare'
+version = '0.1.0'
+
+android {
+  namespace = "expo.modules.roseshare"
+  defaultConfig {
+    versionCode = 1
+    versionName = "0.1.0"
+  }
+  lint {
+    abortOnError = false
+  }
+}
+
+dependencies {
+  // ShareActivity is a ReactActivity.
+  implementation 'com.facebook.react:react-android'
+}

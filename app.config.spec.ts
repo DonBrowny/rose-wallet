@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'fs'
-import config, { blockedPermissions } from './app.config'
+import config, { blockedPermissions, isInShareDrawer } from './app.config'
 import eas from './eas.json'
 import { themes } from './src/theme/themes'
 
@@ -30,24 +30,30 @@ describe('blockedPermissions', () => {
   })
 })
 
+const profile = process.env.EAS_BUILD_PROFILE
+function setProfile(value: string | undefined) {
+  if (value === undefined) delete process.env.EAS_BUILD_PROFILE
+  else process.env.EAS_BUILD_PROFILE = value
+}
+afterEach(() => setProfile(profile))
+
+function loadConfig(buildProfile: string | undefined): typeof config {
+  setProfile(buildProfile)
+  let loaded = config
+  jest.isolateModules(() => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    loaded = require('./app.config').default
+  })
+  return loaded
+}
+
+function pluginProps(name: string) {
+  const plugin = config.plugins?.find((entry) => Array.isArray(entry) && entry[0] === name)
+  if (!plugin) throw new Error(`No plugin ${name}`)
+  return plugin[1]
+}
+
 describe('app config', () => {
-  const profile = process.env.EAS_BUILD_PROFILE
-  function setProfile(value: string | undefined) {
-    if (value === undefined) delete process.env.EAS_BUILD_PROFILE
-    else process.env.EAS_BUILD_PROFILE = value
-  }
-  afterEach(() => setProfile(profile))
-
-  function loadConfig(buildProfile: string | undefined): typeof config {
-    setProfile(buildProfile)
-    let loaded = config
-    jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      loaded = require('./app.config').default
-    })
-    return loaded
-  }
-
   it('blocks the internet permission in a beta build', () => {
     expect(loadConfig('beta').android?.blockedPermissions).toContain('android.permission.INTERNET')
   })
@@ -57,12 +63,41 @@ describe('app config', () => {
   })
 })
 
+describe('share drawer', () => {
+  it.each(Object.keys(eas.submit))('has no Rose in %s, which goes to the Play Store', (profile) => {
+    expect(isInShareDrawer(profile)).toBe(false)
+  })
+
+  it.each([undefined, 'development', 'preview'])('has Rose in %s', (profile) => {
+    expect(isInShareDrawer(profile)).toBe(true)
+  })
+
+  const plugins = (loaded: typeof config) => (loaded.plugins ?? []).map((entry) => [entry].flat()[0])
+  const RoseShare = './modules/rose-share/app.plugin.js'
+
+  // Without the plugin a build has no share activity (modules/rose-share/app.plugin.spec.ts).
+  it('comes with the plugin, which a beta and a production build do not load', () => {
+    expect(plugins(loadConfig(undefined))).toContain(RoseShare)
+    expect(plugins(loadConfig('beta'))).not.toContain(RoseShare)
+    expect(plugins(loadConfig('production'))).not.toContain(RoseShare)
+  })
+
+  it('has the scrim of every theme, as Android writes a colour', () => {
+    const hex = (value: number) => Math.round(value).toString(16).padStart(2, '0')
+    const argb = (rgba: string) => {
+      const [red, green, blue, alpha] = rgba
+        .replace(/^rgba\(|\)$/g, '')
+        .split(',')
+        .map(Number)
+      return `#${hex(alpha * 255)}${hex(red)}${hex(green)}${hex(blue)}`
+    }
+    expect(pluginProps(RoseShare).scrims).toEqual(
+      Object.fromEntries(Object.entries(themes).map(([name, { colors }]) => [name, argb(colors.overlayScrim)]))
+    )
+  })
+})
+
 describe('splash screen', () => {
-  function pluginProps(name: string) {
-    const plugin = config.plugins?.find((entry) => Array.isArray(entry) && entry[0] === name)
-    if (!plugin) throw new Error(`No plugin ${name}`)
-    return plugin[1]
-  }
   const expoSplash = pluginProps('expo-splash-screen')
   const roseSplash = pluginProps('./modules/rose-splash/app.plugin.js')
 

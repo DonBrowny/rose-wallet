@@ -1,0 +1,65 @@
+package expo.modules.roseshare
+
+import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.functions.Coroutine
+import expo.modules.kotlin.functions.Queues
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+
+class RoseShareModule : Module() {
+  private val context
+    get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+  /** Whether the window in front is the share sheet's, and not Rose's own. */
+  private val isShareInFront
+    get() = appContext.currentActivity is ShareActivity
+
+  override fun definition() = ModuleDefinition {
+    Name("RoseShare")
+
+    // A second share took the place of the one in the sheet; Android's Back; the other of Rose's two windows came up.
+    Events("onShare", "onBack", "onWindowChange")
+
+    OnStartObserving("onShare") { ShareActivity.onShare = { sendEvent("onShare") } }
+    OnStopObserving("onShare") { ShareActivity.onShare = null }
+
+    OnStartObserving("onBack") { ShareActivity.onBack = { sendEvent("onBack") } }
+    OnStopObserving("onBack") { ShareActivity.onBack = null }
+
+    OnActivityEntersForeground { sendEvent("onWindowChange") }
+    Function("isShareInFront") { isShareInFront }
+
+    // The share the sheet is about, once its image is in the cache. No `uri` when Rose could not open the image.
+    AsyncFunction("getShare") Coroutine { ->
+      var share = ShareActivity.image
+      var uri = share?.uri()
+      // Another share can have taken its place while the image was copied.
+      while (share !== ShareActivity.image) {
+        share = ShareActivity.image
+        uri = share?.uri()
+      }
+      share?.let { mapOf("id" to it.id, "uri" to uri?.toString()) }
+    }
+
+    // From here on JavaScript answers Back and taps.
+    AsyncFunction("sheetShown") { id: String ->
+      ShareActivity.forShare(id)?.sheetShown()
+    }.runOnQueue(Queues.MAIN)
+
+    // Shows the app that shared again, and deletes the image. Nothing when another share has taken its place.
+    AsyncFunction("close") { id: String ->
+      ShareActivity.forShare(id)?.finish()
+    }.runOnQueue(Queues.MAIN)
+
+    // Rose itself, in place of the sheet.
+    AsyncFunction("openApp") { id: String ->
+      ShareActivity.forShare(id)?.let { activity ->
+        activity.packageManager.getLaunchIntentForPackage(activity.packageName)?.let(activity::startActivity)
+        activity.finish()
+      }
+    }.runOnQueue(Queues.MAIN)
+
+    // The theme chosen in the app, for the scrim of the next share. None: by the phone's mode.
+    AsyncFunction("setTheme") { name: String? -> saveTheme(context, name) }
+  }
+}
