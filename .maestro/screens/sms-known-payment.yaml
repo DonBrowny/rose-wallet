@@ -1,8 +1,9 @@
 # Screen test of a scan that finds a payment Rose already has (#233), with messages that arrive through Android and at
-# large text (1.3). The seed has today's ₹345 at Demo Grocer, as a shared screenshot brings it, with its reference.
+# large text (1.3). The seed has today's ₹345 at Demo Grocer and ₹212 at Demo Florist, as shared screenshots bring them, with their
+# references.
 # - The bank's message of that payment is linked to it without a question: the result says "1 already in Rose", the
-#   message is on the expense, it is not in the review, and Home still counts one expense.
-# - The message with the same reference and ₹346 waits.
+#   message is on the expense, it is not in the review, and Home still counts two expenses.
+# - The message with the same reference and ₹346 waits, and so does the one that says that the ₹212 came back.
 # - The review leads back to the result. Undo has the message wait, takes it off the expense, and a new scan leaves it.
 # The messages of earlier runs may be read too. They are of the same payment, which counts once, so the result is the
 # same; how many wait is not, so the flow counts on the order (newest first).
@@ -21,7 +22,7 @@ tags:
 ---
 - runFlow: ../common/open-home.yaml
 - scrollUntilVisible:
-    element: 'See all 1'
+    element: 'See all 2'
     direction: DOWN
 
 - runFlow: _scan.yaml
@@ -44,12 +45,15 @@ tags:
     visible: '(?i)Add demo grocer, ₹346'
     timeout: 15000
 - assertNotVisible: '(?i)Add demo grocer, ₹345'
+- scrollUntilVisible:
+    element: 'Add .*, ₹212'
+    direction: DOWN
 - back
 - assertVisible:
     id: 'scan-result-title'
 - back
 - scrollUntilVisible:
-    element: 'See all 1'
+    element: 'See all 2'
     direction: DOWN
 
 # The expense has the message now, and what it had before.
@@ -93,7 +97,7 @@ tags:
     direction: DOWN
 - back
 - scrollUntilVisible:
-    element: 'See all 1'
+    element: 'See all 2'
     direction: DOWN
 
 # The expense is as it was, and a new scan leaves the message to the user.

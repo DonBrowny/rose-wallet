@@ -5,6 +5,7 @@ import {
   merchantCategoryGroups,
   merchants,
   patterns,
+  patternSmsGroup,
   scanLinks,
   screenshots,
   smsMessages,
@@ -26,6 +27,7 @@ import {
   fetchScanLinks,
   getExpenseStats,
   takeBackScanned,
+  takeBackSpends,
 } from '@/services/database/transactions-repository'
 import { importStatement } from '@/services/statement-import/import-statement'
 import { undoStatementImport } from '@/services/statement-import/undo-statement-import'
@@ -965,10 +967,15 @@ describe('the message of a payment Rose already has', () => {
     'is linked whatever the user said about its format (%s), and belongs to that format',
     async (status) => {
       await record()
+      // The one in use from the start is of another bank.
+      const formats = await local.db.select().from(patterns)
       if (status) await addFormat(UPI_FORMAT, status)
       arrive(upi('345.00', 'DEMO GROCER', REF), 2)
       expect(await scan()).toEqual({ added: [], waiting: [] })
       expect(await linked()).toHaveLength(1)
+      const own = status ? [{ patternId: formats.length + 1, smsId: 1 }] : []
+      expect(await local.db.select().from(patternSmsGroup)).toMatchObject(own)
+      expect(await local.db.select().from(patternSmsGroup)).toHaveLength(own.length)
     }
   )
 
@@ -1025,6 +1032,69 @@ describe('the message of a payment Rose already has', () => {
     expect(await ledger()).toEqual(before)
     expect(await local.db.select().from(scanLinks)).toEqual([])
   })
+
+  it.each([
+    `Rs.345.00 credited to your A/c XX4321 on 19-08-26 towards UPI txn paid to DEMO GROCER. UPI Ref ${REF}`,
+    `Dear Customer, Rs.345.00 is credited back to A/c XX4321 for UPI txn debited on 18-08-26. UPI Ref ${REF}`,
+    `Rs.345.00 transferred to your A/c XX1111 on 18-08-26 from DEMO USER. UPI Ref ${REF}`,
+    `Received Rs.345.00 in your A/c XX1111 sent by DEMO USER on 18-08-26. UPI Ref ${REF}`,
+  ])('waits when it says that the money came back, or came in: %s', async (message) => {
+    await record()
+    arrive(message, 2)
+    const before = await ledger()
+    expect(await scan()).toEqual({ added: [], waiting: [345] })
+    expect(await ledger()).toEqual(before)
+    expect(await linked()).toEqual([])
+  })
+
+  it('is linked when it says that the payee was credited', async () => {
+    await record()
+    arrive(`ICICI Bank Acct XX321 debited for Rs 345.00 on 18-Aug-26; DEMO GROCER credited. UPI Ref ${REF}.`, 2)
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+    expect(await linked()).toHaveLength(1)
+  })
+
+  it('is linked to an expense that has parts: it has the reference, and the whole amount', async () => {
+    const id = await record()
+    await record({ parentId: id, refNumber: null, amount: 100 })
+    arrive(MESSAGE, 2)
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+    expect(await linked()).toEqual([{ smsId: 1, transactionId: id }])
+  })
+
+  it.each(['the Add of one card', 'the Add of an offer'])(
+    'waits again when %s that brought the expense is undone after the scan',
+    async (what) => {
+      const before = await ledger()
+      arrive(upi('345.00', 'DEMO GROCER', REF), 9)
+      await scan()
+      const [spend] = await fetchReviewQueue()
+      const saved = await saveExpenseAnswered({
+        smsId: spend.smsId,
+        smsDate: spend.date,
+        smsSender: spend.sender,
+        smsBody: spend.body,
+        merchantName: spend.merchantRaw,
+        categoryName: 'Food',
+        isCategoryPicked: false,
+        amount: spend.amount,
+      })
+      arrive(`Paid Rs.345.00 to DEMO GROCER with Demo Wallet on 18-08-26. Txn ID ${REF}.`, 2)
+      at(NOW + MINUTE)
+      expect(await scan()).toEqual({ added: [], waiting: [] })
+      expect(await linked()).toHaveLength(1)
+
+      if (what === 'the Add of one card') await undoSaveExpense(saved)
+      else await takeBackSpends(local.db, [saved.transactionId])
+      expect((await outcome()).waiting).toEqual([345, 345])
+      expect((await ledger()).transactions).toEqual(before.transactions)
+      expect(await local.db.select().from(scanLinks)).toEqual([])
+
+      // The user took the payment back, so no scan adds or links it again.
+      at(NOW + 2 * MINUTE)
+      expect(await scan()).toEqual({ added: [], waiting: [345, 345] })
+    }
+  )
 
   it('waits when the expense is a part of another one', async () => {
     await record({ parentId: await record({ refNumber: null, amount: 1000 }) })

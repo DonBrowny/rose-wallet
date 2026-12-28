@@ -1,5 +1,6 @@
 // What a scan needs to find a payment that Rose already has (#233): an expense that a shared screenshot brought, with the
-// reference of two of the messages of .maestro/sms/known-payment.json. Its image is left out: the scan doesn't need it.
+// reference of two of the messages of .maestro/sms/known-payment.json, and one whose money came back, by a third message.
+// The images are left out: the scan doesn't need them.
 import { monthsAgo, recent } from '../relative-date'
 import type { Seed } from '../seed-types'
 
@@ -7,7 +8,8 @@ export const KNOWN_REFERENCE = '500000000233'
 
 export const knownPayment: Seed = {
   name: 'known-payment',
-  description: 'An approved message format, today’s ₹345 from a screenshot, with its reference, and an older expense.',
+  description:
+    'An approved message format, two payments of today from screenshots, with their references, and an older one.',
   settings: { onboardingCompleted: true, gettingStartedSeen: true, monthlyBudget: 60000 },
   data: {
     categories: [
@@ -18,6 +20,7 @@ export const knownPayment: Seed = {
     merchants: [
       { id: 1, name: 'Demo Grocer' },
       { id: 2, name: 'Demo Books' },
+      { id: 3, name: 'Demo Florist' },
     ],
     transactions: [
       {
@@ -28,6 +31,15 @@ export const knownPayment: Seed = {
         at: recent(1),
         source: 'screenshot',
         reference: KNOWN_REFERENCE,
+      },
+      {
+        id: 3,
+        amount: 212,
+        merchantId: 3,
+        categoryId: 2,
+        at: recent(2),
+        source: 'screenshot',
+        reference: '500000000234',
       },
       { id: 2, amount: 610, merchantId: 2, categoryId: 2, at: monthsAgo(2, 5), source: 'manual' },
     ],
