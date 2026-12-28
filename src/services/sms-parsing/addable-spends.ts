@@ -65,7 +65,7 @@ function isSettled({ patternId, body, merchantRaw }: QueuedSpend, approved: Read
   return patternId !== undefined && approved.has(patternId) && isCompletedSpend(body, merchantRaw)
 }
 
-function toSms(spend: ReviewTxn): SmsTransaction {
+export function toSms(spend: ReviewTxn): SmsTransaction {
   return {
     smsId: spend.smsId,
     occurredAt: new Date(spend.date),
