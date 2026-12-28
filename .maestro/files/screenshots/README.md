@@ -4,6 +4,10 @@ Made by `pnpm receipt-images` (`tools/receipt-images`), and copied to the device
 `# files: screenshots` runs (`pnpm test:screens read-image`). Every name, bank account, number and ID is invented, and a
 logo is plain text. Never put a real receipt here.
 
+A flow with a `# share: <file>` line shares one of these with Rose, as another app would (`pnpm test:screens share`).
+
+- `plain-image.png`: grey blocks and no text, for the flows that only open and close the share sheet.
+
 Receipts, in the layouts of the images that Google Pay and BHIM share, in the apps' dark theme:
 
 - `rose-test-gpay-person.png`: Google Pay, ₹1,375 to a person, with a masked phone number.

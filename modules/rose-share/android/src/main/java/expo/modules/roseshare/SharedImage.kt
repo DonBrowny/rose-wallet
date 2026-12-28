@@ -1,0 +1,121 @@
+package expo.modules.roseshare
+
+import android.content.ContentResolver
+import android.content.Context
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Log
+import androidx.core.content.IntentCompat
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.io.File
+import java.io.InputStream
+import java.util.UUID
+
+private const val TAG = "RoseShare"
+private const val FOLDER = "shared-images"
+private const val MAX_BYTES = 20L * 1024 * 1024
+
+/**
+ * One share: the image another app gave, copied into Rose's own files. The right to read the original can end before
+ * Rose has read it, so the copy is made as soon as the share arrives. Not in the cache, which Android empties when the
+ * phone is full, also while the sheet is open; and in the folder that no backup takes.
+ */
+internal class SharedImage(private val context: Context, intent: Intent) {
+  val id: String = UUID.randomUUID().toString()
+
+  private val file = File(folder(context), id)
+  private val copied = CompletableDeferred<Uri?>()
+  private var isDeleted = false
+
+  init {
+    val source = sharedImageUri(context, intent)
+    CoroutineScope(Dispatchers.IO).launch { copied.complete(copy(source)) }
+  }
+
+  /** The copy, once it is whole. None when what was shared is no image that Rose can open. */
+  suspend fun uri(): Uri? = copied.await()
+
+  /** Also while the copy is still being made: what is there of it goes, and it ends without one. */
+  @Synchronized
+  fun delete() {
+    isDeleted = true
+    file.delete()
+  }
+
+  private fun copy(source: Uri?): Uri? {
+    val isWhole = source != null && try {
+      folder(context).mkdirs()
+      val input = context.contentResolver.openInputStream(source)
+      input != null && input.use { writeTo(file, it) } && isImage(file)
+    } catch (e: Exception) {
+      // Whatever the other app's provider throws. Its message can hold a file name, so only the kind is logged.
+      Log.w(TAG, "The shared image could not be read: ${e.javaClass.simpleName}")
+      false
+    }
+    return synchronized(this) {
+      if (isWhole && !isDeleted) return@synchronized Uri.fromFile(file)
+      file.delete()
+      null
+    }
+  }
+
+  companion object {
+    private fun folder(context: Context) = File(context.noBackupFilesDir, FOLDER)
+
+    /** What an app that was killed left behind. Before the first activity, so no share of this start is among it. */
+    fun deleteLeftovers(context: Context) {
+      folder(context).deleteRecursively()
+    }
+  }
+}
+
+/**
+ * Only a `content://` image of another app. Rose reads a `file://` address, and one of its own file providers, with its
+ * own rights: with those a sender could name a file of Rose that it may not read itself.
+ */
+private fun sharedImageUri(context: Context, intent: Intent): Uri? {
+  if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("image/") != true) return null
+  val uri = try {
+    IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+  } catch (e: RuntimeException) {
+    // The sender put something among the extras that Rose has no class for (BadParcelableException).
+    Log.w(TAG, "The share could not be read: ${e.javaClass.simpleName}")
+    null
+  }
+  return uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT && !isOfRose(context, it) }
+}
+
+/**
+ * Whether Rose's own provider would answer. Android takes what is before the last "@" for a user of the phone, and looks
+ * up the rest, after it has decoded the address: so this does the same. `Uri.getHost()` would miss an encoded "@".
+ */
+private fun isOfRose(context: Context, uri: Uri): Boolean {
+  val authority = uri.authority?.substringAfterLast('@') ?: return false
+  return context.packageManager.resolveContentProvider(authority, 0)?.packageName == context.packageName
+}
+
+/** False when it is larger than Rose takes. The size a provider tells need not be true, so the bytes are counted. */
+private fun writeTo(file: File, input: InputStream): Boolean {
+  file.outputStream().use { output ->
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    var total = 0L
+    while (true) {
+      val count = input.read(buffer)
+      if (count < 0) return true
+      total += count
+      if (total > MAX_BYTES) return false
+      output.write(buffer, 0, count)
+    }
+  }
+}
+
+/** Reads the size only, not the picture. */
+private fun isImage(file: File): Boolean {
+  val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+  BitmapFactory.decodeFile(file.path, options)
+  return options.outWidth > 0 && options.outHeight > 0
+}

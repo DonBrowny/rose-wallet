@@ -43,18 +43,24 @@ describe('paintSystem', () => {
 })
 
 describe('the start of the app', () => {
-  /** The modules load again, as at a start, with Unistyles in this state once it is configured. */
-  function start(themeName: ThemeName, hasAdaptiveThemes: boolean) {
+  /**
+   * The modules load again, as at a start, with Unistyles in this state once it is configured. `file` is the last one
+   * to load: index.ts, for a start by a share, or then the root layout, which the router loads for Rose's own window.
+   */
+  function start(file: '../../index' | '../app/_layout', themeName: ThemeName, hasAdaptiveThemes: boolean) {
     const setColorScheme = jest.fn()
     let paint: jest.Mock | undefined
     jest.isolateModules(() => {
       jest.doMock('expo-router/entry', () => ({}))
+      jest.doMock('expo-sqlite', () => ({}))
+      jest.doMock('@/app-start/app-start', () => ({}))
       const { UnistylesRuntime } = jest.requireMock('react-native-unistyles')
       jest.replaceProperty(UnistylesRuntime, 'hasAdaptiveThemes', hasAdaptiveThemes)
       jest.spyOn(UnistylesRuntime, 'getTheme').mockReturnValue(themes[themeName])
       const appearance = jest.spyOn(jest.requireActual('react-native').Appearance, 'setColorScheme')
       appearance.mockImplementation((scheme) => setColorScheme(scheme as 'light'))
       jest.requireActual('../../index')
+      jest.requireActual(file)
       paint = jest.requireMock('expo-system-ui').setBackgroundColorAsync
     })
     jest.restoreAllMocks()
@@ -66,9 +72,16 @@ describe('the start of the app', () => {
     ['the theme of a phone in dark mode', 'dark', true, 'unspecified'],
     ['the theme of a phone in light mode', 'light', true, 'unspecified'],
   ] as const)('paints the system in %s before a screen is there', (_, name, followsPhone, scheme) => {
-    const { paint, setColorScheme } = start(name, followsPhone)
+    const { paint, setColorScheme } = start('../app/_layout', name, followsPhone)
 
     expect(paint?.mock.calls).toEqual([[themes[name].colors.bgScreen]])
     expect(setColorScheme.mock.calls).toEqual([[scheme]])
+  })
+  // The window in front is then the share sheet's, over another app: with a ground it would hide that app.
+  it('paints nothing when a share starts it', () => {
+    const { paint, setColorScheme } = start('../../index', 'dark', false)
+
+    expect(paint).not.toHaveBeenCalled()
+    expect(setColorScheme).not.toHaveBeenCalled()
   })
 })

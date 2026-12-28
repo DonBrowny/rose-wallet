@@ -1,0 +1,12 @@
+# The share sheet is up and reads the image.
+appId: com.rosewallet.app
+name: The share sheet reads the image
+---
+- extendedWaitUntil:
+    visible:
+      id: 'share-entry-reading'
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Reading the screenshot'
+- assertVisible: 'On this phone. Nothing is sent anywhere.'

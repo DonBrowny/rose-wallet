@@ -1,0 +1,60 @@
+# Screen test of a share before onboarding is finished (#216), with the phone's text at 1.3 times its size: the sheet
+# says so and reads nothing. Close goes back to the app that shared; Open Rose leads to onboarding.
+#
+#   pnpm test:screens share-not-set-up
+#
+# seed: fresh-install changes-data
+# device: font=1.3
+# share: plain-image.png
+appId: com.rosewallet.app
+name: Share an image before Rose is set up
+tags:
+  - screens
+  - seeded
+---
+- extendedWaitUntil:
+    visible: 'Set up in 30 seconds'
+    timeout: 30000
+- runFlow: _share-other-app.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible:
+      id: 'share-entry-not-set-up'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Set up Rose first'
+- takeScreenshot: 'share-not-set-up'
+- tapOn: 'Close'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible: 'Open Rose'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Open Rose'
+- extendedWaitUntil:
+    visible: 'Set up in 30 seconds'
+    timeout: 30000
+- assertNotVisible:
+    id: 'share-entry-sheet'
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 0}

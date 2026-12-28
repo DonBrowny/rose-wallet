@@ -11,15 +11,31 @@ interface BehindSheetsContextValue {
 
 const BehindSheetsContext = createContext<BehindSheetsContextValue | null>(null)
 
+const OwnScrimContext = createContext(true)
+
+/** Whether a sheet draws the scrim under it. Not where the window is one itself (isOverOtherApp). */
+export const useDrawsScrim = () => useContext(OwnScrimContext)
+
+interface SheetHostProps {
+  children: ReactNode
+  /**
+   * The sheets are over another app, in the see-through window of modules/rose-share. That window draws the scrim, from
+   * before React is there, so theirs would make it twice as dark. A tap on it still closes them.
+   */
+  isOverOtherApp?: boolean
+}
+
 /**
  * Where BottomSheets present: the library's BottomSheetModalProvider around the screens, which are
  * hidden from TalkBack while a sheet is open. Mount one around the app's screens (the app root has one).
  */
-export function SheetHost({ children }: { children: ReactNode }) {
+export function SheetHost({ children, isOverOtherApp = false }: SheetHostProps) {
   return (
-    <BottomSheetModalProvider>
-      <BehindSheets>{children}</BehindSheets>
-    </BottomSheetModalProvider>
+    <OwnScrimContext.Provider value={!isOverOtherApp}>
+      <BottomSheetModalProvider>
+        <BehindSheets>{children}</BehindSheets>
+      </BottomSheetModalProvider>
+    </OwnScrimContext.Provider>
   )
 }
 

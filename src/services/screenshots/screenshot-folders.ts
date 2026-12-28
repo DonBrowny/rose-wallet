@@ -5,7 +5,7 @@ export const SCREENSHOTS_FOLDER = 'screenshots'
 /** Smaller copies on their way into the first one: COPIES_FOLDER in RoseTextReaderModule.kt. */
 export const IMAGE_COPIES_FOLDER = 'image-copies'
 /** An image another app shares, while Rose's sheet is open (#216): FOLDER in SharedImage.kt. */
-const SHARED_IMAGES_FOLDER = 'shared-images'
+export const SHARED_IMAGES_FOLDER = 'shared-images'
 
 /**
  * Android's folder for files that no backup takes: neither the one to the user's Google account nor a move to a new

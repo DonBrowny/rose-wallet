@@ -1,5 +1,6 @@
+import { isShareInFront, onShareEvent, rememberShareTheme } from '@/services/share/rose-share'
 import { mockActiveTheme } from '@/test-utils/active-theme'
-import { getByHostType } from '@/test-utils/host-queries'
+import { getByHostType, queryAllByHostType } from '@/test-utils/host-queries'
 import { storage } from '@/utils/mmkv/storage'
 import { act, render, screen } from '@testing-library/react-native'
 import { useTheme } from 'expo-router'
@@ -10,6 +11,11 @@ import { rememberSplashTheme } from '../splash-theme'
 import { themes } from '../themes'
 import { ThemeRoot } from './theme-root'
 
+jest.mock('@/services/share/rose-share', () => ({
+  isShareInFront: jest.fn(() => false),
+  onShareEvent: jest.fn(() => () => {}),
+  rememberShareTheme: jest.fn(),
+}))
 jest.mock('../paint-system', () => ({ paintSystem: jest.fn() }))
 jest.mock('../splash-theme', () => ({ rememberSplashTheme: jest.fn() }))
 // Drawn as a host element, which holds its props.
@@ -124,5 +130,40 @@ describe('ThemeRoot', () => {
 
       expect(rememberSplashTheme).not.toHaveBeenCalledWith('dark')
     })
+  })
+
+  it('tells the share sheet’s window the chosen theme, for its scrim', async () => {
+    jest.mocked(rememberShareTheme).mockClear()
+    storage.clearAll()
+    const theme = mockActiveTheme('light', { followsPhone: true })
+    await render(<ThemeRoot>{null}</ThemeRoot>)
+    saveTheme('extraDark')
+    await theme.change('extraDark', { followsPhone: false })
+
+    expect(jest.mocked(rememberShareTheme).mock.calls).toEqual([[undefined], ['extraDark']])
+  })
+
+  // Everything it paints goes to the window in front: the share sheet's would lose the other app behind it.
+  it('paints nothing while the share sheet is in front, and all of it once Rose is back', async () => {
+    let switchWindow = () => {}
+    jest.mocked(onShareEvent).mockImplementation((_, listener) => {
+      switchWindow = listener
+      return () => {}
+    })
+    const theme = mockActiveTheme('light')
+    await render(<ThemeRoot>{null}</ThemeRoot>)
+    jest.mocked(isShareInFront).mockReturnValue(true)
+    await act(async () => switchWindow())
+    jest.mocked(paintSystem).mockClear()
+
+    await theme.change('dark')
+    expect(paintSystem).not.toHaveBeenCalled()
+    expect(queryAllByHostType('NavigationBar')).toHaveLength(0)
+
+    jest.mocked(isShareInFront).mockReturnValue(false)
+    await act(async () => switchWindow())
+    expect(paintSystem).toHaveBeenLastCalledWith(themes.dark, { followsPhone: false })
+    expect(navigationBarStyle()).toBe('light')
+    expect(statusBarStyle()).toBe('light-content')
   })
 })

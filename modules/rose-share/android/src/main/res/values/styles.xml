@@ -1,0 +1,23 @@
+<resources>
+  <!-- The window of ShareActivity: nothing of its own over the app that shared, except the scrim it draws in code. -->
+  <style name="Theme.RoseShare" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:windowContentOverlay">@null</item>
+    <item name="android:windowAnimationStyle">@style/Animation.RoseShare</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+  </style>
+
+  <!-- The scrim fades in and out. Without this, Android slides the whole window over the other app. -->
+  <style name="Animation.RoseShare" parent="@android:style/Animation.Activity">
+    <item name="android:activityOpenEnterAnimation">@android:anim/fade_in</item>
+    <item name="android:activityOpenExitAnimation">@null</item>
+    <item name="android:activityCloseEnterAnimation">@null</item>
+    <item name="android:activityCloseExitAnimation">@android:anim/fade_out</item>
+    <item name="android:taskOpenEnterAnimation">@android:anim/fade_in</item>
+    <item name="android:taskOpenExitAnimation">@null</item>
+    <item name="android:taskCloseEnterAnimation">@null</item>
+    <item name="android:taskCloseExitAnimation">@android:anim/fade_out</item>
+  </style>
+</resources>

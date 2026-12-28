@@ -29,18 +29,21 @@ export interface MaestroRun {
   port?: number
   /** Where a flow has its messages sent while it runs (sms-server.ts): it reads this as SMS_URL. */
   smsUrl?: string
+  /** Where a flow shares an image with Rose (share-server.ts): it reads this as SHARE_URL. */
+  shareUrl?: string
   /** visual only: take the screenshots instead of comparing them. */
   record?: boolean
   testOutputDir?: string
 }
 
 /** The arguments of one `maestro` run. */
-export function maestroArgs({ flows, serial, port, smsUrl, record, testOutputDir }: MaestroRun): string[] {
+export function maestroArgs({ flows, serial, port, smsUrl, shareUrl, record, testOutputDir }: MaestroRun): string[] {
   return [
     ...(serial ? ['--device', serial] : []),
     'test',
     ...(port ? ['-e', `METRO_PORT=${port}`] : []),
     ...(smsUrl ? ['-e', `SMS_URL=${smsUrl}`] : []),
+    ...(shareUrl ? ['-e', `SHARE_URL=${shareUrl}`] : []),
     ...(record ? ['-e', 'RECORD=true'] : []),
     ...(testOutputDir ? ['--test-output-dir', testOutputDir] : []),
     ...flows,
@@ -103,6 +106,24 @@ export function smsLineProblem(name: string, content: string): string | undefine
     return `${name}: "# sms: ${sms.set} while-open" needs "# seed: <name> changes-data".`
   }
   return undefined
+}
+
+/**
+ * The images a flow shares with Rose: its `# share: <file>[,<file>]` line, before the `---`. They are files of
+ * `.maestro/files/screenshots`, or `screen` for a picture the flow has taken itself. The runner shares one when the flow
+ * asks for it (`.maestro/common/share.js`).
+ */
+const SHARE_LINE = /^#\s*share:\s*(\S+)\s*$/m
+
+export function flowShare(content: string): string[] {
+  const names = SHARE_LINE.exec(headerOf(content))?.[1]
+  return names ? names.split(',').filter(Boolean) : []
+}
+
+/** Why a flow's `# share:` line cannot work, or undefined. It needs a run of its own, as the flow talks to the runner. */
+export function shareLineProblem(name: string, content: string): string | undefined {
+  if (!flowShare(content).length || (flowSeed(content) && flowChangesSeed(content))) return undefined
+  return `${name}: a "# share:" line needs "# seed: <name> changes-data".`
 }
 
 /**

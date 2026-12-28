@@ -20,7 +20,7 @@ import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-na
 import { UnistylesRuntime } from 'react-native-unistyles'
 import { createStore, useStore, type StoreApi } from 'zustand'
 import { HANDLE_HEIGHT, styles, TITLE_ICON_SIZE } from './bottom-sheet.styles'
-import { useHideBehindSheet } from './sheet-host'
+import { useDrawsScrim, useHideBehindSheet } from './sheet-host'
 
 export interface BottomSheetProps {
   /** Shows the sheet. The caller owns this state and sets it to false in onClose. */
@@ -312,6 +312,7 @@ interface SheetBackdropProps extends BottomSheetBackdropProps {
 // put its focus there when the sheet opened, and back there after a dialog over the sheet closed.
 // A TalkBack user closes the sheet with Back or Cancel.
 function SheetBackdrop({ animatedIndex, style, onPress, testID }: SheetBackdropProps) {
+  const drawsScrim = useDrawsScrim()
   const fade = useAnimatedStyle(() => ({
     opacity: interpolate(animatedIndex.value, [-1, 0], [0, 1], Extrapolation.CLAMP),
   }))
@@ -322,6 +323,7 @@ function SheetBackdrop({ animatedIndex, style, onPress, testID }: SheetBackdropP
         testID={testID}
         onPress={onPress}
         hiddenFromTalkBack
+        isClear={!drawsScrim}
       />
     </Animated.View>
   )

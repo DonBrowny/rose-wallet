@@ -1,0 +1,95 @@
+# Visual test of the sheet before the result of a shared screenshot, open, (#216) in each of its states against its
+# baselines.
+#
+#   pnpm test:visual share-entry-sheet           compare
+#   pnpm test:visual:update share-entry-sheet    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Share entry sheet looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--reading in light
+    env:
+      STORY: organisms-shareentrysheet--reading
+      THEME: light
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--reading in dark
+    env:
+      STORY: organisms-shareentrysheet--reading
+      THEME: dark
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--reading in extraDark
+    env:
+      STORY: organisms-shareentrysheet--reading
+      THEME: extraDark
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--not-set-up in light
+    env:
+      STORY: organisms-shareentrysheet--not-set-up
+      THEME: light
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--not-set-up in dark
+    env:
+      STORY: organisms-shareentrysheet--not-set-up
+      THEME: dark
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--not-set-up in extraDark
+    env:
+      STORY: organisms-shareentrysheet--not-set-up
+      THEME: extraDark
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--not-opened in light
+    env:
+      STORY: organisms-shareentrysheet--not-opened
+      THEME: light
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--not-opened in dark
+    env:
+      STORY: organisms-shareentrysheet--not-opened
+      THEME: dark
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--not-opened in extraDark
+    env:
+      STORY: organisms-shareentrysheet--not-opened
+      THEME: extraDark
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--not-started in light
+    env:
+      STORY: organisms-shareentrysheet--not-started
+      THEME: light
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--not-started in dark
+    env:
+      STORY: organisms-shareentrysheet--not-started
+      THEME: dark
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--not-started in extraDark
+    env:
+      STORY: organisms-shareentrysheet--not-started
+      THEME: extraDark
+      CROP: share-entry-sheet
