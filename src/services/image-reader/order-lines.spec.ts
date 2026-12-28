@@ -18,12 +18,12 @@ describe('orderLines', () => {
   it('reads two columns row by row, also when the right one is a little higher', () => {
     const lines = [
       line('Transaction ID', 116, 966),
-      line('081234567890', 116, 1026),
+      line('063517240988', 116, 1026),
       line('Date & Time', 575, 963),
-      line('14th Dec 26,', 575, 1024),
-      line('09:08 am', 575, 1077),
+      line('17th Nov 26,', 575, 1024),
+      line('06:35 pm', 575, 1077),
     ]
-    expect(texts(lines)).toEqual(['Transaction ID', 'Date & Time', '081234567890', '14th Dec 26,', '09:08 am'])
+    expect(texts(lines)).toEqual(['Transaction ID', 'Date & Time', '063517240988', '17th Nov 26,', '06:35 pm'])
   })
 
   it('keeps lines apart that only touch, as an account under its bank', () => {
@@ -31,6 +31,11 @@ describe('orderLines', () => {
       'Bank Of Baroda',
       'XXXX4321',
     ])
+  })
+
+  it('keeps two lines one above the other that a tall icon stands beside', () => {
+    const lines = [line('O', 116, 1455, 75), line('Bank Of Baroda', 202, 1460, 30), line('XXXX4321', 200, 1503, 28)]
+    expect(texts(lines)).toEqual(['O', 'Bank Of Baroda', 'XXXX4321'])
   })
 
   it('takes a small text beside a large one as the same row', () => {
