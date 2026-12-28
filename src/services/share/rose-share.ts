@@ -48,7 +48,10 @@ export function shareSheetShown(id: string): void {
   native()?.sheetShown(id).catch(ignore)
 }
 
-/** Ends the sheet's window: the app that shared is in front again. Deletes the image. */
+/**
+ * Ends the sheet's window: the app that shared is in front again. Deletes the image. Android does the same when the user
+ * goes elsewhere, and says nothing of it: the root unmounts, so what is still under way has to stop then.
+ */
 export function closeShare(id: string): void {
   native()?.close(id).catch(ignore)
 }

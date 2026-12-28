@@ -9,7 +9,7 @@ import { adb, copyDatabaseOut, leaveUpdated, runAs, stopApp } from '../device-da
 import { MIGRATIONS_TABLE, readJournal } from '../device-data/migrations'
 import type { Seed } from '../device-data/seed-types'
 import { APP_ID, deviceShellQuote } from '../gallery/gallery-cli'
-import type { ShareOptions, ShareRequest, ShareState } from './share-server'
+import type { OwnFile, ShareOptions, ShareRequest, ShareState } from './share-server'
 
 const FOLDER = '/sdcard/Pictures/rose-wallet-test'
 const IMAGES = 'content://media/external/images/media'
@@ -29,6 +29,19 @@ export function shareCommand(uri: string): string {
   return (
     `am start -a android.intent.action.SEND -t image/png -d ${quoted} --eu android.intent.extra.STREAM ${quoted} ` +
     `--grant-read-uri-permission -n ${SHARE_ACTIVITY}`
+  )
+}
+
+/** An image the runner leaves in Rose's own cache, and what may stand before the provider's name. */
+const OWN_FILE = 'rose-own-image.png'
+const USER_PREFIX: Record<OwnFile, string> = { plain: '', user: '0@', 'encoded-user': '0%40' }
+
+/** The intent of an app that names a file of Rose. It has no right to that file, so it can give none. */
+export function shareOwnFileCommand(form: OwnFile): string {
+  const uri = `content://${USER_PREFIX[form]}${APP_ID}.FileSystemFileProvider/cached_expo_files/${OWN_FILE}`
+  return (
+    `am start -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM ${deviceShellQuote(uri)} ` +
+    `-n ${SHARE_ACTIVITY}`
   )
 }
 
@@ -162,7 +175,8 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
   /** The other app, before the first share over it. */
   let before: Buffer | undefined
 
-  async function share(file: string, { cold, updatedFrom, extraMegabytes, isDamaged, asFile }: ShareOptions) {
+  async function share(file: string, options: ShareOptions) {
+    const { cold, updatedFrom, extraMegabytes, isDamaged, asFile, ownFile, backAtOnce } = options
     let source = file === SCREEN ? picture : path.join(imagesDir, file)
     let name = path.basename(source)
     if (extraMegabytes || isDamaged) {
@@ -175,7 +189,9 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
     if (frontPackage(adb(serial, ['shell', 'dumpsys activity activities'])) !== APP_ID) before = screencap(serial)
     if (updatedFrom) leaveUpdated(serial, seed, updatedFrom)
     else if (cold) stopApp(serial)
-    adb(serial, ['shell', shareCommand(asFile ? `file://${FOLDER}/${name}` : uri)])
+    if (ownFile) runAs(serial, `cat > cache/${OWN_FILE}`, fs.readFileSync(source))
+    const command = ownFile ? shareOwnFileCommand(ownFile) : shareCommand(asFile ? `file://${FOLDER}/${name}` : uri)
+    adb(serial, ['shell', backAtOnce ? `${command}; input keyevent BACK` : command])
   }
 
   return {
@@ -188,6 +204,7 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
       fs.rmSync(workDir, { recursive: true, force: true })
       adb(serial, ['shell', `content delete --uri ${IMAGES} --where "_data LIKE '%/rose-wallet-test/%'"`])
       adb(serial, ['shell', `rm -rf ${FOLDER}`])
+      runAs(serial, `rm -f cache/${OWN_FILE}`)
     },
   }
 }

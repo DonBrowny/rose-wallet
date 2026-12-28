@@ -68,6 +68,36 @@ tags:
       FILE: plain-image.png
       SHARE_URL: ${SHARE_URL}
 - runFlow: _share-reading.yaml
+# Back right after another share, before its sheet is up: the window closes, and does not stay with only its scrim.
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      EXTRA_MEGABYTES: '19'
+      BACK_AT_ONCE: 'true'
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    notVisible:
+      id: 'share-entry-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.front === 'com.android.settings'}
+- assertTrue: ${output.share.copies === 0}
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+
 # Rose is killed with the sheet open, and the next share starts it: the copy that was left is deleted, and only the new
 # one is there.
 - runScript:

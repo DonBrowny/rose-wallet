@@ -23,7 +23,13 @@ export interface ShareOptions {
   isDamaged?: boolean
   /** Name the file itself, as old apps did, and not a content provider's. */
   asFile?: boolean
+  /** Name an image in Rose's own cache, by Rose's own provider: `plain`, or with a user before it, also encoded. */
+  ownFile?: OwnFile
+  /** Press Back right after the share. */
+  backAtOnce?: boolean
 }
+
+export type OwnFile = 'plain' | 'user' | 'encoded-user'
 
 /** What a flow can check after each request. */
 export interface ShareState {

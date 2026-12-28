@@ -45,6 +45,8 @@ class ShareActivity : ReactActivity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
+    // The sheet that is up is about the share before: until the next one is, Back and a tap close the window again.
+    isSheetShown = false
     open(intent)
     onShare?.invoke()
   }

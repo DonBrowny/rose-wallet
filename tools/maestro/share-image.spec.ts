@@ -1,5 +1,5 @@
 import { readFileSync } from 'fs'
-import { frontPackage, isSeenBehind, recentsOfRose, shareCommand } from './share-image'
+import { frontPackage, isSeenBehind, recentsOfRose, shareCommand, shareOwnFileCommand } from './share-image'
 
 const MODULE = 'modules/rose-share/android/src/main/java/expo/modules/roseshare'
 
@@ -10,6 +10,15 @@ it('shares as an app does: one image, by its address, with the right to read it'
   expect(command).toMatch(/--eu android\.intent\.extra\.STREAM '?content:\/\/media\/external\/images\/media\/47'? /)
   expect(command).toContain('--grant-read-uri-permission')
   expect(command).toMatch(/-n com\.rosewallet\.app\/expo\.modules\.roseshare\.ShareActivity$/)
+})
+
+it('names a file of Rose as a sender without a right to it would, in each form Android understands', () => {
+  const provider = 'com.rosewallet.app.FileSystemFileProvider/cached_expo_files/'
+
+  expect(shareOwnFileCommand('plain')).toContain(`content://${provider}`)
+  expect(shareOwnFileCommand('user')).toContain(`content://0@${provider}`)
+  expect(shareOwnFileCommand('encoded-user')).toContain(`content://0%40${provider}`)
+  expect(shareOwnFileCommand('plain')).not.toContain('--grant-read-uri-permission')
 })
 
 it('reads the app in front', () => {

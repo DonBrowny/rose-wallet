@@ -31,7 +31,7 @@ internal class SharedImage(private val context: Context, intent: Intent) {
   private var isDeleted = false
 
   init {
-    val source = sharedImageUri(intent)
+    val source = sharedImageUri(context, intent)
     CoroutineScope(Dispatchers.IO).launch { copied.complete(copy(source)) }
   }
 
@@ -72,11 +72,29 @@ internal class SharedImage(private val context: Context, intent: Intent) {
   }
 }
 
-/** Only a `content://` image: a `file://` one is read with Rose's own rights, so it could name a file of Rose. */
-private fun sharedImageUri(intent: Intent): Uri? {
+/**
+ * Only a `content://` image of another app. Rose reads a `file://` address, and one of its own file providers, with its
+ * own rights: with those a sender could name a file of Rose that it may not read itself.
+ */
+private fun sharedImageUri(context: Context, intent: Intent): Uri? {
   if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("image/") != true) return null
-  val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-  return uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+  val uri = try {
+    IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+  } catch (e: RuntimeException) {
+    // The sender put something among the extras that Rose has no class for (BadParcelableException).
+    Log.w(TAG, "The share could not be read: ${e.javaClass.simpleName}")
+    null
+  }
+  return uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT && !isOfRose(context, it) }
+}
+
+/**
+ * Whether Rose's own provider would answer. Android takes what is before the last "@" for a user of the phone, and looks
+ * up the rest, after it has decoded the address: so this does the same. `Uri.getHost()` would miss an encoded "@".
+ */
+private fun isOfRose(context: Context, uri: Uri): Boolean {
+  val authority = uri.authority?.substringAfterLast('@') ?: return false
+  return context.packageManager.resolveContentProvider(authority, 0)?.packageName == context.packageName
 }
 
 /** False when it is larger than Rose takes. The size a provider tells need not be true, so the bytes are counted. */
