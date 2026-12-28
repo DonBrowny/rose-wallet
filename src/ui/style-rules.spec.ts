@@ -53,7 +53,6 @@ const USE_UNISTYLES_ALLOWED: Record<string, string> = {
   'theme/theme-root/sheet-window-root.tsx':
     'As theme-root.tsx, for the window of the share sheet: the buttons of the navigation bar.',
   'gallery/theme-switch.tsx': 'It reads the name of the theme, to mark its button and mount the story again.',
-  'gallery/use-theme-in-place.ts': 'It waits for the theme of a link before the story is drawn, and styles nothing.',
 }
 
 function sourceFiles(dir: string): string[] {

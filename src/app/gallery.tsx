@@ -7,9 +7,10 @@ import { Redirect, useLocalSearchParams } from 'expo-router'
 const Gallery = __DEV__ ? require('@/gallery/gallery').Gallery : null
 
 // `rosewallet://gallery?story=<storyId>&theme=<themeName>` opens a story in a theme; both params are optional.
+// `still=1` draws without animations, for the pixel tests.
 // A link that arrives while the gallery is open changes these params on the same screen.
 export default function GalleryRoute() {
-  const { story, theme } = useLocalSearchParams<{ story?: string; theme?: string }>()
+  const { story, theme, still } = useLocalSearchParams<{ story?: string; theme?: string; still?: string }>()
 
   if (!Gallery) {
     return <Redirect href='/' />
@@ -19,6 +20,7 @@ export default function GalleryRoute() {
     <Gallery
       story={story}
       theme={theme}
+      still={still}
     />
   )
 }
