@@ -18,7 +18,8 @@ export interface UpiReferenceInput {
 
 /**
  * The payment's UPI reference, with the 12 digits the receipt shows; null when the stored number is another one (NEFT,
- * RTGS, IMPS, a card). A number with no text to tell by counts as UPI when it has all 12 digits.
+ * RTGS, IMPS, a card). A statement has numbers of 12 digits beside lines of every kind, so its line has to name UPI. In a
+ * message that names no way to pay, and for a typed expense, all 12 digits are enough.
  */
 export function upiReference({ refNumber, source, texts }: UpiReferenceInput): string | null {
   const digits = matchableReferenceNumber(refNumber)
@@ -27,7 +28,8 @@ export function upiReference({ refNumber, source, texts }: UpiReferenceInput): s
   if (source !== 'screenshot') {
     const text = texts.filter(Boolean).join('\n')
     if (SAYS_TRANSFER.test(text)) return null
-    if (!SAYS_UPI.test(text) && (digits.length < LENGTH || SAYS_OTHER.test(text))) return null
+    const isEnough = source !== 'statement' && digits.length === LENGTH && !SAYS_OTHER.test(text)
+    if (!SAYS_UPI.test(text) && !isEnough) return null
   }
   return digits.padStart(LENGTH, '0')
 }
