@@ -1,4 +1,5 @@
-import type { ImageBox, ReadScreenshot, ScreenshotReading } from '@/types/screenshot'
+import type { ImageBox } from '@/types/read-image'
+import type { ReadScreenshot, ScreenshotReading } from '@/types/screenshot'
 import { Image, type ImageRequireSource } from 'react-native'
 
 /**

@@ -1,4 +1,4 @@
-import type { ImageBox } from '@/types/screenshot'
+import type { ImageBox } from '@/types/read-image'
 import { StyleSheet } from 'react-native-unistyles'
 
 export const SCREENSHOT_ICON_SIZE = 14

@@ -10,7 +10,9 @@ import { shrinkImage } from '@/services/image-reader/image-reader'
 import { undoStatementImport } from '@/services/statement-import/undo-statement-import'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { expoFileSystem, phoneFiles, phonePath, resetPhone, shrinkTo } from '@/test-utils/phone-files'
+import type { ReadImage } from '@/types/read-image'
 import { generateSecret, setEncryptionSecret } from '@/utils/crypto/secure-text'
+import { readPayment } from '@/utils/screenshot/read-payment'
 import * as fs from 'fs'
 import * as path from 'path'
 import { eq } from 'drizzle-orm'
@@ -119,6 +121,21 @@ describe('keepScreenshot', () => {
     const [row] = await rows()
     expect(JSON.stringify(row)).not.toMatch(/Meenakshi|1375/)
     expect(row.app).toBe('gpay')
+  })
+
+  it('takes what readPayment finds as it is, and stores no more of it than the screenshot needs', async () => {
+    const file = path.join(__dirname, '../../../tools/read-image/readings/rose-test-gpay-person.json')
+    const read: ReadImage = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const payment = readPayment(read, new Date(2026, 11, 28))!
+    const size = { width: read.width, height: read.height }
+    jest.mocked(shrinkImage).mockImplementation(shrinkTo(JPEG, size))
+
+    expect(await keepScreenshot(local.db, 1, { image: { uri: 'file:///shared.png', ...size }, ...payment })).toBe(true)
+    const { crop, marks, reading } = payment
+    expect(await fetchScreenshot(local.db, 1)).toEqual({ image: { uri: AS_ADDRESS, ...size }, crop, marks, reading })
+    const [row] = await rows()
+    expect(row.app).toBe('gpay')
+    expect(JSON.stringify(row)).not.toMatch(/Meenakshi|1375|Axis|4321|609218852764/)
   })
 
   it.each([

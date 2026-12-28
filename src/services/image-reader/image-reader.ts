@@ -1,4 +1,5 @@
-import type { ImageBox, ImageCopy, ImageLine, ImageWord, ReadImage } from '@/types/read-image'
+import type { ImageCopy, ImageLine, ImageWord, ReadImage } from '@/types/read-image'
+import { covering } from '@/utils/screenshot/covering'
 import { requireOptionalNativeModule } from 'expo'
 import { ImageReadError } from './image-read-error'
 import { orderLines } from './order-lines'
@@ -26,17 +27,6 @@ async function withReader<T>(work: (reader: RoseTextReader) => Promise<T>): Prom
   } catch (error) {
     const { code, message } = error as { code?: string; message?: string }
     throw new ImageReadError(code === 'NOT_AN_IMAGE' ? code : 'READ_FAILED', message ?? 'The image was not read')
-  }
-}
-
-function covering(boxes: readonly ImageBox[]): ImageBox {
-  const x = Math.min(...boxes.map((box) => box.x))
-  const y = Math.min(...boxes.map((box) => box.y))
-  return {
-    x,
-    y,
-    width: Math.max(...boxes.map((box) => box.x + box.width)) - x,
-    height: Math.max(...boxes.map((box) => box.y + box.height)) - y,
   }
 }
 

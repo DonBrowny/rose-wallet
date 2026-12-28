@@ -1,0 +1,1297 @@
+{
+  "width": 1080,
+  "height": 3217,
+  "lines": [
+    {
+      "text": "BHIM - Bharat's Own Payments App",
+      "box": { "x": 202, "y": 187, "width": 680, "height": 39 },
+      "confidence": 0.871,
+      "words": [
+        {
+          "text": "BHIM",
+          "box": { "x": 202, "y": 187, "width": 98, "height": 39 },
+          "confidence": 0.794,
+          "characters": [
+            { "text": "B", "box": { "x": 202, "y": 187, "width": 20, "height": 39 }, "confidence": 0.93 },
+            { "text": "H", "box": { "x": 228, "y": 187, "width": 24, "height": 39 }, "confidence": 0.75 },
+            { "text": "I", "box": { "x": 260, "y": 187, "width": 4, "height": 39 }, "confidence": 0.641 },
+            { "text": "M", "box": { "x": 272, "y": 187, "width": 28, "height": 39 }, "confidence": 0.855 }
+          ]
+        },
+        {
+          "text": "-",
+          "box": { "x": 316, "y": 187, "width": 13, "height": 39 },
+          "confidence": 0.684,
+          "characters": [{ "text": "-", "box": { "x": 316, "y": 187, "width": 13, "height": 39 }, "confidence": 0.684 }]
+        },
+        {
+          "text": "Bharat's",
+          "box": { "x": 345, "y": 187, "width": 148, "height": 39 },
+          "confidence": 0.933,
+          "characters": [
+            { "text": "B", "box": { "x": 345, "y": 187, "width": 20, "height": 39 }, "confidence": 0.895 },
+            { "text": "h", "box": { "x": 370, "y": 187, "width": 18, "height": 39 }, "confidence": 0.961 },
+            { "text": "a", "box": { "x": 393, "y": 187, "width": 17, "height": 39 }, "confidence": 0.918 },
+            { "text": "r", "box": { "x": 416, "y": 187, "width": 11, "height": 39 }, "confidence": 0.961 },
+            { "text": "a", "box": { "x": 430, "y": 187, "width": 17, "height": 39 }, "confidence": 0.941 },
+            { "text": "t", "box": { "x": 451, "y": 187, "width": 14, "height": 39 }, "confidence": 0.902 },
+            { "text": "'", "box": { "x": 468, "y": 187, "width": 4, "height": 39 }, "confidence": 0.941 },
+            { "text": "s", "box": { "x": 477, "y": 187, "width": 16, "height": 39 }, "confidence": 0.945 }
+          ]
+        },
+        {
+          "text": "Own",
+          "box": { "x": 507, "y": 187, "width": 86, "height": 39 },
+          "confidence": 0.807,
+          "characters": [
+            { "text": "O", "box": { "x": 507, "y": 187, "width": 29, "height": 39 }, "confidence": 0.711 },
+            { "text": "w", "box": { "x": 539, "y": 187, "width": 32, "height": 39 }, "confidence": 0.863 },
+            { "text": "n", "box": { "x": 575, "y": 187, "width": 18, "height": 39 }, "confidence": 0.848 }
+          ]
+        },
+        {
+          "text": "Payments",
+          "box": { "x": 610, "y": 187, "width": 182, "height": 39 },
+          "confidence": 0.903,
+          "characters": [
+            { "text": "P", "box": { "x": 610, "y": 187, "width": 20, "height": 39 }, "confidence": 0.887 },
+            { "text": "a", "box": { "x": 632, "y": 187, "width": 18, "height": 39 }, "confidence": 0.93 },
+            { "text": "y", "box": { "x": 653, "y": 187, "width": 21, "height": 39 }, "confidence": 0.859 },
+            { "text": "m", "box": { "x": 678, "y": 187, "width": 31, "height": 39 }, "confidence": 0.926 },
+            { "text": "e", "box": { "x": 713, "y": 187, "width": 20, "height": 39 }, "confidence": 0.883 },
+            { "text": "n", "box": { "x": 737, "y": 187, "width": 19, "height": 39 }, "confidence": 0.855 },
+            { "text": "t", "box": { "x": 759, "y": 187, "width": 14, "height": 39 }, "confidence": 0.945 },
+            { "text": "s", "box": { "x": 776, "y": 187, "width": 16, "height": 39 }, "confidence": 0.938 }
+          ]
+        },
+        {
+          "text": "App",
+          "box": { "x": 805, "y": 187, "width": 77, "height": 39 },
+          "confidence": 0.852,
+          "characters": [
+            { "text": "A", "box": { "x": 805, "y": 187, "width": 28, "height": 39 }, "confidence": 0.875 },
+            { "text": "p", "box": { "x": 836, "y": 187, "width": 21, "height": 39 }, "confidence": 0.875 },
+            { "text": "p", "box": { "x": 861, "y": 187, "width": 21, "height": 39 }, "confidence": 0.805 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Paid",
+      "box": { "x": 528, "y": 461, "width": 72, "height": 30 },
+      "confidence": 0.788,
+      "words": [
+        {
+          "text": "Paid",
+          "box": { "x": 528, "y": 461, "width": 72, "height": 30 },
+          "confidence": 0.788,
+          "characters": [
+            { "text": "P", "box": { "x": 528, "y": 461, "width": 19, "height": 30 }, "confidence": 0.828 },
+            { "text": "a", "box": { "x": 549, "y": 461, "width": 18, "height": 30 }, "confidence": 0.859 },
+            { "text": "i", "box": { "x": 572, "y": 461, "width": 4, "height": 30 }, "confidence": 0.816 },
+            { "text": "d", "box": { "x": 580, "y": 461, "width": 20, "height": 30 }, "confidence": 0.648 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "7695.00",
+      "box": { "x": 306, "y": 557, "width": 467, "height": 92 },
+      "confidence": 0.704,
+      "words": [
+        {
+          "text": "7695.00",
+          "box": { "x": 306, "y": 557, "width": 467, "height": 92 },
+          "confidence": 0.704,
+          "characters": [
+            { "text": "7", "box": { "x": 306, "y": 557, "width": 59, "height": 92 }, "confidence": 0.086 },
+            { "text": "6", "box": { "x": 372, "y": 557, "width": 59, "height": 92 }, "confidence": 0.816 },
+            { "text": "9", "box": { "x": 446, "y": 557, "width": 59, "height": 92 }, "confidence": 0.977 },
+            { "text": "5", "box": { "x": 516, "y": 557, "width": 69, "height": 92 }, "confidence": 0.758 },
+            { "text": ".", "box": { "x": 597, "y": 557, "width": 14, "height": 92 }, "confidence": 0.883 },
+            { "text": "0", "box": { "x": 623, "y": 557, "width": 69, "height": 92 }, "confidence": 0.828 },
+            { "text": "0", "box": { "x": 704, "y": 557, "width": 69, "height": 92 }, "confidence": 0.582 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Banking Name",
+      "box": { "x": 119, "y": 804, "width": 207, "height": 28 },
+      "confidence": 0.92,
+      "words": [
+        {
+          "text": "Banking",
+          "box": { "x": 119, "y": 804, "width": 111, "height": 28 },
+          "confidence": 0.939,
+          "characters": [
+            { "text": "B", "box": { "x": 119, "y": 804, "width": 15, "height": 28 }, "confidence": 0.973 },
+            { "text": "a", "box": { "x": 137, "y": 804, "width": 14, "height": 28 }, "confidence": 0.922 },
+            { "text": "n", "box": { "x": 155, "y": 804, "width": 14, "height": 28 }, "confidence": 0.93 },
+            { "text": "k", "box": { "x": 173, "y": 804, "width": 14, "height": 28 }, "confidence": 0.891 },
+            { "text": "i", "box": { "x": 189, "y": 804, "width": 4, "height": 28 }, "confidence": 0.945 },
+            { "text": "n", "box": { "x": 197, "y": 804, "width": 14, "height": 28 }, "confidence": 0.965 },
+            { "text": "g", "box": { "x": 214, "y": 804, "width": 16, "height": 28 }, "confidence": 0.945 }
+          ]
+        },
+        {
+          "text": "Name",
+          "box": { "x": 243, "y": 804, "width": 83, "height": 28 },
+          "confidence": 0.888,
+          "characters": [
+            { "text": "N", "box": { "x": 243, "y": 804, "width": 19, "height": 28 }, "confidence": 0.941 },
+            { "text": "a", "box": { "x": 266, "y": 804, "width": 14, "height": 28 }, "confidence": 0.93 },
+            { "text": "m", "box": { "x": 284, "y": 804, "width": 24, "height": 28 }, "confidence": 0.922 },
+            { "text": "e", "box": { "x": 310, "y": 804, "width": 16, "height": 28 }, "confidence": 0.758 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "NEW ORCHID PAPERS FOR SCHOOL",
+      "box": { "x": 131, "y": 861, "width": 550, "height": 34 },
+      "confidence": 0.806,
+      "words": [
+        {
+          "text": "NEW",
+          "box": { "x": 131, "y": 861, "width": 53, "height": 34 },
+          "confidence": 0.738,
+          "characters": [
+            { "text": "N", "box": { "x": 131, "y": 861, "width": 18, "height": 34 }, "confidence": 0.801 },
+            { "text": "E", "box": { "x": 155, "y": 861, "width": 14, "height": 34 }, "confidence": 0.82 },
+            { "text": "W", "box": { "x": 173, "y": 861, "width": 11, "height": 34 }, "confidence": 0.594 }
+          ]
+        },
+        {
+          "text": "ORCHID",
+          "box": { "x": 197, "y": 861, "width": 106, "height": 34 },
+          "confidence": 0.718,
+          "characters": [
+            { "text": "O", "box": { "x": 197, "y": 861, "width": 19, "height": 34 }, "confidence": 0.922 },
+            { "text": "R", "box": { "x": 224, "y": 861, "width": 12, "height": 34 }, "confidence": 0.758 },
+            { "text": "C", "box": { "x": 235, "y": 861, "width": 11, "height": 34 }, "confidence": 0.578 },
+            { "text": "H", "box": { "x": 250, "y": 861, "width": 16, "height": 34 }, "confidence": 0.738 },
+            { "text": "I", "box": { "x": 273, "y": 861, "width": 15, "height": 34 }, "confidence": 0.801 },
+            { "text": "D", "box": { "x": 292, "y": 861, "width": 11, "height": 34 }, "confidence": 0.512 }
+          ]
+        },
+        {
+          "text": "PAPERS",
+          "box": { "x": 304, "y": 861, "width": 142, "height": 34 },
+          "confidence": 0.856,
+          "characters": [
+            { "text": "P", "box": { "x": 304, "y": 861, "width": 19, "height": 34 }, "confidence": 0.848 },
+            { "text": "A", "box": { "x": 325, "y": 861, "width": 35, "height": 34 }, "confidence": 0.918 },
+            { "text": "P", "box": { "x": 364, "y": 861, "width": 16, "height": 34 }, "confidence": 0.797 },
+            { "text": "E", "box": { "x": 386, "y": 861, "width": 16, "height": 34 }, "confidence": 0.805 },
+            { "text": "R", "box": { "x": 405, "y": 861, "width": 20, "height": 34 }, "confidence": 0.879 },
+            { "text": "S", "box": { "x": 427, "y": 861, "width": 19, "height": 34 }, "confidence": 0.891 }
+          ]
+        },
+        {
+          "text": "FOR",
+          "box": { "x": 457, "y": 861, "width": 78, "height": 34 },
+          "confidence": 0.844,
+          "characters": [
+            { "text": "F", "box": { "x": 457, "y": 861, "width": 25, "height": 34 }, "confidence": 0.832 },
+            { "text": "O", "box": { "x": 485, "y": 861, "width": 22, "height": 34 }, "confidence": 0.844 },
+            { "text": "R", "box": { "x": 514, "y": 861, "width": 21, "height": 34 }, "confidence": 0.855 }
+          ]
+        },
+        {
+          "text": "SCHOOL",
+          "box": { "x": 548, "y": 861, "width": 133, "height": 34 },
+          "confidence": 0.857,
+          "characters": [
+            { "text": "S", "box": { "x": 548, "y": 861, "width": 18, "height": 34 }, "confidence": 0.984 },
+            { "text": "C", "box": { "x": 568, "y": 861, "width": 25, "height": 34 }, "confidence": 0.68 },
+            { "text": "H", "box": { "x": 596, "y": 861, "width": 19, "height": 34 }, "confidence": 0.895 },
+            { "text": "O", "box": { "x": 619, "y": 861, "width": 16, "height": 34 }, "confidence": 0.871 },
+            { "text": "O", "box": { "x": 641, "y": 861, "width": 18, "height": 34 }, "confidence": 0.848 },
+            { "text": "L", "box": { "x": 661, "y": 861, "width": 20, "height": 34 }, "confidence": 0.863 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Transaction ID",
+      "box": { "x": 116, "y": 969, "width": 205, "height": 23 },
+      "confidence": 0.866,
+      "words": [
+        {
+          "text": "Transaction",
+          "box": { "x": 116, "y": 969, "width": 167, "height": 23 },
+          "confidence": 0.924,
+          "characters": [
+            { "text": "T", "box": { "x": 116, "y": 969, "width": 18, "height": 23 }, "confidence": 0.855 },
+            { "text": "r", "box": { "x": 135, "y": 969, "width": 8, "height": 23 }, "confidence": 0.977 },
+            { "text": "a", "box": { "x": 145, "y": 969, "width": 13, "height": 23 }, "confidence": 0.863 },
+            { "text": "n", "box": { "x": 163, "y": 969, "width": 14, "height": 23 }, "confidence": 0.898 },
+            { "text": "s", "box": { "x": 180, "y": 969, "width": 12, "height": 23 }, "confidence": 0.945 },
+            { "text": "a", "box": { "x": 195, "y": 969, "width": 13, "height": 23 }, "confidence": 0.902 },
+            { "text": "c", "box": { "x": 212, "y": 969, "width": 15, "height": 23 }, "confidence": 0.922 },
+            { "text": "t", "box": { "x": 228, "y": 969, "width": 10, "height": 23 }, "confidence": 0.969 },
+            { "text": "i", "box": { "x": 242, "y": 969, "width": 3, "height": 23 }, "confidence": 0.91 },
+            { "text": "o", "box": { "x": 249, "y": 969, "width": 16, "height": 23 }, "confidence": 0.953 },
+            { "text": "n", "box": { "x": 269, "y": 969, "width": 14, "height": 23 }, "confidence": 0.965 }
+          ]
+        },
+        {
+          "text": "ID",
+          "box": { "x": 295, "y": 969, "width": 26, "height": 23 },
+          "confidence": 0.551,
+          "characters": [
+            { "text": "I", "box": { "x": 295, "y": 969, "width": 3, "height": 23 }, "confidence": 0.418 },
+            { "text": "D", "box": { "x": 304, "y": 969, "width": 17, "height": 23 }, "confidence": 0.684 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Date & Time",
+      "box": { "x": 578, "y": 969, "width": 172, "height": 23 },
+      "confidence": 0.846,
+      "words": [
+        {
+          "text": "Date",
+          "box": { "x": 578, "y": 969, "width": 64, "height": 23 },
+          "confidence": 0.925,
+          "characters": [
+            { "text": "D", "box": { "x": 578, "y": 969, "width": 18, "height": 23 }, "confidence": 0.934 },
+            { "text": "a", "box": { "x": 598, "y": 969, "width": 14, "height": 23 }, "confidence": 0.91 },
+            { "text": "t", "box": { "x": 615, "y": 969, "width": 10, "height": 23 }, "confidence": 0.922 },
+            { "text": "e", "box": { "x": 627, "y": 969, "width": 15, "height": 23 }, "confidence": 0.934 }
+          ]
+        },
+        {
+          "text": "&",
+          "box": { "x": 654, "y": 969, "width": 18, "height": 23 },
+          "confidence": 0.973,
+          "characters": [{ "text": "&", "box": { "x": 654, "y": 969, "width": 18, "height": 23 }, "confidence": 0.973 }]
+        },
+        {
+          "text": "Time",
+          "box": { "x": 681, "y": 969, "width": 69, "height": 23 },
+          "confidence": 0.735,
+          "characters": [
+            { "text": "T", "box": { "x": 681, "y": 969, "width": 17, "height": 23 }, "confidence": 0.75 },
+            { "text": "i", "box": { "x": 701, "y": 969, "width": 3, "height": 23 }, "confidence": 0.809 },
+            { "text": "m", "box": { "x": 709, "y": 969, "width": 23, "height": 23 }, "confidence": 0.605 },
+            { "text": "e", "box": { "x": 735, "y": 969, "width": 15, "height": 23 }, "confidence": 0.777 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "052396o18274",
+      "box": { "x": 118, "y": 1030, "width": 256, "height": 26 },
+      "confidence": 0.823,
+      "words": [
+        {
+          "text": "052396o18274",
+          "box": { "x": 118, "y": 1030, "width": 256, "height": 26 },
+          "confidence": 0.823,
+          "characters": [
+            { "text": "0", "box": { "x": 118, "y": 1030, "width": 20, "height": 26 }, "confidence": 0.363 },
+            { "text": "5", "box": { "x": 141, "y": 1030, "width": 18, "height": 26 }, "confidence": 0.887 },
+            { "text": "2", "box": { "x": 163, "y": 1030, "width": 20, "height": 26 }, "confidence": 0.98 },
+            { "text": "3", "box": { "x": 186, "y": 1030, "width": 9, "height": 26 }, "confidence": 0.867 },
+            { "text": "9", "box": { "x": 201, "y": 1030, "width": 20, "height": 26 }, "confidence": 0.973 },
+            { "text": "6", "box": { "x": 224, "y": 1030, "width": 19, "height": 26 }, "confidence": 0.895 },
+            { "text": "o", "box": { "x": 247, "y": 1030, "width": 20, "height": 26 }, "confidence": 0.172 },
+            { "text": "1", "box": { "x": 271, "y": 1030, "width": 20, "height": 26 }, "confidence": 0.98 },
+            { "text": "8", "box": { "x": 294, "y": 1030, "width": 17, "height": 26 }, "confidence": 0.906 },
+            { "text": "2", "box": { "x": 315, "y": 1030, "width": 17, "height": 26 }, "confidence": 0.969 },
+            { "text": "7", "box": { "x": 334, "y": 1030, "width": 18, "height": 26 }, "confidence": 0.926 },
+            { "text": "4", "box": { "x": 357, "y": 1030, "width": 17, "height": 26 }, "confidence": 0.957 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "16th Sep 25, 03:27",
+      "box": { "x": 576, "y": 1030, "width": 306, "height": 30 },
+      "confidence": 0.871,
+      "words": [
+        {
+          "text": "16th",
+          "box": { "x": 576, "y": 1030, "width": 74, "height": 30 },
+          "confidence": 0.954,
+          "characters": [
+            { "text": "1", "box": { "x": 576, "y": 1030, "width": 18, "height": 30 }, "confidence": 0.957 },
+            { "text": "6", "box": { "x": 598, "y": 1030, "width": 18, "height": 30 }, "confidence": 0.938 },
+            { "text": "t", "box": { "x": 618, "y": 1030, "width": 12, "height": 30 }, "confidence": 0.977 },
+            { "text": "h", "box": { "x": 634, "y": 1030, "width": 16, "height": 30 }, "confidence": 0.945 }
+          ]
+        },
+        {
+          "text": "Sep",
+          "box": { "x": 664, "y": 1030, "width": 61, "height": 30 },
+          "confidence": 0.842,
+          "characters": [
+            { "text": "S", "box": { "x": 664, "y": 1030, "width": 21, "height": 30 }, "confidence": 0.945 },
+            { "text": "e", "box": { "x": 687, "y": 1030, "width": 18, "height": 30 }, "confidence": 0.832 },
+            { "text": "p", "box": { "x": 707, "y": 1030, "width": 18, "height": 30 }, "confidence": 0.75 }
+          ]
+        },
+        {
+          "text": "25,",
+          "box": { "x": 736, "y": 1030, "width": 48, "height": 30 },
+          "confidence": 0.914,
+          "characters": [
+            { "text": "2", "box": { "x": 736, "y": 1030, "width": 18, "height": 30 }, "confidence": 0.945 },
+            { "text": "5", "box": { "x": 758, "y": 1030, "width": 18, "height": 30 }, "confidence": 0.93 },
+            { "text": ",", "box": { "x": 779, "y": 1030, "width": 5, "height": 30 }, "confidence": 0.867 }
+          ]
+        },
+        {
+          "text": "03:27",
+          "box": { "x": 796, "y": 1030, "width": 86, "height": 30 },
+          "confidence": 0.796,
+          "characters": [
+            { "text": "0", "box": { "x": 796, "y": 1030, "width": 20, "height": 30 }, "confidence": 0.688 },
+            { "text": "3", "box": { "x": 819, "y": 1030, "width": 18, "height": 30 }, "confidence": 0.777 },
+            { "text": ":", "box": { "x": 842, "y": 1030, "width": 4, "height": 30 }, "confidence": 0.789 },
+            { "text": "2", "box": { "x": 850, "y": 1030, "width": 20, "height": 30 }, "confidence": 0.914 },
+            { "text": "7", "box": { "x": 873, "y": 1030, "width": 9, "height": 30 }, "confidence": 0.813 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "pm",
+      "box": { "x": 577, "y": 1090, "width": 46, "height": 20 },
+      "confidence": 0.59,
+      "words": [
+        {
+          "text": "pm",
+          "box": { "x": 577, "y": 1090, "width": 46, "height": 20 },
+          "confidence": 0.59,
+          "characters": [
+            { "text": "p", "box": { "x": 577, "y": 1090, "width": 15, "height": 20 }, "confidence": 0.516 },
+            { "text": "m", "box": { "x": 596, "y": 1090, "width": 27, "height": 20 }, "confidence": 0.664 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "To UPI ID",
+      "box": { "x": 117, "y": 1184, "width": 131, "height": 30 },
+      "confidence": 0.711,
+      "words": [
+        {
+          "text": "To",
+          "box": { "x": 117, "y": 1184, "width": 32, "height": 30 },
+          "confidence": 0.861,
+          "characters": [
+            { "text": "T", "box": { "x": 117, "y": 1184, "width": 25, "height": 30 }, "confidence": 0.883 },
+            { "text": "o", "box": { "x": 145, "y": 1184, "width": 4, "height": 30 }, "confidence": 0.84 }
+          ]
+        },
+        {
+          "text": "UPI",
+          "box": { "x": 178, "y": 1184, "width": 40, "height": 30 },
+          "confidence": 0.667,
+          "characters": [
+            { "text": "U", "box": { "x": 178, "y": 1184, "width": 12, "height": 30 }, "confidence": 0.785 },
+            { "text": "P", "box": { "x": 193, "y": 1184, "width": 11, "height": 30 }, "confidence": 0.859 },
+            { "text": "I", "box": { "x": 208, "y": 1184, "width": 10, "height": 30 }, "confidence": 0.355 }
+          ]
+        },
+        {
+          "text": "ID",
+          "box": { "x": 221, "y": 1184, "width": 27, "height": 30 },
+          "confidence": 0.629,
+          "characters": [
+            { "text": "I", "box": { "x": 221, "y": 1184, "width": 3, "height": 30 }, "confidence": 0.359 },
+            { "text": "D", "box": { "x": 230, "y": 1184, "width": 18, "height": 30 }, "confidence": 0.898 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Remarks",
+      "box": { "x": 577, "y": 1184, "width": 120, "height": 27 },
+      "confidence": 0.857,
+      "words": [
+        {
+          "text": "Remarks",
+          "box": { "x": 577, "y": 1184, "width": 120, "height": 27 },
+          "confidence": 0.857,
+          "characters": [
+            { "text": "R", "box": { "x": 577, "y": 1185, "width": 16, "height": 24 }, "confidence": 0.926 },
+            { "text": "e", "box": { "x": 596, "y": 1185, "width": 15, "height": 24 }, "confidence": 0.906 },
+            { "text": "m", "box": { "x": 614, "y": 1185, "width": 24, "height": 24 }, "confidence": 0.934 },
+            { "text": "a", "box": { "x": 641, "y": 1186, "width": 13, "height": 24 }, "confidence": 0.898 },
+            { "text": "r", "box": { "x": 658, "y": 1186, "width": 9, "height": 24 }, "confidence": 0.965 },
+            { "text": "k", "box": { "x": 669, "y": 1186, "width": 14, "height": 24 }, "confidence": 0.809 },
+            { "text": "s", "box": { "x": 685, "y": 1187, "width": 12, "height": 24 }, "confidence": 0.563 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "shop-8836471956",
+      "box": { "x": 117, "y": 1240, "width": 295, "height": 42 },
+      "confidence": 0.862,
+      "words": [
+        {
+          "text": "shop-8836471956",
+          "box": { "x": 117, "y": 1240, "width": 295, "height": 42 },
+          "confidence": 0.862,
+          "characters": [
+            { "text": "s", "box": { "x": 117, "y": 1250, "width": 18, "height": 32 }, "confidence": 0.668 },
+            { "text": "h", "box": { "x": 139, "y": 1249, "width": 18, "height": 32 }, "confidence": 0.863 },
+            { "text": "o", "box": { "x": 160, "y": 1248, "width": 15, "height": 32 }, "confidence": 0.879 },
+            { "text": "p", "box": { "x": 178, "y": 1248, "width": 18, "height": 32 }, "confidence": 0.844 },
+            { "text": "-", "box": { "x": 199, "y": 1247, "width": 11, "height": 32 }, "confidence": 0.824 },
+            { "text": "8", "box": { "x": 214, "y": 1246, "width": 9, "height": 32 }, "confidence": 0.805 },
+            { "text": "8", "box": { "x": 230, "y": 1246, "width": 9, "height": 32 }, "confidence": 0.789 },
+            { "text": "3", "box": { "x": 244, "y": 1246, "width": 17, "height": 32 }, "confidence": 0.918 },
+            { "text": "6", "box": { "x": 265, "y": 1245, "width": 17, "height": 32 }, "confidence": 0.969 },
+            { "text": "4", "box": { "x": 285, "y": 1244, "width": 18, "height": 32 }, "confidence": 0.934 },
+            { "text": "7", "box": { "x": 306, "y": 1244, "width": 17, "height": 32 }, "confidence": 0.941 },
+            { "text": "1", "box": { "x": 327, "y": 1243, "width": 21, "height": 32 }, "confidence": 0.867 },
+            { "text": "9", "box": { "x": 352, "y": 1242, "width": 16, "height": 32 }, "confidence": 0.98 },
+            { "text": "5", "box": { "x": 371, "y": 1241, "width": 21, "height": 32 }, "confidence": 0.73 },
+            { "text": "6", "box": { "x": 396, "y": 1241, "width": 16, "height": 32 }, "confidence": 0.918 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "NO REMARK",
+      "box": { "x": 594, "y": 1242, "width": 194, "height": 36 },
+      "confidence": 0.827,
+      "words": [
+        {
+          "text": "NO",
+          "box": { "x": 594, "y": 1242, "width": 52, "height": 36 },
+          "confidence": 0.736,
+          "characters": [
+            { "text": "N", "box": { "x": 594, "y": 1242, "width": 25, "height": 36 }, "confidence": 0.781 },
+            { "text": "O", "box": { "x": 628, "y": 1242, "width": 18, "height": 36 }, "confidence": 0.691 }
+          ]
+        },
+        {
+          "text": "REMARK",
+          "box": { "x": 645, "y": 1242, "width": 143, "height": 36 },
+          "confidence": 0.857,
+          "characters": [
+            { "text": "R", "box": { "x": 645, "y": 1242, "width": 18, "height": 36 }, "confidence": 0.895 },
+            { "text": "E", "box": { "x": 668, "y": 1242, "width": 16, "height": 36 }, "confidence": 0.852 },
+            { "text": "M", "box": { "x": 690, "y": 1242, "width": 25, "height": 36 }, "confidence": 0.934 },
+            { "text": "A", "box": { "x": 718, "y": 1242, "width": 25, "height": 36 }, "confidence": 0.754 },
+            { "text": "R", "box": { "x": 746, "y": 1242, "width": 18, "height": 36 }, "confidence": 0.859 },
+            { "text": "K", "box": { "x": 769, "y": 1242, "width": 19, "height": 36 }, "confidence": 0.852 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "6@demoshops",
+      "box": { "x": 117, "y": 1300, "width": 207, "height": 32 },
+      "confidence": 0.831,
+      "words": [
+        {
+          "text": "6@demoshops",
+          "box": { "x": 117, "y": 1300, "width": 207, "height": 32 },
+          "confidence": 0.831,
+          "characters": [
+            { "text": "6", "box": { "x": 117, "y": 1300, "width": 18, "height": 32 }, "confidence": 0.863 },
+            { "text": "@", "box": { "x": 139, "y": 1300, "width": 33, "height": 32 }, "confidence": 0.805 },
+            { "text": "d", "box": { "x": 175, "y": 1300, "width": 19, "height": 32 }, "confidence": 0.473 },
+            { "text": "e", "box": { "x": 198, "y": 1300, "width": 15, "height": 32 }, "confidence": 0.922 },
+            { "text": "m", "box": { "x": 216, "y": 1300, "width": 17, "height": 32 }, "confidence": 0.883 },
+            { "text": "o", "box": { "x": 237, "y": 1300, "width": 4, "height": 32 }, "confidence": 0.82 },
+            { "text": "s", "box": { "x": 246, "y": 1300, "width": 15, "height": 32 }, "confidence": 0.953 },
+            { "text": "h", "box": { "x": 263, "y": 1300, "width": 16, "height": 32 }, "confidence": 0.914 },
+            { "text": "o", "box": { "x": 282, "y": 1300, "width": 16, "height": 32 }, "confidence": 0.797 },
+            { "text": "p", "box": { "x": 301, "y": 1300, "width": 4, "height": 32 }, "confidence": 0.852 },
+            { "text": "s", "box": { "x": 310, "y": 1300, "width": 14, "height": 32 }, "confidence": 0.855 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Debited account",
+      "box": { "x": 118, "y": 1401, "width": 237, "height": 27 },
+      "confidence": 0.911,
+      "words": [
+        {
+          "text": "Debited",
+          "box": { "x": 118, "y": 1401, "width": 110, "height": 25 },
+          "confidence": 0.91,
+          "characters": [
+            { "text": "D", "box": { "x": 118, "y": 1402, "width": 18, "height": 23 }, "confidence": 0.953 },
+            { "text": "e", "box": { "x": 138, "y": 1402, "width": 16, "height": 23 }, "confidence": 0.906 },
+            { "text": "b", "box": { "x": 157, "y": 1402, "width": 16, "height": 23 }, "confidence": 0.891 },
+            { "text": "i", "box": { "x": 176, "y": 1402, "width": 4, "height": 23 }, "confidence": 0.945 },
+            { "text": "t", "box": { "x": 183, "y": 1402, "width": 10, "height": 23 }, "confidence": 0.91 },
+            { "text": "e", "box": { "x": 195, "y": 1403, "width": 15, "height": 23 }, "confidence": 0.922 },
+            { "text": "d", "box": { "x": 212, "y": 1403, "width": 16, "height": 23 }, "confidence": 0.844 }
+          ]
+        },
+        {
+          "text": "account",
+          "box": { "x": 240, "y": 1403, "width": 115, "height": 25 },
+          "confidence": 0.911,
+          "characters": [
+            { "text": "a", "box": { "x": 240, "y": 1403, "width": 14, "height": 23 }, "confidence": 0.906 },
+            { "text": "c", "box": { "x": 257, "y": 1403, "width": 15, "height": 23 }, "confidence": 0.898 },
+            { "text": "c", "box": { "x": 274, "y": 1404, "width": 15, "height": 23 }, "confidence": 0.922 },
+            { "text": "o", "box": { "x": 291, "y": 1404, "width": 16, "height": 23 }, "confidence": 0.93 },
+            { "text": "u", "box": { "x": 311, "y": 1404, "width": 14, "height": 23 }, "confidence": 0.926 },
+            { "text": "n", "box": { "x": 329, "y": 1404, "width": 14, "height": 23 }, "confidence": 0.941 },
+            { "text": "t", "box": { "x": 344, "y": 1405, "width": 11, "height": 23 }, "confidence": 0.855 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Union Bank Of Assam",
+      "box": { "x": 201, "y": 1459, "width": 307, "height": 33 },
+      "confidence": 0.804,
+      "words": [
+        {
+          "text": "Union",
+          "box": { "x": 201, "y": 1461, "width": 81, "height": 31 },
+          "confidence": 0.877,
+          "characters": [
+            { "text": "U", "box": { "x": 201, "y": 1462, "width": 18, "height": 30 }, "confidence": 0.762 },
+            { "text": "n", "box": { "x": 221, "y": 1461, "width": 10, "height": 30 }, "confidence": 0.922 },
+            { "text": "i", "box": { "x": 235, "y": 1461, "width": 15, "height": 30 }, "confidence": 0.867 },
+            { "text": "o", "box": { "x": 253, "y": 1461, "width": 10, "height": 30 }, "confidence": 0.906 },
+            { "text": "n", "box": { "x": 267, "y": 1461, "width": 15, "height": 30 }, "confidence": 0.926 }
+          ]
+        },
+        {
+          "text": "Bank",
+          "box": { "x": 297, "y": 1460, "width": 77, "height": 31 },
+          "confidence": 0.938,
+          "characters": [
+            { "text": "B", "box": { "x": 297, "y": 1461, "width": 17, "height": 30 }, "confidence": 0.949 },
+            { "text": "a", "box": { "x": 319, "y": 1460, "width": 15, "height": 30 }, "confidence": 0.914 },
+            { "text": "n", "box": { "x": 339, "y": 1460, "width": 15, "height": 30 }, "confidence": 0.934 },
+            { "text": "k", "box": { "x": 359, "y": 1460, "width": 15, "height": 30 }, "confidence": 0.957 }
+          ]
+        },
+        {
+          "text": "Of",
+          "box": { "x": 387, "y": 1460, "width": 35, "height": 30 },
+          "confidence": 0.723,
+          "characters": [
+            { "text": "O", "box": { "x": 387, "y": 1460, "width": 20, "height": 30 }, "confidence": 0.488 },
+            { "text": "f", "box": { "x": 411, "y": 1460, "width": 11, "height": 30 }, "confidence": 0.957 }
+          ]
+        },
+        {
+          "text": "Assam",
+          "box": { "x": 435, "y": 1459, "width": 73, "height": 31 },
+          "confidence": 0.657,
+          "characters": [
+            { "text": "A", "box": { "x": 435, "y": 1459, "width": 3, "height": 30 }, "confidence": 0.422 },
+            { "text": "s", "box": { "x": 444, "y": 1459, "width": 15, "height": 30 }, "confidence": 0.762 },
+            { "text": "s", "box": { "x": 464, "y": 1459, "width": 15, "height": 30 }, "confidence": 0.711 },
+            { "text": "a", "box": { "x": 486, "y": 1459, "width": 2, "height": 30 }, "confidence": 0.66 },
+            { "text": "m", "box": { "x": 494, "y": 1459, "width": 14, "height": 30 }, "confidence": 0.73 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "XXXX4321",
+      "box": { "x": 202, "y": 1506, "width": 172, "height": 27 },
+      "confidence": 0.862,
+      "words": [
+        {
+          "text": "XXXX4321",
+          "box": { "x": 202, "y": 1506, "width": 172, "height": 27 },
+          "confidence": 0.862,
+          "characters": [
+            { "text": "X", "box": { "x": 202, "y": 1506, "width": 20, "height": 27 }, "confidence": 0.797 },
+            { "text": "X", "box": { "x": 224, "y": 1506, "width": 21, "height": 27 }, "confidence": 0.848 },
+            { "text": "X", "box": { "x": 247, "y": 1506, "width": 21, "height": 27 }, "confidence": 0.824 },
+            { "text": "X", "box": { "x": 270, "y": 1506, "width": 21, "height": 27 }, "confidence": 0.832 },
+            { "text": "4", "box": { "x": 294, "y": 1506, "width": 17, "height": 27 }, "confidence": 0.816 },
+            { "text": "3", "box": { "x": 315, "y": 1506, "width": 17, "height": 27 }, "confidence": 0.922 },
+            { "text": "2", "box": { "x": 336, "y": 1506, "width": 17, "height": 27 }, "confidence": 0.941 },
+            { "text": "1", "box": { "x": 357, "y": 1506, "width": 17, "height": 27 }, "confidence": 0.914 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Process details",
+      "box": { "x": 117, "y": 1613, "width": 248, "height": 28 },
+      "confidence": 0.891,
+      "words": [
+        {
+          "text": "Process",
+          "box": { "x": 117, "y": 1613, "width": 129, "height": 28 },
+          "confidence": 0.903,
+          "characters": [
+            { "text": "P", "box": { "x": 117, "y": 1613, "width": 19, "height": 28 }, "confidence": 0.832 },
+            { "text": "r", "box": { "x": 140, "y": 1613, "width": 9, "height": 28 }, "confidence": 0.969 },
+            { "text": "o", "box": { "x": 152, "y": 1613, "width": 17, "height": 28 }, "confidence": 0.859 },
+            { "text": "c", "box": { "x": 173, "y": 1613, "width": 16, "height": 28 }, "confidence": 0.949 },
+            { "text": "e", "box": { "x": 192, "y": 1613, "width": 16, "height": 28 }, "confidence": 0.91 },
+            { "text": "s", "box": { "x": 212, "y": 1613, "width": 15, "height": 28 }, "confidence": 0.898 },
+            { "text": "s", "box": { "x": 231, "y": 1613, "width": 15, "height": 28 }, "confidence": 0.902 }
+          ]
+        },
+        {
+          "text": "details",
+          "box": { "x": 259, "y": 1613, "width": 106, "height": 28 },
+          "confidence": 0.88,
+          "characters": [
+            { "text": "d", "box": { "x": 259, "y": 1613, "width": 16, "height": 28 }, "confidence": 0.926 },
+            { "text": "e", "box": { "x": 280, "y": 1613, "width": 16, "height": 28 }, "confidence": 0.852 },
+            { "text": "t", "box": { "x": 298, "y": 1613, "width": 11, "height": 28 }, "confidence": 0.949 },
+            { "text": "a", "box": { "x": 312, "y": 1613, "width": 16, "height": 28 }, "confidence": 0.863 },
+            { "text": "i", "box": { "x": 333, "y": 1613, "width": 4, "height": 28 }, "confidence": 0.871 },
+            { "text": "l", "box": { "x": 342, "y": 1613, "width": 3, "height": 28 }, "confidence": 0.934 },
+            { "text": "s", "box": { "x": 350, "y": 1613, "width": 15, "height": 28 }, "confidence": 0.766 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Payment initiated by R Praveen Mohan",
+      "box": { "x": 242, "y": 1711, "width": 620, "height": 32 },
+      "confidence": 0.892,
+      "words": [
+        {
+          "text": "Payment",
+          "box": { "x": 242, "y": 1711, "width": 140, "height": 32 },
+          "confidence": 0.919,
+          "characters": [
+            { "text": "P", "box": { "x": 242, "y": 1711, "width": 17, "height": 32 }, "confidence": 0.914 },
+            { "text": "a", "box": { "x": 261, "y": 1711, "width": 16, "height": 32 }, "confidence": 0.941 },
+            { "text": "y", "box": { "x": 279, "y": 1711, "width": 18, "height": 32 }, "confidence": 0.906 },
+            { "text": "m", "box": { "x": 300, "y": 1711, "width": 27, "height": 32 }, "confidence": 0.926 },
+            { "text": "e", "box": { "x": 330, "y": 1711, "width": 17, "height": 32 }, "confidence": 0.898 },
+            { "text": "n", "box": { "x": 351, "y": 1711, "width": 16, "height": 32 }, "confidence": 0.879 },
+            { "text": "t", "box": { "x": 370, "y": 1711, "width": 12, "height": 32 }, "confidence": 0.965 }
+          ]
+        },
+        {
+          "text": "initiated",
+          "box": { "x": 394, "y": 1711, "width": 132, "height": 32 },
+          "confidence": 0.896,
+          "characters": [
+            { "text": "i", "box": { "x": 394, "y": 1711, "width": 4, "height": 32 }, "confidence": 0.879 },
+            { "text": "n", "box": { "x": 404, "y": 1711, "width": 16, "height": 32 }, "confidence": 0.875 },
+            { "text": "i", "box": { "x": 424, "y": 1711, "width": 4, "height": 32 }, "confidence": 0.887 },
+            { "text": "t", "box": { "x": 432, "y": 1711, "width": 12, "height": 32 }, "confidence": 0.934 },
+            { "text": "i", "box": { "x": 447, "y": 1711, "width": 4, "height": 32 }, "confidence": 0.906 },
+            { "text": "a", "box": { "x": 456, "y": 1711, "width": 15, "height": 32 }, "confidence": 0.852 },
+            { "text": "t", "box": { "x": 474, "y": 1711, "width": 12, "height": 32 }, "confidence": 0.949 },
+            { "text": "e", "box": { "x": 489, "y": 1711, "width": 17, "height": 32 }, "confidence": 0.91 },
+            { "text": "d", "box": { "x": 509, "y": 1711, "width": 17, "height": 32 }, "confidence": 0.871 }
+          ]
+        },
+        {
+          "text": "by",
+          "box": { "x": 541, "y": 1711, "width": 37, "height": 32 },
+          "confidence": 0.902,
+          "characters": [
+            { "text": "b", "box": { "x": 541, "y": 1711, "width": 17, "height": 32 }, "confidence": 0.859 },
+            { "text": "y", "box": { "x": 561, "y": 1711, "width": 17, "height": 32 }, "confidence": 0.945 }
+          ]
+        },
+        {
+          "text": "R",
+          "box": { "x": 589, "y": 1711, "width": 24, "height": 32 },
+          "confidence": 0.773,
+          "characters": [
+            { "text": "R", "box": { "x": 589, "y": 1711, "width": 24, "height": 32 }, "confidence": 0.773 }
+          ]
+        },
+        {
+          "text": "Praveen",
+          "box": { "x": 627, "y": 1711, "width": 120, "height": 32 },
+          "confidence": 0.905,
+          "characters": [
+            { "text": "P", "box": { "x": 627, "y": 1711, "width": 19, "height": 32 }, "confidence": 0.84 },
+            { "text": "r", "box": { "x": 649, "y": 1711, "width": 3, "height": 32 }, "confidence": 0.867 },
+            { "text": "a", "box": { "x": 658, "y": 1711, "width": 14, "height": 32 }, "confidence": 0.93 },
+            { "text": "v", "box": { "x": 675, "y": 1711, "width": 16, "height": 32 }, "confidence": 0.934 },
+            { "text": "e", "box": { "x": 695, "y": 1711, "width": 19, "height": 32 }, "confidence": 0.926 },
+            { "text": "e", "box": { "x": 717, "y": 1711, "width": 10, "height": 32 }, "confidence": 0.922 },
+            { "text": "n", "box": { "x": 729, "y": 1711, "width": 18, "height": 32 }, "confidence": 0.918 }
+          ]
+        },
+        {
+          "text": "Mohan",
+          "box": { "x": 760, "y": 1711, "width": 102, "height": 32 },
+          "confidence": 0.851,
+          "characters": [
+            { "text": "M", "box": { "x": 760, "y": 1711, "width": 19, "height": 32 }, "confidence": 0.797 },
+            { "text": "o", "box": { "x": 782, "y": 1711, "width": 16, "height": 32 }, "confidence": 0.93 },
+            { "text": "h", "box": { "x": 803, "y": 1711, "width": 27, "height": 32 }, "confidence": 0.883 },
+            { "text": "a", "box": { "x": 833, "y": 1711, "width": 16, "height": 32 }, "confidence": 0.84 },
+            { "text": "n", "box": { "x": 853, "y": 1711, "width": 9, "height": 32 }, "confidence": 0.805 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Payment transferred from R Praveen",
+      "box": { "x": 242, "y": 1835, "width": 588, "height": 40 },
+      "confidence": 0.879,
+      "words": [
+        {
+          "text": "Payment",
+          "box": { "x": 242, "y": 1840, "width": 138, "height": 35 },
+          "confidence": 0.886,
+          "characters": [
+            { "text": "P", "box": { "x": 242, "y": 1842, "width": 16, "height": 33 }, "confidence": 0.871 },
+            { "text": "a", "box": { "x": 260, "y": 1841, "width": 14, "height": 33 }, "confidence": 0.938 },
+            { "text": "y", "box": { "x": 278, "y": 1841, "width": 17, "height": 33 }, "confidence": 0.938 },
+            { "text": "m", "box": { "x": 299, "y": 1841, "width": 26, "height": 33 }, "confidence": 0.836 },
+            { "text": "e", "box": { "x": 329, "y": 1840, "width": 16, "height": 33 }, "confidence": 0.895 },
+            { "text": "n", "box": { "x": 350, "y": 1840, "width": 15, "height": 33 }, "confidence": 0.762 },
+            { "text": "t", "box": { "x": 369, "y": 1840, "width": 11, "height": 33 }, "confidence": 0.961 }
+          ]
+        },
+        {
+          "text": "transferred",
+          "box": { "x": 392, "y": 1837, "width": 181, "height": 36 },
+          "confidence": 0.908,
+          "characters": [
+            { "text": "t", "box": { "x": 392, "y": 1840, "width": 11, "height": 33 }, "confidence": 0.918 },
+            { "text": "r", "box": { "x": 408, "y": 1840, "width": 8, "height": 33 }, "confidence": 0.984 },
+            { "text": "a", "box": { "x": 420, "y": 1839, "width": 14, "height": 33 }, "confidence": 0.84 },
+            { "text": "n", "box": { "x": 440, "y": 1839, "width": 15, "height": 33 }, "confidence": 0.934 },
+            { "text": "s", "box": { "x": 460, "y": 1839, "width": 13, "height": 33 }, "confidence": 0.941 },
+            { "text": "f", "box": { "x": 476, "y": 1839, "width": 11, "height": 33 }, "confidence": 0.867 },
+            { "text": "e", "box": { "x": 491, "y": 1839, "width": 16, "height": 33 }, "confidence": 0.883 },
+            { "text": "r", "box": { "x": 512, "y": 1838, "width": 8, "height": 33 }, "confidence": 0.887 },
+            { "text": "r", "box": { "x": 525, "y": 1838, "width": 8, "height": 33 }, "confidence": 0.945 },
+            { "text": "e", "box": { "x": 537, "y": 1838, "width": 16, "height": 33 }, "confidence": 0.918 },
+            { "text": "d", "box": { "x": 557, "y": 1838, "width": 16, "height": 33 }, "confidence": 0.867 }
+          ]
+        },
+        {
+          "text": "from",
+          "box": { "x": 587, "y": 1837, "width": 75, "height": 34 },
+          "confidence": 0.936,
+          "characters": [
+            { "text": "f", "box": { "x": 587, "y": 1838, "width": 11, "height": 33 }, "confidence": 0.918 },
+            { "text": "r", "box": { "x": 603, "y": 1837, "width": 8, "height": 33 }, "confidence": 0.977 },
+            { "text": "o", "box": { "x": 615, "y": 1837, "width": 17, "height": 33 }, "confidence": 0.938 },
+            { "text": "m", "box": { "x": 637, "y": 1837, "width": 25, "height": 33 }, "confidence": 0.91 }
+          ]
+        },
+        {
+          "text": "R",
+          "box": { "x": 676, "y": 1836, "width": 22, "height": 33 },
+          "confidence": 0.469,
+          "characters": [
+            { "text": "R", "box": { "x": 676, "y": 1836, "width": 22, "height": 33 }, "confidence": 0.469 }
+          ]
+        },
+        {
+          "text": "Praveen",
+          "box": { "x": 713, "y": 1835, "width": 117, "height": 35 },
+          "confidence": 0.854,
+          "characters": [
+            { "text": "P", "box": { "x": 713, "y": 1836, "width": 18, "height": 33 }, "confidence": 0.867 },
+            { "text": "r", "box": { "x": 735, "y": 1836, "width": 3, "height": 33 }, "confidence": 0.797 },
+            { "text": "a", "box": { "x": 744, "y": 1836, "width": 13, "height": 33 }, "confidence": 0.895 },
+            { "text": "v", "box": { "x": 762, "y": 1836, "width": 15, "height": 33 }, "confidence": 0.957 },
+            { "text": "e", "box": { "x": 782, "y": 1835, "width": 17, "height": 33 }, "confidence": 0.828 },
+            { "text": "e", "box": { "x": 804, "y": 1835, "width": 8, "height": 33 }, "confidence": 0.934 },
+            { "text": "n", "box": { "x": 816, "y": 1835, "width": 14, "height": 33 }, "confidence": 0.703 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Mohan's account",
+      "box": { "x": 241, "y": 1892, "width": 272, "height": 34 },
+      "confidence": 0.834,
+      "words": [
+        {
+          "text": "Mohan's",
+          "box": { "x": 241, "y": 1892, "width": 127, "height": 32 },
+          "confidence": 0.819,
+          "characters": [
+            { "text": "M", "box": { "x": 241, "y": 1893, "width": 19, "height": 29 }, "confidence": 0.777 },
+            { "text": "o", "box": { "x": 263, "y": 1893, "width": 17, "height": 29 }, "confidence": 0.898 },
+            { "text": "h", "box": { "x": 285, "y": 1893, "width": 27, "height": 29 }, "confidence": 0.914 },
+            { "text": "a", "box": { "x": 315, "y": 1894, "width": 15, "height": 29 }, "confidence": 0.863 },
+            { "text": "n", "box": { "x": 335, "y": 1894, "width": 9, "height": 29 }, "confidence": 0.785 },
+            { "text": "'", "box": { "x": 347, "y": 1894, "width": 3, "height": 29 }, "confidence": 0.766 },
+            { "text": "s", "box": { "x": 354, "y": 1894, "width": 14, "height": 29 }, "confidence": 0.727 }
+          ]
+        },
+        {
+          "text": "account",
+          "box": { "x": 380, "y": 1895, "width": 133, "height": 31 },
+          "confidence": 0.849,
+          "characters": [
+            { "text": "a", "box": { "x": 380, "y": 1895, "width": 15, "height": 29 }, "confidence": 0.844 },
+            { "text": "c", "box": { "x": 399, "y": 1895, "width": 17, "height": 29 }, "confidence": 0.863 },
+            { "text": "c", "box": { "x": 419, "y": 1896, "width": 17, "height": 29 }, "confidence": 0.828 },
+            { "text": "o", "box": { "x": 439, "y": 1896, "width": 18, "height": 29 }, "confidence": 0.852 },
+            { "text": "u", "box": { "x": 460, "y": 1896, "width": 16, "height": 29 }, "confidence": 0.785 },
+            { "text": "n", "box": { "x": 482, "y": 1897, "width": 16, "height": 29 }, "confidence": 0.871 },
+            { "text": "t", "box": { "x": 501, "y": 1897, "width": 12, "height": 29 }, "confidence": 0.898 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Payment received by NEW ORCHID PAPERS",
+      "box": { "x": 242, "y": 2021, "width": 681, "height": 43 },
+      "confidence": 0.848,
+      "words": [
+        {
+          "text": "Payment",
+          "box": { "x": 242, "y": 2021, "width": 140, "height": 43 },
+          "confidence": 0.9,
+          "characters": [
+            { "text": "P", "box": { "x": 242, "y": 2021, "width": 17, "height": 43 }, "confidence": 0.883 },
+            { "text": "a", "box": { "x": 261, "y": 2021, "width": 16, "height": 43 }, "confidence": 0.906 },
+            { "text": "y", "box": { "x": 279, "y": 2021, "width": 18, "height": 43 }, "confidence": 0.93 },
+            { "text": "m", "box": { "x": 300, "y": 2021, "width": 27, "height": 43 }, "confidence": 0.871 },
+            { "text": "e", "box": { "x": 330, "y": 2021, "width": 17, "height": 43 }, "confidence": 0.887 },
+            { "text": "n", "box": { "x": 351, "y": 2021, "width": 16, "height": 43 }, "confidence": 0.879 },
+            { "text": "t", "box": { "x": 370, "y": 2021, "width": 12, "height": 43 }, "confidence": 0.945 }
+          ]
+        },
+        {
+          "text": "received",
+          "box": { "x": 395, "y": 2021, "width": 137, "height": 43 },
+          "confidence": 0.863,
+          "characters": [
+            { "text": "r", "box": { "x": 395, "y": 2021, "width": 9, "height": 43 }, "confidence": 0.918 },
+            { "text": "e", "box": { "x": 407, "y": 2021, "width": 17, "height": 43 }, "confidence": 0.844 },
+            { "text": "c", "box": { "x": 427, "y": 2021, "width": 17, "height": 43 }, "confidence": 0.902 },
+            { "text": "e", "box": { "x": 447, "y": 2021, "width": 17, "height": 43 }, "confidence": 0.844 },
+            { "text": "i", "box": { "x": 467, "y": 2021, "width": 4, "height": 43 }, "confidence": 0.633 },
+            { "text": "v", "box": { "x": 475, "y": 2021, "width": 18, "height": 43 }, "confidence": 0.965 },
+            { "text": "e", "box": { "x": 495, "y": 2021, "width": 17, "height": 43 }, "confidence": 0.922 },
+            { "text": "d", "box": { "x": 515, "y": 2021, "width": 17, "height": 43 }, "confidence": 0.875 }
+          ]
+        },
+        {
+          "text": "by",
+          "box": { "x": 547, "y": 2021, "width": 37, "height": 43 },
+          "confidence": 0.926,
+          "characters": [
+            { "text": "b", "box": { "x": 547, "y": 2021, "width": 17, "height": 43 }, "confidence": 0.895 },
+            { "text": "y", "box": { "x": 566, "y": 2021, "width": 18, "height": 43 }, "confidence": 0.957 }
+          ]
+        },
+        {
+          "text": "NEW",
+          "box": { "x": 607, "y": 2021, "width": 50, "height": 43 },
+          "confidence": 0.819,
+          "characters": [
+            { "text": "N", "box": { "x": 607, "y": 2021, "width": 19, "height": 43 }, "confidence": 0.863 },
+            { "text": "E", "box": { "x": 632, "y": 2021, "width": 13, "height": 43 }, "confidence": 0.844 },
+            { "text": "W", "box": { "x": 647, "y": 2021, "width": 10, "height": 43 }, "confidence": 0.75 }
+          ]
+        },
+        {
+          "text": "ORCHID",
+          "box": { "x": 672, "y": 2021, "width": 108, "height": 43 },
+          "confidence": 0.742,
+          "characters": [
+            { "text": "O", "box": { "x": 672, "y": 2021, "width": 18, "height": 43 }, "confidence": 0.918 },
+            { "text": "R", "box": { "x": 696, "y": 2021, "width": 13, "height": 43 }, "confidence": 0.82 },
+            { "text": "C", "box": { "x": 709, "y": 2021, "width": 14, "height": 43 }, "confidence": 0.602 },
+            { "text": "H", "box": { "x": 730, "y": 2021, "width": 17, "height": 43 }, "confidence": 0.828 },
+            { "text": "I", "box": { "x": 753, "y": 2021, "width": 13, "height": 43 }, "confidence": 0.836 },
+            { "text": "D", "box": { "x": 769, "y": 2021, "width": 11, "height": 43 }, "confidence": 0.449 }
+          ]
+        },
+        {
+          "text": "PAPERS",
+          "box": { "x": 782, "y": 2021, "width": 141, "height": 43 },
+          "confidence": 0.859,
+          "characters": [
+            { "text": "P", "box": { "x": 782, "y": 2021, "width": 18, "height": 43 }, "confidence": 0.828 },
+            { "text": "A", "box": { "x": 803, "y": 2021, "width": 34, "height": 43 }, "confidence": 0.906 },
+            { "text": "P", "box": { "x": 842, "y": 2021, "width": 15, "height": 43 }, "confidence": 0.824 },
+            { "text": "E", "box": { "x": 864, "y": 2021, "width": 15, "height": 43 }, "confidence": 0.875 },
+            { "text": "R", "box": { "x": 883, "y": 2021, "width": 20, "height": 43 }, "confidence": 0.867 },
+            { "text": "S", "box": { "x": 905, "y": 2021, "width": 18, "height": 43 }, "confidence": 0.855 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "FOR SCHOOL",
+      "box": { "x": 239, "y": 2081, "width": 226, "height": 26 },
+      "confidence": 0.868,
+      "words": [
+        {
+          "text": "FOR",
+          "box": { "x": 239, "y": 2081, "width": 78, "height": 26 },
+          "confidence": 0.841,
+          "characters": [
+            { "text": "F", "box": { "x": 239, "y": 2081, "width": 25, "height": 26 }, "confidence": 0.742 },
+            { "text": "O", "box": { "x": 267, "y": 2081, "width": 22, "height": 26 }, "confidence": 0.852 },
+            { "text": "R", "box": { "x": 296, "y": 2081, "width": 21, "height": 26 }, "confidence": 0.93 }
+          ]
+        },
+        {
+          "text": "SCHOOL",
+          "box": { "x": 330, "y": 2081, "width": 135, "height": 26 },
+          "confidence": 0.882,
+          "characters": [
+            { "text": "S", "box": { "x": 330, "y": 2081, "width": 18, "height": 26 }, "confidence": 0.984 },
+            { "text": "C", "box": { "x": 350, "y": 2081, "width": 25, "height": 26 }, "confidence": 0.711 },
+            { "text": "H", "box": { "x": 378, "y": 2081, "width": 19, "height": 26 }, "confidence": 0.926 },
+            { "text": "O", "box": { "x": 401, "y": 2081, "width": 16, "height": 26 }, "confidence": 0.898 },
+            { "text": "O", "box": { "x": 423, "y": 2081, "width": 18, "height": 26 }, "confidence": 0.863 },
+            { "text": "L", "box": { "x": 444, "y": 2081, "width": 21, "height": 26 }, "confidence": 0.91 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Hide details",
+      "box": { "x": 385, "y": 2290, "width": 190, "height": 31 },
+      "confidence": 0.866,
+      "words": [
+        {
+          "text": "Hide",
+          "box": { "x": 385, "y": 2291, "width": 71, "height": 29 },
+          "confidence": 0.859,
+          "characters": [
+            { "text": "H", "box": { "x": 385, "y": 2291, "width": 20, "height": 29 }, "confidence": 0.84 },
+            { "text": "i", "box": { "x": 411, "y": 2291, "width": 3, "height": 29 }, "confidence": 0.785 },
+            { "text": "d", "box": { "x": 419, "y": 2291, "width": 16, "height": 29 }, "confidence": 0.891 },
+            { "text": "e", "box": { "x": 440, "y": 2291, "width": 16, "height": 29 }, "confidence": 0.922 }
+          ]
+        },
+        {
+          "text": "details",
+          "box": { "x": 469, "y": 2291, "width": 106, "height": 30 },
+          "confidence": 0.871,
+          "characters": [
+            { "text": "d", "box": { "x": 469, "y": 2291, "width": 16, "height": 29 }, "confidence": 0.848 },
+            { "text": "e", "box": { "x": 490, "y": 2291, "width": 16, "height": 29 }, "confidence": 0.879 },
+            { "text": "t", "box": { "x": 508, "y": 2292, "width": 11, "height": 29 }, "confidence": 0.902 },
+            { "text": "a", "box": { "x": 522, "y": 2292, "width": 16, "height": 29 }, "confidence": 0.855 },
+            { "text": "i", "box": { "x": 543, "y": 2292, "width": 3, "height": 29 }, "confidence": 0.828 },
+            { "text": "l", "box": { "x": 552, "y": 2292, "width": 3, "height": 29 }, "confidence": 0.883 },
+            { "text": "s", "box": { "x": 560, "y": 2292, "width": 15, "height": 29 }, "confidence": 0.898 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "?",
+      "box": { "x": 840, "y": 2527, "width": 11, "height": 39 },
+      "confidence": 0.797,
+      "words": [
+        {
+          "text": "?",
+          "box": { "x": 840, "y": 2527, "width": 11, "height": 39 },
+          "confidence": 0.797,
+          "characters": [
+            { "text": "?", "box": { "x": 840, "y": 2527, "width": 11, "height": 39 }, "confidence": 0.797 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Split this",
+      "box": { "x": 167, "y": 2682, "width": 142, "height": 33 },
+      "confidence": 0.895,
+      "words": [
+        {
+          "text": "Split",
+          "box": { "x": 167, "y": 2682, "width": 73, "height": 33 },
+          "confidence": 0.884,
+          "characters": [
+            { "text": "S", "box": { "x": 167, "y": 2682, "width": 19, "height": 33 }, "confidence": 0.883 },
+            { "text": "p", "box": { "x": 191, "y": 2682, "width": 17, "height": 33 }, "confidence": 0.941 },
+            { "text": "l", "box": { "x": 213, "y": 2682, "width": 3, "height": 33 }, "confidence": 0.961 },
+            { "text": "i", "box": { "x": 220, "y": 2682, "width": 4, "height": 33 }, "confidence": 0.773 },
+            { "text": "t", "box": { "x": 228, "y": 2682, "width": 12, "height": 33 }, "confidence": 0.859 }
+          ]
+        },
+        {
+          "text": "this",
+          "box": { "x": 251, "y": 2682, "width": 58, "height": 33 },
+          "confidence": 0.909,
+          "characters": [
+            { "text": "t", "box": { "x": 251, "y": 2682, "width": 12, "height": 33 }, "confidence": 0.957 },
+            { "text": "h", "box": { "x": 267, "y": 2682, "width": 16, "height": 33 }, "confidence": 0.93 },
+            { "text": "i", "box": { "x": 287, "y": 2682, "width": 4, "height": 33 }, "confidence": 0.934 },
+            { "text": "s", "box": { "x": 296, "y": 2682, "width": 13, "height": 33 }, "confidence": 0.816 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Share",
+      "box": { "x": 495, "y": 2680, "width": 92, "height": 28 },
+      "confidence": 0.88,
+      "words": [
+        {
+          "text": "Share",
+          "box": { "x": 495, "y": 2680, "width": 92, "height": 28 },
+          "confidence": 0.88,
+          "characters": [
+            { "text": "S", "box": { "x": 495, "y": 2681, "width": 18, "height": 26 }, "confidence": 0.785 },
+            { "text": "h", "box": { "x": 518, "y": 2681, "width": 16, "height": 26 }, "confidence": 0.969 },
+            { "text": "a", "box": { "x": 538, "y": 2681, "width": 15, "height": 26 }, "confidence": 0.902 },
+            { "text": "r", "box": { "x": 558, "y": 2682, "width": 9, "height": 26 }, "confidence": 0.926 },
+            { "text": "e", "box": { "x": 570, "y": 2682, "width": 17, "height": 26 }, "confidence": 0.82 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "UPI Help",
+      "box": { "x": 793, "y": 2674, "width": 119, "height": 41 },
+      "confidence": 0.746,
+      "words": [
+        {
+          "text": "UPI",
+          "box": { "x": 793, "y": 2674, "width": 44, "height": 39 },
+          "confidence": 0.647,
+          "characters": [
+            { "text": "U", "box": { "x": 793, "y": 2675, "width": 16, "height": 37 }, "confidence": 0.781 },
+            { "text": "P", "box": { "x": 813, "y": 2675, "width": 13, "height": 37 }, "confidence": 0.871 },
+            { "text": "I", "box": { "x": 827, "y": 2675, "width": 10, "height": 37 }, "confidence": 0.289 }
+          ]
+        },
+        {
+          "text": "Help",
+          "box": { "x": 839, "y": 2675, "width": 73, "height": 39 },
+          "confidence": 0.82,
+          "characters": [
+            { "text": "H", "box": { "x": 839, "y": 2676, "width": 22, "height": 37 }, "confidence": 0.879 },
+            { "text": "e", "box": { "x": 865, "y": 2677, "width": 18, "height": 37 }, "confidence": 0.84 },
+            { "text": "l", "box": { "x": 886, "y": 2677, "width": 4, "height": 37 }, "confidence": 0.789 },
+            { "text": "p", "box": { "x": 894, "y": 2677, "width": 18, "height": 37 }, "confidence": 0.773 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "expense",
+      "box": { "x": 171, "y": 2737, "width": 133, "height": 32 },
+      "confidence": 0.795,
+      "words": [
+        {
+          "text": "expense",
+          "box": { "x": 171, "y": 2737, "width": 133, "height": 32 },
+          "confidence": 0.795,
+          "characters": [
+            { "text": "e", "box": { "x": 171, "y": 2742, "width": 17, "height": 27 }, "confidence": 0.457 },
+            { "text": "x", "box": { "x": 190, "y": 2741, "width": 15, "height": 27 }, "confidence": 0.855 },
+            { "text": "p", "box": { "x": 209, "y": 2740, "width": 17, "height": 27 }, "confidence": 0.898 },
+            { "text": "e", "box": { "x": 230, "y": 2740, "width": 16, "height": 27 }, "confidence": 0.867 },
+            { "text": "n", "box": { "x": 251, "y": 2739, "width": 15, "height": 27 }, "confidence": 0.793 },
+            { "text": "s", "box": { "x": 271, "y": 2738, "width": 13, "height": 27 }, "confidence": 0.91 },
+            { "text": "e", "box": { "x": 288, "y": 2738, "width": 16, "height": 27 }, "confidence": 0.785 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Screenshot",
+      "box": { "x": 451, "y": 2732, "width": 178, "height": 31 },
+      "confidence": 0.803,
+      "words": [
+        {
+          "text": "Screenshot",
+          "box": { "x": 451, "y": 2732, "width": 178, "height": 31 },
+          "confidence": 0.803,
+          "characters": [
+            { "text": "S", "box": { "x": 451, "y": 2735, "width": 13, "height": 28 }, "confidence": 0.617 },
+            { "text": "c", "box": { "x": 466, "y": 2734, "width": 16, "height": 28 }, "confidence": 0.535 },
+            { "text": "r", "box": { "x": 487, "y": 2734, "width": 9, "height": 28 }, "confidence": 0.883 },
+            { "text": "e", "box": { "x": 499, "y": 2734, "width": 17, "height": 28 }, "confidence": 0.805 },
+            { "text": "e", "box": { "x": 519, "y": 2734, "width": 17, "height": 28 }, "confidence": 0.91 },
+            { "text": "n", "box": { "x": 540, "y": 2733, "width": 15, "height": 28 }, "confidence": 0.703 },
+            { "text": "s", "box": { "x": 561, "y": 2733, "width": 13, "height": 28 }, "confidence": 0.871 },
+            { "text": "h", "box": { "x": 578, "y": 2733, "width": 15, "height": 28 }, "confidence": 0.941 },
+            { "text": "o", "box": { "x": 598, "y": 2733, "width": 18, "height": 28 }, "confidence": 0.855 },
+            { "text": "t", "box": { "x": 619, "y": 2733, "width": 10, "height": 28 }, "confidence": 0.906 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "POWERED BY",
+      "box": { "x": 613, "y": 2933, "width": 87, "height": 15 },
+      "confidence": 0.891,
+      "words": [
+        {
+          "text": "POWERED",
+          "box": { "x": 613, "y": 2934, "width": 64, "height": 14 },
+          "confidence": 0.891,
+          "characters": [
+            { "text": "P", "box": { "x": 613, "y": 2935, "width": 6, "height": 13 }, "confidence": 0.918 },
+            { "text": "O", "box": { "x": 621, "y": 2934, "width": 7, "height": 13 }, "confidence": 0.758 },
+            { "text": "W", "box": { "x": 631, "y": 2934, "width": 10, "height": 13 }, "confidence": 0.938 },
+            { "text": "E", "box": { "x": 644, "y": 2934, "width": 5, "height": 13 }, "confidence": 0.922 },
+            { "text": "R", "box": { "x": 652, "y": 2934, "width": 6, "height": 13 }, "confidence": 0.926 },
+            { "text": "E", "box": { "x": 662, "y": 2934, "width": 5, "height": 13 }, "confidence": 0.863 },
+            { "text": "D", "box": { "x": 670, "y": 2934, "width": 7, "height": 13 }, "confidence": 0.91 }
+          ]
+        },
+        {
+          "text": "BY",
+          "box": { "x": 685, "y": 2934, "width": 15, "height": 13 },
+          "confidence": 0.895,
+          "characters": [
+            { "text": "B", "box": { "x": 685, "y": 2934, "width": 6, "height": 13 }, "confidence": 0.93 },
+            { "text": "Y", "box": { "x": 694, "y": 2934, "width": 6, "height": 13 }, "confidence": 0.859 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "BHIMI UPI",
+      "box": { "x": 379, "y": 2951, "width": 349, "height": 47 },
+      "confidence": 0.438,
+      "words": [
+        {
+          "text": "BHIMI",
+          "box": { "x": 379, "y": 2951, "width": 237, "height": 47 },
+          "confidence": 0.486,
+          "characters": [
+            { "text": "B", "box": { "x": 379, "y": 2951, "width": 45, "height": 47 }, "confidence": 0.605 },
+            { "text": "H", "box": { "x": 444, "y": 2951, "width": 25, "height": 47 }, "confidence": 0.859 },
+            { "text": "I", "box": { "x": 465, "y": 2951, "width": 29, "height": 47 }, "confidence": 0.512 },
+            { "text": "M", "box": { "x": 513, "y": 2951, "width": 44, "height": 47 }, "confidence": 0.281 },
+            { "text": "I", "box": { "x": 579, "y": 2951, "width": 37, "height": 47 }, "confidence": 0.172 }
+          ]
+        },
+        {
+          "text": "UPI",
+          "box": { "x": 604, "y": 2951, "width": 124, "height": 47 },
+          "confidence": 0.358,
+          "characters": [
+            { "text": "U", "box": { "x": 604, "y": 2951, "width": 76, "height": 47 }, "confidence": 0.215 },
+            { "text": "P", "box": { "x": 695, "y": 2951, "width": 24, "height": 47 }, "confidence": 0.559 },
+            { "text": "I", "box": { "x": 724, "y": 2951, "width": 4, "height": 47 }, "confidence": 0.301 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "BHARAT INTERFACE FOR MONEY",
+      "box": { "x": 333, "y": 2995, "width": 225, "height": 13 },
+      "confidence": 0.642,
+      "words": [
+        {
+          "text": "BHARAT",
+          "box": { "x": 333, "y": 2995, "width": 56, "height": 13 },
+          "confidence": 0.566,
+          "characters": [
+            { "text": "B", "box": { "x": 333, "y": 2995, "width": 9, "height": 13 }, "confidence": 0.105 },
+            { "text": "H", "box": { "x": 344, "y": 2995, "width": 7, "height": 13 }, "confidence": 0.746 },
+            { "text": "A", "box": { "x": 354, "y": 2995, "width": 8, "height": 13 }, "confidence": 0.484 },
+            { "text": "R", "box": { "x": 365, "y": 2995, "width": 6, "height": 13 }, "confidence": 0.836 },
+            { "text": "A", "box": { "x": 373, "y": 2995, "width": 6, "height": 13 }, "confidence": 0.805 },
+            { "text": "T", "box": { "x": 381, "y": 2995, "width": 8, "height": 13 }, "confidence": 0.422 }
+          ]
+        },
+        {
+          "text": "INTERFACE",
+          "box": { "x": 393, "y": 2995, "width": 75, "height": 13 },
+          "confidence": 0.666,
+          "characters": [
+            { "text": "I", "box": { "x": 393, "y": 2995, "width": 9, "height": 13 }, "confidence": 0.344 },
+            { "text": "N", "box": { "x": 405, "y": 2995, "width": 6, "height": 13 }, "confidence": 0.617 },
+            { "text": "T", "box": { "x": 413, "y": 2995, "width": 6, "height": 13 }, "confidence": 0.523 },
+            { "text": "E", "box": { "x": 420, "y": 2995, "width": 6, "height": 13 }, "confidence": 0.777 },
+            { "text": "R", "box": { "x": 427, "y": 2995, "width": 7, "height": 13 }, "confidence": 0.91 },
+            { "text": "F", "box": { "x": 438, "y": 2995, "width": 6, "height": 13 }, "confidence": 0.801 },
+            { "text": "A", "box": { "x": 444, "y": 2995, "width": 8, "height": 13 }, "confidence": 0.82 },
+            { "text": "C", "box": { "x": 457, "y": 2995, "width": 7, "height": 13 }, "confidence": 0.488 },
+            { "text": "E", "box": { "x": 466, "y": 2995, "width": 2, "height": 13 }, "confidence": 0.715 }
+          ]
+        },
+        {
+          "text": "FOR",
+          "box": { "x": 471, "y": 2995, "width": 31, "height": 13 },
+          "confidence": 0.755,
+          "characters": [
+            { "text": "F", "box": { "x": 471, "y": 2995, "width": 10, "height": 13 }, "confidence": 0.785 },
+            { "text": "O", "box": { "x": 484, "y": 2995, "width": 8, "height": 13 }, "confidence": 0.703 },
+            { "text": "R", "box": { "x": 496, "y": 2995, "width": 6, "height": 13 }, "confidence": 0.777 }
+          ]
+        },
+        {
+          "text": "MONEY",
+          "box": { "x": 510, "y": 2995, "width": 48, "height": 13 },
+          "confidence": 0.621,
+          "characters": [
+            { "text": "M", "box": { "x": 510, "y": 2995, "width": 7, "height": 13 }, "confidence": 0.273 },
+            { "text": "O", "box": { "x": 518, "y": 2995, "width": 11, "height": 13 }, "confidence": 0.48 },
+            { "text": "N", "box": { "x": 533, "y": 2995, "width": 8, "height": 13 }, "confidence": 0.82 },
+            { "text": "E", "box": { "x": 544, "y": 2995, "width": 5, "height": 13 }, "confidence": 0.715 },
+            { "text": "Y", "box": { "x": 553, "y": 2995, "width": 5, "height": 13 }, "confidence": 0.816 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "UNIFIED PAYNMENTS INTERFACE",
+      "box": { "x": 603, "y": 3001, "width": 138, "height": 7 },
+      "confidence": 0.716,
+      "words": [
+        {
+          "text": "UNIFIED",
+          "box": { "x": 603, "y": 3001, "width": 34, "height": 7 },
+          "confidence": 0.724,
+          "characters": [
+            { "text": "U", "box": { "x": 603, "y": 3001, "width": 7, "height": 7 }, "confidence": 0.672 },
+            { "text": "N", "box": { "x": 612, "y": 3001, "width": 4, "height": 7 }, "confidence": 0.801 },
+            { "text": "I", "box": { "x": 614, "y": 3001, "width": 4, "height": 7 }, "confidence": 0.676 },
+            { "text": "F", "box": { "x": 619, "y": 3001, "width": 4, "height": 7 }, "confidence": 0.805 },
+            { "text": "I", "box": { "x": 622, "y": 3001, "width": 4, "height": 7 }, "confidence": 0.465 },
+            { "text": "E", "box": { "x": 627, "y": 3001, "width": 5, "height": 7 }, "confidence": 0.738 },
+            { "text": "D", "box": { "x": 634, "y": 3001, "width": 3, "height": 7 }, "confidence": 0.91 }
+          ]
+        },
+        {
+          "text": "PAYNMENTS",
+          "box": { "x": 640, "y": 3001, "width": 49, "height": 7 },
+          "confidence": 0.739,
+          "characters": [
+            { "text": "P", "box": { "x": 640, "y": 3001, "width": 9, "height": 7 }, "confidence": 0.898 },
+            { "text": "A", "box": { "x": 649, "y": 3001, "width": 4, "height": 7 }, "confidence": 0.832 },
+            { "text": "Y", "box": { "x": 654, "y": 3001, "width": 5, "height": 7 }, "confidence": 0.789 },
+            { "text": "N", "box": { "x": 660, "y": 3001, "width": 3, "height": 7 }, "confidence": 0.27 },
+            { "text": "M", "box": { "x": 662, "y": 3001, "width": 5, "height": 7 }, "confidence": 0.887 },
+            { "text": "E", "box": { "x": 669, "y": 3001, "width": 5, "height": 7 }, "confidence": 0.695 },
+            { "text": "N", "box": { "x": 674, "y": 3001, "width": 5, "height": 7 }, "confidence": 0.844 },
+            { "text": "T", "box": { "x": 682, "y": 3001, "width": 5, "height": 7 }, "confidence": 0.723 },
+            { "text": "S", "box": { "x": 688, "y": 3001, "width": 1, "height": 7 }, "confidence": 0.711 }
+          ]
+        },
+        {
+          "text": "INTERFACE",
+          "box": { "x": 691, "y": 3001, "width": 50, "height": 7 },
+          "confidence": 0.688,
+          "characters": [
+            { "text": "I", "box": { "x": 691, "y": 3001, "width": 7, "height": 7 }, "confidence": 0.406 },
+            { "text": "N", "box": { "x": 699, "y": 3001, "width": 5, "height": 7 }, "confidence": 0.766 },
+            { "text": "T", "box": { "x": 704, "y": 3001, "width": 4, "height": 7 }, "confidence": 0.574 },
+            { "text": "E", "box": { "x": 709, "y": 3001, "width": 5, "height": 7 }, "confidence": 0.785 },
+            { "text": "R", "box": { "x": 714, "y": 3001, "width": 4, "height": 7 }, "confidence": 0.922 },
+            { "text": "F", "box": { "x": 718, "y": 3001, "width": 6, "height": 7 }, "confidence": 0.535 },
+            { "text": "A", "box": { "x": 726, "y": 3001, "width": 6, "height": 7 }, "confidence": 0.789 },
+            { "text": "C", "box": { "x": 734, "y": 3001, "width": 5, "height": 7 }, "confidence": 0.746 },
+            { "text": "E", "box": { "x": 740, "y": 3001, "width": 1, "height": 7 }, "confidence": 0.664 }
+          ]
+        }
+      ]
+    }
+  ]
+}
