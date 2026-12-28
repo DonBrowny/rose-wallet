@@ -89,8 +89,8 @@ export function ReceiptView({ receipt, onShare }: ReceiptViewProps) {
   )
 }
 
-/** Of a digit in the phone's own font, for a font size of 1. */
-const DIGIT_HEIGHT = 0.72
+/** Of a digit in the phone's own font, for a font size of 1, as the reader gives it on the Pixel 9: a little more than its ink. */
+const DIGIT_HEIGHT = 0.755
 const AMOUNT_SIZE = 56
 const CELL_BLEED = 12
 
