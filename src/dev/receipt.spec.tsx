@@ -14,14 +14,14 @@ const texts = ({ heading, amount, summary, lines, foot }: Receipt) => [
 describe('receiptOf', () => {
   it('draws Google Pay’s layout, with whole rupees and its date of today', () => {
     const receipt = receiptOf(
-      { app: 'gpay', to: 'Book Nook', amount: '200000', time: '21:05', ref: '012345678901' },
+      { app: 'gpay', to: 'Book Nook', amount: '145000', time: '21:05', ref: '012345678901' },
       NOW
     )
 
     expect(texts(receipt)).toEqual(
       expect.arrayContaining([
         'To Book Nook',
-        '₹2,00,000',
+        '₹1,45,000',
         'Completed',
         '28 Dec 2026, 9:05 pm',
         'Demo Bank 0000',
@@ -34,10 +34,10 @@ describe('receiptOf', () => {
   })
 
   it('draws BHIM’s layout, with paise and its own way to write a date', () => {
-    const receipt = receiptOf({ app: 'bhim', amount: '560', daysAgo: '6', time: '00:08', remarks: 'Lunch' }, NOW)
+    const receipt = receiptOf({ app: 'bhim', amount: '735', daysAgo: '6', time: '00:08', remarks: 'Lunch' }, NOW)
 
     expect(texts(receipt)).toEqual(
-      expect.arrayContaining(['Paid', '₹560.00', '22nd Dec 26, 12:08 am', 'Lunch', 'XXXX0000', 'Process details'])
+      expect.arrayContaining(['Paid', '₹735.00', '22nd Dec 26, 12:08 am', 'Lunch', 'XXXX0000', 'Process details'])
     )
   })
 
@@ -60,7 +60,7 @@ describe('receiptOf', () => {
   })
 
   it('keeps the paise of an amount that has some in Google Pay', () => {
-    expect(receiptOf({ app: 'gpay', amount: '80.5' }, NOW).amount).toBe('₹80.50')
+    expect(receiptOf({ app: 'gpay', amount: '312.5' }, NOW).amount).toBe('₹312.50')
   })
 
   it('refuses what it cannot draw', () => {
