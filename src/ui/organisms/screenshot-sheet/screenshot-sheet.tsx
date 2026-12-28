@@ -36,6 +36,8 @@ export interface ScreenshotSheetProps {
   state: ScreenshotSheetState
   /** A save is under way: the button that saves is off, so that nothing is saved twice. */
   isSaving?: boolean
+  /** The last answer could not be saved: said under the title, where it is in view. The buttons can be tapped again. */
+  problem?: string
   /** A swipe down, a tap outside, Android's Back, and Close under Nothing to add. */
   onClose: () => void
   /** Cancel, while Rose reads and before anything is added. */
@@ -72,12 +74,18 @@ const TITLES: Record<ScreenshotSheetState['kind'], { title: string; icon?: Lucid
 const BROUGHT_BY: Record<AlreadyInRoseState['expense']['source'], string> = {
   sms: 'The bank’s SMS brought this payment. The screenshot is now with it, and it still counts once.',
   statement: 'Your statement brought this payment. The screenshot is now with it, and it still counts once.',
+  manual: 'You typed this payment in. The screenshot is now with it, and it still counts once.',
+  screenshot: 'An earlier screenshot brought this payment. This one is now with it, and it still counts once.',
 }
+
+const HAD_SCREENSHOT = 'This payment has a screenshot already, so nothing changed. It still counts once.'
 
 const NOT_COUNTED: Record<NothingToAddState['reason'], string> = {
   failed: 'This payment failed, so Rose didn’t count it. The screenshot wasn’t kept.',
   pending: 'This payment is still pending, so Rose didn’t count it. The screenshot wasn’t kept.',
   received: 'This is money you received, so it isn’t an expense. The screenshot wasn’t kept.',
+  'no-payment': 'Rose found no payment in this image. The image wasn’t kept.',
+  unreadable: 'Rose couldn’t read this image, so it wasn’t kept. Try sharing the payment again.',
 }
 
 const KEPT = 'Kept encrypted on this phone'
@@ -110,6 +118,18 @@ export function ScreenshotSheet({ visible, state, onClose, ...rest }: Screenshot
       pinActions
       actions={actionsFor(state, { onClose, ...rest }, isSettled)}
     >
+      {rest.problem ? (
+        <Text
+          testID='screenshot-problem'
+          variant='caption'
+          tone='danger'
+          paragraph
+          accessibilityLiveRegion='polite'
+          style={styles.problem}
+        >
+          {rest.problem}
+        </Text>
+      ) : null}
       <SheetBody
         state={state}
         canFocus={canFocus}
@@ -147,8 +167,9 @@ function actionsFor(
     case 'reading':
       return { primary: { ...cancel, kind: 'secondary' } }
     case 'added':
-    case 'already-in-rose':
       return { secondary: undo, primary: done }
+    case 'already-in-rose':
+      return state.expense.hadScreenshot ? { primary: done } : { secondary: undo, primary: done }
     case 'check':
     case 'no-amount':
       return {
@@ -161,7 +182,7 @@ function actionsFor(
         : { secondary: asNew, primary: same('Same expense') }
     case 'nothing-to-add':
       return {
-        secondary: button('add-anyway', 'Add anyway', handlers.onAddAnyway),
+        ...(state.screenshot && { secondary: button('add-anyway', 'Add anyway', handlers.onAddAnyway) }),
         primary: button('close', 'Close', handlers.onClose),
       }
   }
@@ -267,10 +288,10 @@ function SheetBody({ state, canFocus, canFocusUnasked, ...on }: SheetBodyProps) 
         </>
       )
     case 'already-in-rose': {
-      const { merchant, amount, date, look, source } = state.expense
+      const { merchant, amount, date, look, source, hadScreenshot = false } = state.expense
       return (
         <>
-          <Explanation>{BROUGHT_BY[source]}</Explanation>
+          <Explanation>{hadScreenshot ? HAD_SCREENSHOT : BROUGHT_BY[source]}</Explanation>
           <Surface style={styles.expense}>
             <ExpenseRow
               testID='screenshot-expense'
@@ -279,15 +300,14 @@ function SheetBody({ state, canFocus, canFocusUnasked, ...on }: SheetBodyProps) 
               amount={`₹${formatAmount(amount)}`}
               look={look}
               source={source}
-              // Statements have dates but no times.
-              detail={formatExpenseDay(date, state.now, source === 'sms')}
+              // A statement and a typed expense tell the day only.
+              detail={formatExpenseDay(date, state.now, source === 'sms' || source === 'screenshot')}
               divider={false}
             />
           </Surface>
           <ReadPart
             {...state.screenshot}
-            heading='Added to this expense'
-            footnote={KEPT}
+            {...(!hadScreenshot && { heading: 'Added to this expense', footnote: KEPT })}
           />
         </>
       )
@@ -344,7 +364,7 @@ function SheetBody({ state, canFocus, canFocusUnasked, ...on }: SheetBodyProps) 
       return (
         <>
           <Explanation>{NOT_COUNTED[state.reason]}</Explanation>
-          <ReadPart {...state.screenshot} />
+          {state.screenshot ? <ReadPart {...state.screenshot} /> : null}
         </>
       )
   }

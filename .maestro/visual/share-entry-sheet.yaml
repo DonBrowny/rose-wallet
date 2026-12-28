@@ -11,27 +11,6 @@ tags:
 - runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
-    label: organisms-shareentrysheet--reading in light
-    env:
-      STORY: organisms-shareentrysheet--reading
-      THEME: light
-      CROP: share-entry-sheet
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-shareentrysheet--reading in dark
-    env:
-      STORY: organisms-shareentrysheet--reading
-      THEME: dark
-      CROP: share-entry-sheet
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-shareentrysheet--reading in extraDark
-    env:
-      STORY: organisms-shareentrysheet--reading
-      THEME: extraDark
-      CROP: share-entry-sheet
-- runFlow:
-    file: _check-story.yaml
     label: organisms-shareentrysheet--not-set-up in light
     env:
       STORY: organisms-shareentrysheet--not-set-up

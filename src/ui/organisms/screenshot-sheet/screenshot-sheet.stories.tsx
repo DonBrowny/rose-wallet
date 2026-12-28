@@ -87,7 +87,11 @@ const NO_AMOUNT: NoAmountState = {
   screenshot: SMUDGED_SHOT,
 }
 
-const FAILED: NothingToAddState = { kind: 'nothing-to-add', reason: 'failed', screenshot: FAILED_SHOT }
+const FAILED = {
+  kind: 'nothing-to-add',
+  reason: 'failed',
+  screenshot: FAILED_SHOT,
+} satisfies NothingToAddState
 
 const meta = {
   title: 'Organisms/ScreenshotSheet',
@@ -249,6 +253,9 @@ export const CheckNoDate: Story = {
 /** A save is under way: Add is off, so that nothing is added twice. Cancel is not. */
 export const Saving: Story = { args: { state: CHECK, isSaving: true } }
 
+/** The phone had no room for it, say. */
+export const CouldNotSave: Story = { args: { state: CHECK, problem: 'Couldn’t save it. Try again.' } }
+
 /** After a tap on the pencil. */
 export const CheckEditingAmount: Story = { args: { state: { ...CHECK, isEditingAmount: true } } }
 
@@ -266,12 +273,37 @@ export const AlreadyInRoseFromStatement: Story = {
   },
 }
 
+/** The user typed it in. */
+export const AlreadyInRoseTyped: Story = {
+  args: {
+    state: {
+      ...IN_ROSE,
+      expense: { merchant: 'Coffee with Anjali', amount: 480, date: MORNING, look: FOOD.look, source: 'manual' },
+    },
+  },
+}
+
+/** A screenshot brought it that is not with it any more. */
+export const AlreadyInRoseFromScreenshot: Story = {
+  args: { state: { ...IN_ROSE, expense: { ...IN_ROSE.expense, source: 'screenshot' } } },
+}
+
+/** The same screenshot again: nothing changed, so there is no Undo. */
+export const AlreadyInRoseUnchanged: Story = {
+  args: { state: { ...IN_ROSE, expense: { ...IN_ROSE.expense, source: 'screenshot', hadScreenshot: true } } },
+}
+
 /** 79: an expense the user typed in. */
 export const AlreadyRecorded: Story = { args: { state: RECORDED } }
 
 /** One the user deleted: it can stay deleted, as in the SMS review. */
 export const AlreadyRecordedDeleted: Story = {
   args: { state: { ...RECORDED, recorded: { ...RECORDED.recorded, isDeleted: true } } },
+}
+
+/** The date of the new one could not be read. */
+export const AlreadyRecordedNoDate: Story = {
+  args: { state: { ...RECORDED, spend: { ...RECORDED.spend, date: null } } },
 }
 
 /** Long names and amounts on both sides. */
@@ -316,6 +348,12 @@ export const Pending: Story = { args: { state: { ...FAILED, reason: 'pending', s
 
 /** It is money the user got. */
 export const Received: Story = { args: { state: { ...FAILED, reason: 'received', screenshot: RECEIVED_SHOT } } }
+
+/** Any other image. */
+export const NoPayment: Story = { args: { state: { kind: 'nothing-to-add', reason: 'no-payment' } } }
+
+/** A file that ends too early, say. */
+export const Unreadable: Story = { args: { state: { kind: 'nothing-to-add', reason: 'unreadable' } } }
 
 const storyStyles = StyleSheet.create((theme) => ({
   demo: {

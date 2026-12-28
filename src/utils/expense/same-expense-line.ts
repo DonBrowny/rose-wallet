@@ -20,7 +20,8 @@ interface SameExpenseFacts {
 export function sameExpenseLine({ spend, isCategoryPicked, recorded }: SameExpenseFacts): string {
   const newName = recorded.merchant === null ? spendMerchant(spend.merchant) : null
   const category = isCategoryPicked ? spend.category.name : (recorded.category ?? spend.category.name)
-  const isKept = category === recorded.category
+  // An expense with no category stays Uncategorized when the spend has none either.
+  const isKept = category === (recorded.category ?? 'Uncategorized')
 
   if (newName !== null)
     return `Same expense names it “${newName}” and ${isKept ? 'keeps' : 'files'} it under ${category}.`
@@ -28,7 +29,10 @@ export function sameExpenseLine({ spend, isCategoryPicked, recorded }: SameExpen
   return `Same expense keeps “${recorded.merchant}” ${isKept ? '' : 'and files it '}under ${category}.`
 }
 
-/** The same for a spend read from a screenshot, which the recorded expense gets too. */
-export function sameExpenseWithScreenshotLine(facts: SameExpenseFacts): string {
+/** The same for a spend read from a screenshot, which the recorded expense gets too, unless it has one. */
+export function sameExpenseWithScreenshotLine(
+  facts: SameExpenseFacts & { recorded: { hasScreenshot?: boolean } }
+): string {
+  if (facts.recorded.hasScreenshot) return 'Same expense leaves it as it is, with the screenshot it has.'
   return sameExpenseLine(facts).replace(/\.$/, ', and adds the screenshot to it.')
 }

@@ -102,6 +102,14 @@ it('reads as a sentence about the button', () => {
   expect(line(null, 'Food', false, 'Unknown')).toBe('Same expense keeps it under Food.')
 })
 
+it('says that an expense without a category stays that, when the spend has none either', () => {
+  const { spend, recorded } = SAME_AS_TYPED
+  const uncategorized = { ...spend, category: { ...spend.category, name: 'Uncategorized' } }
+  expect(
+    sameExpenseLine({ spend: uncategorized, isCategoryPicked: false, recorded: { ...recorded, category: null } })
+  ).toBe('Same expense keeps “Chai with Ravi” under Uncategorized.')
+})
+
 it('says that the screenshot joins the expense, for a spend read from one', () => {
   expect(sameExpenseWithScreenshotLine(SAME_AS_TYPED)).toBe(
     'Same expense keeps “Chai with Ravi” under Food & dining, and adds the screenshot to it.'
