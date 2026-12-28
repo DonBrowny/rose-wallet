@@ -38,13 +38,14 @@ export function SharedPaymentSheet(props: SharedPaymentSheetProps) {
   const payment = useSharedPayment({ uri, isReady, canActAlone, onActedAlone, onTouched, onFailed })
   const { view, facts, form } = payment
   const state = sheetStateOf(view, facts, form)
-  const [isPicking, setIsPicking] = useState(false)
-  // A new one for each time it opens: it keeps what was chosen in it until it is closed from inside.
-  const [pickers, setPickers] = useState(0)
+  // The categories. A new sheet for each time they open: it keeps what was chosen in it until it is closed from inside.
+  const [picker, setPicker] = useState({ key: 0, isOpen: false })
+  const isPicking = picker.isOpen
+  const closeCategories = () => setPicker(({ key }) => ({ key, isOpen: false }))
 
   function leave(isCancel = false) {
     if (!visible) return
-    setIsPicking(false)
+    closeCategories()
     onHide()
     void payment.leave({ isCancel }).finally(onLeft)
   }
@@ -52,12 +53,12 @@ export function SharedPaymentSheet(props: SharedPaymentSheetProps) {
   function openCategories() {
     onTouched()
     payment.stopEditing()
-    setPickers((count) => count + 1)
-    setIsPicking(true)
+    // Once for a double tap: a sheet that is replaced as it opens stays behind, unseen, and TalkBack can reach it.
+    setPicker((current) => (current.isOpen ? current : { key: current.key + 1, isOpen: true }))
   }
 
   useShareBack(visible, () => {
-    if (isPicking) setIsPicking(false)
+    if (isPicking) closeCategories()
     else leave()
   })
 
@@ -96,14 +97,14 @@ export function SharedPaymentSheet(props: SharedPaymentSheetProps) {
         onAddAnyway={payment.addAnyway}
       />
       <RecategoriseSheet
-        key={pickers}
+        key={picker.key}
         visible={visible && isPicking}
         merchantName={merchant}
         categories={categories}
         currentCategoryId={chosenId}
         pastExpenseCount={null}
         wording={view.kind === 'added' ? undefined : { ...CHOOSE, label: `Category · ${merchant}` }}
-        onClose={() => setIsPicking(false)}
+        onClose={closeCategories}
         onMove={payment.chooseCategory}
         onCreateCategory={payment.createCategory}
       />

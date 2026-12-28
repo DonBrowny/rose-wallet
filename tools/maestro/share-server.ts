@@ -25,6 +25,8 @@ export interface ShareOptions {
   asFile?: boolean
   /** Name an image in Rose's own cache, by Rose's own provider: `plain`, or with a user before it, also encoded. */
   ownFile?: OwnFile
+  /** Name a picture in the phone's messages, which Rose may read and the sender may not. */
+  inMessage?: boolean
   /** Press Back right after the share. */
   backAtOnce?: boolean
 }
