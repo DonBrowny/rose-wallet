@@ -60,8 +60,8 @@ export async function readText(path: string): Promise<ReadImage> {
 }
 
 /**
- * A JPEG copy of an image, no wider than `maxWidth` pixels, in the app's cache: move it or delete it. An image that is
- * not wider keeps its size. Throws an ImageReadError, as readText does.
+ * A JPEG copy of an image, no wider than `maxWidth` pixels, in the app's own storage: move it or delete it. The next
+ * start of the app deletes it. An image that is not wider keeps its size. Throws an ImageReadError, as readText does.
  */
 export function shrinkImage(path: string, maxWidth: number): Promise<ImageCopy> {
   return withReader((reader) => reader.shrinkImage(path, maxWidth))

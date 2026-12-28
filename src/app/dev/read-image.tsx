@@ -8,7 +8,7 @@ const ReadImageScreen: typeof import('@/dev/read-image-screen').ReadImageScreen 
   : null
 
 // `rosewallet://dev/read-image` reads an image that is picked there, and shows its text (.maestro/screens/read-image.yaml).
-// With `?run=<run>` it reads the one that `pnpm device:read-image` has put into the app's cache.
+// With `?run=<run>` it reads the one that `pnpm device:read-image` has put into the app's files.
 export default function ReadImageRoute() {
   const { run } = useLocalSearchParams<{ run?: string }>()
 

@@ -2,22 +2,22 @@
 import { Button } from '@/ui/atoms/button/button'
 import { Text } from '@/ui/atoms/text/text'
 import * as DocumentPicker from 'expo-document-picker'
-import { File } from 'expo-file-system'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { copiesLeft, leaveCopy, readImageFile, readImageOfRun, readingMark, type ImageReading } from './read-image-file'
+import {
+  copiesLeft,
+  leaveCopy,
+  readImageFile,
+  readImageOfRun,
+  readingMark,
+  withOwnCopy,
+  type ImageReading,
+} from './read-image-file'
 
 async function pickAnd<T>(work: (uri: string) => Promise<T>): Promise<T | null> {
-  // The copy is in the app's own storage, as a shared image will be.
-  const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true })
-  if (picked.canceled) return null
-  const { uri } = picked.assets[0]
-  try {
-    return await work(uri)
-  } finally {
-    new File(uri).delete()
-  }
+  const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: false })
+  return picked.canceled ? null : withOwnCopy(picked.assets[0].uri, work)
 }
 
 /** Reads the image of a run (`?run=<run>`), or one picked here, and shows what was read. */

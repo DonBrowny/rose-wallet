@@ -1,17 +1,21 @@
 import { ImageReadError } from '@/services/image-reader/image-read-error'
 import { readText, shrinkImage } from '@/services/image-reader/image-reader'
-import { copiesLeft, leaveCopy, readImageFile, readImageOfRun, readingMark } from './read-image-file'
+import { copiesLeft, leaveCopy, readImageFile, readImageOfRun, readingMark, withOwnCopy } from './read-image-file'
 
 jest.mock('@/services/image-reader/image-reader')
 
 const mockFiles = new Map<string, string>()
+// Joins as the library does: a part is text, or a file or folder.
+const mockUri = (parts: (string | { uri: string })[]) =>
+  parts.map((part) => (typeof part === 'string' ? part : part.uri).replace(/\/$/, '')).join('/')
 jest.mock('expo-file-system', () => ({
-  Paths: { cache: 'file:///cache' },
+  Paths: { document: { uri: 'file:///app/files/' } },
   Directory: class {
     uri: string
     constructor(...parts: string[]) {
-      this.uri = parts.join('/')
+      this.uri = mockUri(parts)
     }
+    create() {}
     list() {
       return [...mockFiles.keys()].filter((uri) => uri.startsWith(`${this.uri}/`))
     }
@@ -22,10 +26,15 @@ jest.mock('expo-file-system', () => ({
   File: class {
     uri: string
     constructor(...parts: string[]) {
-      this.uri = parts.join('/')
+      this.uri = mockUri(parts)
     }
     create() {}
-    write(text: string) {
+    async bytes() {
+      return mockFiles.get(this.uri)
+    }
+    async write(text: string) {
+      // As on the device: nothing is there before the promise is done.
+      await new Promise(setImmediate)
       mockFiles.set(this.uri, text)
     }
     delete() {
@@ -34,7 +43,7 @@ jest.mock('expo-file-system', () => ({
   },
 }))
 
-const COPY = '/cache/image-copies/copy.jpg'
+const COPY = '/app/no_backup/image-copies/copy.jpg'
 const box = { x: 1, y: 2, width: 3, height: 4 }
 const image = {
   width: 1080,
@@ -81,12 +90,31 @@ it('counts the copies that nobody took', async () => {
   expect(copiesLeft()).toBe(1)
 })
 
+describe('withOwnCopy', () => {
+  const COPY_OF_PICKED = 'file:///app/files/read-image/picked.image'
+  beforeEach(() => mockFiles.set('content://picked', 'png'))
+
+  it('gives the work a copy in the files of the app, and deletes only that', async () => {
+    const read = await withOwnCopy('content://picked', async (uri) => [uri, mockFiles.get(uri)])
+
+    expect(read).toEqual([COPY_OF_PICKED, 'png'])
+    expect([...mockFiles.keys()]).toEqual(['content://picked'])
+  })
+
+  it('deletes it when the work fails too', async () => {
+    const work = withOwnCopy('content://picked', () => Promise.reject(new Error('a bug')))
+
+    await expect(work).rejects.toThrow('a bug')
+    expect(mockFiles.has(COPY_OF_PICKED)).toBe(false)
+  })
+})
+
 describe('readImageOfRun', () => {
   it('writes what was read beside the image', async () => {
     const reading = await readImageOfRun('run-1')
 
-    expect(readText).toHaveBeenCalledWith('file:///cache/read-image/run-1.image')
-    expect(JSON.parse(mockFiles.get('file:///cache/read-image/run-1.json')!)).toEqual(reading)
+    expect(readText).toHaveBeenCalledWith('file:///app/files/read-image/run-1.image')
+    expect(JSON.parse(mockFiles.get('file:///app/files/read-image/run-1.json')!)).toEqual(reading)
   })
 
   it('refuses a run that is no file name', async () => {

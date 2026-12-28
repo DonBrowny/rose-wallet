@@ -11,7 +11,7 @@ export const readText = jest.fn<Promise<ReadImage>, [path: string]>(async () => 
 }))
 
 export const shrinkImage = jest.fn<Promise<ImageCopy>, [path: string, maxWidth: number]>(async (_, maxWidth) => ({
-  path: '/data/user/0/com.rosewallet.app/cache/image-copies/copy.jpg',
+  path: '/data/user/0/com.rosewallet.app/no_backup/image-copies/copy.jpg',
   width: maxWidth,
   height: Math.round((maxWidth * 2400) / 1080),
 }))

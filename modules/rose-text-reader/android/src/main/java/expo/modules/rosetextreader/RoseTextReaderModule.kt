@@ -29,7 +29,10 @@ private const val MIN_SIDE = 32
 
 private const val JPEG_QUALITY = 85
 
-/** In the app's cache. Whoever asks for a copy moves it or deletes it; each start of the app empties the folder. */
+/**
+ * In the app's storage that is never backed up. Not in its cache: when the phone is short of space, Android empties that
+ * at any moment. Whoever asks for a copy moves it or deletes it, and each start of the app empties the folder.
+ */
 private const val COPIES_FOLDER = "image-copies"
 
 /** Reads the text of an image on the phone, with ML Kit's model for Latin script, which is inside the app. */
@@ -51,7 +54,7 @@ class RoseTextReaderModule : Module() {
       withContext(oneAtATime) { orReject { readText(fileOf(path)) } }
     }
 
-    // A JPEG copy, no wider than maxWidth, in the app's cache.
+    // A JPEG copy, no wider than maxWidth.
     AsyncFunction("shrinkImage") Coroutine { path: String, maxWidth: Int ->
       withContext(oneAtATime) { orReject { shrinkImage(fileOf(path), maxWidth) } }
     }
@@ -102,7 +105,7 @@ class RoseTextReaderModule : Module() {
   private fun linesOf(bitmap: Bitmap): List<Text.Line> =
     Tasks.await(recognizer.value.process(InputImage.fromBitmap(bitmap, 0))).textBlocks.flatMap { it.lines }
 
-  private fun copiesFolder() = File(context.cacheDir, COPIES_FOLDER)
+  private fun copiesFolder() = File(context.noBackupFilesDir, COPIES_FOLDER)
 
   private fun shrinkImage(file: File, maxWidth: Int): Map<String, Any> {
     require(maxWidth > 0) { "maxWidth must be above 0" }

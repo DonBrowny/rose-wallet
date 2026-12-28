@@ -245,7 +245,7 @@ Custom Expo module in `modules/rose-sms-reader/`:
 - **Boxes are in pixels of the image as it is shown**: a photo stored on its side is read upright. Above 8 megapixels it is read at a smaller size, and the boxes are scaled back
 - **Down to the character**: each line, word and character has its box and the model's `confidence`, which is absent (not 0) when the model does not say. The rupee sign is never read as one. Read as a digit, that digit has a very low confidence; left out, the box of the first digit is far too wide, because the sign is in it
 - **A box is not exact**: the first letter of a word can be outside it, and the places of characters inside a word are an estimate. `readings.spec.ts` compares the boxes with where the words are drawn (`tools/receipt-images/drawn`) and names each such place
-- **Copies**: `shrinkImage()` writes to `cache/image-copies`, which each start of the app empties
+- **Copies**: `shrinkImage()` writes to `no_backup/image-copies`, which each start of the app empties. Not to the cache: when the phone is short of space Android empties that at any moment, so an image that is still needed never waits there
 - **Unit tests in Kotlin** (`FileChecksTest.kt`) run with `./gradlew :rose-text-reader:testDebugUnitTest` in `android/`, after a prebuild, and not on CI
 - **Order**: from top to bottom, and lines side by side from left to right (`orderLines()`). ML Kit itself gives them by block
 - **`pnpm device:read-image <file>`** has the dev build read an image and prints the lines and boxes as JSON. It deletes the image from the device afterwards. A real receipt, and what was read in it, never enters the repository

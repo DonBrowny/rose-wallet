@@ -23,7 +23,7 @@ Options:
   --port <port>           The Metro port the dev build runs on. Default 8081.`
 
 /** As READ_IMAGE_FOLDER of src/dev/read-image-file.ts, from the app's data folder. */
-const FOLDER = 'cache/read-image'
+const FOLDER = 'files/read-image'
 
 /** The first bundle load takes 60 to 90 s; a cleared Metro cache longer. */
 const TIMEOUT_MS = 240_000

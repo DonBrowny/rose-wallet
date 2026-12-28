@@ -49,7 +49,7 @@ export interface ReadImage {
 
 /** A smaller copy of an image. */
 export interface ImageCopy {
-  /** A JPEG in the app's cache. */
+  /** A JPEG in the app's own storage. */
   path: string
   width: number
   height: number

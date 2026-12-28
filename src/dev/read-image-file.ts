@@ -6,7 +6,10 @@ import type { ImageReadErrorCode, ReadImage } from '@/types/read-image'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { Directory, File, Paths } from 'expo-file-system'
 
-/** In the app's cache: where `pnpm device:read-image` puts an image, and finds what was read. */
+/**
+ * In the app's files: where `pnpm device:read-image` puts an image, and finds what was read. Not in its cache, which
+ * Android empties at any moment when the emulator is short of space.
+ */
 export const READ_IMAGE_FOLDER = 'read-image'
 export const imageFileName = (run: string) => `${run}.image`
 export const readingFileName = (run: string) => `${run}.json`
@@ -38,9 +41,10 @@ async function readCopy(uri: string): Promise<ImageReading['copy']> {
   }
 }
 
-/** How many smaller copies are left in the cache. The module empties the folder when the app starts. */
+/** How many smaller copies are left. The module empties the folder when the app starts. */
 export function copiesLeft(): number {
-  const folder = new Directory(Paths.cache, 'image-copies')
+  // Beside the app's files: expo-file-system has no name for it.
+  const folder = new Directory(Paths.document.uri.replace(/files\/?$/, 'no_backup'), 'image-copies')
   return folder.exists ? folder.list().length : 0
 }
 
@@ -62,14 +66,28 @@ export async function readImageFile(uri: string): Promise<ImageReading> {
   }
 }
 
-/** Reads the image that `pnpm device:read-image` has put into the cache, and writes what was read beside it. */
+/** Gives the work a copy of a picked file in the app's own storage, as a shared image will be, and deletes it after. */
+export async function withOwnCopy<T>(pickedUri: string, work: (uri: string) => Promise<T>): Promise<T> {
+  const folder = new Directory(Paths.document, READ_IMAGE_FOLDER)
+  if (!folder.exists) folder.create()
+  const copy = new File(folder, 'picked.image')
+  copy.create({ overwrite: true })
+  await copy.write(await new File(pickedUri).bytes())
+  try {
+    return await work(copy.uri)
+  } finally {
+    copy.delete()
+  }
+}
+
+/** Reads the image that `pnpm device:read-image` has put into the app's files, and writes what was read beside it. */
 export async function readImageOfRun(run: string): Promise<ImageReading> {
   // It becomes a file name.
   if (!/^[a-z0-9-]+$/.test(run)) throw new Error(`Not a run: "${run}".`)
-  const folder = [Paths.cache, READ_IMAGE_FOLDER] as const
+  const folder = [Paths.document, READ_IMAGE_FOLDER] as const
   const reading = await readImageFile(new File(...folder, imageFileName(run)).uri)
   const file = new File(...folder, readingFileName(run))
   file.create({ overwrite: true })
-  file.write(JSON.stringify(reading))
+  await file.write(JSON.stringify(reading))
   return reading
 }
