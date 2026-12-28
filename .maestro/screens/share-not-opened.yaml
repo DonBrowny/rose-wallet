@@ -1,0 +1,110 @@
+# Screen test of what Rose can't open (#216): a file that is no image, one over 20 MB, and one that is named by its path and not
+# by a content provider. Each says so, and nothing of it is kept.
+#
+#   pnpm test:screens share-not-opened
+#
+# seed: standard changes-data
+# share: plain-image.png
+appId: com.rosewallet.app
+name: Share what Rose can not open
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+# Not an image.
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      IS_DAMAGED: 'true'
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible:
+      id: 'share-entry-not-opened'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Couldn.t open the screenshot'
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 0}
+- tapOn: 'Close'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+# An image of 21 MB.
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      EXTRA_MEGABYTES: '21'
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible:
+      id: 'share-entry-not-opened'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Couldn.t open the screenshot'
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 0}
+- tapOn: 'Close'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+# A file:// address.
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      AS_FILE: 'true'
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible:
+      id: 'share-entry-not-opened'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Couldn.t open the screenshot'
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 0}
+- tapOn: 'Close'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+# One of 19 MB is taken.
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      EXTRA_MEGABYTES: '19'
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

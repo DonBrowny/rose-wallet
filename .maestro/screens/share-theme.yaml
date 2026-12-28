@@ -1,0 +1,98 @@
+# Screen test of the share sheet's theme (#216): the one in use, in each of the three, and with System the phone's. The phone
+# is in light mode; then the runner puts it in dark mode with the sheet open, and _share-theme-dark.yaml finds the sheet in Dark.
+#
+#   pnpm test:screens share-theme
+#
+# seed: standard changes-data
+# device: night=no
+# then: night=yes _share-theme-dark.yaml
+# share: plain-image.png
+appId: com.rosewallet.app
+name: The share sheet in each theme
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible:
+      id: 'share-theme:light'
+    timeout: 30000
+- runFlow: _share-reading.yaml
+- takeScreenshot: 'share-theme-light'
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: _choose-theme.yaml
+    env:
+      THEME: dark
+- runFlow: _share-other-app.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible:
+      id: 'share-theme:dark'
+    timeout: 30000
+- runFlow: _share-reading.yaml
+- takeScreenshot: 'share-theme-dark'
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: _choose-theme.yaml
+    env:
+      THEME: extraDark
+- runFlow: _share-other-app.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible:
+      id: 'share-theme:extraDark'
+    timeout: 30000
+- runFlow: _share-reading.yaml
+- takeScreenshot: 'share-theme-extra-dark'
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: _choose-system.yaml
+    env:
+      THEME: light
+- runFlow: _share-other-app.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+- assertVisible:
+    id: 'share-theme:light'

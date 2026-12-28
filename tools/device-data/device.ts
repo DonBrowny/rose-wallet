@@ -19,7 +19,7 @@ const READY_TIMEOUT_MS = 240_000
 const RESEND_MS = 15_000
 const SMS_TIMEOUT_MS = 30_000
 
-function adb(serial: string, args: string[], input?: Buffer): string {
+export function adb(serial: string, args: string[], input?: Buffer): string {
   return execFileSync('adb', ['-s', serial, ...args], {
     encoding: 'utf8',
     input,
@@ -29,7 +29,7 @@ function adb(serial: string, args: string[], input?: Buffer): string {
 }
 
 /** A command in the app's data folder, as the app's user. Needs a debug build. */
-function runAs(serial: string, command: string, input?: Buffer): string {
+export function runAs(serial: string, command: string, input?: Buffer): string {
   return adb(serial, ['shell', `run-as ${APP_ID} sh -c '${command}'`], input)
 }
 
@@ -175,26 +175,17 @@ export interface LoadResult {
   migrations: string[]
 }
 
-/**
- * Builds the seed's database, puts it into the app (stopped first), allows SMS access (or takes it away), starts the
- * app on Metro, and waits until the app has run its migrations and saved the seed's settings.
- */
-export async function loadSeed(seed: Seed, { serial, port, at, log = console.log }: LoadOptions): Promise<LoadResult> {
-  await requireMetro(port)
-  const now = deviceClock(serial)
-
+function buildSeed(seed: Seed, { now, at, log }: { now: Date; at?: string; log: (line: string) => void }) {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-wallet-seed-'))
   const file = path.join(workDir, 'seed.db')
   const applied = buildDatabase(file, seed, { now, at })
   const last = applied[applied.length - 1]?.tag ?? 'none'
   log(`Built ${seed.name} at ${last} (${applied.length} migrations), for ${now.toString()}`)
+  return { file, workDir, applied }
+}
 
-  stopApp(serial)
-  // SMS access on, so Home never shows its "SMS access off" banner: a seeded Home is the same whatever an earlier
-  // run left (home-sms-access.yaml denies it, and the banner's "Not now" count lives in the app's settings).
-  // Seeds have no SMS rows, but with access a scan reads the last days of the inbox, so messages an earlier flow got
-  // wait for review again. A seed that must have none starts without access.
-  adb(serial, ['shell', `pm ${seed.smsAccess === false ? 'revoke' : 'grant'} ${APP_ID} ${READ_SMS}`])
+/** Replaces the app's database. The app must be stopped. */
+function putDatabase(serial: string, file: string): void {
   runAs(serial, `mkdir -p ${DB_DIR} && rm -f ${DB_SIDE_FILES.join(' ')}`)
   // `adb shell` passes stdin through, byte for byte (`adb exec-in` with run-as does not).
   const bytes = fs.readFileSync(file)
@@ -203,6 +194,36 @@ export async function loadSeed(seed: Seed, { serial, port, at, log = console.log
   if (onDevice !== createHash('md5').update(bytes).digest('hex')) {
     throw new Error(`The database on the device is not the one built (md5 ${onDevice}).`)
   }
+}
+
+/**
+ * Leaves the app as an update does: stopped, with the seed's database as an older version had it, so its next start has
+ * migrations to run. The app's settings stay.
+ */
+export function leaveUpdated(serial: string, seed: Seed, at: string): void {
+  stopApp(serial)
+  const { file, workDir } = buildSeed(seed, { now: deviceClock(serial), at, log: console.log })
+  putDatabase(serial, file)
+  fs.rmSync(workDir, { recursive: true, force: true })
+}
+
+/**
+ * Builds the seed's database, puts it into the app (stopped first), allows SMS access (or takes it away), starts the
+ * app on Metro, and waits until the app has run its migrations and saved the seed's settings.
+ */
+export async function loadSeed(seed: Seed, { serial, port, at, log = console.log }: LoadOptions): Promise<LoadResult> {
+  await requireMetro(port)
+  const now = deviceClock(serial)
+
+  const { file, workDir, applied } = buildSeed(seed, { now, at, log })
+
+  stopApp(serial)
+  // SMS access on, so Home never shows its "SMS access off" banner: a seeded Home is the same whatever an earlier
+  // run left (home-sms-access.yaml denies it, and the banner's "Not now" count lives in the app's settings).
+  // Seeds have no SMS rows, but with access a scan reads the last days of the inbox, so messages an earlier flow got
+  // wait for review again. A seed that must have none starts without access.
+  adb(serial, ['shell', `pm ${seed.smsAccess === false ? 'revoke' : 'grant'} ${APP_ID} ${READ_SMS}`])
+  putDatabase(serial, file)
   fs.rmSync(workDir, { recursive: true, force: true })
 
   adb(serial, ['reverse', `tcp:${port}`, `tcp:${port}`])

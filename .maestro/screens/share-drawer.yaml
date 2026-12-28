@@ -1,0 +1,43 @@
+# Screen test of Rose in Android's own share drawer (#216): a dev-only screen shares an image, Rose Wallet is in the drawer with
+# its name, and a tap on it opens the sheet over the app that shared.
+#
+#   pnpm test:screens share-drawer
+#
+# seed: standard changes-data
+appId: com.rosewallet.app
+name: Pick Rose in the share drawer
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet://dev/receipt?app=gpay&drawer=1'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-share'
+    timeout: 15000
+- tapOn:
+    id: 'receipt-share'
+- extendedWaitUntil:
+    notVisible:
+      id: 'receipt-share'
+    timeout: 10000
+# The drawer opens at half height, and Rose can be under its fold.
+- scrollUntilVisible:
+    element: 'Rose Wallet'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 'share-drawer'
+- tapOn: 'Rose Wallet'
+- extendedWaitUntil:
+    visible:
+      id: 'share-entry-reading'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'share-drawer-sheet'
+- tapOn: 'Cancel'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt:gpay'
+    timeout: 10000

@@ -12,6 +12,7 @@
 // One with a `# files: <folder>` line gets the files of .maestro/files/<folder> in the device's Downloads first.
 // One with a `# sms: <name>` line gets the messages of .maestro/sms/<name>.json sent to the emulator first;
 // with `while-open` after the name, the flow has them sent itself, while the app is open.
+// One with a `# share: <file>` line can share that image of .maestro/files/screenshots with Rose, as another app would.
 // One with a `# device:` or `# then:` line gets those settings of the emulator, which are put back after it.
 // One with a `# keyboard: free` line fails when the keyboard app still holds a text field at its end (keyboard-session.ts).
 import { spawn } from 'child_process'
@@ -47,6 +48,7 @@ import {
   flowDevice,
   flowFiles,
   flowSeed,
+  flowShare,
   flowSms,
   flowThen,
   groupFlowsBySeed,
@@ -54,16 +56,20 @@ import {
   maestroArgs,
   MAESTRO_JOBS,
   selectFlows,
+  shareLineProblem,
   smsLineProblem,
   type FlowGroup,
   type MaestroJob,
   type MaestroRun,
 } from './maestro-cli'
+import { shareHandler } from './share-image'
+import { startShareServer } from './share-server'
 import { startSmsServer } from './sms-server'
 import { requireBaselineStatusBar } from './status-bar'
 
 const REPO_ROOT = path.resolve(__dirname, '../..')
 const MAESTRO_DIR = path.join(REPO_ROOT, '.maestro')
+const SCREENSHOTS_DIR = path.join(MAESTRO_DIR, 'files', 'screenshots')
 const BASELINES_DIR = path.join(MAESTRO_DIR, 'visual', 'baselines')
 
 const USAGE = `Usage:
@@ -77,6 +83,7 @@ A screen flow with a "# seed: <name>" line runs on that seed, loaded first: this
 One with a "# files: <folder>" line gets the files of .maestro/files/<folder> in the device's Downloads first.
 One with a "# sms: <name>" line gets the messages of .maestro/sms/<name>.json sent to the emulator first;
 with "while-open" after the name, the flow has them sent itself, while the app is open.
+One with a "# share: <file>" line can share that image of .maestro/files/screenshots with Rose, as another app would.
 One with a "# device: night=yes nav=threebutton" line gets those settings of the emulator, put back after it. A
 "# then: font=1.3 _second.yaml" line changes more once the flow has passed, then runs the second flow.
 One with a "# keyboard: free" line fails when the keyboard app still holds a text field at its end.
@@ -127,7 +134,7 @@ function runScreenFlows(
   jobDir: string,
   flows: string[],
   outputDir: string,
-  options: Pick<MaestroRun, 'serial' | 'port' | 'smsUrl'>
+  options: Pick<MaestroRun, 'serial' | 'port' | 'smsUrl' | 'shareUrl'>
 ): Promise<number> {
   const name = flows.length === 1 ? path.basename(flows[0], '.yaml') : `${path.basename(flows[0], '.yaml')}-and-more`
   const testOutputDir = path.join(outputDir, name)
@@ -181,9 +188,25 @@ async function runGroup(
   const live = sms.find(({ whileOpen }) => whileOpen)
   const server =
     live && (await startSmsServer(readSmsSet(live.set), (message) => sendSms(resolveSerial(serial), [message])))
+  // So does one that shares (shareLineProblem).
+  const sharing =
+    group.seed && headers.some((content) => flowShare(content).length)
+      ? shareHandler({ serial: resolveSerial(serial), imagesDir: SCREENSHOTS_DIR, seed: findSeed(group.seed) })
+      : undefined
+  const shareServer = sharing && (await startShareServer(sharing.answer))
   const flowStatus = await cleaningUp(
-    () => server?.close(),
-    () => runScreenFlows(jobDir, group.flows, outputDir, { serial: device, port, smsUrl: server?.url })
+    () => {
+      server?.close()
+      shareServer?.close()
+      sharing?.cleanUp()
+    },
+    () =>
+      runScreenFlows(jobDir, group.flows, outputDir, {
+        serial: device,
+        port,
+        smsUrl: server?.url,
+        shareUrl: shareServer?.url,
+      })
   )
   // A flow with this line runs alone (keyboardLineProblem).
   const isKeyboardRead = flowStatus === 0 && headers.some(flowKeyboardFree)
@@ -213,12 +236,18 @@ async function runThen(
 async function runScreens(jobDir: string, flows: string[], serial: string | undefined, port: number) {
   const contents = flows.map((name) => ({ name, content: fs.readFileSync(path.join(jobDir, name), 'utf8') }))
   const problems = contents.flatMap(({ name, content }) =>
-    [smsLineProblem, deviceLineProblem, keyboardLineProblem].flatMap((problem) => problem(name, content) ?? [])
+    [smsLineProblem, shareLineProblem, deviceLineProblem, keyboardLineProblem].flatMap(
+      (problem) => problem(name, content) ?? []
+    )
   )
   if (problems.length) throw new Error(problems.join('\n'))
   // Before anything is sent to the device: each try would add the messages to its inbox again.
   if (contents.some(({ content }) => flowSeed(content))) await requireMetro(port)
 
+  const missing = contents
+    .flatMap(({ content }) => flowShare(content))
+    .filter((file) => file !== 'screen' && !fs.existsSync(path.join(SCREENSHOTS_DIR, file)))
+  if (missing.length) throw new Error(`Not in .maestro/files/screenshots: ${missing.join(', ')}`)
   const folders = [...new Set(contents.flatMap(({ content }) => flowFiles(content)))]
   for (const folder of folders) {
     const names = pushFiles(resolveSerial(serial), path.join(MAESTRO_DIR, 'files', folder))

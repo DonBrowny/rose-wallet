@@ -1,0 +1,57 @@
+# Screen test of the made-up receipts (#216), for the flows that need one with today's date: the link draws Google Pay's or
+# BHIM's layout, all of it on one screen, the runner takes a picture of it, and shares that over another app.
+#
+#   pnpm test:screens share-receipt
+#
+# seed: standard changes-data
+# share: screen
+appId: com.rosewallet.app
+name: Share a made-up receipt of today
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet://dev/receipt?app=gpay&to=Book%20Nook&amount=1480'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt:gpay'
+    timeout: 15000
+- assertVisible: 'To Book Nook'
+- assertVisible: '₹1,480'
+- assertVisible: 'UPI reference number'
+- assertVisible: 'Google Pay'
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: picture
+      SHARE_URL: ${SHARE_URL}
+- takeScreenshot: 'share-receipt-gpay'
+- openLink: 'rosewallet://dev/receipt?app=bhim&to=Book%20Nook&amount=480.5&daysAgo=1'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt:bhim'
+    timeout: 15000
+- assertVisible: 'Paid'
+- assertVisible: '₹480.50'
+- assertVisible: 'Transaction ID'
+- assertVisible: 'UPI Help'
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: picture
+      SHARE_URL: ${SHARE_URL}
+- takeScreenshot: 'share-receipt-bhim'
+- runFlow: _share-other-app.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: screen
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

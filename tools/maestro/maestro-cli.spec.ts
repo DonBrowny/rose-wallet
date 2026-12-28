@@ -6,12 +6,14 @@ import {
   flowDevice,
   flowFiles,
   flowSeed,
+  flowShare,
   flowSms,
   flowThen,
   groupFlowsBySeed,
   isBaselineName,
   maestroArgs,
   selectFlows,
+  shareLineProblem,
   smsLineProblem,
 } from './maestro-cli'
 
@@ -66,6 +68,43 @@ describe('maestroArgs', () => {
       '/tmp/out',
       'a.yaml',
     ])
+  })
+})
+
+describe('a share line', () => {
+  const flow = (...header: string[]) => `${header.join('\n')}\n---\n# share: in-the-steps.png\n- tapOn: x`
+
+  it('names the images, of the header only', () => {
+    expect(flowShare(flow('# share: a.png'))).toEqual(['a.png'])
+    expect(flowShare(flow('# share: a.png,screen'))).toEqual(['a.png', 'screen'])
+    expect(flowShare(flow('# seed: empty'))).toEqual([])
+  })
+
+  it('needs a seed of its own, so that the flow runs alone', () => {
+    expect(shareLineProblem('a.yaml', flow('# share: a.png', '# seed: empty changes-data'))).toBeUndefined()
+    expect(shareLineProblem('a.yaml', flow('# seed: empty'))).toBeUndefined()
+    const problem = 'a.yaml: a "# share:" line needs "# seed: <name> changes-data".'
+    expect(shareLineProblem('a.yaml', flow('# share: a.png', '# seed: empty'))).toBe(problem)
+    expect(shareLineProblem('a.yaml', flow('# share: a.png'))).toBe(problem)
+  })
+
+  it('tells the flow where to ask for a share', () => {
+    expect(maestroArgs({ flows: ['a.yaml'], shareUrl: 'http://127.0.0.1:5001' })).toEqual([
+      'test',
+      '-e',
+      'SHARE_URL=http://127.0.0.1:5001',
+      'a.yaml',
+    ])
+  })
+
+  it('is in no flow with a problem, and names images that are there', () => {
+    const dir = path.join(__dirname, '../../.maestro/screens')
+    for (const name of fs.readdirSync(dir).filter((file) => file.endsWith('.yaml'))) {
+      const content = fs.readFileSync(path.join(dir, name), 'utf8')
+      expect(shareLineProblem(name, content)).toBeUndefined()
+      for (const file of flowShare(content).filter((image) => image !== 'screen'))
+        expect(fs.existsSync(path.join(__dirname, '../../.maestro/files/screenshots', file))).toBe(true)
+    }
   })
 })
 

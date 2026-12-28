@@ -1,0 +1,21 @@
+# The share sheet is closed: the app that shared is in front, as it was. No image is left in Rose's cache, and Recents
+# shows Rose once.
+appId: com.rosewallet.app
+name: The share sheet is closed
+# SHARE_URL comes from runFlow's env.
+---
+- extendedWaitUntil:
+    notVisible:
+      id: 'share-entry-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Search settings'
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.front === 'com.android.settings'}
+- assertTrue: ${output.share.copies === 0}
+- assertTrue: ${output.share.recents === 1}
