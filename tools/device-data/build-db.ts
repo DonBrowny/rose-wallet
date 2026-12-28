@@ -135,7 +135,7 @@ export function insertSeed(db: DatabaseSync, data: SeedData, now: Date): void {
           source_id: txn.source === 'statement' ? (txn.statementId ?? null) : null,
           bank: txn.bank ?? null,
           account: txn.account ?? null,
-          ref_number: null,
+          ref_number: txn.ref ?? null,
           parent_id: null,
           is_transfer: txn.isTransfer ? 1 : 0,
           deleted_at: txn.deleted ? at : null,

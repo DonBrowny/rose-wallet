@@ -53,6 +53,8 @@ export interface SeedTransaction {
   statementId?: number
   bank?: string
   account?: string
+  /** The reference of the payment, as Rose keeps it: digits, without zeros in front. */
+  ref?: string
   isTransfer?: boolean
   /** Soft-deleted (transactions.deleted_at), at the same moment as `at`. */
   deleted?: boolean

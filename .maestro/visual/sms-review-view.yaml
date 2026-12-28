@@ -683,3 +683,45 @@ tags:
       STORY: organisms-smsreviewview--skipped-not-scanned
       THEME: extraDark
       CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--added-and-already-in-rose in light
+    env:
+      STORY: organisms-smsreviewview--added-and-already-in-rose
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--added-and-already-in-rose in dark
+    env:
+      STORY: organisms-smsreviewview--added-and-already-in-rose
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--added-and-already-in-rose in extraDark
+    env:
+      STORY: organisms-smsreviewview--added-and-already-in-rose
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--already-in-rose in light
+    env:
+      STORY: organisms-smsreviewview--already-in-rose
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--already-in-rose in dark
+    env:
+      STORY: organisms-smsreviewview--already-in-rose
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--already-in-rose in extraDark
+    env:
+      STORY: organisms-smsreviewview--already-in-rose
+      THEME: extraDark
+      CROP: sms-review-frame
