@@ -85,7 +85,7 @@ describe('the wording of the app', () => {
     'Before importing',
     'Add expenses from an Excel or CSV statement',
     'Excel or CSV, read on this phone',
-    'Messages and payment screenshots are read on this phone. They are stored encrypted and never leave it.',
+    'Messages and payment screenshots are read on this phone and stored encrypted.',
     'Everything is stored on this phone. Export it as a CSV file or delete it at any moment.',
     'Stored only on this phone — yours to export or wipe',
     'no network permission',

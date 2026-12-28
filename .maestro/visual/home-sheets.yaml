@@ -7,6 +7,7 @@ name: Home sheets looks
 tags:
   - visual
 ---
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-addexpensesheet--open in light

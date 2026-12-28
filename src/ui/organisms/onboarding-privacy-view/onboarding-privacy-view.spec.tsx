@@ -11,7 +11,7 @@ describe('OnboardingPrivacyView', () => {
 
     expect(screen.getByRole('header', { name: 'Nothing\nleaves this\nphone.' })).toBeTruthy()
     expect(
-      screen.getByText(/Messages and payment screenshots are read on this phone\. They are stored encrypted/)
+      screen.getByText(/Messages and payment screenshots are read on this phone and stored encrypted\./)
     ).toBeTruthy()
     expect(screen.getByText(/Export it as a CSV file or delete it at any moment\./)).toBeTruthy()
     expect(screen.getByText('No internet permission requested')).toBeTruthy()
