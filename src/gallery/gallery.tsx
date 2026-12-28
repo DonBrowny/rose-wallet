@@ -5,7 +5,7 @@ import { Pressable, Text } from 'react-native'
 import StorybookUIRoot, { createStorybookUI, storyExists } from '../../.rnstorybook'
 import { styles } from './gallery.styles'
 import { readGalleryLink, selectionForLink, type GalleryLinkParams, type GallerySelection } from './gallery-link'
-import { setGalleryTheme } from './theme-switch'
+import { useThemeInPlace } from './use-theme-in-place'
 
 // The component gallery: on-device Storybook. Only the dev-only route `/gallery` loads this file.
 // `story` and `theme` come from a deep link: `rosewallet://gallery?story=<storyId>&theme=<themeName>`.
@@ -32,12 +32,7 @@ export function Gallery({ story, theme }: GalleryLinkParams) {
     [selectionKey, initialStoryId]
   )
 
-  const linkTheme = link.theme
-  useEffect(() => {
-    if (linkTheme) {
-      setGalleryTheme(linkTheme)
-    }
-  }, [linkTheme, selectionKey])
+  const isThemeInPlace = useThemeInPlace(link.theme, selectionKey)
 
   const problems = link.problems.join('\n')
   const [dismissedProblems, setDismissedProblems] = useState<string>()
@@ -51,7 +46,7 @@ export function Gallery({ story, theme }: GalleryLinkParams) {
     <>
       {/* Made in render on purpose: Storybook takes the story to open only when its UI is created. */}
       {/* eslint-disable-next-line react-hooks/static-components -- a new UI for each link, see StorybookUI above */}
-      <StorybookUI />
+      {isThemeInPlace ? <StorybookUI /> : null}
       {problems && problems !== dismissedProblems ? (
         <Pressable
           testID='gallery-link-problem'

@@ -1,6 +1,11 @@
 # Visual test of the sheet of a shared payment screenshot (#215), open, in each of its states against its baselines: the
 # whole panel, with the buttons at its foot.
 #
+# The app starts again after every fifth story. Each story opened by a link leaves some 15 MB behind in the gallery, and
+# after about 50 of them the emulator (2 GB) was out of memory. Android then ended its launcher, again and again, which
+# draws the navigation bar: without the bar the sheet sits 24 dp lower, and the picture failed at another story in each
+# run (#232).
+#
 #   pnpm test:visual screenshot-sheet           compare
 #   pnpm test:visual:update screenshot-sheet    record the baselines again (after an intended change)
 appId: com.rosewallet.app
@@ -114,6 +119,7 @@ tags:
       STORY: organisms-screenshotsheet--check-long
       THEME: extraDark
       CROP: screenshot-sheet-background
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check-editing-amount in light
@@ -219,6 +225,7 @@ tags:
       STORY: organisms-screenshotsheet--already-recorded-deleted
       THEME: extraDark
       CROP: screenshot-sheet-background
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-recorded-long in light
@@ -324,6 +331,7 @@ tags:
       STORY: organisms-screenshotsheet--pending
       THEME: extraDark
       CROP: screenshot-sheet-background
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--received in light
@@ -429,6 +437,7 @@ tags:
       STORY: organisms-screenshotsheet--already-in-rose-typed
       THEME: extraDark
       CROP: screenshot-sheet-background
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-in-rose-from-screenshot in light
