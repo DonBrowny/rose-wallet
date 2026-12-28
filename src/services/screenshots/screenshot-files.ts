@@ -46,13 +46,20 @@ export async function withNewScreenshotFile(
   }
 }
 
-/** The image, or null when the file is gone or cannot be read. */
+/**
+ * The image. Null when it can never be read again: the file is gone, or its bytes were read and cannot be decrypted.
+ * Throws when it only could not be read this time, as with too little memory.
+ */
 export async function readScreenshotFile(name: string): Promise<Buffer | null> {
+  const file = screenshotFile(name)
+  let bytes: Uint8Array
   try {
-    return tryDecryptBytes(await screenshotFile(name).bytes())
-  } catch {
-    return null
+    bytes = await file.bytes()
+  } catch (error) {
+    if (!file.exists) return null
+    throw error
   }
+  return tryDecryptBytes(bytes)
 }
 
 export function hasScreenshotFile(name: string): boolean {
