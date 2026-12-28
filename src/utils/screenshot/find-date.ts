@@ -1,4 +1,4 @@
-import type { ImageLine } from '@/types/read-image'
+import type { ImageLine, ImageWord } from '@/types/read-image'
 import { isDoubtful, lineBelow, withZeros } from './receipt-text'
 
 export interface FoundDate {
@@ -25,6 +25,8 @@ const TIME = /\b(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*([ap])\.?m\b\.?)?/i
 const REST = /^[\s,]*(?:\d{1,2}:\d{2}\s*)?(?:[ap]\.?m\.?)?$/i
 
 const NOON = 12
+/** UPI began in 2016. */
+const FIRST_YEAR = 2016
 
 interface Day {
   day: number
@@ -83,8 +85,20 @@ function nearestInThePast(day: Day, time: Time | null, now: Date): Date | null {
   return null
 }
 
-const hasDoubtfulDigit = (line: ImageLine) =>
-  line.words.flatMap((word) => word.characters).some((character) => /\d/.test(character.text) && isDoubtful(character))
+/**
+ * Whether a character is in doubt that the date depends on: a digit, the letters that part one month from another
+ * ("Jan" and "Jun", but not the v of "Nov"), or the first letter of am and pm. Not the "th" of a day.
+ */
+function isInDoubt({ text, characters }: ImageWord): boolean {
+  if (/^[ap]\.?m/i.test(text)) return characters.length > 0 && isDoubtful(characters[0])
+  if (/\d/.test(text)) return characters.some((character) => /\d/.test(character.text) && isDoubtful(character))
+  const month = text.slice(0, 3).toLowerCase()
+  if (!MONTHS.includes(month)) return false
+  const isSure = (at: number) => !characters[at] || !isDoubtful(characters[at])
+  return MONTHS.some(
+    (other) => other !== month && [...other].every((letter, at) => letter === month[at] || !isSure(at))
+  )
+}
 
 function dateAt(line: ImageLine, lines: readonly ImageLine[], now: Date) {
   const own = withZeros(line.text)
@@ -102,15 +116,17 @@ function dateAt(line: ImageLine, lines: readonly ImageLine[], now: Date) {
   const time = timeIn(timeText)
   const date = day.year === null ? nearestInThePast(day, time, now) : instant(day.year, day, time)
   if (!date) return null
+  const isAnyInDoubt = parts.some((part) => part.words.some(isInDoubt))
   return {
     date,
-    isCertain: time !== null && time.isCertain && date <= now && !parts.some(hasDoubtfulDigit),
+    isCertain: time !== null && time.isCertain && date <= now && date.getFullYear() >= FIRST_YEAR && !isAnyInDoubt,
     // A line with nothing else, and not a sentence that names a day.
     isAlone: /^[\s,•·|-]*(?:(?:on|at)\b[\s,]*)*$/i.test(timeText.replace(TIME, ' ')),
   }
 }
 
-/** The day and the time of the payment. A later one than `now` is not certain, nor is one of two different ones. */
+/** The day and the time of the payment. A later one than `now` is not certain, nor one before UPI,
+ * nor one of two different ones. */
 export function findDate(lines: readonly ImageLine[], now: Date): FoundDate | null {
   const every = lines.flatMap((line) => dateAt(line, lines, now) ?? [])
   const alone = every.filter((found) => found.isAlone)

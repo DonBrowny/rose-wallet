@@ -16,6 +16,10 @@ describe('findStatus', () => {
     ['Payment failed', 'failed'],
     ['Declined', 'failed'],
     ['Your payment was not completed.', 'failed'],
+    ['Payment could not be completed', 'failed'],
+    ['Transaction declined by bank', 'failed'],
+    ['Payment not yet completed', 'pending'],
+    ['Payment yet to be completed', 'pending'],
     ['Transaction is pending', 'pending'],
     ['Processing', 'pending'],
   ])('"%s"', (text, status) => {
@@ -30,6 +34,19 @@ describe('findStatus', () => {
     'Pay again',
   ])('"%s" says none', (text) => {
     expect(statusIn(text)).toBeNull()
+  })
+
+  it('is not certain of a completed one when any line speaks of trouble, also in the middle of a sentence', () => {
+    for (const text of [
+      'Refund initiated',
+      'Bank is processing the payment',
+      'It was not',
+      'Try again',
+      "It didn't work",
+    ]) {
+      expect(statusIn('Completed', text)).toEqual(['completed', false, 'Completed'])
+    }
+    expect(statusIn('Completed', 'Payment failed. Money will be refunded')?.slice(0, 2)).toEqual(['failed', false])
   })
 
   it('goes by what did not happen, and is not certain', () => {

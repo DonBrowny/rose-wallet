@@ -82,16 +82,16 @@
     },
     {
       "text": "45",
-      "box": { "x": 422, "y": 551, "width": 230, "height": 112 },
-      "confidence": 0.811,
+      "box": { "x": 430, "y": 551, "width": 223, "height": 112 },
+      "confidence": 0.785,
       "words": [
         {
           "text": "45",
-          "box": { "x": 422, "y": 551, "width": 230, "height": 112 },
-          "confidence": 0.811,
+          "box": { "x": 430, "y": 551, "width": 223, "height": 112 },
+          "confidence": 0.785,
           "characters": [
-            { "text": "4", "box": { "x": 422, "y": 551, "width": 184, "height": 112 }, "confidence": 0.68 },
-            { "text": "5", "box": { "x": 621, "y": 551, "width": 31, "height": 112 }, "confidence": 0.941 }
+            { "text": "4", "box": { "x": 430, "y": 551, "width": 166, "height": 112 }, "confidence": 0.652 },
+            { "text": "5", "box": { "x": 618, "y": 551, "width": 35, "height": 112 }, "confidence": 0.918 }
           ]
         }
       ]

@@ -1,5 +1,12 @@
-import { writtenAmount, writtenReading, type SignAs, type WrittenLine } from '@/test-utils/written-reading'
-import type { ImageBox, ReadImage } from '@/types/read-image'
+import {
+  across,
+  lineOf,
+  writtenAmount,
+  writtenReading,
+  type SignAs,
+  type WrittenLine,
+} from '@/test-utils/written-reading'
+import type { ImageBox, ImageCharacter, ReadImage } from '@/types/read-image'
 import { extractReferenceNumber } from '@/utils/transaction-identity/extract-reference-number'
 import { normalizeReferenceNumber } from '@/utils/transaction-identity/normalize-reference-number'
 import * as fs from 'fs'
@@ -25,9 +32,9 @@ function holds(outer: ImageBox, inner: ImageBox): boolean {
 const SAMPLES = [
   {
     name: 'masked/gpay-person',
-    asRead: '6,350',
+    asRead: '4,604',
     app: 'gpay',
-    amount: 6350,
+    amount: 4604,
     merchant: 'Chandrasekara Prakash',
     date: new Date(2025, 8, 18, 18, 52),
     reference: '528907241963',
@@ -36,9 +43,9 @@ const SAMPLES = [
   },
   {
     name: 'masked/gpay-business',
-    asRead: '35',
+    asRead: '94',
     app: 'gpay',
-    amount: 35,
+    amount: 94,
     merchant: 'COASTAL RADIO CLUB PRIVATE',
     date: new Date(2025, 9, 15, 16, 38),
     reference: '528916350847',
@@ -47,9 +54,9 @@ const SAMPLES = [
   },
   {
     name: 'masked/bhim-person',
-    asRead: '7483.00',
+    asRead: '7645.00',
     app: 'bhim',
-    amount: 483,
+    amount: 645,
     merchant: 'Murugesan',
     date: new Date(2025, 9, 13, 18, 41),
     reference: '63274195508',
@@ -58,9 +65,9 @@ const SAMPLES = [
   },
   {
     name: 'masked/bhim-shop',
-    asRead: '7695.00',
+    asRead: '7684.00',
     app: 'bhim',
-    amount: 695,
+    amount: 684,
     merchant: 'NEW ORCHID PAPERS FOR SCHOOL',
     date: new Date(2025, 8, 16, 15, 27),
     reference: '52396018274',
@@ -109,7 +116,7 @@ const SAMPLES = [
     date: new Date(2026, 10, 18, 17, 26),
     reference: '52630918427',
     bank: 'Bank Of Baroda',
-    isSure: true,
+    isSure: false,
   },
 ]
 
@@ -122,7 +129,7 @@ describe.each(SAMPLES)('the reading $name', ({ name, asRead, isSure, ...expected
     expect(payment).toMatchObject({ ...expected, status: 'completed', direction: 'paid', account: '4321' })
   })
 
-  it(isSure ? 'is sure' : 'is not sure, for the sign was read as a digit', () => {
+  it(isSure ? 'is sure' : 'is not sure of the amount', () => {
     expect(payment.doubts).toEqual(isSure ? [] : ['amount'])
     expect(payment.isSure).toBe(isSure)
   })
@@ -157,6 +164,71 @@ describe.each(SAMPLES)('the reading $name', ({ name, asRead, isSure, ...expected
     const digits = expected.reference.padStart(12, '0')
     expect(payment.reference).toBe(extractReferenceNumber(`Rs.45 debited. UPI Ref No ${digits}.`))
     expect(payment.reference).toBe(normalizeReferenceNumber(`0000${digits}`))
+  })
+})
+
+// A device test shares the made-up ones, so they have to stand for the real ones.
+it.each([
+  ['rose-test-gpay-person', 'masked/gpay-person'],
+  ['rose-test-gpay-business', 'masked/gpay-business'],
+  ['rose-test-bhim-person', 'masked/bhim-person'],
+  ['rose-test-bhim-shop', 'masked/bhim-shop'],
+])('%s gets the answer that %s gets', (madeUp, real) => {
+  const answerTo = (name: string) => {
+    const { app, status, direction, doubts, isSure } = readPayment(readingOf(name), NOW)!
+    return { app, status, direction, doubts, isSure }
+  }
+  expect(answerTo(madeUp)).toEqual(answerTo(real))
+})
+
+describe('the real readings, changed', () => {
+  /** The amount of a reading with other characters. */
+  function withAmount(name: string, change: (characters: ImageCharacter[]) => ImageCharacter[]): ReadImage {
+    const image = readingOf(name)
+    const lines = image.lines.map((line) =>
+      line.box.height > 85
+        ? lineOf(change(line.words[0].characters).map((each) => ({ ...each, confidence: 0.8 })))
+        : line
+    )
+    return { ...image, lines }
+  }
+
+  it.each(['masked/bhim-person', 'masked/bhim-shop'])('%s is sure once its sign is left out', (name) => {
+    const image = withAmount(name, ([sign, first, ...others]) => [
+      { ...first, box: across(sign.box, first.box) },
+      ...others,
+    ])
+    expect(readPayment(image, NOW)?.doubts).toEqual([])
+  })
+
+  it.each(['masked/bhim-person', 'masked/bhim-shop'])(
+    '%s is never sure with its sign as a digit, however sure that digit is',
+    (name) => {
+      expect(
+        readPayment(
+          withAmount(name, (characters) => characters),
+          NOW
+        )?.doubts
+      ).toEqual(['amount'])
+    }
+  )
+
+  it.each([
+    ['17', 110, [173, 65]],
+    ['1,375', 126, [173, 31, 84, 76, 70]],
+  ])('Google Pay’s with "%s", a 1 too few, is not sure', (text, height, widths) => {
+    let x = Math.round((1080 - widths.reduce((sum, width) => sum + width)) / 2)
+    const characters = [...text].map((character, i) => {
+      const box = { x, y: 602, width: widths[i], height }
+      x += widths[i]
+      return { text: character, box, confidence: 0.8 }
+    })
+    expect(
+      readPayment(
+        withAmount('masked/gpay-person', () => characters),
+        NOW
+      )?.doubts
+    ).toEqual(['amount'])
   })
 })
 
@@ -213,7 +285,7 @@ function written(app: WrittenLine[], { amount, sign = 'left out', change = {}, m
     return other === null ? [] : [{ ...line, ...other }]
   })
   const large = amount
-    ? [writtenAmount(amount, sign, { y: app === BHIM ? 557 : 602, height: app === BHIM ? 92 : 111 })]
+    ? [app === BHIM ? writtenAmount('bhim', amount, sign, { y: 557 }) : writtenAmount('gpay', amount, sign, { y: 602 })]
     : []
   return writtenReading([...lines, ...more, ...large], 3000)
 }
@@ -281,7 +353,16 @@ describe('what no real sample shows, written by hand', () => {
   })
 
   it('a remark that says "Pending" or names a day is the user’s', () => {
-    for (const text of ['Pending', 'Rent of 1 Dec 2026', 'Received']) {
+    for (const text of [
+      'Pending',
+      'Failed',
+      'Rent of 1 Dec 2026',
+      'Received',
+      'Received from Asha',
+      'Payment received from Asha',
+      'Transaction ID',
+      'To: Ravi',
+    ]) {
       expect(read(BHIM, { change: { 'NO REMARK': { text } } })).toMatchObject({
         status: 'completed',
         direction: 'paid',
@@ -289,6 +370,58 @@ describe('what no real sample shows, written by hand', () => {
         isSure: true,
       })
     }
+  })
+
+  it('a remark of more lines, or with 12 digits, is the user’s too', () => {
+    const more = [{ text: 'Payment failed', y: 1295, x: 594 }]
+    expect(read(BHIM, { change: { 'NO REMARK': { text: 'UTR 609218852764' } }, more })).toMatchObject({
+      reference: '63517240988',
+      status: 'completed',
+      isSure: true,
+    })
+  })
+
+  it.each([
+    'Payment could not be completed',
+    'Your payment was not successful',
+    'Payment not yet completed',
+    'Payment yet to be completed',
+    "Payment isn't complete",
+    'Payment isn’t complete',
+    'Payment not done',
+    'Unable to complete the payment',
+  ])('"%s" in place of "Completed" is never completed', (text) => {
+    const payment = readPayment(written(GOOGLE_PAY, { amount: '1,250', change: { Completed: { text } } }), NOW)
+    expect(payment?.status).not.toBe('completed')
+    expect(payment?.isSure).not.toBe(true)
+  })
+
+  it.each([
+    'Transaction declined by bank',
+    'Payment failed. Money will be refunded',
+    'Refund initiated',
+    'Bank is processing the payment',
+    'Waiting for the receiver’s bank',
+    'If the payment fails, it will be refunded',
+  ])('"%s" beside "Completed" makes it unsure', (text) => {
+    const more = [{ text, y: 1390, x: 210 }]
+    expect(read(GOOGLE_PAY, { more }).doubts).toContain('status')
+    expect(read(BHIM, { more: [{ text, y: 2200, x: 242 }] }).doubts).toContain('status')
+  })
+
+  it('"Credited account" beside "Paid" in BHIM is no sure spend', () => {
+    const payment = read(BHIM, { change: { 'Debited account': { text: 'Credited account' } } })
+    expect(payment.doubts).toContain('direction')
+  })
+
+  it('is not sure when the repeated amount of Google Pay is there and can’t be read', () => {
+    const more = [{ text: 'Payment of zAS completed', y: 1390, x: 210 }]
+    expect(read(GOOGLE_PAY, { more }).doubts).toEqual(['amount'])
+  })
+
+  it('is not sure of a merchant whose letters are in doubt', () => {
+    const change = { 'To Asha Traders': { confidence: 0.2 } }
+    expect(read(GOOGLE_PAY, { change })).toMatchObject({ merchant: 'Asha Traders', doubts: ['merchant'] })
   })
 
   it('paise in Google Pay are read and never sure', () => {
