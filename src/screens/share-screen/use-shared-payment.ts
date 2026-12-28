@@ -59,6 +59,8 @@ interface Actor {
   isGone: () => boolean
   /** Asked right before a write, and right after it. */
   mayWrite: () => boolean
+  /** What it did is saved, and the sheet says so now. */
+  onDone?: () => void
 }
 
 interface SharedPaymentOptions {
@@ -68,6 +70,8 @@ interface SharedPaymentOptions {
   isReady: boolean
   /** Rose may add or change something before the user has said anything. */
   canActAlone: boolean
+  /** Rose did, and the sheet says so. */
+  onActedAlone: () => void
   /** The user answered something. */
   onTouched: () => void
   /** What Rose knows could not be read: why. */
@@ -80,10 +84,10 @@ interface SharedPaymentOptions {
  * user has seen nothing of it. What the user asked for goes on, unless they tap Cancel.
  *
  * Any app can share an image, again and again, or cover the window. So Rose does something by itself only while the app
- * is in front, and not in a sheet that took the place of one nobody touched. Otherwise the user checks the payment.
+ * is in front, and not after a sheet that nobody answered (untouched-sheet.ts). Otherwise the user checks the payment.
  */
 export function useSharedPayment(options: SharedPaymentOptions) {
-  const { uri, isReady, canActAlone, onTouched, onFailed } = options
+  const { uri, isReady, canActAlone, onActedAlone, onTouched, onFailed } = options
   const queryClient = useQueryClient()
   const createCategory = useCreatePickerCategory()
   const [view, setView] = useState<SharedPaymentView>({ kind: 'reading' })
@@ -114,6 +118,7 @@ export function useSharedPayment(options: SharedPaymentOptions) {
   const rose: Actor = {
     isGone: () => !isHere(),
     mayWrite: () => isHere() && canActAlone && AppState.currentState === 'active',
+    onDone: onActedAlone,
   }
   const user: Actor = { isGone: () => isCancelled.current, mayWrite: () => !isCancelled.current }
 
@@ -257,8 +262,10 @@ export function useSharedPayment(options: SharedPaymentOptions) {
   ): Promise<boolean> {
     if (saved === 'changed') return false
     const isKept = saved !== 'stopped' && actor.mayWrite()
-    if (isKept) setView(show(saved))
-    else {
+    if (isKept) {
+      actor.onDone?.()
+      setView(show(saved))
+    } else {
       if (saved !== 'stopped') await undoSharedPayment(getDrizzleDb(), saved)
       // Something covered the window meanwhile: the sheet is still there, for the user to decide.
       if (!actor.isGone()) setView({ kind: 'check', isEditingAmount: false })

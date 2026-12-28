@@ -25,6 +25,11 @@ describe('seedSettingsWrites', () => {
     expect(() => seedSettingsWrites({ formatsScanned: '1' })).toThrow('formatsScanned must be 0')
   })
 
+  it('forgets an unanswered share of an earlier run with shared=0', () => {
+    expect(seedSettingsWrites({ shared: '0' })).toEqual([{ key: MMKV_KEYS.SHARE.UNANSWERED_AT, remove: true }])
+    expect(() => seedSettingsWrites({ shared: '1' })).toThrow('shared must be 0')
+  })
+
   it('leaves out what the link leaves out, and removes the budget for "none"', () => {
     expect(seedSettingsWrites({ onboarding: '0', budget: 'none' })).toEqual([
       { key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: false },
