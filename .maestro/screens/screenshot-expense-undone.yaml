@@ -1,5 +1,6 @@
-# An expense with a payment screenshot is deleted, and Undo brings both back (#221). Then the file is lost, as after a
-# restore from a backup: the expense has no card and says nothing of it, and a link to the image shows the expense.
+# An expense with a payment screenshot is deleted, and Undo brings both back (#221). Then the file of another one is
+# lost, as after a restore from a backup: that expense has no card and says nothing of it, and a link to the image shows
+# the expense.
 #
 #   pnpm test:screens screenshot-expense-undone
 #
@@ -33,25 +34,24 @@ tags:
     visible: 'The whole screenshot: .*Sundaram.*'
     timeout: 15000
 
-- openLink: 'rosewallet://dev/keep-screenshot?expense=1'
-- extendedWaitUntil:
-    visible:
-      id: 'keep-screenshot-came-out'
-    timeout: 30000
+# Another expense, whose screen has not been open yet: an open one keeps what it shows.
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 4, FILE: rose-test-gpay-person.png, SIZE: '1080 x 2529' }
 - runFlow:
     file: _damage-screenshot.yaml
-    env: { HOW: lose-file, TOLD: 'Lost', FILES: 0 }
-- openLink: 'rosewallet://expense/1'
+    env: { HOW: lose-file, TOLD: 'Lost', FILES: 1 }
+- openLink: 'rosewallet://expense/4'
 - extendedWaitUntil:
-    visible: '₹1,375'
+    visible: '₹45'
     timeout: 15000
 - assertVisible:
     id: 'expense-detail-edit'
 - assertNotVisible:
     id: 'expense-detail-screenshot'
-- openLink: 'rosewallet://expense/1/screenshot'
+- openLink: 'rosewallet://expense/4/screenshot'
 - extendedWaitUntil:
-    visible: '₹1,375'
+    visible: '₹45'
     timeout: 15000
 - assertNotVisible:
     id: 'expense-screenshot-image'

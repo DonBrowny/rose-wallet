@@ -41,11 +41,11 @@ tags:
 - openLink: 'rosewallet://history'
 - scrollUntilVisible:
     element:
-      id: 'history-month-4'
+      id: 'history-month-0'
       text: '\w+ \d{4}, ₹80 of ₹60,000, 1 expense .*'
     direction: DOWN
 - tapOn:
-    id: 'history-month-4'
+    id: 'history-month-0'
 - assertVisible: 'Demo Metro, ₹80, Read from screenshot, Transportation'
 
 # The expense: where it came from, the reference as the receipt has it, and the part Rose read.
