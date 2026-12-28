@@ -27,10 +27,6 @@ function isInside(inner: ImageBox, outer: ImageBox): boolean {
 }
 
 /**
- * What the model reads otherwise than it is drawn. The rupee sign is never read as one: it is left out, or it becomes a
- * digit, so ₹315.00 reads as 7315.00. #218 has to live with these.
- */
-/**
  * The words that are partly outside their box, with the side and the pixels: most often the first letter of one. #218
  * gives a word a margin for it.
  */
@@ -50,6 +46,10 @@ const CUT: Record<string, Record<string, string>> = {
   'rose-test-bhim-shop': { 'UPI in "To UPI ID"': 'left 18', 'UPI in "UPI Help"': 'left 25' },
 }
 
+/**
+ * What the model reads otherwise than it is drawn. The rupee sign is never read as one: it is left out, or it becomes a
+ * digit, so ₹315.00 reads as 7315.00. #218 has to live with these.
+ */
 const READ_OTHERWISE: Record<string, Record<string, string>> = {
   'rose-test-gpay-person': {
     '₹1,375': '1,375',
