@@ -16,6 +16,9 @@ Receipts, in the layouts of the images that Google Pay and BHIM share, in the ap
 - `rose-test-bhim-shop.png`: BHIM, ₹1,248.50 to a shop with a long name. The UPI ID breaks inside its number, and "pm"
   is on a line of its own.
 
+The large amounts of Google Pay's two are drawn with digits as wide as the app's (`src/utils/screenshot/amount-shape.ts`),
+so that Rose can be sure of them, as of a real one. BHIM's are in the font of the rest, and Rose is never sure of those.
+
 What is read in each is in `tools/read-image/readings`, and `readings.spec.ts` compares it with what is drawn.
 
 Files that are hard to read:

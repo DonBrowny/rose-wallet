@@ -1,4 +1,4 @@
-import { asOneWord, writtenLine, type WrittenLine } from '@/test-utils/written-reading'
+import { lineOf, writtenLine, type WrittenLine } from '@/test-utils/written-reading'
 import { findReference } from './find-reference'
 
 const LABEL = { text: 'UPI reference number', y: 100, x: 100 }
@@ -22,10 +22,7 @@ describe('findReference', () => {
   it('gives none that the model doubts: a wrong one is worse', () => {
     const line = writtenLine({ text: '609218852764', y: 160, x: 100 })
     const withDoubt = (at: number) =>
-      asOneWord(
-        line,
-        line.words[0].characters.map((each, i) => (i === at ? { ...each, confidence: 0.3 } : each))
-      )
+      lineOf(line.words[0].characters.map((each, i) => (i === at ? { ...each, confidence: 0.3 } : each)))
     expect(findReference([writtenLine(LABEL), withDoubt(3)])).toBeNull()
     // But for a zero, which the model often doubts.
     expect(findReference([writtenLine(LABEL), withDoubt(1)])).toBe('609218852764')

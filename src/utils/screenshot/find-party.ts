@@ -1,6 +1,15 @@
-import type { ImageLine } from '@/types/read-image'
+import type { ImageLine, ImageWord } from '@/types/read-image'
 import type { PaymentDirection } from '@/types/read-payment'
-import { lineBelow, phraseOf, textOf, valuesAt, wholeLine, wordsFrom, type ReceiptText } from './receipt-text'
+import {
+  isDoubtful,
+  lineBelow,
+  phraseOf,
+  textOf,
+  valuesAt,
+  wholeLine,
+  wordsFrom,
+  type ReceiptText,
+} from './receipt-text'
 
 export interface FoundParty {
   /** The other side of the payment. */
@@ -22,7 +31,8 @@ const TO = /^to\s*:\s*/i
 const FROM = /^from\s*:\s*/i
 
 /** Not "Payment received by …", the last step of a payment that the user made. */
-const RECEIVED = /^(?:(?:money |payment |amount )?received|credited|(?:you )?received (?:₹|rs|inr|from).*)$/
+const RECEIVED =
+  /^(?:(?:money |payment |amount )?received|credited(?: account)?|(?:you )?received (?:₹|rs|inr|from).*)$/
 const PAID = /^(?:paid|money sent|sent|paid successfully|debited account)$/
 
 /** Under a name, a phone number, a UPI ID, an amount or a label is no more of the name. */
@@ -47,6 +57,13 @@ function nameAt(label: RegExp, lines: readonly ImageLine[]): ReceiptText | null 
   const end = value.lines.findIndex((line, i) => i > 0 && IS_NO_NAME.test(line.text))
   if (end < 0) return value
   return textOf(value.lines.slice(0, end).map((line) => ({ line, words: line.words })))
+}
+
+/** By the whole word: in a word of capitals the reader often doubts the one letter I. */
+function isWordInDoubt({ confidence, characters }: ImageWord): boolean {
+  const known = characters.flatMap((character) => character.confidence ?? [])
+  const middle = known.reduce((sum, each) => sum + each, 0) / known.length
+  return isDoubtful({ confidence }) || (known.length > 0 && isDoubtful({ confidence: middle }))
 }
 
 /** The bank in "ASHA VERMA (Axis Bank)" is not of the name. */
@@ -80,7 +97,7 @@ export function findParty(lines: readonly ImageLine[], end: number): FoundParty 
   return {
     merchant: named ?? (again && withoutBank(again)),
     // No sample shows how a long name goes on in the next line.
-    isMerchantCertain: named !== null && named.lines.length === 1,
+    isMerchantCertain: named !== null && named.lines.length === 1 && !named.words.some(isWordInDoubt),
     direction,
     isDirectionCertain: direction !== null && saysReceived !== saysPaid,
     received: receivedLine ? wholeLine(receivedLine) : isFrom ? wholeLine(heading!) : null,

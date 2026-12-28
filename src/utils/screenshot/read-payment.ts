@@ -9,7 +9,7 @@ import { findParty } from './find-party'
 import { findReference } from './find-reference'
 import { findStatus } from './find-status'
 import { cropAround, markOf } from './mark-places'
-import { phraseOf, valuesAt } from './receipt-text'
+import { lineBelow, phraseOf } from './receipt-text'
 
 const GOOGLE_PAY = [/^google pay$/, /^google transaction id$/]
 const BHIM = [/^bhim\b.*\bpayments app$/, /^banking name$/]
@@ -22,7 +22,17 @@ const TOP = 0.05
 const STATUS_WORDS = { completed: null, failed: 'Failed', pending: 'Pending', received: 'Received' }
 
 /** What the user wrote says nothing about the payment. */
-const REMARKS = /^remarks?\b[:\s]*/i
+const REMARKS = /^remarks?\b/i
+
+/** The remark and its label. A remark can look like a label ("Received from Asha"), so only the room under it ends it. */
+function notesIn(lines: readonly ImageLine[]): Set<ImageLine> {
+  const notes = new Set<ImageLine>()
+  for (const label of lines.filter((line) => REMARKS.test(line.text))) {
+    for (let line: ImageLine | undefined = label; line && !notes.has(line); line = lineBelow(line, lines))
+      notes.add(line)
+  }
+  return notes
+}
 
 /** The app, and whether the image is the one its Share makes: that one has the app's name and its labels. */
 function findApp({ lines, height }: ReadImage): { app: ScreenshotApp; isShared: boolean } {
@@ -42,8 +52,7 @@ function findApp({ lines, height }: ReadImage): { app: ScreenshotApp; isShared: 
  * sample shows how Google Pay writes them.
  */
 function isCertainIn(app: ScreenshotApp, amount: FoundAmount | null): boolean {
-  if (!amount?.isCertain) return false
-  return app === 'unknown' || amount.hasPaise === (app === 'bhim')
+  return amount !== null && amount.isCertain && amount.hasPaise === (app === 'bhim')
 }
 
 /**
@@ -54,17 +63,16 @@ function isCertainIn(app: ScreenshotApp, amount: FoundAmount | null): boolean {
  * payment that is completed and that the user made. A wrong amount must never be sure: see `readDigits()`.
  */
 export function readPayment(image: ReadImage, now: Date): ReadPayment | null {
-  const notes = new Set<ImageLine>(valuesAt(REMARKS, image.lines).flatMap((value) => value.lines))
-  // The label itself stays where the note is in its line.
-  const lines = image.lines.filter((line) => !notes.has(line) || REMARKS.test(line.text))
+  const notes = notesIn(image.lines)
+  const lines = image.lines.filter((line) => !notes.has(line))
 
-  const amount = findAmount({ ...image, lines })
+  const { app, isShared } = findApp({ ...image, lines })
+  const amount = findAmount({ ...image, lines }, app)
   const status = findStatus(lines)
   const end = Math.min(amount?.text.lines[0].box.y ?? Infinity, status?.text.lines[0].box.y ?? Infinity)
   const { merchant, isMerchantCertain, direction, isDirectionCertain, received } = findParty(lines, end)
   const date = findDate(lines, now)
   const reference = findReference(lines)
-  const { app, isShared } = findApp({ ...image, lines })
 
   // A word such as "Completed" or an amount alone can be in any picture.
   const isPayment = status

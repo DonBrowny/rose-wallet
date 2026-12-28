@@ -1,3 +1,4 @@
+import type { ScreenshotApp } from '@/db/schema'
 import type { ImageLine, ReadImage } from '@/types/read-image'
 import { readDigits, type ReadAmount } from './read-digits'
 import { wholeLine, wordsFrom, type ReceiptText } from './receipt-text'
@@ -20,7 +21,7 @@ const TALL = 1.5
 const OFF_THE_MIDDLE = 0.015
 
 /** "Payment of ₹45 completed", which Google Pay writes under some payments. */
-const REPEATED = /^(\S\s+)?payment of\s+/i
+const REPEATED = /^(\S\s+)?payment of\b\s*/i
 
 /** An amount with its sign inside a line, and what tells that it is another one than the payment's. */
 const IN_A_LINE = /(?:₹|\brs\.?|\binr)\s?\d/i
@@ -45,51 +46,50 @@ function asLine({ words }: ReceiptText, count: number): ImageLine {
 }
 
 /** The amount at the start of some words: its sign can be a word of its own. */
-function amountAtStart(text: ReceiptText): FoundAmount | null {
+function amountAtStart(text: ReceiptText, app: ScreenshotApp): FoundAmount | null {
   if (text.words.length === 0) return null
   for (const count of [1, 2].filter((each) => each <= text.words.length)) {
     const line = asLine(text, count)
-    const read = readDigits(line)
+    const read = readDigits(line, app)
     if (read) return { ...read, text: { ...wholeLine(line), lines: text.lines } }
   }
   return null
 }
 
-function repeatedAmount(lines: readonly ImageLine[]): FoundAmount | null {
-  for (const line of lines) {
+/** What each such line says, null where it can't be read. */
+function repeatedAmounts(lines: readonly ImageLine[], app: ScreenshotApp): (FoundAmount | null)[] {
+  return lines.flatMap((line) => {
     const match = line.text.match(REPEATED)
-    const found = match && amountAtStart(wordsFrom(line, match[0].length))
-    if (found) return found
-  }
-  return null
+    return match ? [amountAtStart(wordsFrom(line, match[0].length), app)] : []
+  })
 }
 
-function amountInALine(line: ImageLine): FoundAmount | null {
+function amountInALine(line: ImageLine, app: ScreenshotApp): FoundAmount | null {
   const at = line.text.search(IN_A_LINE)
-  return at < 0 || ANOTHER_AMOUNT.test(line.text) ? null : amountAtStart(wordsFrom(line, at))
+  return at < 0 || ANOTHER_AMOUNT.test(line.text) ? null : amountAtStart(wordsFrom(line, at), app)
 }
 
 /**
  * The amount of the payment: the highest line that holds an amount and nothing else, when it stands out or has its
- * sign. It is certain only in the middle of the image. Where the receipt says the amount once more, the two have to agree, or it is not certain. Without such a line, an
+ * sign. `app` is the one whose digits they are. It is certain only in the middle of the image. Where the receipt says the amount once more, the two have to agree, or it is not certain, also when the second one can't be read. Without such a line, an
  * amount inside a sentence is a guess.
  */
-export function findAmount({ lines, width }: ReadImage): FoundAmount | null {
+export function findAmount({ lines, width }: ReadImage, app: ScreenshotApp): FoundAmount | null {
   const high = TALL * middleHeight(lines)
   const alone = lines
     .filter((line) => line.box.height >= high || /^(₹|rs\b|inr\b)/i.test(line.text))
     .flatMap((line) => {
-      const read = readDigits(line)
+      const read = readDigits(line, app)
       return read ? [{ ...read, text: wholeLine(line) }] : []
     })
     .sort((a, b) => b.text.lines[0].box.height - a.text.lines[0].box.height)
 
-  const repeated = repeatedAmount(lines)
+  const repeated = repeatedAmounts(lines, app)
   const [amount] = alone
   if (amount) {
-    const isAgreed = [...alone, ...(repeated ? [repeated] : [])].every(({ value }) => value === amount.value)
+    const isAgreed = [...alone, ...repeated].every((other) => other?.value === amount.value)
     return { ...amount, isCertain: amount.isCertain && isAgreed && isInTheMiddle(amount.text.lines[0], width) }
   }
-  const guess = repeated ?? lines.map(amountInALine).find((found) => found !== null)
+  const guess = [...repeated, ...lines.map((line) => amountInALine(line, app))].find((found) => found !== null)
   return guess ? { ...guess, isCertain: false } : null
 }

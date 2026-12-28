@@ -70,17 +70,17 @@
       ]
     },
     {
-      "text": "35",
+      "text": "94",
       "box": { "x": 427, "y": 550, "width": 222, "height": 111 },
       "confidence": 0.723,
       "words": [
         {
-          "text": "35",
+          "text": "94",
           "box": { "x": 427, "y": 550, "width": 222, "height": 111 },
           "confidence": 0.723,
           "characters": [
-            { "text": "3", "box": { "x": 427, "y": 550, "width": 176, "height": 111 }, "confidence": 0.789 },
-            { "text": "5", "box": { "x": 626, "y": 550, "width": 23, "height": 111 }, "confidence": 0.656 }
+            { "text": "9", "box": { "x": 427, "y": 550, "width": 176, "height": 111 }, "confidence": 0.789 },
+            { "text": "4", "box": { "x": 626, "y": 550, "width": 23, "height": 111 }, "confidence": 0.656 }
           ]
         }
       ]
@@ -224,7 +224,7 @@
       ]
     },
     {
-      "text": "Payment of 235 completed",
+      "text": "Payment of 294 completed",
       "box": { "x": 214, "y": 1346, "width": 534, "height": 49 },
       "confidence": 0.848,
       "words": [
@@ -252,13 +252,13 @@
           ]
         },
         {
-          "text": "235",
+          "text": "294",
           "box": { "x": 462, "y": 1346, "width": 78, "height": 49 },
           "confidence": 0.583,
           "characters": [
             { "text": "2", "box": { "x": 462, "y": 1346, "width": 21, "height": 49 }, "confidence": 0.098 },
-            { "text": "3", "box": { "x": 487, "y": 1346, "width": 22, "height": 49 }, "confidence": 0.895 },
-            { "text": "5", "box": { "x": 519, "y": 1346, "width": 21, "height": 49 }, "confidence": 0.758 }
+            { "text": "9", "box": { "x": 487, "y": 1346, "width": 22, "height": 49 }, "confidence": 0.895 },
+            { "text": "4", "box": { "x": 519, "y": 1346, "width": 21, "height": 49 }, "confidence": 0.758 }
           ]
         },
         {

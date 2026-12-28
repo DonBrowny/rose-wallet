@@ -47,6 +47,39 @@ describe('findDate', () => {
     expect(dateIn([{ text: '14 Nov 2026, 4:05 pm', y: 100, confidence: 0.4 }])?.isCertain).toBe(false)
   })
 
+  describe('with a letter in doubt', () => {
+    const withDoubt = (text: string, ...places: number[]) => {
+      const line = writtenLine({ text, y: 100, x: 100 })
+      let at = -1
+      const words = line.words.map((word) => {
+        // The space before the word.
+        at += 1
+        const characters = word.characters.map((each) => (places.includes(at++) ? { ...each, confidence: 0.1 } : each))
+        return { ...word, characters }
+      })
+      return findDate([{ ...line, words }], NOW)?.isCertain
+    }
+
+    it('is not certain where it could be another month, or the other half of the day', () => {
+      expect(withDoubt('14 Jun 2026, 4:05 pm', 4)).toBe(false)
+      expect(withDoubt('14 Jun 2026, 4:05 pm', 5)).toBe(false)
+      expect(withDoubt('14 Nov 2026, 4:05 pm', 3, 4, 5)).toBe(false)
+      expect(withDoubt('14 Nov 2026, 4:05 pm', 18)).toBe(false)
+    })
+
+    it('is certain where only one month has the other letters', () => {
+      expect(withDoubt('14 Nov 2026, 4:05 pm')).toBe(true)
+      expect(withDoubt('14 Nov 2026, 4:05 pm', 5)).toBe(true)
+      expect(withDoubt('9th Nov 2026, 4:05 pm', 1, 2)).toBe(true)
+    })
+  })
+
+  it('is not certain of a year before UPI', () => {
+    expect(dateIn(['14 Nov 1926, 4:05 pm'])).toEqual({ date: new Date(1926, 10, 14, 16, 5), isCertain: false })
+    expect(dateIn(['14 Nov 2015, 4:05 pm'])?.isCertain).toBe(false)
+    expect(dateIn(['14 Nov 2016, 4:05 pm'])?.isCertain).toBe(true)
+  })
+
   it('takes the one that stands alone before one in a sentence', () => {
     const date = new Date(2026, 10, 14, 16, 5)
     expect(dateIn(['Rent for 1 Nov 2026', '14 Nov 2026, 4:05 pm'])).toEqual({ date, isCertain: true })
