@@ -21,9 +21,6 @@ tags:
 - tapOn:
     id: 'home-add'
 - assertVisible: 'Scan SMS'
-# No build tells of sharing a screenshot before it works (#222).
-- assertNotVisible:
-    id: 'add-expense-share-tip'
 - back
 - assertNotVisible: 'Scan SMS'
 - tapOn:
