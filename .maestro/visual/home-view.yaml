@@ -113,6 +113,9 @@ tags:
       STORY: organisms-homeview--fresh-month
       THEME: extraDark
       CROP: home-view-frame
+# A fresh app every 15 pictures: each story link leaves memory behind, and without any the emulator ends the launcher,
+# which moves what sits at the foot of the screen (#225, #232).
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-homeview--last-day in light
@@ -218,6 +221,7 @@ tags:
       STORY: organisms-homeview--long-content
       THEME: extraDark
       CROP: home-view-frame
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-homeview--no-budget in light
@@ -323,6 +327,7 @@ tags:
       STORY: organisms-homeview--without-name
       THEME: extraDark
       CROP: home-view-frame
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-homeview--getting-started in light
@@ -428,6 +433,7 @@ tags:
       STORY: organisms-homeview--tour-add
       THEME: extraDark
       CROP: home-view-frame
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-homeview--getting-started-narrow in light
@@ -470,8 +476,6 @@ tags:
       STORY: organisms-homeview--tour-add-narrow
       THEME: extraDark
       CROP: home-view-frame
-# Again: after about 75 stories in one process, one did not show (see restart-app.yaml).
-- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-homeview--over-budget-sms-off in light
@@ -535,6 +539,7 @@ tags:
       STORY: organisms-homeview--over-budget-sms-off-getting-started
       THEME: extraDark
       CROP: home-view-frame
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-homeview--long-amounts in light
