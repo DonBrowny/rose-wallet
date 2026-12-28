@@ -1,5 +1,6 @@
 import type { Category } from '@/db/schema'
-import type { CategoryUsage } from '@/services/database/category-edits-repository'
+import { getAllCategories } from '@/services/database/categories-repository'
+import { getCategoryUsage, type CategoryUsage } from '@/services/database/category-edits-repository'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { categoryLook } from '@/utils/category/category-look'
 import { useCreateCategory, useGetAllCategories } from './use-categories'
@@ -21,8 +22,17 @@ export function withUsage(category: PickerCategory, usage: CategoryUsage | undef
 export function usePickerCategories(): PickerCategory[] {
   const { data = [] } = useGetAllCategories()
   const { data: usage = [] } = useCategoryUsage()
+  return pickerCategoriesOf(data, usage)
+}
+
+function pickerCategoriesOf(categories: readonly Category[], usage: readonly CategoryUsage[]): PickerCategory[] {
   const byCategory = new Map(usage.map((row) => [row.categoryId, row]))
-  return data.map((category) => withUsage(toPickerCategory(category), byCategory.get(category.id)))
+  return categories.map((category) => withUsage(toPickerCategory(category), byCategory.get(category.id)))
+}
+
+/** The same, read once, for a sheet that opens before the database is ready. */
+export async function loadPickerCategories(): Promise<PickerCategory[]> {
+  return pickerCategoriesOf(await getAllCategories(), await getCategoryUsage())
 }
 
 /**

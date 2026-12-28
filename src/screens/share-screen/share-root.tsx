@@ -2,6 +2,7 @@ import { AppStart, type StartState } from '@/app-start/app-start'
 import { queryClient } from '@/app-start/query-client'
 import { startErrorReason } from '@/services/migrations/start-error-reason'
 import { SheetWindowRoot } from '@/theme/theme-root/sheet-window-root'
+import { KeyboardSessionEnd } from '@/ui/atoms/text-field/keyboard-session'
 import { SheetHost } from '@/ui/organisms/bottom-sheet/sheet-host'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { ErrorBoundary } from 'react-error-boundary'
@@ -29,6 +30,8 @@ export function ShareRoot() {
                 <AppStart>{(start) => <ShareScreen start={start} />}</AppStart>
               </ErrorBoundary>
             </SheetHost>
+            {/* The sheet has text fields that go while they have the focus, and Android's Back could be lost then. */}
+            <KeyboardSessionEnd />
           </QueryClientProvider>
         </KeyboardProvider>
       </SheetWindowRoot>

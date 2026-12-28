@@ -1,5 +1,6 @@
 import { queryClient } from '@/app-start/query-client'
 import { getDrizzleDb } from '@/services/database/db'
+import { readText } from '@/services/image-reader/image-reader'
 import { runMigrations } from '@/services/migrations'
 import * as roseShare from '@/services/share/rose-share'
 import type { SharedImage } from '@/services/share/rose-share'
@@ -16,6 +17,9 @@ import { AppRegistry, BackHandler, StyleSheet } from 'react-native'
 import { ShareRoot } from './share-root'
 
 jest.mock('@/services/share/rose-share')
+// What becomes of an image that is read: shared-payment.spec.tsx.
+jest.mock('@/services/image-reader/image-reader')
+jest.mock('rose-sms-reader', () => ({}))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/migrations', () => ({ appMigrations: [], runMigrations: jest.fn() }))
 jest.mock('drizzle-orm/expo-sqlite/migrator', () => ({ useMigrations: jest.fn() }))
@@ -60,6 +64,7 @@ beforeEach(() => {
   jest.mocked(getDrizzleDb).mockReturnValue({} as never)
   jest.mocked(useMigrations).mockReturnValue({ success: true })
   jest.mocked(runMigrations).mockResolvedValue({ success: true })
+  jest.mocked(readText).mockReturnValue(new Promise(() => {}))
 })
 
 afterEach(() => jest.restoreAllMocks())
@@ -76,7 +81,7 @@ describe('the sheet', () => {
     share.getSharedImage.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
     await render(<ShareRoot />)
     await act(async () => {})
-    expect(screen.queryByTestId('share-entry-sheet')).toBeNull()
+    expect(screen.queryByTestId('screenshot-sheet')).toBeNull()
     expect(share.shareSheetShown).not.toHaveBeenCalled()
 
     await act(async () => arrive({ id: 'first', uri: 'file:///files/first' }))
@@ -89,7 +94,7 @@ describe('the sheet', () => {
   it('is not there without a share', async () => {
     await open(null)
 
-    expect(screen.queryByTestId('share-entry-sheet')).toBeNull()
+    expect(screen.queryByTestId('screenshot-sheet')).toBeNull()
   })
 
   it('stays when the image could not be asked for: the window has gone', async () => {
@@ -97,7 +102,7 @@ describe('the sheet', () => {
     await render(<ShareRoot />)
     await act(async () => {})
 
-    expect(screen.queryByTestId('share-entry-sheet')).toBeNull()
+    expect(screen.queryByTestId('screenshot-sheet')).toBeNull()
   })
 
   const swipeDown = () =>
@@ -112,7 +117,7 @@ describe('the sheet', () => {
 
   it.each([
     ['Cancel', () => fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))],
-    ['a tap outside', () => fireEvent.press(screen.getByTestId('share-entry-sheet-scrim'))],
+    ['a tap outside', () => fireEvent.press(screen.getByTestId('screenshot-sheet-scrim'))],
     ['Android’s Back', () => send('onBack')],
     ['a swipe down', swipeDown],
   ])('closes, with its window, on %s', async (_, close) => {
@@ -120,7 +125,7 @@ describe('the sheet', () => {
     await close()
 
     expect(share.closeShare.mock.calls).toEqual([['first']])
-    expect(screen.queryByTestId('share-entry-sheet')).toBeNull()
+    expect(screen.queryByTestId('screenshot-sheet')).toBeNull()
   })
 
   it('starts anew for a second share, also after the first was closed', async () => {
@@ -136,10 +141,23 @@ describe('the sheet', () => {
     expectTitle('Reading the screenshot')
   })
 
+  it('reads the image once, when the database is ready', async () => {
+    jest.mocked(useMigrations).mockReturnValue({ success: false })
+    await open()
+    expectTitle('Reading the screenshot')
+    expect(readText).not.toHaveBeenCalled()
+
+    jest.mocked(useMigrations).mockReturnValue({ success: true })
+    await screen.rerender(<ShareRoot />)
+    await act(async () => {})
+    expectTitle('Reading the screenshot')
+    expect(jest.mocked(readText).mock.calls).toEqual([['file:///files/first']])
+  })
+
   it('leaves the scrim to its window, which has drawn one before React was there', async () => {
     await open()
 
-    const scrim = screen.getByTestId('share-entry-sheet-scrim')
+    const scrim = screen.getByTestId('screenshot-sheet-scrim')
     expect(StyleSheet.flatten(scrim.props.style)).not.toHaveProperty('backgroundColor')
   })
 })
@@ -189,7 +207,9 @@ describe('what stands in the way', () => {
 
     expectTitle('Something went wrong')
     expect(screen.getByText(reason)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
+    expect(readText).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }))
+    expect(share.closeShare.mock.calls).toEqual([['first']])
   })
 })
 
