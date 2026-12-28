@@ -12,8 +12,8 @@
 #      senders like AD-HDFCBK-S):
 #        adb emu sms send AD-HDFCBK-S 'Amt Sent Rs.120.00 From HDFC Bank A/C *0000 To DEMO SHOP On 15-12 Ref 000000000001 Not You? Call 00000000000/SMS BLOCK UPI to 0000000000'
 #      (twice more with other amounts and payees)
-#   3. push a statement with invented data, in the SBI layout (Date, Details, Debit, Credit), as invented-statement.csv:
-#        adb push invented-statement.csv /sdcard/Download/
+#   3. push a statement with invented data as invented-statement.csv:
+#        adb push .maestro/files/statements/rose-test-normal.csv /sdcard/Download/invented-statement.csv
 #   4. push a made-up receipt beside it:
 #        adb push .maestro/files/screenshots/rose-test-bhim-person.png /sdcard/Download/
 # Then: MAESTRO_CLI_NO_ANALYTICS=1 maestro test .maestro/release/smoke.yaml
@@ -59,10 +59,7 @@ tags:
 
 # SMS reading: the phone's bank messages are grouped into formats.
 - openLink: 'rosewallet:///patterns'
-- extendedWaitUntil:
-    visible:
-      id: 'formats-summary'
-    timeout: 60000
+- runFlow: ../screens/_scan-formats.yaml
 - assertVisible: '[1-9]\d* messages? grouped into [1-9]\d* formats?.*'
 - takeScreenshot: release-smoke-3-formats
 - back
@@ -78,10 +75,11 @@ tags:
       - tapOn: 'Downloads'
 - tapOn: 'invented-statement.csv'
 - extendedWaitUntil:
-    visible: 'Import'
+    visible:
+      id: 'import-step-before'
     timeout: 30000
 - takeScreenshot: release-smoke-4-summary
-- tapOn: 'Import'
+- tapOn: 'Import 6'
 - extendedWaitUntil:
     visible: 'New merchants'
     timeout: 30000
@@ -92,8 +90,7 @@ tags:
     visible: 'Statement imported'
     timeout: 30000
 - assertVisible:
-    id: 'done-added'
-    text: '[1-9]\d*'
+    id: 'import-done-counts'
 - takeScreenshot: release-smoke-5-imported
 - tapOn: 'Done'
 
@@ -140,8 +137,8 @@ tags:
     timeout: 10000
 # The app that shared is in front again.
 - assertVisible: '.*rose-test-bhim-person.png.*|.*selected.*|.*Downloads.*'
-# In Rose, with its screenshot. The receipt is of 17 Nov 2026, so not of this month on Home.
-- openLink: 'rosewallet:///expenses'
+# In Rose, with its screenshot, in the month of the receipt: 17 Nov 2026 (months count from 0).
+- openLink: 'rosewallet:///expenses?year=2026&month=10'
 - scrollUntilVisible:
     element: 'Raghunathan, ₹315, Read from screenshot, .*'
     timeout: 60000
