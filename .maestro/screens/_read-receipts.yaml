@@ -1,0 +1,30 @@
+# The four made-up receipts, read one after the other. The mark stands for every character and every box of a read:
+# tools/read-image/readings.spec.ts has the same marks, of the readings it checks line by line.
+appId: com.rosewallet.app
+name: Read the made-up receipts
+---
+- openLink: 'rosewallet://dev/read-image'
+- extendedWaitUntil:
+    visible:
+      id: 'read-image-choose'
+    timeout: 30000
+- runFlow:
+    file: _read-image.yaml
+    env: { FILE: rose-test-gpay-person.png, RESULT: read-image-mark, TEXT: '9ea7d5e6' }
+- assertVisible:
+    text: 'To Meenakshi Sundaram'
+- runFlow:
+    file: _read-image.yaml
+    env: { FILE: rose-test-gpay-business.png, RESULT: read-image-mark, TEXT: '098df73b' }
+- assertVisible:
+    text: 'To SUNRISE CITY BUS LIMITED'
+- runFlow:
+    file: _read-image.yaml
+    env: { FILE: rose-test-bhim-person.png, RESULT: read-image-mark, TEXT: '04af102f' }
+- assertVisible:
+    text: 'Raghunathan'
+- runFlow:
+    file: _read-image.yaml
+    env: { FILE: rose-test-bhim-shop.png, RESULT: read-image-mark, TEXT: '1ef33bf0' }
+- assertVisible:
+    text: 'NEW MADRAS SWEETS AND SAVOURIES'

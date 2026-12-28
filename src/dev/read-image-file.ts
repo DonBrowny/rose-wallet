@@ -1,0 +1,64 @@
+// Dev only, like seed-settings.ts: what the link rosewallet://dev/read-image does with an image. Never import it from
+// app code.
+import { ImageReadError } from '@/services/image-reader/image-read-error'
+import { readText, shrinkImage } from '@/services/image-reader/image-reader'
+import type { ImageReadErrorCode, ReadImage } from '@/types/read-image'
+import { murmurHash32 } from '@/utils/hash/murmur32'
+import { File, Paths } from 'expo-file-system'
+
+/** In the app's cache: where `pnpm device:read-image` puts an image, and finds what was read. */
+export const READ_IMAGE_FOLDER = 'read-image'
+export const imageFileName = (run: string) => `${run}.image`
+export const readingFileName = (run: string) => `${run}.json`
+
+/** The width of the smaller copy that is made to try shrinkImage. */
+export const COPY_WIDTH = 540
+
+export interface ImageReading {
+  /** How long the read took. */
+  ms: number
+  image?: ReadImage
+  error?: { code: ImageReadErrorCode; message: string }
+  /** The smaller copy, and how many lines can be read in it. */
+  copy?: { width: number; height: number; lines: number }
+}
+
+/** Short, and another one when a character or a pixel of a box differs. A flow compares two reads with it. */
+export function readingMark(image: ReadImage): string {
+  return murmurHash32(JSON.stringify(image))
+}
+
+async function readCopy(uri: string): Promise<ImageReading['copy']> {
+  const { path, width, height } = await shrinkImage(uri, COPY_WIDTH)
+  try {
+    const { lines } = await readText(path)
+    return { width, height, lines: lines.length }
+  } finally {
+    new File(`file://${path}`).delete()
+  }
+}
+
+/** Reads an image, and a smaller copy of it. A named error is a result; anything else is a bug, and is thrown. */
+export async function readImageFile(uri: string): Promise<ImageReading> {
+  const started = Date.now()
+  try {
+    const image = await readText(uri)
+    const ms = Date.now() - started
+    return { ms, image, copy: await readCopy(uri) }
+  } catch (error) {
+    if (!(error instanceof ImageReadError)) throw error
+    return { ms: Date.now() - started, error: { code: error.code, message: error.message } }
+  }
+}
+
+/** Reads the image that `pnpm device:read-image` has put into the cache, and writes what was read beside it. */
+export async function readImageOfRun(run: string): Promise<ImageReading> {
+  // It becomes a file name.
+  if (!/^[a-z0-9-]+$/.test(run)) throw new Error(`Not a run: "${run}".`)
+  const folder = [Paths.cache, READ_IMAGE_FOLDER] as const
+  const reading = await readImageFile(new File(...folder, imageFileName(run)).uri)
+  const file = new File(...folder, readingFileName(run))
+  file.create({ overwrite: true })
+  file.write(JSON.stringify(reading))
+  return reading
+}

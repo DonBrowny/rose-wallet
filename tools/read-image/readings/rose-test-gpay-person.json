@@ -1,0 +1,157 @@
+{
+  "width": 1080,
+  "height": 2529,
+  "lines": [
+    {
+      "text": "M",
+      "box": { "x": 510, "y": 294, "width": 60, "height": 60 },
+      "words": [{ "text": "M", "box": { "x": 510, "y": 294, "width": 60, "height": 60 } }]
+    },
+    {
+      "text": "To Meenakshi Sundaram",
+      "box": { "x": 282, "y": 432, "width": 514, "height": 35 },
+      "words": [
+        { "text": "To", "box": { "x": 282, "y": 432, "width": 52, "height": 35 } },
+        { "text": "Meenakshi", "box": { "x": 347, "y": 432, "width": 224, "height": 35 } },
+        { "text": "Sundaram", "box": { "x": 587, "y": 432, "width": 209, "height": 35 } }
+      ]
+    },
+    {
+      "text": "+91 •oe 1234",
+      "box": { "x": 400, "y": 492, "width": 288, "height": 35 },
+      "words": [
+        { "text": "+91", "box": { "x": 400, "y": 492, "width": 63, "height": 35 } },
+        { "text": "•oe", "box": { "x": 480, "y": 492, "width": 85, "height": 35 } },
+        { "text": "1234", "box": { "x": 587, "y": 492, "width": 101, "height": 35 } }
+      ]
+    },
+    {
+      "text": "1,250",
+      "box": { "x": 325, "y": 594, "width": 421, "height": 143 },
+      "words": [{ "text": "1,250", "box": { "x": 325, "y": 594, "width": 421, "height": 143 } }]
+    },
+    {
+      "text": "Pay again",
+      "box": { "x": 455, "y": 856, "width": 171, "height": 37 },
+      "words": [
+        { "text": "Pay", "box": { "x": 455, "y": 856, "width": 63, "height": 37 } },
+        { "text": "again", "box": { "x": 530, "y": 856, "width": 96, "height": 37 } }
+      ]
+    },
+    {
+      "text": "Completed",
+      "box": { "x": 473, "y": 1009, "width": 191, "height": 37 },
+      "words": [{ "text": "Completed", "box": { "x": 473, "y": 1009, "width": 191, "height": 37 } }]
+    },
+    {
+      "text": "14 Dec 2026, 9:31 am",
+      "box": { "x": 349, "y": 1127, "width": 381, "height": 34 },
+      "words": [
+        { "text": "14", "box": { "x": 349, "y": 1127, "width": 36, "height": 34 } },
+        { "text": "Dec", "box": { "x": 401, "y": 1127, "width": 67, "height": 34 } },
+        { "text": "2026,", "box": { "x": 482, "y": 1127, "width": 99, "height": 34 } },
+        { "text": "9:31", "box": { "x": 596, "y": 1127, "width": 68, "height": 34 } },
+        { "text": "am", "box": { "x": 680, "y": 1127, "width": 50, "height": 34 } }
+      ]
+    },
+    {
+      "text": "Axis Bank 4321",
+      "box": { "x": 275, "y": 1316, "width": 317, "height": 35 },
+      "words": [
+        { "text": "Axis", "box": { "x": 275, "y": 1316, "width": 88, "height": 35 } },
+        { "text": "Bank", "box": { "x": 379, "y": 1316, "width": 102, "height": 35 } },
+        { "text": "4321", "box": { "x": 495, "y": 1316, "width": 97, "height": 35 } }
+      ]
+    },
+    {
+      "text": "UPI reference number",
+      "box": { "x": 140, "y": 1474, "width": 364, "height": 36 },
+      "words": [
+        { "text": "UPI", "box": { "x": 140, "y": 1474, "width": 40, "height": 36 } },
+        { "text": "reference", "box": { "x": 181, "y": 1474, "width": 172, "height": 36 } },
+        { "text": "number", "box": { "x": 367, "y": 1474, "width": 137, "height": 36 } }
+      ]
+    },
+    {
+      "text": "312345678901",
+      "box": { "x": 108, "y": 1539, "width": 259, "height": 29 },
+      "words": [{ "text": "312345678901", "box": { "x": 108, "y": 1539, "width": 259, "height": 29 } }]
+    },
+    {
+      "text": "To: MEENAKSHI SUNDARAM R",
+      "box": { "x": 107, "y": 1634, "width": 565, "height": 30 },
+      "words": [
+        { "text": "To:", "box": { "x": 107, "y": 1634, "width": 53, "height": 30 } },
+        { "text": "MEENAKSHI", "box": { "x": 175, "y": 1634, "width": 220, "height": 30 } },
+        { "text": "SUNDARAM", "box": { "x": 409, "y": 1634, "width": 217, "height": 30 } },
+        { "text": "R", "box": { "x": 651, "y": 1634, "width": 21, "height": 30 } }
+      ]
+    },
+    {
+      "text": "••earam@okaxis on Google Pay",
+      "box": { "x": 110, "y": 1697, "width": 595, "height": 36 },
+      "words": [
+        { "text": "••earam@okaxis", "box": { "x": 110, "y": 1697, "width": 322, "height": 36 } },
+        { "text": "on", "box": { "x": 446, "y": 1697, "width": 41, "height": 36 } },
+        { "text": "Google", "box": { "x": 502, "y": 1697, "width": 125, "height": 36 } },
+        { "text": "Pay", "box": { "x": 642, "y": 1697, "width": 63, "height": 36 } }
+      ]
+    },
+    {
+      "text": "From: ASHA VERMA (Axis Bank)",
+      "box": { "x": 109, "y": 1788, "width": 577, "height": 37 },
+      "words": [
+        { "text": "From:", "box": { "x": 109, "y": 1788, "width": 98, "height": 37 } },
+        { "text": "ASHA", "box": { "x": 221, "y": 1788, "width": 104, "height": 37 } },
+        { "text": "VERMA", "box": { "x": 337, "y": 1788, "width": 135, "height": 37 } },
+        { "text": "(Axis", "box": { "x": 486, "y": 1788, "width": 87, "height": 37 } },
+        { "text": "Bank)", "box": { "x": 588, "y": 1788, "width": 98, "height": 37 } }
+      ]
+    },
+    {
+      "text": "••0.demo@okaxis on Google Pay",
+      "box": { "x": 111, "y": 1854, "width": 616, "height": 37 },
+      "words": [
+        { "text": "••0.demo@okaxis", "box": { "x": 111, "y": 1854, "width": 343, "height": 37 } },
+        { "text": "on", "box": { "x": 468, "y": 1854, "width": 41, "height": 37 } },
+        { "text": "Google", "box": { "x": 524, "y": 1854, "width": 125, "height": 37 } },
+        { "text": "Pay", "box": { "x": 665, "y": 1854, "width": 62, "height": 37 } }
+      ]
+    },
+    {
+      "text": "Google transaction ID",
+      "box": { "x": 108, "y": 1945, "width": 386, "height": 41 },
+      "words": [
+        { "text": "Google", "box": { "x": 108, "y": 1947, "width": 124, "height": 39 } },
+        { "text": "transaction", "box": { "x": 245, "y": 1945, "width": 201, "height": 40 } },
+        { "text": "ID", "box": { "x": 462, "y": 1945, "width": 32, "height": 37 } }
+      ]
+    },
+    {
+      "text": "CICAgDemoKLM_abc",
+      "box": { "x": 108, "y": 2012, "width": 382, "height": 37 },
+      "words": [{ "text": "CICAgDemoKLM_abc", "box": { "x": 108, "y": 2012, "width": 382, "height": 37 } }]
+    },
+    {
+      "text": "POWERED BY",
+      "box": { "x": 479, "y": 2154, "width": 119, "height": 18 },
+      "words": [
+        { "text": "POWERED", "box": { "x": 479, "y": 2154, "width": 90, "height": 18 } },
+        { "text": "BY", "box": { "x": 577, "y": 2154, "width": 21, "height": 16 } }
+      ]
+    },
+    {
+      "text": "UPI",
+      "box": { "x": 507, "y": 2178, "width": 66, "height": 34 },
+      "words": [{ "text": "UPI", "box": { "x": 507, "y": 2178, "width": 66, "height": 34 } }]
+    },
+    {
+      "text": "Google Pay",
+      "box": { "x": 422, "y": 2437, "width": 234, "height": 46 },
+      "words": [
+        { "text": "Google", "box": { "x": 422, "y": 2437, "width": 146, "height": 45 } },
+        { "text": "Pay", "box": { "x": 583, "y": 2439, "width": 73, "height": 44 } }
+      ]
+    }
+  ]
+}

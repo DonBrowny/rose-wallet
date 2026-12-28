@@ -1,0 +1,240 @@
+{
+  "width": 1080,
+  "height": 3164,
+  "lines": [
+    {
+      "text": "BHIM - Bharat's Own Payments App",
+      "box": { "x": 185, "y": 177, "width": 712, "height": 49 },
+      "words": [
+        { "text": "BHIM", "box": { "x": 185, "y": 177, "width": 101, "height": 49 } },
+        { "text": "-", "box": { "x": 319, "y": 177, "width": 14, "height": 49 } },
+        { "text": "Bharat's", "box": { "x": 336, "y": 177, "width": 158, "height": 49 } },
+        { "text": "Own", "box": { "x": 510, "y": 177, "width": 86, "height": 49 } },
+        { "text": "Payments", "box": { "x": 615, "y": 177, "width": 189, "height": 49 } },
+        { "text": "App", "box": { "x": 819, "y": 177, "width": 78, "height": 49 } }
+      ]
+    },
+    {
+      "text": "Paid",
+      "box": { "x": 524, "y": 458, "width": 79, "height": 35 },
+      "words": [{ "text": "Paid", "box": { "x": 524, "y": 458, "width": 79, "height": 35 } }]
+    },
+    {
+      "text": "7315.00",
+      "box": { "x": 316, "y": 555, "width": 444, "height": 93 },
+      "words": [{ "text": "7315.00", "box": { "x": 316, "y": 555, "width": 444, "height": 93 } }]
+    },
+    {
+      "text": "Banking Name",
+      "box": { "x": 119, "y": 803, "width": 215, "height": 29 },
+      "words": [
+        { "text": "Banking", "box": { "x": 119, "y": 803, "width": 116, "height": 29 } },
+        { "text": "Name", "box": { "x": 249, "y": 803, "width": 85, "height": 29 } }
+      ]
+    },
+    {
+      "text": "Raghunathan",
+      "box": { "x": 119, "y": 861, "width": 222, "height": 38 },
+      "words": [{ "text": "Raghunathan", "box": { "x": 119, "y": 861, "width": 222, "height": 38 } }]
+    },
+    {
+      "text": "Transaction ID",
+      "box": { "x": 117, "y": 963, "width": 212, "height": 31 },
+      "words": [
+        { "text": "Transaction", "box": { "x": 117, "y": 964, "width": 172, "height": 30 } },
+        { "text": "ID", "box": { "x": 304, "y": 963, "width": 25, "height": 27 } }
+      ]
+    },
+    {
+      "text": "Date & Time",
+      "box": { "x": 578, "y": 968, "width": 179, "height": 24 },
+      "words": [
+        { "text": "Date", "box": { "x": 578, "y": 968, "width": 66, "height": 24 } },
+        { "text": "&", "box": { "x": 655, "y": 968, "width": 19, "height": 24 } },
+        { "text": "Time", "box": { "x": 685, "y": 968, "width": 72, "height": 24 } }
+      ]
+    },
+    {
+      "text": "081234567890",
+      "box": { "x": 131, "y": 1019, "width": 253, "height": 44 },
+      "words": [{ "text": "081234567890", "box": { "x": 131, "y": 1019, "width": 253, "height": 44 } }]
+    },
+    {
+      "text": "14th Dec 26,",
+      "box": { "x": 576, "y": 1023, "width": 219, "height": 39 },
+      "words": [
+        { "text": "14th", "box": { "x": 576, "y": 1023, "width": 69, "height": 36 } },
+        { "text": "Dec", "box": { "x": 660, "y": 1025, "width": 65, "height": 35 } },
+        { "text": "26,", "box": { "x": 756, "y": 1027, "width": 39, "height": 34 } }
+      ]
+    },
+    {
+      "text": "09:08 am",
+      "box": { "x": 576, "y": 1080, "width": 162, "height": 31 },
+      "words": [
+        { "text": "09:08", "box": { "x": 576, "y": 1080, "width": 98, "height": 30 } },
+        { "text": "am", "box": { "x": 689, "y": 1082, "width": 49, "height": 28 } }
+      ]
+    },
+    {
+      "text": "To UPI ID",
+      "box": { "x": 117, "y": 1177, "width": 133, "height": 33 },
+      "words": [
+        { "text": "To", "box": { "x": 117, "y": 1178, "width": 33, "height": 32 } },
+        { "text": "UPI", "box": { "x": 187, "y": 1177, "width": 34, "height": 32 } },
+        { "text": "ID", "box": { "x": 226, "y": 1177, "width": 24, "height": 31 } }
+      ]
+    },
+    {
+      "text": "Remarks",
+      "box": { "x": 578, "y": 1185, "width": 127, "height": 24 },
+      "words": [{ "text": "Remarks", "box": { "x": 578, "y": 1185, "width": 127, "height": 24 } }]
+    },
+    {
+      "text": "paytmąr52d17k@p",
+      "box": { "x": 118, "y": 1242, "width": 321, "height": 43 },
+      "words": [{ "text": "paytmąr52d17k@p", "box": { "x": 118, "y": 1242, "width": 321, "height": 43 } }]
+    },
+    {
+      "text": "NO REMARK",
+      "box": { "x": 577, "y": 1242, "width": 216, "height": 34 },
+      "words": [
+        { "text": "NO", "box": { "x": 577, "y": 1243, "width": 52, "height": 30 } },
+        { "text": "REMARK", "box": { "x": 643, "y": 1243, "width": 150, "height": 33 } }
+      ]
+    },
+    {
+      "text": "tys",
+      "box": { "x": 116, "y": 1302, "width": 51, "height": 33 },
+      "words": [{ "text": "tys", "box": { "x": 116, "y": 1302, "width": 51, "height": 33 } }]
+    },
+    {
+      "text": "Debited account",
+      "box": { "x": 119, "y": 1402, "width": 245, "height": 24 },
+      "words": [
+        { "text": "Debited", "box": { "x": 119, "y": 1402, "width": 112, "height": 24 } },
+        { "text": "account", "box": { "x": 244, "y": 1402, "width": 120, "height": 24 } }
+      ]
+    },
+    {
+      "text": "Bank Of Baroda",
+      "box": { "x": 203, "y": 1462, "width": 268, "height": 29 },
+      "words": [
+        { "text": "Bank", "box": { "x": 203, "y": 1462, "width": 84, "height": 29 } },
+        { "text": "Of", "box": { "x": 299, "y": 1462, "width": 40, "height": 29 } },
+        { "text": "Baroda", "box": { "x": 353, "y": 1462, "width": 118, "height": 29 } }
+      ]
+    },
+    {
+      "text": "XXXX4321",
+      "box": { "x": 201, "y": 1506, "width": 180, "height": 28 },
+      "words": [{ "text": "XXXX4321", "box": { "x": 201, "y": 1506, "width": 180, "height": 28 } }]
+    },
+    {
+      "text": "Process details",
+      "box": { "x": 117, "y": 1611, "width": 259, "height": 33 },
+      "words": [
+        { "text": "Process", "box": { "x": 117, "y": 1612, "width": 134, "height": 32 } },
+        { "text": "details", "box": { "x": 266, "y": 1611, "width": 110, "height": 32 } }
+      ]
+    },
+    {
+      "text": "Payment initiated by A Asha Verma",
+      "box": { "x": 242, "y": 1705, "width": 605, "height": 39 },
+      "words": [
+        { "text": "Payment", "box": { "x": 242, "y": 1705, "width": 149, "height": 39 } },
+        { "text": "initiated", "box": { "x": 404, "y": 1705, "width": 133, "height": 39 } },
+        { "text": "by", "box": { "x": 553, "y": 1705, "width": 39, "height": 39 } },
+        { "text": "A", "box": { "x": 604, "y": 1705, "width": 24, "height": 39 } },
+        { "text": "Asha", "box": { "x": 657, "y": 1705, "width": 81, "height": 39 } },
+        { "text": "Verma", "box": { "x": 738, "y": 1705, "width": 109, "height": 39 } }
+      ]
+    },
+    {
+      "text": "Payment transferred from A Asha",
+      "box": { "x": 242, "y": 1836, "width": 576, "height": 41 },
+      "words": [
+        { "text": "Payment", "box": { "x": 242, "y": 1840, "width": 147, "height": 37 } },
+        { "text": "transferred", "box": { "x": 401, "y": 1839, "width": 191, "height": 37 } },
+        { "text": "from", "box": { "x": 606, "y": 1838, "width": 78, "height": 35 } },
+        { "text": "A", "box": { "x": 698, "y": 1837, "width": 23, "height": 35 } },
+        { "text": "Asha", "box": { "x": 735, "y": 1837, "width": 83, "height": 36 } }
+      ]
+    },
+    {
+      "text": "Verma's account",
+      "box": { "x": 240, "y": 1896, "width": 294, "height": 28 },
+      "words": [
+        { "text": "Verma's", "box": { "x": 240, "y": 1896, "width": 141, "height": 28 } },
+        { "text": "account", "box": { "x": 394, "y": 1896, "width": 140, "height": 28 } }
+      ]
+    },
+    {
+      "text": "Payment received by Raghunathan",
+      "box": { "x": 242, "y": 2027, "width": 601, "height": 36 },
+      "words": [
+        { "text": "Payment", "box": { "x": 242, "y": 2027, "width": 149, "height": 36 } },
+        { "text": "received", "box": { "x": 405, "y": 2027, "width": 145, "height": 36 } },
+        { "text": "by", "box": { "x": 566, "y": 2027, "width": 39, "height": 36 } },
+        { "text": "Raghunathan", "box": { "x": 619, "y": 2027, "width": 224, "height": 36 } }
+      ]
+    },
+    {
+      "text": "Hide details",
+      "box": { "x": 380, "y": 2240, "width": 201, "height": 29 },
+      "words": [
+        { "text": "Hide", "box": { "x": 380, "y": 2240, "width": 76, "height": 29 } },
+        { "text": "details", "box": { "x": 470, "y": 2240, "width": 111, "height": 29 } }
+      ]
+    },
+    {
+      "text": "Split this",
+      "box": { "x": 164, "y": 2621, "width": 145, "height": 43 },
+      "words": [
+        { "text": "Split", "box": { "x": 164, "y": 2624, "width": 73, "height": 40 } },
+        { "text": "this", "box": { "x": 249, "y": 2621, "width": 60, "height": 40 } }
+      ]
+    },
+    {
+      "text": "Share",
+      "box": { "x": 491, "y": 2628, "width": 98, "height": 28 },
+      "words": [{ "text": "Share", "box": { "x": 491, "y": 2628, "width": 98, "height": 28 } }]
+    },
+    {
+      "text": "UPI Help",
+      "box": { "x": 768, "y": 2622, "width": 148, "height": 41 },
+      "words": [
+        { "text": "UPI", "box": { "x": 768, "y": 2622, "width": 56, "height": 38 } },
+        { "text": "Help", "box": { "x": 839, "y": 2625, "width": 77, "height": 38 } }
+      ]
+    },
+    {
+      "text": "expense",
+      "box": { "x": 165, "y": 2685, "width": 145, "height": 30 },
+      "words": [{ "text": "expense", "box": { "x": 165, "y": 2685, "width": 145, "height": 30 } }]
+    },
+    {
+      "text": "Screenshot",
+      "box": { "x": 444, "y": 2681, "width": 193, "height": 29 },
+      "words": [{ "text": "Screenshot", "box": { "x": 444, "y": 2681, "width": 193, "height": 29 } }]
+    },
+    {
+      "text": "BHIM",
+      "box": { "x": 389, "y": 2879, "width": 119, "height": 41 },
+      "words": [{ "text": "BHIM", "box": { "x": 389, "y": 2879, "width": 119, "height": 41 } }]
+    },
+    {
+      "text": "POWERED BY",
+      "box": { "x": 598, "y": 2877, "width": 114, "height": 18 },
+      "words": [
+        { "text": "POWERED", "box": { "x": 598, "y": 2877, "width": 87, "height": 18 } },
+        { "text": "BY", "box": { "x": 693, "y": 2880, "width": 19, "height": 15 } }
+      ]
+    },
+    {
+      "text": "UPI",
+      "box": { "x": 620, "y": 2902, "width": 74, "height": 38 },
+      "words": [{ "text": "UPI", "box": { "x": 620, "y": 2902, "width": 74, "height": 38 } }]
+    }
+  ]
+}

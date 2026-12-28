@@ -140,6 +140,25 @@ describe('the database setting', () => {
   })
 })
 
+describe('the flight setting', () => {
+  const READ = 'cmd connectivity airplane-mode'
+
+  it('is put back as it was', async () => {
+    const shell = phone({ [READ]: 'disabled\n' })
+    await withDeviceSettingsRestored(shell, ['flight'], async () =>
+      writeDeviceSettings(shell, parseDeviceSettings('flight=on'))
+    )
+
+    expect(shell.mock.calls.map(([command]) => command)).toEqual([READ, `${READ} enable`, `${READ} disable`])
+  })
+
+  it('refuses to go on when Android does not say which it is', () => {
+    expect(() => readDeviceSettings(phone({ [READ]: 'Unknown command' }), ['flight'])).toThrow(
+      "Could not read the device's flight setting"
+    )
+  })
+})
+
 describe('writeDeviceSettings', () => {
   it('sets each one', () => {
     const shell = phone()

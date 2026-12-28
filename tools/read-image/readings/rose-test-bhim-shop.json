@@ -1,0 +1,254 @@
+{
+  "width": 1080,
+  "height": 3217,
+  "lines": [
+    {
+      "text": "BHIM - Bharat's Own Payments App",
+      "box": { "x": 185, "y": 186, "width": 712, "height": 40 },
+      "words": [
+        { "text": "BHIM", "box": { "x": 185, "y": 186, "width": 101, "height": 40 } },
+        { "text": "-", "box": { "x": 304, "y": 186, "width": 14, "height": 40 } },
+        { "text": "Bharat's", "box": { "x": 336, "y": 186, "width": 158, "height": 40 } },
+        { "text": "Own", "box": { "x": 510, "y": 186, "width": 86, "height": 40 } },
+        { "text": "Payments", "box": { "x": 615, "y": 186, "width": 189, "height": 40 } },
+        { "text": "App", "box": { "x": 819, "y": 186, "width": 78, "height": 40 } }
+      ]
+    },
+    {
+      "text": "Paid",
+      "box": { "x": 523, "y": 458, "width": 82, "height": 36 },
+      "words": [{ "text": "Paid", "box": { "x": 523, "y": 458, "width": 82, "height": 36 } }]
+    },
+    {
+      "text": "1,248.50",
+      "box": { "x": 260, "y": 555, "width": 557, "height": 112 },
+      "words": [{ "text": "1,248.50", "box": { "x": 260, "y": 555, "width": 557, "height": 112 } }]
+    },
+    {
+      "text": "Banking Name",
+      "box": { "x": 118, "y": 799, "width": 214, "height": 34 },
+      "words": [
+        { "text": "Banking", "box": { "x": 118, "y": 800, "width": 115, "height": 33 } },
+        { "text": "Name", "box": { "x": 248, "y": 799, "width": 84, "height": 32 } }
+      ]
+    },
+    {
+      "text": "NEW MADRAS SWEETS AND SAVOURIES",
+      "box": { "x": 119, "y": 864, "width": 721, "height": 29 },
+      "words": [
+        { "text": "NEW", "box": { "x": 119, "y": 864, "width": 83, "height": 29 } },
+        { "text": "MADRAS", "box": { "x": 216, "y": 864, "width": 154, "height": 29 } },
+        { "text": "SWEETS", "box": { "x": 384, "y": 864, "width": 149, "height": 29 } },
+        { "text": "AND", "box": { "x": 545, "y": 864, "width": 78, "height": 29 } },
+        { "text": "SAVOURIES", "box": { "x": 637, "y": 864, "width": 203, "height": 29 } }
+      ]
+    },
+    {
+      "text": "Transaction ID",
+      "box": { "x": 117, "y": 968, "width": 215, "height": 24 },
+      "words": [
+        { "text": "Transaction", "box": { "x": 117, "y": 968, "width": 174, "height": 24 } },
+        { "text": "ID", "box": { "x": 305, "y": 968, "width": 27, "height": 24 } }
+      ]
+    },
+    {
+      "text": "Date & Time",
+      "box": { "x": 578, "y": 968, "width": 179, "height": 24 },
+      "words": [
+        { "text": "Date", "box": { "x": 578, "y": 968, "width": 66, "height": 24 } },
+        { "text": "&", "box": { "x": 655, "y": 968, "width": 19, "height": 24 } },
+        { "text": "Time", "box": { "x": 685, "y": 968, "width": 72, "height": 24 } }
+      ]
+    },
+    {
+      "text": "091234567891",
+      "box": { "x": 118, "y": 1029, "width": 252, "height": 28 },
+      "words": [{ "text": "091234567891", "box": { "x": 118, "y": 1029, "width": 252, "height": 28 } }]
+    },
+    {
+      "text": "14th Dec 26, 09:41",
+      "box": { "x": 576, "y": 1029, "width": 320, "height": 32 },
+      "words": [
+        { "text": "14th", "box": { "x": 576, "y": 1029, "width": 69, "height": 32 } },
+        { "text": "Dec", "box": { "x": 661, "y": 1029, "width": 65, "height": 32 } },
+        { "text": "26,", "box": { "x": 741, "y": 1029, "width": 49, "height": 32 } },
+        { "text": "09:41", "box": { "x": 805, "y": 1029, "width": 91, "height": 32 } }
+      ]
+    },
+    {
+      "text": "am",
+      "box": { "x": 577, "y": 1089, "width": 49, "height": 21 },
+      "words": [{ "text": "am", "box": { "x": 577, "y": 1089, "width": 49, "height": 21 } }]
+    },
+    {
+      "text": "To UPI ID",
+      "box": { "x": 117, "y": 1181, "width": 133, "height": 29 },
+      "words": [
+        { "text": "To", "box": { "x": 117, "y": 1182, "width": 33, "height": 28 } },
+        { "text": "UPI", "box": { "x": 164, "y": 1182, "width": 47, "height": 27 } },
+        { "text": "ID", "box": { "x": 226, "y": 1181, "width": 24, "height": 27 } }
+      ]
+    },
+    {
+      "text": "Remarks",
+      "box": { "x": 577, "y": 1182, "width": 128, "height": 28 },
+      "words": [{ "text": "Remarks", "box": { "x": 577, "y": 1182, "width": 128, "height": 28 } }]
+    },
+    {
+      "text": "gpay-1000200030",
+      "box": { "x": 117, "y": 1239, "width": 321, "height": 43 },
+      "words": [{ "text": "gpay-1000200030", "box": { "x": 117, "y": 1239, "width": 321, "height": 43 } }]
+    },
+    {
+      "text": "NO REMARK",
+      "box": { "x": 578, "y": 1246, "width": 217, "height": 28 },
+      "words": [
+        { "text": "NO", "box": { "x": 578, "y": 1246, "width": 51, "height": 28 } },
+        { "text": "REMARK", "box": { "x": 644, "y": 1246, "width": 151, "height": 28 } }
+      ]
+    },
+    {
+      "text": "4@okbizaxis",
+      "box": { "x": 118, "y": 1299, "width": 220, "height": 34 },
+      "words": [{ "text": "4@okbizaxis", "box": { "x": 118, "y": 1299, "width": 220, "height": 34 } }]
+    },
+    {
+      "text": "Debited account",
+      "box": { "x": 118, "y": 1400, "width": 245, "height": 27 },
+      "words": [
+        { "text": "Debited", "box": { "x": 118, "y": 1400, "width": 111, "height": 26 } },
+        { "text": "account", "box": { "x": 243, "y": 1402, "width": 120, "height": 25 } }
+      ]
+    },
+    {
+      "text": "Bank Of Baroda",
+      "box": { "x": 203, "y": 1462, "width": 268, "height": 30 },
+      "words": [
+        { "text": "Bank", "box": { "x": 203, "y": 1462, "width": 84, "height": 30 } },
+        { "text": "Of", "box": { "x": 299, "y": 1462, "width": 40, "height": 30 } },
+        { "text": "Baroda", "box": { "x": 353, "y": 1462, "width": 118, "height": 30 } }
+      ]
+    },
+    {
+      "text": "XXXX4321",
+      "box": { "x": 201, "y": 1503, "width": 179, "height": 32 },
+      "words": [{ "text": "XXXX4321", "box": { "x": 201, "y": 1503, "width": 179, "height": 32 } }]
+    },
+    {
+      "text": "Process details",
+      "box": { "x": 117, "y": 1610, "width": 259, "height": 35 },
+      "words": [
+        { "text": "Process", "box": { "x": 117, "y": 1611, "width": 134, "height": 34 } },
+        { "text": "details", "box": { "x": 266, "y": 1610, "width": 110, "height": 33 } }
+      ]
+    },
+    {
+      "text": "Payment initiated by A Asha Verma",
+      "box": { "x": 242, "y": 1710, "width": 605, "height": 35 },
+      "words": [
+        { "text": "Payment", "box": { "x": 242, "y": 1710, "width": 149, "height": 35 } },
+        { "text": "initiated", "box": { "x": 404, "y": 1710, "width": 133, "height": 35 } },
+        { "text": "by", "box": { "x": 553, "y": 1710, "width": 39, "height": 35 } },
+        { "text": "A", "box": { "x": 604, "y": 1710, "width": 24, "height": 35 } },
+        { "text": "Asha", "box": { "x": 640, "y": 1710, "width": 84, "height": 35 } },
+        { "text": "Verma", "box": { "x": 738, "y": 1710, "width": 109, "height": 35 } }
+      ]
+    },
+    {
+      "text": "Payment transferred from A Asha",
+      "box": { "x": 242, "y": 1841, "width": 578, "height": 37 },
+      "words": [
+        { "text": "Payment", "box": { "x": 242, "y": 1841, "width": 149, "height": 37 } },
+        { "text": "transferred", "box": { "x": 402, "y": 1841, "width": 192, "height": 37 } },
+        { "text": "from", "box": { "x": 607, "y": 1841, "width": 79, "height": 37 } },
+        { "text": "A", "box": { "x": 700, "y": 1841, "width": 23, "height": 37 } },
+        { "text": "Asha", "box": { "x": 736, "y": 1841, "width": 84, "height": 37 } }
+      ]
+    },
+    {
+      "text": "Verma's account",
+      "box": { "x": 239, "y": 1892, "width": 292, "height": 35 },
+      "words": [
+        { "text": "Verma's", "box": { "x": 239, "y": 1892, "width": 141, "height": 33 } },
+        { "text": "account", "box": { "x": 394, "y": 1894, "width": 137, "height": 33 } }
+      ]
+    },
+    {
+      "text": "Payment received by NEW MADRAS",
+      "box": { "x": 242, "y": 2027, "width": 628, "height": 36 },
+      "words": [
+        { "text": "Payment", "box": { "x": 242, "y": 2027, "width": 149, "height": 36 } },
+        { "text": "received", "box": { "x": 405, "y": 2027, "width": 145, "height": 36 } },
+        { "text": "by", "box": { "x": 566, "y": 2027, "width": 39, "height": 36 } },
+        { "text": "NEW", "box": { "x": 619, "y": 2027, "width": 83, "height": 36 } },
+        { "text": "MADRAS", "box": { "x": 716, "y": 2027, "width": 154, "height": 36 } }
+      ]
+    },
+    {
+      "text": "SWEETS AND SAVOURIES",
+      "box": { "x": 241, "y": 2080, "width": 456, "height": 29 },
+      "words": [
+        { "text": "SWEETS", "box": { "x": 241, "y": 2080, "width": 148, "height": 29 } },
+        { "text": "AND", "box": { "x": 402, "y": 2080, "width": 78, "height": 29 } },
+        { "text": "SAVOURIES", "box": { "x": 494, "y": 2080, "width": 203, "height": 29 } }
+      ]
+    },
+    {
+      "text": "Hide details",
+      "box": { "x": 379, "y": 2288, "width": 202, "height": 36 },
+      "words": [
+        { "text": "Hide", "box": { "x": 379, "y": 2288, "width": 77, "height": 33 } },
+        { "text": "details", "box": { "x": 469, "y": 2290, "width": 112, "height": 34 } }
+      ]
+    },
+    {
+      "text": "Split this",
+      "box": { "x": 165, "y": 2678, "width": 144, "height": 36 },
+      "words": [
+        { "text": "Split", "box": { "x": 165, "y": 2679, "width": 72, "height": 35 } },
+        { "text": "this", "box": { "x": 249, "y": 2678, "width": 60, "height": 35 } }
+      ]
+    },
+    {
+      "text": "Share",
+      "box": { "x": 490, "y": 2679, "width": 99, "height": 32 },
+      "words": [{ "text": "Share", "box": { "x": 490, "y": 2679, "width": 99, "height": 32 } }]
+    },
+    {
+      "text": "UPI Help",
+      "box": { "x": 794, "y": 2674, "width": 122, "height": 41 },
+      "words": [
+        { "text": "UPI", "box": { "x": 794, "y": 2675, "width": 46, "height": 39 } },
+        { "text": "Help", "box": { "x": 839, "y": 2675, "width": 77, "height": 39 } }
+      ]
+    },
+    {
+      "text": "expense",
+      "box": { "x": 165, "y": 2736, "width": 142, "height": 34 },
+      "words": [{ "text": "expense", "box": { "x": 165, "y": 2736, "width": 142, "height": 34 } }]
+    },
+    {
+      "text": "Screenshot",
+      "box": { "x": 444, "y": 2733, "width": 190, "height": 31 },
+      "words": [{ "text": "Screenshot", "box": { "x": 444, "y": 2733, "width": 190, "height": 31 } }]
+    },
+    {
+      "text": "BHIM",
+      "box": { "x": 390, "y": 2935, "width": 120, "height": 37 },
+      "words": [{ "text": "BHIM", "box": { "x": 390, "y": 2935, "width": 120, "height": 37 } }]
+    },
+    {
+      "text": "POWERED BY",
+      "box": { "x": 599, "y": 2933, "width": 117, "height": 14 },
+      "words": [
+        { "text": "POWERED", "box": { "x": 599, "y": 2933, "width": 87, "height": 14 } },
+        { "text": "BY", "box": { "x": 694, "y": 2933, "width": 22, "height": 14 } }
+      ]
+    },
+    {
+      "text": "UPI",
+      "box": { "x": 620, "y": 2955, "width": 74, "height": 38 },
+      "words": [{ "text": "UPI", "box": { "x": 620, "y": 2955, "width": 74, "height": 38 } }]
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "width": 1080,
+  "height": 2752,
+  "lines": [
+    {
+      "text": "S",
+      "box": { "x": 518, "y": 293, "width": 44, "height": 62 },
+      "words": [{ "text": "S", "box": { "x": 518, "y": 293, "width": 44, "height": 62 } }]
+    },
+    {
+      "text": "To SUNRISE CITY BUS LIMITED",
+      "box": { "x": 212, "y": 433, "width": 654, "height": 34 },
+      "words": [
+        { "text": "To", "box": { "x": 212, "y": 433, "width": 50, "height": 34 } },
+        { "text": "SUNRISE", "box": { "x": 276, "y": 433, "width": 186, "height": 34 } },
+        { "text": "CITY", "box": { "x": 478, "y": 433, "width": 101, "height": 34 } },
+        { "text": "BUS", "box": { "x": 595, "y": 433, "width": 85, "height": 34 } },
+        { "text": "LIMITED", "box": { "x": 697, "y": 433, "width": 169, "height": 34 } }
+      ]
+    },
+    {
+      "text": "45",
+      "box": { "x": 422, "y": 551, "width": 230, "height": 112 },
+      "words": [{ "text": "45", "box": { "x": 422, "y": 551, "width": 230, "height": 112 } }]
+    },
+    {
+      "text": "Pay",
+      "box": { "x": 504, "y": 765, "width": 67, "height": 40 },
+      "words": [{ "text": "Pay", "box": { "x": 504, "y": 765, "width": 67, "height": 40 } }]
+    },
+    {
+      "text": "Completed",
+      "box": { "x": 473, "y": 883, "width": 191, "height": 37 },
+      "words": [{ "text": "Completed", "box": { "x": 473, "y": 883, "width": 191, "height": 37 } }]
+    },
+    {
+      "text": "15 Dec 2026, 7:06 am",
+      "box": { "x": 347, "y": 1001, "width": 385, "height": 34 },
+      "words": [
+        { "text": "15", "box": { "x": 347, "y": 1001, "width": 35, "height": 34 } },
+        { "text": "Dec", "box": { "x": 397, "y": 1001, "width": 67, "height": 34 } },
+        { "text": "2026,", "box": { "x": 479, "y": 1001, "width": 98, "height": 34 } },
+        { "text": "7:06", "box": { "x": 592, "y": 1001, "width": 75, "height": 34 } },
+        { "text": "am", "box": { "x": 681, "y": 1001, "width": 51, "height": 34 } }
+      ]
+    },
+    {
+      "text": "Axis Bank 4321",
+      "box": { "x": 275, "y": 1190, "width": 317, "height": 35 },
+      "words": [
+        { "text": "Axis", "box": { "x": 275, "y": 1190, "width": 88, "height": 35 } },
+        { "text": "Bank", "box": { "x": 379, "y": 1190, "width": 102, "height": 35 } },
+        { "text": "4321", "box": { "x": 495, "y": 1190, "width": 97, "height": 35 } }
+      ]
+    },
+    {
+      "text": "O Payment of 45 completed",
+      "box": { "x": 116, "y": 1345, "width": 656, "height": 48 },
+      "words": [
+        { "text": "O", "box": { "x": 116, "y": 1345, "width": 40, "height": 48 } },
+        { "text": "Payment", "box": { "x": 213, "y": 1345, "width": 180, "height": 48 } },
+        { "text": "of", "box": { "x": 408, "y": 1345, "width": 41, "height": 48 } },
+        { "text": "45", "box": { "x": 462, "y": 1345, "width": 76, "height": 48 } },
+        { "text": "completed", "box": { "x": 554, "y": 1345, "width": 218, "height": 48 } }
+      ]
+    },
+    {
+      "text": "Receiver's bank has confirmed deposit of",
+      "box": { "x": 213, "y": 1434, "width": 744, "height": 35 },
+      "words": [
+        { "text": "Receiver's", "box": { "x": 213, "y": 1434, "width": 183, "height": 35 } },
+        { "text": "bank", "box": { "x": 411, "y": 1434, "width": 85, "height": 35 } },
+        { "text": "has", "box": { "x": 510, "y": 1434, "width": 59, "height": 35 } },
+        { "text": "confirmed", "box": { "x": 583, "y": 1434, "width": 180, "height": 35 } },
+        { "text": "deposit", "box": { "x": 778, "y": 1434, "width": 131, "height": 35 } },
+        { "text": "of", "box": { "x": 922, "y": 1434, "width": 35, "height": 35 } }
+      ]
+    },
+    {
+      "text": "money to SUNRISE CITY BUS LIMITED's",
+      "box": { "x": 212, "y": 1480, "width": 716, "height": 44 },
+      "words": [
+        { "text": "money", "box": { "x": 212, "y": 1486, "width": 117, "height": 38 } },
+        { "text": "to", "box": { "x": 341, "y": 1486, "width": 32, "height": 36 } },
+        { "text": "SUNRISE", "box": { "x": 389, "y": 1484, "width": 157, "height": 38 } },
+        { "text": "CITY", "box": { "x": 562, "y": 1484, "width": 85, "height": 36 } },
+        { "text": "BUS", "box": { "x": 663, "y": 1483, "width": 72, "height": 36 } },
+        { "text": "LIMITED's", "box": { "x": 751, "y": 1481, "width": 177, "height": 38 } }
+      ]
+    },
+    {
+      "text": "bank account",
+      "box": { "x": 213, "y": 1540, "width": 240, "height": 28 },
+      "words": [
+        { "text": "bank", "box": { "x": 213, "y": 1540, "width": 85, "height": 28 } },
+        { "text": "account", "box": { "x": 310, "y": 1540, "width": 143, "height": 28 } }
+      ]
+    },
+    {
+      "text": "UPI reference number",
+      "box": { "x": 137, "y": 1694, "width": 367, "height": 39 },
+      "words": [
+        { "text": "UPI", "box": { "x": 137, "y": 1694, "width": 44, "height": 39 } },
+        { "text": "reference", "box": { "x": 181, "y": 1694, "width": 172, "height": 39 } },
+        { "text": "number", "box": { "x": 367, "y": 1694, "width": 137, "height": 39 } }
+      ]
+    },
+    {
+      "text": "312345678902",
+      "box": { "x": 108, "y": 1762, "width": 267, "height": 29 },
+      "words": [{ "text": "312345678902", "box": { "x": 108, "y": 1762, "width": 267, "height": 29 } }]
+    },
+    {
+      "text": "To: SUNRISE CITTY BUS LIMITED",
+      "box": { "x": 107, "y": 1857, "width": 578, "height": 30 },
+      "words": [
+        { "text": "To:", "box": { "x": 107, "y": 1857, "width": 55, "height": 30 } },
+        { "text": "SUNRISE", "box": { "x": 174, "y": 1857, "width": 160, "height": 30 } },
+        { "text": "CITTY", "box": { "x": 348, "y": 1857, "width": 88, "height": 30 } },
+        { "text": "BUS", "box": { "x": 449, "y": 1857, "width": 74, "height": 30 } },
+        { "text": "LIMITED", "box": { "x": 537, "y": 1857, "width": 148, "height": 30 } }
+      ]
+    },
+    {
+      "text": "•odesk@axisbank",
+      "box": { "x": 110, "y": 1920, "width": 364, "height": 34 },
+      "words": [{ "text": "•odesk@axisbank", "box": { "x": 110, "y": 1920, "width": 364, "height": 34 } }]
+    },
+    {
+      "text": "From: ASHA VERMA (Axis Bank)",
+      "box": { "x": 109, "y": 2011, "width": 577, "height": 37 },
+      "words": [
+        { "text": "From:", "box": { "x": 109, "y": 2011, "width": 98, "height": 37 } },
+        { "text": "ASHA", "box": { "x": 221, "y": 2011, "width": 104, "height": 37 } },
+        { "text": "VERMA", "box": { "x": 337, "y": 2011, "width": 135, "height": 37 } },
+        { "text": "(Axis", "box": { "x": 486, "y": 2011, "width": 87, "height": 37 } },
+        { "text": "Bank)", "box": { "x": 588, "y": 2011, "width": 98, "height": 37 } }
+      ]
+    },
+    {
+      "text": "•0.demo@okaxis on Google Pay",
+      "box": { "x": 110, "y": 2077, "width": 617, "height": 36 },
+      "words": [
+        { "text": "•0.demo@okaxis", "box": { "x": 110, "y": 2077, "width": 344, "height": 36 } },
+        { "text": "on", "box": { "x": 468, "y": 2077, "width": 41, "height": 36 } },
+        { "text": "Google", "box": { "x": 524, "y": 2077, "width": 125, "height": 36 } },
+        { "text": "Pay", "box": { "x": 664, "y": 2077, "width": 63, "height": 36 } }
+      ]
+    },
+    {
+      "text": "Google transaction ID",
+      "box": { "x": 108, "y": 2168, "width": 384, "height": 41 },
+      "words": [
+        { "text": "Google", "box": { "x": 108, "y": 2170, "width": 124, "height": 39 } },
+        { "text": "transaction", "box": { "x": 245, "y": 2169, "width": 201, "height": 39 } },
+        { "text": "ID", "box": { "x": 462, "y": 2168, "width": 30, "height": 37 } }
+      ]
+    },
+    {
+      "text": "CICAgDemoTkjQ7IR",
+      "box": { "x": 108, "y": 2235, "width": 354, "height": 37 },
+      "words": [{ "text": "CICAgDemoTkjQ7IR", "box": { "x": 108, "y": 2235, "width": 354, "height": 37 } }]
+    },
+    {
+      "text": "POWERED BY",
+      "box": { "x": 479, "y": 2377, "width": 121, "height": 18 },
+      "words": [
+        { "text": "POWERED", "box": { "x": 479, "y": 2377, "width": 90, "height": 18 } },
+        { "text": "BY", "box": { "x": 577, "y": 2377, "width": 23, "height": 16 } }
+      ]
+    },
+    {
+      "text": "UPI",
+      "box": { "x": 507, "y": 2401, "width": 66, "height": 34 },
+      "words": [{ "text": "UPI", "box": { "x": 507, "y": 2401, "width": 66, "height": 34 } }]
+    },
+    {
+      "text": "Google Pay",
+      "box": { "x": 422, "y": 2660, "width": 236, "height": 45 },
+      "words": [
+        { "text": "Google", "box": { "x": 422, "y": 2660, "width": 146, "height": 44 } },
+        { "text": "Pay", "box": { "x": 584, "y": 2662, "width": 74, "height": 43 } }
+      ]
+    }
+  ]
+}

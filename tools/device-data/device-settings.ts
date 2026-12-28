@@ -45,6 +45,13 @@ const DEVICE_SETTINGS = {
     parse: (answer) => /^\[x\] com\.android\.internal\.systemui\.navbar\.(\w+)\s*$/m.exec(answer)?.[1],
     write: (value) => `cmd overlay enable-exclusive --category ${NAVBAR_OVERLAY}.${value}`,
   },
+  /** Flight mode. Metro still reaches the app, through adb. */
+  flight: {
+    values: /^(on|off)$/,
+    read: 'cmd connectivity airplane-mode',
+    parse: (answer) => ({ enabled: 'on', disabled: 'off' })[answer.trim()],
+    write: (value) => `cmd connectivity airplane-mode ${value === 'on' ? 'enable' : 'disable'}`,
+  },
   /**
    * Whether Android lets the app read messages (its app-op), with the permission still granted. With `ignore` a read
    * fails. Not by disabling the app that holds the messages: it holds the SIM and network data too.

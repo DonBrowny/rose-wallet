@@ -236,6 +236,18 @@ export async function loadSeed(seed: Seed, { serial, port, at, log = console.log
   )
 }
 
+/** Copies a file of the Mac into the app's data folder, byte for byte. */
+export function copyFileIn(serial: string, file: string, devicePath: string): void {
+  runAs(serial, `mkdir -p ${path.posix.dirname(devicePath)}`)
+  // `adb shell` passes stdin through, as for a seed's database.
+  runAs(serial, `cat > ${devicePath}`, fs.readFileSync(file))
+}
+
+/** Removes a folder of the app's data folder, with all in it. */
+export function removeFolder(serial: string, folder: string): void {
+  runAs(serial, `rm -rf ${folder}`)
+}
+
 /** Copies the app's database (and its -wal, so recent writes are in it) into a new temp folder. Returns the file. */
 export function copyDatabaseOut(serial: string): string {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-wallet-check-'))

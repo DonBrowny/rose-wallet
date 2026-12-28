@@ -1,0 +1,54 @@
+# Screen test of the reading of images (#217), on the dev screen rosewallet://dev/read-image: the made-up receipts of
+# .maestro/files/screenshots, then the files that are hard to read. Each ends in a result or in a named error, and the
+# next one is read after it.
+#
+#   pnpm test:screens read-image
+#
+# It needs a dev build made since #217.
+#
+# seed: empty
+# files: screenshots
+appId: com.rosewallet.app
+name: Read the text of images
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _read-receipts.yaml
+
+# On its side in the file: read upright, with the size it is shown in, and so is its smaller copy
+- runFlow:
+    file: _read-image.yaml
+    env: { FILE: rose-test-turned.jpg, RESULT: read-image-size, TEXT: '1080 x 2529, \d+ lines' }
+- assertVisible: 'To Meenakshi Sundaram'
+- assertVisible:
+    id: 'read-image-copy'
+    text: 'Copy 540 x \d+, [12]\d lines'
+# Read at a smaller size: the size is still the image's own
+- runFlow:
+    file: _read-image.yaml
+    env: { FILE: rose-test-50-megapixels.png, RESULT: read-image-size, TEXT: '8660 x 5774, 2 lines' }
+- assertVisible: 'Fifty megapixels'
+- assertVisible: 'and a second line'
+# No text is a good read
+- runFlow:
+    file: _read-image.yaml
+    env: { FILE: rose-test-no-text.png, RESULT: read-image-size, TEXT: '1080 x 1200, 0 lines' }
+- runFlow:
+    file: _read-image.yaml
+    env: { FILE: rose-test-tiny.png, RESULT: read-image-size, TEXT: '1080 x 20, 0 lines' }
+# Named errors
+- runFlow:
+    file: _read-image.yaml
+    env: { FILE: rose-test-cut-short.png, RESULT: read-image-error, TEXT: 'READ_FAILED' }
+- runFlow:
+    file: _read-image.yaml
+    env: { FILE: rose-test-not-an-image.png, RESULT: read-image-error, TEXT: 'NOT_AN_IMAGE' }
+- runFlow:
+    file: _read-image.yaml
+    env: { FILE: rose-test-empty.png, RESULT: read-image-error, TEXT: 'NOT_AN_IMAGE' }
+# And the app still reads
+- runFlow:
+    file: _read-image.yaml
+    env: { FILE: rose-test-gpay-person.png, RESULT: read-image-mark, TEXT: '9ea7d5e6' }
