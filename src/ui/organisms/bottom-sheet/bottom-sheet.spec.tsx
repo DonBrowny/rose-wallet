@@ -251,6 +251,57 @@ describe('BottomSheet', () => {
     expect(screen.queryByText('Body')).toBeNull()
   })
 
+  describe('wanted again while it slides away', () => {
+    /** A sheet that is closed and wanted again at once. The library ends what it began, and says so with `end`. */
+    async function closeAndReturn() {
+      const slideAway = BottomSheetModal.prototype.dismiss
+      const present = jest.spyOn(BottomSheetModal.prototype, 'present')
+      const { onClose, rerender } = await renderSheet()
+      const show = (visible: boolean) =>
+        rerender(
+          <BottomSheet
+            testID='sheet'
+            visible={visible}
+            onClose={onClose}
+          >
+            <Text>Body</Text>
+          </BottomSheet>
+        )
+      jest.spyOn(BottomSheetModal.prototype, 'dismiss').mockImplementationOnce(() => {})
+      await show(false)
+      present.mockImplementationOnce(() => {})
+      await show(true)
+      expect(present).toHaveBeenCalledTimes(2)
+      const end = () => act(() => slideAway.call(sheetModal()))
+      return { onClose, show, end, present }
+    }
+
+    it('comes back, and that is no close of the user', async () => {
+      const { onClose, end, present } = await closeAndReturn()
+      await end()
+
+      expect(onClose).not.toHaveBeenCalled()
+      expect(present).toHaveBeenCalledTimes(3)
+      expect(screen.getByText('Body')).toBeTruthy()
+
+      // It is up again, so a swipe down closes it.
+      await swipeDown()
+      expect(onClose).toHaveBeenCalledTimes(1)
+      expect(present).toHaveBeenCalledTimes(3)
+    })
+
+    it('stays closed when it is not wanted any more at the end', async () => {
+      const { onClose, show, end, present } = await closeAndReturn()
+      jest.spyOn(BottomSheetModal.prototype, 'dismiss').mockImplementationOnce(() => {})
+      await show(false)
+      await end()
+
+      expect(onClose).not.toHaveBeenCalled()
+      expect(present).toHaveBeenCalledTimes(2)
+      expect(screen.queryByText('Body')).toBeNull()
+    })
+  })
+
   it('does not call onClose when the caller closes it', async () => {
     const { onClose, rerender } = await renderSheet()
 

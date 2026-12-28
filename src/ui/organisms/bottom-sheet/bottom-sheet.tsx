@@ -78,6 +78,10 @@ export function BottomSheet({
   const isWanted = useRef(visible)
   // Whether the sheet was presented and has not been dismissed yet.
   const isPresented = useRef(false)
+  // Whether the caller closed the sheet and it is still sliding away.
+  const isLeaving = useRef(false)
+  // Goes up when the sheet has to be presented again.
+  const [returns, setReturns] = useState(0)
   // The sheet's first heading, and whether TalkBack's focus still has to move to it.
   const headingRef = useRef<TextRef>(null)
   const isFocusPending = useRef(false)
@@ -91,9 +95,10 @@ export function BottomSheet({
     } else if (isPresented.current) {
       // Only a presented sheet is dismissed: the library marks a sheet dismissed before it was ever
       // presented as dismissing, and then never shows it.
+      isLeaving.current = true
       sheetRef.current?.dismiss()
     }
-  }, [visible])
+  }, [visible, returns])
 
   // TalkBack cannot reach the screen behind an open sheet.
   useHideBehindSheet(visible)
@@ -117,14 +122,21 @@ export function BottomSheet({
   // A gorhom sheet is not a window of its own, so TalkBack's focus stays where it was (on the button
   // that opened it, now hidden). Once the sheet has slid up, move it to the sheet's first heading.
   const handleChange = useCallback((index: number) => {
-    if (index < 0 || !isFocusPending.current) return
+    if (index < 0) return
+    if (isWanted.current) isLeaving.current = false
+    if (!isFocusPending.current) return
     isFocusPending.current = false
     if (headingRef.current) AccessibilityInfo.sendAccessibilityEvent(headingRef.current, 'focus')
   }, [])
 
   const handleDismiss = useCallback(() => {
+    const wasLeaving = isLeaving.current
     isPresented.current = false
-    if (isWanted.current) onClose()
+    isLeaving.current = false
+    if (!isWanted.current) return
+    // Wanted again while it slid away: the library goes on to the end (5.2.14), which is no close of the user's.
+    if (wasLeaving) setReturns((count) => count + 1)
+    else onClose()
   }, [onClose])
 
   const renderBackdrop = useCallback(
