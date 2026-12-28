@@ -124,6 +124,7 @@ export function TextField({
   onBlur,
   accessibilityLabel,
   accessibilityHint,
+  multiline = false,
   ref,
   ...rest
 }: TextFieldProps) {
@@ -163,7 +164,7 @@ export function TextField({
         accessible={false}
         disabled={disabled}
         onPress={() => inputRef.current?.focus()}
-        style={styles.field(state)}
+        style={styles.field(state, multiline)}
       >
         {leadingIcon ? (
           <Icon
@@ -174,6 +175,7 @@ export function TextField({
         ) : null}
         <Input
           {...rest}
+          multiline={multiline}
           ref={(input: Focusable | null | undefined) => {
             inputRef.current = input ?? null
           }}
@@ -185,7 +187,7 @@ export function TextField({
           accessibilityState={{ disabled }}
           // A TextInput is not a Text, so it takes its font from Text's own body style: only Text's
           // stylesheet sets fonts. The field's style comes after it and sets the colour and layout.
-          style={[textStyles.text('body', 'regular', 'primary', false, false), styles.input(disabled)]}
+          style={[textStyles.text('body', 'regular', 'primary', false, false), styles.input(disabled, multiline)]}
         />
         {trailing}
       </Pressable>

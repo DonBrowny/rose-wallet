@@ -260,6 +260,24 @@ export const AlreadyRecordedDeleted: Story = {
   args: { state: { ...RECORDED, recorded: { ...RECORDED.recorded, isDeleted: true } } },
 }
 
+/** Long names and amounts on both sides. */
+export const AlreadyRecordedLong: Story = {
+  args: {
+    state: {
+      ...RECORDED,
+      spend: { ...RECORDED.spend, merchant: LONG_MERCHANT, amount: 111111.5, date: EVENING },
+      recorded: {
+        ...RECORDED.recorded,
+        merchant: 'SRI LAKSHMI VENKATESWARA PROVISION STORES INDIRANAGAR',
+        category: LONG_CATEGORY.name,
+        amount: 111111.5,
+        date: EVENING,
+        source: 'statement',
+      },
+    },
+  },
+}
+
 /** 80: Add is off until an amount is typed. */
 export const NoAmount: Story = { args: { state: NO_AMOUNT } }
 

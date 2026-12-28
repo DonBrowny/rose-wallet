@@ -9,7 +9,7 @@ import { EXPENSE_ROW_TILE, styles, type ExpenseRowDensity } from './expense-row.
 export interface ExpenseRowProps {
   /** Who was paid: "Blue Tokai Coffee". A name too long for its lines ends in an ellipsis. */
   merchant: string
-  /** How many lines the merchant's name may take. Defaults to 1, as in a list. */
+  /** How many lines the merchant's name may take. Defaults to 1, as in a list. 0 is as many as it needs. */
   merchantLines?: number
   /** The amount as the screen shows it, already formatted: "₹2,140". */
   amount: string

@@ -227,12 +227,18 @@ function SheetBody({ state, canFocus, ...on }: SheetBodyProps) {
               onEdit={on.onEditAmount}
             />
           )}
-          <Moment date={state.date} />
+          <Moment
+            date={state.date}
+            isUnderField={state.isEditingAmount}
+          />
           <TextField
             testID='screenshot-merchant'
             label={state.isNewMerchant ? 'Merchant · new to Rose' : 'Merchant'}
             value={state.merchant}
-            onChangeText={on.onChangeMerchant}
+            // A long name takes the lines it needs, and is one line of text.
+            multiline
+            submitBehavior='blurAndSubmit'
+            onChangeText={(name) => on.onChangeMerchant(name.replace(/\s*\n\s*/g, ' '))}
             autoCapitalize='words'
             style={styles.field}
           />
@@ -265,7 +271,7 @@ function SheetBody({ state, canFocus, ...on }: SheetBodyProps) {
             <ExpenseRow
               testID='screenshot-expense'
               merchant={merchant}
-              merchantLines={2}
+              merchantLines={0}
               amount={`₹${formatAmount(amount)}`}
               look={look}
               source={source}
@@ -287,7 +293,7 @@ function SheetBody({ state, canFocus, ...on }: SheetBodyProps) {
         <>
           <DuplicateSides
             sides={comparedSides('This screenshot', state)}
-            merchantLines={2}
+            merchantLines={0}
           />
           {state.recorded.isDeleted ? null : (
             <Text
@@ -318,7 +324,7 @@ function SheetBody({ state, canFocus, ...on }: SheetBodyProps) {
           {state.merchant === null ? null : <Merchant name={state.merchant} />}
           <Moment
             date={state.date}
-            isFirst={state.merchant === null}
+            isUnderField={state.merchant === null}
           />
           <Category
             category={state.category}
@@ -400,13 +406,13 @@ function Merchant({ name }: { name: string }) {
   )
 }
 
-function Moment({ date, isFirst = false }: { date: Date; isFirst?: boolean }) {
+function Moment({ date, isUnderField = false }: { date: Date; isUnderField?: boolean }) {
   return (
     <Text
       variant='caption'
       tone='muted'
       paragraph
-      style={isFirst ? styles.merchant : undefined}
+      style={isUnderField ? styles.merchant : undefined}
     >
       {formatExpenseMoment(date, true)}
     </Text>

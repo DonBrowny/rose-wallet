@@ -221,6 +221,27 @@ tags:
       CROP: screenshot-sheet-background
 - runFlow:
     file: _check-story.yaml
+    label: organisms-screenshotsheet--already-recorded-long in light
+    env:
+      STORY: organisms-screenshotsheet--already-recorded-long
+      THEME: light
+      CROP: screenshot-sheet-background
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-recorded-long in dark
+    env:
+      STORY: organisms-screenshotsheet--already-recorded-long
+      THEME: dark
+      CROP: screenshot-sheet-background
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-recorded-long in extraDark
+    env:
+      STORY: organisms-screenshotsheet--already-recorded-long
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+- runFlow:
+    file: _check-story.yaml
     label: organisms-screenshotsheet--no-amount in light
     env:
       STORY: organisms-screenshotsheet--no-amount

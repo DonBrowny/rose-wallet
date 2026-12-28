@@ -3,7 +3,7 @@ import { Text } from '@/ui/atoms/text/text'
 import { styles as textStyles } from '@/ui/atoms/text/text.styles'
 import { cleanTypedAmount } from '@/utils/expense/type-amount'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
-import { amountPlaceholderProps, styles } from './amount-field.styles'
+import { styles } from './amount-field.styles'
 
 export interface AmountFieldProps {
   /** The amount typed so far, "" for none, as typeAmount gives it: "1234.5". */
@@ -34,17 +34,31 @@ export function AmountField({ value, onChangeText, autoFocus, testID, style }: A
           ₹
         </Text>
       </View>
-      <Input
-        testID={testID}
-        value={value}
-        onChangeText={(text) => onChangeText(cleanTypedAmount(text))}
-        autoFocus={autoFocus}
-        keyboardType='decimal-pad'
-        placeholder='0'
-        accessibilityLabel='Amount in rupees'
-        uniProps={amountPlaceholderProps}
-        style={[textStyles.text('amountLg', 'medium', 'primary', false, true), textStyles.bleed, styles.input]}
-      />
+      <View style={styles.number}>
+        {/* Not the input's placeholder: Android cuts off the top of one this large. */}
+        {value === '' ? (
+          <View
+            importantForAccessibility='no-hide-descendants'
+            style={styles.empty}
+          >
+            <Text
+              variant='amountLg'
+              style={styles.zero}
+            >
+              0
+            </Text>
+          </View>
+        ) : null}
+        <Input
+          testID={testID}
+          value={value}
+          onChangeText={(text) => onChangeText(cleanTypedAmount(text))}
+          autoFocus={autoFocus}
+          keyboardType='decimal-pad'
+          accessibilityLabel='Amount in rupees'
+          style={[textStyles.text('amountLg', 'medium', 'primary', false, true), textStyles.bleed, styles.input]}
+        />
+      </View>
     </View>
   )
 }

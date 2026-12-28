@@ -1,8 +1,8 @@
-import type { AppTheme } from '@/theme/light'
+import { DISPLAY_BLEED } from '@/ui/atoms/text/text.styles'
 import { StyleSheet } from 'react-native-unistyles'
 
 // From screen 80: the rupee sign 4 before the amount, and a 2 dp brand line 8 under it, the edge of a focused field.
-export const styles = StyleSheet.create((theme) => ({
+export const styles = StyleSheet.create((theme, rt) => ({
   field: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -14,13 +14,23 @@ export const styles = StyleSheet.create((theme) => ({
   sign: {
     paddingBottom: 13,
   },
-  input: {
+  number: {
     flex: 1,
+  },
+  // The height of its line of text. Left to itself, Android makes an empty input higher, and the sheet would jump at the
+  // first digit.
+  input: {
+    height: theme.typography.amountLg.lineHeight * rt.fontScale + 2 * DISPLAY_BLEED,
     paddingHorizontal: 0,
+    textAlignVertical: 'center',
+  },
+  // Where the input draws its text.
+  empty: {
+    position: 'absolute',
+    top: DISPLAY_BLEED,
+    left: 0,
+  },
+  zero: {
+    color: theme.colors.amountPlaceholder,
   },
 }))
-
-/** The empty 0 is an amount too, so it takes the placeholder colour of large amounts. */
-export function amountPlaceholderProps(theme: AppTheme) {
-  return { placeholderTextColor: theme.colors.amountPlaceholder }
-}

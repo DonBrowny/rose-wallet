@@ -10,9 +10,11 @@ const field = () => screen.getByLabelText('Amount in rupees')
 
 it('draws an empty 0 in the placeholder colour of large amounts', async () => {
   await render(<Playground />)
-  expect(field().props.placeholder).toBe('0')
-  expect(field().props.placeholderTextColor).toBe(light.colors.amountPlaceholder)
+  const zero = () => screen.queryByText('0', { includeHiddenElements: true })
+  expect(zero()).toHaveStyle({ color: light.colors.amountPlaceholder, fontSize: typography.amountLg.fontSize })
   expect(field()).toHaveStyle({ fontSize: typography.amountLg.fontSize })
+  await fireEvent.changeText(field(), '4')
+  expect(zero()).toBeNull()
 })
 
 it('takes digits, one point and two decimals', async () => {

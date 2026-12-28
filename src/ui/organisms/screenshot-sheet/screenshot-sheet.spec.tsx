@@ -224,7 +224,7 @@ it('gives long values the lines they need', async () => {
   await screen.unmount()
 
   await render(<AlreadyInRoseFromStatement />)
-  expect(screen.getByText(LONG_MERCHANT, { includeHiddenElements: true }).props.numberOfLines).toBe(2)
+  expect(screen.getByText(LONG_MERCHANT, { includeHiddenElements: true }).props.numberOfLines).toBe(0)
   // A statement has no time.
   expect(screen.getByLabelText(`${LONG_MERCHANT}, ₹1,11,111.50, Read from statement, Yesterday`)).toBeTruthy()
 })
@@ -253,8 +253,10 @@ describe('Check and add', () => {
     await render(<CheckLong onChangeMerchant={onChangeMerchant} />)
     const field = screen.getByLabelText('Merchant')
     expect(field.props.value).toBe(LONG_MERCHANT)
+    expect(field.props.multiline).toBe(true)
     await fireEvent.changeText(field, 'Lakshmi Stores')
-    expect(onChangeMerchant).toHaveBeenCalledWith('Lakshmi Stores')
+    await fireEvent.changeText(field, 'Lakshmi \nStores')
+    expect(onChangeMerchant.mock.calls).toEqual([['Lakshmi Stores'], ['Lakshmi Stores']])
   })
 
   it('has a field for the amount after the pencil, and no Add without an amount', async () => {

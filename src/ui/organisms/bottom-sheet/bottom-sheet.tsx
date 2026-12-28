@@ -43,8 +43,8 @@ export interface BottomSheetProps {
    */
   scrollable?: boolean
   /**
-   * Keeps the actions at the foot of the sheet, above the keyboard too, while the rest scrolls. Only with `scrollable`,
-   * and the same for as long as the sheet is open.
+   * Keeps the actions at the foot of the sheet, above the keyboard too, while the rest scrolls. Two labels too wide for
+   * one row then take two. Only with `scrollable`, and the same for as long as the sheet is open.
    */
   pinActions?: boolean
   /**
@@ -156,7 +156,10 @@ export function BottomSheet({
       onLayout={keepToastsAbove}
       style={[styles.actions, styles.foot(isKeyboardShown), isPinned && styles.pinnedActions]}
     >
-      <ActionPair {...actions} />
+      <ActionPair
+        {...actions}
+        wraps={isPinned}
+      />
     </View>
   ) : null
 
