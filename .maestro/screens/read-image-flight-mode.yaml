@@ -1,0 +1,17 @@
+# The made-up receipts of .maestro/files/screenshots, read in flight mode: the same marks as with a network (see
+# read-image.yaml). That an install which never had a network reads them too is for a release build with a store profile,
+# which has no internet permission.
+#
+#   pnpm test:screens read-image-flight-mode
+#
+# seed: empty changes-data
+# files: screenshots
+# device: flight=on
+appId: com.rosewallet.app
+name: Read the text of images in flight mode
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _read-receipts.yaml

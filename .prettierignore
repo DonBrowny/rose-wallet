@@ -17,3 +17,5 @@ pnpm-lock.yaml
 *.env.*
 *.spec.tsx.snap
 /design-handoff
+# A word on each row, as tools/receipt-images writes them
+/tools/receipt-images/drawn

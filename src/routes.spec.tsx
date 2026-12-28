@@ -33,6 +33,7 @@ jest.mock('@/dev/seed-settings', () => ({
   seedSettingsWrites: () => [],
   applySettingWrites: jest.fn(),
 }))
+jest.mock('@/dev/read-image-screen', () => ({ ReadImageScreen: mockScreen('Read image') }))
 jest.mock('@/gallery/gallery', () => ({ Gallery: mockScreen('Gallery') }))
 jest.mock('@/screens/home-screen/home-screen', () => ({ HomeScreen: mockScreen('Home') }))
 jest.mock('@/screens/onboarding-screen/onboarding-screen', () => ({ OnboardingScreen: mockScreen('Onboarding') }))
@@ -214,6 +215,12 @@ describe('routes', () => {
     expect(await screen.findByText('Home')).toBeOnTheScreen()
     expect(app.getPathname()).toBe('/')
     expect(testRouter.canGoBack()).toBe(false)
+  })
+
+  it('opens the dev screen that reads an image', async () => {
+    await open('/dev/read-image?run=run-1')
+
+    expect(await screen.findByText('Read image')).toBeOnTheScreen()
   })
 
   it('opens History for the old Analytics tab', async () => {

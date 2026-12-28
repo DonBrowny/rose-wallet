@@ -71,6 +71,8 @@ const config: ExpoConfig = {
     ],
     // From Android 12 on, by the theme chosen in the app.
     ['./modules/rose-splash/app.plugin.js', { grounds: SPLASH_GROUNDS }],
+    // ML Kit reads images on the phone. It brings Google's usage reporting, which is left out of every build.
+    './modules/rose-text-reader/app.plugin.js',
     [
       'expo-font',
       {
