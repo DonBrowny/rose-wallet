@@ -1,7 +1,7 @@
 import type { Receipt, ReceiptParams } from '@/dev/receipt'
 import { Redirect, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { StatusBar, Text } from 'react-native'
+import { Text } from 'react-native'
 
 // Dev only, like seed-settings.tsx: Metro hides this file and src/dev from a release build, and `__DEV__` is a second
 // guard.
@@ -28,14 +28,10 @@ export default function ReceiptRoute() {
   const read = readReceipt(params, now)
   if ('problem' in read) return <Text testID='receipt-problem'>{read.problem}</Text>
   return (
-    <>
-      {/* The image that a payment app shares has no clock at its top. */}
-      <StatusBar hidden />
-      <dev.ReceiptView
-        receipt={read.receipt}
-        onShare={drawer === '1' ? dev.shareMadeUpImage : undefined}
-      />
-    </>
+    <dev.ReceiptView
+      receipt={read.receipt}
+      onShare={drawer === '1' ? dev.shareMadeUpImage : undefined}
+    />
   )
 }
 
