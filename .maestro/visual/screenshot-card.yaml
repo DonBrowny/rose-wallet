@@ -1,0 +1,100 @@
+# Visual test of the part of a screenshot that Rose read (#215), and of the parts of its sheet, against their baselines.
+#
+#   pnpm test:visual screenshot-card           compare
+#   pnpm test:visual:update screenshot-card    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Screenshot card looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-screenshotcard--narrow in light
+    env:
+      STORY: molecules-screenshotcard--narrow
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-screenshotcard--narrow in dark
+    env:
+      STORY: molecules-screenshotcard--narrow
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-screenshotcard--narrow in extraDark
+    env:
+      STORY: molecules-screenshotcard--narrow
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-screenshotcard--states in light
+    env:
+      STORY: molecules-screenshotcard--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-screenshotcard--states in dark
+    env:
+      STORY: molecules-screenshotcard--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-screenshotcard--states in extraDark
+    env:
+      STORY: molecules-screenshotcard--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychoicerow--states in light
+    env:
+      STORY: molecules-categorychoicerow--states
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychoicerow--states in dark
+    env:
+      STORY: molecules-categorychoicerow--states
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-categorychoicerow--states in extraDark
+    env:
+      STORY: molecules-categorychoicerow--states
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-amountfield--forms in light
+    env:
+      STORY: molecules-amountfield--forms
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-amountfield--forms in dark
+    env:
+      STORY: molecules-amountfield--forms
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-amountfield--forms in extraDark
+    env:
+      STORY: molecules-amountfield--forms
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-screenshotcard--dark-receipts in light
+    env:
+      STORY: molecules-screenshotcard--dark-receipts
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-screenshotcard--dark-receipts in dark
+    env:
+      STORY: molecules-screenshotcard--dark-receipts
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-screenshotcard--dark-receipts in extraDark
+    env:
+      STORY: molecules-screenshotcard--dark-receipts
+      THEME: extraDark

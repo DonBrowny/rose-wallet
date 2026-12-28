@@ -20,7 +20,7 @@ export interface ComparedSide {
 export interface DuplicateSidesProps {
   /** The new one, then the one already in Rose. */
   sides: [ComparedSide, ComparedSide]
-  /** How many lines a merchant's name may take. Defaults to 1. */
+  /** How many lines a merchant's name may take. Defaults to 1. 0 is as many as it needs. */
   merchantLines?: number
 }
 
@@ -93,6 +93,8 @@ function Side({
       {source ? (
         <SourceMark
           source={source}
+          // Half a narrow phone, with large text, is less than "Read from statement" needs.
+          lines={2}
           style={styles.source}
         />
       ) : null}

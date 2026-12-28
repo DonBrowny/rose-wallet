@@ -1,12 +1,15 @@
 # Starts the dev build fresh on Metro, at METRO_PORT (the runner's --port; default 8081). Flows that open many
 # stories run it first: each story link mounts a new Storybook, and after many of them in one app process stories
-# stop showing. Maestro's launchApp allows every permission.
+# stop showing. Maestro's launchApp allows every permission. The link then starts the app again: only to an app that is
+# not running does it also say to leave out the dev menu's first-run note and its floating "Tools" button, which a build
+# that was just installed shows over the app.
 appId: com.rosewallet.app
 name: Restart the app
 # No env default here: a subflow's env would replace the runner's METRO_PORT, so the default is in the link.
 ---
 - launchApp
-- openLink: "rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${typeof METRO_PORT === 'undefined' ? '8081' : METRO_PORT}"
+- stopApp
+- openLink: "rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${typeof METRO_PORT === 'undefined' ? '8081' : METRO_PORT}&__expo_disable_onboarding=1&__expo_disable_fab=1"
 - extendedWaitUntil:
     visible:
       id: 'behind-sheets'

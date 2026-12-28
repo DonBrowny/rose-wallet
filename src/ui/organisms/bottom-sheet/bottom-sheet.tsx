@@ -1,20 +1,25 @@
 import { useIsKeyboardShown } from '@/hooks/use-is-keyboard-shown'
+import { Icon } from '@/ui/atoms/icon/icon'
 import { Scrim } from '@/ui/atoms/scrim/scrim'
 import { Text, type TextRef } from '@/ui/atoms/text/text'
 import { ActionPair, type ActionPairProps } from '@/ui/molecules/action-pair/action-pair'
 import { useToastFooter } from '@/ui/molecules/toast/toast-footer'
 import {
+  BottomSheetFooter,
   BottomSheetModal,
   BottomSheetScrollView,
   BottomSheetView,
   type BottomSheetBackdropProps,
   type BottomSheetBackgroundProps,
+  type BottomSheetFooterProps,
 } from '@gorhom/bottom-sheet'
-import { useCallback, useEffect, useRef, type ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react-native'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { AccessibilityInfo, BackHandler, View } from 'react-native'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { UnistylesRuntime } from 'react-native-unistyles'
-import { HANDLE_HEIGHT, styles } from './bottom-sheet.styles'
+import { createStore, useStore, type StoreApi } from 'zustand'
+import { HANDLE_HEIGHT, styles, TITLE_ICON_SIZE } from './bottom-sheet.styles'
 import { useDrawsScrim, useHideBehindSheet } from './sheet-host'
 
 export interface BottomSheetProps {
@@ -26,6 +31,8 @@ export interface BottomSheetProps {
   label?: string
   /** A display heading under the label: "Move to a category". */
   title?: string
+  /** An icon before the title, which is then a line of text (75 to 81), not a display heading. */
+  titleIcon?: LucideIcon
   /** The body: SheetOptions in a column 8 apart, or any content. */
   children?: ReactNode
   /** The action pair at the foot, usually Cancel and one primary action. */
@@ -35,6 +42,11 @@ export interface BottomSheetProps {
    * content (label, title, body and actions) scrolls.
    */
   scrollable?: boolean
+  /**
+   * Keeps the actions at the foot of the sheet, above the keyboard too, while the rest scrolls. Two labels too wide for
+   * one row then take two. Only with `scrollable`, and the same for as long as the sheet is open.
+   */
+  pinActions?: boolean
   /**
    * The sheet's content. The grabber gets `${testID}-handle`, the panel behind it `${testID}-background`,
    * the Scrim `${testID}-scrim`, the action pair with the room around it `${testID}-actions`.
@@ -54,9 +66,11 @@ export function BottomSheet({
   onClose,
   label,
   title,
+  titleIcon,
   children,
   actions,
   scrollable = false,
+  pinActions = false,
   testID,
 }: BottomSheetProps) {
   const sheetRef = useRef<BottomSheetModal>(null)
@@ -135,6 +149,36 @@ export function BottomSheet({
     [testID]
   )
 
+  const isPinned = pinActions && scrollable
+  const actionPair = actions ? (
+    <View
+      testID={testID ? `${testID}-actions` : undefined}
+      onLayout={keepToastsAbove}
+      style={[styles.actions, styles.foot(isKeyboardShown), isPinned && styles.pinnedActions]}
+    >
+      <ActionPair
+        {...actions}
+        wraps={isPinned}
+      />
+    </View>
+  ) : null
+
+  // The library takes a component for its footer, and mounts the buttons again when it gets another one: under a finger,
+  // the tap would be lost. So it gets the same one each time, which reads the buttons from a store. A context does not
+  // reach it: a sheet is drawn at the app root.
+  const [footer] = useState(() => createStore<PinnedFooter>(() => ({ actions: null })))
+  useLayoutEffect(() => {
+    if (isPinned) footer.setState({ actions: actionPair })
+  })
+  const renderFooter = useCallback(
+    (props: BottomSheetFooterProps) => (
+      <BottomSheetFooter {...props}>
+        <PinnedActions footer={footer} />
+      </BottomSheetFooter>
+    ),
+    [footer]
+  )
+
   const content = (
     <View
       testID={testID}
@@ -154,26 +198,14 @@ export function BottomSheet({
         </Text>
       ) : null}
       {title ? (
-        <View style={styles.title}>
-          <Text
-            ref={label ? undefined : headingRef}
-            variant='headingSm'
-            accessibilityRole='header'
-          >
-            {title}
-          </Text>
-        </View>
+        <SheetTitle
+          title={title}
+          icon={titleIcon}
+          headingRef={label ? undefined : headingRef}
+        />
       ) : null}
       {children}
-      {actions ? (
-        <View
-          testID={testID ? `${testID}-actions` : undefined}
-          onLayout={keepToastsAbove}
-          style={[styles.actions, styles.foot(isKeyboardShown)]}
-        >
-          <ActionPair {...actions} />
-        </View>
-      ) : null}
+      {isPinned ? null : actionPair}
     </View>
   )
 
@@ -185,6 +217,7 @@ export function BottomSheet({
       backdropComponent={renderBackdrop}
       handleComponent={renderHandle}
       backgroundComponent={renderBackground}
+      footerComponent={isPinned ? renderFooter : undefined}
       // Sizes itself to its content, and stops below the status bar.
       enableDynamicSizing
       topInset={UnistylesRuntime.insets.top}
@@ -199,11 +232,73 @@ export function BottomSheet({
       accessibilityRole={null}
     >
       {scrollable ? (
-        <BottomSheetScrollView keyboardShouldPersistTaps='handled'>{content}</BottomSheetScrollView>
+        <BottomSheetScrollView
+          keyboardShouldPersistTaps='handled'
+          // The content ends above the pinned actions.
+          enableFooterMarginAdjustment={isPinned}
+        >
+          {content}
+        </BottomSheetScrollView>
       ) : (
         <BottomSheetView>{content}</BottomSheetView>
       )}
     </BottomSheetModal>
+  )
+}
+
+interface PinnedFooter {
+  actions: ReactNode
+}
+
+function PinnedActions({ footer }: { footer: StoreApi<PinnedFooter> }) {
+  return useStore(footer, ({ actions }) => actions)
+}
+
+interface SheetTitleProps {
+  title: string
+  icon?: LucideIcon
+  headingRef?: RefObject<TextRef | null>
+}
+
+// A sheet that goes on to another title while it is open says something new: TalkBack's focus goes back to its start.
+function SheetTitle({ title, icon, headingRef }: SheetTitleProps) {
+  const saidTitle = useRef(title)
+
+  useEffect(() => {
+    if (saidTitle.current === title) return
+    saidTitle.current = title
+    if (headingRef?.current) AccessibilityInfo.sendAccessibilityEvent(headingRef.current, 'focus')
+  }, [title, headingRef])
+
+  if (!icon) {
+    return (
+      <View style={styles.title}>
+        <Text
+          ref={headingRef}
+          variant='headingSm'
+          accessibilityRole='header'
+        >
+          {title}
+        </Text>
+      </View>
+    )
+  }
+  return (
+    <View style={styles.titleWithIcon}>
+      <Icon
+        icon={icon}
+        color='brandLink'
+        size={TITLE_ICON_SIZE}
+      />
+      <Text
+        ref={headingRef}
+        variant='title'
+        accessibilityRole='header'
+        style={styles.titleText}
+      >
+        {title}
+      </Text>
+    </View>
   )
 }
 

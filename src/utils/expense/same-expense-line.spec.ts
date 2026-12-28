@@ -4,7 +4,7 @@ import { saveSmsAnswered } from '@/test-utils/save-answered'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import type { SmsSaveMatch } from '@/services/transaction-ingest/save-sms-transaction'
 import { eq } from 'drizzle-orm'
-import { sameExpenseLine } from './same-expense-line'
+import { sameExpenseLine, sameExpenseWithScreenshotLine } from './same-expense-line'
 
 let dbFile: string
 let local: LocalSqliteDb
@@ -100,4 +100,10 @@ it('reads as a sentence about the button', () => {
   expect(line(null, 'Food')).toBe('Same expense names it “SUNRISE DAIRY” and keeps it under Food.')
   expect(line(null, null)).toBe('Same expense names it “SUNRISE DAIRY” and files it under Bills.')
   expect(line(null, 'Food', false, 'Unknown')).toBe('Same expense keeps it under Food.')
+})
+
+it('says that the screenshot joins the expense, for a spend read from one', () => {
+  expect(sameExpenseWithScreenshotLine(SAME_AS_TYPED)).toBe(
+    'Same expense keeps “Chai with Ravi” under Food & dining, and adds the screenshot to it.'
+  )
 })

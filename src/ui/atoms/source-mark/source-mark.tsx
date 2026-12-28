@@ -12,6 +12,8 @@ export interface SourceMarkProps {
    * its date instead; TalkBack then reads the source's name before it.
    */
   label?: string
+  /** How many lines the text may take. Defaults to 1, as in a list. */
+  lines?: number
   /** The icon gets `${testID}-icon`. */
   testID?: string
   /** Layout only: margins, alignSelf. */
@@ -19,7 +21,7 @@ export interface SourceMarkProps {
 }
 
 /** Where an expense came from: the source's icon and a short label. */
-export function SourceMark({ source, label, testID, style }: SourceMarkProps) {
+export function SourceMark({ source, label, lines = 1, testID, style }: SourceMarkProps) {
   const { icon, label: sourceLabel } = SOURCES[source]
   const text = label ?? sourceLabel
   // With a label of its own, the icon is the only thing that says the source: read it out first.
@@ -40,7 +42,7 @@ export function SourceMark({ source, label, testID, style }: SourceMarkProps) {
       <Text
         variant='meta'
         tone='subtle'
-        numberOfLines={1}
+        numberOfLines={lines}
         style={styles.label}
       >
         {text}

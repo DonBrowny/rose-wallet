@@ -22,6 +22,8 @@ export interface Expense {
   /** The bank and the account's last digits, when known. Filled by fetchExpenseById only. */
   bank?: string | null
   account?: string | null
+  /** The UPI reference of the payment, when known. */
+  upiReference?: string | null
   /** The merchant's and the category's ids; null when the expense has none. Filled by fetchExpenseById only. */
   merchantId?: number | null
   categoryId?: number | null

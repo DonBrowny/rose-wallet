@@ -8,6 +8,8 @@ export type TextFieldState = 'default' | 'focused' | 'error' | 'disabled'
 // The Atoms board and the handoff recipe say 46 and 13; the screens win.
 export const FIELD_HEIGHT = 48
 const FIELD_PADDING = 14
+// Above and below the lines of a field that grows.
+const MULTILINE_PADDING = 12
 
 // Focused and error draw a 1 px border plus a 1 px ring of the same colour: a 2 px edge. The padding
 // gives up the extra pixel, so the text does not move when the edge thickens.
@@ -20,12 +22,13 @@ export const styles = StyleSheet.create((theme) => ({
   container: {
     gap: 7,
   },
-  field: (state: TextFieldState) => ({
+  // Over several lines the field grows with its text.
+  field: (state: TextFieldState, multiline: boolean) => ({
     ...edge(state),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    height: FIELD_HEIGHT,
+    ...(multiline ? { minHeight: FIELD_HEIGHT } : { height: FIELD_HEIGHT }),
     borderRadius: theme.radius.md,
     borderColor: {
       default: theme.colors.lineStrong,
@@ -36,10 +39,10 @@ export const styles = StyleSheet.create((theme) => ({
     backgroundColor: state === 'disabled' ? theme.colors.actionDisabledBg : theme.colors.surface2,
   }),
   // Font, size and line height come from Text's body style (see text-field.tsx); this sets the rest.
-  input: (disabled: boolean) => ({
+  input: (disabled: boolean, multiline: boolean) => ({
     flex: 1,
     alignSelf: 'stretch',
-    paddingVertical: 0,
+    paddingVertical: multiline ? MULTILINE_PADDING : 0,
     paddingHorizontal: 0,
     textAlignVertical: 'center',
     color: disabled ? theme.colors.actionDisabledFg : theme.colors.textPrimary,

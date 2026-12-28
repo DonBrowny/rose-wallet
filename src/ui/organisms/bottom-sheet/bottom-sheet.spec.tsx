@@ -1,10 +1,12 @@
-import { queryAllByHostType } from '@/test-utils/host-queries'
+import { getIcon, queryAllByHostType } from '@/test-utils/host-queries'
+import { talkBackStops } from '@/test-utils/talkback'
 import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { TextField } from '@/ui/atoms/text-field/text-field'
 import { BottomSheetModal, type BottomSheetModalProps } from '@gorhom/bottom-sheet'
 import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { Check } from 'lucide-react-native'
 import { AccessibilityInfo, BackHandler, StyleSheet, Text } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 import { UnistylesRuntime } from 'react-native-unistyles'
@@ -132,6 +134,25 @@ describe('BottomSheet', () => {
       await act(() => sheetModal().props.onChange!(0, 0, 0))
 
       expect(focusedTexts()).toEqual(['August budget'])
+    })
+
+    it('moves to a new title while the sheet is open, and not when only its content changes', async () => {
+      const { rerender, onClose } = await renderSheet({ title: 'Reading the screenshot' })
+      const sheet = (title: string, body: string) => (
+        <BottomSheet
+          testID='sheet'
+          visible
+          onClose={onClose}
+          title={title}
+          titleIcon={title === 'Added' ? Check : undefined}
+        >
+          <Text>{body}</Text>
+        </BottomSheet>
+      )
+      await rerender(sheet('Reading the screenshot', 'Almost there'))
+      expect(focusedTexts()).toEqual(['Reading the screenshot'])
+      await rerender(sheet('Added', '₹480'))
+      expect(focusedTexts()).toEqual(['Reading the screenshot', 'Added'])
     })
 
     it('moves again when the sheet opens again', async () => {
@@ -368,6 +389,52 @@ describe('BottomSheet', () => {
     expect(onCancel).toHaveBeenCalledTimes(1)
     expect(onSave).toHaveBeenCalledTimes(1)
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('draws a title with an icon as a line of text', async () => {
+    await renderSheet({ title: 'Added', titleIcon: Check })
+
+    expect(screen.getByRole('header', { name: 'Added' })).toHaveStyle({ fontSize: typography.title.fontSize })
+    expect(getIcon(Check).props.stroke).toBe(colors.brandLink)
+  })
+
+  describe('with its actions pinned', () => {
+    const pinned = (onSave: () => void, disabled = false): Partial<BottomSheetProps> => ({
+      scrollable: true,
+      pinActions: true,
+      actions: { primary: { label: 'Add', onPress: onSave, disabled } },
+    })
+
+    it('draws them under what scrolls, on the colour of the sheet, and TalkBack reads them last', async () => {
+      await renderSheet(pinned(jest.fn()))
+
+      const [scroll] = queryAllByHostType('RCTScrollView')
+      expect(scroll.queryAll((node) => node.props.testID === 'sheet-actions')).toHaveLength(0)
+      expect(screen.getByTestId('sheet-actions')).toHaveStyle({ backgroundColor: colors.surface2 })
+      expect(talkBackStops(screen.container).map(({ name }) => name)).toEqual(['Body', 'Add'])
+    })
+
+    it('keeps the same buttons mounted while they change what they do', async () => {
+      const first = jest.fn()
+      const second = jest.fn()
+      const { rerender, onClose } = await renderSheet(pinned(first, true))
+      const footer = sheetModal().props.footerComponent
+      expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
+
+      await rerender(
+        <BottomSheet
+          testID='sheet'
+          visible
+          onClose={onClose}
+          {...pinned(second)}
+        />
+      )
+      await fireEvent.press(screen.getByRole('button', { name: 'Add' }))
+
+      expect(sheetModal().props.footerComponent).toBe(footer)
+      expect(first).not.toHaveBeenCalled()
+      expect(second).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('has no action pair unless given one', async () => {

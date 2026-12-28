@@ -10,6 +10,8 @@ const GRABBER_HEIGHT = 4
 const GRABBER_GAP = 16
 const LABEL_GAP = 12
 const TITLE_GAP = 14
+// A title with an icon (75 to 81): 18, 8 before the words.
+export const TITLE_ICON_SIZE = 18
 const ACTIONS_GAP = 16
 
 /** The drag handle over the sheet's content: a toast above a whole sheet clears it too. */
@@ -48,8 +50,22 @@ export const styles = StyleSheet.create((theme, rt) => ({
   title: {
     marginBottom: TITLE_GAP,
   },
+  titleWithIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    marginBottom: TITLE_GAP,
+  },
+  titleText: {
+    flexShrink: 1,
+  },
   // Padding, not a margin: a toast stays clear of the room above the buttons too.
   actions: {
     paddingTop: ACTIONS_GAP,
+  },
+  // Pinned, the content scrolls under them.
+  pinnedActions: {
+    paddingHorizontal: theme.spacing.lg,
+    backgroundColor: theme.colors.surface2,
   },
 }))

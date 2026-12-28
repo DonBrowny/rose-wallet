@@ -19,6 +19,10 @@ tags:
 # The add sheet opens it. There is no amount yet, so Save is off.
 - tapOn:
     id: 'home-add'
+# No build tells of sharing a screenshot before it works (#222).
+- assertVisible: 'Import a statement, .*'
+- assertNotVisible:
+    id: 'add-expense-share-tip'
 - tapOn: 'Type it in'
 - assertVisible: 'New expense'
 - assertVisible:

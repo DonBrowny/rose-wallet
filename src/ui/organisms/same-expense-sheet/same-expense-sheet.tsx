@@ -1,12 +1,10 @@
 import { useTapPause } from '@/hooks/use-tap-pause'
 import type { SameExpenseChoice, SameExpenseQuestion } from '@/types/review-spend'
 import { Text } from '@/ui/atoms/text/text'
-import { DuplicateSides, type ComparedSide } from '@/ui/molecules/duplicate-sides/duplicate-sides'
+import { DuplicateSides } from '@/ui/molecules/duplicate-sides/duplicate-sides'
 import { BottomSheet } from '@/ui/organisms/bottom-sheet/bottom-sheet'
-import { formatClock } from '@/utils/date/format-clock'
-import { formatDayMonthYear } from '@/utils/date/format-day-month-year'
-import { sameExpenseLine, spendMerchant } from '@/utils/expense/same-expense-line'
-import { formatCurrency } from '@/utils/formatter/format-currency'
+import { comparedSides } from '@/utils/expense/compared-sides'
+import { sameExpenseLine } from '@/utils/expense/same-expense-line'
 import { useEffect, useState } from 'react'
 import { Keyboard } from 'react-native'
 import { styles } from './same-expense-sheet.styles'
@@ -17,29 +15,6 @@ export interface SameExpenseSheetProps {
   onAnswer: (choice: SameExpenseChoice) => void
   /** A swipe down, a tap outside or Android's Back: the spend is not added. */
   onClose: () => void
-}
-
-const money = (amount: number) => formatCurrency(amount, !Number.isInteger(amount))
-const day = (date: Date) => formatDayMonthYear(date, false)
-
-function toSides({ spend, recorded }: SameExpenseQuestion): [ComparedSide, ComparedSide] {
-  // Two equal payments on one day differ only by their time. Only an SMS tells it.
-  const withTime = (date: Date) => `${day(date)}, ${formatClock(date)}`
-  return [
-    {
-      title: 'This SMS',
-      merchant: spendMerchant(spend.merchant),
-      amount: money(spend.amount),
-      date: withTime(spend.date),
-    },
-    {
-      title: recorded.isDeleted ? 'Deleted in Rose' : 'In Rose',
-      merchant: recorded.merchant,
-      amount: money(recorded.amount),
-      date: recorded.source === 'sms' ? withTime(recorded.date) : day(recorded.date),
-      source: recorded.source,
-    },
-  ]
 }
 
 /**
@@ -79,7 +54,7 @@ export function SameExpenseSheet({ question, onAnswer, onClose }: SameExpenseShe
       {shown ? (
         <>
           <DuplicateSides
-            sides={toSides(shown)}
+            sides={comparedSides('This SMS', shown)}
             merchantLines={2}
           />
           {isDeleted ? null : (

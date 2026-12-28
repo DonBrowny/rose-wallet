@@ -1,3 +1,4 @@
+import { COFFEE_SHOT, LONG_SHOT } from '@/gallery/sample-screenshots'
 import { STORY_PICKER_CATEGORIES } from '@/gallery/story-categories'
 import type { ExpenseDetail } from '@/types/expense'
 import type { Meta, StoryObj } from '@storybook/react-native'
@@ -82,10 +83,10 @@ const meta = {
   parameters: { controls: { include: ['confirmingDelete'] } },
   // A fixed height: the room Storybook leaves can change between two screenshots.
   decorators: [
-    (Story) => (
+    (Story, { parameters }: { parameters: { frameHeight?: number } }) => (
       <View
         testID='expense-detail-frame'
-        style={{ height: 700 }}
+        style={{ height: parameters.frameHeight ?? 700 }}
       >
         <Story />
       </View>
@@ -111,6 +112,42 @@ export const Typed: Story = { args: { expense: TYPED } }
 
 /** Typed in without saying what it was: its category is the title. */
 export const TypedWithoutName: Story = { args: { expense: { ...TYPED, merchantId: null, merchantName: 'Unknown' } } }
+
+// 82-Expense-detail-screenshot.
+const FROM_SCREENSHOT: ExpenseDetail = {
+  ...TYPED,
+  amount: 480,
+  merchantName: 'Blue Tokai Coffee',
+  occurredAt: new Date(2026, 11, 28, 9, 12),
+  bank: 'HDFC',
+  account: '4412',
+  upiReference: '636248107352',
+  monthTotal: 62222,
+}
+
+/** Read from a payment screenshot (82): the part Rose read, which opens the whole image. */
+export const FromScreenshot: Story = {
+  args: { expense: FROM_SCREENSHOT, screenshot: COFFEE_SHOT, isFromScreenshot: true, onOpenScreenshot: noop },
+  // Its card reaches lower than a message.
+  parameters: { frameHeight: 780 },
+}
+
+/** An SMS brought it, and a screenshot joined it: the message first, then the screenshot. Long values. */
+export const SmsWithScreenshot: Story = {
+  args: {
+    expense: {
+      ...FROM_SMS,
+      amount: 111111.5,
+      merchantName: 'Sri Lakshmi Venkateswara Provision Stores and General Merchants',
+      occurredAt: new Date(2026, 11, 27, 19, 40),
+      upiReference: '636119820467',
+      monthTotal: 250001,
+      smsBody: 'Rs.1,11,111.50 debited from A/c XX9876 to SRI LAKSHMI VENKATESWARA PROVISION. UPI Ref 636119820467.',
+    },
+    screenshot: LONG_SHOT,
+    onOpenScreenshot: noop,
+  },
+}
 
 /** The bank is known but not the account. */
 export const BankOnly: Story = { args: { expense: { ...FROM_SMS, account: null } } }

@@ -26,8 +26,8 @@ jest.mock('react-native-quick-crypto', () => ({
 
 // @gorhom/bottom-sheet: the library's own mock, with a BottomSheetModal that behaves like the real one
 // where specs need it. Its content shows only between present() and dismiss(); present() then calls
-// onChange(0); dismiss() calls onDismiss, as a swipe down or a dismiss does in the app; it draws the handle, background and
-// backdrop components it is given. useBottomSheetInternal(true) is null outside a sheet, as in the
+// onChange(0); dismiss() calls onDismiss, as a swipe down or a dismiss does in the app; it draws the handle, background,
+// backdrop and footer components it is given. useBottomSheetInternal(true) is null outside a sheet, as in the
 // library, and BottomSheetTextInput is a TextInput named after the library's. Each
 // BottomSheetModalProvider has its own hostName, read with useBottomSheetModalInternal(true), which
 // is null outside a provider.
@@ -87,7 +87,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 
     render() {
       if (!this.state.presented) return null
-      const { backdropComponent, handleComponent, backgroundComponent, children } = this.props
+      const { backdropComponent, handleComponent, backgroundComponent, footerComponent, children } = this.props
       const part = (Component) => (Component ? React.createElement(Component, { ...variables, style: {} }) : null)
       return React.createElement(
         SheetContext.Provider,
@@ -95,7 +95,8 @@ jest.mock('@gorhom/bottom-sheet', () => {
         part(backdropComponent),
         part(backgroundComponent),
         part(handleComponent),
-        children
+        children,
+        part(footerComponent)
       )
     }
   }
@@ -130,6 +131,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
     BottomSheetModal,
     BottomSheetModalProvider,
     BottomSheetTextInput,
+    BottomSheetFooter: ({ children }) => children,
     useBottomSheetInternal,
     useBottomSheetModalInternal,
     mountedBottomSheetModals: () => [...mountedModals],

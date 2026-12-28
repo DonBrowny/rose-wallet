@@ -41,13 +41,9 @@ export function deepLinkAdbArgs(url: string): string[] {
   return ['shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', deviceShellQuote(url), APP_ID]
 }
 
-/**
- * The URL that starts the dev client on the Metro server at `port` (after `adb reverse` for that port). After a fresh install the dev client would open its menu by itself, and float a
- * button over the app that takes the taps meant for Home's Settings: the two flags turn both off, for good.
- */
+/** The URL that starts the dev client on the Metro server at `port` (after `adb reverse` for that port). */
 export function devClientUrl(port: number): string {
-  const project = encodeParam(`http://localhost:${port}`)
-  return `rosewallet://expo-development-client/?url=${project}&disableFab=1&disableAutoLaunch=1`
+  return `rosewallet://expo-development-client/?url=${encodeParam(`http://localhost:${port}`)}&__expo_disable_onboarding=1&__expo_disable_fab=1`
 }
 
 export function parsePort(value: string | undefined): number {

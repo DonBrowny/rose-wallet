@@ -112,3 +112,24 @@ tags:
       STORY: organisms-addexpensesheet--waiting
       THEME: extraDark
       CROP: add-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-addexpensesheet--share-tip in light
+    env:
+      STORY: organisms-addexpensesheet--share-tip
+      THEME: light
+      CROP: add-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-addexpensesheet--share-tip in dark
+    env:
+      STORY: organisms-addexpensesheet--share-tip
+      THEME: dark
+      CROP: add-expense-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-addexpensesheet--share-tip in extraDark
+    env:
+      STORY: organisms-addexpensesheet--share-tip
+      THEME: extraDark
+      CROP: add-expense-sheet
