@@ -1,10 +1,4 @@
-/** A part of an image, in pixels of the image. */
-export interface ImageBox {
-  x: number
-  y: number
-  width: number
-  height: number
-}
+import type { ImageBox } from './read-image'
 
 export interface ScreenshotImage {
   /** A file, or the image itself as `data:image/jpeg;base64,…`: a kept screenshot is decrypted in memory. */
@@ -28,7 +22,7 @@ export interface ScreenshotReading {
   amount?: number | null
   /** With its time. */
   date?: Date | null
-  /** "Failed", in the words of the receipt. */
+  /** "Failed", "Pending" or "Received". */
   status?: string | null
 }
 

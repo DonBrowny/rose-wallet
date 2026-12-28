@@ -1,4 +1,5 @@
-import type { ImageBox, ScreenshotMarks } from '@/types/screenshot'
+import type { ImageBox } from '@/types/read-image'
+import type { ScreenshotMarks } from '@/types/screenshot'
 import { AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const PATTERN_STATUSES = ['needs-review', 'approved', 'rejected'] as const

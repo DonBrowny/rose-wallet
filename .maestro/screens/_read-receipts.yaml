@@ -10,12 +10,12 @@ name: Read the made-up receipts
     timeout: 30000
 - runFlow:
     file: _read-image.yaml
-    env: { FILE: rose-test-gpay-person.png, RESULT: read-image-mark, TEXT: 'd5ff20d0' }
+    env: { FILE: rose-test-gpay-person.png, RESULT: read-image-mark, TEXT: '08bf5025' }
 - assertVisible:
     text: 'To Meenakshi Sundaram'
 - runFlow:
     file: _read-image.yaml
-    env: { FILE: rose-test-gpay-business.png, RESULT: read-image-mark, TEXT: '79bdb829' }
+    env: { FILE: rose-test-gpay-business.png, RESULT: read-image-mark, TEXT: '9d89d771' }
 - assertVisible:
     text: 'To SUNRISE PAPER BOOK HOUSE'
 - runFlow:

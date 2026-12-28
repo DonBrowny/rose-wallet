@@ -1,4 +1,5 @@
-import type { ImageBox, ScreenshotImage } from '@/types/screenshot'
+import type { ImageBox } from '@/types/read-image'
+import type { ScreenshotImage } from '@/types/screenshot'
 
 /** A place inside a view, in percent of the view: right at any width, with nothing to measure. */
 export interface PlaceInCrop {

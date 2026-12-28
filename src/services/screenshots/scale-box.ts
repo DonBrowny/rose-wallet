@@ -1,4 +1,4 @@
-import type { ImageBox } from '@/types/screenshot'
+import type { ImageBox } from '@/types/read-image'
 
 interface Size {
   width: number
