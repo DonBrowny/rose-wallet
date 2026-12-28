@@ -1,6 +1,6 @@
 # Screen test of leaving while Rose reads a payment it would add by itself (#220): a share starts Rose, and the user goes to
-# the home screen before the sheet has said anything. Nothing is added: the next share finds nothing of it in Rose, and
-# adds it. What happens at each other moment is in shared-payment.spec.tsx: a flow can't hit them.
+# the home screen before the sheet has said anything. Nothing is added: the next share, which starts Rose too, finds
+# nothing of it there, and adds it. What happens at each other moment is in shared-payment.spec.tsx: a flow can't hit them.
 #
 #   pnpm test:screens shared-leave
 #
@@ -38,6 +38,7 @@ tags:
     env:
       FILE: rose-test-gpay-person.png
       TITLE: 'Added'
+      COLD: 'true'
       SHARE_URL: ${SHARE_URL}
 - tapOn: 'Undo'
 - runFlow:

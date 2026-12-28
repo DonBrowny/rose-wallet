@@ -1,0 +1,45 @@
+# Screen test of a receipt whose date can't be read (#220): Rose never adds it by itself, although it knows the merchant.
+# The sheet says that it gets today's date, and Home then shows it today.
+#
+#   pnpm test:screens shared-no-date
+#
+# seed: shared-payments changes-data
+# share: screen
+appId: com.rosewallet.app
+name: Share a payment without its date
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: gpay
+      LINK: 'to=Meenakshi%20Sundaram&amount=640&ref=612345678909&daysAgo=smudged'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'Rose couldn.t read the date, so it will be today.s\.'
+- takeScreenshot: 'shared-no-date'
+- tapOn: 'Add'
+- extendedWaitUntil:
+    visible: 'Added'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- launchApp:
+    stopApp: false
+- openLink: 'rosewallet:///'
+- extendedWaitUntil:
+    visible: 'Meenakshi Sundaram, ₹640, Read from screenshot, Today.*'
+    timeout: 20000

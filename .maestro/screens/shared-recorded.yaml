@@ -1,5 +1,6 @@
 # Screen test of a payment that may be an expense the user typed today, or one they deleted (#220): nothing is saved
-# before the answer. Same expense joins it. A deleted one can stay deleted; Add as new goes on to Check and add.
+# before the answer. Same expense joins it. A deleted one can stay deleted; Add as new goes on to Check and add. The
+# reference of an expense with another amount is asked about too.
 #
 #   pnpm test:screens shared-recorded
 #
@@ -81,6 +82,28 @@ tags:
     timeout: 3000
 - assertVisible: 'Category, Uncategorized'
 - tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+# The reference of an expense in Rose, with another amount: one of the two was read wrong.
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: bhim
+      LINK: 'to=Happy%20Tails&amount=90&ref=609226619285'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Already recorded\?'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'This screenshot: Happy Tails, ₹90, .*'
+- assertVisible: 'In Rose: Book House, ₹45, .*Read from SMS'
+- takeScreenshot: 'shared-recorded-reference'
+- back
 - runFlow:
     file: _share-closed.yaml
     env:

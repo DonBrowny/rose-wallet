@@ -63,6 +63,11 @@ describe('receiptOf', () => {
     expect(receiptOf({ app: 'gpay', amount: '312.5' }, NOW).amount).toBe('₹312.50')
   })
 
+  it.each(['gpay', 'bhim'])('leaves out a date that nobody can read in %s', (app) => {
+    expect(texts(receiptOf({ app }, NOW)).join()).toMatch(/Dec/)
+    expect(texts(receiptOf({ app, daysAgo: 'smudged' }, NOW)).join()).not.toMatch(/Dec|\d [ap]m/)
+  })
+
   it('has a bar in place of an amount that nobody can read', async () => {
     const receipt = receiptOf({ app: 'gpay', amount: 'smudged' }, NOW)
     expect(receipt.amount).toBeNull()
