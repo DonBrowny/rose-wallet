@@ -7,8 +7,10 @@ import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native'
 import { EXPENSE_ROW_TILE, styles, type ExpenseRowDensity } from './expense-row.styles'
 
 export interface ExpenseRowProps {
-  /** Who was paid: "Blue Tokai Coffee". One line; a long name ends in an ellipsis. */
+  /** Who was paid: "Blue Tokai Coffee". A name too long for its lines ends in an ellipsis. */
   merchant: string
+  /** How many lines the merchant's name may take. Defaults to 1, as in a list. */
+  merchantLines?: number
   /** The amount as the screen shows it, already formatted: "₹2,140". */
   amount: string
   /** The category's look: `expenseCategoryLook(expense)`, or `tokenLook(CATEGORIES[key])` for a default category. */
@@ -36,6 +38,7 @@ export interface ExpenseRowProps {
  */
 export function ExpenseRow({
   merchant,
+  merchantLines = 1,
   amount,
   look,
   source,
@@ -65,7 +68,7 @@ export function ExpenseRow({
       >
         <Text
           weight='medium'
-          numberOfLines={1}
+          numberOfLines={merchantLines}
         >
           {merchant}
         </Text>

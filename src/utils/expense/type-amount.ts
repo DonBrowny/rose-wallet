@@ -20,6 +20,14 @@ export function typeAmount(amount: string, key: AmountKey): string {
   return next === '0' ? '' : next
 }
 
+/** What the phone's keyboard gives ("1,245", "12.505") as the amount typed so far: only what the keypad could type. */
+export function cleanTypedAmount(text: string): string {
+  return Array.from(text).reduce(
+    (amount, key) => (/[\d.]/.test(key) ? typeAmount(amount, key as AmountKey) : amount),
+    ''
+  )
+}
+
 /** A typed amount with its commas, keeping the point and zeros still being typed: "123456." is "1,23,456.". */
 export function formatTypedAmount(amount: string): string {
   const [whole, ...decimals] = amount.split('.')

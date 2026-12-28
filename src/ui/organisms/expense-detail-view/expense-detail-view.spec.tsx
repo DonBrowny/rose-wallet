@@ -1,3 +1,4 @@
+import { talkBackStops } from '@/test-utils/talkback'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -9,6 +10,8 @@ const {
   FromStatement,
   Typed,
   TypedWithoutName,
+  FromScreenshot,
+  SmsWithScreenshot,
   BankOnly,
   LongContent,
   DeleteDialog,
@@ -95,6 +98,39 @@ describe('ExpenseDetailView', () => {
     expect(screen.queryByTestId('expense-detail-message')).toBeNull()
   })
 
+  it('shows the part of the screenshot it was read from, which opens the whole image (82)', async () => {
+    const onOpenScreenshot = jest.fn()
+    await render(<FromScreenshot onOpenScreenshot={onOpenScreenshot} />)
+
+    expect(screen.getByLabelText('Source, Read from screenshot')).toBeTruthy()
+    expect(screen.getByLabelText('UPI reference, 636248107352')).toBeTruthy()
+    expect(screen.queryByTestId('expense-detail-message')).toBeNull()
+    await fireEvent.press(
+      screen.getByRole('button', {
+        name: 'Read from this screenshot: Blue Tokai Coffee, ₹480, 28 Dec 2026, 9:12 AM. Kept encrypted on this phone',
+      })
+    )
+    expect(onOpenScreenshot).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the message first, then the screenshot, when an SMS brought the expense', async () => {
+    await render(<SmsWithScreenshot />)
+
+    expect(screen.getByLabelText('Source, Read from SMS')).toBeTruthy()
+    const heard = talkBackStops(screen.container).map(({ name }) => name)
+    const message = heard.indexOf('Parsed from this message')
+    const screenshot = heard.findIndex((name) => name.startsWith('Read from this screenshot: Sri Lakshmi'))
+    expect(message).toBeGreaterThan(-1)
+    expect(screenshot).toBeGreaterThan(message)
+  })
+
+  it('says nothing of a screenshot or a UPI reference when there is none', async () => {
+    await render(<FromSms />)
+
+    expect(screen.queryByTestId('expense-detail-screenshot')).toBeNull()
+    expect(screen.queryByText('UPI reference')).toBeNull()
+  })
+
   it('calls back for Back, the bin and Edit', async () => {
     const onBack = jest.fn()
     const onDelete = jest.fn()
@@ -177,6 +213,8 @@ describe('ExpenseDetailView', () => {
     ['FromStatement', FromStatement],
     ['Typed', Typed],
     ['TypedWithoutName', TypedWithoutName],
+    ['FromScreenshot', FromScreenshot],
+    ['SmsWithScreenshot', SmsWithScreenshot],
     ['BankOnly', BankOnly],
     ['LongContent', LongContent],
     ['DeleteDialog', DeleteDialog],

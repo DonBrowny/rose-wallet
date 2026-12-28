@@ -1,0 +1,310 @@
+# Screen test of the sheet of a shared payment screenshot (#215) on a phone 360 dp wide with the text at 1.3 times its
+# size, in each state and with long values: the buttons are on the screen from the start, and the part Rose read can be
+# scrolled to. With the keyboard up, the amount and the buttons are above it. Then the screens of the expense. Look at the
+# images: nothing is cut. It runs on the gallery; the seed is there for the settings of the phone, which need one.
+#
+#   pnpm test:screens screenshot-large-text
+#
+# seed: empty changes-data
+# device: font=1.3 density=480
+appId: com.rosewallet.app
+name: A payment screenshot at 360 dp with large text
+tags:
+  - screens
+  - seeded
+---
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-screenshotsheet--reading
+      THEME: light
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'screenshot-cancel'
+- takeScreenshot: 'screenshot-large-text-reading'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-screenshotsheet--added-long
+      THEME: light
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'screenshot-undo'
+- assertVisible:
+    id: 'screenshot-done'
+- takeScreenshot: 'screenshot-large-text-added-long'
+- swipe:
+    from:
+      id: 'screenshot-sheet'
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-read-part'
+- assertVisible:
+    id: 'screenshot-undo'
+- assertVisible:
+    id: 'screenshot-done'
+- takeScreenshot: 'screenshot-large-text-added-long-end'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-screenshotsheet--check-long
+      THEME: light
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'screenshot-cancel'
+- assertVisible:
+    id: 'screenshot-add'
+- takeScreenshot: 'screenshot-large-text-check-long'
+- swipe:
+    from:
+      id: 'screenshot-sheet'
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-read-part'
+- assertVisible:
+    id: 'screenshot-cancel'
+- assertVisible:
+    id: 'screenshot-add'
+- takeScreenshot: 'screenshot-large-text-check-long-end'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-screenshotsheet--check-editing-amount
+      THEME: light
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'screenshot-cancel'
+- assertVisible:
+    id: 'screenshot-add'
+- takeScreenshot: 'screenshot-large-text-check-editing-amount'
+- swipe:
+    from:
+      id: 'screenshot-sheet'
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-read-part'
+- assertVisible:
+    id: 'screenshot-cancel'
+- assertVisible:
+    id: 'screenshot-add'
+- takeScreenshot: 'screenshot-large-text-check-editing-amount-end'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-screenshotsheet--already-in-rose-from-statement
+      THEME: light
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'screenshot-undo'
+- assertVisible:
+    id: 'screenshot-done'
+- takeScreenshot: 'screenshot-large-text-already-in-rose-from-statement'
+- swipe:
+    from:
+      id: 'screenshot-sheet'
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-read-part'
+- assertVisible:
+    id: 'screenshot-undo'
+- assertVisible:
+    id: 'screenshot-done'
+- takeScreenshot: 'screenshot-large-text-already-in-rose-from-statement-end'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-screenshotsheet--already-recorded
+      THEME: light
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'screenshot-new'
+- assertVisible:
+    id: 'screenshot-same'
+- takeScreenshot: 'screenshot-large-text-already-recorded'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-screenshotsheet--already-recorded-deleted
+      THEME: light
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'screenshot-same'
+- assertVisible:
+    id: 'screenshot-new'
+- takeScreenshot: 'screenshot-large-text-already-recorded-deleted'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-screenshotsheet--no-amount
+      THEME: light
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'screenshot-cancel'
+- assertVisible:
+    id: 'screenshot-add'
+- takeScreenshot: 'screenshot-large-text-no-amount'
+- swipe:
+    from:
+      id: 'screenshot-sheet'
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-read-part'
+- assertVisible:
+    id: 'screenshot-cancel'
+- assertVisible:
+    id: 'screenshot-add'
+- takeScreenshot: 'screenshot-large-text-no-amount-end'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-screenshotsheet--pending
+      THEME: light
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'screenshot-add-anyway'
+- assertVisible:
+    id: 'screenshot-close'
+- takeScreenshot: 'screenshot-large-text-pending'
+- swipe:
+    from:
+      id: 'screenshot-sheet'
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-read-part'
+- assertVisible:
+    id: 'screenshot-add-anyway'
+- assertVisible:
+    id: 'screenshot-close'
+- takeScreenshot: 'screenshot-large-text-pending-end'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-screenshotsheet--playground
+      THEME: light
+- tapOn: 'One with no amount'
+- extendedWaitUntil:
+    visible: 'How much was it\?'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'screenshot-amount-input'
+- assertVisible:
+    id: 'screenshot-cancel'
+- inputText: '480'
+- assertVisible:
+    id: 'screenshot-amount-input'
+    text: '480'
+- assertVisible:
+    id: 'screenshot-add'
+    enabled: true
+- takeScreenshot: 'screenshot-large-text-keyboard'
+- tapOn:
+    id: 'screenshot-add'
+- extendedWaitUntil:
+    visible: 'Added'
+    timeout: 5000
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-expensedetailview--sms-with-screenshot
+      THEME: light
+- takeScreenshot: 'screenshot-large-text-detail'
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-edit'
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: 'expense-detail-screenshot'
+- takeScreenshot: 'screenshot-large-text-detail-end'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-expensescreenshotview--whole
+      THEME: light
+- assertVisible: 'Remove screenshot'
+- scrollUntilVisible:
+    element:
+      id: 'expense-screenshot-kept'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 'screenshot-large-text-whole'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-addexpensesheet--share-tip
+      THEME: light
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'add-expense-share-tip'
+- takeScreenshot: 'screenshot-large-text-tip'

@@ -18,6 +18,7 @@ function phone(answers: Record<string, string> = {}) {
     'cmd uimode night': 'Night mode: no\n',
     'settings get system font_scale': 'null\n',
     'cmd overlay list android': OVERLAYS,
+    'wm density': 'Physical density: 420\n',
     ...answers,
   }
   return jest.fn((command: string) => known[command] ?? '')
@@ -25,15 +26,16 @@ function phone(answers: Record<string, string> = {}) {
 
 describe('parseDeviceSettings', () => {
   it('reads each setting', () => {
-    expect(parseDeviceSettings('night=yes font=1.3 nav=threebutton sms=ignore')).toEqual({
+    expect(parseDeviceSettings('night=yes font=1.3 density=480 nav=threebutton sms=ignore')).toEqual({
       night: 'yes',
       font: '1.3',
+      density: '480',
       nav: 'threebutton',
       sms: 'ignore',
     })
   })
 
-  it.each(['night=maybe', 'font=big', 'font=1.3;reboot', 'nav', 'volume=3', 'sms=off', 'toString=yes'])(
+  it.each(['night=maybe', 'font=big', 'font=1.3;reboot', 'density=48', 'nav', 'volume=3', 'sms=off', 'toString=yes'])(
     'refuses %s',
     (text) => {
       expect(() => parseDeviceSettings(text)).toThrow(`Unknown device setting "${text}".`)
@@ -51,6 +53,14 @@ describe('readDeviceSettings', () => {
       nav: 'gestural',
     })
     expect(shell).toHaveBeenCalledTimes(3)
+  })
+
+  it.each([
+    ['Physical density: 420\n', 'reset'],
+    ['Physical density: 420\nOverride density: 480\n', '480'],
+  ])('knows a density that was changed from the screen’s own: %j', (answer, density) => {
+    expect(readDeviceSettings(phone({ 'wm density': answer }), ['density'])).toEqual({ density })
+    expect(() => readDeviceSettings(phone({ 'wm density': '' }), ['density'])).toThrow('density setting')
   })
 
   it('refuses a setting it cannot read, which it could not put back', () => {

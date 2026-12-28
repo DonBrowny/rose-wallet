@@ -1,4 +1,5 @@
 import { Chip } from '@/ui/atoms/chip/chip'
+import { TextButton } from '@/ui/atoms/text-button/text-button'
 import { Text } from '@/ui/atoms/text/text'
 import { CategoryAddedNote } from '@/ui/molecules/category-added-note/category-added-note'
 import { CategorySearch } from '@/ui/molecules/category-search/category-search'
@@ -9,7 +10,7 @@ import { recentCategories, usesCategorySearch } from '@/utils/category/category-
 import { Search } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { NAMING_CHIP_COUNT, SEARCH_RESULT_ROWS, styles } from './category-chips.styles'
+import { NAMING_CHIP_COUNT, SEARCH_RESULT_ROWS, styles, type CategoryChipsSize } from './category-chips.styles'
 
 export interface CategoryChipsCategory {
   id: number
@@ -26,8 +27,10 @@ export interface CategoryChipsProps {
   categories: CategoryChipsCategory[]
   selectedId: number | null
   onSelect: (id: number) => void
-  /** s is the smaller chip under the review card (13). Defaults to m. */
-  size?: 'm' | 's'
+  /** s is the smaller chip under the review card (13), l the 44 dp one of a sheet (77). Defaults to m. */
+  size?: CategoryChipsSize
+  /** With only some of the categories here: "All categories", last (77), opens the rest. */
+  onShowAll?: () => void
   /**
    * Makes a category from "+ New" (66, 67), or gives back the one with that name in other capitals; it is chosen at
    * once (68). Left out, there is no "+ New".
@@ -42,7 +45,7 @@ export interface CategoryChipsProps {
   /** Past 12 categories, opens with the search open and this typed: for the gallery. */
   startQuery?: string
   /**
-   * Each chip gets `${testID}-${id}`; "+ New" `-new`, the name field `-name`, the line after it `-added`. Past 12
+   * Each chip gets `${testID}-${id}`; "All categories" `-all`, "+ New" `-new`, the name field `-name`, the line after it `-added`. Past 12
    * categories, "Search" `-search` and the search `-find` (see CategorySearch).
    */
   testID?: string
@@ -59,6 +62,7 @@ export function CategoryChips({
   selectedId,
   onSelect,
   size = 'm',
+  onShowAll,
   onCreateCategory,
   startNaming,
   startCreated,
@@ -167,6 +171,14 @@ export function CategoryChips({
               setFailed(false)
               setNaming(true)
             }}
+          />
+        ) : null}
+        {onShowAll ? (
+          <TextButton
+            testID={`${testID}-all`}
+            label='All categories'
+            onPress={onShowAll}
+            style={styles.all}
           />
         ) : null}
       </View>

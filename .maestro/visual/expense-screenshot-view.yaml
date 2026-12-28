@@ -1,0 +1,53 @@
+# Visual test of the whole screenshot of an expense (#215) and of the question its bin asks, against their baselines. The
+# question open over the view is a Modal, which hides the story's render marker: expense-screenshot.yaml opens it.
+#
+#   pnpm test:visual expense-screenshot-view           compare
+#   pnpm test:visual:update expense-screenshot-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Expense screenshot looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensescreenshotview--whole in light
+    env:
+      STORY: organisms-expensescreenshotview--whole
+      THEME: light
+      CROP: expense-screenshot-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensescreenshotview--whole in dark
+    env:
+      STORY: organisms-expensescreenshotview--whole
+      THEME: dark
+      CROP: expense-screenshot-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensescreenshotview--whole in extraDark
+    env:
+      STORY: organisms-expensescreenshotview--whole
+      THEME: extraDark
+      CROP: expense-screenshot-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensescreenshotview--remove-question in light
+    env:
+      STORY: organisms-expensescreenshotview--remove-question
+      THEME: light
+      CROP: expense-screenshot-question
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensescreenshotview--remove-question in dark
+    env:
+      STORY: organisms-expensescreenshotview--remove-question
+      THEME: dark
+      CROP: expense-screenshot-question
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensescreenshotview--remove-question in extraDark
+    env:
+      STORY: organisms-expensescreenshotview--remove-question
+      THEME: extraDark
+      CROP: expense-screenshot-question

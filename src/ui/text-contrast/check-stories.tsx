@@ -19,15 +19,27 @@ const ALLOWED: { files: string[]; stories: RegExp; ratio: number; reason: string
     reason: 'The empty 0 of the amount is 52 dp high: large text needs 3:1 (amountPlaceholder).',
   },
   {
+    files: ['molecules/amount-field', 'organisms/screenshot-sheet'],
+    stories: /^(Forms|NoAmount|Playground)$/,
+    ratio: 3,
+    reason: 'The empty 0 of the amount is 44 dp high: large text needs 3:1 (amountPlaceholder).',
+  },
+  {
     files: ['atoms/button', 'atoms/text-button'],
     stories: /^(States|WithIcon|Pressed)$/,
     ratio: 2.7,
     reason: 'Pressed: a button with no pressed fill of its own dims while the finger is on it.',
   },
   {
-    files: ['category-manage-row', 'expense-row', 'merchant-row', 'month-row', 'settings-row', 'toggle-row'].map(
-      (name) => `molecules/${name}`
-    ),
+    files: [
+      'category-manage-row',
+      'expense-row',
+      'merchant-row',
+      'month-row',
+      'screenshot-card',
+      'settings-row',
+      'toggle-row',
+    ].map((name) => `molecules/${name}`),
     stories: /^(States|Danger)$/,
     ratio: 4,
     reason: 'Pressed: textSubtle on statePressedBg is 4.42:1 in Light and 4.09:1 in Extra dark (asked on issue 161).',
