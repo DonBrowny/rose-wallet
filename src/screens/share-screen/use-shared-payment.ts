@@ -27,6 +27,7 @@ import { categoryLook, type CategoryLook } from '@/utils/category/category-look'
 import { sharedPaymentStep, type NothingReason } from '@/utils/screenshot/shared-payment-step'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 import { categoryIdOf, findMerchant, startForm, type PaymentFacts, type PaymentForm } from './payment-form'
 
 /** What the sheet shows. The values that the user can change are in the form. */
@@ -37,7 +38,8 @@ export type SharedPaymentView =
   /** `isForm`: the user had checked the payment when it was found. */
   | { kind: 'already-recorded'; recorded: RecordedPayment; isForm: boolean }
   | { kind: 'check'; isEditingAmount: boolean }
-  | { kind: 'added'; saved: SavedSharedPayment; categoryId: number | null; isUsual: boolean }
+  /** `form`: what was saved. The fields can be typed in while a save is under way. */
+  | { kind: 'added'; saved: SavedSharedPayment; form: PaymentForm; categoryId: number | null; isUsual: boolean }
   /** `saved` is null for one that had a screenshot: nothing changed then. */
   | { kind: 'already-in-rose'; recorded: JoinedExpense; saved: SavedSharedPayment | null }
 
@@ -51,11 +53,23 @@ const COULD_NOT_SAVE = 'Couldn’t save it. Try again.'
 // What was looked up is out of date only when the ledger changes at that moment.
 const MAX_ATTEMPTS = 3
 
+/** For whom something is done: Rose by itself, or the user who asked for it. */
+interface Actor {
+  /** Nothing is to be shown or saved any more. */
+  isGone: () => boolean
+  /** Asked right before a write, and right after it. */
+  mayWrite: () => boolean
+}
+
 interface SharedPaymentOptions {
   /** The copy of the image, which is deleted when the sheet closes. */
   uri: string
   /** The database can be used. */
   isReady: boolean
+  /** Rose may add or change something before the user has said anything. */
+  canActAlone: boolean
+  /** The user answered something. */
+  onTouched: () => void
   /** What Rose knows could not be read: why. */
   onFailed: (reason: string) => void
 }
@@ -64,8 +78,12 @@ interface SharedPaymentOptions {
  * What becomes of a shared screenshot: it is read, and added, joined to the expense it already is, or shown to the user
  * to decide. What Rose does by itself stops when the user leaves, and is taken back when it was too late to stop: the
  * user has seen nothing of it. What the user asked for goes on, unless they tap Cancel.
+ *
+ * Any app can share an image, again and again, or cover the window. So Rose does something by itself only while the app
+ * is in front, and not in a sheet that took the place of one nobody touched. Otherwise the user checks the payment.
  */
-export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOptions) {
+export function useSharedPayment(options: SharedPaymentOptions) {
+  const { uri, isReady, canActAlone, onTouched, onFailed } = options
   const queryClient = useQueryClient()
   const createCategory = useCreatePickerCategory()
   const [view, setView] = useState<SharedPaymentView>({ kind: 'reading' })
@@ -92,13 +110,17 @@ export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOption
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the database is ready: a new image is a new sheet
   }, [isReady])
 
-  const byItself = () => !hasGone.current && !isCancelled.current
-  const forUser = () => !isCancelled.current
+  const isHere = () => !hasGone.current && !isCancelled.current
+  const rose: Actor = {
+    isGone: () => !isHere(),
+    mayWrite: () => isHere() && canActAlone && AppState.currentState === 'active',
+  }
+  const user: Actor = { isGone: () => isCancelled.current, mayWrite: () => !isCancelled.current }
 
   async function read() {
     const now = new Date()
     const found = await readSharedImage(uri, now)
-    if (!byItself()) return
+    if (!isHere()) return
     if (found === null || found === 'unreadable') {
       const step = sharedPaymentStep({ payment: found, recorded: null, hasPlace: false })
       if (step.kind === 'nothing-to-add') setView(step)
@@ -114,50 +136,52 @@ export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOption
       started = startForm(known, judged.guessId)
     } catch (error) {
       console.warn('What Rose knows of a shared payment could not be read', error)
-      if (byItself()) onFailed(startErrorReason(error))
+      if (isHere()) onFailed(startErrorReason(error))
       return
     }
-    if (!byItself()) return
+    if (!isHere()) return
     setFacts(known)
     setForm(started)
     try {
-      await decide(known, started, byItself, judged)
+      await decide(known, started, rose, judged)
     } catch (error) {
       // As when the phone has no room for the image. The user can try again.
       console.warn('A shared payment could not be added', error)
-      if (!byItself()) return
+      if (!isHere()) return
       setProblem(COULD_NOT_SAVE)
       setView({ kind: 'check', isEditingAmount: false })
     }
   }
 
   /** Does what the rules say, or asks. `first`: what was just looked up. */
-  async function decide(known: PaymentFacts, form: PaymentForm, isWanted: () => boolean, first?: Judgement) {
+  async function decide(known: PaymentFacts, form: PaymentForm, actor: Actor, first?: Judgement) {
     // Where no amount could be read, the one the user typed counts.
     const typedAmount = known.payment.amount === null && form.amount !== '' ? Number(form.amount) : undefined
     const look = () =>
       judgeSharedPayment(getDrizzleDb(), known.payment, known.now, { typedAmount, answered: answered.current })
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       const { step, recorded, sure, guessId } = (attempt === 0 && first) || (await look())
-      if (!isWanted()) return
+      if (actor.isGone()) return
       if (step.kind === 'nothing-to-add') return setView(step)
       if (step.kind === 'no-amount') return setView({ kind: 'no-amount' })
-      if (step.kind === 'check') {
+      const isToSave = step.kind === 'added' || (step.kind === 'already-in-rose' && !recorded?.hasScreenshot)
+      if (step.kind === 'check' || (isToSave && !actor.mayWrite())) {
         // Rose can know the category by the amount.
         setForm({ ...form, guessId: guessId ?? form.guessId })
         return setView({ kind: 'check', isEditingAmount: false })
       }
       if (step.kind === 'already-recorded' && recorded) {
+        setForm(form)
         return setView({ kind: 'already-recorded', recorded, isForm: false })
       }
       if (step.kind === 'already-in-rose' && recorded) {
-        if (await join(known, form, recorded, null, isWanted)) return
+        if (await join(known, form, recorded, null, actor)) return
       }
       if (step.kind === 'added' && sure) {
         const isCategoryPicked = form.pickedId !== null
         const categoryId = form.pickedId ?? sure.categoryId
         const filed = { merchantId: sure.merchantId, categoryId, isCategoryPicked }
-        if (await add(known, form, filed, isWanted, !isCategoryPicked)) return
+        if (await add(known, form, filed, actor, !isCategoryPicked)) return
       }
     }
     throw new Error('What a shared payment may be kept changing')
@@ -167,11 +191,15 @@ export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOption
   async function addChecked(known: PaymentFacts, form: PaymentForm) {
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       const recorded = await findRecorded(getDrizzleDb(), paymentOf(known, form))
-      if (!forUser()) return
+      if (user.isGone()) return
       if (recorded && !isSameRecorded(recorded, answered.current)) {
-        if (recorded.kind === 'maybe') return setView({ kind: 'already-recorded', recorded, isForm: true })
-        if (await join(known, form, recorded, null, forUser)) return
-      } else if (await add(known, form, filedBy(known, form), forUser, false)) return
+        if (recorded.kind === 'maybe') {
+          // The question is about what was saved for, not about what was typed since.
+          setForm(form)
+          return setView({ kind: 'already-recorded', recorded, isForm: true })
+        }
+        if (await join(known, form, recorded, null, user)) return
+      } else if (await add(known, form, filedBy(known, form), user, false)) return
     }
     throw new Error('What a shared payment may be kept changing')
   }
@@ -181,7 +209,7 @@ export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOption
     known: PaymentFacts,
     form: PaymentForm,
     filed: Filed,
-    isWanted: () => boolean,
+    actor: Actor,
     isUsual: boolean
   ): Promise<boolean> {
     const saved = await addSharedPayment(
@@ -190,9 +218,15 @@ export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOption
       filed,
       shotOf(known),
       answered.current,
-      { isWanted }
+      { isWanted: actor.mayWrite }
     )
-    return settle(saved, isWanted, (saved) => ({ kind: 'added', saved, categoryId: filed.categoryId, isUsual }))
+    return settle(saved, actor, (saved) => ({
+      kind: 'added',
+      saved,
+      form,
+      categoryId: filed.categoryId,
+      isUsual,
+    }))
   }
 
   async function join(
@@ -200,16 +234,16 @@ export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOption
     form: PaymentForm,
     recorded: RecordedPayment,
     filed: Filed | null,
-    isWanted: () => boolean
+    actor: Actor
   ): Promise<boolean> {
     if (recorded.hasScreenshot) {
       setView({ kind: 'already-in-rose', recorded: asJoined(known, form, recorded, null), saved: null })
       return true
     }
     const saved = await joinSharedPayment(getDrizzleDb(), paymentOf(known, form), recorded, filed, shotOf(known), {
-      isWanted,
+      isWanted: actor.mayWrite,
     })
-    return settle(saved, isWanted, (saved) => ({
+    return settle(saved, actor, (saved) => ({
       kind: 'already-in-rose',
       recorded: asJoined(known, form, recorded, filed),
       saved,
@@ -218,14 +252,18 @@ export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOption
 
   async function settle(
     saved: SharedPaymentSave,
-    isWanted: () => boolean,
+    actor: Actor,
     show: (saved: SavedSharedPayment) => SharedPaymentView
   ): Promise<boolean> {
     if (saved === 'changed') return false
-    if (saved === 'stopped') return true
-    if (isWanted()) setView(show(saved))
-    else await undoSharedPayment(getDrizzleDb(), saved)
-    refreshRose()
+    const isKept = saved !== 'stopped' && actor.mayWrite()
+    if (isKept) setView(show(saved))
+    else {
+      if (saved !== 'stopped') await undoSharedPayment(getDrizzleDb(), saved)
+      // Something covered the window meanwhile: the sheet is still there, for the user to decide.
+      if (!actor.isGone()) setView({ kind: 'check', isEditingAmount: false })
+    }
+    if (saved !== 'stopped') refreshRose()
     return true
   }
 
@@ -238,6 +276,7 @@ export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOption
   /** What the user asked for: one at a time. */
   function run(work: (known: PaymentFacts, form: PaymentForm) => Promise<void>): Promise<void> {
     if (asked.current || !facts || !form) return Promise.resolve()
+    onTouched()
     setIsSaving(true)
     setProblem(undefined)
     asked.current = work(facts, form)
@@ -266,25 +305,31 @@ export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOption
       if (!isCancel) await asked.current
     },
 
-    changeForm: (values: Partial<PaymentForm>) => setForm((current) => current && { ...current, ...values }),
-    editAmount: () => setView({ kind: 'check', isEditingAmount: true }),
+    changeForm(values: Partial<PaymentForm>) {
+      onTouched()
+      setForm((current) => current && { ...current, ...values })
+    },
+    editAmount() {
+      onTouched()
+      setView({ kind: 'check', isEditingAmount: true })
+    },
     /** Without this the keyboard would open again after the categories. */
     stopEditing() {
       if (view.kind === 'check' && Number(form?.amount) > 0) setView({ kind: 'check', isEditingAmount: false })
     },
 
     addAnyway() {
+      onTouched()
       setView({ kind: 'check', isEditingAmount: form?.amount === '' })
     },
 
-    add: () =>
-      run((known, form) => (view.kind === 'no-amount' ? decide(known, form, forUser) : addChecked(known, form))),
+    add: () => run((known, form) => (view.kind === 'no-amount' ? decide(known, form, user) : addChecked(known, form))),
 
     addAsNew: () =>
       run((known, form) => {
         if (view.kind !== 'already-recorded') return Promise.resolve()
         answered.current = view.recorded
-        return view.isForm ? addChecked(known, form) : decide(known, form, forUser)
+        return view.isForm ? addChecked(known, form) : decide(known, form, user)
       }),
 
     /** For one the user has not deleted. */
@@ -292,8 +337,8 @@ export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOption
       run(async (known, form) => {
         if (view.kind !== 'already-recorded') return
         const { recorded, isForm } = view
-        if (await join(known, form, recorded, filedBy(known, form), forUser)) return
-        await (isForm ? addChecked(known, form) : decide(known, form, forUser))
+        if (await join(known, form, recorded, filedBy(known, form), user)) return
+        await (isForm ? addChecked(known, form) : decide(known, form, user))
       }),
 
     /** Resolves to whether it is taken back. */
@@ -309,6 +354,7 @@ export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOption
     },
 
     chooseCategory(categoryId: number) {
+      onTouched()
       if (view.kind !== 'added') {
         setForm((current) => current && { ...current, pickedId: categoryId })
         return

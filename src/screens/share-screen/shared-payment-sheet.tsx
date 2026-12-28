@@ -1,8 +1,9 @@
+import { TAP_PAUSE } from '@/hooks/use-tap-pause'
 import type { PickerCategory, RecategoriseWording } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { RecategoriseSheet } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { ScreenshotSheet } from '@/ui/organisms/screenshot-sheet/screenshot-sheet'
 import type { ScreenshotSheetState } from '@/ui/organisms/screenshot-sheet/screenshot-sheet-state'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { categoryIdOf } from './payment-form'
 import { sheetStateOf } from './shared-payment-state'
 import { useShareBack } from './use-share-back'
@@ -12,6 +13,10 @@ interface SharedPaymentSheetProps {
   uri: string
   visible: boolean
   isReady: boolean
+  /** Rose may add or change something before the user has said anything. */
+  canActAlone: boolean
+  /** The user answered something in the sheet. */
+  onTouched: () => void
   /** Slides the sheet away. */
   onHide: () => void
   /** The image is not needed any more. */
@@ -27,13 +32,15 @@ const CHOOSE: Pick<RecategoriseWording, 'title' | 'action' | 'create'> = {
 }
 
 /** A shared screenshot, from reading it to what became of it (75 to 81). */
-export function SharedPaymentSheet({ uri, visible, isReady, onHide, onLeft, onFailed }: SharedPaymentSheetProps) {
-  const payment = useSharedPayment({ uri, isReady, onFailed })
+export function SharedPaymentSheet(props: SharedPaymentSheetProps) {
+  const { uri, visible, isReady, canActAlone, onTouched, onHide, onLeft, onFailed } = props
+  const payment = useSharedPayment({ uri, isReady, canActAlone, onTouched, onFailed })
   const { view, facts, form } = payment
   const state = sheetStateOf(view, facts, form)
   const [isPicking, setIsPicking] = useState(false)
   // A new one for each time it opens: it keeps what was chosen in it until it is closed from inside.
   const [pickers, setPickers] = useState(0)
+  const pickerOpenedAt = useRef(0)
 
   function leave(isCancel = false) {
     if (!visible) return
@@ -43,12 +50,18 @@ export function SharedPaymentSheet({ uri, visible, isReady, onHide, onLeft, onFa
   }
 
   function openCategories() {
+    onTouched()
     payment.stopEditing()
+    pickerOpenedAt.current = Date.now()
     setPickers((count) => count + 1)
     setIsPicking(true)
   }
 
-  useShareBack(visible, () => (isPicking ? setIsPicking(false) : leave()))
+  useShareBack(visible, () => {
+    if (!isPicking) leave()
+    // Until this sheet has slid away, the library would take its coming back for a close.
+    else if (Date.now() - pickerOpenedAt.current > TAP_PAUSE) setIsPicking(false)
+  })
 
   async function undo() {
     if (await payment.undo()) leave()

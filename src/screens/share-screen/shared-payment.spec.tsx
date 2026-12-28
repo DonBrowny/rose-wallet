@@ -22,8 +22,10 @@ import type { ReadImage } from '@/types/read-image'
 import { generateSecret, setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { eq } from 'drizzle-orm'
 import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { readFileSync } from 'fs'
+import { AppState } from 'react-native'
 import { ShareScreen } from './share-screen'
 
 // A shared image, from its text to what is in the database, through the sheet. Replaced are the phone's parts only: the
@@ -34,7 +36,7 @@ jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-qu
 jest.mock('expo-file-system', () => jest.requireActual('@/test-utils/phone-files').expoFileSystem)
 jest.mock('rose-sms-reader', () => ({}))
 // Its own spec is that of the sheet.
-jest.mock('@/hooks/use-tap-pause', () => ({ useTapPause: () => () => true }))
+jest.mock('@/hooks/use-tap-pause', () => ({ TAP_PAUSE: 400, useTapPause: () => () => true }))
 let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => mockDb }))
 
@@ -46,6 +48,8 @@ beforeAll(() => configure({ defaultIncludeHiddenElements: true }))
 /** Google Pay, ₹1,375 to Meenakshi Sundaram, on 17 Nov 2026. Rose is sure of it. */
 const SURE = reading('rose-test-gpay-person')
 const SURE_REFERENCE = '609218852764'
+/** Google Pay, ₹45 to a book house. Rose is sure of it too. */
+const SURE_TOO = reading('rose-test-gpay-business')
 /** BHIM, ₹315 to Raghunathan. Rose is not sure of the amount. */
 const UNSURE = reading('rose-test-bhim-person')
 const [FOOD, SHOPPING] = [1, 2]
@@ -71,9 +75,16 @@ let local: LocalSqliteDb
 let client: QueryClient
 let warn: jest.SpyInstance
 let goBack: () => void
+let shareAgain: () => void
+
+/** Android's word on the window: active in front, background once something covers it. */
+const setInFront = (isInFront: boolean) => {
+  AppState.currentState = isInFront ? 'active' : 'background'
+}
 
 beforeEach(async () => {
   jest.clearAllMocks()
+  setInFront(true)
   resetPhone()
   storage.clearAll()
   storage.set(MMKV_KEYS.APP.ONBOARDING_COMPLETED, true)
@@ -82,6 +93,7 @@ beforeEach(async () => {
   share.getSharedImage.mockResolvedValue({ id: 'first', uri: 'file:///shared' })
   share.onShareEvent.mockImplementation((event, listener) => {
     if (event === 'onBack') goBack = listener
+    if (event === 'onShare') shareAgain = listener
     return () => {}
   })
   jest.mocked(shrinkImage).mockImplementation(shrinkTo(Buffer.from('a receipt'), { width: 1080, height: 2400 }))
@@ -151,6 +163,20 @@ const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('butto
 const closed = () => waitFor(() => expect(share.closeShare.mock.calls).toEqual([['first']]))
 const newest = async () => (await local.db.select().from(transactions)).at(-1)!
 const heard = () => talkBackStops(screen.container).map(({ name }) => name)
+/** Holds the next call of a mock back until it is let go. */
+function hold<T>(mock: jest.Mock, value: T) {
+  let letGo = () => {}
+  const reached = new Promise<void>((arrived) => {
+    mock.mockImplementationOnce(() => {
+      arrived()
+      return new Promise<T>((resolve) => (letGo = () => resolve(value)))
+    })
+  })
+  return { reached, letGo: () => letGo() }
+}
+
+/** A copy of the shared image, as the module makes it. */
+const copyOf = () => shrinkTo(Buffer.from('a receipt'), { width: 1080, height: 2400 })()
 /** Lets what is under way end. */
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 200)))
 
@@ -305,6 +331,139 @@ describe('Check and add', () => {
     await press('Add')
     await sheetSays('Added')
     expect(screen.queryByText('Couldn’t save it. Try again.')).toBeNull()
+  })
+})
+
+describe('what is typed while a save is under way', () => {
+  it('is not in what the sheet says was added', async () => {
+    await shareImage(UNSURE, 'Check and add')
+    await press('Edit amount')
+    const image = hold(jest.mocked(shrinkImage) as jest.Mock, await copyOf())
+    await press('Add')
+    await act(async () => image.reached)
+    await fireEvent.changeText(screen.getByLabelText('Amount in rupees'), '3159')
+    await fireEvent.changeText(screen.getByLabelText('Merchant · new to Rose'), 'Somebody Else')
+    image.letGo()
+
+    await sheetSays('Added')
+    expect(heard().slice(0, 3)).toEqual(['Added', '₹315', 'Raghunathan'])
+    expect(await newest()).toMatchObject({ amount: 315 })
+    expect((await everything()).merchants).toMatchObject([{ name: 'Raghunathan' }])
+  })
+
+  it('stays in the fields when the save fails', async () => {
+    await shareImage(UNSURE, 'Check and add')
+    await press('Edit amount')
+    jest.mocked(shrinkImage).mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      throw new Error('ENOSPC')
+    })
+    await press('Add')
+    await fireEvent.changeText(screen.getByLabelText('Amount in rupees'), '316')
+    expect(await screen.findByText('Couldn’t save it. Try again.')).toBeTruthy()
+    expect(screen.getByLabelText('Amount in rupees').props.value).toBe('316')
+  })
+})
+
+describe('Rose does nothing by itself', () => {
+  beforeEach(knowMerchant)
+
+  /** Another image takes the place of the one in the sheet. */
+  async function shares(id: string, image: ReadImage = SURE) {
+    jest.mocked(readText).mockResolvedValue(image)
+    share.getSharedImage.mockResolvedValue({ id, uri: `file:///${id}` })
+    await act(async () => shareAgain())
+  }
+  const count = async () => (await everything()).stats.count
+
+  it('in a sheet that took the place of one nobody touched, however often', async () => {
+    await local.db.insert(merchants).values({ id: 2, name: 'Sunrise Paper Book House' })
+    await local.db
+      .insert(transactions)
+      .values([4, 5, 6].map((id) => expense({ id, merchantId: 2, amount: id, occurredAt: old(id) })))
+    await shareImage(SURE, 'Added')
+    expect(await count()).toBe(7)
+    for (const id of ['second', 'third']) {
+      await shares(id, SURE_TOO)
+      await sheetSays('Check and add')
+      await settle()
+      expect(await count()).toBe(7)
+    }
+
+    // The user closes it, and shares it: Rose is as sure of it as it was.
+    await press('Cancel')
+    await shares('fourth', SURE_TOO)
+    await sheetSays('Added')
+    expect(await count()).toBe(8)
+  })
+
+  it('but shows the payment to check, which the user can still add with one tap', async () => {
+    await shareImage(UNSURE, 'Check and add')
+    await shares('second')
+    await waitFor(() => expect(heard()[1]).toBe('₹1,375, Meenakshi Sundaram'))
+    expect(screen.getByRole('header', { name: 'Check and add' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+    expect(await count()).toBe(3)
+    await press('Add')
+    await sheetSays('Added')
+    expect(await newest()).toMatchObject({ amount: 1375, merchantId: 1, categoryId: FOOD })
+
+    // Touched: the next one is the user's again.
+    await local.db.delete(transactions).where(eq(transactions.source, 'screenshot'))
+    await shares('third')
+    await waitFor(() => expect(screen.getByRole('header', { name: 'Added' })).toBeTruthy())
+    await waitFor(async () => expect(await count()).toBe(4))
+  })
+
+  it('nor does it join a screenshot to an expense there', async () => {
+    await local.db.insert(transactions).values(expense({ id: 9, source: 'sms', refNumber: SURE_REFERENCE }))
+    const before = await everything()
+    await shareImage(UNSURE, 'Check and add')
+    await shares('second')
+    await waitFor(() => expect(heard()[1]).toBe('₹1,375, Meenakshi Sundaram'))
+    expect(await everything()).toEqual(before)
+    await press('Add')
+    await sheetSays('Already in Rose')
+  })
+
+  it('and does again in a sheet that opens after the user closed one', async () => {
+    await shareImage(UNSURE, 'Check and add')
+    await act(async () => goBack())
+    await shares('second')
+    await sheetSays('Added')
+  })
+
+  it('while something covers the window', async () => {
+    const before = await everything()
+    setInFront(false)
+    await shareImage(SURE, 'Check and add')
+    expect(await everything()).toEqual(before)
+    expect(shrinkImage).not.toHaveBeenCalled()
+
+    setInFront(true)
+    await press('Add')
+    await sheetSays('Added')
+  })
+
+  it.each([
+    ['while the image is stored', false],
+    ['right after the write', true],
+  ])('when something covers the window %s', async (_, isLate) => {
+    const before = await everything()
+    const image = hold(jest.mocked(shrinkImage) as jest.Mock, await copyOf())
+    const transaction = local.db.transaction.bind(local.db)
+    jest.spyOn(local.db, 'transaction').mockImplementationOnce(async (...args) => {
+      const result = await transaction(...(args as Parameters<typeof transaction>))
+      if (isLate) setInFront(false)
+      return result as never
+    })
+    await shareImage(SURE)
+    await act(async () => image.reached)
+    if (!isLate) setInFront(false)
+    image.letGo()
+
+    await sheetSays('Check and add')
+    await waitFor(async () => expect(await everything()).toEqual(before))
   })
 })
 
@@ -476,17 +635,6 @@ describe('Nothing to add', () => {
 })
 
 describe('leaving', () => {
-  /** Holds the next call of a mock back until it is let go. */
-  function hold<T>(mock: jest.Mock, value: T) {
-    let letGo = () => {}
-    const reached = new Promise<void>((arrived) => {
-      mock.mockImplementationOnce(() => {
-        arrived()
-        return new Promise<T>((resolve) => (letGo = () => resolve(value)))
-      })
-    })
-    return { reached, letGo: () => letGo() }
-  }
   const leave = {
     'taps Cancel': () => press('Cancel'),
     'goes Back': () => act(async () => goBack()),
@@ -509,7 +657,7 @@ describe('leaving', () => {
 
   it.each(Object.entries(leave))('adds nothing when the user %s while Rose adds it', async (_, go) => {
     const before = await everything()
-    const copy = await shrinkTo(Buffer.from('a receipt'), { width: 1080, height: 2400 })()
+    const copy = await copyOf()
     const image = hold(jest.mocked(shrinkImage) as jest.Mock, copy)
     await shareImage(SURE)
     await act(async () => image.reached)
@@ -521,7 +669,7 @@ describe('leaving', () => {
 
   it('takes back what was added at that very moment: the user saw nothing of it', async () => {
     const before = await everything()
-    const copy = await shrinkTo(Buffer.from('a receipt'), { width: 1080, height: 2400 })()
+    const copy = await copyOf()
     const image = hold(jest.mocked(shrinkImage) as jest.Mock, copy)
     const transaction = local.db.transaction.bind(local.db)
     jest.spyOn(local.db, 'transaction').mockImplementationOnce(async (...args) => {
@@ -539,7 +687,7 @@ describe('leaving', () => {
   })
 
   it('goes on with an Add of the user, and closes the window once the image is stored', async () => {
-    const copy = await shrinkTo(Buffer.from('a receipt'), { width: 1080, height: 2400 })()
+    const copy = await copyOf()
     await shareImage(UNSURE, 'Check and add')
     const image = hold(jest.mocked(shrinkImage) as jest.Mock, copy)
     await press('Add')
@@ -556,7 +704,7 @@ describe('leaving', () => {
 
   it('but not after Cancel', async () => {
     const before = await everything()
-    const copy = await shrinkTo(Buffer.from('a receipt'), { width: 1080, height: 2400 })()
+    const copy = await copyOf()
     await shareImage(UNSURE, 'Check and add')
     const image = hold(jest.mocked(shrinkImage) as jest.Mock, copy)
     await press('Add')
@@ -575,6 +723,10 @@ it('Back closes the categories first, then the sheet', async () => {
   expect(await screen.findByText('Choose a category')).toBeTruthy()
   // One sheet at a time.
   expect(screen.queryByText('Check and add')).toBeNull()
+  // At once, this sheet is still on its way down: nothing happens.
+  await act(async () => goBack())
+  expect(screen.getByText('Choose a category')).toBeTruthy()
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 450)))
   await act(async () => goBack())
   expect(screen.queryByText('Choose a category')).toBeNull()
   expect(screen.getByRole('header', { name: 'Check and add' })).toBeTruthy()

@@ -18,8 +18,10 @@ const UNCATEGORIZED = 'Uncategorized'
 export function sheetStateOf(
   view: SharedPaymentView,
   facts: PaymentFacts | null,
-  form: PaymentForm | null
+  current: PaymentForm | null
 ): ScreenshotSheetState {
+  // What was added is what was saved, whatever was typed since.
+  const form = view.kind === 'added' ? view.form : current
   if (view.kind === 'nothing-to-add' && (view.reason === 'no-payment' || view.reason === 'unreadable')) {
     return { kind: view.kind, reason: view.reason }
   }
