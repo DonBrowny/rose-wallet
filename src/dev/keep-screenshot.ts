@@ -1,0 +1,83 @@
+// Dev only, like read-image-file.ts: what the screen rosewallet://dev/keep-screenshot does. Jest runs Node's cipher and
+// Node's files; here the phone's own store a picked image with an expense and read it back. Never import it from app code.
+import { getDrizzleDb } from '@/services/database/db'
+import { fetchScreenshotRow } from '@/services/database/screenshots-repository'
+import { takeBackSpends } from '@/services/database/transactions-repository'
+import { readText, shrinkImage } from '@/services/image-reader/image-reader'
+import { removeScreenshotsOfGone } from '@/services/screenshots/clean-up-screenshots'
+import { noBackupDirectory, SCREENSHOTS_FOLDER } from '@/services/screenshots/screenshot-folders'
+import { fetchScreenshot, keepScreenshot, MAX_WIDTH } from '@/services/screenshots/screenshots'
+import type { ReadScreenshot } from '@/types/screenshot'
+import { Buffer } from 'buffer'
+import { Directory, File } from 'expo-file-system'
+import crypto from 'react-native-quick-crypto'
+import { copiesLeft, leaveCopy } from './read-image-file'
+
+/** Short, and another one when one byte differs. */
+function digest(bytes: Uint8Array): string {
+  return crypto.createHash('sha256').update(Buffer.from(bytes)).digest('hex').slice(0, 12)
+}
+
+/** Of the JPEG that is stored: the same image gives the same copy each time. */
+async function digestOfCopy(uri: string): Promise<string> {
+  const { path } = await shrinkImage(uri, MAX_WIDTH)
+  const copy = new File(`file://${path}`)
+  try {
+    return digest(await copy.bytes())
+  } finally {
+    copy.delete()
+  }
+}
+
+/** Keeps the image with the expense, with its first line as the merchant. Resolves to what should be read back. */
+export async function keepImage(expenseId: number, uri: string): Promise<{ isKept: boolean; wentIn: string }> {
+  const { width, height, lines } = await readText(uri)
+  const wentIn = await digestOfCopy(uri)
+  const isKept = await keepScreenshot(getDrizzleDb(), expenseId, {
+    image: { uri, width, height },
+    crop: { x: 0, y: 0, width, height: Math.round(height / 2) },
+    marks: { merchant: lines[0]?.box },
+    reading: { merchant: lines[0]?.text, date: new Date() },
+    app: 'unknown',
+  })
+  return { isKept, wentIn }
+}
+
+export interface KeptLook {
+  screenshot: ReadScreenshot | null
+  /** Of the image as it is read back. */
+  cameOut?: string
+  /** The size of its encrypted file. */
+  kilobytes?: number
+  /** How many files there are of all expenses, and how many plain copies. */
+  files: number
+  copies: number
+}
+
+export async function lookAtKept(expenseId: number): Promise<KeptLook> {
+  const screenshot = await fetchScreenshot(getDrizzleDb(), expenseId)
+  const row = await fetchScreenshotRow(getDrizzleDb(), expenseId)
+  const folder = new Directory(noBackupDirectory(), SCREENSHOTS_FOLDER)
+  const counts = { files: folder.exists ? folder.list().length : 0, copies: copiesLeft() }
+  if (!screenshot || !row) return { screenshot: null, ...counts }
+  const base64 = screenshot.image.uri.slice(screenshot.image.uri.indexOf(',') + 1)
+  return {
+    screenshot,
+    cameOut: digest(Buffer.from(base64, 'base64')),
+    kilobytes: Math.round(new File(folder, row.file).size / 1024),
+    ...counts,
+  }
+}
+
+/** As Undo does after an Add: the expense is deleted for good. */
+export async function takeBack(expenseId: number): Promise<void> {
+  await takeBackSpends(getDrizzleDb(), [expenseId])
+  await removeScreenshotsOfGone(getDrizzleDb())
+}
+
+/** What else Reset has to delete: a smaller copy, and an image that another app shared (#216). */
+export async function leaveOtherImages(uri: string): Promise<void> {
+  await leaveCopy(uri)
+  const shared = noBackupDirectory().createDirectory('shared-images')
+  await shared.createFile('left.image', null).write(await new File(uri).bytes())
+}

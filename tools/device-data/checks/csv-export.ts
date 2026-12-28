@@ -12,7 +12,13 @@ export const EXPORTS_FOLDER = 'cache/exports'
 
 const HEADER = ['Date', 'Time', 'Merchant', 'Category', 'Amount', 'Type', 'Source', 'Bank', 'Account']
 const TYPES: Record<string, string> = { debit: 'Expense', credit: 'Money in' }
-const SOURCES: Record<string, string> = { sms: 'SMS', manual: 'Typed', statement: 'Statement', email: 'Email' }
+const SOURCES: Record<string, string> = {
+  sms: 'SMS',
+  manual: 'Typed',
+  statement: 'Statement',
+  email: 'Email',
+  screenshot: 'Screenshot',
+}
 
 interface Row {
   occurred_at: number
@@ -69,17 +75,17 @@ export const csvExport: Check = {
   name: 'csv-export',
   description: 'After history-export-seeded: one CSV in the cache, a row per counted transaction, names whole.',
   setup: 'load csv-export, then run history-export-seeded.yaml',
-  files: EXPORTS_FOLDER,
+  files: [EXPORTS_FOLDER],
   run: (db: DatabaseSync, files: DeviceFiles) => {
     const names = Object.keys(files)
-    const text = files[names[0]] ?? ''
+    const text = files[names[0]]?.toString('utf8') ?? ''
     const [header, ...rows] = parseCsv(text)
     const merchants = rows.map((cells) => cells[2])
 
     return [
       expectNone(
         'one file, named after its day',
-        names.length === 1 && /^rose-wallet-expenses-\d{4}-\d{2}-\d{2}\.csv$/.test(names[0])
+        names.length === 1 && /\/rose-wallet-expenses-\d{4}-\d{2}-\d{2}\.csv$/.test(names[0])
           ? []
           : [`files: ${JSON.stringify(names)}`]
       ),

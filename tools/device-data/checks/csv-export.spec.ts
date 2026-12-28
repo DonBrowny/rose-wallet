@@ -15,7 +15,7 @@ import { exportsRemoved } from './exports-removed'
 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 
-const FILE = 'rose-wallet-expenses-2026-12-21.csv'
+const FILE = 'cache/exports/rose-wallet-expenses-2026-12-21.csv'
 
 describe('csv-export', () => {
   let dir: string
@@ -39,12 +39,15 @@ describe('csv-export', () => {
     return expensesCsv(await fetchExportRows(app as never))
   }
 
+  const asFiles = (files: Record<string, string>) =>
+    Object.fromEntries(Object.entries(files).map(([name, text]) => [name, Buffer.from(text)]))
+
   function failures(files: Record<string, string>): string[] {
-    return runCheck(csvExport, db, files).lines.filter((line) => line.startsWith('FAIL'))
+    return runCheck(csvExport, db, asFiles(files)).lines.filter((line) => line.startsWith('FAIL'))
   }
 
   it("passes on the file the app writes for the seed's database", async () => {
-    const { lines, passed } = runCheck(csvExport, db, { [FILE]: await exported() })
+    const { lines, passed } = runCheck(csvExport, db, asFiles({ [FILE]: await exported() }))
 
     expect(lines.filter((line) => !line.startsWith('PASS'))).toEqual([])
     expect(passed).toBe(true)
@@ -54,7 +57,7 @@ describe('csv-export', () => {
     const text = await exported()
 
     expect(failures({})).toContain('FAIL csv-export: one file, named after its day')
-    expect(failures({ [FILE]: text, 'rose-wallet-expenses-2026-12-20.csv': text })).toContain(
+    expect(failures({ [FILE]: text, 'cache/exports/rose-wallet-expenses-2026-12-20.csv': text })).toContain(
       'FAIL csv-export: one file, named after its day'
     )
   })
@@ -87,7 +90,7 @@ describe('exports-removed', () => {
 
   it('passes when the exports folder is empty or gone, and fails while a file is left', () => {
     expect(runCheck(exportsRemoved, db, {}).passed).toBe(true)
-    expect(runCheck(exportsRemoved, db, { [FILE]: 'Date,Time' }).lines).toEqual([
+    expect(runCheck(exportsRemoved, db, { [FILE]: Buffer.from('Date,Time') }).lines).toEqual([
       'FAIL exports-removed: no exported file',
       `    + ${FILE}`,
     ])

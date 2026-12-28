@@ -266,17 +266,22 @@ export function copyDatabaseOut(serial: string): string {
   return file
 }
 
-/** The text of each file in a folder of the app's data folder (`cache/exports`); none when the folder is missing. */
-export function copyFilesOut(serial: string, folder: string): Record<string, string> {
-  // `ls` of a missing folder prints its error and still exits 0 through adb: list only a folder that is there.
-  const names = runAs(serial, `if [ -d ${folder} ]; then ls ${folder}; fi`).split(/\r?\n/).filter(Boolean)
+/**
+ * Each file in folders of the app's data folder (`cache/exports`) and in the folders inside them, by its place in the
+ * data folder; none of a folder that is missing.
+ */
+export function copyFilesOut(serial: string, ...folders: string[]): Record<string, Buffer> {
+  // `find` of a missing folder prints its error and still exits 0 through adb: list only a folder that is there.
+  const names = folders.flatMap((folder) =>
+    runAs(serial, `if [ -d ${folder} ]; then find ${folder} -type f; fi`).split(/\r?\n/).filter(Boolean)
+  )
   return Object.fromEntries(
     names.map((name) => {
-      const result = spawnSync('adb', ['-s', serial, 'exec-out', 'run-as', APP_ID, 'cat', `${folder}/${name}`], {
+      const result = spawnSync('adb', ['-s', serial, 'exec-out', 'run-as', APP_ID, 'cat', `"${name}"`], {
         maxBuffer: 1 << 30,
       })
-      if (result.status !== 0) throw new Error(`Could not copy ${folder}/${name}: ${result.stderr.toString()}`)
-      return [name, result.stdout.toString('utf8')]
+      if (result.status !== 0) throw new Error(`Could not copy ${name}: ${result.stderr.toString()}`)
+      return [name, result.stdout]
     })
   )
 }

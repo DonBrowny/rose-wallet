@@ -1,0 +1,39 @@
+# Opens the dev screen keep-screenshot for EXPENSE and has it keep FILE, which the runner copied to the Downloads folder
+# (`# files: screenshots`). Then what is read back is the image that went in, byte for byte, and Android can draw it.
+appId: com.rosewallet.app
+name: Keep a screenshot
+---
+- openLink: 'rosewallet://dev/keep-screenshot?expense=${EXPENSE}'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-screenshot-kept'
+      text: 'No screenshot'
+    timeout: 30000
+- tapOn:
+    id: 'keep-screenshot-choose'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: ${FILE}
+- extendedWaitUntil:
+    visible:
+      id: 'keep-screenshot-told'
+      text: 'Went in: [0-9a-f]{12}'
+    timeout: 30000
+- copyTextFrom:
+    id: 'keep-screenshot-told'
+- evalScript: ${output.digest = maestro.copiedText.split(' ').pop()}
+- assertVisible:
+    id: 'keep-screenshot-came-out'
+    text: 'Came out: ${output.digest}'
+- assertVisible:
+    id: 'keep-screenshot-kept'
+    text: '${SIZE}, \d+ KB'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-screenshot-shown'
+      text: 'Shown ${SIZE}'
+    timeout: 10000
+- copyTextFrom:
+    id: 'keep-screenshot-kept'
+- evalScript: ${console.log(FILE + ' is stored as ' + maestro.copiedText)}
