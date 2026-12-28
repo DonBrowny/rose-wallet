@@ -27,51 +27,51 @@ function holds(outer: ImageBox, inner: ImageBox): boolean {
   )
 }
 
-// `masked/`: what the reader gave for four real receipts, with made-up values in them (pnpm mask-reading). The others:
-// what it gave for the made-up receipts of .maestro/files/screenshots.
+// `masked/`: four real readings with their values replaced and the boxes of those laid out again (pnpm mask-reading). The
+// others: what the reader gave for the made-up receipts of .maestro/files/screenshots.
 const SAMPLES = [
   {
     name: 'masked/gpay-person',
-    asRead: '4,604',
+    asRead: '860',
     app: 'gpay',
-    amount: 4604,
-    merchant: 'Chandrasekara Prakash',
-    date: new Date(2025, 8, 18, 18, 52),
+    amount: 860,
+    merchant: 'Leela Varghese',
+    date: new Date(2019, 8, 18, 18, 52),
     reference: '528907241963',
     bank: 'IDBI Bank',
     isSure: true,
   },
   {
     name: 'masked/gpay-business',
-    asRead: '94',
+    asRead: '3,275',
     app: 'gpay',
-    amount: 94,
-    merchant: 'COASTAL RADIO CLUB PRIVATE',
-    date: new Date(2025, 9, 15, 16, 38),
+    amount: 3275,
+    merchant: 'HILLTOP BOOK DEPOT',
+    date: new Date(2019, 9, 5, 22, 38),
     reference: '528916350847',
     bank: 'IDBI Bank',
     isSure: true,
   },
   {
     name: 'masked/bhim-person',
-    asRead: '7645.00',
+    asRead: '71,935.00',
     app: 'bhim',
-    amount: 645,
-    merchant: 'Murugesan',
-    date: new Date(2025, 9, 13, 18, 41),
-    reference: '63274195508',
-    bank: 'Union Bank Of Assam',
+    amount: 1935,
+    merchant: 'Devika Rao',
+    date: new Date(2025, 10, 3, 22, 52),
+    reference: '407216385592',
+    bank: 'Bank Of Assam',
     isSure: false,
   },
   {
     name: 'masked/bhim-shop',
-    asRead: '7684.00',
+    asRead: '788.50',
     app: 'bhim',
-    amount: 684,
-    merchant: 'NEW ORCHID PAPERS FOR SCHOOL',
-    date: new Date(2025, 8, 16, 15, 27),
-    reference: '52396018274',
-    bank: 'Union Bank Of Assam',
+    amount: 88.5,
+    merchant: 'GREENLEAF PLANTS FOR HOME GARDENS',
+    date: new Date(2025, 7, 18, 19, 26),
+    reference: '316852070426',
+    bank: 'Bank Of Assam',
     isSure: false,
   },
   {
@@ -181,7 +181,7 @@ it.each([
   expect(answerTo(madeUp)).toEqual(answerTo(real))
 })
 
-describe('the real readings, changed', () => {
+describe('the masked readings, changed', () => {
   /** The amount of a reading with other characters. */
   function withAmount(name: string, change: (characters: ImageCharacter[]) => ImageCharacter[]): ReadImage {
     const image = readingOf(name)
@@ -193,13 +193,12 @@ describe('the real readings, changed', () => {
     return { ...image, lines }
   }
 
-  // Three digits without a comma: a fourth one may be missing with it.
-  it.each(['masked/bhim-person', 'masked/bhim-shop'])('%s is not sure either once its sign is left out', (name) => {
+  it.each(['masked/bhim-person', 'masked/bhim-shop'])('%s is sure once its sign is left out', (name) => {
     const image = withAmount(name, ([sign, first, ...others]) => [
       { ...first, box: across(sign.box, first.box) },
       ...others,
     ])
-    expect(readPayment(image, NOW)?.doubts).toEqual(['amount'])
+    expect(readPayment(image, NOW)?.doubts).toEqual([])
   })
 
   it.each(['masked/bhim-person', 'masked/bhim-shop'])(

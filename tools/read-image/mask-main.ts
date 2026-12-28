@@ -1,4 +1,5 @@
-// Puts made-up values in the reading of a real receipt, so that it can be a fixture. Development only.
+// Replaces the values in the reading of a real receipt, and lays their boxes out again, so that it can be a fixture.
+// Development only.
 //
 //   pnpm --silent mask-reading <reading.json> <list.json> > tools/read-image/readings/masked/<name>.json
 //

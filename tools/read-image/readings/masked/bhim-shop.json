@@ -95,25 +95,24 @@
       ]
     },
     {
-      "text": "7684.00",
-      "box": { "x": 306, "y": 557, "width": 466, "height": 92 },
-      "confidence": 0.704,
+      "text": "788.50",
       "words": [
         {
-          "text": "7684.00",
-          "box": { "x": 306, "y": 557, "width": 466, "height": 92 },
-          "confidence": 0.704,
+          "text": "788.50",
+          "box": { "x": 350, "y": 555, "width": 381, "height": 92 },
           "characters": [
-            { "text": "7", "box": { "x": 306, "y": 557, "width": 59, "height": 92 }, "confidence": 0.086 },
-            { "text": "6", "box": { "x": 372, "y": 557, "width": 57, "height": 92 }, "confidence": 0.816 },
-            { "text": "8", "box": { "x": 444, "y": 557, "width": 63, "height": 92 }, "confidence": 0.977 },
-            { "text": "4", "box": { "x": 518, "y": 557, "width": 66, "height": 92 }, "confidence": 0.758 },
-            { "text": ".", "box": { "x": 596, "y": 557, "width": 14, "height": 92 }, "confidence": 0.883 },
-            { "text": "0", "box": { "x": 622, "y": 557, "width": 69, "height": 92 }, "confidence": 0.828 },
-            { "text": "0", "box": { "x": 703, "y": 557, "width": 69, "height": 92 }, "confidence": 0.582 }
-          ]
+            { "text": "7", "box": { "x": 350, "y": 555, "width": 60, "height": 92 }, "confidence": 0.15 },
+            { "text": "8", "box": { "x": 421, "y": 555, "width": 62, "height": 92 }, "confidence": 0.88 },
+            { "text": "8", "box": { "x": 494, "y": 555, "width": 62, "height": 92 }, "confidence": 0.91 },
+            { "text": ".", "box": { "x": 567, "y": 555, "width": 14, "height": 92 }, "confidence": 0.84 },
+            { "text": "5", "box": { "x": 592, "y": 555, "width": 59, "height": 92 }, "confidence": 0.95 },
+            { "text": "0", "box": { "x": 662, "y": 555, "width": 69, "height": 92 }, "confidence": 0.4 }
+          ],
+          "confidence": 0.688
         }
-      ]
+      ],
+      "box": { "x": 350, "y": 555, "width": 381, "height": 92 },
+      "confidence": 0.688
     },
     {
       "text": "Banking Name",
@@ -148,70 +147,75 @@
       ]
     },
     {
-      "text": "NEW ORCHID PAPERS FOR SCHOOL",
-      "box": { "x": 131, "y": 861, "width": 550, "height": 34 },
-      "confidence": 0.806,
+      "text": "GREENLEAF PLANTS FOR HOME GARDENS",
       "words": [
         {
-          "text": "NEW",
-          "box": { "x": 131, "y": 861, "width": 53, "height": 34 },
-          "confidence": 0.738,
+          "text": "GREENLEAF",
           "characters": [
-            { "text": "N", "box": { "x": 131, "y": 861, "width": 18, "height": 34 }, "confidence": 0.801 },
-            { "text": "E", "box": { "x": 155, "y": 861, "width": 14, "height": 34 }, "confidence": 0.82 },
-            { "text": "W", "box": { "x": 173, "y": 861, "width": 11, "height": 34 }, "confidence": 0.594 }
-          ]
+            { "text": "G", "box": { "x": 118, "y": 860, "width": 22, "height": 30 }, "confidence": 0.91 },
+            { "text": "R", "box": { "x": 142, "y": 860, "width": 22, "height": 30 }, "confidence": 0.84 },
+            { "text": "E", "box": { "x": 166, "y": 860, "width": 22, "height": 30 }, "confidence": 0.95 },
+            { "text": "E", "box": { "x": 190, "y": 860, "width": 22, "height": 30 }, "confidence": 0.79 },
+            { "text": "N", "box": { "x": 214, "y": 860, "width": 22, "height": 30 }, "confidence": 0.9 },
+            { "text": "L", "box": { "x": 238, "y": 860, "width": 22, "height": 30 }, "confidence": 0.86 },
+            { "text": "E", "box": { "x": 262, "y": 860, "width": 22, "height": 30 }, "confidence": 0.92 },
+            { "text": "A", "box": { "x": 286, "y": 860, "width": 22, "height": 30 }, "confidence": 0.82 },
+            { "text": "F", "box": { "x": 310, "y": 860, "width": 22, "height": 30 }, "confidence": 0.87 }
+          ],
+          "box": { "x": 118, "y": 860, "width": 214, "height": 30 },
+          "confidence": 0.873
         },
         {
-          "text": "ORCHID",
-          "box": { "x": 197, "y": 861, "width": 106, "height": 34 },
-          "confidence": 0.718,
+          "text": "PLANTS",
           "characters": [
-            { "text": "O", "box": { "x": 197, "y": 861, "width": 19, "height": 34 }, "confidence": 0.922 },
-            { "text": "R", "box": { "x": 224, "y": 861, "width": 12, "height": 34 }, "confidence": 0.758 },
-            { "text": "C", "box": { "x": 235, "y": 861, "width": 11, "height": 34 }, "confidence": 0.578 },
-            { "text": "H", "box": { "x": 250, "y": 861, "width": 16, "height": 34 }, "confidence": 0.738 },
-            { "text": "I", "box": { "x": 273, "y": 861, "width": 15, "height": 34 }, "confidence": 0.801 },
-            { "text": "D", "box": { "x": 292, "y": 861, "width": 11, "height": 34 }, "confidence": 0.512 }
-          ]
-        },
-        {
-          "text": "PAPERS",
-          "box": { "x": 304, "y": 861, "width": 142, "height": 34 },
-          "confidence": 0.856,
-          "characters": [
-            { "text": "P", "box": { "x": 304, "y": 861, "width": 19, "height": 34 }, "confidence": 0.848 },
-            { "text": "A", "box": { "x": 325, "y": 861, "width": 35, "height": 34 }, "confidence": 0.918 },
-            { "text": "P", "box": { "x": 364, "y": 861, "width": 16, "height": 34 }, "confidence": 0.797 },
-            { "text": "E", "box": { "x": 386, "y": 861, "width": 16, "height": 34 }, "confidence": 0.805 },
-            { "text": "R", "box": { "x": 405, "y": 861, "width": 20, "height": 34 }, "confidence": 0.879 },
-            { "text": "S", "box": { "x": 427, "y": 861, "width": 19, "height": 34 }, "confidence": 0.891 }
-          ]
+            { "text": "P", "box": { "x": 343, "y": 860, "width": 22, "height": 30 }, "confidence": 0.79 },
+            { "text": "L", "box": { "x": 367, "y": 860, "width": 22, "height": 30 }, "confidence": 0.9 },
+            { "text": "A", "box": { "x": 391, "y": 860, "width": 22, "height": 30 }, "confidence": 0.86 },
+            { "text": "N", "box": { "x": 415, "y": 860, "width": 22, "height": 30 }, "confidence": 0.92 },
+            { "text": "T", "box": { "x": 439, "y": 860, "width": 22, "height": 30 }, "confidence": 0.82 },
+            { "text": "S", "box": { "x": 463, "y": 860, "width": 22, "height": 30 }, "confidence": 0.87 }
+          ],
+          "box": { "x": 343, "y": 860, "width": 142, "height": 30 },
+          "confidence": 0.86
         },
         {
           "text": "FOR",
-          "box": { "x": 457, "y": 861, "width": 78, "height": 34 },
-          "confidence": 0.844,
           "characters": [
-            { "text": "F", "box": { "x": 457, "y": 861, "width": 25, "height": 34 }, "confidence": 0.832 },
-            { "text": "O", "box": { "x": 485, "y": 861, "width": 22, "height": 34 }, "confidence": 0.844 },
-            { "text": "R", "box": { "x": 514, "y": 861, "width": 21, "height": 34 }, "confidence": 0.855 }
-          ]
+            { "text": "F", "box": { "x": 496, "y": 860, "width": 22, "height": 30 }, "confidence": 0.92 },
+            { "text": "O", "box": { "x": 520, "y": 860, "width": 22, "height": 30 }, "confidence": 0.82 },
+            { "text": "R", "box": { "x": 544, "y": 860, "width": 22, "height": 30 }, "confidence": 0.87 }
+          ],
+          "box": { "x": 496, "y": 860, "width": 70, "height": 30 },
+          "confidence": 0.87
         },
         {
-          "text": "SCHOOL",
-          "box": { "x": 548, "y": 861, "width": 133, "height": 34 },
-          "confidence": 0.857,
+          "text": "HOME",
           "characters": [
-            { "text": "S", "box": { "x": 548, "y": 861, "width": 18, "height": 34 }, "confidence": 0.984 },
-            { "text": "C", "box": { "x": 568, "y": 861, "width": 25, "height": 34 }, "confidence": 0.68 },
-            { "text": "H", "box": { "x": 596, "y": 861, "width": 19, "height": 34 }, "confidence": 0.895 },
-            { "text": "O", "box": { "x": 619, "y": 861, "width": 16, "height": 34 }, "confidence": 0.871 },
-            { "text": "O", "box": { "x": 641, "y": 861, "width": 18, "height": 34 }, "confidence": 0.848 },
-            { "text": "L", "box": { "x": 661, "y": 861, "width": 20, "height": 34 }, "confidence": 0.863 }
-          ]
+            { "text": "H", "box": { "x": 577, "y": 860, "width": 22, "height": 30 }, "confidence": 0.93 },
+            { "text": "O", "box": { "x": 601, "y": 860, "width": 22, "height": 30 }, "confidence": 0.88 },
+            { "text": "M", "box": { "x": 625, "y": 860, "width": 31, "height": 30 }, "confidence": 0.91 },
+            { "text": "E", "box": { "x": 658, "y": 860, "width": 22, "height": 30 }, "confidence": 0.84 }
+          ],
+          "box": { "x": 577, "y": 860, "width": 103, "height": 30 },
+          "confidence": 0.89
+        },
+        {
+          "text": "GARDENS",
+          "characters": [
+            { "text": "G", "box": { "x": 691, "y": 860, "width": 22, "height": 30 }, "confidence": 0.84 },
+            { "text": "A", "box": { "x": 715, "y": 860, "width": 22, "height": 30 }, "confidence": 0.95 },
+            { "text": "R", "box": { "x": 739, "y": 860, "width": 22, "height": 30 }, "confidence": 0.79 },
+            { "text": "D", "box": { "x": 763, "y": 860, "width": 22, "height": 30 }, "confidence": 0.9 },
+            { "text": "E", "box": { "x": 787, "y": 860, "width": 22, "height": 30 }, "confidence": 0.86 },
+            { "text": "N", "box": { "x": 811, "y": 860, "width": 22, "height": 30 }, "confidence": 0.92 },
+            { "text": "S", "box": { "x": 835, "y": 860, "width": 22, "height": 30 }, "confidence": 0.82 }
+          ],
+          "box": { "x": 691, "y": 860, "width": 166, "height": 30 },
+          "confidence": 0.869
         }
-      ]
+      ],
+      "box": { "x": 118, "y": 860, "width": 739, "height": 30 },
+      "confidence": 0.871
     },
     {
       "text": "Transaction ID",
@@ -283,96 +287,96 @@
       ]
     },
     {
-      "text": "052396o18274",
-      "box": { "x": 118, "y": 1030, "width": 251, "height": 26 },
-      "confidence": 0.823,
+      "text": "31685207o426",
       "words": [
         {
-          "text": "052396o18274",
-          "box": { "x": 118, "y": 1030, "width": 251, "height": 26 },
-          "confidence": 0.823,
+          "text": "31685207o426",
           "characters": [
-            { "text": "0", "box": { "x": 118, "y": 1030, "width": 20, "height": 26 }, "confidence": 0.363 },
-            { "text": "5", "box": { "x": 141, "y": 1030, "width": 18, "height": 26 }, "confidence": 0.887 },
-            { "text": "2", "box": { "x": 163, "y": 1030, "width": 19, "height": 26 }, "confidence": 0.98 },
-            { "text": "3", "box": { "x": 185, "y": 1030, "width": 13, "height": 26 }, "confidence": 0.867 },
-            { "text": "9", "box": { "x": 204, "y": 1030, "width": 18, "height": 26 }, "confidence": 0.973 },
-            { "text": "6", "box": { "x": 225, "y": 1030, "width": 18, "height": 26 }, "confidence": 0.895 },
-            { "text": "o", "box": { "x": 247, "y": 1030, "width": 20, "height": 26 }, "confidence": 0.172 },
-            { "text": "1", "box": { "x": 271, "y": 1030, "width": 12, "height": 26 }, "confidence": 0.98 },
-            { "text": "8", "box": { "x": 286, "y": 1030, "width": 19, "height": 26 }, "confidence": 0.906 },
-            { "text": "2", "box": { "x": 309, "y": 1030, "width": 18, "height": 26 }, "confidence": 0.969 },
-            { "text": "7", "box": { "x": 329, "y": 1030, "width": 16, "height": 26 }, "confidence": 0.926 },
-            { "text": "4", "box": { "x": 350, "y": 1030, "width": 19, "height": 26 }, "confidence": 0.957 }
-          ]
+            { "text": "3", "box": { "x": 118, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.86 },
+            { "text": "1", "box": { "x": 142, "y": 1030, "width": 11, "height": 30 }, "confidence": 0.92 },
+            { "text": "6", "box": { "x": 155, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.82 },
+            { "text": "8", "box": { "x": 179, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.87 },
+            { "text": "5", "box": { "x": 203, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.93 },
+            { "text": "2", "box": { "x": 227, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.88 },
+            { "text": "0", "box": { "x": 251, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.91 },
+            { "text": "7", "box": { "x": 275, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.84 },
+            { "text": "o", "box": { "x": 299, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.3 },
+            { "text": "4", "box": { "x": 323, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.79 },
+            { "text": "2", "box": { "x": 347, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.9 },
+            { "text": "6", "box": { "x": 371, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.86 }
+          ],
+          "box": { "x": 118, "y": 1030, "width": 275, "height": 30 },
+          "confidence": 0.823
         }
-      ]
+      ],
+      "box": { "x": 118, "y": 1030, "width": 275, "height": 30 },
+      "confidence": 0.823
     },
     {
-      "text": "16th Sep 25, 03:27",
-      "box": { "x": 576, "y": 1030, "width": 300, "height": 30 },
-      "confidence": 0.871,
+      "text": "18th Aug 25,",
       "words": [
         {
-          "text": "16th",
-          "box": { "x": 576, "y": 1030, "width": 67, "height": 30 },
-          "confidence": 0.954,
+          "text": "18th",
           "characters": [
-            { "text": "1", "box": { "x": 576, "y": 1030, "width": 10, "height": 30 }, "confidence": 0.957 },
-            { "text": "6", "box": { "x": 590, "y": 1030, "width": 19, "height": 30 }, "confidence": 0.938 },
-            { "text": "t", "box": { "x": 611, "y": 1030, "width": 12, "height": 30 }, "confidence": 0.977 },
-            { "text": "h", "box": { "x": 627, "y": 1030, "width": 16, "height": 30 }, "confidence": 0.945 }
-          ]
+            { "text": "1", "box": { "x": 576, "y": 1030, "width": 11, "height": 30 }, "confidence": 0.86 },
+            { "text": "8", "box": { "x": 589, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.92 },
+            { "text": "t", "box": { "x": 613, "y": 1030, "width": 11, "height": 30 }, "confidence": 0.82 },
+            { "text": "h", "box": { "x": 626, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.87 }
+          ],
+          "box": { "x": 576, "y": 1030, "width": 72, "height": 30 },
+          "confidence": 0.868
         },
         {
-          "text": "Sep",
-          "box": { "x": 657, "y": 1030, "width": 61, "height": 30 },
-          "confidence": 0.842,
+          "text": "Aug",
           "characters": [
-            { "text": "S", "box": { "x": 657, "y": 1030, "width": 21, "height": 30 }, "confidence": 0.945 },
-            { "text": "e", "box": { "x": 680, "y": 1030, "width": 18, "height": 30 }, "confidence": 0.832 },
-            { "text": "p", "box": { "x": 700, "y": 1030, "width": 18, "height": 30 }, "confidence": 0.75 }
-          ]
+            { "text": "A", "box": { "x": 659, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.87 },
+            { "text": "u", "box": { "x": 683, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.93 },
+            { "text": "g", "box": { "x": 707, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.88 }
+          ],
+          "box": { "x": 659, "y": 1030, "width": 70, "height": 30 },
+          "confidence": 0.893
         },
         {
           "text": "25,",
-          "box": { "x": 729, "y": 1030, "width": 47, "height": 30 },
-          "confidence": 0.914,
           "characters": [
-            { "text": "2", "box": { "x": 729, "y": 1030, "width": 18, "height": 30 }, "confidence": 0.945 },
-            { "text": "5", "box": { "x": 751, "y": 1030, "width": 17, "height": 30 }, "confidence": 0.93 },
-            { "text": ",", "box": { "x": 771, "y": 1030, "width": 5, "height": 30 }, "confidence": 0.867 }
-          ]
-        },
-        {
-          "text": "03:27",
-          "box": { "x": 788, "y": 1030, "width": 88, "height": 30 },
-          "confidence": 0.796,
-          "characters": [
-            { "text": "0", "box": { "x": 788, "y": 1030, "width": 20, "height": 30 }, "confidence": 0.688 },
-            { "text": "3", "box": { "x": 811, "y": 1030, "width": 16, "height": 30 }, "confidence": 0.777 },
-            { "text": ":", "box": { "x": 832, "y": 1030, "width": 4, "height": 30 }, "confidence": 0.789 },
-            { "text": "2", "box": { "x": 840, "y": 1030, "width": 19, "height": 30 }, "confidence": 0.914 },
-            { "text": "7", "box": { "x": 862, "y": 1030, "width": 14, "height": 30 }, "confidence": 0.813 }
-          ]
+            { "text": "2", "box": { "x": 740, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.91 },
+            { "text": "5", "box": { "x": 764, "y": 1030, "width": 22, "height": 30 }, "confidence": 0.84 },
+            { "text": ",", "box": { "x": 788, "y": 1030, "width": 11, "height": 30 }, "confidence": 0.95 }
+          ],
+          "box": { "x": 740, "y": 1030, "width": 59, "height": 30 },
+          "confidence": 0.9
         }
-      ]
+      ],
+      "box": { "x": 576, "y": 1030, "width": 223, "height": 30 },
+      "confidence": 0.885
     },
     {
-      "text": "pm",
-      "box": { "x": 577, "y": 1090, "width": 46, "height": 20 },
-      "confidence": 0.59,
+      "text": "O7:26 pm",
       "words": [
         {
-          "text": "pm",
-          "box": { "x": 577, "y": 1090, "width": 46, "height": 20 },
-          "confidence": 0.59,
+          "text": "O7:26",
           "characters": [
-            { "text": "p", "box": { "x": 577, "y": 1090, "width": 15, "height": 20 }, "confidence": 0.516 },
-            { "text": "m", "box": { "x": 596, "y": 1090, "width": 27, "height": 20 }, "confidence": 0.664 }
-          ]
+            { "text": "O", "box": { "x": 576, "y": 1090, "width": 22, "height": 30 }, "confidence": 0.3 },
+            { "text": "7", "box": { "x": 600, "y": 1090, "width": 22, "height": 30 }, "confidence": 0.91 },
+            { "text": ":", "box": { "x": 624, "y": 1090, "width": 11, "height": 30 }, "confidence": 0.84 },
+            { "text": "2", "box": { "x": 637, "y": 1090, "width": 22, "height": 30 }, "confidence": 0.95 },
+            { "text": "6", "box": { "x": 661, "y": 1090, "width": 22, "height": 30 }, "confidence": 0.79 }
+          ],
+          "box": { "x": 576, "y": 1090, "width": 107, "height": 30 },
+          "confidence": 0.758
+        },
+        {
+          "text": "pm",
+          "characters": [
+            { "text": "p", "box": { "x": 694, "y": 1090, "width": 22, "height": 30 }, "confidence": 0.95 },
+            { "text": "m", "box": { "x": 718, "y": 1090, "width": 31, "height": 30 }, "confidence": 0.79 }
+          ],
+          "box": { "x": 694, "y": 1090, "width": 55, "height": 30 },
+          "confidence": 0.87
         }
-      ]
+      ],
+      "box": { "x": 576, "y": 1090, "width": 173, "height": 30 },
+      "confidence": 0.79
     },
     {
       "text": "To UPI ID",
@@ -431,33 +435,28 @@
       ]
     },
     {
-      "text": "shop-8836471956",
-      "box": { "x": 117, "y": 1240, "width": 300, "height": 42 },
-      "confidence": 0.862,
+      "text": "shop-66048",
       "words": [
         {
-          "text": "shop-8836471956",
-          "box": { "x": 117, "y": 1240, "width": 300, "height": 42 },
-          "confidence": 0.862,
+          "text": "shop-66048",
           "characters": [
-            { "text": "s", "box": { "x": 117, "y": 1250, "width": 18, "height": 32 }, "confidence": 0.668 },
-            { "text": "h", "box": { "x": 139, "y": 1249, "width": 18, "height": 32 }, "confidence": 0.863 },
-            { "text": "o", "box": { "x": 160, "y": 1248, "width": 15, "height": 32 }, "confidence": 0.879 },
-            { "text": "p", "box": { "x": 178, "y": 1248, "width": 18, "height": 32 }, "confidence": 0.844 },
-            { "text": "-", "box": { "x": 199, "y": 1247, "width": 11, "height": 32 }, "confidence": 0.824 },
-            { "text": "8", "box": { "x": 214, "y": 1246, "width": 20, "height": 32 }, "confidence": 0.805 },
-            { "text": "8", "box": { "x": 241, "y": 1246, "width": 20, "height": 32 }, "confidence": 0.789 },
-            { "text": "3", "box": { "x": 266, "y": 1246, "width": 13, "height": 32 }, "confidence": 0.918 },
-            { "text": "6", "box": { "x": 283, "y": 1245, "width": 18, "height": 32 }, "confidence": 0.969 },
-            { "text": "4", "box": { "x": 304, "y": 1244, "width": 21, "height": 32 }, "confidence": 0.934 },
-            { "text": "7", "box": { "x": 328, "y": 1244, "width": 13, "height": 32 }, "confidence": 0.941 },
-            { "text": "1", "box": { "x": 345, "y": 1243, "width": 7, "height": 32 }, "confidence": 0.867 },
-            { "text": "9", "box": { "x": 356, "y": 1242, "width": 19, "height": 32 }, "confidence": 0.98 },
-            { "text": "5", "box": { "x": 378, "y": 1241, "width": 16, "height": 32 }, "confidence": 0.73 },
-            { "text": "6", "box": { "x": 398, "y": 1241, "width": 19, "height": 32 }, "confidence": 0.918 }
-          ]
+            { "text": "s", "box": { "x": 118, "y": 1240, "width": 22, "height": 30 }, "confidence": 0.92 },
+            { "text": "h", "box": { "x": 142, "y": 1240, "width": 22, "height": 30 }, "confidence": 0.82 },
+            { "text": "o", "box": { "x": 166, "y": 1240, "width": 22, "height": 30 }, "confidence": 0.3 },
+            { "text": "p", "box": { "x": 190, "y": 1240, "width": 22, "height": 30 }, "confidence": 0.93 },
+            { "text": "-", "box": { "x": 214, "y": 1240, "width": 11, "height": 30 }, "confidence": 0.88 },
+            { "text": "6", "box": { "x": 227, "y": 1240, "width": 22, "height": 30 }, "confidence": 0.91 },
+            { "text": "6", "box": { "x": 251, "y": 1240, "width": 22, "height": 30 }, "confidence": 0.84 },
+            { "text": "0", "box": { "x": 275, "y": 1240, "width": 22, "height": 30 }, "confidence": 0.95 },
+            { "text": "4", "box": { "x": 299, "y": 1240, "width": 22, "height": 30 }, "confidence": 0.79 },
+            { "text": "8", "box": { "x": 323, "y": 1240, "width": 22, "height": 30 }, "confidence": 0.9 }
+          ],
+          "box": { "x": 118, "y": 1240, "width": 227, "height": 30 },
+          "confidence": 0.824
         }
-      ]
+      ],
+      "box": { "x": 118, "y": 1240, "width": 227, "height": 30 },
+      "confidence": 0.824
     },
     {
       "text": "NO REMARK",
@@ -489,29 +488,28 @@
       ]
     },
     {
-      "text": "6@demoshops",
-      "box": { "x": 117, "y": 1300, "width": 206, "height": 32 },
-      "confidence": 0.831,
+      "text": "57@demopay",
       "words": [
         {
-          "text": "6@demoshops",
-          "box": { "x": 117, "y": 1300, "width": 206, "height": 32 },
-          "confidence": 0.831,
+          "text": "57@demopay",
           "characters": [
-            { "text": "6", "box": { "x": 117, "y": 1300, "width": 17, "height": 32 }, "confidence": 0.863 },
-            { "text": "@", "box": { "x": 138, "y": 1300, "width": 33, "height": 32 }, "confidence": 0.805 },
-            { "text": "d", "box": { "x": 174, "y": 1300, "width": 19, "height": 32 }, "confidence": 0.473 },
-            { "text": "e", "box": { "x": 197, "y": 1300, "width": 15, "height": 32 }, "confidence": 0.922 },
-            { "text": "m", "box": { "x": 215, "y": 1300, "width": 17, "height": 32 }, "confidence": 0.883 },
-            { "text": "o", "box": { "x": 236, "y": 1300, "width": 4, "height": 32 }, "confidence": 0.82 },
-            { "text": "s", "box": { "x": 245, "y": 1300, "width": 15, "height": 32 }, "confidence": 0.953 },
-            { "text": "h", "box": { "x": 262, "y": 1300, "width": 16, "height": 32 }, "confidence": 0.914 },
-            { "text": "o", "box": { "x": 281, "y": 1300, "width": 16, "height": 32 }, "confidence": 0.797 },
-            { "text": "p", "box": { "x": 300, "y": 1300, "width": 4, "height": 32 }, "confidence": 0.852 },
-            { "text": "s", "box": { "x": 309, "y": 1300, "width": 14, "height": 32 }, "confidence": 0.855 }
-          ]
+            { "text": "5", "box": { "x": 118, "y": 1300, "width": 22, "height": 30 }, "confidence": 0.91 },
+            { "text": "7", "box": { "x": 142, "y": 1300, "width": 22, "height": 30 }, "confidence": 0.84 },
+            { "text": "@", "box": { "x": 166, "y": 1300, "width": 31, "height": 30 }, "confidence": 0.95 },
+            { "text": "d", "box": { "x": 199, "y": 1300, "width": 22, "height": 30 }, "confidence": 0.79 },
+            { "text": "e", "box": { "x": 223, "y": 1300, "width": 22, "height": 30 }, "confidence": 0.9 },
+            { "text": "m", "box": { "x": 247, "y": 1300, "width": 31, "height": 30 }, "confidence": 0.86 },
+            { "text": "o", "box": { "x": 280, "y": 1300, "width": 22, "height": 30 }, "confidence": 0.3 },
+            { "text": "p", "box": { "x": 304, "y": 1300, "width": 22, "height": 30 }, "confidence": 0.82 },
+            { "text": "a", "box": { "x": 328, "y": 1300, "width": 22, "height": 30 }, "confidence": 0.87 },
+            { "text": "y", "box": { "x": 352, "y": 1300, "width": 22, "height": 30 }, "confidence": 0.93 }
+          ],
+          "box": { "x": 118, "y": 1300, "width": 256, "height": 30 },
+          "confidence": 0.817
         }
-      ]
+      ],
+      "box": { "x": 118, "y": 1300, "width": 256, "height": 30 },
+      "confidence": 0.817
     },
     {
       "text": "Debited account",
@@ -549,77 +547,65 @@
       ]
     },
     {
-      "text": "Union Bank Of Assam",
-      "box": { "x": 201, "y": 1459, "width": 307, "height": 33 },
-      "confidence": 0.804,
+      "text": "Bank Of Assam",
       "words": [
         {
-          "text": "Union",
-          "box": { "x": 201, "y": 1461, "width": 81, "height": 31 },
-          "confidence": 0.877,
-          "characters": [
-            { "text": "U", "box": { "x": 201, "y": 1462, "width": 18, "height": 30 }, "confidence": 0.762 },
-            { "text": "n", "box": { "x": 221, "y": 1461, "width": 10, "height": 30 }, "confidence": 0.922 },
-            { "text": "i", "box": { "x": 235, "y": 1461, "width": 15, "height": 30 }, "confidence": 0.867 },
-            { "text": "o", "box": { "x": 253, "y": 1461, "width": 10, "height": 30 }, "confidence": 0.906 },
-            { "text": "n", "box": { "x": 267, "y": 1461, "width": 15, "height": 30 }, "confidence": 0.926 }
-          ]
-        },
-        {
           "text": "Bank",
-          "box": { "x": 297, "y": 1460, "width": 77, "height": 31 },
-          "confidence": 0.938,
           "characters": [
-            { "text": "B", "box": { "x": 297, "y": 1461, "width": 17, "height": 30 }, "confidence": 0.949 },
-            { "text": "a", "box": { "x": 319, "y": 1460, "width": 15, "height": 30 }, "confidence": 0.914 },
-            { "text": "n", "box": { "x": 339, "y": 1460, "width": 15, "height": 30 }, "confidence": 0.934 },
-            { "text": "k", "box": { "x": 359, "y": 1460, "width": 15, "height": 30 }, "confidence": 0.957 }
-          ]
+            { "text": "B", "box": { "x": 201, "y": 1460, "width": 22, "height": 30 }, "confidence": 0.92 },
+            { "text": "a", "box": { "x": 225, "y": 1460, "width": 22, "height": 30 }, "confidence": 0.82 },
+            { "text": "n", "box": { "x": 249, "y": 1460, "width": 22, "height": 30 }, "confidence": 0.87 },
+            { "text": "k", "box": { "x": 273, "y": 1460, "width": 22, "height": 30 }, "confidence": 0.93 }
+          ],
+          "box": { "x": 201, "y": 1460, "width": 94, "height": 30 },
+          "confidence": 0.885
         },
         {
           "text": "Of",
-          "box": { "x": 387, "y": 1460, "width": 35, "height": 30 },
-          "confidence": 0.723,
           "characters": [
-            { "text": "O", "box": { "x": 387, "y": 1460, "width": 20, "height": 30 }, "confidence": 0.488 },
-            { "text": "f", "box": { "x": 411, "y": 1460, "width": 11, "height": 30 }, "confidence": 0.957 }
-          ]
+            { "text": "O", "box": { "x": 306, "y": 1460, "width": 22, "height": 30 }, "confidence": 0.93 },
+            { "text": "f", "box": { "x": 330, "y": 1460, "width": 11, "height": 30 }, "confidence": 0.88 }
+          ],
+          "box": { "x": 306, "y": 1460, "width": 35, "height": 30 },
+          "confidence": 0.905
         },
         {
           "text": "Assam",
-          "box": { "x": 435, "y": 1459, "width": 73, "height": 31 },
-          "confidence": 0.657,
           "characters": [
-            { "text": "A", "box": { "x": 435, "y": 1459, "width": 3, "height": 30 }, "confidence": 0.422 },
-            { "text": "s", "box": { "x": 444, "y": 1459, "width": 15, "height": 30 }, "confidence": 0.762 },
-            { "text": "s", "box": { "x": 464, "y": 1459, "width": 15, "height": 30 }, "confidence": 0.711 },
-            { "text": "a", "box": { "x": 486, "y": 1459, "width": 2, "height": 30 }, "confidence": 0.66 },
-            { "text": "m", "box": { "x": 494, "y": 1459, "width": 14, "height": 30 }, "confidence": 0.73 }
-          ]
+            { "text": "A", "box": { "x": 352, "y": 1460, "width": 22, "height": 30 }, "confidence": 0.84 },
+            { "text": "s", "box": { "x": 376, "y": 1460, "width": 22, "height": 30 }, "confidence": 0.95 },
+            { "text": "s", "box": { "x": 400, "y": 1460, "width": 22, "height": 30 }, "confidence": 0.79 },
+            { "text": "a", "box": { "x": 424, "y": 1460, "width": 22, "height": 30 }, "confidence": 0.9 },
+            { "text": "m", "box": { "x": 448, "y": 1460, "width": 31, "height": 30 }, "confidence": 0.86 }
+          ],
+          "box": { "x": 352, "y": 1460, "width": 127, "height": 30 },
+          "confidence": 0.868
         }
-      ]
+      ],
+      "box": { "x": 201, "y": 1460, "width": 278, "height": 30 },
+      "confidence": 0.881
     },
     {
       "text": "XXXX4321",
-      "box": { "x": 202, "y": 1506, "width": 160, "height": 27 },
-      "confidence": 0.862,
       "words": [
         {
           "text": "XXXX4321",
-          "box": { "x": 202, "y": 1506, "width": 160, "height": 27 },
-          "confidence": 0.862,
           "characters": [
-            { "text": "X", "box": { "x": 202, "y": 1506, "width": 20, "height": 27 }, "confidence": 0.797 },
-            { "text": "X", "box": { "x": 224, "y": 1506, "width": 21, "height": 27 }, "confidence": 0.848 },
-            { "text": "X", "box": { "x": 247, "y": 1506, "width": 21, "height": 27 }, "confidence": 0.824 },
-            { "text": "X", "box": { "x": 270, "y": 1506, "width": 21, "height": 27 }, "confidence": 0.832 },
-            { "text": "4", "box": { "x": 294, "y": 1506, "width": 16, "height": 27 }, "confidence": 0.816 },
-            { "text": "3", "box": { "x": 314, "y": 1506, "width": 15, "height": 27 }, "confidence": 0.922 },
-            { "text": "2", "box": { "x": 333, "y": 1506, "width": 15, "height": 27 }, "confidence": 0.941 },
-            { "text": "1", "box": { "x": 352, "y": 1506, "width": 10, "height": 27 }, "confidence": 0.914 }
-          ]
+            { "text": "X", "box": { "x": 201, "y": 1505, "width": 22, "height": 30 }, "confidence": 0.82 },
+            { "text": "X", "box": { "x": 225, "y": 1505, "width": 22, "height": 30 }, "confidence": 0.87 },
+            { "text": "X", "box": { "x": 249, "y": 1505, "width": 22, "height": 30 }, "confidence": 0.93 },
+            { "text": "X", "box": { "x": 273, "y": 1505, "width": 22, "height": 30 }, "confidence": 0.88 },
+            { "text": "4", "box": { "x": 297, "y": 1505, "width": 22, "height": 30 }, "confidence": 0.91 },
+            { "text": "3", "box": { "x": 321, "y": 1505, "width": 22, "height": 30 }, "confidence": 0.84 },
+            { "text": "2", "box": { "x": 345, "y": 1505, "width": 22, "height": 30 }, "confidence": 0.95 },
+            { "text": "1", "box": { "x": 369, "y": 1505, "width": 11, "height": 30 }, "confidence": 0.79 }
+          ],
+          "box": { "x": 201, "y": 1505, "width": 179, "height": 30 },
+          "confidence": 0.874
         }
-      ]
+      ],
+      "box": { "x": 201, "y": 1505, "width": 179, "height": 30 },
+      "confidence": 0.874
     },
     {
       "text": "Process details",
@@ -657,9 +643,7 @@
       ]
     },
     {
-      "text": "Payment initiated by R Praveen Mohan",
-      "box": { "x": 242, "y": 1711, "width": 620, "height": 32 },
-      "confidence": 0.892,
+      "text": "Payment initiated by Anand Pillai",
       "words": [
         {
           "text": "Payment",
@@ -701,45 +685,36 @@
           ]
         },
         {
-          "text": "R",
-          "box": { "x": 589, "y": 1711, "width": 24, "height": 32 },
-          "confidence": 0.773,
+          "text": "Anand",
           "characters": [
-            { "text": "R", "box": { "x": 589, "y": 1711, "width": 24, "height": 32 }, "confidence": 0.773 }
-          ]
+            { "text": "A", "box": { "x": 589, "y": 1710, "width": 22, "height": 30 }, "confidence": 0.79 },
+            { "text": "n", "box": { "x": 613, "y": 1710, "width": 22, "height": 30 }, "confidence": 0.9 },
+            { "text": "a", "box": { "x": 637, "y": 1710, "width": 22, "height": 30 }, "confidence": 0.86 },
+            { "text": "n", "box": { "x": 661, "y": 1710, "width": 22, "height": 30 }, "confidence": 0.92 },
+            { "text": "d", "box": { "x": 685, "y": 1710, "width": 22, "height": 30 }, "confidence": 0.82 }
+          ],
+          "box": { "x": 589, "y": 1710, "width": 118, "height": 30 },
+          "confidence": 0.858
         },
         {
-          "text": "Praveen",
-          "box": { "x": 627, "y": 1711, "width": 120, "height": 32 },
-          "confidence": 0.905,
+          "text": "Pillai",
           "characters": [
-            { "text": "P", "box": { "x": 627, "y": 1711, "width": 19, "height": 32 }, "confidence": 0.84 },
-            { "text": "r", "box": { "x": 649, "y": 1711, "width": 3, "height": 32 }, "confidence": 0.867 },
-            { "text": "a", "box": { "x": 658, "y": 1711, "width": 14, "height": 32 }, "confidence": 0.93 },
-            { "text": "v", "box": { "x": 675, "y": 1711, "width": 16, "height": 32 }, "confidence": 0.934 },
-            { "text": "e", "box": { "x": 695, "y": 1711, "width": 19, "height": 32 }, "confidence": 0.926 },
-            { "text": "e", "box": { "x": 717, "y": 1711, "width": 10, "height": 32 }, "confidence": 0.922 },
-            { "text": "n", "box": { "x": 729, "y": 1711, "width": 18, "height": 32 }, "confidence": 0.918 }
-          ]
-        },
-        {
-          "text": "Mohan",
-          "box": { "x": 760, "y": 1711, "width": 102, "height": 32 },
-          "confidence": 0.851,
-          "characters": [
-            { "text": "M", "box": { "x": 760, "y": 1711, "width": 19, "height": 32 }, "confidence": 0.797 },
-            { "text": "o", "box": { "x": 782, "y": 1711, "width": 16, "height": 32 }, "confidence": 0.93 },
-            { "text": "h", "box": { "x": 803, "y": 1711, "width": 27, "height": 32 }, "confidence": 0.883 },
-            { "text": "a", "box": { "x": 833, "y": 1711, "width": 16, "height": 32 }, "confidence": 0.84 },
-            { "text": "n", "box": { "x": 853, "y": 1711, "width": 9, "height": 32 }, "confidence": 0.805 }
-          ]
+            { "text": "P", "box": { "x": 718, "y": 1710, "width": 22, "height": 30 }, "confidence": 0.92 },
+            { "text": "i", "box": { "x": 742, "y": 1710, "width": 11, "height": 30 }, "confidence": 0.82 },
+            { "text": "l", "box": { "x": 755, "y": 1710, "width": 11, "height": 30 }, "confidence": 0.87 },
+            { "text": "l", "box": { "x": 768, "y": 1710, "width": 11, "height": 30 }, "confidence": 0.93 },
+            { "text": "a", "box": { "x": 781, "y": 1710, "width": 22, "height": 30 }, "confidence": 0.88 },
+            { "text": "i", "box": { "x": 805, "y": 1710, "width": 11, "height": 30 }, "confidence": 0.91 }
+          ],
+          "box": { "x": 718, "y": 1710, "width": 98, "height": 30 },
+          "confidence": 0.888
         }
-      ]
+      ],
+      "box": { "x": 242, "y": 1710, "width": 574, "height": 33 },
+      "confidence": 0.894
     },
     {
-      "text": "Payment transferred from R Praveen",
-      "box": { "x": 242, "y": 1835, "width": 588, "height": 40 },
-      "confidence": 0.879,
+      "text": "Payment transferred from Anand",
       "words": [
         {
           "text": "Payment",
@@ -785,68 +760,59 @@
           ]
         },
         {
-          "text": "R",
-          "box": { "x": 676, "y": 1836, "width": 22, "height": 33 },
-          "confidence": 0.469,
+          "text": "Anand",
           "characters": [
-            { "text": "R", "box": { "x": 676, "y": 1836, "width": 22, "height": 33 }, "confidence": 0.469 }
-          ]
-        },
-        {
-          "text": "Praveen",
-          "box": { "x": 713, "y": 1835, "width": 117, "height": 35 },
-          "confidence": 0.854,
-          "characters": [
-            { "text": "P", "box": { "x": 713, "y": 1836, "width": 18, "height": 33 }, "confidence": 0.867 },
-            { "text": "r", "box": { "x": 735, "y": 1836, "width": 3, "height": 33 }, "confidence": 0.797 },
-            { "text": "a", "box": { "x": 744, "y": 1836, "width": 13, "height": 33 }, "confidence": 0.895 },
-            { "text": "v", "box": { "x": 762, "y": 1836, "width": 15, "height": 33 }, "confidence": 0.957 },
-            { "text": "e", "box": { "x": 782, "y": 1835, "width": 17, "height": 33 }, "confidence": 0.828 },
-            { "text": "e", "box": { "x": 804, "y": 1835, "width": 8, "height": 33 }, "confidence": 0.934 },
-            { "text": "n", "box": { "x": 816, "y": 1835, "width": 14, "height": 33 }, "confidence": 0.703 }
-          ]
+            { "text": "A", "box": { "x": 673, "y": 1835, "width": 22, "height": 30 }, "confidence": 0.82 },
+            { "text": "n", "box": { "x": 697, "y": 1835, "width": 22, "height": 30 }, "confidence": 0.87 },
+            { "text": "a", "box": { "x": 721, "y": 1835, "width": 22, "height": 30 }, "confidence": 0.93 },
+            { "text": "n", "box": { "x": 745, "y": 1835, "width": 22, "height": 30 }, "confidence": 0.88 },
+            { "text": "d", "box": { "x": 769, "y": 1835, "width": 22, "height": 30 }, "confidence": 0.91 }
+          ],
+          "box": { "x": 673, "y": 1835, "width": 118, "height": 30 },
+          "confidence": 0.882
         }
-      ]
+      ],
+      "box": { "x": 242, "y": 1835, "width": 549, "height": 40 },
+      "confidence": 0.901
     },
     {
-      "text": "Mohan's account",
-      "box": { "x": 241, "y": 1892, "width": 272, "height": 34 },
-      "confidence": 0.834,
+      "text": "Pillai's account",
       "words": [
         {
-          "text": "Mohan's",
-          "box": { "x": 241, "y": 1892, "width": 127, "height": 32 },
-          "confidence": 0.819,
+          "text": "Pillai's",
           "characters": [
-            { "text": "M", "box": { "x": 241, "y": 1893, "width": 19, "height": 29 }, "confidence": 0.777 },
-            { "text": "o", "box": { "x": 263, "y": 1893, "width": 17, "height": 29 }, "confidence": 0.898 },
-            { "text": "h", "box": { "x": 285, "y": 1893, "width": 27, "height": 29 }, "confidence": 0.914 },
-            { "text": "a", "box": { "x": 315, "y": 1894, "width": 15, "height": 29 }, "confidence": 0.863 },
-            { "text": "n", "box": { "x": 335, "y": 1894, "width": 9, "height": 29 }, "confidence": 0.785 },
-            { "text": "'", "box": { "x": 347, "y": 1894, "width": 3, "height": 29 }, "confidence": 0.766 },
-            { "text": "s", "box": { "x": 354, "y": 1894, "width": 14, "height": 29 }, "confidence": 0.727 }
-          ]
+            { "text": "P", "box": { "x": 241, "y": 1890, "width": 22, "height": 30 }, "confidence": 0.82 },
+            { "text": "i", "box": { "x": 265, "y": 1890, "width": 11, "height": 30 }, "confidence": 0.87 },
+            { "text": "l", "box": { "x": 278, "y": 1890, "width": 11, "height": 30 }, "confidence": 0.93 },
+            { "text": "l", "box": { "x": 291, "y": 1890, "width": 11, "height": 30 }, "confidence": 0.88 },
+            { "text": "a", "box": { "x": 304, "y": 1890, "width": 22, "height": 30 }, "confidence": 0.91 },
+            { "text": "i", "box": { "x": 328, "y": 1890, "width": 11, "height": 30 }, "confidence": 0.84 },
+            { "text": "'", "box": { "x": 341, "y": 1890, "width": 11, "height": 30 }, "confidence": 0.95 },
+            { "text": "s", "box": { "x": 354, "y": 1890, "width": 22, "height": 30 }, "confidence": 0.79 }
+          ],
+          "box": { "x": 241, "y": 1890, "width": 135, "height": 30 },
+          "confidence": 0.874
         },
         {
           "text": "account",
-          "box": { "x": 380, "y": 1895, "width": 133, "height": 31 },
+          "box": { "x": 387, "y": 1895, "width": 133, "height": 31 },
           "confidence": 0.849,
           "characters": [
-            { "text": "a", "box": { "x": 380, "y": 1895, "width": 15, "height": 29 }, "confidence": 0.844 },
-            { "text": "c", "box": { "x": 399, "y": 1895, "width": 17, "height": 29 }, "confidence": 0.863 },
-            { "text": "c", "box": { "x": 419, "y": 1896, "width": 17, "height": 29 }, "confidence": 0.828 },
-            { "text": "o", "box": { "x": 439, "y": 1896, "width": 18, "height": 29 }, "confidence": 0.852 },
-            { "text": "u", "box": { "x": 460, "y": 1896, "width": 16, "height": 29 }, "confidence": 0.785 },
-            { "text": "n", "box": { "x": 482, "y": 1897, "width": 16, "height": 29 }, "confidence": 0.871 },
-            { "text": "t", "box": { "x": 501, "y": 1897, "width": 12, "height": 29 }, "confidence": 0.898 }
+            { "text": "a", "box": { "x": 387, "y": 1895, "width": 15, "height": 29 }, "confidence": 0.844 },
+            { "text": "c", "box": { "x": 406, "y": 1895, "width": 17, "height": 29 }, "confidence": 0.863 },
+            { "text": "c", "box": { "x": 426, "y": 1896, "width": 17, "height": 29 }, "confidence": 0.828 },
+            { "text": "o", "box": { "x": 446, "y": 1896, "width": 18, "height": 29 }, "confidence": 0.852 },
+            { "text": "u", "box": { "x": 467, "y": 1896, "width": 16, "height": 29 }, "confidence": 0.785 },
+            { "text": "n", "box": { "x": 489, "y": 1897, "width": 16, "height": 29 }, "confidence": 0.871 },
+            { "text": "t", "box": { "x": 508, "y": 1897, "width": 12, "height": 29 }, "confidence": 0.898 }
           ]
         }
-      ]
+      ],
+      "box": { "x": 241, "y": 1890, "width": 279, "height": 36 },
+      "confidence": 0.862
     },
     {
-      "text": "Payment received by NEW ORCHID PAPERS",
-      "box": { "x": 242, "y": 2021, "width": 681, "height": 43 },
-      "confidence": 0.848,
+      "text": "Payment received by GREENLEAF PLANTS",
       "words": [
         {
           "text": "Payment",
@@ -887,72 +853,79 @@
           ]
         },
         {
-          "text": "NEW",
-          "box": { "x": 607, "y": 2021, "width": 50, "height": 43 },
-          "confidence": 0.819,
+          "text": "GREENLEAF",
           "characters": [
-            { "text": "N", "box": { "x": 607, "y": 2021, "width": 19, "height": 43 }, "confidence": 0.863 },
-            { "text": "E", "box": { "x": 632, "y": 2021, "width": 13, "height": 43 }, "confidence": 0.844 },
-            { "text": "W", "box": { "x": 647, "y": 2021, "width": 10, "height": 43 }, "confidence": 0.75 }
-          ]
+            { "text": "G", "box": { "x": 595, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.86 },
+            { "text": "R", "box": { "x": 619, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.92 },
+            { "text": "E", "box": { "x": 643, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.82 },
+            { "text": "E", "box": { "x": 667, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.87 },
+            { "text": "N", "box": { "x": 691, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.93 },
+            { "text": "L", "box": { "x": 715, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.88 },
+            { "text": "E", "box": { "x": 739, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.91 },
+            { "text": "A", "box": { "x": 763, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.84 },
+            { "text": "F", "box": { "x": 787, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.95 }
+          ],
+          "box": { "x": 595, "y": 2020, "width": 214, "height": 30 },
+          "confidence": 0.887
         },
         {
-          "text": "ORCHID",
-          "box": { "x": 672, "y": 2021, "width": 108, "height": 43 },
-          "confidence": 0.742,
+          "text": "PLANTS",
           "characters": [
-            { "text": "O", "box": { "x": 672, "y": 2021, "width": 18, "height": 43 }, "confidence": 0.918 },
-            { "text": "R", "box": { "x": 696, "y": 2021, "width": 13, "height": 43 }, "confidence": 0.82 },
-            { "text": "C", "box": { "x": 709, "y": 2021, "width": 14, "height": 43 }, "confidence": 0.602 },
-            { "text": "H", "box": { "x": 730, "y": 2021, "width": 17, "height": 43 }, "confidence": 0.828 },
-            { "text": "I", "box": { "x": 753, "y": 2021, "width": 13, "height": 43 }, "confidence": 0.836 },
-            { "text": "D", "box": { "x": 769, "y": 2021, "width": 11, "height": 43 }, "confidence": 0.449 }
-          ]
-        },
-        {
-          "text": "PAPERS",
-          "box": { "x": 782, "y": 2021, "width": 141, "height": 43 },
-          "confidence": 0.859,
-          "characters": [
-            { "text": "P", "box": { "x": 782, "y": 2021, "width": 18, "height": 43 }, "confidence": 0.828 },
-            { "text": "A", "box": { "x": 803, "y": 2021, "width": 34, "height": 43 }, "confidence": 0.906 },
-            { "text": "P", "box": { "x": 842, "y": 2021, "width": 15, "height": 43 }, "confidence": 0.824 },
-            { "text": "E", "box": { "x": 864, "y": 2021, "width": 15, "height": 43 }, "confidence": 0.875 },
-            { "text": "R", "box": { "x": 883, "y": 2021, "width": 20, "height": 43 }, "confidence": 0.867 },
-            { "text": "S", "box": { "x": 905, "y": 2021, "width": 18, "height": 43 }, "confidence": 0.855 }
-          ]
+            { "text": "P", "box": { "x": 820, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.87 },
+            { "text": "L", "box": { "x": 844, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.93 },
+            { "text": "A", "box": { "x": 868, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.88 },
+            { "text": "N", "box": { "x": 892, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.91 },
+            { "text": "T", "box": { "x": 916, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.84 },
+            { "text": "S", "box": { "x": 940, "y": 2020, "width": 22, "height": 30 }, "confidence": 0.95 }
+          ],
+          "box": { "x": 820, "y": 2020, "width": 142, "height": 30 },
+          "confidence": 0.897
         }
-      ]
+      ],
+      "box": { "x": 242, "y": 2020, "width": 720, "height": 44 },
+      "confidence": 0.888
     },
     {
-      "text": "FOR SCHOOL",
-      "box": { "x": 239, "y": 2081, "width": 226, "height": 26 },
-      "confidence": 0.868,
+      "text": "FOR HOME GARDENS",
       "words": [
         {
           "text": "FOR",
-          "box": { "x": 239, "y": 2081, "width": 78, "height": 26 },
-          "confidence": 0.841,
           "characters": [
-            { "text": "F", "box": { "x": 239, "y": 2081, "width": 25, "height": 26 }, "confidence": 0.742 },
-            { "text": "O", "box": { "x": 267, "y": 2081, "width": 22, "height": 26 }, "confidence": 0.852 },
-            { "text": "R", "box": { "x": 296, "y": 2081, "width": 21, "height": 26 }, "confidence": 0.93 }
-          ]
+            { "text": "F", "box": { "x": 241, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.88 },
+            { "text": "O", "box": { "x": 265, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.91 },
+            { "text": "R", "box": { "x": 289, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.84 }
+          ],
+          "box": { "x": 241, "y": 2080, "width": 70, "height": 30 },
+          "confidence": 0.877
         },
         {
-          "text": "SCHOOL",
-          "box": { "x": 330, "y": 2081, "width": 135, "height": 26 },
-          "confidence": 0.882,
+          "text": "HOME",
           "characters": [
-            { "text": "S", "box": { "x": 330, "y": 2081, "width": 18, "height": 26 }, "confidence": 0.984 },
-            { "text": "C", "box": { "x": 350, "y": 2081, "width": 25, "height": 26 }, "confidence": 0.711 },
-            { "text": "H", "box": { "x": 378, "y": 2081, "width": 19, "height": 26 }, "confidence": 0.926 },
-            { "text": "O", "box": { "x": 401, "y": 2081, "width": 16, "height": 26 }, "confidence": 0.898 },
-            { "text": "O", "box": { "x": 423, "y": 2081, "width": 18, "height": 26 }, "confidence": 0.863 },
-            { "text": "L", "box": { "x": 444, "y": 2081, "width": 21, "height": 26 }, "confidence": 0.91 }
-          ]
+            { "text": "H", "box": { "x": 322, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.95 },
+            { "text": "O", "box": { "x": 346, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.79 },
+            { "text": "M", "box": { "x": 370, "y": 2080, "width": 31, "height": 30 }, "confidence": 0.9 },
+            { "text": "E", "box": { "x": 403, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.86 }
+          ],
+          "box": { "x": 322, "y": 2080, "width": 103, "height": 30 },
+          "confidence": 0.875
+        },
+        {
+          "text": "GARDENS",
+          "characters": [
+            { "text": "G", "box": { "x": 436, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.86 },
+            { "text": "A", "box": { "x": 460, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.92 },
+            { "text": "R", "box": { "x": 484, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.82 },
+            { "text": "D", "box": { "x": 508, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.87 },
+            { "text": "E", "box": { "x": 532, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.93 },
+            { "text": "N", "box": { "x": 556, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.88 },
+            { "text": "S", "box": { "x": 580, "y": 2080, "width": 22, "height": 30 }, "confidence": 0.91 }
+          ],
+          "box": { "x": 436, "y": 2080, "width": 166, "height": 30 },
+          "confidence": 0.884
         }
-      ]
+      ],
+      "box": { "x": 241, "y": 2080, "width": 361, "height": 30 },
+      "confidence": 0.88
     },
     {
       "text": "Hide details",

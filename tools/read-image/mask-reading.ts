@@ -1,5 +1,17 @@
-import type { ImageBox, ImageLine, ImageWord, ReadImage } from '../../src/types/read-image'
-import { amountShapeOf, type AmountShape } from '../../src/utils/screenshot/amount-shape'
+import { across, writtenAmount } from '../../src/test-utils/written-reading'
+import type { ImageBox, ImageCharacter, ImageLine, ImageWord, ReadImage } from '../../src/types/read-image'
+
+/** What to write in place of a line that has a value. */
+export interface MaskedLine {
+  /** The whole line, with the app's own words where they are. */
+  text: string
+  /** Of the value, in pixels. */
+  height?: number
+  /** It stands in the middle of the image. Then its label moves with it: where a label is would tell how long the value was. */
+  centred?: boolean
+  /** The large amount, or one in a sentence: what the reader made of its rupee sign. */
+  sign?: 'left out' | 'digit'
+}
 
 /**
  * What to write in place of what a real receipt says. It names real values, so it stays outside the repository: only
@@ -8,105 +20,203 @@ import { amountShapeOf, type AmountShape } from '../../src/utils/screenshot/amou
 export interface MaskList {
   /** Lines without a value, as they were read: the labels and buttons of the app. */
   keep: string[]
-  /** Words of the app inside a line that has a value: "Payment", "completed". */
+  /** The app's own words at the start or the end of a line that has a value: "Payment", "completed". */
   words: string[]
   /** Each other line as it was read, with its made-up one. */
-  lines: Record<string, string>
+  lines: Record<string, MaskedLine>
 }
 
-const KINDS = [/\p{Lu}/u, /\p{Ll}/u, /\d/]
-
-/** The same length and the same kinds of characters in the same places. Anything but a letter or a digit is the same. */
-function hasShapeOf(made: string, real: string): boolean {
-  const one = [...made]
-  const other = [...real]
-  if (one.length !== other.length) return false
-  return other.every((character, at) => {
-    const kind = KINDS.find((each) => each.test(character))
-    return kind ? kind.test(one[at]) : one[at] === character
-  })
-}
-
-/** The letters and digits that stayed where they were, three or more in a row, without the words of the app. */
-function leftOver(made: string, real: string, words: readonly string[]): string[] {
-  const own = new Set(words.flatMap((word) => word.match(/[\p{L}\d]+/gu) ?? []))
-  const runs: string[] = []
-  let run = ''
-  const end = () => {
-    if (run.length >= 3 && !own.has(run)) runs.push(run)
-    run = ''
-  }
-  ;[...real].forEach((character, at) => {
-    if (/[\p{L}\d]/u.test(character) && [...made][at] === character) run += character
-    else end()
-  })
-  end()
-  return runs
-}
-
-/** How much wider the digits of an app make this character than the one before it. */
-function widerBy(made: string, real: string, height: number, { digits }: AmountShape): number {
-  return Math.round(((digits[Number(made)] ?? 0) - (digits[Number(real)] ?? 0)) * height)
-}
-
-/** The word with other characters. A digit gets the width that the made-up one has, and what follows it moves. */
-function writeWord(word: ImageWord, made: string[], x: number, shape: AmountShape): ImageWord {
-  const height = word.box.height / (made.includes(',') ? shape.withComma : 1)
-  let moved = x - word.box.x
-  const characters = word.characters.map((character, i) => {
-    const wider = /\d/.test(made[i]) ? widerBy(made[i], character.text, height, shape) : 0
-    const box = { ...character.box, x: character.box.x + moved, width: Math.max(2, character.box.width + wider) }
-    moved += box.width - character.box.width
-    return { ...character, text: made[i], box }
-  })
-  const width = word.box.width + moved - (x - word.box.x)
-  return { ...word, text: made.join(''), box: { ...word.box, x, width }, characters }
-}
-
-/** A large number stands in the middle of its receipt, and stays there. */
+const VALUE_HEIGHT = 30
+/** A line as high as this is the large amount. */
 const LARGE = 85
+/** The first letter of a value moves its line by some pixels. So a line starts at the nearest column of the two layouts. */
+const COLUMNS = [107, 118, 201, 213, 241, 276, 576]
+const ROWS = 5
 
-function writeInto(line: ImageLine, text: string, shape: AmountShape): ImageLine {
-  const made = [...text]
-  let at = 0
-  let moved = 0
-  const words = line.words.map((word) => {
-    const start = at
-    const length = [...word.text].length
-    // One space between two words.
-    at += length + 1
-    if (word.characters.length > 0 && word.characters.length !== length) throw new Error('A word lacks characters.')
-    const written = writeWord(word, made.slice(start, start + length), word.box.x + moved, shape)
-    moved += written.box.width - word.box.width
-    return written
-  })
-  if (words.map((word) => word.text).join(' ') !== text) throw new Error('A line is not its words with single spaces.')
-  const written = { ...line, text, words, box: { ...line.box, width: line.box.width + moved } }
-  return line.box.height > LARGE ? movedBy(written, -Math.round(moved / 2)) : written
+/** In parts of the height of a capital: a plain model of a font, from no receipt. */
+const NARROW = 0.38
+const PLAIN = 0.72
+const WIDE = 1.02
+const SPACE = 0.36
+const ROOM = 0.08
+
+function widthOf(character: string): number {
+  if (/[iljtfrI1.,:;'’()|\\-]/.test(character)) return NARROW
+  return /[mwMW@]/.test(character) ? WIDE : PLAIN
 }
 
-function movedBy(line: ImageLine, across: number): ImageLine {
-  const move = <T extends { box: ImageBox }>(part: T): T => ({ ...part, box: { ...part.box, x: part.box.x + across } })
-  return { ...move(line), words: line.words.map((word) => ({ ...move(word), characters: word.characters.map(move) })) }
+/** Made up, and the same in each run. */
+const CONFIDENCES = [0.93, 0.88, 0.91, 0.84, 0.95, 0.79, 0.9, 0.86, 0.92, 0.82, 0.87]
+/** What the rules of src/utils/screenshot go by. */
+const SIGN_AS_DIGIT = 0.15
+const LETTER_O_FOR_ZERO = 0.3
+const LAST_OF_PAISE = 0.4
+
+const rowOf = (y: number) => Math.round(y / ROWS) * ROWS
+const columnOf = (x: number) =>
+  COLUMNS.reduce((best, column) => (Math.abs(column - x) < Math.abs(best - x) ? column : best))
+
+function covering(boxes: ImageBox[]): ImageBox {
+  const x = Math.min(...boxes.map((box) => box.x))
+  const y = Math.min(...boxes.map((box) => box.y))
+  const right = Math.max(...boxes.map((box) => box.x + box.width))
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height))
+  return { x, y, width: right - x, height: bottom - y }
+}
+
+function middle(characters: ImageCharacter[]): number {
+  const sum = characters.reduce((total, { confidence = 0 }) => total + confidence, 0)
+  return Math.round((sum / characters.length) * 1000) / 1000
+}
+
+/** How sure the model is of each character, made up but for what the rules go by. */
+function withConfidences(word: ImageWord, first: number, sign?: MaskedLine['sign']): ImageWord {
+  const isNumber = /\d/.test(word.text)
+  const characters = word.characters.map((character, i) => {
+    const isLastOfPaise = /\.\d\d$/.test(word.text) && i === word.characters.length - 1
+    let confidence = CONFIDENCES[(first + i) % CONFIDENCES.length]
+    if (sign === 'digit' && isNumber && i === 0) confidence = SIGN_AS_DIGIT
+    else if (isNumber && /[Oo]/.test(character.text)) confidence = LETTER_O_FOR_ZERO
+    else if (isLastOfPaise) confidence = LAST_OF_PAISE
+    return { ...character, confidence }
+  })
+  return { ...word, characters, confidence: middle(characters) }
+}
+
+/** A word of a value, laid out from its text alone. */
+function laidOut(text: string, x: number, y: number, height: number): ImageWord {
+  let at = x
+  const characters = [...text].map((character): ImageCharacter => {
+    const width = Math.round(widthOf(character) * height)
+    const box = { x: at, y, width, height }
+    at += width + Math.round(ROOM * height)
+    return { text: character, box }
+  })
+  return { text, characters, box: across(characters[0].box, characters[characters.length - 1].box) }
+}
+
+function movedTo(word: ImageWord, x: number): ImageWord {
+  const by = x - word.box.x
+  const move = (box: ImageBox) => ({ ...box, x: box.x + by })
+  const characters = word.characters.map((character) => ({ ...character, box: move(character.box) }))
+  return { ...word, box: move(word.box), characters }
+}
+
+/** How many words from here on are the app's own, and the same in both. */
+function sharedWords(made: string[], real: string[], own: ReadonlySet<string>): number {
+  const end = made.findIndex((word, i) => word !== real[i] || !own.has(word))
+  return end < 0 ? made.length : end
+}
+
+function lineOf(words: ImageWord[]): ImageLine {
+  const characters = words.flatMap((word) => word.characters)
+  const text = words.map((word) => word.text).join(' ')
+  return { text, words, box: covering(words.map((word) => word.box)), confidence: middle(characters) }
 }
 
 /**
- * The reading of a real receipt with made-up values. How sure the model is, and what it read wrong, stay as they are. So
- * do the boxes, but for those of digits: a digit of an app has a width of its own, so each gets that of the made-up one. It throws when a line is not in the list, when a made-up line has another shape, or
- * when a part of a real value stayed. An error names a line by its number only.
+ * The line with a made-up value. The app's own words keep their sizes and what the reader said of them. Nothing of the
+ * value stays: its boxes come from its new text.
+ */
+function masked(line: ImageLine, made: MaskedLine, own: ReadonlySet<string>, image: ReadImage): ImageLine {
+  const { text, height = VALUE_HEIGHT, centred = false, sign } = made
+  const y = rowOf(line.box.y)
+  if (line.box.height > LARGE) {
+    const app = image.lines.some((each) => each.text === 'Google Pay') ? 'gpay' : 'bhim'
+    const drawn =
+      sign === 'digit'
+        ? writtenAmount(app, text.slice(1), { character: text[0] }, { y })
+        : writtenAmount(app, text, 'left out', { y })
+    return lineOf(drawn.words.map((word) => withConfidences(word, 0, sign)))
+  }
+
+  const texts = text.split(' ')
+  const before = sharedWords(
+    texts,
+    line.words.map((word) => word.text),
+    own
+  )
+  const after = sharedWords(
+    [...texts.slice(before)].reverse(),
+    line.words
+      .slice(before)
+      .map((word) => word.text)
+      .reverse(),
+    own
+  )
+  const space = Math.round(SPACE * height)
+  const words: ImageWord[] = line.words.slice(0, before)
+  const next = () => {
+    const last = words[words.length - 1]
+    return last ? last.box.x + last.box.width + space : columnOf(line.box.x)
+  }
+  texts.slice(before, texts.length - after).forEach((word, i) => {
+    words.push(withConfidences(laidOut(word, next(), y, height), y + i * 3, sign))
+  })
+  for (const word of line.words.slice(line.words.length - after, line.words.length)) words.push(movedTo(word, next()))
+
+  const written = lineOf(words)
+  if (!centred) return written
+  const by = Math.round((image.width - written.box.width) / 2) - written.box.x
+  return lineOf(words.map((word) => movedTo(word, word.box.x + by)))
+}
+
+/** Three letters or digits of a value in a row that are in the made-up line too, wherever. The app's own words may be. */
+function hasPartOf(made: string, real: string, own: ReadonlySet<string>): boolean {
+  const values = real.split(' ').filter((word) => !own.has(word))
+  const parts = values.flatMap((word) => word.toLowerCase().match(/[\p{L}\d]+/gu) ?? [])
+  const text = made
+    .split(' ')
+    .filter((word) => !own.has(word))
+    .join(' ')
+    .toLowerCase()
+  // The dots and crosses of a masked number are the app's.
+  const isOfValue = (run: string) => run.length === 3 && !/^(?:xxx|ooo)$/.test(run)
+  return parts.some((part) =>
+    [...part].some((_, i) => isOfValue(part.slice(i, i + 3)) && text.includes(part.slice(i, i + 3)))
+  )
+}
+
+/**
+ * Whether the boxes or the confidences of a word are those of the word that was read, all or most of them. Of a word that
+ * is not the app's own, nothing that was measured may stay.
+ */
+export function isCopyOf(made: ImageWord, real: ImageWord): boolean {
+  const pairs = made.characters.flatMap((character, i) => (real.characters[i] ? [[character, real.characters[i]]] : []))
+  if (pairs.length < 3) return made.box.x === real.box.x && made.box.width === real.box.width
+  const share = (isSame: (one: ImageCharacter, other: ImageCharacter) => boolean) =>
+    pairs.filter(([one, other]) => isSame(one, other)).length / pairs.length
+  return (
+    share((one, other) => one.box.width === other.box.width) > 0.6 ||
+    share((one, other) => one.confidence === other.confidence) > 0.6
+  )
+}
+
+/** Throws when a value kept its boxes. Each made-up word is compared with each word of the value that was there. */
+export function checkLaidOutAgain(made: ImageLine, real: ImageLine, words: readonly string[]): void {
+  const own = new Set(words)
+  const [ours, theirs] = [made, real].map((line) => line.words.filter((word) => !own.has(word.text)))
+  if (ours.some((one) => theirs.some((other) => isCopyOf(one, other)))) throw new Error('A value kept its boxes.')
+}
+
+/**
+ * The reading of a real receipt with its values replaced and their boxes laid out again. What is the app's own stays as
+ * the reader gave it. It throws when a line is not in the list, or when anything of a value would stay. An error names a
+ * line by its number only.
  */
 export function maskReading(reading: ReadImage, { keep, words, lines }: MaskList): ReadImage {
-  const app = reading.lines.some(({ text }) => text === 'Google Pay') ? 'gpay' : 'bhim'
-  const shape = amountShapeOf(app)!
+  const own = new Set(words)
   return {
     ...reading,
     lines: reading.lines.map((line, i) => {
       if (keep.includes(line.text)) return line
       const made = lines[line.text]
       if (made === undefined) throw new Error(`Line ${i + 1} is not in the list.`)
-      if (!hasShapeOf(made, line.text)) throw new Error(`The made-up line ${i + 1} has another shape.`)
-      if (leftOver(made, line.text, words).length > 0) throw new Error(`A part of line ${i + 1} stayed as it is.`)
-      return writeInto(line, made, shape)
+      if (hasPartOf(made.text, line.text, own)) throw new Error(`A part of line ${i + 1} stayed as it is.`)
+      const written = masked(line, made, own, reading)
+      if (written.text !== made.text) throw new Error(`The made-up line ${i + 1} is not its words with single spaces.`)
+      checkLaidOutAgain(written, line, words)
+      return written
     }),
   }
 }

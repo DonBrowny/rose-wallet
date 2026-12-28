@@ -286,7 +286,7 @@ Custom Expo module in `modules/rose-sms-reader/`:
 - **A BHIM amount of three digits before the point** without a comma is never sure: a fourth digit may be missing with its comma
 - **The status**: a sentence with a "not" is never completed, and any word of failing, waiting or refunding outside the remarks makes a completed one unsure. So does a line around the status that no sample has (`has-unknown-line.ts`): add one there only with a sample that shows it on a completed payment
 - **The reference** goes through `normalizeReferenceNumber()`, as that of an SMS and a statement row
-- **Fixtures**: `tools/read-image/readings/masked` has the readings of four real receipts with made-up values, made by `pnpm mask-reading` from a reading and a list that both stay outside the repository. It refuses a line that is not in the list, or that keeps a part of a real value, and gives each digit the width of the made-up one. What no real sample shows (failed, pending, received, paise in Google Pay, the phone's own screenshot) is written by hand with `src/test-utils/written-reading.ts`, and is never sure
+- **Fixtures**: `tools/read-image/readings/masked` has four real readings with their values replaced and the boxes and confidences of those laid out again, made by `pnpm mask-reading` from a reading and a list that both stay outside the repository. Only the app's own words are as they were read: a row of character widths can give a name away. The tool refuses a line that is not in the list, a part of a value that stays, and a value that keeps its boxes. What no real sample shows (failed, pending, received, paise in Google Pay, the phone's own screenshot) is written by hand with `src/test-utils/written-reading.ts`, and is never sure
 
 ## Code Style
 

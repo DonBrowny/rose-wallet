@@ -1,67 +1,161 @@
 import { writtenAmount, writtenLine, writtenReading } from '@/test-utils/written-reading'
-import type { ImageBox } from '@/types/read-image'
+import type { ImageLine, ReadImage } from '@/types/read-image'
 import { findAmount } from '@/utils/screenshot/find-amount'
-import { maskReading, type MaskList } from './mask-reading'
+import { checkLaidOutAgain, maskReading, type MaskedLine, type MaskList } from './mask-reading'
 
-const reading = writtenReading([
+const NAME = 'Payment to Asha Verma completed'
+
+const READING = writtenReading([
   { text: 'UPI reference number', y: 100, x: 100 },
-  { text: 'O12345678901', y: 160, x: 100, confidence: 0.3 },
-  { text: 'Payment to Asha Verma', y: 300, x: 100 },
+  { text: 'O12345678901', y: 160, x: 103, confidence: 0.63 },
+  { text: NAME, y: 300, x: 100, confidence: 0.63 },
+  { text: 'To Asha Verma', y: 400, confidence: 0.63 },
 ])
 
 const LIST: MaskList = {
   keep: ['UPI reference number'],
-  words: ['Payment'],
-  lines: { O12345678901: 'O98765432109', 'Payment to Asha Verma': 'Payment to Ravi Menon' },
+  words: ['Payment', 'to', 'To', 'completed'],
+  lines: {
+    O12345678901: { text: '9O8765' },
+    [NAME]: { text: 'Payment to Ravindran completed' },
+    'To Asha Verma': { text: 'To Ravindran', centred: true },
+  },
 }
 
+const withLine = (made: MaskedLine): MaskList => ({ ...LIST, lines: { ...LIST.lines, [NAME]: made } })
+
 describe('maskReading', () => {
-  it('changes the characters, and not how sure the model is', () => {
-    const masked = maskReading(reading, LIST)
-    expect(masked.lines.map((line) => line.text)).toEqual([
-      'UPI reference number',
-      'O98765432109',
-      'Payment to Ravi Menon',
+  const [label, number, sentence, heading] = maskReading(READING, LIST).lines
+
+  it('leaves the app’s own lines as they were read', () => {
+    expect(label).toBe(READING.lines[0])
+  })
+
+  it('replaces a value, also by one of another length', () => {
+    expect([number, sentence, heading].map((line) => line.text)).toEqual([
+      '9O8765',
+      'Payment to Ravindran completed',
+      'To Ravindran',
     ])
-    expect(masked.lines[2].words.map((word) => word.text)).toEqual(['Payment', 'to', 'Ravi', 'Menon'])
-    expect(masked.lines[1].words[0].characters.map((each) => each.text).join('')).toBe('O98765432109')
-
-    const confidences = (value: unknown) => JSON.stringify(value).match(/"confidence":[\d.]+/g)
-    expect(confidences(masked)).toEqual(confidences(reading))
-    // Without a digit in it, a line has the same boxes.
-    const withoutText = (value: unknown) => JSON.stringify(value, (key, each) => (key === 'text' ? undefined : each))
-    expect(withoutText(masked.lines[2])).toBe(withoutText(reading.lines[2]))
+    for (const line of [number, sentence, heading]) {
+      expect(line.words.map((word) => word.text).join(' ')).toBe(line.text)
+      for (const word of line.words) expect(word.characters.map((each) => each.text).join('')).toBe(word.text)
+    }
   })
 
-  it('gives each digit the width of the made-up one, and keeps a large amount in the middle', () => {
-    const amount = (text: string) => writtenAmount('gpay', text, 'left out', { y: 600 })
-    const foot = writtenLine({ text: 'Google Pay', y: 2400 })
+  it('lays the value out from its text alone: another value of any length gives the same boxes', () => {
+    const other = writtenReading([
+      { text: 'UPI reference number', y: 100, x: 100 },
+      { text: '777', y: 162, x: 111, confidence: 0.98, height: 27 },
+      { text: 'Payment to Bo completed', y: 300, x: 100, confidence: 0.98 },
+      { text: 'To Bo', y: 400, confidence: 0.98 },
+    ])
+    const { lines } = LIST
+    const again = maskReading(other, {
+      ...LIST,
+      lines: {
+        '777': lines.O12345678901,
+        'Payment to Bo completed': lines[NAME],
+        'To Bo': lines['To Asha Verma'],
+      },
+    })
+    expect(again.lines[1]).toEqual(number)
+    const value = (line: ImageLine) => line.words.filter((word) => word.text === 'Ravindran')
+    expect(value(again.lines[2])).toEqual(value(sentence))
+    // The label moves with it, and so do the words after it.
+    const places = (line: ImageLine) => line.words.map(({ box }) => box.x)
+    expect(places(again.lines[2])).toEqual(places(sentence))
+    expect(places(again.lines[3])).toEqual(places(heading))
+  })
+
+  it('keeps the size of the app’s own words in a line with a value, and what the reader said of them', () => {
+    const [payment, to, , completed] = sentence.words
+    const real = READING.lines[2].words
+    expect([payment, to]).toEqual(real.slice(0, 2))
+    expect(completed.box.width).toBe(real[real.length - 1].box.width)
+    expect(completed.confidence).toBe(0.63)
+    expect(completed.box.x).toBeGreaterThan(sentence.words[2].box.x + sentence.words[2].box.width)
+  })
+
+  it('makes the confidences up, with a low one for a letter O in a number', () => {
+    const confidences = number.words[0].characters.map((each) => each.confidence)
+    expect(confidences).not.toContain(0.63)
+    expect(confidences[1]).toBeLessThan(0.5)
+    expect(confidences.filter((_, i) => i !== 1).every((each) => each! > 0.5)).toBe(true)
+  })
+
+  it('draws a large amount as its app does, with what became of the sign', () => {
     const pay = writtenLine({ text: 'Pay', y: 800 })
-    const list = { keep: ['Google Pay', 'Pay'], words: [], lines: { '1,111': '4,890' } }
-    const [line] = maskReading(writtenReading([amount('1,111'), pay, foot]), list).lines
-    const middle = (box: ImageBox) => box.x + box.width / 2
-    expect(Math.abs(line.box.width - amount('4,890').box.width)).toBeLessThan(10)
-    expect(Math.abs(middle(line.box) - middle(amount('4,890').box))).toBeLessThan(3)
-    expect(line.words[0].characters.map(({ text }) => text).join('')).toBe('4,890')
-    expect(findAmount(writtenReading([line, pay, foot]), 'gpay')).toMatchObject({ value: 4890, isCertain: true })
+    const foot = writtenLine({ text: 'Google Pay', y: 2400 })
+    const image = writtenReading([writtenAmount('gpay', '1,111', 'left out', { y: 600 }), pay, foot])
+    const amountOf = (made: MaskedLine): ReadImage =>
+      maskReading(image, { keep: ['Pay', 'Google Pay'], words: [], lines: { '1,111': made } })
+    expect(findAmount(amountOf({ text: '890', sign: 'left out' }), 'gpay')).toMatchObject({
+      value: 890,
+      isCertain: true,
+    })
+    expect(findAmount(amountOf({ text: '7890', sign: 'digit' }), 'gpay')).toMatchObject({
+      value: 890,
+      isCertain: false,
+    })
   })
-
-  const withLine = (made: string) => ({ ...LIST, lines: { ...LIST.lines, 'Payment to Asha Verma': made } })
 
   it('refuses a line that is not in the list, without naming it', () => {
-    const { 'Payment to Asha Verma': _, ...lines } = LIST.lines
-    expect(() => maskReading(reading, { ...LIST, lines })).toThrow('Line 3 is not in the list.')
+    const { [NAME]: _, ...lines } = LIST.lines
+    expect(() => maskReading(READING, { ...LIST, lines })).toThrow('Line 3 is not in the list.')
   })
 
-  it.each(['Payment to Ravi Menons', 'Payment to ravi Menon', 'Payment to Ravi 12345'])(
-    'refuses "%s": another shape',
-    (made) => {
-      expect(() => maskReading(reading, withLine(made))).toThrow('The made-up line 3 has another shape.')
+  it.each(['Payment to Ravi Verma completed', 'Payment to VERONA completed', 'Payment to Natasha completed'])(
+    'refuses "%s": a part of the value is in it',
+    (text) => {
+      expect(() => maskReading(READING, withLine({ text }))).toThrow('A part of line 3 stayed as it is.')
     }
   )
+})
 
-  it('refuses a line that keeps a part of the value', () => {
-    expect(() => maskReading(reading, withLine('Payment to Ravi Verma'))).toThrow('A part of line 3 stayed as it is.')
-    expect(() => maskReading(reading, withLine('Payment to Ravi Berma'))).toThrow('A part of line 3 stayed as it is.')
+describe('checkLaidOutAgain', () => {
+  const [real] = writtenReading([{ text: 'To Asha', y: 400, x: 100 }]).lines
+  const change = (how: (at: number) => { width?: number; confidence?: number }): ImageLine => {
+    const [to, name] = real.words
+    const characters = name.characters.map((each, i) => {
+      const { width = each.box.width, confidence = each.confidence } = how(i)
+      return { ...each, text: 'Ravi'[i], confidence, box: { ...each.box, width } }
+    })
+    return { ...real, words: [to, { ...name, text: 'Ravi', characters }] }
+  }
+
+  it('fails for the boxes or the confidences of the value that was there', () => {
+    const error = 'A value kept its boxes.'
+    expect(() =>
+      checkLaidOutAgain(
+        change(() => ({})),
+        real,
+        ['To']
+      )
+    ).toThrow(error)
+    expect(() =>
+      checkLaidOutAgain(
+        change((i) => ({ confidence: i / 10 })),
+        real,
+        ['To']
+      )
+    ).toThrow(error)
+    expect(() =>
+      checkLaidOutAgain(
+        change((i) => ({ width: 40 + i })),
+        real,
+        ['To']
+      )
+    ).toThrow(error)
+  })
+
+  it('takes others, and the app’s own words as they are', () => {
+    expect(() =>
+      checkLaidOutAgain(
+        change((i) => ({ width: 40 + i, confidence: i / 10 })),
+        real,
+        ['To']
+      )
+    ).not.toThrow()
   })
 })
