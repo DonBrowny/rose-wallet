@@ -33,7 +33,7 @@ export const knownPayment: Seed = {
         reference: KNOWN_REFERENCE,
       },
       {
-        id: 3,
+        id: 2,
         amount: 212,
         merchantId: 3,
         categoryId: 2,
@@ -41,7 +41,7 @@ export const knownPayment: Seed = {
         source: 'screenshot',
         reference: '500000000234',
       },
-      { id: 2, amount: 610, merchantId: 2, categoryId: 2, at: monthsAgo(2, 5), source: 'manual' },
+      { id: 3, amount: 610, merchantId: 2, categoryId: 2, at: monthsAgo(2, 5), source: 'manual' },
     ],
     formats: [
       {
