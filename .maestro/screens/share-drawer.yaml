@@ -1,5 +1,5 @@
-# Screen test of Rose in Android's own share drawer (#216): a dev-only screen shares an image, Rose Wallet is in the drawer with
-# its name, and a tap on it opens the sheet over the app that shared.
+# Screen test of Rose in Android's own share drawer (#216): a dev-only screen shares an image, Rose Wallet is in the
+# drawer with its name, and a tap on it opens the sheet over the app that shared.
 #
 #   pnpm test:screens share-drawer
 #

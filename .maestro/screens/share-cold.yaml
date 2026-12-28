@@ -1,6 +1,6 @@
-# Screen test of an image shared with Rose when Rose is not running (#216): the sheet starts it, without its main screen.
-# A second share takes the place of the first in the same window. Leaving for the home screen closes the sheet, because Recents does
-# not show it. Rose then opens as usual.
+# Screen test of an image shared with Rose when Rose is not running (#216): the sheet starts it, without its main
+# screen. A second share takes the place of the first in the same window. The copy of a killed Rose is deleted at its
+# next start. Leaving for the home screen closes the sheet, because Recents does not show it. Rose then opens as usual.
 #
 #   pnpm test:screens share-cold
 #
@@ -68,6 +68,23 @@ tags:
       FILE: plain-image.png
       SHARE_URL: ${SHARE_URL}
 - runFlow: _share-reading.yaml
+# Rose is killed with the sheet open, and the next share starts it: the copy that was left is deleted, and only the new
+# one is there.
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      COLD: 'true'
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 1}
+
 - pressKey: Home
 - extendedWaitUntil:
     notVisible:

@@ -1,5 +1,5 @@
-# Screen test of a share before onboarding is finished (#216), with the phone's text at 1.3 times its size: the sheet says so
-# and reads nothing. Close goes back to the app that shared; Open Rose leads to onboarding.
+# Screen test of a share before onboarding is finished (#216), with the phone's text at 1.3 times its size: the sheet
+# says so and reads nothing. Close goes back to the app that shared; Open Rose leads to onboarding.
 #
 #   pnpm test:screens share-not-set-up
 #

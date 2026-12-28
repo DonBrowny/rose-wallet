@@ -1,5 +1,5 @@
-# After share-theme.yaml, with the sheet open and System chosen, once the phone is in dark mode: the sheet is in Dark, still
-# over the other app. Rose is in Dark too when the user comes back to it.
+# After share-theme.yaml, with the sheet open and System chosen, once the phone is in dark mode: the sheet is in Dark,
+# still over the other app. Rose is in Dark too when the user comes back to it.
 appId: com.rosewallet.app
 name: The share sheet when the phone switches to dark mode
 ---

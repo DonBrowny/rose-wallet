@@ -1,5 +1,6 @@
-# Screen test of the share sheet's theme (#216): the one in use, in each of the three, and with System the phone's. The phone
-# is in light mode; then the runner puts it in dark mode with the sheet open, and _share-theme-dark.yaml finds the sheet in Dark.
+# Screen test of the share sheet's theme (#216): the one in use, in each of the three, and with System the phone's. The
+# phone is in light mode; then the runner puts it in dark mode with the sheet open, and _share-theme-dark.yaml finds
+# the sheet in Dark.
 #
 #   pnpm test:screens share-theme
 #

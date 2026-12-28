@@ -1,5 +1,5 @@
-# Screen test of a share when the database cannot be opened (#216). The runner locks the file once the seed is loaded, and
-# the share starts Rose: the sheet gives the reason, over the other app, and closes.
+# Screen test of a share when the database cannot be opened (#216). The runner locks the file once the seed is loaded,
+# and the share starts Rose: the sheet gives the reason, over the other app, and closes.
 #
 #   pnpm test:screens share-start-fails
 #

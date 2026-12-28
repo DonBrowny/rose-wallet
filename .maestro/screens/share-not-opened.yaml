@@ -1,5 +1,5 @@
-# Screen test of what Rose can't open (#216): a file that is no image, one over 20 MB, and one that is named by its path and not
-# by a content provider. Each says so, and nothing of it is kept.
+# Screen test of what Rose can't open (#216): a file that is no image, one over 20 MB, and one that is named by its
+# path and not by a content provider. Each says so, and nothing of it is kept.
 #
 #   pnpm test:screens share-not-opened
 #

@@ -1,5 +1,5 @@
-# Screen test of a share that is the first start of Rose after an update (#216): the runner closes Rose and gives it the
-# database an older version left. The share sheet runs the migrations, without Rose's main screen.
+# Screen test of a share that is the first start of Rose after an update (#216): the runner closes Rose and gives it
+# the database an older version left. The share sheet runs the migrations, without Rose's main screen.
 #
 #   pnpm test:screens share-after-update
 #

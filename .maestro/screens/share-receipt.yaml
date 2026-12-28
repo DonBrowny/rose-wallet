@@ -1,5 +1,5 @@
-# Screen test of the made-up receipts (#216), for the flows that need one with today's date: the link draws Google Pay's or
-# BHIM's layout, all of it on one screen, the runner takes a picture of it, and shares that over another app.
+# Screen test of the made-up receipts (#216), for the flows that need one with today's date: the link draws Google
+# Pay's or BHIM's layout, all of it on one screen, the runner takes a picture of it, and shares that over another app.
 #
 #   pnpm test:screens share-receipt
 #
