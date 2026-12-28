@@ -181,8 +181,8 @@ tags:
       FILE: plain-image.png
       EXTRA_MEGABYTES: '19'
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
-- tapOn: 'Cancel'
+- runFlow: _share-read.yaml
+- tapOn: 'Close'
 - runFlow:
     file: _share-closed.yaml
     env:

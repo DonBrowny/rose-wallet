@@ -60,4 +60,7 @@ export const styles = StyleSheet.create((theme) => ({
   line: {
     marginTop: 14,
   },
+  problem: {
+    marginBottom: 14,
+  },
 }))

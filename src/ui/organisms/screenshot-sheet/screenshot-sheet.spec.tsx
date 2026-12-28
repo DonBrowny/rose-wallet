@@ -16,16 +16,23 @@ const {
   CheckLong,
   CheckNoDate,
   Saving,
+  CouldNotSave,
   CheckEditingAmount,
   AlreadyInRose,
   AlreadyInRoseFromStatement,
+  AlreadyInRoseTyped,
+  AlreadyInRoseFromScreenshot,
+  AlreadyInRoseUnchanged,
   AlreadyRecorded,
   AlreadyRecordedDeleted,
+  AlreadyRecordedNoDate,
   NoAmount,
   NoAmountNoMerchant,
   Failed,
   Pending,
   Received,
+  NoPayment,
+  Unreadable,
 } = composeStories(stories)
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
@@ -147,9 +154,48 @@ it.each([
     AlreadyInRoseFromStatement,
     'Your statement brought this payment. The screenshot is now with it, and it still counts once.',
   ],
+  [
+    'an expense the user typed',
+    AlreadyInRoseTyped,
+    'You typed this payment in. The screenshot is now with it, and it still counts once.',
+  ],
+  [
+    'an expense that a screenshot brought',
+    AlreadyInRoseFromScreenshot,
+    'An earlier screenshot brought this payment. This one is now with it, and it still counts once.',
+  ],
 ])('explains %s', async (_, Story, why) => {
   await render(<Story />)
   expect(screen.getByText(why)).toBeTruthy()
+})
+
+it('has no Undo where nothing changed, and does not say that this image is kept', async () => {
+  await render(<AlreadyInRoseUnchanged />)
+  expect(heard()).toEqual([
+    'Already in Rose',
+    'This payment has a screenshot already, so nothing changed. It still counts once.',
+    // A screenshot tells the time.
+    'Blue Tokai Coffee, ₹480, Read from screenshot, Today · 9:12 AM',
+    `Read from this screenshot: ${COFFEE}`,
+    'Done',
+  ])
+})
+
+it('tells the day only of an expense that has no time', async () => {
+  await render(<AlreadyInRoseTyped />)
+  expect(screen.getByLabelText('Coffee with Anjali, ₹480, Typed in, Today')).toBeTruthy()
+})
+
+it.each([
+  ['no payment', NoPayment, 'Rose found no payment in this image. The image wasn’t kept.'],
+  [
+    'an image it can’t read',
+    Unreadable,
+    'Rose couldn’t read this image, so it wasn’t kept. Try sharing the payment again.',
+  ],
+])('has only Close for %s: there is nothing to add anyway', async (_, Story, why) => {
+  await render(<Story />)
+  expect(heard()).toEqual(['Nothing to add', why, 'Close'])
 })
 
 it.each([
@@ -355,6 +401,30 @@ it('saves once: what saves is off while a save is under way, and Cancel is not',
   await render(<AlreadyRecorded isSaving />)
   expect(screen.getByRole('button', { name: 'Same expense' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Add as new' })).toBeDisabled()
+})
+
+it('says right under the title that it could not be saved, and Add is on again', async () => {
+  await render(<CouldNotSave />)
+  expect(heard().slice(0, 3)).toEqual([
+    'Check and add',
+    'Couldn’t save it. Try again.',
+    '₹1,245, Shree Balaji Provision Stores',
+  ])
+  expect(screen.getByTestId('screenshot-problem').props.accessibilityLiveRegion).toBe('polite')
+  expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
+})
+
+it('compares one without a date', async () => {
+  await render(<AlreadyRecordedNoDate />)
+  expect(screen.getByLabelText('This screenshot: Blue Tokai Coffee, ₹480, No date')).toBeTruthy()
+})
+
+it('does not promise to add the screenshot to an expense that has one', async () => {
+  const state = AlreadyRecorded.args.state as AlreadyRecordedState
+  await render(<AlreadyRecorded state={{ ...state, recorded: { ...state.recorded, hasScreenshot: true } }} />)
+  expect(screen.getByTestId('screenshot-same-line')).toHaveTextContent(
+    'Same expense leaves it as it is, with the screenshot it has.'
+  )
 })
 
 it('asks about a deleted expense in its own words, and adding is the main answer', async () => {

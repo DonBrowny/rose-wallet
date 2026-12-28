@@ -1,0 +1,102 @@
+# Screen test of a payment that the user checks (#220): in BHIM's receipts the rupee sign is read as a digit, so Rose is
+# never sure of the amount. Cancel adds nothing. Another amount, a category from the full list and Add; then Home, open
+# behind the other app all the time, shows a payment of today.
+#
+#   pnpm test:screens shared-check
+#
+# seed: shared-payments changes-data
+# share: rose-test-bhim-person.png,screen
+appId: com.rosewallet.app
+name: Share a payment to check
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-bhim-person.png
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹315, Raghunathan'
+- assertVisible:
+    id: 'screenshot-merchant'
+    text: 'Raghunathan'
+- takeScreenshot: 'shared-check'
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: bhim
+      LINK: 'to=Book%20Nook&amount=640.50&ref=612345678902'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹640.50, Book Nook'
+- tapOn: 'Edit amount'
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-amount-input'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 6
+- inputText: '650'
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'All categories'
+- extendedWaitUntil:
+    visible: 'Choose a category'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'recategorise-option-3'
+- tapOn: 'Use Shopping'
+- extendedWaitUntil:
+    notVisible: 'Choose a category'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    text: 'Shopping'
+    selected: true
+- takeScreenshot: 'shared-check-filled'
+- tapOn: 'Add'
+- extendedWaitUntil:
+    visible: 'Added'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹650'
+- assertVisible: 'Book Nook'
+- assertVisible: 'Category, Shopping'
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- launchApp:
+    stopApp: false
+- openLink: 'rosewallet:///'
+- extendedWaitUntil:
+    visible: 'Book Nook, ₹650, Read from screenshot, Today.*'
+    timeout: 20000
+- takeScreenshot: 'shared-check-home'

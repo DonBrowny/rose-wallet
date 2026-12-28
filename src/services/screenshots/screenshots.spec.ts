@@ -280,6 +280,22 @@ describe('a screenshot that cannot be read makes room for a new one', () => {
     await expectReplaced()
   })
 
+  // As with too little memory for a moment.
+  it('but not one that only could not be read this time', async () => {
+    const bytes = jest.spyOn(expoFileSystem.File.prototype, 'bytes')
+    const before = [await rows(), phoneFiles()]
+    bytes.mockImplementation(async function (this: { uri: string }) {
+      if (this.uri.includes('/screenshots/')) throw new Error('OutOfMemoryError')
+      return new Uint8Array(fs.readFileSync(this.uri.replace('file://', '')))
+    })
+    expect(await fetchScreenshot(local.db, 1)).toBeNull()
+    expect(await keep(1, { ...SHARED, app: 'bhim' })).toBe(false)
+    bytes.mockRestore()
+
+    expect([await rows(), phoneFiles()]).toEqual(before)
+    expect((await fetchScreenshot(local.db, 1))?.image.uri).toBe(AS_ADDRESS)
+  })
+
   it('and stays as it is when the new one cannot be stored', async () => {
     fs.truncateSync(await pathOf(1), 100)
     const before = [await rows(), phoneFiles()]

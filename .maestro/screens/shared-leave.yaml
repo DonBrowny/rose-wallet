@@ -1,0 +1,47 @@
+# Screen test of leaving while Rose reads a payment it would add by itself (#220): a share starts Rose, and the user goes to
+# the home screen before the sheet has said anything. Nothing is added: the next share, which starts Rose too, finds
+# nothing of it there, and adds it. What happens at each other moment is in shared-payment.spec.tsx: a flow can't hit them.
+#
+#   pnpm test:screens shared-leave
+#
+# seed: shared-payments changes-data
+# share: rose-test-gpay-person.png
+appId: com.rosewallet.app
+name: Leave while Rose reads a payment
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: rose-test-gpay-person.png
+      COLD: 'true'
+      SHARE_URL: ${SHARE_URL}
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: 'screenshot-sheet'
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 0}
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-gpay-person.png
+      TITLE: 'Added'
+      COLD: 'true'
+      SHARE_URL: ${SHARE_URL}
+- tapOn: 'Undo'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

@@ -1,0 +1,30 @@
+# Takes a picture of a made-up receipt with today's date, for `FILE: screen`, and goes back to the other app. LINK has the
+# receipt's values (src/dev/receipt.ts); APP is gpay or bhim.
+appId: com.rosewallet.app
+name: Draw a receipt of today
+# APP, LINK and SHARE_URL come from runFlow's env.
+---
+- openLink: 'rosewallet://dev/receipt?app=${APP}&${LINK}'
+# Android can end Rose for memory while it is behind another app. The link then starts it, and is lost in the dev client.
+- runFlow:
+    when:
+      notVisible:
+        id: 'receipt:${APP}'
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: 'behind-sheets'
+          timeout: 60000
+      - openLink: 'rosewallet://dev/receipt?app=${APP}&${LINK}'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt:${APP}'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: picture
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-other-app.yaml

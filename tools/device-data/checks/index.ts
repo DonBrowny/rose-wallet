@@ -10,6 +10,7 @@ import { newCategory } from './new-category'
 import { onboardingNewUser } from './onboarding-new-user'
 import { recategoriseMerchant } from './recategorise-merchant'
 import { screenshotKept, screenshotsGone, screenshotsUpdate } from './screenshots'
+import { sharedAdded } from './shared-payments'
 import { statementImport } from './statement-import'
 import { pastImportsUndo, statementTemplatesDeleted } from './statement-lists'
 import { templateBuilder } from './template-builder'
@@ -31,6 +32,7 @@ export const CHECKS: readonly Check[] = [
   screenshotsGone,
   screenshotsUpdate,
   knownPaymentUndone,
+  sharedAdded,
 ]
 
 export function findCheck(name: string): Check {

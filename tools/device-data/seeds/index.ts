@@ -13,6 +13,7 @@ import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
 import { review } from './review'
 import { screenshots } from './screenshots'
+import { sharedPayments } from './shared-payments'
 import { sixMonths } from './six-months'
 import { smsOff } from './sms-off'
 import { standard } from './standard'
@@ -40,6 +41,7 @@ export const SEEDS: readonly Seed[] = [
   review,
   knownPayment,
   screenshots,
+  sharedPayments,
 ]
 
 export function findSeed(name: string): Seed {

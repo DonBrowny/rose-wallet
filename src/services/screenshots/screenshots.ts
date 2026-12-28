@@ -1,4 +1,4 @@
-import type { ScreenshotApp } from '@/db/schema'
+import type { Screenshot, ScreenshotApp } from '@/db/schema'
 import type { AppDb } from '@/services/database/app-db'
 import {
   deleteScreenshotRow,
@@ -81,10 +81,19 @@ export async function keepScreenshot(
   return isKept
 }
 
-/** The file of a transaction's screenshot when it can't be read, for insertScreenshot. Null when it can, or there is none. */
+/**
+ * The file of a transaction's screenshot when it can never be read again, for insertScreenshot, which then replaces it.
+ * Null when there is no screenshot, when it can be read, and when it only could not be read this time.
+ */
 export async function findUnreadableFile(db: AppDb, transactionId: number): Promise<string | null> {
   const row = await fetchScreenshotRow(db, transactionId)
-  return row && !(await fetchScreenshot(db, transactionId)) ? row.file : null
+  if (!row) return null
+  try {
+    return (await readRow(row)) ? null : row.file
+  } catch (error) {
+    console.warn('A screenshot could not be read this time', error)
+    return null
+  }
 }
 
 function readingOf(stored: string): ScreenshotReading | null {
@@ -94,13 +103,7 @@ function readingOf(stored: string): ScreenshotReading | null {
   return { ...reading, ...(date !== undefined && { date: date === null ? null : new Date(date) }) }
 }
 
-/**
- * The screenshot of a transaction, decrypted in memory: its address is the image itself (`data:`). Null when there is
- * none, and also when it cannot be read any more. No plain copy is written.
- */
-export async function fetchScreenshot(db: AppDb, transactionId: number): Promise<ReadScreenshot | null> {
-  const row = await fetchScreenshotRow(db, transactionId)
-  if (!row) return null
+async function readRow(row: Screenshot): Promise<ReadScreenshot | null> {
   const image = await readScreenshotFile(row.file)
   const reading = image && readingOf(row.reading)
   if (!image || !reading) return null
@@ -109,6 +112,21 @@ export async function fetchScreenshot(db: AppDb, transactionId: number): Promise
     crop: row.crop,
     marks: row.marks,
     reading,
+  }
+}
+
+/**
+ * The screenshot of a transaction, decrypted in memory: its address is the image itself (`data:`). Null when there is
+ * none, and also when it cannot be read. No plain copy is written.
+ */
+export async function fetchScreenshot(db: AppDb, transactionId: number): Promise<ReadScreenshot | null> {
+  const row = await fetchScreenshotRow(db, transactionId)
+  if (!row) return null
+  try {
+    return await readRow(row)
+  } catch (error) {
+    console.warn('A screenshot could not be read', error)
+    return null
   }
 }
 

@@ -391,7 +391,8 @@ function isBlank(value: string | null | undefined): boolean {
   return (value ?? '').trim() === ''
 }
 
-function fillFrom(incoming: ReconcileTransaction, target: ExistingTransaction): TransactionFill {
+/** What is blank on the existing row and the incoming one has. */
+export function fillFrom(incoming: ReconcileTransaction, target: ExistingTransaction): TransactionFill {
   const fill: TransactionFill = {}
   if (isBlank(target.account) && !isBlank(incoming.account)) fill.account = incoming.account?.trim()
   if (isBlank(target.bank) && !isBlank(incoming.bank)) fill.bank = incoming.bank?.trim()

@@ -1,0 +1,55 @@
+# Screen test of a share that takes the place of a sheet nobody touched (#220): any app can send one image after the other,
+# so Rose adds nothing by itself there. The user can: the payment is filled in. Shared again after a Cancel, it is added.
+#
+#   pnpm test:screens shared-replaced
+#
+# seed: shared-payments changes-data
+# share: screen,rose-test-gpay-person.png
+appId: com.rosewallet.app
+name: Share over a sheet nobody touched
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: gpay
+      LINK: 'to=Meenakshi%20Sundaram&amount=640&ref=612345678908&time=00:00'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Added'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-gpay-person.png
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹1,375, Meenakshi Sundaram'
+- assertVisible:
+    text: 'Rent & home'
+    selected: true
+- takeScreenshot: 'shared-replaced'
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-gpay-person.png
+      TITLE: 'Added'
+      SHARE_URL: ${SHARE_URL}
+- tapOn: 'Undo'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

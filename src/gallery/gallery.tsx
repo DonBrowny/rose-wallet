@@ -2,6 +2,7 @@ import { applyChosenTheme } from '@/theme/active-theme'
 import { themeNames } from '@/unistyles'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, Text } from 'react-native'
+import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated'
 import StorybookUIRoot, { createStorybookUI, storyExists } from '../../.rnstorybook'
 import { styles } from './gallery.styles'
 import { readGalleryLink, selectionForLink, type GalleryLinkParams, type GallerySelection } from './gallery-link'
@@ -9,7 +10,9 @@ import { setGalleryTheme } from './theme-switch'
 
 // The component gallery: on-device Storybook. Only the dev-only route `/gallery` loads this file.
 // `story` and `theme` come from a deep link: `rosewallet://gallery?story=<storyId>&theme=<themeName>`.
-export function Gallery({ story, theme }: GalleryLinkParams) {
+// `still=1` is for the pixel tests: a sheet is there at once. Slid up, its dashed outlines came out some pixels different
+// each time, because Android draws a path once and moves the picture of it (#232).
+export function Gallery({ story, theme, still }: GalleryLinkParams) {
   useEffect(() => {
     // The theme switch changes the theme of the whole app. Put the app's own back on the way out.
     return applyChosenTheme
@@ -49,6 +52,7 @@ export function Gallery({ story, theme }: GalleryLinkParams) {
 
   return (
     <>
+      {still === '1' ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}
       {/* Made in render on purpose: Storybook takes the story to open only when its UI is created. */}
       {/* eslint-disable-next-line react-hooks/static-components -- a new UI for each link, see StorybookUI above */}
       <StorybookUI />

@@ -1,6 +1,11 @@
 # Visual test of the sheet of a shared payment screenshot (#215), open, in each of its states against its baselines: the
 # whole panel, with the buttons at its foot.
 #
+# The app starts again after every fifth story. Each story opened by a link leaves some 15 MB behind in the gallery, and
+# after about 50 of them the emulator (2 GB) was out of memory. Android then ended its launcher, again and again, which
+# draws the navigation bar: without the bar the sheet sits 24 dp lower, and the picture failed at another story in each
+# run (#232). And the sheet does not slide up here: its dashed outline came out some pixels different each time.
+#
 #   pnpm test:visual screenshot-sheet           compare
 #   pnpm test:visual:update screenshot-sheet    record the baselines again (after an intended change)
 appId: com.rosewallet.app
@@ -16,6 +21,7 @@ tags:
       STORY: organisms-screenshotsheet--reading
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--reading in dark
@@ -23,6 +29,7 @@ tags:
       STORY: organisms-screenshotsheet--reading
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--reading in extraDark
@@ -30,6 +37,7 @@ tags:
       STORY: organisms-screenshotsheet--reading
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--added in light
@@ -37,6 +45,7 @@ tags:
       STORY: organisms-screenshotsheet--added
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--added in dark
@@ -44,6 +53,7 @@ tags:
       STORY: organisms-screenshotsheet--added
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--added in extraDark
@@ -51,6 +61,7 @@ tags:
       STORY: organisms-screenshotsheet--added
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--added-long in light
@@ -58,6 +69,7 @@ tags:
       STORY: organisms-screenshotsheet--added-long
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--added-long in dark
@@ -65,6 +77,7 @@ tags:
       STORY: organisms-screenshotsheet--added-long
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--added-long in extraDark
@@ -72,6 +85,7 @@ tags:
       STORY: organisms-screenshotsheet--added-long
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check in light
@@ -79,6 +93,7 @@ tags:
       STORY: organisms-screenshotsheet--check
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check in dark
@@ -86,6 +101,7 @@ tags:
       STORY: organisms-screenshotsheet--check
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check in extraDark
@@ -93,6 +109,7 @@ tags:
       STORY: organisms-screenshotsheet--check
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check-long in light
@@ -100,6 +117,7 @@ tags:
       STORY: organisms-screenshotsheet--check-long
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check-long in dark
@@ -107,6 +125,7 @@ tags:
       STORY: organisms-screenshotsheet--check-long
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check-long in extraDark
@@ -114,6 +133,8 @@ tags:
       STORY: organisms-screenshotsheet--check-long
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check-editing-amount in light
@@ -121,6 +142,7 @@ tags:
       STORY: organisms-screenshotsheet--check-editing-amount
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check-editing-amount in dark
@@ -128,6 +150,7 @@ tags:
       STORY: organisms-screenshotsheet--check-editing-amount
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check-editing-amount in extraDark
@@ -135,6 +158,7 @@ tags:
       STORY: organisms-screenshotsheet--check-editing-amount
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-in-rose in light
@@ -142,6 +166,7 @@ tags:
       STORY: organisms-screenshotsheet--already-in-rose
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-in-rose in dark
@@ -149,6 +174,7 @@ tags:
       STORY: organisms-screenshotsheet--already-in-rose
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-in-rose in extraDark
@@ -156,6 +182,7 @@ tags:
       STORY: organisms-screenshotsheet--already-in-rose
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-in-rose-from-statement in light
@@ -163,6 +190,7 @@ tags:
       STORY: organisms-screenshotsheet--already-in-rose-from-statement
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-in-rose-from-statement in dark
@@ -170,6 +198,7 @@ tags:
       STORY: organisms-screenshotsheet--already-in-rose-from-statement
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-in-rose-from-statement in extraDark
@@ -177,6 +206,7 @@ tags:
       STORY: organisms-screenshotsheet--already-in-rose-from-statement
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-recorded in light
@@ -184,6 +214,7 @@ tags:
       STORY: organisms-screenshotsheet--already-recorded
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-recorded in dark
@@ -191,6 +222,7 @@ tags:
       STORY: organisms-screenshotsheet--already-recorded
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-recorded in extraDark
@@ -198,6 +230,7 @@ tags:
       STORY: organisms-screenshotsheet--already-recorded
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-recorded-deleted in light
@@ -205,6 +238,7 @@ tags:
       STORY: organisms-screenshotsheet--already-recorded-deleted
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-recorded-deleted in dark
@@ -212,6 +246,7 @@ tags:
       STORY: organisms-screenshotsheet--already-recorded-deleted
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-recorded-deleted in extraDark
@@ -219,6 +254,8 @@ tags:
       STORY: organisms-screenshotsheet--already-recorded-deleted
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-recorded-long in light
@@ -226,6 +263,7 @@ tags:
       STORY: organisms-screenshotsheet--already-recorded-long
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-recorded-long in dark
@@ -233,6 +271,7 @@ tags:
       STORY: organisms-screenshotsheet--already-recorded-long
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--already-recorded-long in extraDark
@@ -240,6 +279,7 @@ tags:
       STORY: organisms-screenshotsheet--already-recorded-long
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--no-amount in light
@@ -247,6 +287,7 @@ tags:
       STORY: organisms-screenshotsheet--no-amount
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--no-amount in dark
@@ -254,6 +295,7 @@ tags:
       STORY: organisms-screenshotsheet--no-amount
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--no-amount in extraDark
@@ -261,6 +303,7 @@ tags:
       STORY: organisms-screenshotsheet--no-amount
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--no-amount-no-merchant in light
@@ -268,6 +311,7 @@ tags:
       STORY: organisms-screenshotsheet--no-amount-no-merchant
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--no-amount-no-merchant in dark
@@ -275,6 +319,7 @@ tags:
       STORY: organisms-screenshotsheet--no-amount-no-merchant
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--no-amount-no-merchant in extraDark
@@ -282,6 +327,7 @@ tags:
       STORY: organisms-screenshotsheet--no-amount-no-merchant
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--failed in light
@@ -289,6 +335,7 @@ tags:
       STORY: organisms-screenshotsheet--failed
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--failed in dark
@@ -296,6 +343,7 @@ tags:
       STORY: organisms-screenshotsheet--failed
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--failed in extraDark
@@ -303,6 +351,7 @@ tags:
       STORY: organisms-screenshotsheet--failed
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--pending in light
@@ -310,6 +359,7 @@ tags:
       STORY: organisms-screenshotsheet--pending
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--pending in dark
@@ -317,6 +367,7 @@ tags:
       STORY: organisms-screenshotsheet--pending
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--pending in extraDark
@@ -324,6 +375,8 @@ tags:
       STORY: organisms-screenshotsheet--pending
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--received in light
@@ -331,6 +384,7 @@ tags:
       STORY: organisms-screenshotsheet--received
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--received in dark
@@ -338,6 +392,7 @@ tags:
       STORY: organisms-screenshotsheet--received
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--received in extraDark
@@ -345,6 +400,7 @@ tags:
       STORY: organisms-screenshotsheet--received
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check-no-date in light
@@ -352,6 +408,7 @@ tags:
       STORY: organisms-screenshotsheet--check-no-date
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check-no-date in dark
@@ -359,6 +416,7 @@ tags:
       STORY: organisms-screenshotsheet--check-no-date
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--check-no-date in extraDark
@@ -366,6 +424,7 @@ tags:
       STORY: organisms-screenshotsheet--check-no-date
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--saving in light
@@ -373,6 +432,7 @@ tags:
       STORY: organisms-screenshotsheet--saving
       THEME: light
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--saving in dark
@@ -380,6 +440,7 @@ tags:
       STORY: organisms-screenshotsheet--saving
       THEME: dark
       CROP: screenshot-sheet-background
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-screenshotsheet--saving in extraDark
@@ -387,3 +448,173 @@ tags:
       STORY: organisms-screenshotsheet--saving
       THEME: extraDark
       CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--could-not-save in light
+    env:
+      STORY: organisms-screenshotsheet--could-not-save
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--could-not-save in dark
+    env:
+      STORY: organisms-screenshotsheet--could-not-save
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--could-not-save in extraDark
+    env:
+      STORY: organisms-screenshotsheet--could-not-save
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-in-rose-typed in light
+    env:
+      STORY: organisms-screenshotsheet--already-in-rose-typed
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-in-rose-typed in dark
+    env:
+      STORY: organisms-screenshotsheet--already-in-rose-typed
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-in-rose-typed in extraDark
+    env:
+      STORY: organisms-screenshotsheet--already-in-rose-typed
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-in-rose-from-screenshot in light
+    env:
+      STORY: organisms-screenshotsheet--already-in-rose-from-screenshot
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-in-rose-from-screenshot in dark
+    env:
+      STORY: organisms-screenshotsheet--already-in-rose-from-screenshot
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-in-rose-from-screenshot in extraDark
+    env:
+      STORY: organisms-screenshotsheet--already-in-rose-from-screenshot
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-in-rose-unchanged in light
+    env:
+      STORY: organisms-screenshotsheet--already-in-rose-unchanged
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-in-rose-unchanged in dark
+    env:
+      STORY: organisms-screenshotsheet--already-in-rose-unchanged
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-in-rose-unchanged in extraDark
+    env:
+      STORY: organisms-screenshotsheet--already-in-rose-unchanged
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-recorded-no-date in light
+    env:
+      STORY: organisms-screenshotsheet--already-recorded-no-date
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-recorded-no-date in dark
+    env:
+      STORY: organisms-screenshotsheet--already-recorded-no-date
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--already-recorded-no-date in extraDark
+    env:
+      STORY: organisms-screenshotsheet--already-recorded-no-date
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--no-payment in light
+    env:
+      STORY: organisms-screenshotsheet--no-payment
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--no-payment in dark
+    env:
+      STORY: organisms-screenshotsheet--no-payment
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--no-payment in extraDark
+    env:
+      STORY: organisms-screenshotsheet--no-payment
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--unreadable in light
+    env:
+      STORY: organisms-screenshotsheet--unreadable
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--unreadable in dark
+    env:
+      STORY: organisms-screenshotsheet--unreadable
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--unreadable in extraDark
+    env:
+      STORY: organisms-screenshotsheet--unreadable
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'

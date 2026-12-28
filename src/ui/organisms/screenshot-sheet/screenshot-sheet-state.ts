@@ -1,5 +1,6 @@
 import type { ReviewSpend, SameExpenseQuestion } from '@/types/review-spend'
 import type { ReadScreenshot } from '@/types/screenshot'
+import type { SourceKey } from '@/theme/expense-tokens'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import type { CategoryLook } from '@/utils/category/category-look'
 
@@ -45,7 +46,7 @@ export interface CheckState {
   screenshot: ReadScreenshot
 }
 
-/** The payment is in Rose already, and the screenshot is now with it (78). */
+/** The payment is in Rose already (78). The screenshot is now with it, unless it has one. */
 export interface AlreadyInRoseState {
   kind: 'already-in-rose'
   expense: {
@@ -54,7 +55,9 @@ export interface AlreadyInRoseState {
     date: Date
     look: CategoryLook
     /** What brought it. The sheet says so. */
-    source: 'sms' | 'statement'
+    source: SourceKey
+    /** It had a screenshot, so nothing changed, and there is nothing to undo. */
+    hadScreenshot?: boolean
   }
   /** The time now: the expense's date is "Today" by it. */
   now: Date
@@ -67,7 +70,10 @@ export interface AlreadyRecordedState {
   /** Its date is null when it could not be read: a payment can match by its reference alone. */
   spend: Pick<ReviewSpend, 'merchant' | 'amount' | 'category'> & { date: Date | null }
   isCategoryPicked: boolean
-  recorded: SameExpenseQuestion['recorded']
+  recorded: SameExpenseQuestion['recorded'] & {
+    /** It keeps that one, so "Same expense" changes nothing. */
+    hasScreenshot?: boolean
+  }
 }
 
 /** All but the amount was read (80). */
@@ -84,12 +90,11 @@ export interface NoAmountState {
   screenshot: ReadScreenshot
 }
 
-/** The payment is no expense (81). Nothing is kept. */
-export interface NothingToAddState {
-  kind: 'nothing-to-add'
-  reason: 'failed' | 'pending' | 'received'
-  screenshot: ReadScreenshot
-}
+/** There is no expense in it (81). Nothing is kept. Without a payment there is nothing to show, and nothing to add anyway. */
+export type NothingToAddState = { kind: 'nothing-to-add' } & (
+  | { reason: 'failed' | 'pending' | 'received'; screenshot: ReadScreenshot }
+  | { reason: 'no-payment' | 'unreadable'; screenshot?: undefined }
+)
 
 export type ScreenshotSheetState =
   ReadingState | AddedState | CheckState | AlreadyInRoseState | AlreadyRecordedState | NoAmountState | NothingToAddState

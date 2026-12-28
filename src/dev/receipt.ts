@@ -10,9 +10,9 @@ export type ReceiptApp = (typeof APPS)[number]
 export interface ReceiptParams {
   app?: string
   to?: string
-  /** Rupees: 480 or 480.50. */
+  /** Rupees: 480 or 480.50. `smudged` draws a grey bar in its place. */
   amount?: string
-  /** 0 is today. */
+  /** 0 is today. `smudged` leaves the date out. */
   daysAgo?: string
   /** 24-hour clock: 09:12. */
   time?: string
@@ -38,7 +38,8 @@ export interface Receipt {
   app: ReceiptApp
   /** Over the amount: "To Happy Tails" in Google Pay, the app's name in BHIM. */
   heading: string[]
-  amount: string
+  /** Null for one that nobody can read. */
+  amount: string | null
   /** Under the amount: the button, the status, the date. */
   summary: string[]
   lines: ReceiptLine[]
@@ -66,7 +67,8 @@ function clockOf(date: Date, pad: boolean): string {
   return `${pad ? hour.padStart(2, '0') : hour}:${minute} ${date.getHours() < 12 ? 'am' : 'pm'}`
 }
 
-function rupees(amount: string, decimals: number): string {
+function rupees(amount: string, decimals: number): string | null {
+  if (amount === 'smudged') return null
   const value = Number(amount)
   if (!Number.isFinite(value) || value <= 0) throw new Error(`amount must be a number above 0, not "${amount}".`)
   return `₹${value.toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: 2 })}`
@@ -89,7 +91,8 @@ export function receiptOf(params: ReceiptParams, now: Date): Receipt {
     status = app === 'gpay' ? 'Completed' : 'Paid',
     remarks = 'Dog food',
   } = params
-  const date = paidAt(now, daysAgo, time)
+  const isDateRead = daysAgo !== 'smudged'
+  const date = paidAt(now, isDateRead ? daysAgo : '0', time)
   const month = MONTHS[date.getMonth()]
 
   if (app === 'gpay') {
@@ -97,7 +100,11 @@ export function receiptOf(params: ReceiptParams, now: Date): Receipt {
       app,
       heading: [`To ${to}`],
       amount: rupees(amount, Number.isInteger(Number(amount)) ? 0 : 2),
-      summary: ['Pay again', status, `${date.getDate()} ${month} ${date.getFullYear()}, ${clockOf(date, false)}`],
+      summary: [
+        'Pay again',
+        status,
+        ...(isDateRead ? [`${date.getDate()} ${month} ${date.getFullYear()}, ${clockOf(date, false)}`] : []),
+      ],
       lines: [
         { values: [`${bank} ${account}`] },
         { label: 'UPI reference number', values: [ref] },
@@ -117,7 +124,10 @@ export function receiptOf(params: ReceiptParams, now: Date): Receipt {
     lines: [
       { label: 'Banking Name', values: [to] },
       { label: 'Transaction ID', values: [ref] },
-      { label: 'Date & Time', values: [`${ordinal(date.getDate())} ${month} ${year}, ${clockOf(date, true)}`] },
+      {
+        label: 'Date & Time',
+        values: [isDateRead ? `${ordinal(date.getDate())} ${month} ${year}, ${clockOf(date, true)}` : '-'],
+      },
       { label: 'To UPI ID', values: [upi] },
       { label: 'Remarks', values: [remarks] },
       { label: 'Debited account', values: [bank, `XXXX${account}`] },

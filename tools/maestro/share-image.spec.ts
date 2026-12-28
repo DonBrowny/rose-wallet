@@ -1,5 +1,13 @@
 import { readFileSync } from 'fs'
-import { frontPackage, isSeenBehind, recentsOfRose, shareCommand, shareOwnFileCommand } from './share-image'
+import { inflateSync } from 'zlib'
+import {
+  frontPackage,
+  isSeenBehind,
+  pngWithoutTop,
+  recentsOfRose,
+  shareCommand,
+  shareOwnFileCommand,
+} from './share-image'
 
 const MODULE = 'modules/rose-share/android/src/main/java/expo/modules/roseshare'
 
@@ -87,4 +95,21 @@ describe('isSeenBehind', () => {
       )
     ).toBe(false)
   })
+})
+
+it('takes the status bar off a picture of the screen', () => {
+  const pixel = (value: number) => [value, value + 1, value + 2, 255]
+  const size = Buffer.alloc(16)
+  size.writeUInt32LE(2, 0)
+  size.writeUInt32LE(3, 4)
+  // Three rows of two pixels.
+  const raw = Buffer.concat([size, Buffer.from([10, 20, 30, 40, 50, 60].flatMap(pixel))])
+
+  const png = pngWithoutTop(raw, 1)
+  expect(png.toString('latin1', 1, 4)).toBe('PNG')
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([2, 2])
+  const at = png.indexOf('IDAT')
+  const rows = inflateSync(png.subarray(at + 4, at + 4 + png.readUInt32BE(at - 4)))
+  // Each row after its filter.
+  expect([...rows]).toEqual([0, ...[30, 40].flatMap(pixel), 0, ...[50, 60].flatMap(pixel)])
 })

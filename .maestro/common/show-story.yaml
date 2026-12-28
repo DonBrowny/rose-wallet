@@ -3,9 +3,10 @@
 # copies that file on its own, so it does not call this one.)
 appId: com.rosewallet.app
 name: Show a gallery story
-# STORY (a story ID) and THEME (light, dark or extraDark) come from runFlow's env.
+# STORY (a story ID) and THEME (light, dark or extraDark) come from runFlow's env. STILL ('1', optional) is for the pixel
+# tests: nothing in the story is animated.
 ---
-- openLink: 'rosewallet://gallery?story=${STORY}&theme=${THEME}'
+- openLink: "rosewallet://gallery?story=${STORY}&theme=${THEME}&still=${typeof STILL === 'undefined' ? '' : STILL}"
 # The canvas carries this ID once this story has rendered in this theme (see src/gallery/gallery-link.ts).
 - extendedWaitUntil:
     visible:

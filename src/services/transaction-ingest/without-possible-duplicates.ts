@@ -3,7 +3,13 @@ import type { AppDb } from '@/services/database/app-db'
 import { accountHintsMatch } from '@/utils/transaction-identity/account-hints-match'
 import { DEFAULT_REVIEW_WINDOW_DAYS, reconcileTransactions } from '@/utils/transaction-identity/reconcile-transactions'
 import type { SureSpend } from './find-sure-spends'
-import { loadExisting, prepareRow, type LoadedTransaction, type PreparedRow } from './ingest-transactions'
+import {
+  loadExisting,
+  prepareRow,
+  type IngestRow,
+  type LoadedTransaction,
+  type PreparedRow,
+} from './ingest-transactions'
 import { findMerchants } from './resolve-merchants'
 import { toIngestRow, type SmsTransaction } from './save-sms-transaction'
 
@@ -29,14 +35,7 @@ export async function withoutPossibleDuplicates<Spend extends SureSms>(
 ): Promise<Spend[]> {
   if (spends.length === 0) return []
   const rows = spends.map(({ sms }) => prepareRow(toIngestRow(sms)))
-  const known = new Lookup(await loadExisting(db, rows, DEFAULT_REVIEW_WINDOW_DAYS))
-
-  const leftRows = leftToUser.map((sms) => prepareRow(toIngestRow(sms)))
-  const merchants = await findMerchants(
-    db,
-    leftRows.flatMap(({ merchantKey }) => merchantKey ?? [])
-  )
-  for (const row of leftRows) known.add(asExisting(row, merchants.get(row.merchantKey ?? '')?.merchantId ?? null))
+  const known = await lookupAround(db, rows, leftToUser)
 
   return spends.filter(({ sure }, index) => {
     const row = rows[index]
@@ -44,6 +43,42 @@ export async function withoutPossibleDuplicates<Spend extends SureSms>(
     known.add(asExisting(row, sure.merchantId))
     return true
   })
+}
+
+/**
+ * Whether anything in the ledger, or one of these messages, may be this spend: what withoutPossibleDuplicates leaves
+ * out, for one spend that no message brought. `exceptId`: the transaction the user said it is not.
+ */
+export async function hasPossibleDuplicate(
+  db: AppDb,
+  spend: IngestRow,
+  sure: SureSpend,
+  messages: readonly SmsTransaction[],
+  exceptId?: number
+): Promise<boolean> {
+  const row = prepareRow(spend)
+  const known = await lookupAround(db, [row], messages)
+  return mayBeOneOf(
+    row,
+    sure,
+    known.like(row).filter(({ id }) => id !== exceptId)
+  )
+}
+
+/** The ledger on the days around these rows, and the spends of these messages. */
+async function lookupAround(
+  db: AppDb,
+  rows: readonly PreparedRow[],
+  messages: readonly SmsTransaction[]
+): Promise<Lookup> {
+  const known = new Lookup(await loadExisting(db, rows, DEFAULT_REVIEW_WINDOW_DAYS))
+  const messageRows = messages.map((sms) => prepareRow(toIngestRow(sms)))
+  const merchants = await findMerchants(
+    db,
+    messageRows.flatMap(({ merchantKey }) => merchantKey ?? [])
+  )
+  for (const row of messageRows) known.add(asExisting(row, merchants.get(row.merchantKey ?? '')?.merchantId ?? null))
+  return known
 }
 
 function mayBeOneOf(row: PreparedRow, { namesakeIds }: SureSpend, others: LoadedTransaction[]): boolean {

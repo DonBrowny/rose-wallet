@@ -16,7 +16,7 @@ import {
   type TransactionFill,
 } from '@/utils/transaction-identity/reconcile-transactions'
 import { referenceFromRow } from '@/utils/transaction-identity/reference-from-row'
-import { and, eq, gte, isNull, lt } from 'drizzle-orm'
+import { and, eq, gte, isNotNull, isNull, lt, type SQL } from 'drizzle-orm'
 import { findMerchants, resolveMerchants } from './resolve-merchants'
 
 export interface IngestRow {
@@ -375,7 +375,15 @@ export async function loadExisting(
   const dates = rows.map((row) => row.date).sort()
   const from = localDateFromCalendarDate(dates[0], -windowDays, 0)
   const to = localDateFromCalendarDate(dates[dates.length - 1], windowDays + 1, 0)
+  return selectExisting(db, and(gte(transactions.occurredAt, from), lt(transactions.occurredAt, to)))
+}
 
+/** The top-level transactions with this reference, on any day. Deleted ones too. */
+export function loadByReference(db: AppDb, reference: string): Promise<LoadedTransaction[]> {
+  return selectExisting(db, and(eq(transactions.refNumber, reference), isNotNull(transactions.occurredAt)))
+}
+
+async function selectExisting(db: AppDb, where: SQL | undefined): Promise<LoadedTransaction[]> {
   const found = await db
     .select({
       id: transactions.id,
@@ -390,7 +398,7 @@ export async function loadExisting(
       merchantId: transactions.merchantId,
     })
     .from(transactions)
-    .where(and(isNull(transactions.parentId), gte(transactions.occurredAt, from), lt(transactions.occurredAt, to)))
+    .where(and(isNull(transactions.parentId), where))
 
   return found.map(({ occurredAt, ...row }) => ({ ...row, date: toLocalCalendarDate(occurredAt as Date) }))
 }

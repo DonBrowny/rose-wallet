@@ -4,11 +4,13 @@ import { execFileSync } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import * as zlib from 'zlib'
 import { DatabaseSync } from 'node:sqlite'
 import { adb, copyDatabaseOut, leaveUpdated, runAs, stopApp } from '../device-data/device'
 import { MIGRATIONS_TABLE, readJournal } from '../device-data/migrations'
 import type { Seed } from '../device-data/seed-types'
 import { APP_ID, deviceShellQuote } from '../gallery/gallery-cli'
+import { parseStatusBarHeight } from './status-bar'
 import type { OwnFile, ShareOptions, ShareRequest, ShareState } from './share-server'
 
 const FOLDER = '/sdcard/Pictures/rose-wallet-test'
@@ -95,6 +97,38 @@ export function isSeenBehind(before: Buffer, now: Buffer): boolean {
   return both / Math.sqrt(onlyA * onlyB) > 0.98
 }
 
+/** A chunk of a PNG: its length, its name, its bytes and their checksum. */
+function pngChunk(name: string, bytes: Buffer): Buffer {
+  const named = Buffer.concat([Buffer.from(name), bytes])
+  const [length, checksum] = [Buffer.alloc(4), Buffer.alloc(4)]
+  length.writeUInt32BE(bytes.length)
+  checksum.writeUInt32BE(zlib.crc32(named))
+  return Buffer.concat([length, named, checksum])
+}
+
+/** A PNG of what `screencap` gives without -p, without its first `top` rows of pixels. */
+export function pngWithoutTop(raw: Buffer, top: number): Buffer {
+  const width = raw.readUInt32LE(0)
+  const height = raw.readUInt32LE(4)
+  const header = raw.length - width * height * 4
+  const rows = Array.from({ length: height - top }, (_, index) => {
+    const at = header + (top + index) * width * 4
+    // Each row of a PNG starts with its filter: none.
+    return Buffer.concat([Buffer.from([0]), raw.subarray(at, at + width * 4)])
+  })
+  const size = Buffer.alloc(13)
+  size.writeUInt32BE(width, 0)
+  size.writeUInt32BE(height - top, 4)
+  // Eight bits for each of red, green, blue and alpha.
+  size.set([8, 6], 8)
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', size),
+    pngChunk('IDAT', zlib.deflateSync(Buffer.concat(rows))),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ])
+}
+
 const OFFERS = {
   image: 'android.intent.action.SEND -t image/png',
   text: 'android.intent.action.SEND -t text/plain',
@@ -129,9 +163,9 @@ function readState(serial: string, before: Buffer | undefined): ShareState {
   }
 }
 
-/** A picture of the screen: raw, or a PNG with `-p`. */
-function screencap(serial: string, ...options: string[]): Buffer {
-  return execFileSync('adb', ['-s', serial, 'exec-out', 'screencap', ...options], { maxBuffer: 1 << 28 })
+/** A picture of the screen: a header, then four bytes for each pixel. */
+function screencap(serial: string): Buffer {
+  return execFileSync('adb', ['-s', serial, 'exec-out', 'screencap'], { maxBuffer: 1 << 28 })
 }
 
 function sleep(ms: number) {
@@ -197,7 +231,11 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
   return {
     answer: async (request) => {
       if (request.do === 'share') await share(request.file, request)
-      if (request.do === 'picture') fs.writeFileSync(picture, screencap(serial, '-p'))
+      // The image that a payment app shares has no clock at its top, as the phone's own screenshot does.
+      if (request.do === 'picture') {
+        const statusBar = parseStatusBarHeight(adb(serial, ['shell', 'dumpsys window'])) ?? 0
+        fs.writeFileSync(picture, pngWithoutTop(screencap(serial), statusBar))
+      }
       return readState(serial, before)
     },
     cleanUp: () => {

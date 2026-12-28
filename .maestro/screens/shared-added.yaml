@@ -1,0 +1,95 @@
+# Screen test of a payment that Rose adds by itself (#220): a Google Pay receipt, all of it read, of a merchant with a
+# usual category. Undo takes it back, so that it is added again the next time. Change files it elsewhere. The same
+# screenshot once more changes nothing. It ends with one expense from a screenshot:
+#
+#   pnpm test:screens shared-added    then    pnpm device:data check shared-added
+#
+# seed: shared-payments changes-data
+# share: rose-test-gpay-person.png
+appId: com.rosewallet.app
+name: Share a payment Rose is sure of
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-gpay-person.png
+      TITLE: 'Added'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹1,375'
+- assertVisible: 'Meenakshi Sundaram'
+- assertVisible: 'Category, Rent & home, Your usual for this merchant'
+- assertVisible: 'Read from this screenshot: Meenakshi Sundaram, ₹1,375, 17 Nov 2026, 11:52 AM\. Kept encrypted on this phone'
+# On the image itself: the two outlines are where #218 found the words.
+- assertVisible:
+    id: 'screenshot-read-part-mark-merchant'
+- assertVisible:
+    id: 'screenshot-read-part-mark-amount'
+- takeScreenshot: 'shared-added'
+- tapOn: 'Undo'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-gpay-person.png
+      TITLE: 'Added'
+      SHARE_URL: ${SHARE_URL}
+# The categories open over this sheet, and Back closes them first.
+- tapOn: 'Category, Rent & home, Your usual for this merchant'
+- extendedWaitUntil:
+    visible: 'Move to a category'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'shared-added-categories'
+- back
+- extendedWaitUntil:
+    notVisible: 'Move to a category'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Added'
+- tapOn: 'Category, Rent & home, Your usual for this merchant'
+- extendedWaitUntil:
+    visible:
+      id: 'recategorise-option-4'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'recategorise-option-4'
+- tapOn: 'Move to Pets'
+- extendedWaitUntil:
+    visible: 'Category, Pets'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-gpay-person.png
+      TITLE: 'Already in Rose'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'This payment has a screenshot already, so nothing changed\. It still counts once\.'
+- assertVisible: 'Meenakshi Sundaram, ₹1,375, Read from screenshot, .*'
+- assertNotVisible: 'Undo'
+- takeScreenshot: 'shared-added-again'
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

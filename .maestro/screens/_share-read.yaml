@@ -1,0 +1,14 @@
+# The share sheet is up over the other app, and has read an image without a payment (plain-image.png). It shows "Reading
+# the screenshot" first, too short for a flow to wait for.
+appId: com.rosewallet.app
+name: The share sheet has read the image
+---
+- extendedWaitUntil:
+    visible: 'Nothing to add'
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-sheet'
+- assertVisible: 'Rose found no payment in this image\. The image wasn.t kept\.'
+- assertNotVisible: 'Add anyway'

@@ -5,7 +5,7 @@ import { ReceiptView } from './receipt-view'
 const NOW = new Date(2026, 11, 28, 18, 5)
 const texts = ({ heading, amount, summary, lines, foot }: Receipt) => [
   ...heading,
-  amount,
+  amount ?? '',
   ...summary,
   ...lines.flatMap(({ label, values }) => [label, ...values]),
   ...foot,
@@ -63,6 +63,19 @@ describe('receiptOf', () => {
     expect(receiptOf({ app: 'gpay', amount: '312.5' }, NOW).amount).toBe('₹312.50')
   })
 
+  it.each(['gpay', 'bhim'])('leaves out a date that nobody can read in %s', (app) => {
+    expect(texts(receiptOf({ app }, NOW)).join()).toMatch(/Dec/)
+    expect(texts(receiptOf({ app, daysAgo: 'smudged' }, NOW)).join()).not.toMatch(/Dec|\d [ap]m/)
+  })
+
+  it('has a bar in place of an amount that nobody can read', async () => {
+    const receipt = receiptOf({ app: 'gpay', amount: 'smudged' }, NOW)
+    expect(receipt.amount).toBeNull()
+    await render(<ReceiptView receipt={receipt} />)
+    expect(screen.getByTestId('receipt-smudge')).toBeTruthy()
+    expect(screen.queryByText(/₹/)).toBeNull()
+  })
+
   it('refuses what it cannot draw', () => {
     expect(() => receiptOf({ app: 'phonepe' }, NOW)).toThrow('app must be one of gpay, bhim, not "phonepe".')
     expect(() => receiptOf({ app: 'gpay', amount: '-5' }, NOW)).toThrow('amount must be a number above 0')
@@ -75,6 +88,10 @@ it.each(['gpay', 'bhim'])('shows every line of %s once, and a button only when a
   const receipt = receiptOf({ app }, NOW)
   await render(<ReceiptView receipt={receipt} />)
 
-  for (const text of texts(receipt).filter(Boolean)) expect(screen.getByText(text!)).toBeTruthy()
+  for (const text of texts(receipt).filter((each) => each && each !== receipt.amount)) {
+    expect(screen.getByText(text!)).toBeTruthy()
+  }
+  // Drawn one character at a time.
+  expect(screen.getByLabelText(receipt.amount!)).toBeTruthy()
   expect(screen.queryByRole('button')).toBeNull()
 })

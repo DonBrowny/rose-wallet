@@ -5,6 +5,8 @@
 export interface GalleryLinkParams {
   story?: string | string[]
   theme?: string | string[]
+  /** "1": nothing in the story moves. */
+  still?: string | string[]
 }
 
 export interface GalleryLink<Theme extends string> {

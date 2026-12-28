@@ -1,0 +1,104 @@
+# Screen test of a payment of today that Rose adds by itself (#220), with Rose open behind the other app all the time:
+# Home shows it at once. The receipt is drawn as wide as Google Pay draws it, or Rose would not be sure of the amount.
+# Then the way from the share to the expense: its detail has the part Rose read, that opens the whole screenshot, and the
+# bin removes it. The expense stays, and the same screenshot joins it again.
+#
+#   pnpm test:screens shared-today
+#
+# seed: shared-payments changes-data
+# share: screen
+appId: com.rosewallet.app
+name: Share a payment of today
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: gpay
+      LINK: 'to=Meenakshi%20Sundaram&amount=640&ref=612345678907&time=00:00'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Added'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹640'
+- assertVisible: 'Category, Rent & home, Your usual for this merchant'
+- takeScreenshot: 'shared-today'
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- launchApp:
+    stopApp: false
+- openLink: 'rosewallet:///'
+- extendedWaitUntil:
+    visible: 'Meenakshi Sundaram, ₹640, Read from screenshot, Today.*'
+    timeout: 20000
+- takeScreenshot: 'shared-today-home'
+
+- tapOn: 'Meenakshi Sundaram, ₹640, Read from screenshot, Today.*'
+- extendedWaitUntil:
+    visible: 'Source, Read from screenshot'
+    timeout: 15000
+- assertVisible: 'UPI reference, 612345678907'
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-screenshot'
+    direction: DOWN
+- assertVisible:
+    id: 'expense-detail-screenshot'
+    text: 'Read from this screenshot: Meenakshi Sundaram, ₹640, .*Kept encrypted on this phone'
+- takeScreenshot: 'shared-today-expense'
+- tapOn:
+    id: 'expense-detail-screenshot'
+- extendedWaitUntil:
+    visible: 'The whole screenshot: Meenakshi Sundaram, ₹640, .*'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'shared-today-whole'
+- tapOn: 'Remove screenshot'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-screenshot-dialog-confirm'
+    timeout: 5000
+- tapOn:
+    id: 'expense-screenshot-dialog-confirm'
+- extendedWaitUntil:
+    visible: 'Source, Read from screenshot'
+    timeout: 10000
+- assertVisible: '₹640'
+- assertNotVisible:
+    id: 'expense-detail-screenshot'
+
+# With this expense open behind the other app, the same screenshot joins it, and it shows there at once.
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Already in Rose'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'An earlier screenshot brought this payment\. This one is now with it, and it still counts once\.'
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Source, Read from screenshot'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-screenshot'
+    direction: DOWN

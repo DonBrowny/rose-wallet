@@ -9,10 +9,16 @@ appId: com.rosewallet.app
 name: Check a gallery story against its baseline
 # CROP (optional) is the testID to crop to instead: a sheet (it reaches below the story), or a
 # fixed-height frame for a story that fills the screen.
-# STORY, THEME and CROP come from runFlow's env; RECORD from `-e`.
+# STILL ('1', optional): the sheet is there at once. Slid up, a dashed outline in it comes out some pixels different each
+# time (#232).
+# STORY, THEME, CROP and STILL come from runFlow's env; RECORD from `-e`.
 ---
 - runFlow:
     file: ../common/show-story.yaml
+    env:
+      STORY: ${STORY}
+      THEME: ${THEME}
+      STILL: "${typeof STILL === 'undefined' ? '' : STILL}"
 # A sheet slides up while Android changes to the theme's light or dark, which can hold it still halfway for a moment:
 # show-story takes that for the end. So wait for the end again.
 - runFlow:

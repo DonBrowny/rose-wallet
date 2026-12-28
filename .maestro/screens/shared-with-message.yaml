@@ -1,0 +1,150 @@
+# Screen test of a payment whose bank message Rose has, and that is no expense yet (#220): Rose would count it twice, so it
+# adds nothing by itself. The message waits for review, then it was skipped, then its expense was taken back.
+# First, the same receipt from another account: that one is added, so nothing but the message holds the others back. The
+# account in the message is new in each run, so messages of earlier runs are other payments.
+#
+#   pnpm test:screens shared-with-message
+#
+# seed: shared-payments changes-data
+# sms: shared-payment
+# share: screen
+appId: com.rosewallet.app
+name: Share a payment whose message waits
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- extendedWaitUntil:
+    visible: '₹640'
+    timeout: 20000
+- copyTextFrom:
+    text: '[\s\S]*Rose Test Pay: Rs\.640\.00[\s\S]*'
+- evalScript: ${output.account = /\*(\d{4})/.exec(maestro.copiedText)[1]}
+- evalScript: ${output.other = String((Number(output.account) + 5000) % 10000).padStart(4, '0')}
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: gpay
+      LINK: 'to=Meenakshi%20Sundaram&amount=640&ref=612345678910&time=00:00&account=${output.other}'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Added'
+      SHARE_URL: ${SHARE_URL}
+- tapOn: 'Undo'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: gpay
+      LINK: 'to=Meenakshi%20Sundaram&amount=640&ref=612345678910&time=00:00&account=${output.account}'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹640, Meenakshi Sundaram'
+# Rose knows where it goes, and still leaves it to the user.
+- assertVisible:
+    text: 'Rent & home'
+    selected: true
+- takeScreenshot: 'shared-with-message'
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+# Skipped.
+- launchApp:
+    stopApp: false
+- openLink: 'rosewallet://add-expense'
+- extendedWaitUntil:
+    visible: '₹640'
+    timeout: 20000
+- tapOn:
+    id: 'review-skip'
+- scrollUntilVisible:
+    element: 'Skipped spends, 1'
+    direction: DOWN
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹640, Meenakshi Sundaram'
+# Rose knows where it goes, and still leaves it to the user.
+- assertVisible:
+    text: 'Rent & home'
+    selected: true
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+# Brought back, added and taken back.
+- launchApp:
+    stopApp: false
+- openLink: 'rosewallet://skipped-spends'
+- extendedWaitUntil:
+    visible: 'Bring back .*, ₹640'
+    timeout: 20000
+- tapOn: 'Bring back .*, ₹640'
+- extendedWaitUntil:
+    visible: 'Nothing skipped'
+    timeout: 15000
+- openLink: 'rosewallet://add-expense'
+- extendedWaitUntil:
+    visible: '₹640'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible:
+      id: 'review-undo'
+      enabled: true
+    timeout: 15000
+- tapOn:
+    id: 'review-undo'
+- extendedWaitUntil:
+    visible:
+      id: 'review-undo'
+      enabled: false
+    timeout: 15000
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹640, Meenakshi Sundaram'
+# Rose knows where it goes, and still leaves it to the user.
+- assertVisible:
+    text: 'Rent & home'
+    selected: true
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
