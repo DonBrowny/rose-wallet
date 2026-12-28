@@ -1,7 +1,7 @@
 import type { AppDb } from '@/services/database/app-db'
 import { getSmsLeftToUser, getUnmatchedSms } from '@/services/database/sms-messages-repository'
 import { readText } from '@/services/image-reader/image-reader'
-import { toSms } from '@/services/sms-parsing/addable-spends'
+import { toSms } from '@/services/sms-parsing/to-sms'
 import { spendsIn } from '@/services/sms-parsing/review-queue'
 import { SmsSyncService } from '@/services/sms-parsing/sms-sync-service'
 import { findSureSpends, type SureSpend } from '@/services/transaction-ingest/find-sure-spends'

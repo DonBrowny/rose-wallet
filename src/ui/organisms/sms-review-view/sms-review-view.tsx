@@ -66,8 +66,8 @@ export interface SmsReviewViewProps
   onCloseQuestion: () => void
   /** The queue could not be read. */
   failed?: boolean
-  /** What the last scan added without asking, to look at again. */
-  added?: { count: number; total: number }
+  /** What the last scan did without asking, to look at again: spends it added, payments that were in Rose already. */
+  added?: { count: number; total: number; alreadyInRose?: number }
   onOpenAdded: () => void
   /** How many skipped spends there are, to bring back. The link to them hides when there are none. */
   skipped?: number
@@ -265,13 +265,25 @@ function Banners({ added, onOpenAdded, smsOff, onAllowSms }: SmsReviewViewProps)
         <Banner
           testID='review-added'
           icon={CircleCheck}
-          title={`Rose added ${formatCount(added.count)} by itself`}
-          text={`${formatCurrency(added.total, !Number.isInteger(added.total))} in total. Check or undo.`}
+          {...addedText(added)}
           onPress={onOpenAdded}
         />
       ) : null}
     </View>
   )
+}
+
+function addedText({ count, total, alreadyInRose = 0 }: NonNullable<SmsReviewViewProps['added']>) {
+  const known = `${formatCount(alreadyInRose)} already in Rose`
+  if (count === 0) {
+    const put = alreadyInRose === 1 ? 'the message with the expense' : 'the messages with the expenses'
+    return { title: known, text: `Rose put ${put}. Check or undo.` }
+  }
+  const totalText = `${formatCurrency(total, !Number.isInteger(total))} in total`
+  return {
+    title: `Rose added ${formatCount(count)} by itself`,
+    text: `${alreadyInRose > 0 ? `${totalText} · ${known}` : totalText}. Check or undo.`,
+  }
 }
 
 /** A next step for when the review is done: over the cards it took the room of the spend, and there was no time for it. */

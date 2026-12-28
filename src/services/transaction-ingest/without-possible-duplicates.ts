@@ -20,8 +20,8 @@ export interface SureSms {
 
 /**
  * The spends a scan may add without asking: those that nothing in the ledger, no spend the user took back or skipped,
- * and none before them in the list may be. A scan asks about every match an SMS or a statement would have, certain or
- * not, and about two more:
+ * and none before them in the list may be. That leaves out every match an SMS or a statement would have, certain or not
+ * (a scan links the certain ones: findKnownPayments), and two more:
  * - a reference shared with a transaction of another amount or direction: a refund, or a number read wrong;
  * - the same merchant, amount and day with another reference. A bank and a wallet each give one payment a number of
  *   their own, and counting it twice is worse than a question. Two accounts that differ are two payments.

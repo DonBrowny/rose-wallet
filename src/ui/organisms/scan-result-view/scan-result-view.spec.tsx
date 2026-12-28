@@ -3,7 +3,16 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo } from 'react-native'
 import * as stories from './scan-result-view.stories'
 
-const { Playground, AddedAndWaiting, One, NothingWaits, Narrow } = composeStories(stories)
+const {
+  Playground,
+  AddedAndWaiting,
+  AddedAndAlreadyInRose,
+  OnlyAlreadyInRose,
+  OneAlreadyInRose,
+  One,
+  NothingWaits,
+  Narrow,
+} = composeStories(stories)
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
 const title = () => screen.getByTestId('scan-result-title')
@@ -52,6 +61,55 @@ it('takes one back at once', async () => {
   expect(title()).toHaveTextContent('Added 1 · 1 needs you')
   await press('Undo')
   expect(onUndo).toHaveBeenCalledTimes(1)
+})
+
+it('says how many payments were in Rose already, and that Undo takes those back too', async () => {
+  const onUndo = jest.fn()
+  await render(<AddedAndAlreadyInRose onUndo={onUndo} />)
+  expect(title()).toHaveTextContent('Added 9 · 3 need you')
+  expect(screen.getByText('₹4,210 in total · 2 already in Rose')).toBeTruthy()
+  expect(announce).toHaveBeenLastCalledWith('Added 9, ₹4,210 in total. 2 already in Rose. 3 need you')
+
+  await press('Undo all')
+  expect(screen.getByText('Undo all 11?')).toBeTruthy()
+  expect(screen.getByText(/^What Rose added comes off your totals, and the expenses you had stay\./)).toBeTruthy()
+  await fireEvent.press(screen.getByTestId('scan-result-undo-dialog-confirm'))
+  expect(onUndo).toHaveBeenCalledTimes(1)
+})
+
+it('says so first when that is all the scan did', async () => {
+  await render(<OnlyAlreadyInRose />)
+  expect(title()).toHaveTextContent('2 already in Rose · 3 need you')
+  expect(screen.getByText('Rose put the messages with the expenses. Each still counts once.')).toBeTruthy()
+  expect(announce).toHaveBeenLastCalledWith('2 already in Rose. 3 need you')
+  expect(screen.queryByTestId('scan-added-0-open')).toBeNull()
+
+  await press('Undo all')
+  expect(screen.getByText('Undo all 2?')).toBeTruthy()
+  expect(screen.getByText(/^The expenses stay\./)).toBeTruthy()
+})
+
+it('takes one link back at once, and is done when nothing waits', async () => {
+  const onUndo = jest.fn()
+  await render(<OneAlreadyInRose onUndo={onUndo} />)
+  expect(title()).toHaveTextContent(/^1 already in Rose$/)
+  expect(screen.getByText('Rose put the message with the expense. It still counts once.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
+  await press('Undo')
+  expect(onUndo).toHaveBeenCalledTimes(1)
+})
+
+it('asks before Undo when one was added and one linked', async () => {
+  const onUndo = jest.fn()
+  await render(
+    <One
+      alreadyInRose={1}
+      onUndo={onUndo}
+    />
+  )
+  await press('Undo all')
+  expect(onUndo).not.toHaveBeenCalled()
+  expect(screen.getByText('Undo all 2?')).toBeTruthy()
 })
 
 it('is done when nothing waits', async () => {

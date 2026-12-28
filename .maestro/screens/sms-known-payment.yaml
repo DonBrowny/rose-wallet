@@ -1,0 +1,119 @@
+# Screen test of a scan that finds a payment Rose already has (#233), with messages that arrive through Android and at
+# large text (1.3). The seed has today's ₹345 at Demo Grocer and ₹212 at Demo Florist, as shared screenshots bring them, with their
+# references.
+# - The bank's message of that payment is linked to it without a question: the result says "1 already in Rose", the
+#   message is on the expense, it is not in the review, and Home still counts two expenses.
+# - The message with the same reference and ₹346 waits, and so does the one that says that the ₹212 came back.
+# - The review leads back to the result. Undo has the message wait, takes it off the expense, and a new scan leaves it.
+# The messages of earlier runs may be read too. They are of the same payment, which counts once, so the result is the
+# same; how many wait is not, so the flow counts on the order (newest first).
+#
+#   pnpm test:screens sms-known-payment
+#   pnpm device:data check known-payment-undone
+#
+# seed: known-payment changes-data
+# sms: known-payment
+# device: font=1.3
+appId: com.rosewallet.app
+name: A scan links the message of a payment Rose already has
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- scrollUntilVisible:
+    element: 'See all 2'
+    direction: DOWN
+
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'scan-result-title'
+    text: '1 already in Rose · \d+ needs? you'
+- assertVisible: 'Rose put the message with the expense\. It still counts once\.'
+- assertNotVisible:
+    id: 'scan-added-0-open'
+- takeScreenshot: 'known-payment-result'
+
+# The other amount waits, and the message that was linked does not.
+- tapOn:
+    id: 'scan-result-review'
+- assertVisible:
+    id: 'review-card'
+- assertVisible: '₹346'
+- tapOn: 'List view'
+- extendedWaitUntil:
+    visible: '(?i)Add demo grocer, ₹346'
+    timeout: 15000
+- assertNotVisible: '(?i)Add demo grocer, ₹345'
+- scrollUntilVisible:
+    element: 'Add .*, ₹212'
+    direction: DOWN
+- back
+- assertVisible:
+    id: 'scan-result-title'
+- back
+- scrollUntilVisible:
+    element: 'See all 2'
+    direction: DOWN
+
+# The expense has the message now, and what it had before.
+- openLink: 'rosewallet://expense/1'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-detail-amount'
+    timeout: 15000
+- assertVisible: 'Demo Grocer'
+- scrollUntilVisible:
+    element: 'Parsed from this message'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '.*Rs\.345\.00 sent from A/C \*4321 to DEMO GROCER.*'
+    direction: DOWN
+- takeScreenshot: 'known-payment-expense'
+- back
+
+# A scan with nothing new opens the review, which leads back to the result.
+- runFlow: _scan.yaml
+- assertNotVisible:
+    id: 'scan-result-title'
+- assertVisible: '1 already in Rose, Rose put the message with the expense\. Check or undo\.'
+- tapOn:
+    id: 'review-added'
+- assertVisible:
+    id: 'scan-result-title'
+    text: '1 already in Rose · \d+ needs? you'
+# Messages of earlier runs are linked to the same payment: it is one, so Undo asks nothing.
+- tapOn:
+    id: 'scan-result-undo'
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 15000
+- assertNotVisible:
+    id: 'review-added'
+- tapOn: 'List view'
+- scrollUntilVisible:
+    element: '(?i)Add demo grocer, ₹345'
+    direction: DOWN
+- back
+- scrollUntilVisible:
+    element: 'See all 2'
+    direction: DOWN
+
+# The expense is as it was, and a new scan leaves the message to the user.
+- openLink: 'rosewallet://expense/1'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-detail-amount'
+    timeout: 15000
+- assertNotVisible: 'Parsed from this message'
+- back
+- runFlow: _scan.yaml
+- assertNotVisible:
+    id: 'scan-result-title'
+- assertNotVisible:
+    id: 'review-added'
+- tapOn: 'List view'
+- scrollUntilVisible:
+    element: '(?i)Add demo grocer, ₹345'
+    direction: DOWN

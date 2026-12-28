@@ -137,6 +137,12 @@ export const NotScanned: Story = { args: { spends: [], scanned: false } }
 /** The last scan added spends without asking: the review leads back to them. */
 export const Added: Story = { args: { added: { count: 9, total: 4210 } } }
 
+/** It also found payments that were in Rose already. */
+export const AddedAndAlreadyInRose: Story = { args: { added: { count: 9, total: 4210, alreadyInRose: 2 } } }
+
+/** That is all it did. */
+export const AlreadyInRose: Story = { args: { added: { count: 0, total: 0, alreadyInRose: 2 } } }
+
 /** Nothing left (15), and the last one can be taken back. */
 export const ClearCanUndo: Story = { args: { spends: [], canUndo: true } }
 

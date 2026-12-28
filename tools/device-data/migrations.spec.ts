@@ -114,6 +114,26 @@ describe('applyMigrations', () => {
     expect(db.prepare('SELECT count(*) AS count FROM screenshots').get()).toEqual({ count: 0 })
   })
 
+  it('adds the links of a scan to a database that has screenshots (0012), and leaves its rows as they are', async () => {
+    const db = new DatabaseSync(':memory:')
+    applyMigrations(db, migrationsUpTo(readMigrations(), '0011'))
+    db.exec(`
+      INSERT INTO sms_messages (id, sender, body, date_time) VALUES (1, 'a', 'a', 1);
+      INSERT INTO transactions (id, sms_id, amount, type, source, created_at, updated_at)
+      VALUES (1, 1, 90, 'debit', 'sms', 1, 1);
+    `)
+    const rows = () => [db.prepare('SELECT * FROM transactions').all(), db.prepare('SELECT * FROM sms_messages').all()]
+    const before = rows()
+
+    await runAppMigrator(db)
+
+    expect(rows()).toEqual(before)
+    db.exec("INSERT INTO scan_links (sms_id, transaction_id, scan_at, filled) VALUES (1, 1, 1, '[]')")
+    // It goes with its transaction where the connection enforces that.
+    db.exec('PRAGMA foreign_keys = ON; DELETE FROM transactions')
+    expect(db.prepare('SELECT count(*) AS count FROM scan_links').get()).toEqual({ count: 0 })
+  })
+
   it('writes the rows the app migrator writes', async () => {
     const built = new DatabaseSync(':memory:')
     applyMigrations(built, readMigrations())

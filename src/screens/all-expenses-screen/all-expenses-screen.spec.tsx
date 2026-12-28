@@ -39,7 +39,7 @@ beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2026, 7, 18, 9, 30) })
   jest.clearAllMocks()
   jest.mocked(fetchReviewQueue).mockResolvedValue([])
-  jest.mocked(scanMessages).mockResolvedValue({ inbox: 'read', hasAdded: false })
+  jest.mocked(scanMessages).mockResolvedValue({ inbox: 'read', hasResult: false })
   mockParams = {}
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })

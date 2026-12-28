@@ -5,6 +5,9 @@ import {
   merchantCategoryGroups,
   merchants,
   patterns,
+  patternSmsGroup,
+  scanLinks,
+  screenshots,
   smsMessages,
   transactions,
   type NewTransaction,
@@ -21,9 +24,13 @@ import * as ledgerRepository from '@/services/database/transactions-repository'
 import {
   deleteTransaction,
   fetchScanAdditions,
+  fetchScanLinks,
   getExpenseStats,
   takeBackScanned,
+  takeBackSpends,
 } from '@/services/database/transactions-repository'
+import { importStatement } from '@/services/statement-import/import-statement'
+import { undoStatementImport } from '@/services/statement-import/undo-statement-import'
 import { loadKnownMerchants } from '@/services/transaction-ingest/known-merchants'
 import { saveExpenseAnswered } from '@/test-utils/save-answered'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
@@ -420,19 +427,10 @@ describe('several spends in one scan', () => {
     })
   })
 
-  it('are all added when there are many, also when the app is closed between two parts of them', async () => {
+  // Also when the app is killed meanwhile: tools/device-data/spends-cut-short.spec.ts.
+  it('are all added when there are many', async () => {
     await knowSwiggy()
     for (let index = 0; index < 120; index += 1) arrive(card(`${1000 + index}.00`, 'SWIGGY'), 200 - index)
-    const real = ledgerRepository.insertSmsTransactions
-    let calls = 0
-    jest.spyOn(ledgerRepository, 'insertSmsTransactions').mockImplementation((...args) => {
-      calls += 1
-      return calls === 2 ? Promise.reject(new Error('closed')) : real(...args)
-    })
-    await expect(scanMessages()).rejects.toThrow('closed')
-    expect((await outcome()).added).toHaveLength(50)
-
-    at(NOW + DAY)
     expect(await scan()).toMatchObject({ added: { length: 120 }, waiting: [] })
     expect((await getExpenseStats(local.db)).count).toBe(123)
   })
@@ -703,7 +701,7 @@ describe('a scan cut short', () => {
     expect((await outcome()).added).toHaveLength(addedBefore)
 
     at(NOW + DAY)
-    expect(await scanMessages()).toEqual({ inbox: 'read', hasAdded: true })
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: true })
     expect(await outcome()).toEqual({ added: ALL, waiting: [] })
     expect((await getExpenseStats(local.db)).count).toBe(6)
     expect(storage.contains(MMKV_KEYS.SMS.UNFINISHED_SCAN_AT)).toBe(false)
@@ -723,9 +721,9 @@ describe('how a scan went', () => {
   it('says that it added nothing when an earlier one did', async () => {
     await knowSwiggy()
     arrive(card('263.00', 'SWIGGY'), 3)
-    expect(await scanMessages()).toEqual({ inbox: 'read', hasAdded: true })
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: true })
     at(NOW + MINUTE)
-    expect(await scanMessages()).toEqual({ inbox: 'read', hasAdded: false })
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: false })
     expect((await outcome()).added).toEqual([[263, 'Food']])
   })
 
@@ -743,7 +741,7 @@ describe('how a scan went', () => {
     await scan()
     at(NOW)
     arrive(card('271.00', 'SWIGGY'), 1)
-    expect(await scanMessages()).toEqual({ inbox: 'read', hasAdded: true })
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: true })
     expect((await outcome()).added).toEqual([[271, 'Food']])
   })
 
@@ -759,9 +757,9 @@ describe('how a scan went', () => {
     ])
 
     jest.mocked(readSMS).mockRejectedValueOnce(new Error('no cursor'))
-    expect(await scanMessages()).toEqual({ inbox: 'failed', hasAdded: false })
+    expect(await scanMessages()).toEqual({ inbox: 'failed', hasResult: false })
     jest.mocked(checkSMSPermission).mockResolvedValue({ granted: false, canAskAgain: true, message: '' })
-    expect(await scanMessages()).toEqual({ inbox: 'off', hasAdded: false })
+    expect(await scanMessages()).toEqual({ inbox: 'off', hasResult: false })
     expect((await outcome()).waiting).toEqual([263])
   })
 
@@ -913,4 +911,366 @@ it('adds a spend whose message has the bank’s standing advice, or a merchant c
   arrive(`INR 201.00 debited from A/c XX0000 to RETURNED SOLDIER CAFE on 19-Aug-26. ${advice}`, 5)
   arrive(`INR 202.00 debited from A/c XX0000 to RETURNED SOLDIER CAFE on 19-Aug-26 was returned. ${advice}`, 4)
   expect(await scan()).toEqual({ added: [[201, 'Food']], waiting: [202] })
+})
+
+describe('the message of a payment Rose already has', () => {
+  const REF = '987654321012'
+  const GROCER = 'Demo Grocer'
+
+  /** An expense with that reference, as a screenshot brings it: with no bank and no account. */
+  async function record(more: Partial<NewTransaction> = {}) {
+    const [known] = await local.db.select().from(merchants).where(eq(merchants.name, GROCER))
+    const [{ id }] = await local.db
+      .insert(transactions)
+      .values({
+        amount: 345,
+        type: 'debit',
+        source: 'screenshot',
+        merchantId: known?.id ?? (await addMerchant(GROCER)),
+        categoryId: BILLS,
+        occurredAt: new Date(NOW - 5 * MINUTE),
+        refNumber: REF,
+        ...more,
+      })
+      .returning()
+    return id
+  }
+  const row = async (id: number) => (await local.db.select().from(transactions).where(eq(transactions.id, id)))[0]
+  const statuses = async () => (await local.db.select().from(smsMessages)).map(({ matchStatus }) => matchStatus)
+  const linked = () => fetchScanLinks(local.db, new Date(storage.getNumber(MMKV_KEYS.SMS.LAST_ADDING_SCAN_AT) ?? 0))
+  const undoAll = async () =>
+    takeBackScanned(
+      local.db,
+      await addedIds(),
+      (await linked()).map(({ smsId }) => smsId)
+    )
+
+  it.each(['screenshot', 'statement', 'manual', 'sms', 'email'] as const)(
+    'is linked to it when a %s brought it, and only the blanks are filled',
+    async (source) => {
+      const id = await record({ source, updatedAt: new Date(NOW - DAY) })
+      const before = await row(id)
+      arrive(upi('345.00', 'SOME OTHER NAME', REF, '4321'), 2)
+
+      expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: true })
+      expect(await outcome()).toEqual({ added: [], waiting: [] })
+      expect(await linked()).toEqual([{ smsId: 1, transactionId: id }])
+      expect(await statuses()).toEqual(['matched'])
+      // The merchant and the category stay, and it does not count as a use of the category.
+      expect(await row(id)).toEqual({ ...before, smsId: 1, bank: 'HDFC', account: '4321' })
+      expect(await local.db.select().from(merchants)).toHaveLength(1)
+      expect((await getExpenseStats(local.db)).count).toBe(1)
+    }
+  )
+
+  it.each(['approved', 'needs-review', undefined] as const)(
+    'is linked whatever the user said about its format (%s), and belongs to that format',
+    async (status) => {
+      await record()
+      // The one in use from the start is of another bank.
+      const formats = await local.db.select().from(patterns)
+      if (status) await addFormat(UPI_FORMAT, status)
+      arrive(upi('345.00', 'DEMO GROCER', REF), 2)
+      expect(await scan()).toEqual({ added: [], waiting: [] })
+      expect(await linked()).toHaveLength(1)
+      const own = status ? [{ patternId: formats.length + 1, smsId: 1 }] : []
+      expect(await local.db.select().from(patternSmsGroup)).toMatchObject(own)
+      expect(await local.db.select().from(patternSmsGroup)).toHaveLength(own.length)
+    }
+  )
+
+  it('overwrites no bank, account or message of the expense, and leaves its screenshot', async () => {
+    arrive(card('99.00', 'NEW SHOP'), 9)
+    await scan()
+    const id = await record({ bank: 'Demo Bank', account: '9999', smsId: 1 })
+    const box = { x: 0, y: 0, width: 1, height: 1 }
+    const shot = { transactionId: id, file: 'a', width: 1, height: 1, crop: box, marks: {}, reading: '', app: 'gpay' }
+    await local.db.insert(screenshots).values(shot as typeof screenshots.$inferInsert)
+    const before = await row(id)
+    arrive(upi('345.00', 'DEMO GROCER', REF), 2)
+
+    await scan()
+    expect(await linked()).toHaveLength(1)
+    expect(await row(id)).toEqual(before)
+    expect(await local.db.select().from(screenshots)).toMatchObject([shot])
+    await undoAll()
+    expect(await row(id)).toEqual(before)
+    expect(await local.db.select().from(screenshots)).toMatchObject([shot])
+  })
+
+  const MESSAGE = upi('345.00', 'DEMO GROCER', REF)
+  it.each<[string, Partial<NewTransaction>[], string?]>([
+    ['the amount differs by a paisa', [{ amount: 345.01 }]],
+    ['the money came in', [{ type: 'credit' }]],
+    ['the expense has no reference', [{ refNumber: null }]],
+    ['the message has no reference', [{}], card('345.00', 'DEMO GROCER')],
+    ['the message has two references', [{}], `${MESSAGE}\nUPI Ref 123456789012`],
+    ['the references differ in the last digit', [{ refNumber: '987654321013' }]],
+    ['the user deleted the expense', [{ deletedAt: new Date(NOW) }]],
+    ['two expenses have the reference', [{}, {}]],
+    ['another one has it that is a year older', [{}, { occurredAt: new Date(NOW - 365 * DAY) }]],
+    ['another one has it that was deleted', [{}, { deletedAt: new Date(NOW) }]],
+    ['another one has it with another amount', [{}, { amount: 10 }]],
+    ['money that came back has it too', [{}, { type: 'credit' }]],
+    ['it is a move between own accounts', [{ isTransfer: true }]],
+    ['the expense is four days older', [{ occurredAt: new Date(NOW - 4 * DAY) }]],
+    ['the expense has no merchant, and the message names one', [{ merchantId: null }]],
+    ['the message says that the money came back', [{}], `${MESSAGE}\nThis payment has been reversed`],
+    ['the message says that the payment is on hold', [{}], `${MESSAGE}\nThis payment is on hold`],
+    [
+      'the reference is that of an NEFT transfer, which one transfer of many payments can share',
+      [{ refNumber: 'HDFCN52026081800001' }],
+      'INR 345.00 debited from A/c XX0000 to DEMO GROCER on 18-Aug-26. NEFT UTR HDFCN52026081800001',
+    ],
+  ])('waits when %s', async (_, expenses, message = MESSAGE) => {
+    for (const expense of expenses) await record(expense)
+    arrive(message, 2)
+    const before = await ledger()
+
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: false })
+    expect(await outcome()).toEqual({ added: [], waiting: [345] })
+    expect(await ledger()).toEqual(before)
+    expect(await local.db.select().from(scanLinks)).toEqual([])
+  })
+
+  it.each([
+    `Rs.345.00 credited to your A/c XX4321 on 19-08-26 towards UPI txn paid to DEMO GROCER. UPI Ref ${REF}`,
+    `Dear Customer, Rs.345.00 is credited back to A/c XX4321 for UPI txn debited on 18-08-26. UPI Ref ${REF}`,
+    `Rs.345.00 transferred to your A/c XX1111 on 18-08-26 from DEMO USER. UPI Ref ${REF}`,
+    `Received Rs.345.00 in your A/c XX1111 sent by DEMO USER on 18-08-26. UPI Ref ${REF}`,
+  ])('waits when it says that the money came back, or came in: %s', async (message) => {
+    await record()
+    arrive(message, 2)
+    const before = await ledger()
+    expect(await scan()).toEqual({ added: [], waiting: [345] })
+    expect(await ledger()).toEqual(before)
+    expect(await linked()).toEqual([])
+  })
+
+  it('is linked when it says that the payee was credited', async () => {
+    await record()
+    arrive(`ICICI Bank Acct XX321 debited for Rs 345.00 on 18-Aug-26; DEMO GROCER credited. UPI Ref ${REF}.`, 2)
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+    expect(await linked()).toHaveLength(1)
+  })
+
+  it('is linked to an expense that has parts: it has the reference, and the whole amount', async () => {
+    const id = await record()
+    await record({ parentId: id, refNumber: null, amount: 100 })
+    arrive(MESSAGE, 2)
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+    expect(await linked()).toEqual([{ smsId: 1, transactionId: id }])
+  })
+
+  it.each(['the Add of one card', 'the Add of an offer'])(
+    'waits again when %s that brought the expense is undone after the scan',
+    async (what) => {
+      const before = await ledger()
+      arrive(upi('345.00', 'DEMO GROCER', REF), 9)
+      await scan()
+      const [spend] = await fetchReviewQueue()
+      const saved = await saveExpenseAnswered({
+        smsId: spend.smsId,
+        smsDate: spend.date,
+        smsSender: spend.sender,
+        smsBody: spend.body,
+        merchantName: spend.merchantRaw,
+        categoryName: 'Food',
+        isCategoryPicked: false,
+        amount: spend.amount,
+      })
+      arrive(`Paid Rs.345.00 to DEMO GROCER with Demo Wallet on 18-08-26. Txn ID ${REF}.`, 2)
+      at(NOW + MINUTE)
+      expect(await scan()).toEqual({ added: [], waiting: [] })
+      expect(await linked()).toHaveLength(1)
+
+      if (what === 'the Add of one card') await undoSaveExpense(saved)
+      else await takeBackSpends(local.db, [saved.transactionId])
+      expect((await outcome()).waiting).toEqual([345, 345])
+      expect((await ledger()).transactions).toEqual(before.transactions)
+      expect(await local.db.select().from(scanLinks)).toEqual([])
+
+      // The user took the payment back, so no scan adds or links it again.
+      at(NOW + 2 * MINUTE)
+      expect(await scan()).toEqual({ added: [], waiting: [345, 345] })
+    }
+  )
+
+  it('waits when the expense is a part of another one', async () => {
+    await record({ parentId: await record({ refNumber: null, amount: 1000 }) })
+    arrive(MESSAGE, 2)
+    expect(await scan()).toEqual({ added: [], waiting: [345] })
+  })
+
+  it('is linked when neither the expense nor the message names a merchant', async () => {
+    await record({ merchantId: null })
+    arrive(`Rs.345.00 debited from a/c **1234 on 18-08-26. UPI Ref ${REF}`, 2)
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+    expect(await linked()).toHaveLength(1)
+  })
+
+  it('has a reference with zeros in front that Rose keeps without them', async () => {
+    await record({ refNumber: '12345678901' })
+    arrive(upi('345.00', 'DEMO GROCER', '012345678901'), 2)
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+  })
+
+  it.each([
+    ['took back', (smsId: number) => smsRepository.returnSmsToReview(local.db, [smsId]), [345, 345]],
+    ['skipped', (smsId: number) => smsRepository.updateSmsMatchStatusByIds([smsId], 'skipped'), [345]],
+  ])('waits when the user %s it, and so does another one with its reference', async (_, leave, waiting) => {
+    arrive(MESSAGE, 9)
+    await scan()
+    await leave(1)
+    await record()
+    arrive(`${MESSAGE}.`, 2)
+    expect(await scan()).toEqual({ added: [], waiting })
+    expect(await linked()).toEqual([])
+  })
+
+  it('comes twice, from its bank and from a wallet: both are linked, and Undo takes both off', async () => {
+    const id = await record()
+    const before = await ledger()
+    arrive(`Paid Rs.345.00 to DEMO GROCER with Demo Wallet on 18-08-26. Txn ID ${REF}.`, 4)
+    arrive(upi('345.00', 'DEMO GROCER', REF, '4321'), 3)
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+    expect(await linked()).toEqual([
+      { smsId: 1, transactionId: id },
+      { smsId: 2, transactionId: id },
+    ])
+    // The first is the expense's message, and the second has the account that the first did not name.
+    expect(await row(id)).toMatchObject({ smsId: 1, account: '4321' })
+
+    await undoAll()
+    expect(await ledger()).toEqual(before)
+    expect((await outcome()).waiting).toEqual([345, 345])
+  })
+
+  it('waits when the payment is one that this scan adds, also when it goes on after it was cut short', async () => {
+    await knowSwiggy()
+    await addFormat(UPI_FORMAT)
+    arrive(upi('70.00', 'SWIGGY', REF), 4)
+    arrive(upi('70.00', 'SWIGGY', REF, '1111'), 3)
+    const real = ledgerRepository.insertSmsTransactions
+    jest.spyOn(ledgerRepository, 'insertSmsTransactions').mockImplementationOnce(async (...args) => {
+      await real(...args)
+      throw new Error('closed')
+    })
+    await expect(scanMessages()).rejects.toThrow('closed')
+    expect(await scan()).toEqual({ added: [[70, 'Food']], waiting: [70] })
+    expect(await linked()).toEqual([])
+
+    // For the next scan it is an expense as any other.
+    at(NOW + MINUTE)
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+    expect(await linked()).toHaveLength(1)
+  })
+
+  it('is taken back with what the scan added: everything is as it was, and no scan links it again', async () => {
+    await knowSwiggy()
+    const id = await record({ bank: 'Demo Bank' })
+    arrive(MESSAGE, 5)
+    arrive(card('263.00', 'SWIGGY'), 3)
+    arrive(upi('346.00', 'DEMO GROCER', REF), 2)
+    const before = await ledger()
+
+    expect(await scan()).toEqual({ added: [[263, 'Food']], waiting: [346] })
+    const [{ smsId }] = await linked()
+    expect(await row(id)).toMatchObject({ smsId, bank: 'Demo Bank', account: '0000' })
+
+    await undoAll()
+    expect(await ledger()).toEqual(before)
+    expect(await linked()).toEqual([])
+    expect(await local.db.select().from(scanLinks)).toEqual([])
+    expect(await outcome()).toEqual({ added: [], waiting: [346, 263, 345] })
+
+    at(NOW + DAY)
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: false })
+    expect(await ledger()).toEqual(before)
+    // The user can still say that it is the one.
+    const [spend] = (await fetchReviewQueue()).filter(({ amount }) => amount === 345)
+    const saved = await saveExpenseAnswered({
+      smsId: spend.smsId,
+      smsDate: spend.date,
+      smsSender: spend.sender,
+      smsBody: spend.body,
+      merchantName: spend.merchantRaw,
+      categoryName: 'Food',
+      isCategoryPicked: false,
+      amount: spend.amount,
+    })
+    expect(saved).toMatchObject({ kind: 'linked', transactionId: id })
+  })
+
+  it('stays linked when only what the scan added is moved to the review', async () => {
+    await knowSwiggy()
+    await record()
+    arrive(MESSAGE, 5)
+    arrive(card('263.00', 'SWIGGY'), 3)
+    await scan()
+    await takeBackScanned(local.db, await addedIds())
+    expect(await outcome()).toEqual({ added: [], waiting: [263] })
+    expect(await linked()).toHaveLength(1)
+  })
+
+  it('is not part of the result once its expense was deleted', async () => {
+    const id = await record()
+    arrive(MESSAGE, 5)
+    await scan()
+    await deleteTransaction(local.db, id)
+    expect(await linked()).toEqual([])
+    expect((await outcome()).waiting).toEqual([])
+  })
+
+  it.each(['before', 'after'])(
+    'is linked once when the scan was cut short %s the write, and is told of',
+    async (when) => {
+      const id = await record()
+      arrive(MESSAGE, 5)
+      const real = ledgerRepository.insertSmsTransactions
+      jest.spyOn(ledgerRepository, 'insertSmsTransactions').mockImplementationOnce(async (...args) => {
+        if (when === 'after') await real(...args)
+        throw new Error('closed')
+      })
+      await expect(scanMessages()).rejects.toThrow('closed')
+      expect(await statuses()).toEqual([when === 'after' ? 'matched' : 'unmatched'])
+
+      at(NOW + DAY)
+      expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: true })
+      expect(await linked()).toEqual([{ smsId: 1, transactionId: id }])
+      expect(await local.db.select().from(scanLinks)).toHaveLength(1)
+      expect(storage.contains(MMKV_KEYS.SMS.UNFINISHED_SCAN_AT)).toBe(false)
+    }
+  )
+
+  it('waits again when the statement that brought the payment is undone, and is linked again with the next import', async () => {
+    const statement = {
+      template: { id: 'example-bank', name: 'Example Bank', bank: 'Example Bank' },
+      fileName: 'august.xls',
+      rows: [
+        {
+          rowIndex: 1,
+          date: '2026-08-18',
+          amount: 345,
+          type: 'debit' as const,
+          narration: `UPI/DR/${REF}/DEMO GROCER/EXMP/payee@okexmp/Payment`,
+          ref: '',
+        },
+      ],
+      meta: { accountNumber: '4321' },
+    }
+    const options = { encryptNarration: (plain: string) => plain }
+    const { importId } = await importStatement(local.db, statement, options)
+    arrive(MESSAGE, 5)
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+    expect(await linked()).toHaveLength(1)
+
+    await undoStatementImport(local.db, importId)
+    expect(await outcome()).toEqual({ added: [], waiting: [345] })
+    expect(await local.db.select().from(scanLinks)).toEqual([])
+
+    await importStatement(local.db, statement, options)
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+    expect(await linked()).toHaveLength(1)
+  })
 })

@@ -806,9 +806,10 @@ describe('a spend that may be recorded already', () => {
   })
 
   it('is linked without a question when it is certain, and says that it was recorded', async () => {
-    await record({ refNumber: REFERENCE })
     arrive(upi('90.00', 'demochai@upi'), 2)
     await renderScreen()
+    // After the scan: one that was there before is linked by the scan itself.
+    await record({ refNumber: REFERENCE })
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
     await layOutCard('review-card')
     await press('Add')
@@ -1359,6 +1360,106 @@ describe('spends Rose is sure about', () => {
       await settle()
       expect(result()).toBeUndefined()
       expect(await fromEarlier()).toEqual([90, 480.5])
+    })
+  })
+
+  describe('and payments that are in Rose already', () => {
+    const REFERENCE = '987654323450'
+    const messages = () => screen.queryByText(/^1 already in Rose/)
+
+    async function record() {
+      const [{ id: merchantId }] = await local.db.insert(merchants).values({ name: 'Demo Grocer' }).returning()
+      await local.db.insert(transactions).values({
+        amount: 345,
+        type: 'debit',
+        source: 'screenshot',
+        merchantId,
+        categoryId: 1,
+        occurredAt: new Date(),
+        refNumber: REFERENCE,
+      })
+    }
+    // Its reference ends in the first four characters of the amount.
+    const MESSAGE = upi('3450', 'grocer@upi').replace('Rs.3450', 'Rs.345.00')
+
+    it('are told of beside what was added, and Undo all takes both back', async () => {
+      await record()
+      arrive(MESSAGE, 4)
+      const before = await stored()
+      await renderScreen()
+      expect(result()).toBe('Added 2 · 1 needs you')
+      expect(screen.getByText('₹570.50 in total · 1 already in Rose')).toBeTruthy()
+      expect((await stored()).transactions).toHaveLength(6)
+
+      await press('Undo all')
+      expect(screen.getByText('Undo all 3?')).toBeTruthy()
+      await fireEvent.press(screen.getByTestId('scan-result-undo-dialog-confirm'))
+      await settle()
+      expect(await stored()).toEqual(before)
+      expect(left()).toBe('4 left')
+      expect(screen.queryByTestId('review-added')).toBeNull()
+    })
+
+    it('are the result when nothing was added, in reach from the review later, and undone at once', async () => {
+      inbox = []
+      await record()
+      arrive(MESSAGE, 4)
+      arrive(card('700.00', 'NEW SHOP'), 1)
+      const before = await stored()
+      await renderScreen()
+      expect(result()).toBe('1 already in Rose · 1 needs you')
+      await press('Review 1')
+      expect(screen.getByText('₹700')).toBeTruthy()
+      await press('Back')
+      expect(result()).toBe('1 already in Rose · 1 needs you')
+      await screen.unmount()
+
+      await renderScreen()
+      expect(left()).toBe('1 left')
+      await press('1 already in Rose, Rose put the message with the expense. Check or undo.')
+      await press('Undo')
+      await settle()
+      expect(result()).toBeUndefined()
+      expect(messages()).toBeNull()
+      expect(left()).toBe('2 left')
+      expect(await stored()).toEqual(before)
+    })
+
+    it('are the result when nothing waits either, in place of "Nothing new"', async () => {
+      inbox = []
+      await record()
+      arrive(MESSAGE, 4)
+      await renderScreen()
+      expect(result()).toBe('1 already in Rose')
+      expect(screen.queryByText('Nothing new')).toBeNull()
+      await press('Done')
+      expect(mockRouter.back).toHaveBeenCalledTimes(1)
+    })
+
+    it('are still told of once every added one was moved to the review', async () => {
+      await record()
+      arrive(MESSAGE, 4)
+      await renderScreen()
+      await press('Move Sunrise Dairy, ₹90, to review')
+      await settle()
+      await press('Move Sunrise Dairy, ₹480.50, to review')
+      await settle()
+      expect(result()).toBe('1 already in Rose · 3 need you')
+    })
+
+    it('stay as they are when Undo fails, and it says so', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {})
+      inbox = []
+      await record()
+      arrive(MESSAGE, 4)
+      await renderScreen()
+      const before = await stored()
+      jest.spyOn(local.db, 'transaction').mockRejectedValueOnce(new Error('disk I/O error'))
+      await press('Undo')
+      await settle()
+      expect(screen.getByText('Couldn’t undo')).toBeTruthy()
+      expect(await stored()).toEqual(before)
+      expect(result()).toBe('1 already in Rose')
     })
   })
 
