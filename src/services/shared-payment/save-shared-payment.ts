@@ -11,6 +11,7 @@ import {
   type Transaction,
 } from '@/db/schema'
 import type { AppDb } from '@/services/database/app-db'
+import { freeLinkedSms, readScanLinksTo } from '@/services/database/scan-links-repository'
 import { insertScreenshot } from '@/services/database/screenshots-repository'
 import { deleteScreenshotFile } from '@/services/screenshots/screenshot-files'
 import { findUnreadableFile, withStoredScreenshot, type NewKeptScreenshot } from '@/services/screenshots/screenshots'
@@ -160,11 +161,13 @@ export function joinSharedPayment(
 
 /**
  * Takes a save back: the new expense goes for good, or the expense that was there gets its old values, and the screenshot
- * goes. So does what the save made for it, unless something else uses it by now.
+ * goes. So does what the save made for it, unless something else uses it by now. A message that a scan linked to the new
+ * expense meanwhile waits for review again, or the payment would be nowhere.
  */
 export async function undoSharedPayment(db: AppDb, saved: SavedSharedPayment): Promise<void> {
   const { transactionId, before, merchantCategoryId, createdMerchantId, addedAliasKey } = saved
   const isThisRow = eq(transactions.id, transactionId)
+  const linkedSmsIds = before ? [] : await readScanLinksTo(db, [transactionId])
   const [shots] = await db.transaction((tx) => {
     const writes: Promise<unknown>[] = []
     const shot = tx
@@ -178,6 +181,7 @@ export async function undoSharedPayment(db: AppDb, saved: SavedSharedPayment): P
         ? tx.update(transactions).set(before).where(isThisRow).run()
         : tx.delete(transactions).where(isThisRow).run()
     )
+    for (const freed of freeLinkedSms(tx, linkedSmsIds)) write(freed)
     if (merchantCategoryId !== null) {
       write(tx.delete(merchantCategoryGroups).where(eq(merchantCategoryGroups.id, merchantCategoryId)).run())
     }

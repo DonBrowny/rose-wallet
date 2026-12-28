@@ -1,0 +1,58 @@
+# Screen test of a payment that is shared first, and whose bank message a scan reads later (#220, #233): the scan links the
+# message to the expense without a question. It still counts once, and has both the screenshot and the message.
+#
+#   pnpm test:screens shared-then-message
+#
+# seed: shared-payments changes-data
+# sms: shared-payment-reference
+# share: screen
+appId: com.rosewallet.app
+name: Share a payment, then scan its message
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: gpay
+      LINK: 'to=Meenakshi%20Sundaram&amount=640&ref=612345678911&time=00:00&account=4321'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Added'
+      SHARE_URL: ${SHARE_URL}
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- launchApp:
+    stopApp: false
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'scan-result-title'
+    text: '1 already in Rose.*'
+- takeScreenshot: 'shared-then-message'
+- openLink: 'rosewallet:///'
+- extendedWaitUntil:
+    visible: 'Meenakshi Sundaram, ₹640, Read from screenshot, Today.*'
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'See all 2'
+    direction: DOWN
+- tapOn: 'Meenakshi Sundaram, ₹640, Read from screenshot, Today.*'
+- extendedWaitUntil:
+    visible: 'Source, Read from screenshot'
+    timeout: 15000
+- scrollUntilVisible:
+    element: '.*Rs\.640\.00 sent from A/C \*4321 to MEENAKSHI SUNDARAM.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-screenshot'
+    direction: DOWN

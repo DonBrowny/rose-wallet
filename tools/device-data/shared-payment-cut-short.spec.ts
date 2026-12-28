@@ -126,6 +126,29 @@ describe.each([
   })
 })
 
+it('takes a new expense back with the message that a scan linked to it, or neither', async () => {
+  db.exec(`INSERT INTO sms_messages (id, sender, body, date_time) VALUES (1, 'a', 'a', 1)`)
+  const messages = () => ({
+    sms: db.prepare('SELECT id, match_status, taken_back FROM sms_messages').all(),
+    links: db.prepare('SELECT * FROM scan_links').all(),
+  })
+  const before = { ...stored(), ...messages() }
+  const saved = await add(open().app)
+  db.exec(`INSERT INTO scan_links (sms_id, transaction_id, scan_at, filled) VALUES (1, ${saved.transactionId}, 1, '[]');
+    UPDATE sms_messages SET match_status = 'matched'; UPDATE transactions SET sms_id = 1`)
+  const linked = { ...stored(), ...messages() }
+  for (let stopAt = 0; stopAt < 7; stopAt++) {
+    await expect(undoSharedPayment(open(stopAt).app, saved)).rejects.toThrow('killed')
+    expect({ ...stored(), ...messages() }).toEqual(linked)
+  }
+
+  const { app, writes } = open()
+  await undoSharedPayment(app, saved)
+  expect(writes()).toBe(7)
+  // It waits as if no scan had linked it: the user did not take it back.
+  expect({ ...stored(), ...messages() }).toEqual(before)
+})
+
 it('finds the expense of a save whose end was never seen, and adds nothing', async () => {
   // Ended right after the writes, before the sheet could say so: the user shares it again.
   await add(open().app)
