@@ -15,14 +15,9 @@ export interface AddExpenseSheetProps {
   onImportStatement: () => void
   /** How many spends from earlier scans wait for review. */
   waiting?: number
-  /**
-   * Tells that a payment screenshot can be shared to Rose (85). Off, and no build tells of it, until the share works
-   * (#222).
-   */
-  showShareTip?: boolean
 }
 
-/** The ways to add an expense (05-Home-add-sheet). */
+/** The ways to add an expense (05-Home-add-sheet), and the one that starts in another app (85). */
 export function AddExpenseSheet({
   visible,
   onClose,
@@ -30,7 +25,6 @@ export function AddExpenseSheet({
   onScanMessages,
   onImportStatement,
   waiting = 0,
-  showShareTip = false,
 }: AddExpenseSheetProps) {
   return (
     <BottomSheet
@@ -61,31 +55,29 @@ export function AddExpenseSheet({
           onPress={onImportStatement}
         />
       </View>
-      {showShareTip ? (
-        <View style={styles.tip}>
-          <Icon
-            icon={Share2}
-            color='brandLink'
-            size={TIP_ICON_SIZE}
-          />
+      <View style={styles.tip}>
+        <Icon
+          icon={Share2}
+          color='brandLink'
+          size={TIP_ICON_SIZE}
+        />
+        <Text
+          testID='add-expense-share-tip'
+          variant='caption'
+          tone='muted'
+          paragraph
+          style={styles.tipText}
+        >
           <Text
-            testID='add-expense-share-tip'
             variant='caption'
-            tone='muted'
+            weight='medium'
             paragraph
-            style={styles.tipText}
           >
-            <Text
-              variant='caption'
-              weight='medium'
-              paragraph
-            >
-              Paid by UPI?
-            </Text>
-            {' Tap Share on the payment in your UPI app, then pick Rose Wallet.'}
+            Paid by UPI?
           </Text>
-        </View>
-      ) : null}
+          {' Tap Share on the payment in your UPI app, then pick Rose Wallet.'}
+        </Text>
+      </View>
     </BottomSheet>
   )
 }

@@ -23,11 +23,6 @@ export function blockedPermissions(profile: string | undefined): string[] {
   return profile && STORE_PROFILES.includes(profile) ? STORE_BLOCKED_PERMISSIONS : []
 }
 
-/** Whether a build is in Android's share drawer. Not in the store until the whole feature works (#222 turns it on). */
-export function isInShareDrawer(profile: string | undefined): boolean {
-  return !(profile && STORE_PROFILES.includes(profile))
-}
-
 /**
  * The ground of the splash screen in each theme of the app: the theme's bgScreen, so that the first screen follows
  * without a flash. Written out, because this file is read by tools that load no other TypeScript file:
@@ -79,9 +74,8 @@ const config: ExpoConfig = {
     ],
     // From Android 12 on, by the theme chosen in the app.
     ['./modules/rose-splash/app.plugin.js', { grounds: SPLASH_GROUNDS }],
-    ...(isInShareDrawer(process.env.EAS_BUILD_PROFILE)
-      ? [['./modules/rose-share/app.plugin.js', { scrims: SHARE_SCRIMS }] as [string, unknown]]
-      : []),
+    // Rose in Android's share drawer.
+    ['./modules/rose-share/app.plugin.js', { scrims: SHARE_SCRIMS }],
     // ML Kit reads images on the phone. It brings Google's usage reporting, which is left out of every build.
     './modules/rose-text-reader/app.plugin.js',
     [

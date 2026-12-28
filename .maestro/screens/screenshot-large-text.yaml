@@ -302,7 +302,7 @@ tags:
 - runFlow:
     file: ../common/show-story.yaml
     env:
-      STORY: organisms-addexpensesheet--share-tip
+      STORY: organisms-addexpensesheet--open
       THEME: light
 - waitForAnimationToEnd:
     timeout: 5000

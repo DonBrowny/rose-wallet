@@ -118,7 +118,7 @@ tags:
     element:
       id: 'settings-reset'
     direction: DOWN
-- assertVisible: 'Rose Wallet has no account, no server and no internet permission. Message text is stored encrypted, and nothing you see here can leave the phone.'
+- assertVisible: 'Rose Wallet has no account, no server and no internet permission. Message text and payment screenshots are stored encrypted, and nothing you see here can leave the phone.'
 - tapOn:
     id: 'settings-about'
 - assertVisible: 'About Rose Wallet'
