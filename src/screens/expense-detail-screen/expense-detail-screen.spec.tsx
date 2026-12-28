@@ -8,8 +8,9 @@ import {
   fetchExpenseDetail,
   restoreTransaction,
 } from '@/services/database/transactions-repository'
+import { removeScreenshotOfDeleted } from '@/services/screenshots/screenshots'
 import type { ExpenseDetail } from '@/types/expense'
-import { ToastHost } from '@/ui/molecules/toast/toast-host'
+import { hideToast, ToastHost } from '@/ui/molecules/toast/toast-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -24,6 +25,7 @@ jest.mock('expo-router', () => ({
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/transactions-repository')
 jest.mock('@/services/database/merchants-repository')
+jest.mock('@/services/screenshots/screenshots', () => ({ removeScreenshotOfDeleted: jest.fn() }))
 jest.mock('@/services/database/categories-repository')
 jest.mock('@/services/database/merchant-category-groups-repository')
 
@@ -57,6 +59,7 @@ beforeEach(() => {
   jest.mocked(fetchExpenseDetail).mockResolvedValue(EXPENSE)
   jest.mocked(deleteTransaction).mockResolvedValue()
   jest.mocked(restoreTransaction).mockResolvedValue()
+  jest.mocked(removeScreenshotOfDeleted).mockResolvedValue()
   jest.mocked(getAllCategories).mockResolvedValue(CATEGORIES)
   jest.mocked(countMerchantExpenses).mockResolvedValue(6)
   jest.mocked(getMerchantSetting).mockResolvedValue('automatic')
@@ -152,6 +155,29 @@ describe('ExpenseDetailScreen', () => {
     expect(restoreTransaction).toHaveBeenCalledWith(undefined, 5)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['expenses-by-month'] })
     expect(screen.queryByLabelText('Expense deleted')).toBeNull()
+  })
+
+  it('removes the screenshot of the expense once the delete cannot be undone any more', async () => {
+    await renderScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete expense' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }))
+    await act(async () => {})
+    expect(removeScreenshotOfDeleted).not.toHaveBeenCalled()
+
+    await act(() => hideToast())
+    expect(removeScreenshotOfDeleted).toHaveBeenCalledWith(undefined, 5)
+  })
+
+  it('keeps the screenshot when the delete is undone', async () => {
+    await renderScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete expense' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }))
+    await act(async () => {})
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }))
+    await act(async () => {})
+
+    expect(restoreTransaction).toHaveBeenCalled()
+    expect(removeScreenshotOfDeleted).not.toHaveBeenCalled()
   })
 
   it('says so when Undo fails', async () => {

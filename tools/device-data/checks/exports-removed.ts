@@ -10,6 +10,6 @@ export const exportsRemoved: Check = {
   name: 'exports-removed',
   description: 'After an export and then Reset: no exported CSV is left in the cache.',
   setup: 'run history-export-seeded.yaml, then settings-reset.yaml',
-  files: EXPORTS_FOLDER,
+  files: [EXPORTS_FOLDER],
   run: (_, files) => [expectEqual('no exported file', Object.keys(files), [])],
 }

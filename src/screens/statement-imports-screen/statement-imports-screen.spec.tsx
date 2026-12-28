@@ -1,6 +1,7 @@
 import type { StatementImport } from '@/db/schema'
 import { IMPORTS } from '@/gallery/sample-imports'
 import { getStatementImports } from '@/services/database/statement-imports-repository'
+import { removeScreenshotsOfGone } from '@/services/screenshots/clean-up-screenshots'
 import { undoStatementImport } from '@/services/statement-import/undo-statement-import'
 import { settle } from '@/test-utils/settle'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
@@ -13,6 +14,7 @@ const mockRouter = { back: jest.fn(), dismissTo: jest.fn() }
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => 'db' }))
 jest.mock('@/services/database/statement-imports-repository', () => ({ getStatementImports: jest.fn() }))
+jest.mock('@/services/screenshots/clean-up-screenshots', () => ({ removeScreenshotsOfGone: jest.fn() }))
 jest.mock('@/services/statement-import/undo-statement-import', () => ({ undoStatementImport: jest.fn() }))
 
 let stored: StatementImport[]
@@ -64,6 +66,8 @@ describe('StatementImportsScreen', () => {
     await settle()
 
     expect(undoStatementImport).toHaveBeenCalledWith('db', 3)
+    // Those of its expenses.
+    expect(removeScreenshotsOfGone).toHaveBeenCalledWith('db')
     expect(screen.queryByTestId('imports-card-3')).toBeNull()
     expect(screen.getByTestId('imports-card-2')).toBeTruthy()
   })

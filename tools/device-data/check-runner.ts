@@ -10,16 +10,16 @@ export interface Assertion {
   actual?: unknown
 }
 
-/** Files copied out of the app's data folder for a check: name to text. */
-export type DeviceFiles = Readonly<Record<string, string>>
+/** Files copied out of the app's data folder for a check, by their place in it: `cache/exports/a.csv`. */
+export type DeviceFiles = Readonly<Record<string, Buffer>>
 
 export interface Check {
   name: string
   description: string
   /** The seed and --at to load first (for the docs and the usage text). */
   setup: string
-  /** A folder in the app's data folder (`cache/exports`) whose files the check reads, besides the database. */
-  files?: string
+  /** Folders in the app's data folder (`cache/exports`) whose files the check reads, besides the database. */
+  files?: readonly string[]
   run: (db: DatabaseSync, files: DeviceFiles) => Assertion[]
 }
 

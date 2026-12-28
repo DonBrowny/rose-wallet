@@ -1,0 +1,15 @@
+# Deletes EXPENSE on its own screen, and ends with the toast that offers Undo.
+appId: com.rosewallet.app
+name: Delete an expense
+---
+- openLink: 'rosewallet://expense/${EXPENSE}'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-detail-delete'
+    timeout: 15000
+- tapOn:
+    id: 'expense-detail-delete'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible: 'Expense deleted'
+    timeout: 5000

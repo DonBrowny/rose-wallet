@@ -1,24 +1,11 @@
 // Dev only: see read-image-file.ts.
 import { Button } from '@/ui/atoms/button/button'
 import { Text } from '@/ui/atoms/text/text'
-import * as DocumentPicker from 'expo-document-picker'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import {
-  copiesLeft,
-  leaveCopy,
-  readImageFile,
-  readImageOfRun,
-  readingMark,
-  withOwnCopy,
-  type ImageReading,
-} from './read-image-file'
-
-async function pickAnd<T>(work: (uri: string) => Promise<T>): Promise<T | null> {
-  const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: false })
-  return picked.canceled ? null : withOwnCopy(picked.assets[0].uri, work)
-}
+import { pickAnd } from './pick-image'
+import { copiesLeft, leaveCopy, readImageFile, readImageOfRun, readingMark, type ImageReading } from './read-image-file'
 
 /** Reads the image of a run (`?run=<run>`), or one picked here, and shows what was read. */
 export function ReadImageScreen({ run }: { run?: string }) {

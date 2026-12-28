@@ -3,7 +3,7 @@ import type { SourceKey } from '@/theme/expense-tokens'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { SourceMark } from './source-mark'
 
-const sources: SourceKey[] = ['sms', 'manual', 'statement']
+const sources: SourceKey[] = ['sms', 'manual', 'statement', 'screenshot']
 
 const meta = {
   title: 'Atoms/SourceMark',
@@ -24,7 +24,7 @@ type Story = StoryObj<typeof meta>
 /** Change the props in the controls panel. */
 export const Playground: Story = {}
 
-/** The three sources with their own names, as on the Atoms board. */
+/** The sources with their own names: three as on the Atoms board, and the screenshot (#215). */
 export const Sources: Story = {
   render: () => (
     <StoryScroll>

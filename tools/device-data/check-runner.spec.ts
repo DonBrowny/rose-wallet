@@ -88,10 +88,10 @@ describe('runCheck', () => {
       name: 'files',
       description: '',
       setup: '',
-      files: 'cache/exports',
-      run: (_, files) => [expectEqual('a file', files, { 'a.csv': 'x' })],
+      files: ['cache/exports'],
+      run: (_, files) => [expectEqual('a file', Object.keys(files), ['cache/exports/a.csv'])],
     }
-    expect(runCheck(check, db, { 'a.csv': 'x' }).passed).toBe(true)
+    expect(runCheck(check, db, { 'cache/exports/a.csv': Buffer.from('x') }).passed).toBe(true)
     expect(runCheck(check, db).passed).toBe(false)
   })
 

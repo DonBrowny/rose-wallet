@@ -3,10 +3,10 @@ import { storage } from '@/utils/mmkv/storage'
 import { Buffer } from 'buffer'
 import crypto from 'react-native-quick-crypto'
 
-const IV_LENGTH = 12
+export const IV_LENGTH = 12
 export const LEGACY_SECRET = 'rose-wallet-aes-secret'
 
-function deriveKey(secret: string) {
+export function deriveKey(secret: string) {
   return crypto.createHash('sha256').update(secret).digest()
 }
 
@@ -60,7 +60,7 @@ export function tryDecryptTextWithSecret(enc: string, secret: string): string | 
   }
 }
 
-function requireEncryptionSecret(): string {
+export function requireEncryptionSecret(): string {
   const secret = getEncryptionSecret()
   if (!secret) {
     throw new Error('Encryption secret not configured. Run migration first.')

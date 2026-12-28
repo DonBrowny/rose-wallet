@@ -5,7 +5,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native'
 import { SOURCE_MARK_ICON_SIZE, styles } from './source-mark.styles'
 
 export interface SourceMarkProps {
-  /** Where the expense came from: sms, manual or statement. */
+  /** Where the expense came from: sms, manual, statement or screenshot. */
   source: SourceKey
   /**
    * The text beside the icon. Defaults to the source's name ("Read from SMS"). An expense row passes

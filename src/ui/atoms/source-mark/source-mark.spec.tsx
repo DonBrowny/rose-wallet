@@ -10,7 +10,7 @@ import * as stories from './source-mark.stories'
 
 const { Playground, Sources, WithDate } = composeStories(stories)
 
-const sources: SourceKey[] = ['sms', 'manual', 'statement']
+const sources: SourceKey[] = ['sms', 'manual', 'statement', 'screenshot']
 
 describe('SourceMark', () => {
   it.each(sources)('draws the %s icon and name', async (source) => {

@@ -15,6 +15,7 @@ import {
   merchants,
   PATTERN_STATUS,
   patterns,
+  screenshots,
   smsMessages,
   transactions,
   type NewTransaction,
@@ -33,6 +34,7 @@ import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-serv
 import { SMSService } from '@/services/sms-parsing/sms-service'
 import * as knownMerchants from '@/services/transaction-ingest/known-merchants'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
+import { phoneFiles, phonePath, resetPhone } from '@/test-utils/phone-files'
 import { settle } from '@/test-utils/settle'
 import { drag, layOutCard } from '@/test-utils/swipe'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
@@ -44,6 +46,7 @@ import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { eq, isNotNull } from 'drizzle-orm'
+import * as fs from 'fs'
 import { useState, type ReactNode } from 'react'
 import { AccessibilityInfo, AppState, BackHandler, Pressable, StyleSheet, type AppStateStatus } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -59,6 +62,7 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
 jest.mock('rose-sms-reader', () => ({}))
+jest.mock('expo-file-system', () => jest.requireActual('@/test-utils/phone-files').expoFileSystem)
 jest.mock('@/services/sms-parsing/sms-service', () => ({ SMSService: { getTransactionalSMS: jest.fn() } }))
 jest.mock('@/services/sms-parsing/allow-sms-access')
 jest.mock('@/services/sms-parsing/sms-permission-service', () => ({
@@ -170,6 +174,22 @@ async function renderScreen() {
   await renderApp(<OpenedByScan />)
   await fireEvent.press(screen.getByTestId('scan'))
   await settle()
+}
+
+/** Every expense gets a screenshot. Resolves to a look at the files that are left. */
+async function giveScreenshots() {
+  resetPhone()
+  fs.mkdirSync(phonePath('no_backup', 'screenshots'))
+  for (const { id } of await local.db.select().from(transactions)) {
+    const file = `of-${id}`
+    const box = { x: 0, y: 0, width: 1, height: 1 }
+    fs.writeFileSync(phonePath('no_backup', 'screenshots', file), 'encrypted')
+    await local.db
+      .insert(screenshots)
+      .values({ transactionId: id, file, width: 1, height: 1, crop: box, marks: {}, reading: '', app: 'gpay' })
+  }
+  expect(phoneFiles()).not.toEqual([])
+  return phoneFiles
 }
 
 /** Files a merchant under a category, as adding an expense of it does. */
@@ -289,8 +309,10 @@ it('adds a spend with the category picked, and takes it out of the ledger again 
   expect(screen.getByText('₹250')).toBeTruthy()
 
   fillHome()
+  const files = await giveScreenshots()
   await press('Undo')
   await settle()
+  expect(files()).toEqual([])
   expect(isHomeStale()).toEqual([true, true])
   expect(left()).toBe('2 left')
   expect(screen.getByText('₹480')).toBeTruthy()
@@ -1234,11 +1256,14 @@ describe('spends Rose is sure about', () => {
   it('go back to the review together, and leave everything as it was', async () => {
     const before = await stored()
     await renderScreen()
+    const files = await giveScreenshots()
     await press('Undo all')
     await fireEvent.press(screen.getByTestId('scan-result-undo-dialog-confirm'))
     await settle()
 
     expect(await stored()).toEqual(before)
+    // Of the three past expenses.
+    expect(files()).toHaveLength(3)
     expect(left()).toBe('3 left')
     expect(await statuses()).toEqual(['unmatched', 'unmatched', 'unmatched'])
     // The next one shows what Rose filed it under.
