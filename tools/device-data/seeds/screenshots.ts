@@ -13,13 +13,13 @@ export const screenshots: Seed = {
     categories: [
       { id: 1, name: 'Food & dining', favorite: true, look: { icon: 'utensils', slot: 0 } },
       { id: 2, name: 'Rent & home', favorite: true, look: { icon: 'house', slot: 7 } },
-      { id: 3, name: 'Transportation', favorite: true, look: { icon: 'car', slot: 2 } },
+      { id: 3, name: 'Shopping', favorite: true, look: { icon: 'shopping-bag', slot: 4 } },
       { id: 4, name: 'Other', look: { icon: null, slot: 1 } },
     ],
     merchants: [
       { id: 1, name: 'Meenakshi Sundaram' },
       { id: 2, name: 'Sunrise Apartments' },
-      { id: 3, name: 'Demo Metro' },
+      { id: 3, name: 'Demo Books' },
       { id: 4, name: 'Swiggy' },
     ],
     statements: [
@@ -55,8 +55,8 @@ export const screenshots: Seed = {
         ...HDFC,
       },
       { id: 3, amount: 240, merchantId: 4, categoryId: 1, at: recent(3), source: 'manual', reference: '412345678902' },
-      { id: 4, amount: 45, merchantId: 3, categoryId: 3, at: recent(4), source: 'manual' },
-      { id: 5, amount: 80, merchantId: 3, categoryId: 3, at: lastMonth(12), source: 'screenshot' },
+      { id: 4, amount: 640, merchantId: 3, categoryId: 3, at: recent(4), source: 'manual' },
+      { id: 5, amount: 725, merchantId: 3, categoryId: 3, at: lastMonth(12), source: 'screenshot' },
     ],
   },
 }

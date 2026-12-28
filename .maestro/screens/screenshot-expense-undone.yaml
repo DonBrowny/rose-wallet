@@ -43,7 +43,7 @@ tags:
     env: { HOW: lose-file, TOLD: 'Lost', FILES: 1 }
 - openLink: 'rosewallet://expense/4'
 - extendedWaitUntil:
-    visible: '₹45'
+    visible: '₹640'
     timeout: 15000
 - assertVisible:
     id: 'expense-detail-edit'
@@ -51,7 +51,7 @@ tags:
     id: 'expense-detail-screenshot'
 - openLink: 'rosewallet://expense/4/screenshot'
 - extendedWaitUntil:
-    visible: '₹45'
+    visible: '₹640'
     timeout: 15000
 - assertNotVisible:
     id: 'expense-screenshot-image'
