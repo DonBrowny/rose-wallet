@@ -26,6 +26,28 @@ export interface MaskList {
   lines: Record<string, MaskedLine>
 }
 
+/**
+ * The words of the two apps' own labels, also as the reader sometimes gives them. Only these may stay, so that a value
+ * put under `keep` or `words` by mistake is noticed. Add one only when it is the app's, and no name or bank.
+ */
+const APP_WORDS = new Set(
+  (
+    "bhim bhimi bharat bharat's own payments app paid banking name transaction id date time to from on by upi ufi lpd " +
+    "remarks remark no debited account process details payment initiated transferred received receiver's bank has " +
+    'confirmed deposit of money hide split this expense share screenshot help powered interface for unified paynments ' +
+    'pay again completed failed pending processing reference number google'
+  ).split(' ')
+)
+
+/** A single letter is an icon. */
+function isOfApp(text: string): boolean {
+  const words = text
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .match(/[\p{L}\d']+/gu)
+  return (words ?? []).every((word) => APP_WORDS.has(word) || /^\p{L}$/u.test(word))
+}
+
 const VALUE_HEIGHT = 30
 /** A line as high as this is the large amount. */
 const LARGE = 85
@@ -177,6 +199,16 @@ function hasPartOf(made: string, real: string, own: ReadonlySet<string>): boolea
   )
 }
 
+/** Whether the widths of a word come from its letters alone, as laidOut() gives them. */
+function isLaidOut({ characters }: ImageWord): boolean {
+  return characters.every(({ text, box }) => box.width === Math.round(widthOf(text) * box.height))
+}
+
+/** To a pixel, at the same height: a copy that was only made larger or smaller is one too. */
+function isAsWide(one: ImageBox, other: ImageBox): boolean {
+  return Math.abs((one.width * other.height) / one.height - other.width) <= 1
+}
+
 /**
  * Whether the boxes or the confidences of a word are those of the word that was read, all or most of them. Of a word that
  * is not the app's own, nothing that was measured may stay.
@@ -187,7 +219,7 @@ export function isCopyOf(made: ImageWord, real: ImageWord): boolean {
   const share = (isSame: (one: ImageCharacter, other: ImageCharacter) => boolean) =>
     pairs.filter(([one, other]) => isSame(one, other)).length / pairs.length
   return (
-    share((one, other) => one.box.width === other.box.width) > 0.6 ||
+    (!isLaidOut(made) && share((one, other) => isAsWide(one.box, other.box)) > 0.6) ||
     share((one, other) => one.confidence === other.confidence) > 0.6
   )
 }
@@ -201,15 +233,20 @@ export function checkLaidOutAgain(made: ImageLine, real: ImageLine, words: reado
 
 /**
  * The reading of a real receipt with its values replaced and their boxes laid out again. What is the app's own stays as
- * the reader gave it. It throws when a line is not in the list, or when anything of a value would stay. An error names a
- * line by its number only.
+ * the reader gave it. It throws when a line is not in the list, when one that is to stay has a word that no label of the
+ * apps has, or when anything of a value would stay. An error names a line by its number only.
  */
 export function maskReading(reading: ReadImage, { keep, words, lines }: MaskList): ReadImage {
   const own = new Set(words)
+  const notOfApp = words.findIndex((word) => !isOfApp(word))
+  if (notOfApp >= 0) throw new Error(`Word ${notOfApp + 1} of the list is not the app’s own.`)
   return {
     ...reading,
     lines: reading.lines.map((line, i) => {
-      if (keep.includes(line.text)) return line
+      if (keep.includes(line.text)) {
+        if (!isOfApp(line.text)) throw new Error(`Line ${i + 1} is to stay, and has a word that is not the app’s own.`)
+        return line
+      }
       const made = lines[line.text]
       if (made === undefined) throw new Error(`Line ${i + 1} is not in the list.`)
       if (hasPartOf(made.text, line.text, own)) throw new Error(`A part of line ${i + 1} stayed as it is.`)
