@@ -251,6 +251,16 @@ Custom Expo module in `modules/rose-sms-reader/`:
 - **`pnpm device:read-image <file>`** has the dev build read an image and prints the lines and boxes as JSON. It deletes the image from the device afterwards. A real receipt, and what was read in it, never enters the repository
 - **Made-up receipts** are in `.maestro/files/screenshots`, made by `pnpm receipt-images`, and their readings in `tools/read-image/readings`. After a change to either, or of ML Kit's version, read them again; `readings.spec.ts` says what no longer fits, also the marks in `.maestro/screens/_read-receipts.yaml`
 
+### Finding the payment in a screenshot
+
+`readPayment(image, now)` (`src/utils/screenshot/read-payment.ts`, its result in `src/types/read-payment.ts`) finds the payment in what `readText()` gives: a pure function, with no screen and no database. `null` is an image with no payment in it.
+
+- **By label, not by layout**: `find-amount.ts`, `find-party.ts`, `find-date.ts`, `find-status.ts`, `find-reference.ts` and `find-account.ts` each look for one thing, with `valuesAt()` of `receipt-text.ts`. So the receipt of another app is read too, and is never sure
+- **`isSure`** needs all of it: an image that Google Pay or BHIM shares itself, every value read, completed, paid. `doubts` names what is missing. A missing value is null, a guess is given with its doubt
+- **The amount** (`read-digits.ts`): the rupee sign is always there, so it has to be found, in the first digit's box (far too wide: the sign was left out, the amount is right) or as the first digit (a very low confidence, or no comma where one belongs: that digit is taken off, and the amount is never sure). Then the amount has to be in the middle of the image, with room for the sign and for no digit more, written with its commas as both apps do, without a doubtful character, and the same wherever the receipt repeats it. Any other case is not sure. `find-amount.spec.ts` tries every wrong reading it can think of, and none may be sure: add a new one there first
+- **The reference** goes through `normalizeReferenceNumber()`, as that of an SMS and a statement row
+- **Fixtures**: `tools/read-image/readings/masked` has the readings of four real receipts with made-up values, made by `pnpm mask-reading` from a reading and a list that both stay outside the repository. It refuses a line that is not in the list, or that keeps a part of a real value. What no real sample shows (failed, pending, received, paise in Google Pay, the phone's own screenshot) is written by hand with `src/test-utils/written-reading.ts`, and is never sure
+
 ## Code Style
 
 ### From Cursor Rules (.cursor/rules/general.mdc)
