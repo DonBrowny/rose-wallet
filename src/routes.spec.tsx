@@ -53,6 +53,9 @@ jest.mock('@/screens/expense-detail-screen/expense-detail-screen', () => ({
 jest.mock('@/screens/expense-edit-screen/expense-edit-screen', () => ({
   ExpenseEditScreen: mockScreen('Expense edit'),
 }))
+jest.mock('@/screens/expense-screenshot-screen/expense-screenshot-screen', () => ({
+  ExpenseScreenshotScreen: mockScreen('Expense screenshot'),
+}))
 jest.mock('@/screens/sms-review-screen/sms-review-screen', () => ({ SmsReviewScreen: mockScreen('SMS review') }))
 jest.mock('@/screens/skipped-spends-screen/skipped-spends-screen', () => ({
   SkippedSpendsScreen: mockScreen('Skipped spends'),
@@ -162,6 +165,7 @@ describe('routes', () => {
     ['/expenses', 'Expenses'],
     ['/expense/7', 'Expense detail'],
     ['/expense/7/edit', 'Expense edit'],
+    ['/expense/7/screenshot', 'Expense screenshot'],
     ['/add-expense', 'SMS review'],
     ['/skipped-spends', 'Skipped spends'],
     ['/manual-entry', 'Manual entry'],

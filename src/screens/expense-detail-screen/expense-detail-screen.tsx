@@ -1,4 +1,5 @@
 import { useDeleteExpense } from '@/hooks/use-delete-expense'
+import { useExpenseScreenshot } from '@/hooks/use-expense-screenshot'
 import { useGetExpenseDetail } from '@/hooks/use-get-expense-detail'
 import { useMerchantExpenseCount } from '@/hooks/use-merchant-expense-count'
 import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
@@ -21,12 +22,14 @@ export function switchMerchantId(expense: Pick<Expense, 'merchantId' | 'merchant
 
 /**
  * One expense, from a row on Home or All expenses. Deleting it goes back to where it was opened, with an
- * "Expense deleted" toast whose Undo brings it back. Recategorise moves it, or all of its merchant's.
+ * "Expense deleted" toast whose Undo brings it back. Recategorise moves it, or all of its merchant's. The payment
+ * screenshot kept with it opens in full.
  */
 export function ExpenseDetailScreen() {
   const router = useRouter()
   const id = Number(useLocalSearchParams<{ id: string }>().id)
   const { data: expense } = useGetExpenseDetail(id)
+  const screenshot = useExpenseScreenshot(id)
   const deleteExpense = useDeleteExpense()
   const restoreExpense = useRestoreExpense()
   const recategoriseExpense = useRecategoriseExpense()
@@ -37,7 +40,8 @@ export function ExpenseDetailScreen() {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [recategorising, setRecategorising] = useState(false)
 
-  if (!expense) return null
+  // Both at once: a screenshot that came later would push the buttons down, away from a finger.
+  if (!expense || screenshot.isPending) return null
 
   function undo() {
     restoreExpense(id).catch(() => showToast({ message: 'Couldn’t bring the expense back', tone: 'warning' }))
@@ -75,6 +79,8 @@ export function ExpenseDetailScreen() {
   return (
     <ExpenseDetailView
       expense={expense}
+      screenshot={screenshot.data}
+      onOpenScreenshot={() => router.push({ pathname: '/(shared)/expense/[id]/screenshot', params: { id } })}
       confirmingDelete={confirmingDelete}
       onBack={() => router.back()}
       onDelete={() => setConfirmingDelete(true)}

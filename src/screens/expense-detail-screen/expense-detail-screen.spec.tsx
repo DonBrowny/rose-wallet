@@ -8,8 +8,10 @@ import {
   fetchExpenseDetail,
   restoreTransaction,
 } from '@/services/database/transactions-repository'
-import { removeScreenshotOfDeleted } from '@/services/screenshots/screenshots'
+import { fetchScreenshot, removeScreenshotOfDeleted } from '@/services/screenshots/screenshots'
+import { talkBackStops } from '@/test-utils/talkback'
 import type { ExpenseDetail } from '@/types/expense'
+import type { ReadScreenshot } from '@/types/screenshot'
 import { hideToast, ToastHost } from '@/ui/molecules/toast/toast-host'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
@@ -25,7 +27,10 @@ jest.mock('expo-router', () => ({
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/transactions-repository')
 jest.mock('@/services/database/merchants-repository')
-jest.mock('@/services/screenshots/screenshots', () => ({ removeScreenshotOfDeleted: jest.fn() }))
+jest.mock('@/services/screenshots/screenshots', () => ({
+  fetchScreenshot: jest.fn(),
+  removeScreenshotOfDeleted: jest.fn(),
+}))
 jest.mock('@/services/database/categories-repository')
 jest.mock('@/services/database/merchant-category-groups-repository')
 
@@ -47,6 +52,13 @@ const EXPENSE: ExpenseDetail = {
   monthTotal: 62222,
 }
 
+const SCREENSHOT: ReadScreenshot = {
+  image: { uri: 'data:image/jpeg;base64,/9j/', width: 1080, height: 2400 },
+  crop: { x: 0, y: 200, width: 1080, height: 600 },
+  marks: { amount: { x: 400, y: 300, width: 280, height: 100 } },
+  reading: { merchant: 'Sunrise Dairy', amount: 560, date: new Date(2026, 11, 14, 9, 21) },
+}
+
 const CATEGORIES: Category[] = [
   { id: 9, name: 'Other', parentId: null, isFavorite: true, icon: null, colorSlot: 8 },
   { id: 22, name: 'Groceries', parentId: null, isFavorite: true, icon: 'shopping-cart', colorSlot: 1 },
@@ -60,6 +72,7 @@ beforeEach(() => {
   jest.mocked(deleteTransaction).mockResolvedValue()
   jest.mocked(restoreTransaction).mockResolvedValue()
   jest.mocked(removeScreenshotOfDeleted).mockResolvedValue()
+  jest.mocked(fetchScreenshot).mockResolvedValue(null)
   jest.mocked(getAllCategories).mockResolvedValue(CATEGORIES)
   jest.mocked(countMerchantExpenses).mockResolvedValue(6)
   jest.mocked(getMerchantSetting).mockResolvedValue('automatic')
@@ -114,6 +127,51 @@ describe('ExpenseDetailScreen', () => {
 
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(shared)/expense/[id]/edit', params: { id: 5 } })
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the message, then the part of the screenshot Rose read as one stop, which opens all of it', async () => {
+    jest.mocked(fetchScreenshot).mockResolvedValue(SCREENSHOT)
+    await renderScreen()
+
+    expect(fetchScreenshot).toHaveBeenCalledWith(undefined, 5)
+    const name = 'Read from this screenshot: Sunrise Dairy, ₹560, 14 Dec 2026, 9:21 AM. Kept encrypted on this phone'
+    const stops = talkBackStops(screen.container)
+    const message = stops.findIndex((stop) => stop.name === 'Parsed from this message')
+    const screenshot = stops.findIndex((stop) => stop.name === name)
+    expect(message).toBeGreaterThan(-1)
+    expect(screenshot).toBeGreaterThan(message)
+    expect(stops[screenshot + 1].name).toBe('Recategorise')
+    expect(screen.getByTestId('expense-detail-screenshot-image').props.source).toEqual({ uri: SCREENSHOT.image.uri })
+
+    await fireEvent.press(screen.getByRole('button', { name }))
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(shared)/expense/[id]/screenshot', params: { id: 5 } })
+  })
+
+  it('has no card and says nothing when the screenshot is gone or can’t be read', async () => {
+    await renderScreen()
+    expect(screen.queryByTestId('expense-detail-screenshot')).toBeNull()
+    expect(screen.queryByText(/screenshot/i)).toBeNull()
+  })
+
+  it('shows the expense without a card when fetching the screenshot fails', async () => {
+    jest.mocked(fetchScreenshot).mockRejectedValue(new Error('disk'))
+    await renderScreen()
+
+    expect(screen.getByLabelText('₹560')).toBeTruthy()
+    expect(screen.queryByTestId('expense-detail-screenshot')).toBeNull()
+  })
+
+  it('waits for the screenshot, so that the buttons don’t move under a finger', async () => {
+    let read: (screenshot: ReadScreenshot) => void = () => {}
+    jest.mocked(fetchScreenshot).mockImplementation(() => new Promise((resolve) => (read = resolve)))
+    await renderScreen(false)
+    await waitFor(() => expect(fetchScreenshot).toHaveBeenCalled())
+    await act(async () => {})
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+
+    await act(async () => read(SCREENSHOT))
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeTruthy()
+    expect(screen.getByTestId('expense-detail-screenshot')).toBeTruthy()
   })
 
   it('keeps the expense when the question is cancelled', async () => {
