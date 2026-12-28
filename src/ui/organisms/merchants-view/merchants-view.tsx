@@ -121,7 +121,7 @@ export function MerchantsView({
           testID='merchants-empty'
           icon={Store}
           title='No merchants yet'
-          text='The places in your messages, statements and typed expenses show up here.'
+          text='The places in your messages, statements, payment screenshots and typed expenses show up here.'
           style={styles.state}
         />
       ) : merchants ? (

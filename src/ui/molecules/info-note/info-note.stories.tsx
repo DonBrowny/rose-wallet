@@ -54,7 +54,7 @@ export const Variants: Story = {
       <StorySection title='Inset, no icon (Settings privacy, 12)'>
         <InfoNote
           tone='inset'
-          text='Rose Wallet has no account, no server and no internet permission. Message text is stored encrypted, and nothing you see here can leave the phone.'
+          text='Rose Wallet has no account, no server and no internet permission. Message text and payment screenshots are stored encrypted, and nothing you see here can leave the phone.'
         />
       </StorySection>
     </StoryScroll>

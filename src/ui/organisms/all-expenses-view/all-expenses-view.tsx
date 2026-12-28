@@ -114,7 +114,7 @@ export function AllExpensesView({
           testID='expenses-empty'
           icon={ReceiptText}
           title={current ? `No expenses yet in ${month}` : `No expenses in ${month}`}
-          text='Expenses from your messages, statements and the ones you type in show up here.'
+          text='Expenses from your messages, statements, payment screenshots and the ones you type in show up here.'
           style={styles.state}
         />
       ) : days ? (

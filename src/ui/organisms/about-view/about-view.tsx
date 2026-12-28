@@ -2,7 +2,16 @@ import { Icon } from '@/ui/atoms/icon/icon'
 import { Surface } from '@/ui/atoms/surface/surface'
 import { Text } from '@/ui/atoms/text/text'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
-import { Braces, FileUp, Goal, LayoutGrid, MessageCircleText, ShieldCheck, WalletMinimal } from 'lucide-react-native'
+import {
+  Braces,
+  FileUp,
+  Goal,
+  Image as ImageIcon,
+  LayoutGrid,
+  MessageCircleText,
+  ShieldCheck,
+  WalletMinimal,
+} from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import { ABOUT_APP_ICON_SIZE, ABOUT_FEATURE_ICON_SIZE, styles } from './about-view.styles'
 
@@ -15,6 +24,7 @@ export interface AboutViewProps {
 const FEATURES = [
   { icon: MessageCircleText, text: 'Reads bank SMS when you ask' },
   { icon: FileUp, text: 'Imports Excel and CSV statements' },
+  { icon: ImageIcon, text: 'Reads payment screenshots you share' },
   { icon: Goal, text: 'Monthly budget with a daily pace' },
   { icon: LayoutGrid, text: 'Categories that learn from your choices' },
   { icon: Braces, text: 'Learns each bank’s message formats' },
@@ -22,7 +32,7 @@ const FEATURES = [
 
 // 55 ends with "Export it as a CSV file or delete it at any moment"; the app says where each is.
 export const ABOUT_PRIVACY =
-  'Rose has no internet permission. Everything is stored on this phone. Message text and statement descriptions are stored encrypted and never leave it. Export it as a CSV file from History, or delete it at any moment from Settings.'
+  'Rose has no internet permission. The payment screenshots you share are read on this phone, left out of Android’s backup, and deleted with their expense. Everything is stored on this phone. Message text, statement descriptions and payment screenshots are stored encrypted and never leave it. Export it as a CSV file from History, or delete it at any moment from Settings.'
 
 /** About Rose Wallet (55): the app's name and version, what it does, and how it keeps the data private. */
 export function AboutView({ version, onBack }: AboutViewProps) {
@@ -65,8 +75,8 @@ export function AboutView({ version, onBack }: AboutViewProps) {
           tone='muted'
           paragraph
         >
-          A private expense tracker for Android. Rose adds up what you spend from bank SMS, statements and what you type
-          in, all on this phone.
+          A private expense tracker for Android. Rose adds up what you spend from bank SMS, statements, payment
+          screenshots and what you type in, all on this phone.
         </Text>
         <Surface
           testID='about-features'
