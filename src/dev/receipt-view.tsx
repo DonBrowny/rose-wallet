@@ -1,7 +1,8 @@
 // Dev only, see receipt.ts.
 import { Button } from '@/ui/atoms/button/button'
 import { Text } from '@/ui/atoms/text/text'
-import { View } from 'react-native'
+import { amountShapeOf } from '@/utils/screenshot/amount-shape'
+import { Text as PlainText, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import type { Receipt } from './receipt'
 
@@ -34,6 +35,8 @@ export function ReceiptView({ receipt, onShare }: ReceiptViewProps) {
           testID='receipt-smudge'
           style={styles.smudge}
         />
+      ) : receipt.app === 'gpay' ? (
+        <GooglePayAmount text={receipt.amount} />
       ) : (
         <Text
           variant='headingMd'
@@ -90,6 +93,42 @@ export function ReceiptView({ receipt, onShare }: ReceiptViewProps) {
   )
 }
 
+/** Of a digit in the phone's own font, for a font size of 1. */
+const DIGIT_HEIGHT = 0.72
+const AMOUNT_SIZE = 56
+const CELL_BLEED = 12
+
+/**
+ * Google Pay's large amount: a small, raised sign, and each character in a cell as wide as the app draws it. Rose is sure
+ * of an amount only when it has that width (amount-shape.ts). googlePayAmount() in tools/receipt-images does the same.
+ */
+function GooglePayAmount({ text }: { text: string }) {
+  const { sign, digits, mark } = amountShapeOf('gpay')!
+  return (
+    <View
+      accessible
+      accessibilityLabel={text}
+      style={styles.amount}
+    >
+      {[...text].map((character, index) => {
+        const isSign = character === '₹'
+        const digit = digits[Number(character)]
+        const width = isSign ? sign : (digit ?? mark)
+        const [size, raised] = isSign ? [0.67, 0.13] : digit === undefined ? [0.76, 0.015] : [1, 0]
+        return (
+          <PlainText
+            key={index}
+            allowFontScaling={false}
+            style={styles.cell(width * DIGIT_HEIGHT * AMOUNT_SIZE, size * AMOUNT_SIZE, raised * AMOUNT_SIZE)}
+          >
+            {character}
+          </PlainText>
+        )
+      })}
+    </View>
+  )
+}
+
 const styles = StyleSheet.create((theme, rt) => ({
   screen: {
     flex: 1,
@@ -99,6 +138,20 @@ const styles = StyleSheet.create((theme, rt) => ({
     gap: theme.spacing.sm,
     backgroundColor: theme.colors.bgScreen,
   },
+  amount: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'baseline',
+  },
+  // Wider than the cell, so that no character is cut, and the room is given back.
+  cell: (width: number, fontSize: number, raised: number) => ({
+    width: width + 2 * CELL_BLEED,
+    marginHorizontal: -CELL_BLEED,
+    fontSize,
+    textAlign: 'center',
+    color: theme.colors.textPrimary,
+    transform: [{ translateY: -raised }],
+  }),
   smudge: {
     alignSelf: 'center',
     width: 120,
