@@ -267,7 +267,7 @@ Custom Expo module in `modules/rose-sms-reader/`:
 
 ### Finding the payment in a screenshot
 
-`readPayment(image, now)` (`src/utils/screenshot/read-payment.ts`, its result in `src/types/read-payment.ts`) finds the payment in what `readText()` gives: a pure function, with no screen and no database. `null` is an image with no payment in it.
+`readPayment(image, now)` (`src/utils/screenshot/read-payment.ts`, its result in `src/types/read-payment.ts`) finds the payment in what `readText()` gives: a pure function, with no screen and no database. `null` is an image with no payment in it. With the image, the result goes to `ScreenshotCard` and to `keepScreenshot()` as it is: `{ image, ...payment }`.
 
 - **By label, not by layout**: `find-amount.ts`, `find-party.ts`, `find-date.ts`, `find-status.ts`, `find-reference.ts` and `find-account.ts` each look for one thing, with `valuesAt()` of `receipt-text.ts`. So the receipt of another app is read too, and is never sure
 - **`isSure`** needs all of it: an image that Google Pay or BHIM shares itself, every value read, completed, paid. `doubts` names what is missing. A missing value is null, a guess is given with its doubt

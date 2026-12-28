@@ -1,5 +1,6 @@
+import type { ScreenshotApp } from '@/db/schema'
 import type { ImageLine, ReadImage } from '@/types/read-image'
-import type { PaymentApp, PaymentDoubt, ReadPayment } from '@/types/read-payment'
+import type { PaymentDoubt, ReadPayment } from '@/types/read-payment'
 import type { ScreenshotMarks } from '@/types/screenshot'
 import { findAccount } from './find-account'
 import { findAmount, type FoundAmount } from './find-amount'
@@ -24,11 +25,11 @@ const STATUS_WORDS = { completed: null, failed: 'Failed', pending: 'Pending', re
 const REMARKS = /^remarks?\b[:\s]*/i
 
 /** The app, and whether the image is the one its Share makes: that one has the app's name and its labels. */
-function findApp({ lines, height }: ReadImage): { app: PaymentApp; isShared: boolean } {
+function findApp({ lines, height }: ReadImage): { app: ScreenshotApp; isShared: boolean } {
   const phrases = lines.map(phraseOf)
   const count = (signs: RegExp[]) => signs.filter((sign) => phrases.some((phrase) => sign.test(phrase))).length
   const isOther = phrases.some((phrase) => OTHER_APPS.test(phrase))
-  const signs: Record<Exclude<PaymentApp, 'unknown'>, number> = { gpay: count(GOOGLE_PAY), bhim: count(BHIM) }
+  const signs: Record<Exclude<ScreenshotApp, 'unknown'>, number> = { gpay: count(GOOGLE_PAY), bhim: count(BHIM) }
   const hasClock = lines.some((line) => line.box.y < TOP * height && CLOCK.test(line.text))
   if (isOther || (signs.gpay > 0 && signs.bhim > 0)) return { app: 'unknown', isShared: false }
   if (signs.gpay > 0) return { app: 'gpay', isShared: signs.gpay === GOOGLE_PAY.length && !hasClock }
@@ -40,7 +41,7 @@ function findApp({ lines, height }: ReadImage): { app: PaymentApp; isShared: boo
  * BHIM always writes the paise: without them the point was not read, and the amount is a hundred times too much. No
  * sample shows how Google Pay writes them.
  */
-function isCertainIn(app: PaymentApp, amount: FoundAmount | null): boolean {
+function isCertainIn(app: ScreenshotApp, amount: FoundAmount | null): boolean {
   if (!amount?.isCertain) return false
   return app === 'unknown' || amount.hasPaise === (app === 'bhim')
 }

@@ -1,8 +1,6 @@
+import type { ScreenshotApp } from '@/db/schema'
 import type { ImageBox } from './read-image'
 import type { ScreenshotMarks, ScreenshotReading } from './screenshot'
-
-/** The app whose receipt it is, by the names that are stored with a screenshot (#219). */
-export type PaymentApp = 'gpay' | 'bhim' | 'unknown'
 
 export type PaymentStatus = 'completed' | 'failed' | 'pending'
 
@@ -16,7 +14,8 @@ export type PaymentDoubt = 'app' | 'layout' | 'amount' | 'merchant' | 'date' | '
 
 /** A payment found in the text of an image. What could not be read is null. */
 export interface ReadPayment {
-  app: PaymentApp
+  /** The app whose receipt it is. */
+  app: ScreenshotApp
   /** In rupees. */
   amount: number | null
   /** The other side of the payment, as the receipt writes the name: for money received, who sent it. */
