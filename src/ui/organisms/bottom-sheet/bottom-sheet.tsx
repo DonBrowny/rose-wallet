@@ -78,8 +78,8 @@ export function BottomSheet({
   const isWanted = useRef(visible)
   // Whether the sheet was presented and has not been dismissed yet.
   const isPresented = useRef(false)
-  // Whether the caller closed the sheet and it is still sliding away.
-  const isLeaving = useRef(false)
+  // Whether it has slid up since it was presented last: only then can the user have swiped it down.
+  const isUp = useRef(false)
   // Goes up when the sheet has to be presented again.
   const [returns, setReturns] = useState(0)
   // The sheet's first heading, and whether TalkBack's focus still has to move to it.
@@ -90,12 +90,12 @@ export function BottomSheet({
     isWanted.current = visible
     if (visible) {
       isPresented.current = true
+      isUp.current = false
       isFocusPending.current = true
       sheetRef.current?.present()
     } else if (isPresented.current) {
       // Only a presented sheet is dismissed: the library marks a sheet dismissed before it was ever
       // presented as dismissing, and then never shows it.
-      isLeaving.current = true
       sheetRef.current?.dismiss()
     }
   }, [visible, returns])
@@ -123,31 +123,34 @@ export function BottomSheet({
   // that opened it, now hidden). Once the sheet has slid up, move it to the sheet's first heading.
   const handleChange = useCallback((index: number) => {
     if (index < 0) return
-    if (isWanted.current) isLeaving.current = false
+    isUp.current = true
     if (!isFocusPending.current) return
     isFocusPending.current = false
     if (headingRef.current) AccessibilityInfo.sendAccessibilityEvent(headingRef.current, 'focus')
   }, [])
 
   const handleDismiss = useCallback(() => {
-    const wasLeaving = isLeaving.current
     isPresented.current = false
-    isLeaving.current = false
     if (!isWanted.current) return
     // Wanted again while it slid away: the library goes on to the end (5.2.14), which is no close of the user's.
-    if (wasLeaving) setReturns((count) => count + 1)
-    else onClose()
+    if (isUp.current) onClose()
+    else setReturns((count) => count + 1)
+  }, [onClose])
+
+  // Not while the sheet slides away: its scrim is there to the end, and the tap was meant for what comes after it.
+  const handleScrimPress = useCallback(() => {
+    if (isWanted.current) onClose()
   }, [onClose])
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <SheetBackdrop
         {...props}
-        onPress={onClose}
+        onPress={handleScrimPress}
         testID={testID ? `${testID}-scrim` : undefined}
       />
     ),
-    [onClose, testID]
+    [handleScrimPress, testID]
   )
   const renderHandle = useCallback(() => <SheetHandle testID={testID ? `${testID}-handle` : undefined} />, [testID])
   const renderBackground = useCallback(

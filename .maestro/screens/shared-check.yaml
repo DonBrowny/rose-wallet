@@ -59,21 +59,6 @@ tags:
 - hideKeyboard
 - waitForAnimationToEnd:
     timeout: 3000
-# A double tap: the second one meets the categories or their scrim on the way up. Whatever it closes, this sheet stays.
-- doubleTapOn: 'All categories'
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: 'shared-check-double-tap'
-- runFlow:
-    when:
-      visible: 'Choose a category'
-    commands:
-      - back
-- extendedWaitUntil:
-    visible: 'Check and add'
-    timeout: 10000
-- waitForAnimationToEnd:
-    timeout: 3000
 - tapOn: 'All categories'
 - extendedWaitUntil:
     visible: 'Choose a category'

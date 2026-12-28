@@ -294,6 +294,8 @@ describe('BottomSheet', () => {
       const { onClose, show, end, present } = await closeAndReturn()
       jest.spyOn(BottomSheetModal.prototype, 'dismiss').mockImplementationOnce(() => {})
       await show(false)
+      // Its scrim is still there, and closes nothing.
+      await fireEvent.press(screen.getByTestId('sheet-scrim', { includeHiddenElements: true }))
       await end()
 
       expect(onClose).not.toHaveBeenCalled()

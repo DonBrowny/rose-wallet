@@ -1,0 +1,47 @@
+# Screen test of a double tap on "All categories" in the share sheet (#222): the second tap can land on the button, on the
+# scrim of the sheet that slides away, or on that of the categories as they come. Whichever it is, the share stays: the
+# categories are open, or the sheet is back. A second tap 0.25 to 0.35 s after the first one once closed all of it.
+#
+#   pnpm test:screens shared-double-tap
+#
+# seed: shared-payments changes-data
+# share: rose-test-bhim-person.png
+appId: com.rosewallet.app
+name: Double tap on All categories
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-bhim-person.png
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- doubleTapOn:
+    text: 'All categories'
+    delay: 100
+- runFlow: _share-sheet-back.yaml
+- doubleTapOn:
+    text: 'All categories'
+    delay: 260
+- runFlow: _share-sheet-back.yaml
+- doubleTapOn:
+    text: 'All categories'
+    delay: 290
+- runFlow: _share-sheet-back.yaml
+- doubleTapOn:
+    text: 'All categories'
+    delay: 320
+- runFlow: _share-sheet-back.yaml
+- doubleTapOn:
+    text: 'All categories'
+    delay: 360
+- runFlow: _share-sheet-back.yaml
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
