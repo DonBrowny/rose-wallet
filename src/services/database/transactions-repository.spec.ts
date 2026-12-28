@@ -235,6 +235,23 @@ describe('transactions repository', () => {
       expect((await fetchExpenseById(db, fromSms))?.statementName).toBeUndefined()
     })
 
+    it('gives the UPI reference of a payment from any source, and no NEFT number', async () => {
+      const REF = '612345678901'
+      const upiSms = encryptText(`Rs.100.00 debited. UPI Ref No ${REF}`)
+      await db.update(smsMessages).set({ body: upiSms }).where(eq(smsMessages.id, smsId))
+      const reference = async (values: Partial<NewTransaction>) =>
+        (await fetchExpenseById(db, await addRow({ occurredAt: new Date(2026, 2, 3), ...values })))?.upiReference
+      const line = (text: string) => ({ source: 'statement' as const, description: encryptText(text) })
+
+      expect(await reference({ smsId, sourceId: smsId, refNumber: REF })).toBe(REF)
+      expect(await reference({ ...line(NARRATION), refNumber: REF })).toBe(REF)
+      expect(await reference({ source: 'manual', refNumber: REF })).toBe(REF)
+      expect(await reference({ source: 'screenshot', refNumber: '12345678901' })).toBe('012345678901')
+      expect(await reference({ ...line('NEFT DR-EXMP0000002-RENT'), refNumber: 'EXMPN24096000001' })).toBeNull()
+      expect(await reference({ ...line(`IMPS-${REF}-RENT`), refNumber: REF })).toBeNull()
+      expect(await reference({ source: 'screenshot' })).toBeNull()
+    })
+
     it('brings a deleted expense back', async () => {
       const id = await addRow({ amount: 120, occurredAt: new Date(2026, 2, 3) })
       await deleteTransaction(db, id)

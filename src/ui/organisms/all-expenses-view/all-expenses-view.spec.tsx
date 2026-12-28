@@ -29,6 +29,14 @@ describe('AllExpensesView', () => {
     expect(screen.getByLabelText('Chai with Anjali, ₹120, Typed in, Food & dining')).toBeTruthy()
   })
 
+  it('shows an expense from a screenshot as the others', async () => {
+    const [day] = CurrentMonth.args.days!
+    const [first] = day.expenses
+    await render(<CurrentMonth days={[{ ...day, expenses: [{ ...first, source: 'screenshot' }] }]} />)
+
+    expect(screen.getByLabelText('Blue Tokai Coffee, ₹480, Read from screenshot, Food & dining')).toBeTruthy()
+  })
+
   it('titles a typed expense with no name by its category, with "Typed in" below, and leaves the rest Unknown', async () => {
     await render(<WithoutName />)
 

@@ -20,7 +20,15 @@ export const knownPayment: Seed = {
       { id: 2, name: 'Demo Books' },
     ],
     transactions: [
-      { id: 1, amount: 345, merchantId: 1, categoryId: 2, at: recent(1), source: 'screenshot', ref: KNOWN_REFERENCE },
+      {
+        id: 1,
+        amount: 345,
+        merchantId: 1,
+        categoryId: 2,
+        at: recent(1),
+        source: 'screenshot',
+        reference: KNOWN_REFERENCE,
+      },
       { id: 2, amount: 610, merchantId: 2, categoryId: 2, at: monthsAgo(2, 5), source: 'manual' },
     ],
     formats: [

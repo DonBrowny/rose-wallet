@@ -25,6 +25,7 @@ import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import type { PastExpense } from '@/utils/expense/sure-category'
+import { upiReference } from '@/utils/transaction-identity/upi-reference'
 import { and, asc, between, count, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sum, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { categoryLookColumns } from './category-look-columns'
@@ -247,6 +248,7 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
       description: transactions.description,
       bank: transactions.bank,
       account: transactions.account,
+      refNumber: transactions.refNumber,
       smsSender: smsMessages.sender,
       smsBody: smsMessages.body,
       statementName: statementImports.templateName,
@@ -266,6 +268,8 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
   if (!row) return null
 
   const isStatement = row.source === TRANSACTION_SOURCE.Statement
+  const smsBody = readStored(row.smsBody)
+  const narration = isStatement ? readStored(row.description) : undefined
   return {
     id: row.id,
     amount: row.amount,
@@ -278,11 +282,12 @@ export async function fetchExpenseById(db: AppDb, id: number): Promise<Expense |
     occurredAt: row.occurredAt ?? new Date(),
     source: row.source,
     smsSender: readStored(row.smsSender),
-    smsBody: readStored(row.smsBody),
-    narration: isStatement ? readStored(row.description) : undefined,
+    smsBody,
+    narration,
     statementName: row.statementName ?? undefined,
     bank: row.bank,
     account: row.account,
+    upiReference: upiReference({ refNumber: row.refNumber, source: row.source, texts: [narration, smsBody] }),
   }
 }
 

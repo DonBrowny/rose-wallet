@@ -2,6 +2,7 @@
 //   pnpm test:screens screenshot-kept     then  pnpm device:data check screenshot-kept
 //   pnpm test:screens screenshot-damaged  then  pnpm device:data check screenshots-gone
 //   pnpm test:screens screenshot-gone     then  pnpm device:data check screenshots-gone
+//   pnpm test:screens screenshot-in-expense  then  pnpm device:data check screenshots-gone
 //   pnpm test:screens screenshot-reset    then  pnpm device:data check screenshots-gone
 // And after an update from version 2.1.0, whose last migration is 0010:
 //   pnpm device:data load standard --at 0010    then  pnpm device:data check screenshots-update
@@ -74,8 +75,8 @@ export const screenshotKept: Check = {
 export const screenshotsGone: Check = {
   name: 'screenshots-gone',
   description:
-    'After screenshot-gone, screenshot-damaged or screenshot-reset: no screenshot, no copy of one and no row.',
-  setup: 'run screenshot-gone.yaml, screenshot-damaged.yaml or screenshot-reset.yaml',
+    'After screenshot-gone, -damaged, -reset or screenshot-in-expense: no screenshot, no copy of one and no row.',
+  setup: 'run screenshot-gone.yaml, screenshot-damaged.yaml, screenshot-reset.yaml or screenshot-in-expense.yaml',
   files: [...FOLDERS, 'cache'],
   run: (db, files) => [
     expectEqual('no row', rowsOf(db), []),

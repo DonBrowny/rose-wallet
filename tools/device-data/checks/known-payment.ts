@@ -23,18 +23,20 @@ export const knownPaymentUndone: Check = {
         rows(
           'SELECT id, amount, merchant_id, category_id, source, ref_number, sms_id, bank, account, updated_at = created_at FROM transactions ORDER BY id'
         ),
-        seedData(knownPayment, new Date()).transactions.map(({ id, amount, merchantId, categoryId, source, ref }) => [
-          id,
-          amount,
-          merchantId,
-          categoryId,
-          source,
-          ref ?? null,
-          null,
-          null,
-          null,
-          1,
-        ])
+        seedData(knownPayment, new Date()).transactions.map(
+          ({ id, amount, merchantId, categoryId, source, reference }) => [
+            id,
+            amount,
+            merchantId,
+            categoryId,
+            source,
+            reference ?? null,
+            null,
+            null,
+            null,
+            1,
+          ]
+        )
       ),
       expectEqual('no link is left', rows('SELECT sms_id FROM scan_links'), []),
       expectEqual(
