@@ -28,7 +28,10 @@ tags:
     timeout: 3000
 - assertVisible: 'Something went wrong'
 - assertVisible: 'Database error: .*Could not open database .*'
-- assertVisible: 'Search settings'
+- runFlow:
+    file: _share-behind.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
 - takeScreenshot: 'share-start-fails'
 - tapOn: 'Close'
 - extendedWaitUntil:

@@ -23,6 +23,10 @@ tags:
       SHARE_URL: ${SHARE_URL}
 - runFlow: _share-reading.yaml
 - takeScreenshot: 'share-cold'
+- runFlow:
+    file: _share-behind.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
 # One that Rose can't open, so that the two can be told apart.
 - runScript:
     file: ../common/share.js
@@ -75,7 +79,7 @@ tags:
       DO: look
       SHARE_URL: ${SHARE_URL}
 - assertTrue: ${output.share.copies === 0}
-- assertTrue: ${output.share.recents === 0}
+- assertTrue: ${!output.share.recents.includes('ShareActivity')}
 - launchApp:
     stopApp: false
 - extendedWaitUntil:

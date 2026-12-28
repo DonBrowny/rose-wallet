@@ -37,11 +37,49 @@ export function frontPackage(dump: string): string {
   return /topResumedActivity=ActivityRecord\{\S+ \S+ ([^/\s]+)\//.exec(dump)?.[1] ?? 'none'
 }
 
-/** How many of the tasks Recents shows are Rose's, from `dumpsys activity recents`. */
-export function recentsOfRose(dump: string): number {
+/** The windows of Rose that Recents shows, by the name of the activity: from `dumpsys activity recents`. */
+export function recentsOfRose(dump: string): string[] {
   // The tasks Android keeps come first in the dump, those it shows after them.
   const [, ...shown] = dump.split(/^\s*\* RecentTaskInfo #\d+:/m)
-  return shown.filter((task) => task.includes(`${APP_ID}/`)).length
+  return shown.flatMap((task) => new RegExp(`${APP_ID}/[\\w.]*?(\\w+)\\}`).exec(task)?.[1] ?? [])
+}
+
+/** How far down the screen two pictures are compared: under the status bar, and above any sheet. */
+const BAND = { from: 0.1, to: 0.45 }
+/** Every so many pixels, across and down. */
+const STEP = 6
+
+/** The brightness of the band, from what `screencap` gives without -p: a header, then four bytes for each pixel. */
+function brightness(raw: Buffer): number[] {
+  const width = raw.readUInt32LE(0)
+  const height = raw.readUInt32LE(4)
+  const header = raw.length - width * height * 4
+  const values: number[] = []
+  for (let y = Math.round(height * BAND.from); y < height * BAND.to; y += STEP) {
+    for (let x = 0; x < width; x += STEP) {
+      const at = header + (y * width + x) * 4
+      values.push(raw[at] + raw[at + 1] + raw[at + 2])
+    }
+  }
+  return values
+}
+
+/**
+ * Whether `now` shows what `before` did, behind a scrim. A scrim changes every pixel by the same rule, so the two go up
+ * and down together (their correlation is 1). A window with a ground of its own shows nothing of it.
+ */
+export function isSeenBehind(before: Buffer, now: Buffer): boolean {
+  const [a, b] = [brightness(before), brightness(now)]
+  if (a.length !== b.length) return false
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+  const [meanA, meanB] = [mean(a), mean(b)]
+  let [both, onlyA, onlyB] = [0, 0, 0]
+  a.forEach((value, index) => {
+    both += (value - meanA) * (b[index] - meanB)
+    onlyA += (value - meanA) ** 2
+    onlyB += (b[index] - meanB) ** 2
+  })
+  return both / Math.sqrt(onlyA * onlyB) > 0.98
 }
 
 const OFFERS = {
@@ -52,30 +90,35 @@ const OFFERS = {
 }
 
 function pendingMigrations(serial: string): number | null {
-  let file
   try {
-    file = copyDatabaseOut(serial)
+    const db = new DatabaseSync(copyDatabaseOut(serial))
+    const { count } = db.prepare(`SELECT count(*) AS count FROM ${MIGRATIONS_TABLE}`).get() as { count: number }
+    db.close()
+    return readJournal().length - count
   } catch {
+    // Locked by the flow, or not made yet.
     return null
   }
-  const db = new DatabaseSync(file)
-  const { count } = db.prepare(`SELECT count(*) AS count FROM ${MIGRATIONS_TABLE}`).get() as { count: number }
-  db.close()
-  return readJournal().length - count
 }
 
-function readState(serial: string): ShareState {
+function readState(serial: string, before: Buffer | undefined): ShareState {
   const shell = (command: string) => adb(serial, ['shell', command])
   const copies = runAs(serial, `if [ -d ${COPIES} ]; then ls ${COPIES}; fi`)
   return {
     copies: copies.split(/\s+/).filter(Boolean).length,
     front: frontPackage(shell('dumpsys activity activities')),
+    isSeenBehind: before ? isSeenBehind(before, screencap(serial)) : null,
     recents: recentsOfRose(shell('dumpsys activity recents')),
     offeredFor: Object.entries(OFFERS)
       .filter(([, intent]) => shell(`cmd package query-activities --brief -a ${intent}`).includes(SHARE_ACTIVITY))
       .map(([name]) => name),
     pendingMigrations: pendingMigrations(serial),
   }
+}
+
+/** A picture of the screen: raw, or a PNG with `-p`. */
+function screencap(serial: string, ...options: string[]): Buffer {
+  return execFileSync('adb', ['-s', serial, 'exec-out', 'screencap', ...options], { maxBuffer: 1 << 28 })
 }
 
 function sleep(ms: number) {
@@ -116,6 +159,8 @@ export interface ShareHandler {
 export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHandler {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-wallet-share-'))
   const picture = path.join(workDir, `${SCREEN}.png`)
+  /** The other app, before the first share over it. */
+  let before: Buffer | undefined
 
   async function share(file: string, { cold, updatedFrom, extraMegabytes, isDamaged, asFile }: ShareOptions) {
     let source = file === SCREEN ? picture : path.join(imagesDir, file)
@@ -127,6 +172,7 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
       fs.writeFileSync(source, Buffer.concat([bytes, Buffer.alloc((extraMegabytes ?? 0) * 1024 * 1024)]))
     }
     const uri = await putImage(serial, source, name)
+    if (frontPackage(adb(serial, ['shell', 'dumpsys activity activities'])) !== APP_ID) before = screencap(serial)
     if (updatedFrom) leaveUpdated(serial, seed, updatedFrom)
     else if (cold) stopApp(serial)
     adb(serial, ['shell', shareCommand(asFile ? `file://${FOLDER}/${name}` : uri)])
@@ -135,13 +181,8 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
   return {
     answer: async (request) => {
       if (request.do === 'share') await share(request.file, request)
-      if (request.do === 'picture') {
-        fs.writeFileSync(
-          picture,
-          execFileSync('adb', ['-s', serial, 'exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 })
-        )
-      }
-      return readState(serial)
+      if (request.do === 'picture') fs.writeFileSync(picture, screencap(serial, '-p'))
+      return readState(serial, before)
     },
     cleanUp: () => {
       fs.rmSync(workDir, { recursive: true, force: true })

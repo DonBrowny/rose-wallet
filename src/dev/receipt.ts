@@ -111,7 +111,7 @@ export function receiptOf(params: ReceiptParams, now: Date): Receipt {
   const year = String(date.getFullYear()).slice(2)
   return {
     app,
-    heading: ['BHIM - Bharat’s Own Payments App', status],
+    heading: ["BHIM - Bharat's Own Payments App", status],
     amount: rupees(amount, 2),
     summary: [],
     lines: [
@@ -125,7 +125,7 @@ export function receiptOf(params: ReceiptParams, now: Date): Receipt {
         label: 'Process details',
         values: [
           `Payment initiated by ${from}`,
-          `Payment transferred from ${from}’s account`,
+          `Payment transferred from ${from}'s account`,
           `Payment received by ${to}`,
         ],
       },

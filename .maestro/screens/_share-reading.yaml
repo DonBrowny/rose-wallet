@@ -1,4 +1,4 @@
-# The share sheet is up and reads the image, and the app that shared can be seen behind it.
+# The share sheet is up and reads the image.
 appId: com.rosewallet.app
 name: The share sheet reads the image
 ---
@@ -10,4 +10,3 @@ name: The share sheet reads the image
     timeout: 3000
 - assertVisible: 'Reading the screenshot'
 - assertVisible: 'On this phone. Nothing is sent anywhere.'
-- assertVisible: 'Search settings'

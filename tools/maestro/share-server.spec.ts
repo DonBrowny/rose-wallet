@@ -4,7 +4,8 @@ import { startShareServer, type ShareRequest, type ShareServer, type ShareState 
 const STATE: ShareState = {
   copies: 1,
   front: 'com.rosewallet.app',
-  recents: 1,
+  isSeenBehind: true,
+  recents: ['MainActivity'],
   offeredFor: ['image'],
   pendingMigrations: 0,
 }

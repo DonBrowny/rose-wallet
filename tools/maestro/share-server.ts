@@ -31,8 +31,10 @@ export interface ShareState {
   copies: number
   /** The app in front: its package. */
   front: string
-  /** How often Recents shows Rose. */
-  recents: number
+  /** Whether the app that shared can still be seen, darker, over the upper half of the screen. null before a share. */
+  isSeenBehind: boolean | null
+  /** The windows of Rose that Recents shows: only ever `MainActivity`. */
+  recents: string[]
   /** What Rose is offered for in the share drawer, of one image, a text, a video and several images. */
   offeredFor: string[]
   /** The database migrations that have not run. null while the database cannot be read. */

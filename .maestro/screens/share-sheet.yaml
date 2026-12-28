@@ -27,6 +27,10 @@ tags:
       SHARE_URL: ${SHARE_URL}
 - runFlow: _share-reading.yaml
 - takeScreenshot: 'share-sheet'
+- runFlow:
+    file: _share-behind.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
 - runScript:
     file: ../common/share.js
     env:
@@ -76,9 +80,9 @@ tags:
       SHARE_URL: ${SHARE_URL}
 - runFlow: _share-reading.yaml
 - swipe:
-    from:
-      id: 'share-entry-sheet'
-    direction: DOWN
+    start: 50%, 81%
+    end: 50%, 96%
+    duration: 200
 - runFlow:
     file: _share-closed.yaml
     env:

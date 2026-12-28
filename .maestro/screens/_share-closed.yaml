@@ -1,5 +1,5 @@
 # The share sheet is closed: the app that shared is in front, as it was. No image is left in Rose's cache, and Recents
-# shows Rose once.
+# shows Rose once, its main window.
 appId: com.rosewallet.app
 name: The share sheet is closed
 # SHARE_URL comes from runFlow's env.
@@ -18,4 +18,4 @@ name: The share sheet is closed
       SHARE_URL: ${SHARE_URL}
 - assertTrue: ${output.share.front === 'com.android.settings'}
 - assertTrue: ${output.share.copies === 0}
-- assertTrue: ${output.share.recents === 1}
+- assertTrue: ${output.share.recents.join() === 'MainActivity'}
