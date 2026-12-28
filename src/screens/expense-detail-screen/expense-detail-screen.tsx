@@ -11,8 +11,8 @@ import type { Expense } from '@/types/expense'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { ExpenseDetailView } from '@/ui/organisms/expense-detail-view/expense-detail-view'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
-import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { useCallback, useState } from 'react'
 
 /** The merchant whose expenses the switch "Also use for all expenses from …" moves; null for none or Unknown. */
 export function switchMerchantId(expense: Pick<Expense, 'merchantId' | 'merchantName'>): number | null {
@@ -39,6 +39,13 @@ export function ExpenseDetailScreen() {
   const past = useMerchantExpenseCount(merchantId, id).data
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [recategorising, setRecategorising] = useState(false)
+
+  // A link whose id is no number: there is nothing to show, and no Back button without an expense.
+  useFocusEffect(
+    useCallback(() => {
+      if (!Number.isInteger(id)) router.dismissTo('/')
+    }, [router, id])
+  )
 
   // Both at once: a screenshot that came later would push the buttons down, away from a finger.
   if (!expense || screenshot.isPending) return null

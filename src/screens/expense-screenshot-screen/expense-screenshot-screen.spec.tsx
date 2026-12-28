@@ -226,6 +226,24 @@ it('goes Home when the expense is deleted, and shows none of its screenshot', as
   expect(screen.queryByLabelText(WHOLE)).toBeNull()
 })
 
+it('shows it from a link after the expense was deleted and brought back', async () => {
+  const app = await open('/')
+  // What the delete left behind: the expense as gone, to be read again by the next screen that asks.
+  queryClient.setQueryData(['expense-detail', 5], null)
+  await queryClient.invalidateQueries({ queryKey: ['expense-detail'] })
+
+  await act(() => router.push('/expense/5/screenshot'))
+  expect(await screen.findByLabelText(WHOLE)).toBeOnTheScreen()
+  expect(app.getPathname()).toBe('/expense/5/screenshot')
+})
+
+it.each(['/expense/abc', '/expense/abc/screenshot'])('goes Home from %s, whose id is no number', async (path) => {
+  const app = await open(path)
+
+  await waitFor(() => expect(app.getPathname()).toBe('/'))
+  expect(fetchExpenseDetail).not.toHaveBeenCalled()
+})
+
 it('leaves the screen over it alone when the screenshot goes meanwhile', async () => {
   const app = await openFromExpense()
   await act(() => router.push('/(shared)/settings'))

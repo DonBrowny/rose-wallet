@@ -17,8 +17,10 @@ export function ExpenseScreenshotScreen() {
   const screenshot = useExpenseScreenshot(id)
   const removeScreenshot = useRemoveScreenshot()
   const [confirmingRemove, setConfirmingRemove] = useState(false)
-  const isExpenseGone = !expense.isPending && !expense.data
-  const isGone = isExpenseGone || (!screenshot.isPending && !screenshot.data)
+  // Only a read that has ended tells: after a delete and its Undo, the expense is still remembered as gone until then. An
+  // id that is no number is never read.
+  const isExpenseGone = !expense.isFetching && !expense.data
+  const isGone = isExpenseGone || (!screenshot.isFetching && !screenshot.data)
 
   const goToExpense = useCallback(
     () => router.dismissTo({ pathname: '/(shared)/expense/[id]', params: { id } }),

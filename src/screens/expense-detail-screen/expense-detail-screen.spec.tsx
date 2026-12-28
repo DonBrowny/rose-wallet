@@ -22,6 +22,7 @@ const mockRouter = { push: jest.fn(), back: jest.fn() }
 
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
+  useFocusEffect: () => {},
   useLocalSearchParams: () => ({ id: '5' }),
 }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
