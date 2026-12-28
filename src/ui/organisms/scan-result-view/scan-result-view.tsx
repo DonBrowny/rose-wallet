@@ -13,14 +13,16 @@ import { AccessibilityInfo, View } from 'react-native'
 import { styles } from './scan-result-view.styles'
 
 export interface ScanResultViewProps {
-  /** What the scan added without asking, the newest first. At least one. */
+  /** What the scan added without asking, the newest first. */
   added: Expense[]
+  /** How many payments the scan found in Rose already, and linked their messages to. At least one, or something added. */
+  alreadyInRose?: number
   /** How many spends wait for review. */
   waiting: number
   now: Date
   onOpenExpense: (id: number) => void
   onMoveToReview: (id: number) => void
-  /** Takes all of them back into the review. */
+  /** Takes all of it back: every message waits for review. */
   onUndo: () => void
   onReview: () => void
   /** Nothing waits: leaves the screen. */
@@ -37,9 +39,20 @@ function needYou(waiting: number): string | null {
   return `${count(waiting)} ${waiting === 1 ? 'needs' : 'need'} you`
 }
 
-/** What a scan added because Rose was sure, to check before the rest is reviewed: "Added 9 · 3 need you". */
+/** What Undo does, when the scan found payments in Rose already. */
+function undoMessage(added: number): string {
+  return added > 0
+    ? 'What Rose added comes off your totals, and the expenses you had stay. All their messages wait for you in the review. Rose won’t add or link them by itself again.'
+    : 'The expenses stay. Their messages wait for you in the review, and Rose won’t link them by itself again.'
+}
+
+/**
+ * What a scan did because Rose was sure, to check before the rest is reviewed: "Added 9 · 3 need you", and how many
+ * payments were in Rose already. When that is all it did, "2 already in Rose · 3 need you".
+ */
 export function ScanResultView({
   added,
+  alreadyInRose = 0,
   waiting,
   now,
   onOpenExpense,
@@ -52,8 +65,18 @@ export function ScanResultView({
   const [isConfirming, setIsConfirming] = useState(false)
   const total = Math.round(added.reduce((sum, { amount }) => sum + amount, 0) * 100) / 100
   const totalText = `${formatCurrency(total, !Number.isInteger(total))} in total`
-  const title = [`Added ${count(added.length)}`, needYou(waiting)].filter(Boolean).join(' · ')
-  const spoken = [`Added ${count(added.length)}, ${totalText}`, needYou(waiting)].filter(Boolean).join('. ')
+  const known = alreadyInRose > 0 && `${count(alreadyInRose)} already in Rose`
+  const hasAdded = added.length > 0
+  const title = [hasAdded ? `Added ${count(added.length)}` : known, needYou(waiting)].filter(Boolean).join(' · ')
+  const detail = hasAdded
+    ? [totalText, known].filter(Boolean).join(' · ')
+    : alreadyInRose === 1
+      ? 'Rose put the message with the expense. It still counts once.'
+      : 'Rose put the messages with the expenses. Each still counts once.'
+  const spoken = [hasAdded && `Added ${count(added.length)}, ${totalText}`, known, needYou(waiting)]
+    .filter(Boolean)
+    .join('. ')
+  const undoable = added.length + alreadyInRose
 
   // When the scan ends, and again each time one is moved to review.
   useEffect(() => {
@@ -98,13 +121,13 @@ export function ScanResultView({
                 tabular
                 style={styles.totalText}
               >
-                {totalText}
+                {detail}
               </Text>
               <TextButton
                 testID='scan-result-undo'
-                label={added.length === 1 ? 'Undo' : 'Undo all'}
+                label={undoable === 1 ? 'Undo' : 'Undo all'}
                 icon={RotateCcw}
-                onPress={added.length === 1 ? onUndo : () => setIsConfirming(true)}
+                onPress={undoable === 1 ? onUndo : () => setIsConfirming(true)}
               />
             </View>
           </>
@@ -128,8 +151,12 @@ export function ScanResultView({
           setIsConfirming(false)
           onUndo()
         }}
-        title={`Undo all ${count(added.length)}?`}
-        message='They come off your totals and wait for you in the review. Rose won’t add them by itself again.'
+        title={`Undo all ${count(undoable)}?`}
+        message={
+          known
+            ? undoMessage(added.length)
+            : 'They come off your totals and wait for you in the review. Rose won’t add them by itself again.'
+        }
         confirmLabel='Undo all'
         icon={RotateCcw}
       />

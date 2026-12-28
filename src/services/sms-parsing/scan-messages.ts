@@ -1,8 +1,9 @@
 import { getDrizzleDb } from '@/services/database/db'
-import { fetchScanAdditions } from '@/services/database/transactions-repository'
+import { fetchScanAdditions, fetchScanLinks } from '@/services/database/transactions-repository'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { addableSpends, addSpends } from './addable-spends'
+import { findKnownSpends } from './known-spends'
 import { nextReadStart } from './next-read-start'
 import { fetchReviewQueue } from './review-queue'
 import { SMSPermissionService } from './sms-permission-service'
@@ -12,14 +13,18 @@ import { SmsSyncService } from './sms-sync-service'
 export interface ScanResult {
   /** How the read of the phone's messages went. `off`: Rose has no SMS access. */
   inbox: 'read' | 'failed' | 'off'
-  /** Whether it added spends without asking. They are those of LAST_ADDING_SCAN_AT then (fetchScanAdditions). */
-  hasAdded: boolean
+  /**
+   * Whether it added spends without asking, or found payments Rose already had. They are those of LAST_ADDING_SCAN_AT
+   * then (fetchScanAdditions, fetchScanLinks).
+   */
+  hasResult: boolean
 }
 
 let running: Promise<ScanResult> | undefined
 
 /**
- * Reads the phone's messages since the last scan, and adds the spends Rose is sure about. The rest waits for review.
+ * Reads the phone's messages since the last scan, links those of payments Rose already has, and adds the spends it is
+ * sure about. The rest waits for review.
  * Runs only when the user asks for it, and never asks for SMS access. A call while a scan runs joins it.
  */
 export function scanMessages(): Promise<ScanResult> {
@@ -30,16 +35,16 @@ export function scanMessages(): Promise<ScanResult> {
 }
 
 async function runScan(): Promise<ScanResult> {
-  if (!(await hasSmsAccess())) return { inbox: 'off', hasAdded: false }
+  if (!(await hasSmsAccess())) return { inbox: 'off', hasResult: false }
   try {
     await readNewMessages()
   } catch (error) {
     if (!(error instanceof SmsReadError)) throw error
     console.warn('Reading the phone’s messages failed', error)
     // Access can be taken away between the check and the read.
-    return { inbox: (await hasSmsAccess()) ? 'failed' : 'off', hasAdded: false }
+    return { inbox: (await hasSmsAccess()) ? 'failed' : 'off', hasResult: false }
   }
-  return { inbox: 'read', hasAdded: await addSureSpends() }
+  return { inbox: 'read', hasResult: await addSureSpends() }
 }
 
 async function hasSmsAccess(): Promise<boolean> {
@@ -62,32 +67,35 @@ async function readNewMessages(): Promise<void> {
   storage.set(MMKV_KEYS.SMS.LAST_READ_AT, endTimestamp)
 }
 
-// Bound parameters per insert stay well under SQLite's limit
-const INSERT_CHUNK = 50
-
 /**
- * Adds the queued spends Rose is sure about (addableSpends). What is sure is decided before the first is added, so no
- * spend is filed on the word of another in the same scan.
+ * Links the queued spends that are certainly in the ledger already (findKnownSpends), and adds those Rose is sure about
+ * (addableSpends): all of it in one write, or nothing. What is sure is decided before the first is added, so no spend is
+ * filed on the word of another in the same scan, or linked to one of them.
  *
- * A scan cut short goes on as the same scan the next time, so its result has every spend the user was not told about,
- * and none is added twice: the queue leaves out one that has its expense already.
+ * A scan cut short goes on as the same scan the next time, so its result has everything the user was not told about,
+ * and nothing is added or linked twice: the queue leaves out a message that has its expense already.
  */
 async function addSureSpends(): Promise<boolean> {
-  const db = getDrizzleDb()
   const unfinished = storage.getNumber(MMKV_KEYS.SMS.UNFINISHED_SCAN_AT)
   const scanAt = new Date(unfinished ?? newScanTime())
 
-  const toAdd = await addableSpends(await fetchReviewQueue({ exceptScan: scanAt }))
+  const queue = await fetchReviewQueue({ exceptScan: scanAt })
+  const known = await findKnownSpends(queue, scanAt)
+  const knownIds = new Set(known.map(({ spend }) => spend.smsId))
+  const toAdd = await addableSpends(queue.filter(({ smsId }) => !knownIds.has(smsId)))
 
-  // What was added before the scan was cut short is news too.
-  const hasAdded = toAdd.length > 0 || (unfinished !== undefined && (await fetchScanAdditions(db, scanAt)).length > 0)
-  if (hasAdded) storage.set(MMKV_KEYS.SMS.LAST_ADDING_SCAN_AT, scanAt.getTime())
+  // What was done before the scan was cut short is news too.
+  const hasResult = toAdd.length > 0 || known.length > 0 || (unfinished !== undefined && (await hasResultOf(scanAt)))
+  if (hasResult) storage.set(MMKV_KEYS.SMS.LAST_ADDING_SCAN_AT, scanAt.getTime())
   storage.set(MMKV_KEYS.SMS.UNFINISHED_SCAN_AT, scanAt.getTime())
-  for (let start = 0; start < toAdd.length; start += INSERT_CHUNK) {
-    await addSpends(toAdd.slice(start, start + INSERT_CHUNK), scanAt)
-  }
+  await addSpends(toAdd, { at: scanAt, known })
   storage.remove(MMKV_KEYS.SMS.UNFINISHED_SCAN_AT)
-  return hasAdded
+  return hasResult
+}
+
+async function hasResultOf(scanAt: Date): Promise<boolean> {
+  const db = getDrizzleDb()
+  return (await fetchScanAdditions(db, scanAt)).length > 0 || (await fetchScanLinks(db, scanAt)).length > 0
 }
 
 /** Now, but never the second of the scan before: the database keeps whole seconds, and the clock may be set back. */

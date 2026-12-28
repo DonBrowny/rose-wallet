@@ -1,5 +1,5 @@
-// Adding several spends of the SMS review together, and taking them back, when Android stops the app halfway: all of it
-// or nothing. It runs on the app's own Drizzle driver, whose transactions end at the first await.
+// Adding several spends of the SMS review together, linking the messages of payments Rose already has, and taking both
+// back, when Android stops the app halfway: all of it or nothing. It runs on the app's own Drizzle driver, whose transactions end at the first await.
 import * as schema from '@/db/schema'
 import { SMS_MATCH_STATUS, TRANSACTION_TYPE } from '@/db/schema'
 import { insertSmsTransactions, takeBackSpends } from '@/services/database/transactions-repository'
@@ -90,4 +90,98 @@ it.each([0, 1])('takes back none when it stops after %d of its writes, and all w
     ...IDS.map((id) => ({ id, match_status: SMS_MATCH_STATUS.Unmatched, taken_back: 1 })),
     { id: 4, match_status: SMS_MATCH_STATUS.Unmatched, taken_back: 0 },
   ])
+})
+
+// What a scan does: more spends than one statement takes, and two messages of payments that are there. Of the first one
+// everything is blank, and the second one has its own message, bank and account already.
+describe('a scan that adds and links', () => {
+  const ADDED = Array.from({ length: 60 }, (_, index) => 10 + index)
+  const scanAt = new Date(9000)
+
+  beforeEach(() => {
+    const addSms = db.prepare('INSERT INTO sms_messages (id, sender, body, date_time) VALUES (?, ?, ?, 1)')
+    for (const id of ADDED) addSms.run(id, 'x', 'x')
+    db.exec(`
+      INSERT INTO transactions (id, sms_id, amount, type, source, bank, account, created_at, updated_at) VALUES
+        (1, NULL, 345, 'debit', 'screenshot', NULL, NULL, 5, 5),
+        (2, 4, 90, 'debit', 'sms', 'Demo Bank', '0000', 6, 6);
+    `)
+  })
+
+  const everything = () => ({
+    messages: db.prepare('SELECT id, match_status, taken_back FROM sms_messages ORDER BY id').all(),
+    expenses: db.prepare('SELECT * FROM transactions ORDER BY id').all(),
+    links: db.prepare('SELECT * FROM scan_links ORDER BY sms_id').all(),
+  })
+
+  const scan = (app: ReturnType<typeof open>['app']) =>
+    insertSmsTransactions(
+      app,
+      ADDED.map((id) => ({
+        smsId: id,
+        amount: id,
+        currency: 'INR',
+        type: TRANSACTION_TYPE.Debit,
+        merchantId: 1,
+        categoryId: 1,
+        occurredAt: new Date(id * 1000),
+        source: 'sms',
+        sourceId: id,
+        addedByScanAt: scanAt,
+      })),
+      [
+        { smsId: 1, transactionId: 1, scanAt, fill: { smsId: 1, bank: 'HDFC Bank', account: '4321' } },
+        { smsId: 2, transactionId: 2, scanAt, fill: {} },
+      ]
+    )
+
+  // Two inserts and two updates of 60 and 62 rows, a link with what it fills, and a link that fills nothing.
+  const WRITES = [0, 1, 2, 3, 4, 5, 6]
+
+  it.each(WRITES)(
+    'does nothing when it stops after %d of its writes, and all when it is done again',
+    async (stopAt) => {
+      const before = everything()
+      await expect(scan(open(stopAt).app)).rejects.toThrow('killed')
+      expect(everything()).toEqual(before)
+
+      const { app, writes } = open()
+      expect(await scan(app)).toHaveLength(60)
+      expect(writes()).toBe(WRITES.length)
+      const { messages, expenses, links } = everything()
+      expect(expenses).toHaveLength(62)
+      expect(expenses[0]).toMatchObject({ sms_id: 1, bank: 'HDFC Bank', account: '4321', updated_at: 5 })
+      expect(expenses[1]).toEqual(before.expenses[1])
+      expect(links).toMatchObject([
+        { sms_id: 1, transaction_id: 1, scan_at: 9, filled: '["smsId","bank","account"]' },
+        { sms_id: 2, transaction_id: 2, scan_at: 9, filled: '[]' },
+      ])
+      expect(messages.filter(({ match_status }) => match_status === 'matched')).toHaveLength(62)
+    }
+  )
+
+  it.each([0, 1, 2, 3, 4])(
+    'takes back nothing when it stops after %d of its writes, and all when done again',
+    async (stopAt) => {
+      const before = everything()
+      const ids = await scan(open().app)
+      const done = everything()
+      await expect(takeBackSpends(open(stopAt).app, ids, [1, 2])).rejects.toThrow('killed')
+      expect(everything()).toEqual(done)
+
+      const { app, writes } = open()
+      await takeBackSpends(app, ids, [1, 2])
+      expect(writes()).toBe(5)
+      const { messages, ...ledger } = everything()
+      expect(ledger).toEqual({ expenses: before.expenses, links: [] })
+      expect(messages.filter(({ taken_back }) => taken_back === 1)).toHaveLength(62)
+      expect(messages.filter(({ match_status }) => match_status === 'matched')).toEqual([])
+    }
+  )
+
+  it('links a message again over a link that was left behind', async () => {
+    db.exec(`INSERT INTO scan_links (sms_id, transaction_id, scan_at, filled) VALUES (1, 2, 3, '["bank"]')`)
+    await scan(open().app)
+    expect(everything().links[0]).toMatchObject({ sms_id: 1, transaction_id: 1, scan_at: 9 })
+  })
 })

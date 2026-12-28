@@ -1,6 +1,7 @@
 import {
   categories,
   merchants,
+  scanLinks,
   SMS_MATCH_STATUS,
   smsMessages,
   statementImports,
@@ -27,6 +28,13 @@ import type { PastExpense } from '@/utils/expense/sure-category'
 import { and, asc, between, count, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sum, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { categoryLookColumns } from './category-look-columns'
+import {
+  insertScanLinks,
+  readScanLinks,
+  removeScanLinks,
+  type NewScanLink,
+  type ScanLink,
+} from './scan-links-repository'
 import { returnSmsToReview } from './sms-messages-repository'
 
 const DEFAULT_LIMIT = 5
@@ -81,30 +89,44 @@ export async function insertTransaction(db: AppDb, input: InsertTransactionInput
   return row.id
 }
 
+// Bound parameters per statement stay well under SQLite's limit.
+const INSERT_CHUNK = 50
+
+function inChunks<T>(items: readonly T[]): T[][] {
+  return Array.from({ length: Math.ceil(items.length / INSERT_CHUNK) }, (_, index) =>
+    items.slice(index * INSERT_CHUNK, (index + 1) * INSERT_CHUNK)
+  )
+}
+
 /**
- * Adds the spends of messages that waited for review, and takes the messages out of the queue: all of it or nothing,
- * also when the app is killed meanwhile. Resolves to the ids of the new rows.
+ * Adds the spends of messages that waited for review, links other messages to the transactions they are of, and takes
+ * all these messages out of the queue: all of it or nothing, also when the app is killed meanwhile. Resolves to the ids
+ * of the new rows.
  *
- * Expo's driver commits a transaction once its callback returns, awaited or not. So both writes are made before the
+ * Expo's driver commits a transaction once its callback returns, awaited or not. So every write is made before the
  * first await: that is what keeps them together.
  */
 export async function insertSmsTransactions(
   db: AppDb,
-  inputs: readonly (InsertTransactionInput & { smsId: number })[]
+  inputs: readonly (InsertTransactionInput & { smsId: number })[],
+  links: readonly NewScanLink[] = []
 ): Promise<number[]> {
-  if (inputs.length === 0) return []
-  const smsIds = inputs.map(({ smsId }) => smsId)
+  if (inputs.length === 0 && links.length === 0) return []
+  const smsIds = [...inputs, ...links].map(({ smsId }) => smsId)
   const [rows] = await db.transaction((tx) =>
     Promise.all([
-      tx.insert(transactions).values(inputs.map(toNewTransaction)).returning({ id: transactions.id }).all(),
-      tx
-        .update(smsMessages)
-        .set({ matchStatus: SMS_MATCH_STATUS.Matched })
-        .where(inArray(smsMessages.id, smsIds))
-        .run(),
+      Promise.all(
+        inChunks(inputs).map((chunk) =>
+          tx.insert(transactions).values(chunk.map(toNewTransaction)).returning({ id: transactions.id }).all()
+        )
+      ),
+      ...inChunks(smsIds).map((ids) =>
+        tx.update(smsMessages).set({ matchStatus: SMS_MATCH_STATUS.Matched }).where(inArray(smsMessages.id, ids)).run()
+      ),
+      ...insertScanLinks(tx, links),
     ])
   )
-  return rows.map(({ id }) => id)
+  return rows.flat().map(({ id }) => id)
 }
 
 function toNewTransaction(input: InsertTransactionInput): NewTransaction {
@@ -153,33 +175,48 @@ export async function deleteTransaction(db: AppDb, id: number): Promise<void> {
   await db.update(transactions).set({ deletedAt: now, updatedAt: now }).where(eq(transactions.id, id))
 }
 
-/** Takes expenses a scan added out of the ledger, and has their messages wait for review again (takeBackSpends). */
-export async function takeBackScanned(db: AppDb, ids: readonly number[]): Promise<void> {
+/**
+ * Takes expenses a scan added out of the ledger, takes messages it linked off theirs, and has all these messages wait
+ * for review again (takeBackSpends).
+ */
+export async function takeBackScanned(
+  db: AppDb,
+  ids: readonly number[],
+  linkedSmsIds: readonly number[] = []
+): Promise<void> {
   const scanned = await db
     .select({ id: transactions.id })
     .from(transactions)
     .where(and(inArray(transactions.id, [...ids]), isNotNull(transactions.addedByScanAt)))
   await takeBackSpends(
     db,
-    scanned.map(({ id }) => id)
+    scanned.map(({ id }) => id),
+    linkedSmsIds
   )
 }
 
 /**
- * Takes the rows of insertSmsTransactions out of the ledger again, and has their messages wait for review: all of it or
- * nothing, as there. The rows go for good: soft-deleted, saving their messages later would link them and never show.
+ * Takes back what insertSmsTransactions did, and has the messages wait for review: all of it or nothing, as there. The
+ * rows it added go for good: soft-deleted, saving their messages later would link them and never show. A transaction it
+ * linked a message to stays, and what the message filled on it is blank again.
  */
-export async function takeBackSpends(db: AppDb, ids: readonly number[]): Promise<void> {
-  if (ids.length === 0) return
+export async function takeBackSpends(
+  db: AppDb,
+  ids: readonly number[],
+  linkedSmsIds: readonly number[] = []
+): Promise<void> {
   const added = inArray(transactions.id, [...ids])
   const rows = await db.select({ smsId: transactions.smsId }).from(transactions).where(added)
+  const links = await readScanLinks(db, linkedSmsIds)
+  if (rows.length === 0 && links.length === 0) return
   await db.transaction((tx) =>
     Promise.all([
       returnSmsToReview(
         tx,
-        rows.flatMap(({ smsId }) => smsId ?? [])
+        [...rows, ...links].flatMap(({ smsId }) => smsId ?? [])
       ),
       tx.delete(transactions).where(added).run(),
+      ...removeScanLinks(tx, links),
     ])
   )
 }
@@ -314,6 +351,15 @@ export async function fetchScanAdditions(db: AppDb, scanAt: Date): Promise<Expen
     .where(and(countedExpenses(), eq(transactions.addedByScanAt, scanAt)))
     .orderBy(desc(transactions.occurredAt), desc(transactions.id))
   return rows.map(toExpense)
+}
+
+/** The messages that scan linked to a transaction Rose already had, without those of one that was deleted since. */
+export async function fetchScanLinks(db: AppDb, scanAt: Date): Promise<ScanLink[]> {
+  return db
+    .select({ smsId: scanLinks.smsId, transactionId: scanLinks.transactionId })
+    .from(scanLinks)
+    .innerJoin(transactions, eq(transactions.id, scanLinks.transactionId))
+    .where(and(eq(scanLinks.scanAt, scanAt), countedTransactions()))
 }
 
 /** The amount and category of every counted expense of these merchants, by merchant, without those `exceptScan` added. */

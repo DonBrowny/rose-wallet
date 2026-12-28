@@ -34,8 +34,10 @@ import { knownMerchant, toReviewSpend } from './to-review-spend'
 /** How long the review leads back to what the last scan added. */
 const ADDED_OFFERED_FOR = 24 * 60 * 60 * 1000
 
-/** What a scan added, then the review of the rest. */
+/** What a scan did by itself, then the review of the rest. */
 type Step = 'result' | 'review'
+
+const NOTHING_DONE: NonNullable<ReturnType<typeof useScanAdditions>['data']> = { added: [], linked: [] }
 
 /**
  * There is a result, or this screen's first read has ended without one. Not isError: a query with no result is pending
@@ -51,13 +53,13 @@ export function SmsReviewScreen() {
   const now = useToday()
   const { granted, check, allow } = useSmsAccess(now)
   const { data: queue, isLoadingError, refetch } = useSMSTransactions()
-  const { status, hasAdded } = useScanStore()
+  const { status, hasResult } = useScanStore()
   const scan = useScanMessages()
   const additions = useScanAdditions()
   const { data: skipped = [] } = useSkippedSpends()
   const takeBack = useTakeBackScanned()
-  // The steps opened here, the last one in view. With none, the screen shows how the scan went: the result when it added
-  // spends, else the review.
+  // The steps opened here, the last one in view. With none, the screen shows how the scan went: the result when it did
+  // something by itself, else the review.
   const [steps, setSteps] = useState<Step[]>([])
   const { data: formats } = useMessageFormats()
   const merchants = useKnownMerchants()
@@ -75,9 +77,13 @@ export function SmsReviewScreen() {
   const [sameAs, setSameAs] = useState<Record<string, number>>({})
   const undoToast = useRef<number | undefined>(undefined)
 
-  const added = additions.data ?? []
-  const step: Step = added.length === 0 ? 'review' : (steps.at(-1) ?? (hasAdded ? 'result' : 'review'))
-  const canStepBack = added.length > 0 && steps.length > 0
+  const { added, linked } = additions.data ?? NOTHING_DONE
+  const linkedSmsIds = linked.map(({ smsId }) => smsId)
+  // Two messages can be of one payment.
+  const alreadyInRose = new Set(linked.map(({ transactionId }) => transactionId)).size
+  const isThereResult = added.length > 0 || alreadyInRose > 0
+  const step: Step = !isThereResult ? 'review' : (steps.at(-1) ?? (hasResult ? 'result' : 'review'))
+  const canStepBack = isThereResult && steps.length > 0
 
   // Undo works only while this screen is open, and so does how the scan went.
   useEffect(
@@ -290,7 +296,7 @@ export function SmsReviewScreen() {
   // Without the category list every spend would be filed under Other, so there is no card before there is one. The
   // merchants Rose knows and the last uses only suggest: a card goes without them once reading them has failed here.
   // The result is one step back when the review was opened from it. Otherwise a scan stays in reach for a day.
-  const canOfferAdded = added.length > 0 && !canStepBack && now.getTime() - (additions.scanAt ?? 0) < ADDED_OFFERED_FOR
+  const canOfferAdded = isThereResult && !canStepBack && now.getTime() - (additions.scanAt ?? 0) < ADDED_OFFERED_FOR
   const isReady =
     queue &&
     status !== 'running' &&
@@ -304,11 +310,17 @@ export function SmsReviewScreen() {
     return (
       <ScanResultView
         added={added}
+        alreadyInRose={alreadyInRose}
         waiting={queue.length}
         now={now}
         onOpenExpense={(id) => router.push({ pathname: '/(shared)/expense/[id]', params: { id } })}
         onMoveToReview={(id) => takeBack([id])}
-        onUndo={() => takeBack(added.map(({ id }) => id))}
+        onUndo={() =>
+          takeBack(
+            added.map(({ id }) => id),
+            linkedSmsIds
+          )
+        }
         onReview={() => open('review')}
         onDone={() => router.back()}
         onBack={canStepBack ? stepBack : () => router.back()}
@@ -360,7 +372,11 @@ export function SmsReviewScreen() {
       onScan={scanAgain}
       added={
         canOfferAdded
-          ? { count: added.length, total: added.reduce((total, { amount }) => total + amount, 0) }
+          ? {
+              count: added.length,
+              total: added.reduce((total, { amount }) => total + amount, 0),
+              alreadyInRose,
+            }
           : undefined
       }
       onOpenAdded={() => open('result')}

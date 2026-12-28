@@ -265,7 +265,7 @@ describe('adding what is offered', () => {
     expect(await ledger()).toEqual(before)
     expect(await waiting()).toEqual([480, 284, 271, 263])
     expect(await offer()).toBeNull()
-    expect(await scanMessages()).toEqual({ inbox: 'read', hasAdded: false })
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: false })
   })
 
   it('leaves an expense alone that was added before it', async () => {

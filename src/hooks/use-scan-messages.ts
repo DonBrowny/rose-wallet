@@ -9,11 +9,11 @@ import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
 interface ScanState {
   /** `idle`: no scan since the review was last closed. Then how it went; `failed` too when it could not be saved. */
   status: 'idle' | 'running' | ScanResult['inbox']
-  /** The scan added spends without asking (useScanAdditions). */
-  hasAdded: boolean
+  /** The scan added spends without asking, or found payments Rose already had (useScanAdditions). */
+  hasResult: boolean
 }
 
-const IDLE: ScanState = { status: 'idle', hasAdded: false }
+const IDLE: ScanState = { status: 'idle', hasResult: false }
 
 /** The scan outlives the screen that starts it: Home and All expenses do, and the review shows it. */
 export const useScanStore = create<ScanState>(() => IDLE)
@@ -29,11 +29,11 @@ export function useScanMessages(): () => Promise<void> {
 
   return useCallback(async () => {
     if (useScanStore.getState().status === 'running') return
-    useScanStore.setState({ status: 'running', hasAdded: false })
-    let result: ScanResult = { inbox: 'failed', hasAdded: false }
+    useScanStore.setState({ status: 'running', hasResult: false })
+    let result: ScanResult = { inbox: 'failed', hasResult: false }
     try {
       result = await scanMessages()
-      if (result.hasAdded) invalidateExpenseQueries(queryClient)
+      if (result.hasResult) invalidateExpenseQueries(queryClient)
     } catch (error) {
       console.warn('The scan of the phone’s messages failed', error)
       // It may have added some before it failed.
@@ -43,6 +43,6 @@ export function useScanMessages(): () => Promise<void> {
       queryClient.invalidateQueries({ queryKey: [SMS_TRANSACTIONS_QUERY_KEY] }),
       queryClient.invalidateQueries({ queryKey: SCAN_ADDITIONS_QUERY_KEY }),
     ])
-    useScanStore.setState({ status: result.inbox, hasAdded: result.hasAdded })
+    useScanStore.setState({ status: result.inbox, hasResult: result.hasResult })
   }, [queryClient])
 }

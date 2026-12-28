@@ -3,6 +3,7 @@ import {
   merchantAliases,
   merchantCategoryGroups,
   merchants,
+  screenshots,
   statementImports,
   TRANSACTION_TYPE,
   transactions,
@@ -179,6 +180,37 @@ describe('importStatement', () => {
       expect(april).toMatchObject({ kind: 'insert', merchantId: dairy.merchantId, categoryId: groceries })
       expect(second.uncategorizedMerchants.map((m) => m.name)).toEqual(['River Cafe'])
     })
+  })
+
+  it('links its row to an expense that a screenshot brought, which keeps its values and its screenshot', async () => {
+    const [{ id }] = await db
+      .insert(transactions)
+      .values({
+        amount: 120,
+        type: TRANSACTION_TYPE.Debit,
+        source: 'screenshot',
+        merchantId: await addMerchant('Milk'),
+        categoryId: await addCategory('Groceries'),
+        occurredAt: new Date(2026, 2, 2, 18, 40),
+        refNumber: '412345678901',
+      })
+      .returning()
+    const box = { x: 0, y: 0, width: 1, height: 1 }
+    await db
+      .insert(screenshots)
+      .values({ transactionId: id, file: 'a', width: 1, height: 1, crop: box, marks: {}, reading: '', app: 'gpay' })
+    const [before] = await allTransactions()
+
+    const report = await importStatement(db, MARCH, OPTIONS)
+    expect(report).toMatchObject({ inserted: 4, duplicates: { ref: 1 } })
+    const [after, ...others] = await allTransactions()
+    expect(others).toHaveLength(4)
+    const { updatedAt } = after
+    expect(after).toEqual({ ...before, bank: 'Example Bank', account: '4321', updatedAt })
+
+    await undoStatementImport(db, report.importId)
+    expect(await allTransactions()).toEqual([after])
+    expect(await db.select().from(screenshots)).toMatchObject([{ transactionId: id, file: 'a' }])
   })
 
   describe('written rows', () => {
