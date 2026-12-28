@@ -4,7 +4,7 @@ import { ImageReadError } from '@/services/image-reader/image-read-error'
 import { readText, shrinkImage } from '@/services/image-reader/image-reader'
 import type { ImageReadErrorCode, ReadImage } from '@/types/read-image'
 import { murmurHash32 } from '@/utils/hash/murmur32'
-import { File, Paths } from 'expo-file-system'
+import { Directory, File, Paths } from 'expo-file-system'
 
 /** In the app's cache: where `pnpm device:read-image` puts an image, and finds what was read. */
 export const READ_IMAGE_FOLDER = 'read-image'
@@ -23,7 +23,7 @@ export interface ImageReading {
   copy?: { width: number; height: number; lines: number }
 }
 
-/** Short, and another one when a character or a pixel of a box differs. A flow compares two reads with it. */
+/** Short, and another one when a character, a pixel of a box or a confidence differs. A flow compares two reads with it. */
 export function readingMark(image: ReadImage): string {
   return murmurHash32(JSON.stringify(image))
 }
@@ -36,6 +36,17 @@ async function readCopy(uri: string): Promise<ImageReading['copy']> {
   } finally {
     new File(`file://${path}`).delete()
   }
+}
+
+/** How many smaller copies are left in the cache. The module empties the folder when the app starts. */
+export function copiesLeft(): number {
+  const folder = new Directory(Paths.cache, 'image-copies')
+  return folder.exists ? folder.list().length : 0
+}
+
+/** Makes a smaller copy and leaves it, as an app that is ended before it takes the copy does. */
+export async function leaveCopy(uri: string): Promise<void> {
+  await shrinkImage(uri, COPY_WIDTH)
 }
 
 /** Reads an image, and a smaller copy of it. A named error is a result; anything else is a bug, and is thrown. */

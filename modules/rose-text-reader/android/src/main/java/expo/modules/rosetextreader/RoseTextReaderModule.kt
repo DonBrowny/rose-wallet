@@ -14,19 +14,22 @@ import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 /** ML Kit takes no image that is smaller than this on a side. There is no text to read in one. */
 private const val MIN_SIDE = 32
 
 private const val JPEG_QUALITY = 85
 
-/** In the app's cache. Whoever asks for a copy moves it or deletes it. */
+/** In the app's cache. Whoever asks for a copy moves it or deletes it; each start of the app empties the folder. */
 private const val COPIES_FOLDER = "image-copies"
 
 /** Reads the text of an image on the phone, with ML Kit's model for Latin script, which is inside the app. */
@@ -42,7 +45,7 @@ class RoseTextReaderModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("RoseTextReader")
 
-    // The image's size, and each line that was read with its words. Boxes are in pixels of the image, upright. The
+    // The image's size, and each line that was read with its words, and their characters. Boxes are in pixels of the image, upright. The
     // lines come in ML Kit's order: src/services/image-reader puts them from top to bottom.
     AsyncFunction("readText") Coroutine { path: String ->
       withContext(oneAtATime) { orReject { readText(fileOf(path)) } }
@@ -51,6 +54,12 @@ class RoseTextReaderModule : Module() {
     // A JPEG copy, no wider than maxWidth, in the app's cache.
     AsyncFunction("shrinkImage") Coroutine { path: String, maxWidth: Int ->
       withContext(oneAtATime) { orReject { shrinkImage(fileOf(path), maxWidth) } }
+    }
+
+    // A copy that nobody took, because the app was ended first, would stay for good: a receipt that can be read. On the
+    // same lane as the reads, so it is done before the first new copy is made.
+    OnCreate {
+      CoroutineScope(oneAtATime).launch { copiesFolder().deleteRecursively() }
     }
 
     OnDestroy {
@@ -68,11 +77,11 @@ class RoseTextReaderModule : Module() {
         "height" to image.height,
         "lines" to lines.map { line ->
           val lineBox = line.boundingBox ?: throw IllegalStateException("A line has no box")
-          mapOf(
-            "text" to line.text,
-            "box" to toImage.box(lineBox),
+          part(line.text, toImage.box(lineBox), line.confidence) + mapOf(
             "words" to line.elements.map { word ->
-              mapOf("text" to word.text, "box" to toImage.box(word.boundingBox ?: lineBox))
+              val wordBox = word.boundingBox ?: throw IllegalStateException("A word has no box")
+              part(word.text, toImage.box(wordBox), word.confidence) +
+                mapOf("characters" to charactersOf(word, toImage))
             }
           )
         }
@@ -82,14 +91,23 @@ class RoseTextReaderModule : Module() {
     }
   }
 
+  /** None when one of them has no box: a place that is made up would say something wrong about the others. */
+  private fun charactersOf(word: Text.Element, toImage: Scale): List<Map<String, Any>> {
+    val characters = word.symbols.mapNotNull { character ->
+      character.boundingBox?.let { part(character.text, toImage.box(it), character.confidence) }
+    }
+    return if (characters.size == word.symbols.size) characters else emptyList()
+  }
+
   private fun linesOf(bitmap: Bitmap): List<Text.Line> =
     Tasks.await(recognizer.value.process(InputImage.fromBitmap(bitmap, 0))).textBlocks.flatMap { it.lines }
+
+  private fun copiesFolder() = File(context.cacheDir, COPIES_FOLDER)
 
   private fun shrinkImage(file: File, maxWidth: Int): Map<String, Any> {
     require(maxWidth > 0) { "maxWidth must be above 0" }
     val image = openImage(file, maxWidth)
-    val folder = File(context.cacheDir, COPIES_FOLDER).apply { mkdirs() }
-    val copy = File(folder, "${UUID.randomUUID()}.jpg")
+    val copy = File(copiesFolder().apply { mkdirs() }, "${UUID.randomUUID()}.jpg")
     try {
       val isWritten = copy.outputStream().use { image.bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
       check(isWritten) { "The copy was not written" }
@@ -102,6 +120,15 @@ class RoseTextReaderModule : Module() {
     }
   }
 }
+
+/** A text, where it is and how sure ML Kit is of it: 0 is how ML Kit says that it does not know. */
+private fun part(text: String, box: Map<String, Int>, confidence: Float): Map<String, Any> {
+  val part = mapOf("text" to text, "box" to box)
+  return if (confidence > 0) part + ("confidence" to inThousandths(confidence)) else part
+}
+
+/** More digits than that say nothing. A small one stays above 0. */
+private fun inThousandths(confidence: Float): Double = (confidence * 1000).roundToInt().coerceAtLeast(1) / 1000.0
 
 /** From pixels of the opened image to pixels of the file's image. Rounded outwards, and never outside the image. */
 private class Scale(private val image: OpenImage) {

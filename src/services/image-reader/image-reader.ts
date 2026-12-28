@@ -1,4 +1,4 @@
-import type { ImageBox, ImageCopy, ImageLine, ReadImage } from '@/types/read-image'
+import type { ImageBox, ImageCopy, ImageLine, ImageWord, ReadImage } from '@/types/read-image'
 import { requireOptionalNativeModule } from 'expo'
 import { ImageReadError } from './image-read-error'
 import { orderLines } from './order-lines'
@@ -40,13 +40,18 @@ function covering(boxes: readonly ImageBox[]): ImageBox {
   }
 }
 
+function coveringItsCharacters(word: ImageWord): ImageWord {
+  return { ...word, box: covering([word.box, ...word.characters.map((character) => character.box)]) }
+}
+
 function coveringItsWords(line: ImageLine): ImageLine {
-  return { ...line, box: covering([line.box, ...line.words.map((word) => word.box)]) }
+  const words = line.words.map(coveringItsCharacters)
+  return { ...line, words, box: covering([line.box, ...words.map((word) => word.box)]) }
 }
 
 /**
- * The text of an image, read on the phone (modules/rose-text-reader), with the place of each line and word. `path` is
- * a file in the app's own storage, as a path or a file:// address. It gives everything or throws an ImageReadError; an
+ * The text of an image, read on the phone (modules/rose-text-reader), with the place of each line, word and
+ * character, and how sure the model is of each. `path` is a file in the app's own storage, as a path or a file:// address. It gives everything or throws an ImageReadError; an
  * image without text is a read with no lines. Latin script only.
  */
 export async function readText(path: string): Promise<ReadImage> {

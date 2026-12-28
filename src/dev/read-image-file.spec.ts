@@ -1,12 +1,24 @@
 import { ImageReadError } from '@/services/image-reader/image-read-error'
 import { readText, shrinkImage } from '@/services/image-reader/image-reader'
-import { readImageFile, readImageOfRun, readingMark } from './read-image-file'
+import { copiesLeft, leaveCopy, readImageFile, readImageOfRun, readingMark } from './read-image-file'
 
 jest.mock('@/services/image-reader/image-reader')
 
 const mockFiles = new Map<string, string>()
 jest.mock('expo-file-system', () => ({
   Paths: { cache: 'file:///cache' },
+  Directory: class {
+    uri: string
+    constructor(...parts: string[]) {
+      this.uri = parts.join('/')
+    }
+    list() {
+      return [...mockFiles.keys()].filter((uri) => uri.startsWith(`${this.uri}/`))
+    }
+    get exists() {
+      return this.list().length > 0
+    }
+  },
   File: class {
     uri: string
     constructor(...parts: string[]) {
@@ -24,7 +36,11 @@ jest.mock('expo-file-system', () => ({
 
 const COPY = '/cache/image-copies/copy.jpg'
 const box = { x: 1, y: 2, width: 3, height: 4 }
-const image = { width: 1080, height: 2400, lines: [{ text: 'Paid', box, words: [{ text: 'Paid', box }] }] }
+const image = {
+  width: 1080,
+  height: 2400,
+  lines: [{ text: 'Paid', box, words: [{ text: 'Paid', box, characters: [{ text: 'P', box }] }] }],
+}
 
 beforeEach(() => {
   mockFiles.clear()
@@ -59,6 +75,12 @@ describe('readImageFile', () => {
   })
 })
 
+it('counts the copies that nobody took', async () => {
+  expect(copiesLeft()).toBe(0)
+  await leaveCopy('file:///a.png')
+  expect(copiesLeft()).toBe(1)
+})
+
 describe('readImageOfRun', () => {
   it('writes what was read beside the image', async () => {
     const reading = await readImageOfRun('run-1')
@@ -72,8 +94,11 @@ describe('readImageOfRun', () => {
   })
 })
 
-it('marks two reads apart when one pixel differs', () => {
+it('marks two reads apart when one pixel or one confidence differs', () => {
+  const word = image.lines[0].words[0]
+  const lessSure = { ...word, characters: [{ ...word.characters[0], confidence: 0.4 }] }
   const moved = { ...image, lines: [{ ...image.lines[0], box: { ...box, x: 2 } }] }
   expect(readingMark(image)).toBe(readingMark(structuredClone(image)))
   expect(readingMark(image)).not.toBe(readingMark(moved))
+  expect(readingMark(image)).not.toBe(readingMark({ ...image, lines: [{ ...image.lines[0], words: [lessSure] }] }))
 })

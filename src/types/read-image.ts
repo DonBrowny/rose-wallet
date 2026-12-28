@@ -6,12 +6,32 @@ export interface ImageBox {
   height: number
 }
 
-export interface ImageWord {
+/** How sure the model is of a text, above 0 and up to 1. Absent when it does not say: that is not a low one. */
+interface WithConfidence {
+  confidence?: number
+}
+
+export interface ImageCharacter extends WithConfidence {
   text: string
   box: ImageBox
 }
 
-export interface ImageLine {
+export interface ImageWord extends WithConfidence {
+  text: string
+  /**
+   * Covers the boxes of all its characters, and not always all of the word: the first letter can be outside it. Add a
+   * margin of a letter before you mark or crop it. It can also be too wide: a sign that was left out can still be inside
+   * it.
+   */
+  box: ImageBox
+  /**
+   * From left to right. Their places inside the word are the model's estimate, up to half a letter off. Empty when the
+   * model does not say where each one is.
+   */
+  characters: ImageCharacter[]
+}
+
+export interface ImageLine extends WithConfidence {
   text: string
   /** Covers the boxes of all its words. */
   box: ImageBox

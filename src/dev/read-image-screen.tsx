@@ -6,15 +6,15 @@ import { File } from 'expo-file-system'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { readImageFile, readImageOfRun, readingMark, type ImageReading } from './read-image-file'
+import { copiesLeft, leaveCopy, readImageFile, readImageOfRun, readingMark, type ImageReading } from './read-image-file'
 
-async function pickAndRead(): Promise<ImageReading | null> {
+async function pickAnd<T>(work: (uri: string) => Promise<T>): Promise<T | null> {
   // The copy is in the app's own storage, as a shared image will be.
   const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true })
   if (picked.canceled) return null
   const { uri } = picked.assets[0]
   try {
-    return await readImageFile(uri)
+    return await work(uri)
   } finally {
     new File(uri).delete()
   }
@@ -24,6 +24,7 @@ async function pickAndRead(): Promise<ImageReading | null> {
 export function ReadImageScreen({ run }: { run?: string }) {
   const [reading, setReading] = useState<ImageReading | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const [copies, setCopies] = useState(copiesLeft)
 
   const show = useCallback((work: Promise<ImageReading | null>) => {
     work.then(setReading, (error: Error) => setProblem(error.message))
@@ -36,7 +37,14 @@ export function ReadImageScreen({ run }: { run?: string }) {
   function choose() {
     setReading(null)
     setProblem(null)
-    show(pickAndRead())
+    show(pickAnd(readImageFile))
+  }
+
+  function chooseAndLeaveCopy() {
+    pickAnd(leaveCopy).then(
+      () => setCopies(copiesLeft()),
+      (error: Error) => setProblem(error.message)
+    )
   }
 
   return (
@@ -50,6 +58,13 @@ export function ReadImageScreen({ run }: { run?: string }) {
         onPress={choose}
         testID='read-image-choose'
       />
+      <Button
+        label='Choose an image and leave its copy'
+        kind='secondary'
+        onPress={chooseAndLeaveCopy}
+        testID='read-image-leave-copy'
+      />
+      <Text testID='read-image-copies'>{`Copies left: ${copies}`}</Text>
       {problem && <Text testID='read-image-problem'>{problem}</Text>}
       {reading && <Reading reading={reading} />}
     </ScrollView>

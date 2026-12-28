@@ -13,6 +13,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import androidx.annotation.RequiresApi
+import java.io.EOFException
 import java.io.File
 import java.io.FileNotFoundException
 import kotlin.math.max
@@ -83,11 +84,12 @@ private fun inPlainPixels(bitmap: Bitmap): Bitmap {
   return plain
 }
 
-/** ImageDecoder came with Android 9. The older way turns no photo upright, and takes a file that ends too early. */
+/** ImageDecoder came with Android 9. The older way turns no photo upright, and opens a file that ends too early. */
 private fun decodeBeforeAndroid9(file: File, maxWidth: Int): OpenImage {
   val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
   BitmapFactory.decodeFile(file.path, size)
   if (size.outWidth <= 0 || size.outHeight <= 0) throw NotAnImageException()
+  if (!hasItsEnd(file)) throw EOFException("The file ends too early")
 
   val turned = when (ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
     ExifInterface.ORIENTATION_ROTATE_90 -> 90
@@ -100,10 +102,10 @@ private fun decodeBeforeAndroid9(file: File, maxWidth: Int): OpenImage {
   val height = if (isOnItsSide) size.outWidth else size.outHeight
   val scale = scaleFor(width, height, maxWidth)
 
-  // Opened at a half, a quarter… first, so that the full size is never in memory, then at the exact size.
+  // A large one is opened at a half, a quarter… first, then brought to the exact size. Both are in memory for a moment.
   val options = BitmapFactory.Options().apply {
     inMutable = true
-    inSampleSize = Integer.highestOneBit(max(1, (1 / scale).toInt()))
+    inSampleSize = sampleSizeFor(width, height, scale)
   }
   val opened = BitmapFactory.decodeFile(file.path, options) ?: throw IllegalStateException("The image was not opened")
   Canvas(opened).drawColor(Color.WHITE, PorterDuff.Mode.DST_OVER)

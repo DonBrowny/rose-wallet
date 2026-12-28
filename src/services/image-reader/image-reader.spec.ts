@@ -19,7 +19,7 @@ const nativeError = (code: string) => Object.assign(new Error('from Android'), {
 describe('readText', () => {
   it('gives the size of the image and its lines from top to bottom', async () => {
     const box = (y: number) => ({ x: 10, y, width: 100, height: 40 })
-    const line = (text: string, y: number) => ({ text, box: box(y), words: [{ text, box: box(y) }] })
+    const line = (text: string, y: number) => ({ text, box: box(y), words: [{ text, box: box(y), characters: [] }] })
     native.readText.mockResolvedValue({ width: 1080, height: 2400, lines: [line('Completed', 900), line('Paid', 100)] })
 
     expect(await readText(PATH)).toEqual({
@@ -33,8 +33,8 @@ describe('readText', () => {
 
   it('widens the box of a line to cover its words', async () => {
     const words = [
-      { text: 'To', box: { x: 95, y: 104, width: 40, height: 30 } },
-      { text: 'Blue', box: { x: 150, y: 98, width: 80, height: 45 } },
+      { text: 'To', box: { x: 95, y: 104, width: 40, height: 30 }, characters: [] },
+      { text: 'Blue', box: { x: 150, y: 98, width: 80, height: 45 }, characters: [] },
     ]
     const box = { x: 100, y: 100, width: 120, height: 40 }
     native.readText.mockResolvedValue({ width: 1080, height: 2400, lines: [{ text: 'To Blue', box, words }] })
@@ -44,6 +44,50 @@ describe('readText', () => {
       box: { x: 95, y: 98, width: 135, height: 45 },
       words,
     })
+  })
+
+  it('widens the box of a word, and so of its line, to cover its characters', async () => {
+    const characters = [
+      { text: '4', box: { x: 98, y: 100, width: 20, height: 40 }, confidence: 0.98 },
+      { text: '5', box: { x: 120, y: 100, width: 24, height: 44 }, confidence: 0.97 },
+    ]
+    const box = { x: 100, y: 100, width: 40, height: 40 }
+    const line = { text: '45', box, words: [{ text: '45', box, characters }] }
+    native.readText.mockResolvedValue({ width: 1080, height: 2400, lines: [line] })
+
+    const covering = { x: 98, y: 100, width: 46, height: 44 }
+    expect((await readText(PATH)).lines[0]).toEqual({
+      text: '45',
+      box: covering,
+      words: [{ text: '45', box: covering, characters }],
+    })
+  })
+
+  it('leaves a word wider than its characters: a sign that was left out is at its start', async () => {
+    const characters = [{ text: '4', box: { x: 160, y: 100, width: 20, height: 40 } }]
+    const box = { x: 100, y: 100, width: 80, height: 40 }
+    native.readText.mockResolvedValue({
+      width: 1080,
+      height: 2400,
+      lines: [{ text: '4', box, words: [{ text: '4', box, characters }] }],
+    })
+
+    expect((await readText(PATH)).lines[0].words[0].box).toEqual(box)
+  })
+
+  it('passes on how sure the model is, and leaves it absent where the model does not say', async () => {
+    const box = { x: 100, y: 100, width: 40, height: 40 }
+    const word = { text: '4', box, confidence: 0.41, characters: [{ text: '4', box, confidence: 0.12 }] }
+    const lines = [
+      { text: '4', box, confidence: 0.4, words: [word] },
+      { text: '4', box: { ...box, y: 200 }, words: [{ text: '4', box: { ...box, y: 200 }, characters: [] }] },
+    ]
+    native.readText.mockResolvedValue({ width: 1080, height: 2400, lines })
+
+    const read = await readText(PATH)
+    expect(read.lines).toEqual(lines)
+    expect(read.lines[1]).not.toHaveProperty('confidence')
+    expect(read.lines[1].words[0]).not.toHaveProperty('confidence')
   })
 
   it('takes an image without text as a good read', async () => {
