@@ -1,5 +1,5 @@
 # Screen test of the made-up receipts (#216), for the flows that need one with today's date: the link draws Google
-# Pay's or BHIM's layout, all of it on one screen, the runner takes a picture of it, and shares that over another app.
+# Pay's or BHIM's layout, all of it on one screen, the runner takes a picture of it, and shares that over another app. Rose reads what was drawn.
 #
 #   pnpm test:screens share-receipt
 #
@@ -43,13 +43,17 @@ tags:
       SHARE_URL: ${SHARE_URL}
 - takeScreenshot: 'share-receipt-bhim'
 - runFlow: _share-other-app.yaml
-- runScript:
-    file: ../common/share.js
+- runFlow:
+    file: _share-image.yaml
     env:
-      DO: share
       FILE: screen
+      TITLE: 'Check and add'
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
+# What is drawn is what is read.
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹480.50, Book Nook'
+- takeScreenshot: 'share-receipt-read'
 - tapOn: 'Cancel'
 - runFlow:
     file: _share-closed.yaml

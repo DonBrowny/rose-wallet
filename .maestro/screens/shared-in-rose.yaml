@@ -1,0 +1,42 @@
+# Screen test of a payment that an SMS brought before (#220): the expense has the same reference and amount, so the
+# screenshot joins it and nothing is added. Undo takes it off again, and the next share finds the expense without one.
+#
+#   pnpm test:screens shared-in-rose
+#
+# seed: shared-payments changes-data
+# share: rose-test-gpay-business.png
+appId: com.rosewallet.app
+name: Share a payment that is in Rose
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-gpay-business.png
+      TITLE: 'Already in Rose'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'The bank.s SMS brought this payment\. The screenshot is now with it, and it still counts once\.'
+- assertVisible: 'Book House, ₹45, Read from SMS, .*'
+- assertVisible: 'Added to this expense: SUNRISE PAPER BOOK HOUSE, ₹45, .*Kept encrypted on this phone'
+- takeScreenshot: 'shared-in-rose'
+- tapOn: 'Undo'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-gpay-business.png
+      TITLE: 'Already in Rose'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'The bank.s SMS brought this payment\..*'
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

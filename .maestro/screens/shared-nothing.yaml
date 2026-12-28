@@ -1,0 +1,84 @@
+# Screen test of what is no expense (#220): a payment that failed, which can be added anyway, an image without a payment,
+# and one that ends too early to be read. Nothing of them is kept.
+#
+#   pnpm test:screens shared-nothing
+#
+# seed: shared-payments changes-data
+# share: screen,plain-image.png,rose-test-cut-short.png
+appId: com.rosewallet.app
+name: Share what is no expense
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: gpay
+      LINK: 'to=Happy%20Tails&amount=75&status=Failed&ref=612345678906'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Nothing to add'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'This payment failed, so Rose didn.t count it\. The screenshot wasn.t kept\.'
+- assertVisible:
+    id: 'screenshot-read-part-mark-status'
+- assertNotVisible:
+    id: 'screenshot-read-part-mark-amount'
+- takeScreenshot: 'shared-nothing-failed'
+- tapOn: 'Close'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Nothing to add'
+      SHARE_URL: ${SHARE_URL}
+- tapOn: 'Add anyway'
+- extendedWaitUntil:
+    visible: 'Check and add'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-merchant'
+    text: 'Happy Tails'
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: plain-image.png
+      TITLE: 'Nothing to add'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'Rose found no payment in this image\. The image wasn.t kept\.'
+- assertNotVisible: 'Add anyway'
+- tapOn: 'Close'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-cut-short.png
+      TITLE: 'Nothing to add'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'Rose couldn.t read this image, so it wasn.t kept\. Try sharing the payment again\.'
+- takeScreenshot: 'shared-nothing-unreadable'
+- tapOn: 'Close'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

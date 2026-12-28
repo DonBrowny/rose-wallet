@@ -1,0 +1,87 @@
+# Screen test of a payment that may be an expense the user typed today, or one they deleted (#220): nothing is saved
+# before the answer. Same expense joins it. A deleted one can stay deleted; Add as new goes on to Check and add.
+#
+#   pnpm test:screens shared-recorded
+#
+# seed: shared-payments changes-data
+# share: screen
+appId: com.rosewallet.app
+name: Share a payment that may be in Rose
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: bhim
+      LINK: 'to=Happy%20Tails&amount=480&ref=612345678903'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Already recorded\?'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'This screenshot: Happy Tails, ₹480, .*9:12 AM'
+- assertVisible: 'In Rose: Dog food, ₹480, .*Typed in'
+- assertVisible: 'Same expense keeps “Dog food” under Pets, and adds the screenshot to it\.'
+- takeScreenshot: 'shared-recorded'
+- tapOn: 'Same expense'
+- extendedWaitUntil:
+    visible: 'Already in Rose'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'You typed this payment in\. The screenshot is now with it, and it still counts once\.'
+- assertVisible: 'Dog food, ₹480, Typed in, Today'
+- takeScreenshot: 'shared-recorded-same'
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: bhim
+      LINK: 'to=Happy%20Tails&amount=260&ref=612345678904'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Already recorded\?'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'Deleted in Rose: Old toys, ₹260, .*'
+- tapOn: 'Leave it deleted'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Already recorded\?'
+      SHARE_URL: ${SHARE_URL}
+- tapOn: 'Add as new'
+- extendedWaitUntil:
+    visible: 'Check and add'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Add'
+- extendedWaitUntil:
+    visible: 'Added'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Category, Uncategorized'
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

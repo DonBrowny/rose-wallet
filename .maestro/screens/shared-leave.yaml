@@ -1,0 +1,57 @@
+# Screen test of leaving while Rose reads a payment it would add by itself (#220): Back right after the share, and then
+# Rose killed and started by a share, left for the home screen. Nothing is added: the last share still finds nothing of
+# it in Rose, and adds it.
+#
+#   pnpm test:screens shared-leave
+#
+# seed: shared-payments changes-data
+# share: rose-test-gpay-person.png
+appId: com.rosewallet.app
+name: Leave while Rose reads a payment
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: rose-test-gpay-person.png
+      BACK_AT_ONCE: 'true'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: rose-test-gpay-person.png
+      COLD: 'true'
+      SHARE_URL: ${SHARE_URL}
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: 'screenshot-sheet'
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 0}
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-gpay-person.png
+      TITLE: 'Added'
+      SHARE_URL: ${SHARE_URL}
+- tapOn: 'Undo'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

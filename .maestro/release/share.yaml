@@ -1,12 +1,14 @@
-# The share sheet on a release build (#216): over the other app, also when the share starts Rose, and Back closes it.
+# The share sheet on a release build (#216, #220): over the other app, also when the share starts Rose. The receipt is read,
+# which once failed in a release build only (R8 stripped what ML Kit needs), added with its screenshot, and taken back.
 #
 # Not run by `pnpm test:screens`. Before it, on the Pixel_9:
 #   1. build and install a release APK without a store profile (they leave the share activity out until #222):
 #        npx expo prebuild --platform android --clean
 #        cd android && ./gradlew :app:assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
-#   2. put a made-up image among the phone's pictures, find its id, open another app, and share the image with Rose:
-#        adb push .maestro/files/screenshots/plain-image.png /sdcard/Pictures/
-#        adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/plain-image.png
+#   2. set Rose up: MAESTRO_CLI_NO_ANALYTICS=1 maestro test .maestro/release/_onboard.yaml
+#   3. put a made-up receipt among the phone's pictures, find its id, open another app, and share the image with Rose:
+#        adb push .maestro/files/screenshots/rose-test-bhim-person.png /sdcard/Pictures/
+#        adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/rose-test-bhim-person.png
 #        adb shell content query --uri content://media/external/images/media --projection _id:_data
 #        adb shell am force-stop com.rosewallet.app; adb shell am start -a android.settings.SETTINGS
 #        adb shell am start -a android.intent.action.SEND -t image/png -d <uri> --eu android.intent.extra.STREAM <uri> \
@@ -14,21 +16,32 @@
 #      <uri> is content://media/external/images/media/<id>.
 # Then: MAESTRO_CLI_NO_ANALYTICS=1 maestro test .maestro/release/share.yaml
 # How long it took: adb logcat -d | grep -E 'Displayed|Fully drawn'. The first is the scrim, the second the sheet.
+# Afterwards delete the image from the phone's pictures.
 appId: com.rosewallet.app
-name: Share sheet of a release build
+name: Share a receipt with a release build
 tags:
   - release
 ---
 - extendedWaitUntil:
-    visible:
-      id: 'share-entry-sheet'
+    visible: 'Check and add'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹315, Raghunathan'
+- takeScreenshot: release-share-check
+- tapOn: 'Add'
+- extendedWaitUntil:
+    visible: 'Added'
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 3000
-- takeScreenshot: release-share-sheet
-- back
+- assertVisible: 'Read from this screenshot: Raghunathan, ₹315, .*Kept encrypted on this phone'
+- takeScreenshot: release-share-added
+- tapOn: 'Undo'
 - extendedWaitUntil:
     notVisible:
-      id: 'share-entry-sheet'
+      id: 'screenshot-sheet'
     timeout: 10000
 - assertVisible: 'Search settings'

@@ -1,0 +1,16 @@
+# Shares FILE over another app, and waits until the sheet says TITLE of it.
+appId: com.rosewallet.app
+name: Share a payment
+# FILE, TITLE and SHARE_URL come from runFlow's env.
+---
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: ${FILE}
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible: '${TITLE}'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000

@@ -1,0 +1,10 @@
+# From a fresh install of a release build to Home. For share.yaml, which needs Rose to be set up.
+appId: com.rosewallet.app
+name: Set up a release build
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Set up in 30 seconds'
+    timeout: 60000
+- runFlow: ../screens/_pass-onboarding.yaml

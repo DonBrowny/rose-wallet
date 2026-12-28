@@ -29,12 +29,19 @@ export function ReceiptView({ receipt, onShare }: ReceiptViewProps) {
           {text}
         </Text>
       ))}
-      <Text
-        variant='headingMd'
-        align='center'
-      >
-        {receipt.amount}
-      </Text>
+      {receipt.amount === null ? (
+        <View
+          testID='receipt-smudge'
+          style={styles.smudge}
+        />
+      ) : (
+        <Text
+          variant='headingMd'
+          align='center'
+        >
+          {receipt.amount}
+        </Text>
+      )}
       {receipt.summary.map((text) => (
         <Text
           key={text}
@@ -91,6 +98,12 @@ const styles = StyleSheet.create((theme, rt) => ({
     paddingHorizontal: theme.spacing.lg,
     gap: theme.spacing.sm,
     backgroundColor: theme.colors.bgScreen,
+  },
+  smudge: {
+    alignSelf: 'center',
+    width: 120,
+    height: theme.typography.headingMd.lineHeight,
+    backgroundColor: theme.colors.skeleton,
   },
   lines: {
     flexDirection: 'row',

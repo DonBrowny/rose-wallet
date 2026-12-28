@@ -1,0 +1,61 @@
+# Screen test of a receipt whose amount can't be read (#220): Rose asks for it, with the keyboard open, and then looks
+# for the payment in Rose: ₹480 may be the expense typed today. The buttons stay above the keyboard.
+#
+#   pnpm test:screens shared-no-amount
+#
+# seed: shared-payments changes-data
+# share: screen
+appId: com.rosewallet.app
+name: Share a payment without its amount
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: gpay
+      LINK: 'to=Happy%20Tails&amount=smudged&ref=612345678905'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'How much was it\?'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'Rose couldn.t read the amount\. The rest is filled in\.'
+- assertVisible: 'Happy Tails'
+- assertVisible:
+    id: 'screenshot-add'
+    enabled: false
+- inputText: '480'
+- assertVisible:
+    id: 'screenshot-add'
+    enabled: true
+- takeScreenshot: 'shared-no-amount-keyboard'
+- tapOn:
+    id: 'screenshot-add'
+- extendedWaitUntil:
+    visible: 'Already recorded\?'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'This screenshot: Happy Tails, ₹480, .*'
+- tapOn: 'Add as new'
+- extendedWaitUntil:
+    visible: 'Check and add'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹480, Happy Tails'
+- takeScreenshot: 'shared-no-amount-check'
+# Android's Back, after a text field has gone.
+- back
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

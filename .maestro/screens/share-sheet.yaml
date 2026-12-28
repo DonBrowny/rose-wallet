@@ -1,5 +1,5 @@
 # Screen test of an image shared with Rose while Rose is open in the background (#216): the sheet lies over the other
-# app, with Rose's copy of the image. Cancel, Android's Back, a tap outside and a swipe down each close it, with the
+# app, with Rose's copy of the image. Close, Android's Back, a tap outside and a swipe down each close it, with the
 # other app in front again and the image gone, and Rose is still on the screen it was on. The runner shares, as a
 # payment app would.
 #
@@ -26,7 +26,7 @@ tags:
       DO: share
       FILE: plain-image.png
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - takeScreenshot: 'share-sheet'
 - runFlow:
     file: _share-behind.yaml
@@ -40,7 +40,7 @@ tags:
 - assertTrue: ${output.share.copies === 1}
 # In the share drawer for one image; not for a text, a video or several images.
 - assertTrue: ${output.share.offeredFor.join() === 'image'}
-- tapOn: 'Cancel'
+- tapOn: 'Close'
 - runFlow:
     file: _share-closed.yaml
     env:
@@ -52,7 +52,7 @@ tags:
       DO: share
       FILE: plain-image.png
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - back
 - runFlow:
     file: _share-closed.yaml
@@ -65,7 +65,7 @@ tags:
       DO: share
       FILE: plain-image.png
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - tapOn:
     point: '50%,30%'
 - runFlow:
@@ -79,11 +79,11 @@ tags:
       DO: share
       FILE: plain-image.png
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - swipe:
-    start: 50%, 81%
-    end: 50%, 96%
-    duration: 200
+    from:
+      id: 'screenshot-sheet-handle'
+    direction: DOWN
 - runFlow:
     file: _share-closed.yaml
     env:

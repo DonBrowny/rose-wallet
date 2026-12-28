@@ -8,6 +8,10 @@ name: The share sheet is closed
     notVisible:
       id: 'share-entry-sheet'
     timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: 'screenshot-sheet'
+    timeout: 10000
 - waitForAnimationToEnd:
     timeout: 3000
 - assertVisible: 'Search settings'

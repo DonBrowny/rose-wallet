@@ -26,13 +26,13 @@ tags:
     visible:
       id: 'share-theme:light'
     timeout: 30000
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - takeScreenshot: 'share-theme-light'
 - runFlow:
     file: _share-behind.yaml
     env:
       SHARE_URL: ${SHARE_URL}
-- tapOn: 'Cancel'
+- tapOn: 'Close'
 - runFlow:
     file: _share-closed.yaml
     env:
@@ -59,13 +59,13 @@ tags:
     visible:
       id: 'share-theme:dark'
     timeout: 30000
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - takeScreenshot: 'share-theme-dark'
 - runFlow:
     file: _share-behind.yaml
     env:
       SHARE_URL: ${SHARE_URL}
-- tapOn: 'Cancel'
+- tapOn: 'Close'
 - runFlow:
     file: _share-closed.yaml
     env:
@@ -92,13 +92,13 @@ tags:
     visible:
       id: 'share-theme:extraDark'
     timeout: 30000
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - takeScreenshot: 'share-theme-extra-dark'
 - runFlow:
     file: _share-behind.yaml
     env:
       SHARE_URL: ${SHARE_URL}
-- tapOn: 'Cancel'
+- tapOn: 'Close'
 - runFlow:
     file: _share-closed.yaml
     env:
@@ -121,6 +121,6 @@ tags:
       DO: share
       FILE: plain-image.png
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - assertVisible:
     id: 'share-theme:light'

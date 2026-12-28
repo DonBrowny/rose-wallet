@@ -21,7 +21,7 @@ tags:
       FILE: plain-image.png
       COLD: 'true'
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - takeScreenshot: 'share-cold'
 - runFlow:
     file: _share-behind.yaml
@@ -40,14 +40,14 @@ tags:
       id: 'share-entry-not-opened'
     timeout: 15000
 - assertNotVisible:
-    id: 'share-entry-reading'
+    id: 'screenshot-sheet'
 - runScript:
     file: ../common/share.js
     env:
       DO: share
       FILE: plain-image.png
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - runScript:
     file: ../common/share.js
     env:
@@ -57,7 +57,7 @@ tags:
 - back
 - extendedWaitUntil:
     notVisible:
-      id: 'share-entry-sheet'
+      id: 'screenshot-sheet'
     timeout: 10000
 - assertVisible: 'Search settings'
 
@@ -67,7 +67,7 @@ tags:
       DO: share
       FILE: plain-image.png
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 # Back right after another share, before its sheet is up: the window closes, and does not stay with only its scrim.
 - runScript:
     file: ../common/share.js
@@ -79,7 +79,7 @@ tags:
       SHARE_URL: ${SHARE_URL}
 - extendedWaitUntil:
     notVisible:
-      id: 'share-entry-sheet'
+      id: 'screenshot-sheet'
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 3000
@@ -96,7 +96,7 @@ tags:
       DO: share
       FILE: plain-image.png
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 
 # Rose is killed with the sheet open, and the next share starts it: the copy that was left is deleted, and only the new
 # one is there.
@@ -107,7 +107,7 @@ tags:
       FILE: plain-image.png
       COLD: 'true'
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - runScript:
     file: ../common/share.js
     env:
@@ -118,7 +118,7 @@ tags:
 - pressKey: Home
 - extendedWaitUntil:
     notVisible:
-      id: 'share-entry-sheet'
+      id: 'screenshot-sheet'
     timeout: 10000
 - runScript:
     file: ../common/share.js

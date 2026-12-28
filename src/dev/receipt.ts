@@ -10,7 +10,7 @@ export type ReceiptApp = (typeof APPS)[number]
 export interface ReceiptParams {
   app?: string
   to?: string
-  /** Rupees: 480 or 480.50. */
+  /** Rupees: 480 or 480.50. `smudged` draws a grey bar in its place. */
   amount?: string
   /** 0 is today. */
   daysAgo?: string
@@ -38,7 +38,8 @@ export interface Receipt {
   app: ReceiptApp
   /** Over the amount: "To Happy Tails" in Google Pay, the app's name in BHIM. */
   heading: string[]
-  amount: string
+  /** Null for one that nobody can read. */
+  amount: string | null
   /** Under the amount: the button, the status, the date. */
   summary: string[]
   lines: ReceiptLine[]
@@ -66,7 +67,8 @@ function clockOf(date: Date, pad: boolean): string {
   return `${pad ? hour.padStart(2, '0') : hour}:${minute} ${date.getHours() < 12 ? 'am' : 'pm'}`
 }
 
-function rupees(amount: string, decimals: number): string {
+function rupees(amount: string, decimals: number): string | null {
+  if (amount === 'smudged') return null
   const value = Number(amount)
   if (!Number.isFinite(value) || value <= 0) throw new Error(`amount must be a number above 0, not "${amount}".`)
   return `₹${value.toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: 2 })}`

@@ -20,7 +20,7 @@ tags:
       FILE: plain-image.png
       UPDATED_FROM: '0006'
       SHARE_URL: ${SHARE_URL}
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - runScript:
     file: ../common/share.js
     env:
@@ -38,10 +38,10 @@ tags:
             SHARE_URL: ${SHARE_URL}
 - assertTrue: ${output.share.pendingMigrations === 0}
 - assertNotVisible: 'Something went wrong'
-- tapOn: 'Cancel'
+- tapOn: 'Close'
 - extendedWaitUntil:
     notVisible:
-      id: 'share-entry-sheet'
+      id: 'screenshot-sheet'
     timeout: 10000
 - launchApp:
     stopApp: false

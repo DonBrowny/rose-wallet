@@ -5,7 +5,7 @@ import { ReceiptView } from './receipt-view'
 const NOW = new Date(2026, 11, 28, 18, 5)
 const texts = ({ heading, amount, summary, lines, foot }: Receipt) => [
   ...heading,
-  amount,
+  amount ?? '',
   ...summary,
   ...lines.flatMap(({ label, values }) => [label, ...values]),
   ...foot,
@@ -61,6 +61,14 @@ describe('receiptOf', () => {
 
   it('keeps the paise of an amount that has some in Google Pay', () => {
     expect(receiptOf({ app: 'gpay', amount: '312.5' }, NOW).amount).toBe('₹312.50')
+  })
+
+  it('has a bar in place of an amount that nobody can read', async () => {
+    const receipt = receiptOf({ app: 'gpay', amount: 'smudged' }, NOW)
+    expect(receipt.amount).toBeNull()
+    await render(<ReceiptView receipt={receipt} />)
+    expect(screen.getByTestId('receipt-smudge')).toBeTruthy()
+    expect(screen.queryByText(/₹/)).toBeNull()
   })
 
   it('refuses what it cannot draw', () => {

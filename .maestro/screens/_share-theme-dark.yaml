@@ -7,12 +7,12 @@ name: The share sheet when the phone switches to dark mode
     visible:
       id: 'share-theme:dark'
     timeout: 10000
-- runFlow: _share-reading.yaml
+- runFlow: _share-read.yaml
 - takeScreenshot: 'share-theme-system-dark'
-- tapOn: 'Cancel'
+- tapOn: 'Close'
 - extendedWaitUntil:
     notVisible:
-      id: 'share-entry-sheet'
+      id: 'screenshot-sheet'
     timeout: 10000
 - launchApp:
     stopApp: false
