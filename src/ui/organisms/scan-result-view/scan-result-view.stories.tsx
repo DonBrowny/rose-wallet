@@ -61,10 +61,20 @@ export const One: Story = { args: { added: ADDED.slice(0, 1), waiting: 1 } }
 /** Nothing is left to review. */
 export const NothingWaits: Story = { args: { added: ADDED.slice(0, 4), waiting: 0 } }
 
+/** Some payments were in Rose already: their messages are linked to them. */
+export const AddedAndAlreadyInRose: Story = { args: { alreadyInRose: 2 } }
+
+/** That is all the scan did: there is nothing to list. */
+export const OnlyAlreadyInRose: Story = { args: { added: [], alreadyInRose: 2 } }
+
+/** One, and nothing is left to review: Undo asks nothing. */
+export const OneAlreadyInRose: Story = { args: { added: [], alreadyInRose: 1, waiting: 0 } }
+
 /** 360 dp wide: large counts, a long name and category, and a large amount. */
 export const Narrow: Story = {
   args: {
     added: [LONG, ...Array.from({ length: 199 }, (_, index) => ({ ...ADDED[index % ADDED.length], id: 100 + index }))],
+    alreadyInRose: 1180,
     waiting: 1240,
   },
   decorators: [

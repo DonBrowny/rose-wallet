@@ -1,5 +1,6 @@
 import type { StatementImport } from '@/db/schema'
 import { IMPORTS } from '@/gallery/sample-imports'
+import { SMS_TRANSACTIONS_QUERY_KEY } from '@/hooks/use-sms-transactions'
 import { getStatementImports } from '@/services/database/statement-imports-repository'
 import { removeScreenshotsOfGone } from '@/services/screenshots/clean-up-screenshots'
 import { undoStatementImport } from '@/services/statement-import/undo-statement-import'
@@ -11,6 +12,7 @@ import { StatementImportsScreen } from './statement-imports-screen'
 
 const mockRouter = { back: jest.fn(), dismissTo: jest.fn() }
 
+jest.mock('rose-sms-reader', () => ({}))
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => 'db' }))
 jest.mock('@/services/database/statement-imports-repository', () => ({ getStatementImports: jest.fn() }))
@@ -18,9 +20,10 @@ jest.mock('@/services/screenshots/clean-up-screenshots', () => ({ removeScreensh
 jest.mock('@/services/statement-import/undo-statement-import', () => ({ undoStatementImport: jest.fn() }))
 
 let stored: StatementImport[]
+let queryClient: QueryClient
 
 async function renderScreen() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
   await render(
     <QueryClientProvider client={queryClient}>
       <StatementImportsScreen />
@@ -58,6 +61,7 @@ describe('StatementImportsScreen', () => {
 
   it('undoes the import once confirmed, and its card goes', async () => {
     await renderScreen()
+    queryClient.setQueryData([SMS_TRANSACTIONS_QUERY_KEY], [])
 
     await press('Undo import of HDFC-savings-Dec-2026.xlsx')
     await fireEvent.press(
@@ -66,6 +70,8 @@ describe('StatementImportsScreen', () => {
     await settle()
 
     expect(undoStatementImport).toHaveBeenCalledWith('db', 3)
+    // A message that a scan linked to one of its expenses waits again, so Home's count is read again.
+    expect(queryClient.getQueryState([SMS_TRANSACTIONS_QUERY_KEY])?.isInvalidated).toBe(true)
     // Those of its expenses.
     expect(removeScreenshotsOfGone).toHaveBeenCalledWith('db')
     expect(screen.queryByTestId('imports-card-3')).toBeNull()

@@ -17,6 +17,7 @@ import {
 } from '@/services/database/category-names-repository'
 import { ensureMerchantCategoryGroup } from '@/services/database/merchant-category-groups-repository'
 import { deleteUnusedMerchant } from '@/services/database/merchants-repository'
+import { forgetScanLinks, returnLinkedSms } from '@/services/database/scan-links-repository'
 import { insertTransaction } from '@/services/database/transactions-repository'
 import type { InsertTransactionInput } from '@/types/expense'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
@@ -306,7 +307,15 @@ export async function undoSmsSave(db: AppDb, undo: SmsSaveUndo): Promise<void> {
         .update(transactions)
         .set(isGone ? values : before)
         .where(isThisRow)
-    } else await tx.delete(transactions).where(isThisRow)
+    } else {
+      // A scan since may have linked another message of this payment: it waits again too.
+      const linkedSmsIds = await returnLinkedSms(
+        tx,
+        tx.select({ id: transactions.id }).from(transactions).where(isThisRow)
+      )
+      await tx.delete(transactions).where(isThisRow)
+      await forgetScanLinks(tx, linkedSmsIds)
+    }
 
     // Otherwise the merchant's next message would suggest the category the user took back.
     if (merchantCategoryId !== null) {

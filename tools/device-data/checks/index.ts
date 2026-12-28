@@ -3,6 +3,7 @@ import type { Check } from '../check-runner'
 import { categoryLooks } from './category-looks'
 import { csvExport } from './csv-export'
 import { exportsRemoved } from './exports-removed'
+import { knownPaymentUndone } from './known-payment'
 import { manageCategories } from './manage-categories'
 import { merchantsCombined } from './merchants-combined'
 import { newCategory } from './new-category'
@@ -29,6 +30,7 @@ export const CHECKS: readonly Check[] = [
   screenshotKept,
   screenshotsGone,
   screenshotsUpdate,
+  knownPaymentUndone,
 ]
 
 export function findCheck(name: string): Check {

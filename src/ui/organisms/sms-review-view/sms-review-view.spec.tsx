@@ -295,6 +295,31 @@ describe('SmsReviewView', () => {
     expect(onOpenAdded).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    [
+      { count: 9, total: 4210, alreadyInRose: 2 },
+      'Rose added 9 by itself, ₹4,210 in total · 2 already in Rose. Check or undo.',
+    ],
+    [
+      { count: 0, total: 0, alreadyInRose: 2 },
+      '2 already in Rose, Rose put the messages with the expenses. Check or undo.',
+    ],
+    [
+      { count: 0, total: 0, alreadyInRose: 1 },
+      '1 already in Rose, Rose put the message with the expense. Check or undo.',
+    ],
+  ])('leads back to a scan that found payments in Rose already (%j)', async (added, label) => {
+    const onOpenAdded = jest.fn()
+    await renderView(
+      <Added
+        added={added}
+        onOpenAdded={onOpenAdded}
+      />
+    )
+    await press(label)
+    expect(onOpenAdded).toHaveBeenCalledTimes(1)
+  })
+
   it.each([undefined, true])('takes back the last one of the queue (SMS access off: %s)', async (smsOff) => {
     const onUndo = jest.fn()
     await renderView(

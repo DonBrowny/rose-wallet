@@ -110,3 +110,66 @@ tags:
       STORY: organisms-scanresultview--narrow
       THEME: extraDark
       CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--added-and-already-in-rose in light
+    env:
+      STORY: organisms-scanresultview--added-and-already-in-rose
+      THEME: light
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--added-and-already-in-rose in dark
+    env:
+      STORY: organisms-scanresultview--added-and-already-in-rose
+      THEME: dark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--added-and-already-in-rose in extraDark
+    env:
+      STORY: organisms-scanresultview--added-and-already-in-rose
+      THEME: extraDark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--only-already-in-rose in light
+    env:
+      STORY: organisms-scanresultview--only-already-in-rose
+      THEME: light
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--only-already-in-rose in dark
+    env:
+      STORY: organisms-scanresultview--only-already-in-rose
+      THEME: dark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--only-already-in-rose in extraDark
+    env:
+      STORY: organisms-scanresultview--only-already-in-rose
+      THEME: extraDark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--one-already-in-rose in light
+    env:
+      STORY: organisms-scanresultview--one-already-in-rose
+      THEME: light
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--one-already-in-rose in dark
+    env:
+      STORY: organisms-scanresultview--one-already-in-rose
+      THEME: dark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--one-already-in-rose in extraDark
+    env:
+      STORY: organisms-scanresultview--one-already-in-rose
+      THEME: extraDark
+      CROP: scan-result-frame

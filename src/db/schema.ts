@@ -210,6 +210,25 @@ export const screenshots = sqliteTable(
   })
 )
 
+/** What a scan can fill on an expense that it links a message to. */
+export const SCAN_LINK_FIELDS = ['smsId', 'bank', 'account'] as const
+export type ScanLinkField = (typeof SCAN_LINK_FIELDS)[number]
+
+// A message that a scan found to be of a payment Rose already had, so it added nothing and asked nothing. Undo needs to
+// know which transaction that is and what the scan filled there: another message may be the transaction's own (sms_id).
+export const scanLinks = sqliteTable('scan_links', {
+  smsId: integer('sms_id')
+    .primaryKey()
+    .references(() => smsMessages.id),
+  transactionId: integer('transaction_id')
+    .references(() => transactions.id, { onDelete: 'cascade' })
+    .notNull(),
+  // The start of that scan, as in transactions.added_by_scan_at.
+  scanAt: integer('scan_at', { mode: 'timestamp' }).notNull(),
+  // The fields that were blank before, and are blank again after Undo.
+  filled: text('filled', { mode: 'json' }).$type<ScanLinkField[]>().notNull(),
+})
+
 // One row per imported statement file; the target of transactions.source_id for
 // source = 'statement'. template_name is copied so the row still reads correctly
 // after the template is edited or deleted.
