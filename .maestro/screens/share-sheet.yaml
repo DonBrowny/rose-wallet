@@ -1,0 +1,103 @@
+# Screen test of an image shared with Rose while Rose is open in the background (#216): the sheet lies over the other
+# app, with Rose's copy of the image. Cancel, Android's Back, a tap outside and a swipe down each close it, with the
+# other app in front again and the image gone, and Rose is still on the screen it was on. The runner shares, as a
+# payment app would.
+#
+#   pnpm test:screens share-sheet
+#
+# seed: standard changes-data
+# share: plain-image.png
+appId: com.rosewallet.app
+name: Share an image with Rose in the background
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- tapOn: 'Settings'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-theme-system'
+    timeout: 10000
+- runFlow: _share-other-app.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+- takeScreenshot: 'share-sheet'
+- runFlow:
+    file: _share-behind.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 1}
+# In the share drawer for one image; not for a text, a video or several images.
+- assertTrue: ${output.share.offeredFor.join() === 'image'}
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+- back
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+- tapOn:
+    point: '50%,30%'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+- swipe:
+    start: 50%, 81%
+    end: 50%, 96%
+    duration: 200
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+# Rose, on the screen it was left on: no Back of the sheets reached it.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'settings-theme-system'
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 10000

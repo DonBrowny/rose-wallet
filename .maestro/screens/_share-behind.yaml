@@ -1,0 +1,12 @@
+# The app that shared can be seen behind the sheet, through the scrim. Maestro sees only the window in front, so the
+# runner compares two pictures of the screen.
+appId: com.rosewallet.app
+name: The other app is behind the share sheet
+# SHARE_URL comes from runFlow's env.
+---
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.isSeenBehind === true}

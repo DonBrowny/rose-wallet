@@ -1,0 +1,137 @@
+# Screen test of an image shared with Rose when Rose is not running (#216): the sheet starts it, without its main
+# screen. A second share takes the place of the first in the same window. The copy of a killed Rose is deleted at its
+# next start. Leaving for the home screen closes the sheet, because Recents does not show it. Rose then opens as usual.
+#
+#   pnpm test:screens share-cold
+#
+# seed: standard changes-data
+# share: plain-image.png
+appId: com.rosewallet.app
+name: Share an image with Rose closed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      COLD: 'true'
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+- takeScreenshot: 'share-cold'
+- runFlow:
+    file: _share-behind.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+# One that Rose can't open, so that the two can be told apart.
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      IS_DAMAGED: 'true'
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible:
+      id: 'share-entry-not-opened'
+    timeout: 15000
+- assertNotVisible:
+    id: 'share-entry-reading'
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 1}
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: 'share-entry-sheet'
+    timeout: 10000
+- assertVisible: 'Search settings'
+
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+# Back right after another share, before its sheet is up: the window closes, and does not stay with only its scrim.
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      EXTRA_MEGABYTES: '19'
+      BACK_AT_ONCE: 'true'
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    notVisible:
+      id: 'share-entry-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.front === 'com.android.settings'}
+- assertTrue: ${output.share.copies === 0}
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+
+# Rose is killed with the sheet open, and the next share starts it: the copy that was left is deleted, and only the new
+# one is there.
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      COLD: 'true'
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 1}
+
+- pressKey: Home
+- extendedWaitUntil:
+    notVisible:
+      id: 'share-entry-sheet'
+    timeout: 10000
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 0}
+- assertTrue: ${!output.share.recents.includes('ShareActivity')}
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
+- assertVisible:
+    id: 'app-theme:light'

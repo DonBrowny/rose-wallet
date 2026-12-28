@@ -1,0 +1,9 @@
+# Another app in front, from its first screen: Android's own Settings, in place of a payment app.
+appId: com.rosewallet.app
+name: Open the app that shares
+---
+- launchApp:
+    appId: com.android.settings
+- extendedWaitUntil:
+    visible: 'Search settings'
+    timeout: 20000

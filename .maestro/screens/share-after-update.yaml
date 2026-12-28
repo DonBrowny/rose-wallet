@@ -1,0 +1,51 @@
+# Screen test of a share that is the first start of Rose after an update (#216): the runner closes Rose and gives it
+# the database an older version left. The share sheet runs the migrations, without Rose's main screen.
+#
+#   pnpm test:screens share-after-update
+#
+# seed: legacy-categories changes-data
+# share: plain-image.png
+appId: com.rosewallet.app
+name: Share an image right after an update
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      UPDATED_FROM: '0006'
+      SHARE_URL: ${SHARE_URL}
+- runFlow: _share-reading.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- repeat:
+    times: 15
+    while:
+      true: ${output.share.pendingMigrations !== 0}
+    commands:
+      - runScript:
+          file: ../common/share.js
+          env:
+            DO: look
+            SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.pendingMigrations === 0}
+- assertNotVisible: 'Something went wrong'
+- tapOn: 'Cancel'
+- extendedWaitUntil:
+    notVisible:
+      id: 'share-entry-sheet'
+    timeout: 10000
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
