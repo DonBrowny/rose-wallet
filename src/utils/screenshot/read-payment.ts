@@ -8,6 +8,7 @@ import { findDate } from './find-date'
 import { findParty } from './find-party'
 import { findReference } from './find-reference'
 import { findStatus } from './find-status'
+import { hasUnknownLine } from './has-unknown-line'
 import { cropAround, markOf } from './mark-places'
 import { lineBelow, phraseOf } from './receipt-text'
 
@@ -73,6 +74,8 @@ export function readPayment(image: ReadImage, now: Date): ReadPayment | null {
   const { merchant, isMerchantCertain, direction, isDirectionCertain, received } = findParty(lines, end)
   const date = findDate(lines, now)
   const reference = findReference(lines)
+  const { bank, account, lines: accountLines } = findAccount(lines, direction)
+  const known = [amount?.text.lines, status?.lines, date?.lines, accountLines].flatMap((each) => each ?? [])
 
   // A word such as "Completed" or an amount alone can be in any picture.
   const isPayment = status
@@ -93,7 +96,7 @@ export function readPayment(image: ReadImage, now: Date): ReadPayment | null {
     amount: !isCertainIn(app, amount),
     merchant: !merchant || !isMerchantCertain,
     date: !date?.isCertain,
-    status: status?.status !== 'completed' || !status.isCertain,
+    status: status?.status !== 'completed' || !status.isCertain || hasUnknownLine(lines, app, known),
     direction: direction !== 'paid' || !isDirectionCertain,
   }
   const doubts = (Object.keys(isUnsure) as PaymentDoubt[]).filter((doubt) => isUnsure[doubt])
@@ -106,7 +109,8 @@ export function readPayment(image: ReadImage, now: Date): ReadPayment | null {
     status: status?.status ?? null,
     direction,
     reference,
-    ...findAccount(lines, direction),
+    bank,
+    account,
     marks,
     crop: cropAround(Object.values(marks), image),
     reading: {

@@ -5,6 +5,8 @@ import { phraseOf, wholeLine, type ReceiptText } from './receipt-text'
 export interface FoundStatus {
   status: PaymentStatus
   text: ReceiptText
+  /** Every line that says the same. */
+  lines: ImageLine[]
   /** False when anything on the receipt speaks of a payment that did not go through, or not yet. */
   isCertain: boolean
 }
@@ -14,12 +16,13 @@ const FAILED = 'failed|unsuccessful|declined|rejected|cancelled|canceled|expired
 const PENDING = 'pending|processing|in progress|on hold|delayed'
 const COMPLETED = 'completed|complete|successful|success|successfully|done'
 
-/** The words alone, or a sentence about the payment that ends with them, or goes on with them at once. */
-const says = (words: string, alone = words) =>
-  new RegExp(`^(?:(?:${alone})|${THE_PAYMENT}(?:.*\\b(?:${words})|(?: (?:is|was|has|been))* (?:${words})\\b.*))$`)
+/** The words alone, or a sentence about the payment that ends with them. */
+const says = (words: string, alone = words) => new RegExp(`^(?:(?:${alone})|${THE_PAYMENT}.*\\b(?:${words}))$`)
+/** Or one that goes on after them: "Transaction declined by bank". Not for a completed one: "complete in 3 days". */
+const saysAtOnce = (words: string) => new RegExp(`^${THE_PAYMENT}(?: (?:is|was|has|been))* (?:${words})\\b`)
 
-const IS_FAILED = says(FAILED)
-const IS_PENDING = says(PENDING)
+const IS_FAILED = [says(FAILED), saysAtOnce(FAILED)]
+const IS_PENDING = [says(PENDING), saysAtOnce(PENDING)]
 const IS_COMPLETED = says(COMPLETED, `${COMPLETED}|paid|paid successfully|sent|received|money (?:sent|received)`)
 
 /** "Not yet completed", "couldn’t be completed", "yet to be completed". */
@@ -34,7 +37,7 @@ const NOT_YET = /\b(?:if|may|might|will|in case|when)\b/
  * user a tap.
  */
 const TROUBLE =
-  /\b(?:not|cannot|never|unable|yet|to be|fail\w*|unsuccess\w*|declin\w*|reject\w*|cancel\w*|expir\w*|revers\w*|refund\w*|returned|pending|processing|in progress|on hold|delay\w*|wait\w*|scheduled|incomplete|disput\w*|retry|try again)\b|n['’]t\b/i
+  /\b(?:not|cannot|never|unable|yet|to be|fail\w*|unsuccess\w*|declin\w*|reject\w*|cancel\w*|expir\w*|revers\w*|refund\w*|returned|pending|processing|in progress|on hold|delay\w*|wait\w*|scheduled|incomplete|disput\w*|retry|try again|time[ds]? ?out|(?:credited|sent|paid) back|charge ?back|review|wrong|errors?|block\w*|stuck|longer|will be)\b|n['’]t\b/i
 
 function statusOfSentence(sentence: string): PaymentStatus | null {
   if (NOT_YET.test(sentence)) return null
@@ -43,8 +46,8 @@ function statusOfSentence(sentence: string): PaymentStatus | null {
     const isOfPayment = IS_COMPLETED.test(sentence) || new RegExp(`^(?:not|yet to be) (?:${COMPLETED})$`).test(sentence)
     return isOfPayment ? (LATER.test(sentence) ? 'pending' : 'failed') : null
   }
-  if (IS_FAILED.test(sentence)) return 'failed'
-  if (IS_PENDING.test(sentence)) return 'pending'
+  if (IS_FAILED.some((pattern) => pattern.test(sentence))) return 'failed'
+  if (IS_PENDING.some((pattern) => pattern.test(sentence))) return 'pending'
   return IS_COMPLETED.test(sentence) ? 'completed' : null
 }
 
@@ -68,7 +71,8 @@ export function findStatus(lines: readonly ImageLine[]): FoundStatus | null {
     const first = found.find((each) => each.status === status)
     if (first) {
       const isTheOnlyOne = found.every((each) => each.status === status)
-      return { ...first, isCertain: isTheOnlyOne && (status !== 'completed' || !isInTrouble) }
+      const lines = found.filter((each) => each.status === status).flatMap((each) => each.text.lines)
+      return { ...first, lines, isCertain: isTheOnlyOne && (status !== 'completed' || !isInTrouble) }
     }
   }
   return null

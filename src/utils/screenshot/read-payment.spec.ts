@@ -193,12 +193,13 @@ describe('the real readings, changed', () => {
     return { ...image, lines }
   }
 
-  it.each(['masked/bhim-person', 'masked/bhim-shop'])('%s is sure once its sign is left out', (name) => {
+  // Three digits without a comma: a fourth one may be missing with it.
+  it.each(['masked/bhim-person', 'masked/bhim-shop'])('%s is not sure either once its sign is left out', (name) => {
     const image = withAmount(name, ([sign, first, ...others]) => [
       { ...first, box: across(sign.box, first.box) },
       ...others,
     ])
-    expect(readPayment(image, NOW)?.doubts).toEqual([])
+    expect(readPayment(image, NOW)?.doubts).toEqual(['amount'])
   })
 
   it.each(['masked/bhim-person', 'masked/bhim-shop'])(
@@ -278,6 +279,9 @@ const BHIM: WrittenLine[] = [
   { text: 'Payment initiated by Ravi Verma', y: 1711, x: 242 },
   { text: 'Payment received by Asha Traders', y: 2021, x: 242 },
 ]
+
+/** The facts of Google Pay further down, where a payment has more to say. */
+const BELOW = { 'UPI reference number': { y: 1590 }, '609218852764': { y: 1640 }, 'To: ASHA TRADERS': { y: 1710 } }
 
 function written(app: WrittenLine[], { amount, sign = 'left out', change = {}, more = [] }: Written = {}): ReadImage {
   const lines = app.flatMap((line) => {
@@ -407,6 +411,26 @@ describe('what no real sample shows, written by hand', () => {
     const more = [{ text, y: 1390, x: 210 }]
     expect(read(GOOGLE_PAY, { more }).doubts).toContain('status')
     expect(read(BHIM, { more: [{ text, y: 2200, x: 242 }] }).doubts).toContain('status')
+  })
+
+  it.each(['Your money is on its way', 'Sit tight', 'Rent for November'])(
+    '"%s" by the status, which no sample has, makes it unsure',
+    (text) => {
+      expect(read(GOOGLE_PAY, { more: [{ text, y: 1210, x: 276 }] }).doubts).toEqual(['status'])
+      expect(read(GOOGLE_PAY, { more: [{ text, y: 780 }] }).doubts).toEqual(['status'])
+      expect(read(BHIM, { more: [{ text, y: 700 }] }).doubts).toEqual(['status'])
+    }
+  )
+
+  it('knows what Google Pay says of a payment that has arrived, and nothing after it', () => {
+    const arrived = [
+      { text: 'Payment of ₹1,250 completed', y: 1360, x: 210 },
+      { text: "Receiver's bank has confirmed deposit of", y: 1410, x: 210 },
+      { text: "money to Asha Traders's", y: 1450, x: 210 },
+    ]
+    const last = (text: string) => ({ more: [...arrived, { text, y: 1490, x: 210 }], change: BELOW })
+    expect(read(GOOGLE_PAY, last('bank account')).doubts).toEqual([])
+    expect(read(GOOGLE_PAY, last('bank account in 3 days')).doubts).toEqual(['status'])
   })
 
   it('"Credited account" beside "Paid" in BHIM is no sure spend', () => {

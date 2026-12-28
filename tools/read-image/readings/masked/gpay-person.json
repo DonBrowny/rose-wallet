@@ -98,29 +98,29 @@
           "confidence": 0.747,
           "characters": [
             { "text": "o", "box": { "x": 569, "y": 491, "width": 9, "height": 32 }, "confidence": 0.18 },
-            { "text": "2", "box": { "x": 582, "y": 491, "width": 20, "height": 32 }, "confidence": 0.887 },
-            { "text": "7", "box": { "x": 604, "y": 491, "width": 20, "height": 32 }, "confidence": 0.844 },
-            { "text": "8", "box": { "x": 628, "y": 491, "width": 18, "height": 32 }, "confidence": 0.953 },
-            { "text": "5", "box": { "x": 648, "y": 491, "width": 11, "height": 32 }, "confidence": 0.871 }
+            { "text": "2", "box": { "x": 582, "y": 491, "width": 17, "height": 32 }, "confidence": 0.887 },
+            { "text": "7", "box": { "x": 601, "y": 491, "width": 16, "height": 32 }, "confidence": 0.844 },
+            { "text": "8", "box": { "x": 621, "y": 491, "width": 18, "height": 32 }, "confidence": 0.953 },
+            { "text": "5", "box": { "x": 641, "y": 491, "width": 18, "height": 32 }, "confidence": 0.871 }
           ]
         }
       ]
     },
     {
       "text": "4,604",
-      "box": { "x": 317, "y": 602, "width": 443, "height": 124 },
+      "box": { "x": 321, "y": 602, "width": 435, "height": 124 },
       "confidence": 0.836,
       "words": [
         {
           "text": "4,604",
-          "box": { "x": 317, "y": 602, "width": 443, "height": 124 },
+          "box": { "x": 321, "y": 602, "width": 435, "height": 124 },
           "confidence": 0.836,
           "characters": [
-            { "text": "4", "box": { "x": 317, "y": 602, "width": 143, "height": 124 }, "confidence": 0.82 },
-            { "text": ",", "box": { "x": 457, "y": 602, "width": 58, "height": 124 }, "confidence": 0.773 },
-            { "text": "6", "box": { "x": 544, "y": 602, "width": 75, "height": 124 }, "confidence": 0.867 },
-            { "text": "0", "box": { "x": 647, "y": 602, "width": 62, "height": 124 }, "confidence": 0.914 },
-            { "text": "4", "box": { "x": 726, "y": 602, "width": 34, "height": 124 }, "confidence": 0.805 }
+            { "text": "4", "box": { "x": 321, "y": 602, "width": 153, "height": 124 }, "confidence": 0.82 },
+            { "text": ",", "box": { "x": 471, "y": 602, "width": 58, "height": 124 }, "confidence": 0.773 },
+            { "text": "6", "box": { "x": 558, "y": 602, "width": 64, "height": 124 }, "confidence": 0.867 },
+            { "text": "0", "box": { "x": 650, "y": 602, "width": 62, "height": 124 }, "confidence": 0.914 },
+            { "text": "4", "box": { "x": 729, "y": 602, "width": 27, "height": 124 }, "confidence": 0.805 }
           ]
         }
       ]
@@ -179,65 +179,65 @@
     },
     {
       "text": "18 Sep 2025, 6:52 pm",
-      "box": { "x": 363, "y": 1128, "width": 353, "height": 31 },
+      "box": { "x": 363, "y": 1128, "width": 352, "height": 31 },
       "confidence": 0.887,
       "words": [
         {
           "text": "18",
-          "box": { "x": 363, "y": 1128, "width": 37, "height": 31 },
+          "box": { "x": 363, "y": 1128, "width": 31, "height": 31 },
           "confidence": 0.955,
           "characters": [
-            { "text": "1", "box": { "x": 363, "y": 1128, "width": 17, "height": 31 }, "confidence": 0.957 },
-            { "text": "8", "box": { "x": 383, "y": 1128, "width": 17, "height": 31 }, "confidence": 0.953 }
+            { "text": "1", "box": { "x": 363, "y": 1128, "width": 11, "height": 31 }, "confidence": 0.957 },
+            { "text": "8", "box": { "x": 377, "y": 1128, "width": 17, "height": 31 }, "confidence": 0.953 }
           ]
         },
         {
           "text": "Sep",
-          "box": { "x": 414, "y": 1128, "width": 65, "height": 31 },
+          "box": { "x": 408, "y": 1128, "width": 65, "height": 31 },
           "confidence": 0.871,
           "characters": [
-            { "text": "S", "box": { "x": 414, "y": 1128, "width": 22, "height": 31 }, "confidence": 0.957 },
-            { "text": "e", "box": { "x": 440, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.852 },
-            { "text": "p", "box": { "x": 461, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.805 }
+            { "text": "S", "box": { "x": 408, "y": 1128, "width": 22, "height": 31 }, "confidence": 0.957 },
+            { "text": "e", "box": { "x": 434, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.852 },
+            { "text": "p", "box": { "x": 455, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.805 }
           ]
         },
         {
           "text": "2025,",
-          "box": { "x": 491, "y": 1128, "width": 91, "height": 31 },
+          "box": { "x": 485, "y": 1128, "width": 90, "height": 31 },
           "confidence": 0.921,
           "characters": [
-            { "text": "2", "box": { "x": 491, "y": 1128, "width": 17, "height": 31 }, "confidence": 0.965 },
-            { "text": "0", "box": { "x": 511, "y": 1128, "width": 21, "height": 31 }, "confidence": 0.93 },
-            { "text": "2", "box": { "x": 536, "y": 1128, "width": 16, "height": 31 }, "confidence": 0.969 },
-            { "text": "5", "box": { "x": 556, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.852 },
-            { "text": ",", "box": { "x": 577, "y": 1128, "width": 5, "height": 31 }, "confidence": 0.891 }
+            { "text": "2", "box": { "x": 485, "y": 1128, "width": 17, "height": 31 }, "confidence": 0.965 },
+            { "text": "0", "box": { "x": 505, "y": 1128, "width": 21, "height": 31 }, "confidence": 0.93 },
+            { "text": "2", "box": { "x": 530, "y": 1128, "width": 16, "height": 31 }, "confidence": 0.969 },
+            { "text": "5", "box": { "x": 550, "y": 1128, "width": 17, "height": 31 }, "confidence": 0.852 },
+            { "text": ",", "box": { "x": 570, "y": 1128, "width": 5, "height": 31 }, "confidence": 0.891 }
           ]
         },
         {
           "text": "6:52",
-          "box": { "x": 595, "y": 1128, "width": 61, "height": 31 },
+          "box": { "x": 588, "y": 1128, "width": 67, "height": 31 },
           "confidence": 0.814,
           "characters": [
-            { "text": "6", "box": { "x": 595, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.734 },
-            { "text": ":", "box": { "x": 617, "y": 1128, "width": 5, "height": 31 }, "confidence": 0.848 },
-            { "text": "5", "box": { "x": 626, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.887 },
-            { "text": "2", "box": { "x": 646, "y": 1128, "width": 10, "height": 31 }, "confidence": 0.789 }
+            { "text": "6", "box": { "x": 588, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.734 },
+            { "text": ":", "box": { "x": 610, "y": 1128, "width": 5, "height": 31 }, "confidence": 0.848 },
+            { "text": "5", "box": { "x": 619, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.887 },
+            { "text": "2", "box": { "x": 639, "y": 1128, "width": 16, "height": 31 }, "confidence": 0.789 }
           ]
         },
         {
           "text": "pm",
-          "box": { "x": 665, "y": 1128, "width": 51, "height": 31 },
+          "box": { "x": 664, "y": 1128, "width": 51, "height": 31 },
           "confidence": 0.9,
           "characters": [
-            { "text": "p", "box": { "x": 665, "y": 1128, "width": 17, "height": 31 }, "confidence": 0.895 },
-            { "text": "m", "box": { "x": 687, "y": 1128, "width": 29, "height": 31 }, "confidence": 0.906 }
+            { "text": "p", "box": { "x": 664, "y": 1128, "width": 17, "height": 31 }, "confidence": 0.895 },
+            { "text": "m", "box": { "x": 686, "y": 1128, "width": 29, "height": 31 }, "confidence": 0.906 }
           ]
         }
       ]
     },
     {
       "text": "IDBI Bank 4321",
-      "box": { "x": 277, "y": 1317, "width": 325, "height": 33 },
+      "box": { "x": 277, "y": 1317, "width": 316, "height": 33 },
       "confidence": 0.846,
       "words": [
         {
@@ -264,13 +264,13 @@
         },
         {
           "text": "4321",
-          "box": { "x": 508, "y": 1317, "width": 94, "height": 33 },
+          "box": { "x": 508, "y": 1317, "width": 85, "height": 33 },
           "confidence": 0.826,
           "characters": [
-            { "text": "4", "box": { "x": 508, "y": 1317, "width": 21, "height": 33 }, "confidence": 0.852 },
-            { "text": "3", "box": { "x": 532, "y": 1317, "width": 21, "height": 33 }, "confidence": 0.844 },
-            { "text": "2", "box": { "x": 557, "y": 1317, "width": 20, "height": 33 }, "confidence": 0.852 },
-            { "text": "1", "box": { "x": 581, "y": 1317, "width": 21, "height": 33 }, "confidence": 0.758 }
+            { "text": "4", "box": { "x": 508, "y": 1317, "width": 22, "height": 33 }, "confidence": 0.852 },
+            { "text": "3", "box": { "x": 533, "y": 1317, "width": 20, "height": 33 }, "confidence": 0.844 },
+            { "text": "2", "box": { "x": 557, "y": 1317, "width": 19, "height": 33 }, "confidence": 0.852 },
+            { "text": "1", "box": { "x": 580, "y": 1317, "width": 13, "height": 33 }, "confidence": 0.758 }
           ]
         }
       ]
@@ -323,26 +323,26 @@
     },
     {
       "text": "528907241963",
-      "box": { "x": 106, "y": 1540, "width": 244, "height": 27 },
+      "box": { "x": 106, "y": 1540, "width": 243, "height": 27 },
       "confidence": 0.911,
       "words": [
         {
           "text": "528907241963",
-          "box": { "x": 106, "y": 1540, "width": 244, "height": 27 },
+          "box": { "x": 106, "y": 1540, "width": 243, "height": 27 },
           "confidence": 0.911,
           "characters": [
-            { "text": "5", "box": { "x": 106, "y": 1540, "width": 10, "height": 27 }, "confidence": 0.84 },
-            { "text": "2", "box": { "x": 121, "y": 1540, "width": 17, "height": 27 }, "confidence": 0.957 },
-            { "text": "8", "box": { "x": 141, "y": 1540, "width": 19, "height": 27 }, "confidence": 0.965 },
-            { "text": "9", "box": { "x": 164, "y": 1540, "width": 18, "height": 27 }, "confidence": 0.953 },
-            { "text": "0", "box": { "x": 185, "y": 1540, "width": 17, "height": 27 }, "confidence": 0.934 },
-            { "text": "7", "box": { "x": 205, "y": 1540, "width": 19, "height": 27 }, "confidence": 0.957 },
-            { "text": "2", "box": { "x": 227, "y": 1540, "width": 21, "height": 27 }, "confidence": 0.73 },
-            { "text": "4", "box": { "x": 251, "y": 1540, "width": 18, "height": 27 }, "confidence": 0.957 },
-            { "text": "1", "box": { "x": 272, "y": 1540, "width": 17, "height": 27 }, "confidence": 0.91 },
-            { "text": "9", "box": { "x": 291, "y": 1540, "width": 17, "height": 27 }, "confidence": 0.965 },
-            { "text": "6", "box": { "x": 311, "y": 1540, "width": 18, "height": 27 }, "confidence": 0.957 },
-            { "text": "3", "box": { "x": 332, "y": 1540, "width": 18, "height": 27 }, "confidence": 0.813 }
+            { "text": "5", "box": { "x": 106, "y": 1540, "width": 16, "height": 27 }, "confidence": 0.84 },
+            { "text": "2", "box": { "x": 127, "y": 1540, "width": 16, "height": 27 }, "confidence": 0.957 },
+            { "text": "8", "box": { "x": 146, "y": 1540, "width": 18, "height": 27 }, "confidence": 0.965 },
+            { "text": "9", "box": { "x": 168, "y": 1540, "width": 19, "height": 27 }, "confidence": 0.953 },
+            { "text": "0", "box": { "x": 190, "y": 1540, "width": 20, "height": 27 }, "confidence": 0.934 },
+            { "text": "7", "box": { "x": 213, "y": 1540, "width": 17, "height": 27 }, "confidence": 0.957 },
+            { "text": "2", "box": { "x": 233, "y": 1540, "width": 17, "height": 27 }, "confidence": 0.73 },
+            { "text": "4", "box": { "x": 253, "y": 1540, "width": 19, "height": 27 }, "confidence": 0.957 },
+            { "text": "1", "box": { "x": 275, "y": 1540, "width": 12, "height": 27 }, "confidence": 0.91 },
+            { "text": "9", "box": { "x": 289, "y": 1540, "width": 18, "height": 27 }, "confidence": 0.965 },
+            { "text": "6", "box": { "x": 310, "y": 1540, "width": 19, "height": 27 }, "confidence": 0.957 },
+            { "text": "3", "box": { "x": 332, "y": 1540, "width": 17, "height": 27 }, "confidence": 0.813 }
           ]
         }
       ]

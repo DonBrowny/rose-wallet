@@ -49,13 +49,12 @@ export function writtenLine({ text, y, x, height = 34, confidence = 0.9 }: Writt
 
 /**
  * The ink of each character in the large amount of the two apps, in pixels, and the room between two of them. Measured
- * on the real receipts, apart from the rule of read-digits.ts. What no large amount had is taken from the smaller
- * numbers of the same receipt.
+ * apart from the widths of amount-shape.ts, which the rule goes by. `comma` is how much higher one makes the box.
  */
 export const DRAWN = {
   gpay: {
     height: 111,
-    heightWithComma: 124,
+    comma: 1.117,
     room: 12,
     ink: {
       '₹': 49,
@@ -75,7 +74,7 @@ export const DRAWN = {
   },
   bhim: {
     height: 92,
-    heightWithComma: 103,
+    comma: 1.14,
     room: 11,
     ink: {
       '₹': 60,
@@ -100,19 +99,24 @@ const inkOf = (app: DrawnApp, character: string) => (DRAWN[app].ink as Record<st
 export interface AmountPlace {
   y: number
   confidence?: number | null
+  /** How much higher a comma makes the box, in place of what was measured. */
+  comma?: number
+  /** Makes the ink of a character wider, in pixels: the digits of the app may differ from what was measured. */
+  wider?: (character: string) => number
 }
 
 /** "₹1,250" as the app draws it, large and in the middle, and as the reader would give it. */
 export function writtenAmount(app: DrawnApp, amount: string, sign: SignAs, place: AmountPlace): ImageLine {
-  const { y, confidence = 0.9 } = place
+  const { y, confidence = 0.9, comma = DRAWN[app].comma, wider = () => 0 } = place
   const { room } = DRAWN[app]
-  const height = amount.includes(',') ? DRAWN[app].heightWithComma : DRAWN[app].height
+  const height = Math.round(DRAWN[app].height * (amount.includes(',') ? comma : 1))
+  const ink = (character: string) => inkOf(app, character) + wider(character)
   const how = confidence === null ? {} : { confidence }
   const drawn = [...`₹${amount}`]
-  const width = drawn.reduce((sum, character) => sum + inkOf(app, character) + room, -room)
+  const width = drawn.reduce((sum, character) => sum + ink(character) + room, -room)
   let x = Math.round((IMAGE_WIDTH - width) / 2)
   const [first, ...rest] = drawn.map((character): ImageCharacter => {
-    const box = { x, y, width: inkOf(app, character), height }
+    const box = { x, y, width: ink(character), height }
     x += box.width + room
     return { text: character, box, ...how }
   })
@@ -129,7 +133,7 @@ export function writtenAmount(app: DrawnApp, amount: string, sign: SignAs, place
   return lineOf(withLooseBoxes([{ ...rest[0], box: across(first.box, rest[0].box) }, ...rest.slice(1)]))
 }
 
-/** How far the first box reaches into the next character where the sign was left out, in all real readings. */
+/** How far the first box reaches into the next character where the sign was left out. */
 const LOOSE = 18
 
 /** The places inside a word are an estimate: with the sign left out, the last box has only the end of its digit. */

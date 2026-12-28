@@ -1,4 +1,6 @@
-import { writtenReading } from '@/test-utils/written-reading'
+import { writtenAmount, writtenLine, writtenReading } from '@/test-utils/written-reading'
+import type { ImageBox } from '@/types/read-image'
+import { findAmount } from '@/utils/screenshot/find-amount'
 import { maskReading, type MaskList } from './mask-reading'
 
 const reading = writtenReading([
@@ -14,7 +16,7 @@ const LIST: MaskList = {
 }
 
 describe('maskReading', () => {
-  it('changes the characters, and nothing else', () => {
+  it('changes the characters, and not how sure the model is', () => {
     const masked = maskReading(reading, LIST)
     expect(masked.lines.map((line) => line.text)).toEqual([
       'UPI reference number',
@@ -24,8 +26,24 @@ describe('maskReading', () => {
     expect(masked.lines[2].words.map((word) => word.text)).toEqual(['Payment', 'to', 'Ravi', 'Menon'])
     expect(masked.lines[1].words[0].characters.map((each) => each.text).join('')).toBe('O98765432109')
 
+    const confidences = (value: unknown) => JSON.stringify(value).match(/"confidence":[\d.]+/g)
+    expect(confidences(masked)).toEqual(confidences(reading))
+    // Without a digit in it, a line has the same boxes.
     const withoutText = (value: unknown) => JSON.stringify(value, (key, each) => (key === 'text' ? undefined : each))
-    expect(withoutText(masked)).toBe(withoutText(reading))
+    expect(withoutText(masked.lines[2])).toBe(withoutText(reading.lines[2]))
+  })
+
+  it('gives each digit the width of the made-up one, and keeps a large amount in the middle', () => {
+    const amount = (text: string) => writtenAmount('gpay', text, 'left out', { y: 600 })
+    const foot = writtenLine({ text: 'Google Pay', y: 2400 })
+    const pay = writtenLine({ text: 'Pay', y: 800 })
+    const list = { keep: ['Google Pay', 'Pay'], words: [], lines: { '1,111': '4,890' } }
+    const [line] = maskReading(writtenReading([amount('1,111'), pay, foot]), list).lines
+    const middle = (box: ImageBox) => box.x + box.width / 2
+    expect(Math.abs(line.box.width - amount('4,890').box.width)).toBeLessThan(10)
+    expect(Math.abs(middle(line.box) - middle(amount('4,890').box))).toBeLessThan(3)
+    expect(line.words[0].characters.map(({ text }) => text).join('')).toBe('4,890')
+    expect(findAmount(writtenReading([line, pay, foot]), 'gpay')).toMatchObject({ value: 4890, isCertain: true })
   })
 
   const withLine = (made: string) => ({ ...LIST, lines: { ...LIST.lines, 'Payment to Asha Verma': made } })

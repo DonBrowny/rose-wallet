@@ -2,8 +2,7 @@ import type { ScreenshotApp } from '@/db/schema'
 
 /**
  * How wide an app draws its large amount, for the height of a digit: each character with the room up to the next one.
- * Measured on the pixels of two real receipts of each app, and on their smaller digits for the ones that no large amount
- * had. The boxes of the reader are within three pixels of the ink there.
+ * Measured on the pixels of its receipts, on large and on small numbers. A width can be off by some hundredths.
  */
 export interface AmountShape {
   /** The rupee sign, which is always drawn. */
@@ -31,8 +30,7 @@ const SHAPES: Record<Exclude<ScreenshotApp, 'unknown'>, AmountShape> = {
     digits: [0.88, 0.535, 0.8, 0.7, 0.85, 0.755, 0.78, 0.71, 0.8, 0.77],
     mark: 0.285,
     gap: 0.12,
-    // No real one had a comma: as in Google Pay.
-    withComma: 1.117,
+    withComma: 1.14,
   },
 }
 

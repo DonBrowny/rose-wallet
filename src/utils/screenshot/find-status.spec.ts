@@ -31,6 +31,8 @@ describe('findStatus', () => {
     'If the payment fails, it will be refunded',
     'Payment may be declined',
     'To Pending Orders Cafe',
+    'Payment complete in 3 days',
+    'Payment successful soon',
     'Pay again',
   ])('"%s" says none', (text) => {
     expect(statusIn(text)).toBeNull()
@@ -43,6 +45,15 @@ describe('findStatus', () => {
       'It was not',
       'Try again',
       "It didn't work",
+      'Payment timed out',
+      'Money will be credited back',
+      'Money sent back',
+      'Payment under review',
+      'Something went wrong',
+      'Payment is taking longer than usual',
+      'Transaction error',
+      'Payment blocked',
+      'Chargeback completed',
     ]) {
       expect(statusIn('Completed', text)).toEqual(['completed', false, 'Completed'])
     }
