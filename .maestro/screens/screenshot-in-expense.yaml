@@ -1,0 +1,168 @@
+# The payment screenshot of an expense (#221), on a stored one: Home, All expenses and History show an expense that a
+# screenshot brought as they show the others; its detail has the part Rose read, which opens in full; both Backs and
+# leaving the app come back to it; and the bin removes it, with the expense and its amount still there. It starts with the
+# dev screen that keeps an image, because no share makes an expense yet (#220).
+#
+#   pnpm test:screens screenshot-in-expense
+#   pnpm device:data check screenshots-gone
+#
+# It needs a dev build made since #217.
+#
+# seed: screenshots changes-data
+# files: screenshots
+appId: com.rosewallet.app
+name: The screenshot in the expense
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 1, FILE: rose-test-gpay-person.png, SIZE: '1080 x 2529' }
+
+# The lists.
+- runFlow: ../common/open-home.yaml
+- scrollUntilVisible:
+    element: 'Meenakshi Sundaram, ₹1,375, Read from screenshot, Today.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'home-recent-action'
+    direction: UP
+- tapOn:
+    id: 'home-recent-action'
+- assertVisible:
+    id: 'expenses-row-0'
+    text: 'Meenakshi Sundaram, ₹1,375, Read from screenshot, Food & dining'
+- assertVisible:
+    id: 'expenses-row-1'
+    text: 'Sunrise Apartments, ₹18,000, Read from statement, Rent & home'
+- openLink: 'rosewallet://history'
+- scrollUntilVisible:
+    element:
+      id: 'history-month-4'
+      text: '\w+ \d{4}, ₹80 of ₹60,000, 1 expense .*'
+    direction: DOWN
+- tapOn:
+    id: 'history-month-4'
+- assertVisible: 'Demo Metro, ₹80, Read from screenshot, Transportation'
+
+# The expense: where it came from, the reference as the receipt has it, and the part Rose read.
+- openLink: 'rosewallet://expense/1'
+- extendedWaitUntil:
+    visible: '₹1,375'
+    timeout: 15000
+- assertVisible: 'Source, Read from screenshot'
+- assertVisible: 'UPI reference, 041234567890'
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-screenshot'
+    direction: DOWN
+- assertVisible:
+    id: 'expense-detail-screenshot'
+    text: 'Read from this screenshot: .*Sundaram.*Kept encrypted on this phone'
+- takeScreenshot: 'screenshot-in-expense-detail'
+
+# The whole of it. Android's Back and the one on the screen both return to the expense.
+- tapOn:
+    id: 'expense-detail-screenshot'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-screenshot-image'
+    timeout: 15000
+- assertVisible: 'The whole screenshot: .*Sundaram.*'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'screenshot-in-expense-whole'
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'expense-detail-screenshot'
+    timeout: 5000
+- tapOn:
+    id: 'expense-detail-screenshot'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-screenshot-image'
+    timeout: 15000
+# Leaving the app and coming back: it is still there.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'The whole screenshot: .*Sundaram.*'
+    timeout: 15000
+- takeScreenshot: 'screenshot-in-expense-came-back'
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-detail-screenshot'
+    timeout: 5000
+
+# The bin asks. Cancel, and Back on the question, keep it.
+- tapOn:
+    id: 'expense-detail-screenshot'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-screenshot-remove'
+    timeout: 15000
+- tapOn: 'Remove screenshot'
+- extendedWaitUntil:
+    visible: '.*The ₹1,375 expense stays\..*'
+    timeout: 5000
+- tapOn:
+    id: 'expense-screenshot-dialog-cancel'
+- extendedWaitUntil:
+    visible: 'The whole screenshot: .*'
+    timeout: 5000
+- tapOn: 'Remove screenshot'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-screenshot-dialog-confirm'
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible: 'The whole screenshot: .*'
+    timeout: 5000
+- tapOn: 'Remove screenshot'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-screenshot-dialog-confirm'
+    timeout: 5000
+- tapOn:
+    id: 'expense-screenshot-dialog-confirm'
+
+# The expense stays, with its amount, and says no more of a screenshot than where it came from.
+- extendedWaitUntil:
+    visible: '₹1,375'
+    timeout: 10000
+- assertVisible: 'Source, Read from screenshot'
+- assertVisible:
+    id: 'expense-detail-edit'
+- assertNotVisible:
+    id: 'expense-detail-screenshot'
+- takeScreenshot: 'screenshot-in-expense-removed'
+- runFlow:
+    file: _screenshot-files.yaml
+    env: { EXPENSE: 1, FILES: 0, TEXT: 'No screenshot' }
+
+# A link to a screenshot that is gone shows the expense.
+- openLink: 'rosewallet://expense/1/screenshot'
+- extendedWaitUntil:
+    visible: '₹1,375'
+    timeout: 15000
+- assertNotVisible:
+    id: 'expense-screenshot-image'
+
+# An NEFT number is no UPI reference. That of a typed expense, from what it was matched with, is one.
+- openLink: 'rosewallet://expense/2'
+- extendedWaitUntil:
+    visible: '₹18,000'
+    timeout: 15000
+- assertNotVisible: 'UPI reference.*'
+- openLink: 'rosewallet://expense/3'
+- extendedWaitUntil:
+    visible: '₹240'
+    timeout: 15000
+- assertVisible: 'UPI reference, 412345678902'

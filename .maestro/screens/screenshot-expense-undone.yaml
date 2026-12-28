@@ -1,0 +1,57 @@
+# An expense with a payment screenshot is deleted, and Undo brings both back (#221). Then the file is lost, as after a
+# restore from a backup: the expense has no card and says nothing of it, and a link to the image shows the expense.
+#
+#   pnpm test:screens screenshot-expense-undone
+#
+# seed: screenshots changes-data
+# files: screenshots
+appId: com.rosewallet.app
+name: Undo brings the screenshot back
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 1, FILE: rose-test-gpay-person.png, SIZE: '1080 x 2529' }
+- runFlow:
+    file: _delete-expense.yaml
+    env: { EXPENSE: 1 }
+- tapOn: 'Undo'
+- assertNotVisible: 'Expense deleted'
+
+- openLink: 'rosewallet://expense/1'
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-screenshot'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: 'expense-detail-screenshot'
+- extendedWaitUntil:
+    visible: 'The whole screenshot: .*Sundaram.*'
+    timeout: 15000
+
+- openLink: 'rosewallet://dev/keep-screenshot?expense=1'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-screenshot-came-out'
+    timeout: 30000
+- runFlow:
+    file: _damage-screenshot.yaml
+    env: { HOW: lose-file, TOLD: 'Lost', FILES: 0 }
+- openLink: 'rosewallet://expense/1'
+- extendedWaitUntil:
+    visible: '₹1,375'
+    timeout: 15000
+- assertVisible:
+    id: 'expense-detail-edit'
+- assertNotVisible:
+    id: 'expense-detail-screenshot'
+- openLink: 'rosewallet://expense/1/screenshot'
+- extendedWaitUntil:
+    visible: '₹1,375'
+    timeout: 15000
+- assertNotVisible:
+    id: 'expense-screenshot-image'

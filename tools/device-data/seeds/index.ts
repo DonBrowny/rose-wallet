@@ -11,6 +11,7 @@ import { messageFormats } from './message-formats'
 import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
 import { review } from './review'
+import { screenshots } from './screenshots'
 import { sixMonths } from './six-months'
 import { smsOff } from './sms-off'
 import { standard } from './standard'
@@ -36,6 +37,7 @@ export const SEEDS: readonly Seed[] = [
   sureSpends,
   merchants,
   review,
+  screenshots,
 ]
 
 export function findSeed(name: string): Seed {

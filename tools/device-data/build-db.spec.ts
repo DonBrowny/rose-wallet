@@ -6,6 +6,7 @@ import { fetchMessageFormats } from '@/services/database/message-formats-reposit
 import { getPatterns } from '@/services/database/patterns-repository'
 import {
   fetchCategoryTotals,
+  fetchExpenseDetail,
   fetchExpensesByMonth,
   fetchMonthlyTotals,
   fetchRecentExpenses,
@@ -35,6 +36,7 @@ import { BEFORE_CATEGORY_LOOKS, legacyCategories } from './seeds/legacy-categori
 import { messageFormats } from './seeds/message-formats'
 import { review } from './seeds/review'
 import { PACE_BUDGET, paceAhead, paceOn, paceUnder, splitAmount } from './seeds/pace'
+import { screenshots } from './seeds/screenshots'
 import { sixMonths } from './seeds/six-months'
 import { standard } from './seeds/standard'
 import { sureSpends } from './seeds/sure-spends'
@@ -119,6 +121,23 @@ describe('buildDatabase', () => {
 
   it('refuses looks at a schema without the look columns', () => {
     expect(() => build(standard, MID_MONTH, '0006')).toThrow('have a look, but this schema has none')
+  })
+})
+
+describe('screenshots seed, read by the app', () => {
+  it('has the source in the lists, and a UPI reference only where it is one', async () => {
+    const app = asAppDb(build(screenshots, MID_MONTH))
+    const recent = await fetchRecentExpenses(app)
+    expect(recent.map(({ id, source }) => [id, source])).toEqual([
+      [1, 'screenshot'],
+      [2, 'statement'],
+      [3, 'manual'],
+      [4, 'manual'],
+      [5, 'screenshot'],
+    ])
+
+    const references = await Promise.all([1, 2, 3, 4].map((id) => fetchExpenseDetail(app, id)))
+    expect(references.map((expense) => expense?.upiReference)).toEqual(['041234567890', null, '412345678902', null])
   })
 })
 

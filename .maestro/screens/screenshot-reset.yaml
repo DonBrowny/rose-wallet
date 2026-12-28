@@ -1,5 +1,5 @@
 # Reset app deletes every image of a payment (#219): the kept ones, a smaller copy that was left, and one that another app
-# shared (#216).
+# shared (#216). The whole screenshot is open under Settings meanwhile (#221).
 #
 #   pnpm test:screens screenshot-reset
 #   pnpm device:data check screenshots-gone
@@ -25,6 +25,11 @@ tags:
     visible: 'Files: 1, copies: 1'
     timeout: 30000
 
+- openLink: 'rosewallet://expense/2/screenshot'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-screenshot-image'
+    timeout: 15000
 - openLink: 'rosewallet://settings'
 - scrollUntilVisible:
     element:
