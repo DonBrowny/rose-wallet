@@ -38,6 +38,17 @@ const DEVICE_SETTINGS = {
     write: (value) =>
       value === NOT_SET ? 'settings delete system font_scale' : `settings put system font_scale ${value}`,
   },
+  /**
+   * Pixels to 160 dp, which says how many dp the screen is wide: the Pixel 9's 1080 pixels are 411 dp at its own 420, and
+   * 360 dp at 480.
+   */
+  density: {
+    values: /^\d{3}$/,
+    read: 'wm density',
+    parse: (answer) =>
+      /^Override density: (\d+)/m.exec(answer)?.[1] ?? (/^Physical density: \d+/m.test(answer) ? 'reset' : undefined),
+    write: (value) => `wm density ${value}`,
+  },
   /** Navigation by three buttons, or by gestures, where the bar has no buttons to colour. */
   nav: {
     values: /^(threebutton|gestural)$/,

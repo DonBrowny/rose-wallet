@@ -12,10 +12,11 @@ export const FIT_GROW = 1
 export const FIT_SHRINK = 1
 
 export const styles = StyleSheet.create({
-  row: {
+  row: (wraps: boolean) => ({
     flexDirection: 'row',
+    flexWrap: wraps ? 'wrap' : 'nowrap',
     gap: BUTTON_GAP,
-  },
+  }),
   button: {
     flexGrow: FIT_GROW,
     flexShrink: FIT_SHRINK,

@@ -87,6 +87,19 @@ describe('ActionPair', () => {
     expect(screen.getByText('Next example').props.numberOfLines).toBe(1)
   })
 
+  it('puts two labels too wide for the row one above the other only when asked to', async () => {
+    const pair = { secondary: { label: 'Leave it deleted' }, primary: { label: 'Add as new' }, testID: 'pair' }
+    await render(<ActionPair {...pair} />)
+    expect(screen.getByTestId('pair')).toHaveStyle({ flexWrap: 'nowrap' })
+    await screen.rerender(
+      <ActionPair
+        {...pair}
+        wraps
+      />
+    )
+    expect(screen.getByTestId('pair')).toHaveStyle({ flexWrap: 'wrap' })
+  })
+
   it('takes the kind of each button', async () => {
     await render(
       <ActionPair

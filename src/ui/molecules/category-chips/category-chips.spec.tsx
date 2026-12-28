@@ -84,6 +84,22 @@ describe('CategoryChips', () => {
     expect(selected()).toEqual(['Pets', 'Weekend trips with the whole family and friends from college'])
   })
 
+  it('opens the rest from "All categories", last, when it shows only some', async () => {
+    const onShowAll = jest.fn()
+    await render(
+      <Playground
+        size='l'
+        onShowAll={onShowAll}
+      />
+    )
+    const buttons = screen.getAllByRole('button')
+    expect(buttons.at(-1)).toHaveTextContent('All categories')
+    expect(buttons.at(-1)).toHaveStyle({ minHeight: 44 })
+    expect(buttons[0]).toHaveStyle({ minHeight: 44 })
+    await fireEvent.press(buttons.at(-1)!)
+    expect(onShowAll).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps small chips at a 44 dp touch target', async () => {
     await render(<Small />)
 

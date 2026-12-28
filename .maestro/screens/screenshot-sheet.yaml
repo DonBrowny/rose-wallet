@@ -1,0 +1,168 @@
+# Screen test of the sheet of a shared payment screenshot (#215), on a story that goes through its states as the share
+# will: "Reading", then what Rose makes of it. Nothing is read or saved: the line under the buttons says how it was closed.
+# - Cancel stops the reading, and no result comes after it.
+# - "Added" stays until it is closed. Done, Undo, a swipe down and Back each close it.
+# - Same expense, twice: "Already in Rose" comes, and Done, now under the finger, is no answer.
+# - Check and add: the pencil opens the amount to type in, a category can be picked, and Add works without one.
+# - No amount: the keyboard opens by itself, Add is off until an amount is typed, and both stay above the keyboard.
+#
+#   pnpm test:screens screenshot-sheet
+appId: com.rosewallet.app
+name: The sheet of a shared payment screenshot
+tags:
+  - screens
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-screenshotsheet--playground
+      THEME: light
+
+- tapOn: 'A failed one'
+- tapOn:
+    id: 'screenshot-cancel'
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-story-last'
+      text: 'Cancelled'
+    timeout: 5000
+- assertNotVisible:
+    id: 'screenshot-sheet'
+
+- tapOn: 'One Rose is sure of'
+- assertVisible: 'Reading the screenshot'
+- extendedWaitUntil:
+    visible: 'Added'
+    timeout: 15000
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹480'
+- assertVisible: 'Blue Tokai Coffee'
+- assertVisible: 'Category, Food & dining, Your usual for this merchant'
+- assertVisible: 'Read from this screenshot: Blue Tokai Coffee, ₹480, .*Kept encrypted on this phone'
+# It does not close by itself.
+- waitForAnimationToEnd:
+    timeout: 8000
+- assertVisible: 'Added'
+- tapOn:
+    id: 'screenshot-done'
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-story-last'
+      text: 'Done'
+    timeout: 5000
+
+- tapOn: 'One that may be in Rose'
+- extendedWaitUntil:
+    visible: 'Already recorded\?'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- doubleTapOn:
+    id: 'screenshot-same'
+    delay: 200
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Already in Rose'
+- assertVisible: 'The bank.s SMS brought this payment\. .*'
+- tapOn:
+    id: 'screenshot-undo'
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-story-last'
+      text: 'Undone'
+    timeout: 5000
+
+- tapOn: 'One to check'
+- extendedWaitUntil:
+    visible: 'Check and add'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Groceries'
+- assertVisible:
+    text: 'Groceries'
+    selected: true
+- tapOn: 'Edit amount'
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-amount-input'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 6
+- assertVisible:
+    id: 'screenshot-add'
+    enabled: false
+- inputText: '1300'
+- assertVisible:
+    id: 'screenshot-amount-input'
+    text: '1300'
+- assertVisible:
+    id: 'screenshot-add'
+    enabled: true
+- tapOn:
+    id: 'screenshot-add'
+- extendedWaitUntil:
+    visible: 'Added'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- swipe:
+    from:
+      id: 'screenshot-sheet-handle'
+    direction: DOWN
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-story-last'
+      text: 'Closed'
+    timeout: 5000
+
+- tapOn: 'One with no amount'
+- extendedWaitUntil:
+    visible: 'How much was it\?'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+# The keyboard is up already: the amount can be typed, and the buttons are above it.
+- assertVisible:
+    id: 'screenshot-amount-input'
+- assertVisible:
+    id: 'screenshot-add'
+    enabled: false
+- takeScreenshot: 'screenshot-sheet-no-amount-keyboard'
+- inputText: '480'
+- assertVisible:
+    id: 'screenshot-add'
+    enabled: true
+- tapOn:
+    id: 'screenshot-add'
+- extendedWaitUntil:
+    visible: 'Added'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'screenshot-done'
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-story-last'
+      text: 'Done'
+    timeout: 5000
+
+- tapOn: 'A failed one'
+- extendedWaitUntil:
+    visible: 'Nothing to add'
+    timeout: 15000
+- assertVisible: 'This payment failed, so Rose didn.t count it\. The screenshot wasn.t kept\.'
+- waitForAnimationToEnd:
+    timeout: 3000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-story-last'
+      text: 'Closed'
+    timeout: 5000
+- assertNotVisible:
+    id: 'screenshot-sheet'
