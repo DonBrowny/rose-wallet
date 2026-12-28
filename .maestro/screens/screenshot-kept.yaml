@@ -1,0 +1,71 @@
+# A payment screenshot is kept with an expense, encrypted, on the phone's own cipher and files (#219): it comes back as it
+# went in, also after a restart. An image that is wider is stored 1080 px wide. A second one for the same expense changes
+# nothing. It ends with one screenshot kept:
+#
+#   pnpm test:screens screenshot-kept
+#   pnpm device:data check screenshot-kept
+#
+# It needs a dev build made since #217.
+#
+# seed: standard changes-data
+# files: screenshots
+appId: com.rosewallet.app
+name: Keep a payment screenshot
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+# The sizes of all the made-up receipts, in Maestro's log.
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 1, FILE: rose-test-gpay-business.png, SIZE: '1080 x \d+' }
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 3, FILE: rose-test-bhim-person.png, SIZE: '1080 x \d+' }
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 4, FILE: rose-test-bhim-shop.png, SIZE: '1080 x \d+' }
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 5, FILE: rose-test-50-megapixels.png, SIZE: '1080 x 720' }
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 2, FILE: rose-test-gpay-person.png, SIZE: '1080 x 2529' }
+- assertVisible:
+    id: 'keep-screenshot-merchant'
+    text: '.*Sundaram.*'
+- assertVisible: 'Files: 5, copies: 0'
+
+- tapOn:
+    id: 'keep-screenshot-choose'
+- runFlow:
+    file: _pick-statement.yaml
+    env: { FILE: rose-test-bhim-shop.png }
+- extendedWaitUntil:
+    visible:
+      id: 'keep-screenshot-told'
+      text: 'It has one already'
+    timeout: 30000
+- assertVisible: 'Files: 5, copies: 0'
+- assertVisible: 'Came out: ${output.digest}'
+
+# The others go, so that one is left for the check.
+- runFlow:
+    file: _remove-screenshot.yaml
+    env: { EXPENSE: 1, FILES: 4 }
+- runFlow:
+    file: _remove-screenshot.yaml
+    env: { EXPENSE: 3, FILES: 3 }
+- runFlow:
+    file: _remove-screenshot.yaml
+    env: { EXPENSE: 4, FILES: 2 }
+- runFlow:
+    file: _remove-screenshot.yaml
+    env: { EXPENSE: 5, FILES: 1 }
+
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _screenshot-files.yaml
+    env: { EXPENSE: 2, FILES: 1, TEXT: '1080 x 2529, \d+ KB' }
+- assertVisible: 'Came out: ${output.digest}'

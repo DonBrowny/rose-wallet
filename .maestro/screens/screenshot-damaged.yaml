@@ -1,0 +1,53 @@
+# A kept payment screenshot that can't be read any more is no screenshot, and never an error (#219), on the phone's own
+# cipher: with another secret, after one byte changed, with half of the file, and with no file. A new one takes the place
+# of each, and leaves one file.
+#
+#   pnpm test:screens screenshot-damaged
+#   pnpm device:data check screenshots-gone
+#
+# seed: standard changes-data
+# files: screenshots
+appId: com.rosewallet.app
+name: A damaged payment screenshot
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 2, FILE: rose-test-gpay-person.png, SIZE: '1080 x 2529' }
+- tapOn:
+    id: 'keep-screenshot-other-secret'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-screenshot-told'
+      text: 'Not read'
+    timeout: 10000
+# With its own secret it is still read.
+- assertVisible: 'Came out: ${output.digest}'
+
+- runFlow:
+    file: _damage-screenshot.yaml
+    env: { HOW: one-byte, TOLD: 'Changed', FILES: 1 }
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 2, FILE: rose-test-bhim-shop.png, SIZE: '1080 x \d+' }
+- assertVisible: 'Files: 1, copies: 0'
+- runFlow:
+    file: _damage-screenshot.yaml
+    env: { HOW: cut-short, TOLD: 'Cut short', FILES: 1 }
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 2, FILE: rose-test-gpay-person.png, SIZE: '1080 x 2529' }
+- assertVisible: 'Files: 1, copies: 0'
+- runFlow:
+    file: _damage-screenshot.yaml
+    env: { HOW: lose-file, TOLD: 'Lost', FILES: 0 }
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 2, FILE: rose-test-bhim-shop.png, SIZE: '1080 x \d+' }
+- assertVisible: 'Files: 1, copies: 0'
+- runFlow:
+    file: _remove-screenshot.yaml
+    env: { EXPENSE: 2, FILES: 0 }

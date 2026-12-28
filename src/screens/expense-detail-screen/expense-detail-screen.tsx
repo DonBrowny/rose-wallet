@@ -4,6 +4,8 @@ import { useMerchantExpenseCount } from '@/hooks/use-merchant-expense-count'
 import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
 import { useRecategoriseExpense } from '@/hooks/use-recategorise-expense'
 import { useRestoreExpense } from '@/hooks/use-restore-expense'
+import { getDrizzleDb } from '@/services/database/db'
+import { removeScreenshotOfDeleted } from '@/services/screenshots/screenshots'
 import type { Expense } from '@/types/expense'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { ExpenseDetailView } from '@/ui/organisms/expense-detail-view/expense-detail-view'
@@ -41,13 +43,24 @@ export function ExpenseDetailScreen() {
     restoreExpense(id).catch(() => showToast({ message: 'Couldn’t bring the expense back', tone: 'warning' }))
   }
 
+  /** Nothing brings the expense back now. Should this fail, the next start does it. */
+  function removeItsScreenshot() {
+    removeScreenshotOfDeleted(getDrizzleDb(), id).catch((error) =>
+      console.warn('The screenshot of a deleted expense was not removed', error)
+    )
+  }
+
   function confirmDelete() {
     if (deleteExpense.isPending) return
     deleteExpense.mutate(id, {
       onSuccess: () => {
         setConfirmingDelete(false)
         router.back()
-        showToast({ message: 'Expense deleted', action: { label: 'Undo', onPress: undo } })
+        showToast({
+          message: 'Expense deleted',
+          action: { label: 'Undo', onPress: undo },
+          onGone: removeItsScreenshot,
+        })
       },
     })
   }

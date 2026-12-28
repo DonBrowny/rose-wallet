@@ -31,6 +31,7 @@ import {
   Gift,
   HeartPulse,
   House,
+  Image as ImageIcon,
   Landmark,
   MessageSquareText,
   Pencil,
@@ -95,13 +96,15 @@ export interface SourceToken {
 }
 
 /** The sources the design draws. Keys are the values of transactions.source. */
-export type SourceKey = Extract<TransactionSource, 'sms' | 'manual' | 'statement'>
+export type SourceKey = Extract<TransactionSource, 'sms' | 'manual' | 'statement' | 'screenshot'>
 
 /** Where an expense came from. Shown on every row: it is part of the offline promise. */
 export const SOURCES = {
   sms: { label: 'Read from SMS', icon: MessageSquareText },
   manual: { label: 'Typed in', icon: Pencil },
   statement: { label: 'Read from statement', icon: Landmark },
+  // The icon of the sheet and the card that show the screenshot.
+  screenshot: { label: 'Read from screenshot', icon: ImageIcon },
 } as const satisfies Record<SourceKey, SourceToken>
 
 /** The home meter, a half-circle arc. The gradient colours are theme.colors.gauge*. */

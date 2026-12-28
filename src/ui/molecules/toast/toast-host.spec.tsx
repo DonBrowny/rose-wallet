@@ -90,6 +90,42 @@ describe('ToastHost', () => {
     expect(screen.queryByText('Expense deleted')).toBeNull()
   })
 
+  describe('tells whoever showed it when its action has gone', () => {
+    const onGone = jest.fn()
+    const withUndo = { message: 'Expense deleted', action: { label: 'Undo', onPress: jest.fn() }, onGone }
+
+    beforeEach(async () => {
+      onGone.mockClear()
+      await renderHost()
+      await show(withUndo)
+    })
+
+    it('after its time', async () => {
+      await advance(TOAST_ACTION_DURATION - 1)
+      expect(onGone).not.toHaveBeenCalled()
+      await advance(1)
+      expect(onGone).toHaveBeenCalledTimes(1)
+    })
+
+    it('when another toast takes its place, and only once', async () => {
+      await show({ message: 'Expense added' })
+      expect(onGone).toHaveBeenCalledTimes(1)
+      await advance(TOAST_DURATION)
+      expect(onGone).toHaveBeenCalledTimes(1)
+    })
+
+    it('but not when the action was used', async () => {
+      await fireEvent.press(screen.getByRole('button', { name: 'Undo' }))
+      await advance(TOAST_ACTION_DURATION)
+      expect(onGone).not.toHaveBeenCalled()
+    })
+
+    it('and not when another toast is hidden', async () => {
+      await act(() => hideToast(-1))
+      expect(onGone).not.toHaveBeenCalled()
+    })
+  })
+
   it('shows one toast at a time: a new one replaces the old, with its own time', async () => {
     await renderHost()
     await show({ message: 'First' })

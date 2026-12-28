@@ -1,0 +1,40 @@
+# Reset app deletes every image of a payment (#219): the kept ones, a smaller copy that was left, and one that another app
+# shared (#216).
+#
+#   pnpm test:screens screenshot-reset
+#   pnpm device:data check screenshots-gone
+#
+# seed: standard changes-data
+# files: screenshots
+appId: com.rosewallet.app
+name: Reset app deletes the payment screenshots
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 2, FILE: rose-test-gpay-person.png, SIZE: '1080 x 2529' }
+- tapOn:
+    id: 'keep-screenshot-leave-others'
+- runFlow:
+    file: _pick-statement.yaml
+    env: { FILE: rose-test-bhim-shop.png }
+- extendedWaitUntil:
+    visible: 'Files: 1, copies: 1'
+    timeout: 30000
+
+- openLink: 'rosewallet://settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-reset'
+    direction: DOWN
+- tapOn:
+    id: 'settings-reset'
+- assertVisible: 'Reset app\?'
+- tapOn: 'Reset'
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-start'
+    timeout: 60000

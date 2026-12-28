@@ -51,8 +51,9 @@ function coveringItsWords(line: ImageLine): ImageLine {
 
 /**
  * The text of an image, read on the phone (modules/rose-text-reader), with the place of each line, word and
- * character, and how sure the model is of each. `path` is a file in the app's own storage, as a path or a file:// address. It gives everything or throws an ImageReadError; an
- * image without text is a read with no lines. Latin script only.
+ * character, and how sure the model is of each. `path` is a file in the app's own storage, as a path or a file://
+ * address. It gives everything or throws an ImageReadError; an image without text is a read with no lines. Latin script
+ * only.
  */
 export async function readText(path: string): Promise<ReadImage> {
   const { width, height, lines } = await withReader((reader) => reader.readText(path))

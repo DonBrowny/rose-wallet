@@ -1,0 +1,19 @@
+# Takes the screenshot off EXPENSE on the dev screen keep-screenshot. FILES are left on the phone, of other expenses.
+appId: com.rosewallet.app
+name: Remove a screenshot
+---
+- openLink: 'rosewallet://dev/keep-screenshot?expense=${EXPENSE}'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-screenshot-came-out'
+    timeout: 30000
+- tapOn:
+    id: 'keep-screenshot-remove'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-screenshot-files'
+      text: 'Files: ${FILES}, copies: 0'
+    timeout: 10000
+- assertVisible:
+    id: 'keep-screenshot-kept'
+    text: 'No screenshot'

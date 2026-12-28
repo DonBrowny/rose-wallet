@@ -1,0 +1,77 @@
+# Each way a kept payment screenshot goes (#219), with the files on the phone counted after it: Remove, an expense that is
+# deleted (kept while Undo is offered, and after it), one deleted right before the app ends, and one deleted for good.
+# Reset is in screenshot-reset.yaml.
+#
+#   pnpm test:screens screenshot-gone
+#   pnpm device:data check screenshots-gone
+#
+# seed: standard changes-data
+# files: screenshots
+appId: com.rosewallet.app
+name: A payment screenshot goes
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+# Remove: the expense stays.
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 2, FILE: rose-test-gpay-person.png, SIZE: '1080 x 2529' }
+- runFlow:
+    file: _remove-screenshot.yaml
+    env: { EXPENSE: 2, FILES: 0 }
+- openLink: 'rosewallet://expense/2'
+- extendedWaitUntil:
+    visible: '₹312'
+    timeout: 15000
+
+# Deleted and undone: it is still there.
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 2, FILE: rose-test-gpay-person.png, SIZE: '1080 x 2529' }
+- runFlow:
+    file: _delete-expense.yaml
+    env: { EXPENSE: 2 }
+- tapOn: 'Undo'
+- assertNotVisible: 'Expense deleted'
+- runFlow:
+    file: _screenshot-files.yaml
+    env: { EXPENSE: 2, FILES: 1, TEXT: '1080 x 2529, \d+ KB' }
+- assertVisible: 'Came out: ${output.digest}'
+
+# Deleted: it goes with the toast.
+- runFlow:
+    file: _delete-expense.yaml
+    env: { EXPENSE: 2 }
+- extendedWaitUntil:
+    notVisible: 'Expense deleted'
+    timeout: 20000
+- runFlow:
+    file: _screenshot-files.yaml
+    env: { EXPENSE: 2, FILES: 0, TEXT: 'No screenshot' }
+
+# Deleted, and the app ends while Undo is offered: it goes at the next start.
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 4, FILE: rose-test-bhim-shop.png, SIZE: '1080 x \d+' }
+- runFlow:
+    file: _delete-expense.yaml
+    env: { EXPENSE: 4 }
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _screenshot-files.yaml
+    env: { EXPENSE: 4, FILES: 0, TEXT: 'No screenshot' }
+
+# Deleted for good, as Undo after an Add does.
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 5, FILE: rose-test-bhim-person.png, SIZE: '1080 x \d+' }
+- tapOn:
+    id: 'keep-screenshot-take-back'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-screenshot-told'
+      text: 'Taken back'
+    timeout: 10000
+- assertVisible: 'Files: 0, copies: 0'

@@ -24,7 +24,12 @@ export interface DuplicateSidesProps {
   merchantLines?: number
 }
 
-const MARKED: Record<string, SourceKey> = { sms: 'sms', manual: 'manual', statement: 'statement' }
+const MARKED: Record<string, SourceKey> = {
+  sms: 'sms',
+  manual: 'manual',
+  statement: 'statement',
+  screenshot: 'screenshot',
+}
 
 /** Two transactions side by side that may be one: a statement row or an SMS, and the one in Rose (35, 36). */
 export function DuplicateSides({ sides: [left, right], merchantLines = 1 }: DuplicateSidesProps) {

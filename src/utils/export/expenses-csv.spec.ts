@@ -56,12 +56,14 @@ describe('expensesCsv', () => {
       row({ type: 'credit', source: 'statement', merchantName: null, categoryName: null, bank: null, account: null }),
       row({ source: 'manual', bank: '  ', account: ' ' }),
       row({ source: 'email' }),
+      row({ source: 'screenshot' }),
     ]).slice(1)
 
     expect(rows.map((cells) => cells.slice(2))).toEqual([
       ['', 'Uncategorized', '120', 'Money in', 'Statement', '', ''],
       ['Corner Dairy', 'Groceries', '120', 'Expense', 'Typed', '', ''],
       ['Corner Dairy', 'Groceries', '120', 'Expense', 'Email', 'HDFC', 'XX4412'],
+      ['Corner Dairy', 'Groceries', '120', 'Expense', 'Screenshot', 'HDFC', 'XX4412'],
     ])
   })
 })

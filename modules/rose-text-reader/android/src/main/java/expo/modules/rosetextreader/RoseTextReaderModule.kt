@@ -48,8 +48,8 @@ class RoseTextReaderModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("RoseTextReader")
 
-    // The image's size, and each line that was read with its words, and their characters. Boxes are in pixels of the image, upright. The
-    // lines come in ML Kit's order: src/services/image-reader puts them from top to bottom.
+    // The image's size, and each line that was read with its words, and their characters. Boxes are in pixels of the
+    // image, upright. The lines come in ML Kit's order: src/services/image-reader puts them from top to bottom.
     AsyncFunction("readText") Coroutine { path: String ->
       withContext(oneAtATime) { orReject { readText(fileOf(path)) } }
     }
@@ -60,9 +60,10 @@ class RoseTextReaderModule : Module() {
     }
 
     // A copy that nobody took, because the app was ended first, would stay for good: a receipt that can be read. On the
-    // same lane as the reads, so it is done before the first new copy is made.
+    // same lane as the reads, so it is done before the first new copy is made. When there is no context any more the app
+    // is ending, and the next start does it.
     OnCreate {
-      CoroutineScope(oneAtATime).launch { copiesFolder().deleteRecursively() }
+      CoroutineScope(oneAtATime).launch { runCatching { copiesFolder().deleteRecursively() } }
     }
 
     OnDestroy {

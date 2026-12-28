@@ -50,7 +50,7 @@ async function read(file: string, serial: string, port: number): Promise<ImageRe
       lastSent = Date.now()
     }
     await sleep(500)
-    const text = copyFilesOut(serial, FOLDER)[`${run}.json`]
+    const text = copyFilesOut(serial, FOLDER)[`${FOLDER}/${run}.json`]?.toString('utf8')
     // It may be there before all of it is written.
     if (text?.endsWith('}')) return JSON.parse(text)
   }

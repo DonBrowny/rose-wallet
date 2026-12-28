@@ -91,6 +91,29 @@ describe('applyMigrations', () => {
     })
   })
 
+  it('adds the screenshots to a database of version 2.1.0 (0011), and leaves its expenses as they are', async () => {
+    const db = new DatabaseSync(':memory:')
+    applyMigrations(db, migrationsUpTo(readMigrations(), '0010'))
+    db.exec(
+      "INSERT INTO transactions (id, amount, type, source, created_at, updated_at) VALUES (1, 90, 'debit', 'manual', 1, 1)"
+    )
+    const before = db.prepare('SELECT * FROM transactions').all()
+
+    await runAppMigrator(db)
+
+    expect(db.prepare('SELECT * FROM transactions').all()).toEqual(before)
+    expect(db.prepare('SELECT count(*) AS count FROM screenshots').get()).toEqual({ count: 0 })
+    const add = db.prepare(
+      `INSERT INTO screenshots (transaction_id, file, width, height, crop, marks, reading, app)
+       VALUES (1, ?, 1, 1, '{}', '{}', '', 'gpay')`
+    )
+    add.run('a')
+    // One for an expense, and it goes with the expense where the connection enforces that.
+    expect(() => add.run('b')).toThrow('UNIQUE')
+    db.exec('PRAGMA foreign_keys = ON; DELETE FROM transactions')
+    expect(db.prepare('SELECT count(*) AS count FROM screenshots').get()).toEqual({ count: 0 })
+  })
+
   it('writes the rows the app migrator writes', async () => {
     const built = new DatabaseSync(':memory:')
     applyMigrations(built, readMigrations())

@@ -29,7 +29,8 @@ export function comparedSides(title: string, { spend, recorded }: ComparedSpends
       merchant: recorded.merchant,
       amount: money(recorded.amount),
       // Two equal payments on one day differ only by their time. A typed expense and a statement row do not tell it.
-      date: recorded.source === 'sms' ? dayAndTime(recorded.date) : day(recorded.date),
+      date:
+        recorded.source === 'sms' || recorded.source === 'screenshot' ? dayAndTime(recorded.date) : day(recorded.date),
       source: recorded.source,
     },
   ]
