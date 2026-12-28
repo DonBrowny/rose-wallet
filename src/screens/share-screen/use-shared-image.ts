@@ -1,7 +1,7 @@
 import { getSharedImage, onShareEvent, type SharedImage } from '@/services/share/rose-share'
 import { useEffect, useState } from 'react'
 
-/** The share the window is about: null until its image is in the cache. Another share takes its place. */
+/** The share the window is about: null until its image is copied. Another share takes its place. */
 export function useSharedImage(): SharedImage | null {
   const [share, setShare] = useState<SharedImage | null>(null)
 

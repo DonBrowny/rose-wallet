@@ -1,5 +1,5 @@
 # Screen test of an image shared with Rose while Rose is open in the background (#216): the sheet lies over the other
-# app, with the image in Rose's cache. Cancel, Android's Back, a tap outside and a swipe down each close it, with the
+# app, with Rose's copy of the image. Cancel, Android's Back, a tap outside and a swipe down each close it, with the
 # other app in front again and the image gone, and Rose is still on the screen it was on. The runner shares, as a
 # payment app would.
 #

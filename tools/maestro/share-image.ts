@@ -15,7 +15,7 @@ const FOLDER = '/sdcard/Pictures/rose-wallet-test'
 const IMAGES = 'content://media/external/images/media'
 const SHARE_ACTIVITY = `${APP_ID}/expo.modules.roseshare.ShareActivity`
 /** SharedImage.kt keeps its copies there. */
-const COPIES = 'cache/shared-images'
+const COPIES = 'no_backup/shared-images'
 const INDEX_TIMEOUT_MS = 15_000
 /** The name of the picture of the screen. */
 const SCREEN = 'screen'

@@ -40,7 +40,7 @@ async function shares(image: SharedImage) {
 
 const send = (event: Event) => act(async () => listeners[event]?.())
 
-async function open(image: SharedImage | null = { id: 'first', uri: 'file:///cache/first' }) {
+async function open(image: SharedImage | null = { id: 'first', uri: 'file:///files/first' }) {
   share.getSharedImage.mockResolvedValue(image)
   await render(<ShareRoot />)
   await act(async () => {})
@@ -71,7 +71,7 @@ const expectTitle = (title: string) => {
 }
 
 describe('the sheet', () => {
-  it('shows once the image is in the cache, and tells Android then', async () => {
+  it('shows once the image is copied, and tells Android then', async () => {
     let arrive: (image: SharedImage) => void = () => {}
     share.getSharedImage.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
     await render(<ShareRoot />)
@@ -79,7 +79,7 @@ describe('the sheet', () => {
     expect(screen.queryByTestId('share-entry-sheet')).toBeNull()
     expect(share.shareSheetShown).not.toHaveBeenCalled()
 
-    await act(async () => arrive({ id: 'first', uri: 'file:///cache/first' }))
+    await act(async () => arrive({ id: 'first', uri: 'file:///files/first' }))
 
     expectTitle('Reading the screenshot')
     expect(screen.getByText('On this phone. Nothing is sent anywhere.')).toBeTruthy()
@@ -132,7 +132,7 @@ describe('the sheet', () => {
 
     await send('onBack')
     expect(share.closeShare.mock.calls).toEqual([['second']])
-    await shares({ id: 'third', uri: 'file:///cache/third' })
+    await shares({ id: 'third', uri: 'file:///files/third' })
     expectTitle('Reading the screenshot')
   })
 

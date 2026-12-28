@@ -16,7 +16,7 @@ interface ShareScreenProps {
   start: StartState
 }
 
-/** The sheet over the app that shared, from the moment the image is in Rose's cache. */
+/** The sheet over the app that shared, from the moment Rose has its copy of the image. */
 export function ShareScreen({ start }: ShareScreenProps) {
   const share = useSharedImage()
   if (!share) return null

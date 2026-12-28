@@ -30,9 +30,9 @@ beforeEach(() => {
 
 describe('with the native module', () => {
   it('gives the share, and null when there is none', async () => {
-    native.getShare.mockResolvedValueOnce({ id: 'a', uri: 'file:///cache/a' }).mockResolvedValueOnce(null)
+    native.getShare.mockResolvedValueOnce({ id: 'a', uri: 'file:///files/a' }).mockResolvedValueOnce(null)
 
-    expect(await getSharedImage()).toEqual({ id: 'a', uri: 'file:///cache/a' })
+    expect(await getSharedImage()).toEqual({ id: 'a', uri: 'file:///files/a' })
     expect(await getSharedImage()).toBeNull()
   })
 

@@ -4,7 +4,7 @@ import { requireOptionalNativeModule } from 'expo'
 export interface SharedImage {
   /** One share. The calls below do nothing once another share has taken its place. */
   id: string
-  /** The image, copied into Rose's cache; deleted when the sheet closes. None when Rose could not open it. */
+  /** The image, copied into Rose's own files; deleted when the sheet closes. None when Rose could not open it. */
   uri: string | null
 }
 
@@ -32,7 +32,7 @@ const native = () => requireOptionalNativeModule<RoseShare>('RoseShare')
 // None of these calls can fail in a way the user could act on: without a window left there is nothing to do.
 const ignore = () => {}
 
-/** The share the sheet is about, once its image is in the cache. */
+/** The share the sheet is about, once its image is copied. */
 export async function getSharedImage(): Promise<SharedImage | null> {
   return (await native()?.getShare()) ?? null
 }

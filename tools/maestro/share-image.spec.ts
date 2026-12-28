@@ -47,7 +47,10 @@ it('finds Rose in what Recents shows, not in what Android keeps', () => {
 })
 
 it('looks for the copies where the app keeps them', () => {
-  expect(readFileSync(`${MODULE}/SharedImage.kt`, 'utf8')).toContain('const val FOLDER = "shared-images"')
+  const kotlin = readFileSync(`${MODULE}/SharedImage.kt`, 'utf8')
+
+  expect(kotlin).toContain('const val FOLDER = "shared-images"')
+  expect(kotlin).toContain('File(context.noBackupFilesDir, FOLDER)')
 })
 
 describe('isSeenBehind', () => {

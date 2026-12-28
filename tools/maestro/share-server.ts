@@ -33,7 +33,7 @@ export type OwnFile = 'plain' | 'user' | 'encoded-user'
 
 /** What a flow can check after each request. */
 export interface ShareState {
-  /** Images in Rose's cache for shares. */
+  /** Copies of shared images in Rose's files. */
   copies: number
   /** The app in front: its package. */
   front: string

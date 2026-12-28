@@ -20,8 +20,9 @@ private const val FOLDER = "shared-images"
 private const val MAX_BYTES = 20L * 1024 * 1024
 
 /**
- * One share: the image another app gave, copied into Rose's cache. The right to read the original can end before Rose
- * has read it, so the copy is made as soon as the share arrives.
+ * One share: the image another app gave, copied into Rose's own files. The right to read the original can end before
+ * Rose has read it, so the copy is made as soon as the share arrives. Not in the cache, which Android empties when the
+ * phone is full, also while the sheet is open; and in the folder that no backup takes.
  */
 internal class SharedImage(private val context: Context, intent: Intent) {
   val id: String = UUID.randomUUID().toString()
@@ -63,7 +64,7 @@ internal class SharedImage(private val context: Context, intent: Intent) {
   }
 
   companion object {
-    private fun folder(context: Context) = File(context.cacheDir, FOLDER)
+    private fun folder(context: Context) = File(context.noBackupFilesDir, FOLDER)
 
     /** What an app that was killed left behind. Before the first activity, so no share of this start is among it. */
     fun deleteLeftovers(context: Context) {
