@@ -43,6 +43,7 @@ export function SharedPaymentSheet({ uri, visible, isReady, onHide, onLeft, onFa
   }
 
   function openCategories() {
+    payment.stopEditing()
     setPickers((count) => count + 1)
     setIsPicking(true)
   }
@@ -59,8 +60,10 @@ export function SharedPaymentSheet({ uri, visible, isReady, onHide, onLeft, onFa
 
   return (
     <>
+      {/* One sheet at a time: the library would close this one for good when another one opens over it (5.2.14 takes
+          "minimized" for dismissed), and TalkBack could reach both. */}
       <ScreenshotSheet
-        visible={visible}
+        visible={visible && !isPicking}
         state={state}
         isSaving={payment.isSaving}
         problem={payment.problem}

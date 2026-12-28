@@ -268,6 +268,10 @@ export function useSharedPayment({ uri, isReady, onFailed }: SharedPaymentOption
 
     changeForm: (values: Partial<PaymentForm>) => setForm((current) => current && { ...current, ...values }),
     editAmount: () => setView({ kind: 'check', isEditingAmount: true }),
+    /** Without this the keyboard would open again after the categories. */
+    stopEditing() {
+      if (view.kind === 'check' && Number(form?.amount) > 0) setView({ kind: 'check', isEditingAmount: false })
+    },
 
     addAnyway() {
       setView({ kind: 'check', isEditingAmount: form?.amount === '' })

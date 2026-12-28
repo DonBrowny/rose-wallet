@@ -573,8 +573,11 @@ it('Back closes the categories first, then the sheet', async () => {
   await shareImage(UNSURE, 'Check and add')
   await press('All categories')
   expect(await screen.findByText('Choose a category')).toBeTruthy()
+  // One sheet at a time.
+  expect(screen.queryByText('Check and add')).toBeNull()
   await act(async () => goBack())
   expect(screen.queryByText('Choose a category')).toBeNull()
+  expect(screen.getByRole('header', { name: 'Check and add' })).toBeTruthy()
   expect(share.closeShare).not.toHaveBeenCalled()
   await act(async () => goBack())
   await closed()

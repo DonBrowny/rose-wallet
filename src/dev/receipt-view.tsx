@@ -4,7 +4,7 @@ import { Text } from '@/ui/atoms/text/text'
 import { amountShapeOf } from '@/utils/screenshot/amount-shape'
 import { Text as PlainText, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import type { Receipt } from './receipt'
+import type { Receipt, ReceiptApp } from './receipt'
 
 interface ReceiptViewProps {
   receipt: Receipt
@@ -35,15 +35,11 @@ export function ReceiptView({ receipt, onShare }: ReceiptViewProps) {
           testID='receipt-smudge'
           style={styles.smudge}
         />
-      ) : receipt.app === 'gpay' ? (
-        <GooglePayAmount text={receipt.amount} />
       ) : (
-        <Text
-          variant='headingMd'
-          align='center'
-        >
-          {receipt.amount}
-        </Text>
+        <LargeAmount
+          app={receipt.app}
+          text={receipt.amount}
+        />
       )}
       {receipt.summary.map((text) => (
         <Text
@@ -99,11 +95,11 @@ const AMOUNT_SIZE = 56
 const CELL_BLEED = 12
 
 /**
- * Google Pay's large amount: a small, raised sign, and each character in a cell as wide as the app draws it. Rose is sure
- * of an amount only when it has that width (amount-shape.ts). googlePayAmount() in tools/receipt-images does the same.
+ * The large amount: a small, raised sign, and each character in a cell as wide as the app draws it. Rose is sure of an
+ * amount only when it has that width (amount-shape.ts). googlePayAmount() in tools/receipt-images does the same.
  */
-function GooglePayAmount({ text }: { text: string }) {
-  const { sign, digits, mark } = amountShapeOf('gpay')!
+function LargeAmount({ app, text }: { app: ReceiptApp; text: string }) {
+  const { sign, digits, mark } = amountShapeOf(app)!
   return (
     <View
       accessible

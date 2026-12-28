@@ -86,7 +86,7 @@ it.each(['gpay', 'bhim'])('shows every line of %s once, and a button only when a
   for (const text of texts(receipt).filter((each) => each && each !== receipt.amount)) {
     expect(screen.getByText(text!)).toBeTruthy()
   }
-  // Google Pay's is drawn one character at a time.
-  expect(app === 'gpay' ? screen.getByLabelText('₹480') : screen.getByText('₹480.00')).toBeTruthy()
+  // Drawn one character at a time.
+  expect(screen.getByLabelText(receipt.amount!)).toBeTruthy()
   expect(screen.queryByRole('button')).toBeNull()
 })
