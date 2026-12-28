@@ -1,0 +1,16 @@
+# Has the dev screen read-image read FILE, which the runner copied to the Downloads folder (`# files: screenshots`), and
+# waits for what it gives: RESULT is the testID to wait for, with TEXT.
+appId: com.rosewallet.app
+name: Read an image
+---
+- tapOn:
+    id: 'read-image-choose'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: ${FILE}
+- extendedWaitUntil:
+    visible:
+      id: ${RESULT}
+      text: ${TEXT}
+    timeout: 30000

@@ -1,0 +1,36 @@
+# A smaller copy of an image that nobody took, because the app was ended first, is gone after the next start (#217).
+#
+#   pnpm test:screens read-image-copy-left
+#
+# seed: empty changes-data
+# files: screenshots
+appId: com.rosewallet.app
+name: A copy of an image that was left behind goes away
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet://dev/read-image'
+- extendedWaitUntil:
+    visible:
+      id: 'read-image-copies'
+      text: 'Copies left: 0'
+    timeout: 30000
+- tapOn:
+    id: 'read-image-leave-copy'
+- runFlow:
+    file: _pick-statement.yaml
+    env: { FILE: rose-test-gpay-person.png }
+- extendedWaitUntil:
+    visible:
+      id: 'read-image-copies'
+      text: 'Copies left: 1'
+    timeout: 30000
+- runFlow: ../common/restart-app.yaml
+- openLink: 'rosewallet://dev/read-image'
+- extendedWaitUntil:
+    visible:
+      id: 'read-image-copies'
+      text: 'Copies left: 0'
+    timeout: 30000

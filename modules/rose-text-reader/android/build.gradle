@@ -1,0 +1,27 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.rosetextreader'
+version = '0.1.0'
+
+android {
+  namespace = "expo.modules.rosetextreader"
+  defaultConfig {
+    versionCode = 1
+    versionName = "0.1.0"
+    consumerProguardFiles 'consumer-rules.pro'
+  }
+  lint {
+    abortOnError = false
+  }
+}
+
+dependencies {
+  // The model for Latin script is inside this package. Not play-services-mlkit-text-recognition: that one gets its
+  // model from Google Play services after the install, so its first read can fail.
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+
+  testImplementation 'junit:junit:4.13.2'
+}

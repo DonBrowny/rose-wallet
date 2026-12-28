@@ -82,6 +82,8 @@ const config: ExpoConfig = {
     ...(isInShareDrawer(process.env.EAS_BUILD_PROFILE)
       ? [['./modules/rose-share/app.plugin.js', { scrims: SHARE_SCRIMS }] as [string, unknown]]
       : []),
+    // ML Kit reads images on the phone. It brings Google's usage reporting, which is left out of every build.
+    './modules/rose-text-reader/app.plugin.js',
     [
       'expo-font',
       {
