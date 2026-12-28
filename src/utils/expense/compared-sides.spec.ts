@@ -10,6 +10,11 @@ it('names where the new spend is from, and tells its time', () => {
   })
 })
 
+it('says that the new one has no date when none was read', () => {
+  const spend = { ...SAME_AS_TYPED.spend, date: null }
+  expect(comparedSides('This screenshot', { ...SAME_AS_TYPED, spend })[0].date).toBe('No date')
+})
+
 it('tells the time of the recorded one only when it has one', () => {
   expect(comparedSides('This SMS', SAME_AS_TYPED)[1].date).toBe('3 Mar')
   expect(comparedSides('This SMS', SAME_AS_SMS)[1].date).toBe('3 Mar, 9:05 AM')

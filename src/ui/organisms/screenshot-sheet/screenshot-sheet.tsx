@@ -96,9 +96,8 @@ export function ScreenshotSheet({ visible, state, onClose, ...rest }: Screenshot
   const { title, icon } = TITLES[state.kind]
   // Each state has its buttons where the last one had its own: the second tap of a double tap is no answer.
   const isSettled = useTapPause(visible ? roleOf(state) : 'closed')
-  // Opening the keyboard moves TalkBack to the field, past the question.
   const isScreenReaderEnabled = useScreenReaderEnabled()
-  const canFocus = !rest.testOnly_noKeyboard && !isScreenReaderEnabled
+  const canFocus = !rest.testOnly_noKeyboard
 
   return (
     <BottomSheet
@@ -114,6 +113,8 @@ export function ScreenshotSheet({ visible, state, onClose, ...rest }: Screenshot
       <SheetBody
         state={state}
         canFocus={canFocus}
+        // The keyboard would take TalkBack to the field before it has read the question.
+        canFocusUnasked={canFocus && !isScreenReaderEnabled}
         {...rest}
       />
     </BottomSheet>
@@ -168,10 +169,13 @@ function actionsFor(
 
 interface SheetBodyProps extends Omit<SheetHandlers, 'onClose'> {
   state: ScreenshotSheetState
+  /** A field the user asked for takes the focus, with TalkBack too: what they tapped is gone. */
   canFocus: boolean
+  /** A field that is there from the start may take it as well. */
+  canFocusUnasked: boolean
 }
 
-function SheetBody({ state, canFocus, ...on }: SheetBodyProps) {
+function SheetBody({ state, canFocus, canFocusUnasked, ...on }: SheetBodyProps) {
   switch (state.kind) {
     case 'reading':
       return (
@@ -312,13 +316,13 @@ function SheetBody({ state, canFocus, ...on }: SheetBodyProps) {
       return (
         <>
           <Explanation>
-            {`Rose couldn’t read the amount.${state.merchant === null ? '' : ' The rest is filled in.'}`}
+            {`Rose couldn’t read the amount.${state.merchant === null || !state.date ? '' : ' The rest is filled in.'}`}
           </Explanation>
           <AmountField
             testID='screenshot-amount-input'
             value={state.amount}
             onChangeText={on.onChangeAmount}
-            autoFocus={canFocus}
+            autoFocus={canFocusUnasked}
             style={styles.amountField}
           />
           {state.merchant === null ? null : <Merchant name={state.merchant} />}
@@ -406,7 +410,8 @@ function Merchant({ name }: { name: string }) {
   )
 }
 
-function Moment({ date, isUnderField = false }: { date: Date; isUnderField?: boolean }) {
+// A date that was not read is never shown as if it had been.
+function Moment({ date, isUnderField = false }: { date: Date | null; isUnderField?: boolean }) {
   return (
     <Text
       variant='caption'
@@ -414,7 +419,7 @@ function Moment({ date, isUnderField = false }: { date: Date; isUnderField?: boo
       paragraph
       style={isUnderField ? styles.merchant : undefined}
     >
-      {formatExpenseMoment(date, true)}
+      {date ? formatExpenseMoment(date, true) : 'Rose couldn’t read the date, so it will be today’s.'}
     </Text>
   )
 }

@@ -46,6 +46,20 @@ export const SMUDGED_SHOT: ReadScreenshot = {
   reading: { ...COFFEE_READ, amount: null },
 }
 
+/** A receipt of an app in its dark theme: light words on near-black. */
+export const NIGHT_SHOT: ReadScreenshot = { ...COFFEE_SHOT, image: receipt(require('./receipts/night.png')) }
+
+/** One with a green header over near-black: the amount is on the green, the merchant under it. */
+export const GREEN_SHOT: ReadScreenshot = {
+  image: receipt(require('./receipts/green.png')),
+  crop: { x: 0, y: 60, width: 1080, height: 520 },
+  marks: {
+    merchant: { x: 84, y: 486, width: 306, height: 59 },
+    amount: { x: 345, y: 167, width: 390, height: 105 },
+  },
+  reading: { merchant: 'Sunrise Dairy', amount: 325, date: new Date(2026, 11, 28, 9, 12) },
+}
+
 /** Payments that are no expense: only the words that say so are marked. */
 export const FAILED_SHOT: ReadScreenshot = {
   image: receipt(require('./receipts/failed.png')),

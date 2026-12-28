@@ -1,13 +1,15 @@
 import { COFFEE_SHOT, SMUDGED_SHOT } from '@/gallery/sample-screenshots'
 import { talkBackStops } from '@/test-utils/talkback'
+import { contrastRatio, parseColor } from '@/test-utils/contrast'
 import { light } from '@/theme/light'
+import { themes } from '@/theme/themes'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { ScreenshotCard } from './screenshot-card'
 import * as stories from './screenshot-card.stories'
 
-const { Playground, Forms, States, Narrow } = composeStories(stories)
+const { Playground, Forms, States, Narrow, DarkReceipts } = composeStories(stories)
 const LABEL = 'Read from this screenshot: Blue Tokai Coffee, ₹480, 28 Dec 2026, 9:12 AM. Kept encrypted on this phone'
 
 const marks = () => ['merchant', 'amount', 'status'].filter((value) => screen.queryByTestId(`shot-mark-${value}`))
@@ -39,7 +41,23 @@ it('outlines the merchant and the amount in brand, 2 dp wide and with no fill', 
   )
   expect(marks()).toEqual(['merchant', 'amount'])
   expect(styleOf('shot-mark-amount')).toMatchObject({ borderWidth: 2, borderColor: light.colors.brand })
+  expect(styleOf('shot-edge-amount')).toMatchObject({ borderWidth: 1, borderColor: light.colors.brandSoft })
   expect(styleOf('shot-mark-amount').backgroundColor).toBeUndefined()
+  expect(styleOf('shot-edge-amount').backgroundColor).toBeUndefined()
+})
+
+// The light line around the outline is there for the receipts on which brand is not seen.
+it.each(
+  Object.values(themes).flatMap(({ name, colors }) =>
+    [
+      ['a white receipt', '#ffffff'],
+      ['a near-black one', '#131314'],
+      ['the green header of one', '#1f7a48'],
+    ].map(([receipt, ground]) => ({ name, colors, receipt, ground }))
+  )
+)('in $name, one of the two lines of a mark has 3:1 on $receipt', ({ colors, ground }) => {
+  const ratio = (color: string) => contrastRatio(parseColor(color), parseColor(ground))
+  expect(Math.max(ratio(colors.brand), ratio(colors.brandSoft))).toBeGreaterThanOrEqual(3)
 })
 
 it('marks only what was read, and leaves the rest out of the label', async () => {
@@ -84,6 +102,7 @@ it.each([
   ['Forms', Forms],
   ['Narrow', Narrow],
   ['States', States],
+  ['DarkReceipts', DarkReceipts],
 ])('renders the %s story', async (_, Story) => {
   await render(<Story />)
   expect(screen.toJSON()).toBeTruthy()

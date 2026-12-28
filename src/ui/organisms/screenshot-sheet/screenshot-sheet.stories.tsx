@@ -235,6 +235,20 @@ export const CheckLong: Story = {
   },
 }
 
+/** The date could not be read: the sheet says which one the expense gets. */
+export const CheckNoDate: Story = {
+  args: {
+    state: {
+      ...CHECK,
+      date: null,
+      screenshot: { ...PROVISIONS_SHOT, reading: { ...PROVISIONS_SHOT.reading, date: null } },
+    },
+  },
+}
+
+/** A save is under way: Add is off, so that nothing is added twice. Cancel is not. */
+export const Saving: Story = { args: { state: CHECK, isSaving: true } }
+
 /** After a tap on the pencil. */
 export const CheckEditingAmount: Story = { args: { state: { ...CHECK, isEditingAmount: true } } }
 

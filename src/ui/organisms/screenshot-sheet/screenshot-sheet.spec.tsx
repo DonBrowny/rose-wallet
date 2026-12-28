@@ -14,6 +14,8 @@ const {
   AddedLong,
   Check,
   CheckLong,
+  CheckNoDate,
+  Saving,
   CheckEditingAmount,
   AlreadyInRose,
   AlreadyInRoseFromStatement,
@@ -259,6 +261,27 @@ describe('Check and add', () => {
     expect(onChangeMerchant.mock.calls).toEqual([['Lakshmi Stores'], ['Lakshmi Stores']])
   })
 
+  it('puts the focus in that field, with TalkBack on too: the pencil that had it is gone', async () => {
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true)
+    const sheet = (isEditingAmount: boolean) => (
+      <Check
+        testOnly_noKeyboard={false}
+        state={{ ...state, isEditingAmount }}
+      />
+    )
+    await render(sheet(false))
+    await screen.rerender(sheet(true))
+    expect(screen.getByLabelText('Amount in rupees').props.autoFocus).toBe(true)
+    jest.mocked(AccessibilityInfo.isScreenReaderEnabled).mockResolvedValue(false)
+  })
+
+  it('says which date the expense gets when none was read, and can still add it', async () => {
+    await render(<CheckNoDate />)
+    expect(screen.getByText('Rose couldn’t read the date, so it will be today’s.')).toBeTruthy()
+    expect(screen.queryByText(/27 Dec/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
+  })
+
   it('has a field for the amount after the pencil, and no Add without an amount', async () => {
     const onChangeAmount = jest.fn()
     await render(<CheckEditingAmount onChangeAmount={onChangeAmount} />)
@@ -298,6 +321,12 @@ describe('How much was it?', () => {
     expect(screen.getByRole('button', { name: 'Category, Uncategorized' })).toBeTruthy()
   })
 
+  it('does not say that the rest is filled in when the date is not', async () => {
+    await render(<NoAmount state={{ ...state, date: null }} />)
+    expect(screen.getByText('Rose couldn’t read the amount.')).toBeTruthy()
+    expect(screen.getByText('Rose couldn’t read the date, so it will be today’s.')).toBeTruthy()
+  })
+
   it('opens the keyboard at once, but not with TalkBack on, which has to say the question first', async () => {
     const sheet = (kind: 'reading' | 'no-amount') => (
       <NoAmount
@@ -319,10 +348,11 @@ describe('How much was it?', () => {
 })
 
 it('saves once: what saves is off while a save is under way, and Cancel is not', async () => {
-  await render(<Check isSaving />)
+  await render(<Saving />)
   expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
-  await screen.rerender(<AlreadyRecorded isSaving />)
+  await screen.unmount()
+  await render(<AlreadyRecorded isSaving />)
   expect(screen.getByRole('button', { name: 'Same expense' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Add as new' })).toBeDisabled()
 })

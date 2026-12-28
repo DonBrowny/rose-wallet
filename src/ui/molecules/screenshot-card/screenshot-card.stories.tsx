@@ -1,4 +1,4 @@
-import { COFFEE_SHOT, FAILED_SHOT, LONG_SHOT, SMUDGED_SHOT } from '@/gallery/sample-screenshots'
+import { COFFEE_SHOT, FAILED_SHOT, GREEN_SHOT, LONG_SHOT, NIGHT_SHOT, SMUDGED_SHOT } from '@/gallery/sample-screenshots'
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
@@ -40,6 +40,16 @@ export const Forms: Story = {
       <StorySection title='what told it (81)'>
         <ScreenshotCard {...FAILED_SHOT} />
       </StorySection>
+    </StoryScroll>
+  ),
+}
+
+/** Receipts of apps in their dark theme, near-black and with a green header: the marks are as clear as on a white one. */
+export const DarkReceipts: Story = {
+  render: () => (
+    <StoryScroll>
+      <ScreenshotCard {...NIGHT_SHOT} />
+      <ScreenshotCard {...GREEN_SHOT} />
     </StoryScroll>
   ),
 }

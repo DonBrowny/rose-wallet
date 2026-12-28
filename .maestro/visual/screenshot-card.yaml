@@ -80,3 +80,21 @@ tags:
     env:
       STORY: molecules-amountfield--forms
       THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-screenshotcard--dark-receipts in light
+    env:
+      STORY: molecules-screenshotcard--dark-receipts
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-screenshotcard--dark-receipts in dark
+    env:
+      STORY: molecules-screenshotcard--dark-receipts
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-screenshotcard--dark-receipts in extraDark
+    env:
+      STORY: molecules-screenshotcard--dark-receipts
+      THEME: extraDark

@@ -36,7 +36,8 @@ export interface CheckState {
   merchant: string
   /** Rose does not know the merchant yet. */
   isNewMerchant?: boolean
-  date: Date
+  /** Null when it could not be read. The sheet says that the expense gets today's date, so save it with that. */
+  date: Date | null
   /** The few most likely, with the chosen one among them. "All categories" opens the rest. */
   categories: PickerCategory[]
   /** Null adds it Uncategorized. */
@@ -63,7 +64,8 @@ export interface AlreadyInRoseState {
 /** It may be an expense in Rose, or one the user deleted (79). */
 export interface AlreadyRecordedState {
   kind: 'already-recorded'
-  spend: Pick<ReviewSpend, 'merchant' | 'amount' | 'date' | 'category'>
+  /** Its date is null when it could not be read: a payment can match by its reference alone. */
+  spend: Pick<ReviewSpend, 'merchant' | 'amount' | 'category'> & { date: Date | null }
   isCategoryPicked: boolean
   recorded: SameExpenseQuestion['recorded']
 }
@@ -75,7 +77,8 @@ export interface NoAmountState {
   amount: string
   /** Null when that could not be read either. */
   merchant: string | null
-  date: Date
+  /** Null when it could not be read, as in CheckState. */
+  date: Date | null
   /** Null when Rose has none for it. */
   category: ScreenshotSheetCategory | null
   screenshot: ReadScreenshot

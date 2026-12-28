@@ -10,7 +10,8 @@ const day = (date: Date) => formatDayMonthYear(date, false)
 const dayAndTime = (date: Date) => `${day(date)}, ${formatClock(date)}`
 
 interface ComparedSpends {
-  spend: Pick<ReviewSpend, 'merchant' | 'amount' | 'date'>
+  /** Its date is null when it could not be read. */
+  spend: Pick<ReviewSpend, 'merchant' | 'amount'> & { date: Date | null }
   recorded: SameExpenseQuestion['recorded']
 }
 
@@ -21,7 +22,7 @@ export function comparedSides(title: string, { spend, recorded }: ComparedSpends
       title,
       merchant: spendMerchant(spend.merchant),
       amount: money(spend.amount),
-      date: dayAndTime(spend.date),
+      date: spend.date ? dayAndTime(spend.date) : 'No date',
     },
     {
       title: recorded.isDeleted ? 'Deleted in Rose' : 'In Rose',

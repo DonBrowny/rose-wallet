@@ -17,7 +17,7 @@ export interface ScreenshotCardProps extends ReadScreenshot {
   onPress?: () => void
   /** Draws the pressed state without a touch: for the gallery, to compare states side by side. */
   showPressed?: boolean
-  /** The image gets `${testID}-image`, a mark `${testID}-mark-merchant`, `-mark-amount` or `-mark-status`. */
+  /** The image gets `${testID}-image`, a mark `${testID}-mark-merchant`, `-mark-amount` or `-mark-status`, the line around a mark `-edge-…`. */
   testID?: string
   /** Layout only: margins. */
   style?: StyleProp<ViewStyle>
@@ -27,7 +27,7 @@ const MARKS = ['merchant', 'amount', 'status'] as const
 
 /**
  * The part of a payment screenshot that Rose read (76 to 82), as SourceMessageCard shows a message: what was read is
- * outlined, and the image keeps its own colours in every theme. TalkBack reads the card as one item that says what was
+ * outlined in two lines, one of them clear on any receipt, and the image keeps its own colours in every theme. TalkBack reads the card as one item that says what was
  * read.
  */
 export function ScreenshotCard({
@@ -101,9 +101,14 @@ export function ScreenshotCard({
                 style={[styles.placed, place]}
               >
                 <View
-                  testID={testID ? `${testID}-mark-${value}` : undefined}
-                  style={styles.mark}
-                />
+                  testID={testID ? `${testID}-edge-${value}` : undefined}
+                  style={styles.edge}
+                >
+                  <View
+                    testID={testID ? `${testID}-mark-${value}` : undefined}
+                    style={styles.mark}
+                  />
+                </View>
               </View>
             ) : null
           })}

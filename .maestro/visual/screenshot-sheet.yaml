@@ -345,3 +345,45 @@ tags:
       STORY: organisms-screenshotsheet--received
       THEME: extraDark
       CROP: screenshot-sheet-background
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--check-no-date in light
+    env:
+      STORY: organisms-screenshotsheet--check-no-date
+      THEME: light
+      CROP: screenshot-sheet-background
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--check-no-date in dark
+    env:
+      STORY: organisms-screenshotsheet--check-no-date
+      THEME: dark
+      CROP: screenshot-sheet-background
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--check-no-date in extraDark
+    env:
+      STORY: organisms-screenshotsheet--check-no-date
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--saving in light
+    env:
+      STORY: organisms-screenshotsheet--saving
+      THEME: light
+      CROP: screenshot-sheet-background
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--saving in dark
+    env:
+      STORY: organisms-screenshotsheet--saving
+      THEME: dark
+      CROP: screenshot-sheet-background
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--saving in extraDark
+    env:
+      STORY: organisms-screenshotsheet--saving
+      THEME: extraDark
+      CROP: screenshot-sheet-background
