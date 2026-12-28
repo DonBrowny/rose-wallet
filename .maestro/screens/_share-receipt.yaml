@@ -5,6 +5,17 @@ name: Draw a receipt of today
 # APP, LINK and SHARE_URL come from runFlow's env.
 ---
 - openLink: 'rosewallet://dev/receipt?app=${APP}&${LINK}'
+# Android can end Rose for memory while it is behind another app. The link then starts it, and is lost in the dev client.
+- runFlow:
+    when:
+      notVisible:
+        id: 'receipt:${APP}'
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: 'behind-sheets'
+          timeout: 60000
+      - openLink: 'rosewallet://dev/receipt?app=${APP}&${LINK}'
 - extendedWaitUntil:
     visible:
       id: 'receipt:${APP}'
