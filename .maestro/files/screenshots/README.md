@@ -6,10 +6,10 @@ logo is plain text. Never put a real receipt here.
 
 Receipts, in the layouts of the images that Google Pay and BHIM share, in the apps' dark theme:
 
-- `rose-test-gpay-person.png`: Google Pay, ₹1,250 to a person, with a masked phone number.
+- `rose-test-gpay-person.png`: Google Pay, ₹1,375 to a person, with a masked phone number.
 - `rose-test-gpay-business.png`: Google Pay, ₹45 to a business, with "Payment of ₹45 completed" and its sentence.
 - `rose-test-bhim-person.png`: BHIM, ₹315.00 to a person. The date and the UPI ID break over two lines.
-- `rose-test-bhim-shop.png`: BHIM, ₹1,248.50 to a shop with a long name. The UPI ID breaks inside its number, and "am"
+- `rose-test-bhim-shop.png`: BHIM, ₹1,248.50 to a shop with a long name. The UPI ID breaks inside its number, and "pm"
   is on a line of its own.
 
 What is read in each is in `tools/read-image/readings`, and `readings.spec.ts` compares it with what is drawn.

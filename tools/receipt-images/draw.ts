@@ -26,6 +26,65 @@ div { position: absolute; white-space: pre; line-height: 1; font-family: Receipt
 </style><svg width="${width}" height="${height}" style="position:absolute">${shapes}</svg>${texts.map(textHtml).join('')}`
 }
 
+/** A place in an image: x, y, width, height. */
+export type Place = [number, number, number, number]
+
+/** A word as it is drawn, and each of its characters: where there is ink, without the room around it. */
+export interface DrawnWord {
+  text: string
+  place: Place
+  characters: Place[]
+}
+
+/** The words of each text of a receipt, in the receipt's order. */
+export type DrawnText = DrawnWord[]
+
+/** The page of a receipt, which then holds the place of each word as its text, in JSON (DrawnText[]). */
+export function placesPage(receipt: Receipt, fonts: Fonts): string {
+  return `${receiptPage(receipt, fonts)}<script>
+const pen = document.createElement('canvas').getContext('2d')
+function inkOf(node, at) {
+  const range = document.createRange()
+  range.setStart(node, at)
+  range.setEnd(node, at + 1)
+  const { left, top } = range.getBoundingClientRect()
+  const { fontWeight, fontSize } = getComputedStyle(node.parentElement)
+  pen.font = fontWeight + ' ' + fontSize + ' Receipt'
+  const ink = pen.measureText(node.data[at])
+  const x = left - ink.actualBoundingBoxLeft
+  const y = top + ink.fontBoundingBoxAscent - ink.actualBoundingBoxAscent
+  return [x, y, ink.actualBoundingBoxRight + ink.actualBoundingBoxLeft, ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent]
+}
+function around(places) {
+  const x = Math.min(...places.map((p) => p[0]))
+  const y = Math.min(...places.map((p) => p[1]))
+  return [x, y, Math.max(...places.map((p) => p[0] + p[2])) - x, Math.max(...places.map((p) => p[1] + p[3])) - y]
+}
+const rounded = (place) => place.map(Math.round)
+function wordsOf(element) {
+  const words = [{ text: '', characters: [] }]
+  const nodes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+  while (nodes.nextNode()) {
+    for (let at = 0; at < nodes.currentNode.data.length; at += 1) {
+      const character = nodes.currentNode.data[at]
+      if (character === ' ') words.push({ text: '', characters: [] })
+      else {
+        words.at(-1).text += character
+        words.at(-1).characters.push(inkOf(nodes.currentNode, at))
+      }
+    }
+  }
+  return words
+    .filter(({ text }) => text)
+    .map(({ text, characters }) => ({ text, place: rounded(around(characters)), characters: characters.map(rounded) }))
+}
+document.fonts.ready.then(() => {
+  const places = [...document.querySelectorAll('div')].map(wordsOf)
+  document.body.textContent = 'PLACES' + JSON.stringify(places) + 'END'
+})
+</script>`
+}
+
 /** A page that turns a PNG a quarter to the left, and holds the JPEG of it as its text. */
 export function turnedJpegPage(pngDataUrl: string): string {
   return `<!doctype html><body><script>

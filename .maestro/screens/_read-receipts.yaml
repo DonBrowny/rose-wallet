@@ -10,21 +10,21 @@ name: Read the made-up receipts
     timeout: 30000
 - runFlow:
     file: _read-image.yaml
-    env: { FILE: rose-test-gpay-person.png, RESULT: read-image-mark, TEXT: '9ea7d5e6' }
+    env: { FILE: rose-test-gpay-person.png, RESULT: read-image-mark, TEXT: 'd5ff20d0' }
 - assertVisible:
     text: 'To Meenakshi Sundaram'
 - runFlow:
     file: _read-image.yaml
-    env: { FILE: rose-test-gpay-business.png, RESULT: read-image-mark, TEXT: '098df73b' }
+    env: { FILE: rose-test-gpay-business.png, RESULT: read-image-mark, TEXT: '79bdb829' }
 - assertVisible:
-    text: 'To SUNRISE CITY BUS LIMITED'
+    text: 'To SUNRISE PAPER BOOK HOUSE'
 - runFlow:
     file: _read-image.yaml
-    env: { FILE: rose-test-bhim-person.png, RESULT: read-image-mark, TEXT: '04af102f' }
+    env: { FILE: rose-test-bhim-person.png, RESULT: read-image-mark, TEXT: 'eeab5228' }
 - assertVisible:
     text: 'Raghunathan'
 - runFlow:
     file: _read-image.yaml
-    env: { FILE: rose-test-bhim-shop.png, RESULT: read-image-mark, TEXT: '1ef33bf0' }
+    env: { FILE: rose-test-bhim-shop.png, RESULT: read-image-mark, TEXT: 'cb4489ab' }
 - assertVisible:
-    text: 'NEW MADRAS SWEETS AND SAVOURIES'
+    text: 'MURUGAN HARDWARE ELECTRICALS STORE'

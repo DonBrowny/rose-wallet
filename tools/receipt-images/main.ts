@@ -9,11 +9,13 @@ import { execFileSync } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { receiptPage, turnedJpegPage, withTurnNote, type Fonts } from './draw'
+import { placesPage, receiptPage, turnedJpegPage, withTurnNote, type DrawnText, type Fonts } from './draw'
 import { RECEIPTS, type Receipt } from './receipts'
 
 const REPO_ROOT = path.resolve(__dirname, '../..')
 const OUT_DIR = path.join(REPO_ROOT, '.maestro/files/screenshots')
+/** Where each word is drawn: readings.spec.ts compares the boxes that were read with it. */
+const PLACES_DIR = path.join(__dirname, 'drawn')
 const FONTS_DIR = path.join(REPO_ROOT, 'node_modules/@expo-google-fonts/inter')
 const CHROME = process.env.CHROME_BIN
 if (!CHROME) throw new Error('Set CHROME_BIN to the path of chrome-headless-shell (see the top of this file).')
@@ -54,8 +56,24 @@ function picture(receipt: Receipt): Buffer {
   return png
 }
 
+function writePlaces(receipt: Receipt): void {
+  const page = chrome(placesPage(receipt, fonts), [
+    '--dump-dom',
+    '--virtual-time-budget=5000',
+    `--window-size=${receipt.width},${receipt.height}`,
+  ])
+  const json = /PLACES(.*)END/s.exec(page)?.[1]
+  if (!json) throw new Error(`Chrome gave no places for ${receipt.name}.`)
+  const texts: DrawnText[] = JSON.parse(json.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'))
+  // A word on each row.
+  const rows = texts.map((words) => `  [\n${words.map((word) => `    ${JSON.stringify(word)}`).join(',\n')}\n  ]`)
+  fs.writeFileSync(path.join(PLACES_DIR, `${receipt.name}.json`), `[\n${rows.join(',\n')}\n]\n`)
+}
+
 try {
   fs.mkdirSync(OUT_DIR, { recursive: true })
+  fs.mkdirSync(PLACES_DIR, { recursive: true })
+  RECEIPTS.forEach(writePlaces)
   const pictures = Object.fromEntries(RECEIPTS.map((receipt) => [receipt.name, picture(receipt)]))
   for (const [name, png] of Object.entries(pictures)) write(`${name}.png`, png)
 

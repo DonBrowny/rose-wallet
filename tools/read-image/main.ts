@@ -7,12 +7,13 @@
 // also when it fails: a real receipt has the user's name, bank and payees on it, and must not enter the repository.
 import { execFileSync } from 'child_process'
 import * as fs from 'fs'
+import { format, resolveConfig } from 'prettier'
 import { parseArgs } from 'util'
 import type { ImageReading } from '../../src/dev/read-image-file'
 import { cleaningUp, stopOnSignals } from '../device-data/clean-up'
 import { appPid, copyFileIn, copyFilesOut, removeFolder, requireMetro, resolveSerial } from '../device-data/device'
 import { deepLinkAdbArgs, devClientUrl, parsePort } from '../gallery/gallery-cli'
-import { readImageUrl, readingJson } from './read-image-cli'
+import { readImageUrl } from './read-image-cli'
 
 const USAGE = `Usage:
   pnpm device:read-image <file>   Send an image to the dev build, have it read, and print its lines and boxes as JSON.
@@ -84,7 +85,9 @@ async function main(argv: string[]): Promise<number> {
     console.error(`${error?.code}: ${error?.message} (${ms} ms)`)
     return 1
   }
-  process.stdout.write(readingJson(image))
+  // As the repository formats it: a word or a character is on a row of its own, with its box.
+  const style = await resolveConfig(__filename)
+  process.stdout.write(await format(JSON.stringify(image), { ...style, parser: 'json' }))
   console.error(`${image.width} x ${image.height}: ${image.lines.length} lines in ${ms} ms`)
   if (copy) console.error(`The copy, ${copy.width} x ${copy.height}: ${copy.lines} lines`)
   return 0
