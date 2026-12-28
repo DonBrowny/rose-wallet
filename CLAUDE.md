@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Rose Wallet is a privacy-first personal finance app for Android that adds up what the user spends from bank SMS, bank statements (Excel or CSV) and typed expenses, against a monthly budget. Everything is read and stored on the phone (SQLite); a store build has no internet permission.
+Rose Wallet is a privacy-first personal finance app for Android that adds up what the user spends from bank SMS, bank statements (Excel or CSV), payment screenshots shared with it and typed expenses, against a monthly budget. Everything is read and stored on the phone (SQLite); a store build has no internet permission.
 
 ## Development Commands
 
@@ -90,7 +90,7 @@ The app uses Drizzle ORM with expo-sqlite for local-first data storage. Database
 - **scanLinks**: The messages a scan linked to a payment Rose already had, with the fields each filled there (`filled`), so that Undo empties those and no other
 - **categories**: Spending categories, each with an icon and a colour slot
 - **merchantCategoryGroups**: Associates merchants with categories. It is only a suggestion, written by earlier Adds. What the user chose for a merchant's new spends in Settings › Merchants is on the merchant: `always_ask`, or `chosen_category_id`, or neither, which is Automatic (`merchantCategorySetting()`)
-- **screenshots**: The payment screenshot kept with a transaction, one at most, whatever brought the transaction (see "Keeping a payment screenshot")
+- **screenshots**: The payment screenshot kept with a transaction, one at most, whatever brought the transaction (see "Payment screenshots")
 - **statementImports**, **statementTemplates**: Imported statements (so one can be undone), and the bank layouts the user made
 
 **Database access**: Use `getDrizzleDb()` from `src/services/database/db.ts` to get the Drizzle instance. Each entity has a repository in `src/services/database/*-repository.ts` for CRUD operations.
@@ -141,17 +141,63 @@ The SMS parsing system is the core of the app, consisting of several services:
 - **"Also use for all expenses from …"** changes a chosen category, and leaves Automatic and Always ask as they are. `pastExpensesLine()` says what happens to new spends for each setting; `find-sure-spends.spec.ts` checks it against what a scan then does
 - A deleted category that a merchant had as its chosen one makes it Automatic again, not Other. The old shared "Unknown" and names with nothing in them are in no list (`merchantLookupKey()` is null)
 
-### Sharing a screenshot with Rose (#215 to #222)
+### Payment screenshots (#215 to #222)
 
-An app shares one image from Android's share drawer, and Rose answers in a sheet over that app. Not in `beta` and `production` builds yet: `isInShareDrawer()` in `app.config.ts` leaves the config plugin out, and with it the activity.
+In a UPI app the user opens a payment, taps Share and picks Rose Wallet. Rose reads the image on the phone, and answers in a sheet over that app: added, already in Rose, or to be checked. The image is kept, encrypted, with its expense. Google Pay and BHIM are the two apps Rose knows. The way of one share, in order:
+
+| Step | What                                                     | Where                                                                        |
+| ---- | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 1    | The window over the other app, and the copy of the image | native module `rose-share`, `src/screens/share-screen`                       |
+| 2    | The text of the image, with boxes                        | native module `rose-text-reader`, `src/services/image-reader`                |
+| 3    | The payment in that text                                 | `src/utils/screenshot`                                                       |
+| 4    | Added, joined, or asked about                            | `src/services/shared-payment`, `useSharedPayment()`                          |
+| 5    | The sheet, and the screenshot in the expense             | `src/ui/organisms/screenshot-sheet`, `src/screens/expense-screenshot-screen` |
+| 6    | The image kept with the expense                          | `src/services/screenshots`                                                   |
+
+The decisions, with their alternatives, are on #223. Every build is in the share drawer, and the add sheet tells of it in a tip that is not a button.
+
+**Never commit a real receipt, or a value from one**: no image, no text that was read in it, and nothing that describes a value.
+
+#### 1. The window (rose-share)
 
 - **The window** is `ShareActivity` in `modules/rose-share`: see-through, in a task of its own (`singleTask`, no affinity, not in Recents), so Rose's main screen stays where it is. It draws the scrim itself, in the chosen theme's colour (`rememberShareTheme()`), before React is there. It ends on Cancel, Back, a tap outside, and when the user goes elsewhere
-- **The image** is copied into `no_backup/shared-images` in Rose's own files as soon as it arrives (not the cache, which Android empties when the phone is full, also under an open sheet): `content://` only, never from a provider of Rose's own (a sender could name Rose's files), up to 20 MB, and it must be an image. `finish()` deletes it, and each start of the process deletes what a killed one left. What should stay must be stored elsewhere before the sheet closes
+- **The image** is copied into `no_backup/shared-images` in Rose's own files as soon as it arrives (not the cache, which Android empties when the phone is full, also under an open sheet): `content://` only, up to 20 MB, and it must be an image. An address that Rose could read without a right from the sender is refused (`isReadByRight()` in `SharedImage.kt`), or an app could have Rose open what it may not open itself: one of a provider of Rose's own, and one of a provider that asks for a permission Rose holds, as the pictures in the phone's messages do (`READ_SMS`, `content://mms/part/…`). `finish()` deletes it, and each start of the process deletes what a killed one left. What should stay must be stored elsewhere before the sheet closes
 - **The React root** is `ShareRoot` (`src/screens/share-screen`), registered in `index.ts` as `RoseShare`, in the same JavaScript as Rose's own (`src/app/_layout.tsx`). Either can start first, so both go through `AppStart` (`src/app-start`), which opens the database and runs both sets of migrations, and both use its `queryClient`
 - **Two windows, one JavaScript**: `BackHandler` calls the listeners of both roots, so the share window sends its own `onBack` event. What paints "the window" (the ground, both bars) paints the one in front: `ThemeRoot` waits while the share sheet is there, and nothing in `index.ts` may paint. `SheetHost isOverOtherApp` keeps sheets from drawing a second scrim
+- **The config plugin** (`modules/rose-share/app.plugin.js`, in `app.config.ts`) adds the activity and the scrim's colours to the manifest. Leave it out and Rose is not in the share drawer
 - **In a development build** a share works once the build has been opened on Metro. Before that, or without Metro, the dev launcher shows its error screen
 
-### What becomes of a shared payment (#220)
+#### 2. Reading the text of an image (rose-text-reader)
+
+`src/services/image-reader/image-reader.ts`, on the native module `modules/rose-text-reader` (Kotlin, Android only): `readText(path)`, `shrinkImage(path, maxWidth)` and `isAvailable()`. The types are in `src/types/read-image.ts`; a spec mocks it with `jest.mock('@/services/image-reader/image-reader')`, which uses its `__mocks__`.
+
+- **On the phone only.** The model for Latin script is inside the app (`com.google.mlkit:text-recognition`; never `play-services-mlkit-text-recognition`, which gets its model over the network). ML Kit's usage reporting (`com.google.android.datatransport`) is taken out of the manifest of every build by the module's `app.plugin.js`
+- **Release builds** run R8, which removes what ML Kit makes by name unless `modules/rose-text-reader/android/consumer-rules.pro` keeps it. Then every read fails, and only there: after an update of ML Kit, try a read in a release build
+- **Everything or an `ImageReadError`**: `NOT_AN_IMAGE`, or `READ_FAILED` (also a file that ends too early: Android 9 and later say so, and `hasItsEnd()` in `FileChecks.kt` before that). An image without text is a good read with no lines. A build without the module rejects each read
+- **Boxes are in pixels of the image as it is shown**: a photo stored on its side is read upright. Above 8 megapixels it is read at a smaller size, and the boxes are scaled back
+- **Down to the character**: each line, word and character has its box and the model's `confidence`, which is absent (not 0) when the model does not say. The rupee sign is never read as one. Read as a digit, that digit has a very low confidence; left out, the box of the first digit is far too wide, because the sign is in it
+- **A box is not exact**: the first letter of a word can be outside it, and the places of characters inside a word are an estimate. `readings.spec.ts` compares the boxes with where the words are drawn (`tools/receipt-images/drawn`) and names each such place
+- **Order**: from top to bottom, and lines side by side from left to right (`orderLines()`). ML Kit itself gives them by block
+- **Copies**: `shrinkImage()` writes to `no_backup/image-copies`, which each start of the app empties. Not to the cache: when the phone is short of space Android empties that at any moment, so an image that is still needed never waits there
+- **Unit tests in Kotlin** (`FileChecksTest.kt`) run with `./gradlew :rose-text-reader:testDebugUnitTest` in `android/`, after a prebuild, and not on CI
+- **`pnpm device:read-image <file>`** has the dev build read an image and prints the lines and boxes as JSON. It deletes the image from the device afterwards. A real receipt, and what was read in it, never enters the repository
+- **Made-up receipts** are in `.maestro/files/screenshots`, made by `pnpm receipt-images`, and their readings in `tools/read-image/readings`. After a change to either, or of ML Kit's version, read them again; `readings.spec.ts` says what no longer fits, also the marks in `.maestro/screens/_read-receipts.yaml`
+
+#### 3. Finding the payment in it
+
+`readPayment(image, now)` (`src/utils/screenshot/read-payment.ts`, its result in `src/types/read-payment.ts`) finds the payment in what `readText()` gives: a pure function, with no screen and no database. `null` is an image with no payment in it. With the image, the result goes to `ScreenshotCard` and to `keepScreenshot()` as it is: `{ image, ...payment }`.
+
+- **By label, not by layout**: `find-amount.ts`, `find-party.ts`, `find-date.ts`, `find-status.ts`, `find-reference.ts` and `find-account.ts` each look for one thing, with `valuesAt()` of `receipt-text.ts`. So the receipt of another app is read too, and is never sure
+- **`isSure`** needs all of it: an image that Google Pay or BHIM shares itself, every value read, completed, paid. `doubts` names what is missing. A missing value is null, a guess is given with its doubt
+- **The amount** (`read-digits.ts`): the rupee sign is always there, so it has to be found, in the first digit's box (far too wide: the sign was left out, the amount is right) or as the first digit (a very low confidence, or no comma where one belongs: that digit is taken off, and the amount is never sure). Then the box of the whole amount has to be as wide as the sign and the digits that were read, in the digits of that app (`amount-shape.ts`): with more room a digit or the point was left out, with less the sign was read as a digit. And it has to be in the middle of the image, with its commas as both apps write them, without a doubtful character, and the same wherever the receipt repeats it. Any other case is not sure
+- **A BHIM amount of three digits before the point** without a comma is never sure: a fourth digit may be missing with its comma
+- **The attack** (`find-amount.spec.ts`) reads some 900 amounts of each app wrong in every way it can think of (one or two characters left out, one read twice, the sign as a digit, no point, a comma as a point, digits of other widths), and none may be sure: add a new way there first. What no width can show is named there as a known limit: a digit read as another one of about the same width. An amount drawn for a device test needs the app's widths to be sure (`amountShapeOf()`), as `pnpm receipt-images` draws Google Pay's
+- **The status**: a sentence with a "not" is never completed, and any word of failing, waiting or refunding outside the remarks makes a completed one unsure. So does a line around the status that no sample has (`has-unknown-line.ts`; a single letter is an icon): add one there only with a sample that shows it on a completed payment
+- **The reference** goes through `normalizeReferenceNumber()`, as that of an SMS and a statement row
+- **Fixtures**: `tools/read-image/readings/masked` has four real readings with their values replaced and the boxes and confidences of those laid out again, made by `pnpm mask-reading` from a reading and a list that both stay outside the repository. Only the app's own words are as they were read: a row of character widths can give a name away. The tool refuses a line that is not in the list, one that is to stay with a word that no label of the apps has (`APP_WORDS`), a part of a value that stays, and a value that keeps its boxes, also at another size. What no real sample shows (failed, pending, received, paise in Google Pay, the phone's own screenshot) is written by hand with `src/test-utils/written-reading.ts`, and is never sure
+- **What the masked fixtures do not prove**: the widths in `amount-shape.ts`. Their large amounts are drawn from that same table, so they agree with it whatever it says, and so does the attack. After a change to a width, or of ML Kit's version, run `readPayment()` on real readings, which stay outside the repository (`pnpm device:read-image`), and see that it is sure of the same ones as before. The attack's answers should not change either
+
+#### 4. What becomes of it
 
 `SharedPaymentSheet` (`src/screens/share-screen`) draws `ScreenshotSheet` with what `useSharedPayment()` does: the image is read (`readText()`, `readPayment()`), and then added, joined to the expense it already is, or shown to the user to decide.
 
@@ -160,21 +206,20 @@ An app shares one image from Android's share drawer, and Rose answers in a sheet
 - **The expense it is** (`findRecorded()`): only the same reference, amount and direction is certain, on any day. A reference with another amount, a match without one and a deleted expense are asked about. An answer about another match counts for nothing
 - **The writes** (`save-shared-payment.ts`) make everything in one transaction, before its first await: the merchant, its name, the picked category, the expense and its screenshot. So what has to be looked up is looked up before, and a merchant made in it is found by its alias in the later writes. Undo is one transaction too, and a message that a scan linked to the expense meanwhile waits again (`freeLinkedSms()`). `tools/device-data/shared-payment-cut-short.spec.ts` stops at each write
 - **When the user leaves**, what Rose does by itself stops, or is taken back when it was too late to stop. What the user asked for goes on, and the window closes once the image is stored; Cancel stops it. Leaving for the home screen only unmounts the root, and it deletes the image, as a second share does: an Add that was not stored by then is lost, without a word
-- **The categories** open in place of the sheet, not over it: `@gorhom/bottom-sheet` 5.2.14 closes a sheet for good when another one opens over it
-- **An image from any app**: a receipt can be made up, and an app can share again and again or cover the window. So Rose adds or changes something by itself only while the app is active in front (`AppState`), and never in a sheet that took the place of one nobody touched (`untouched-sheet.ts`): then it shows "Check and add". What an app in front can still do is close the window by opening its own, and share again: each time one made-up expense, to a merchant the user already has, with its image, in a sheet that is seen only for that moment
-- **On a device**: the flows `shared-*` on the seed `shared-payments`, and the check `shared-added`. `rosewallet://dev/receipt` draws receipts of today
+- **An image from any app**: a receipt can be made up, and an app can share again and again or cover the window. So Rose adds or changes something by itself only while the app is active in front (`AppState`), and not after a sheet that nobody answered (`untouched-sheet.ts`): one that is still open, or one where Rose did something by itself and whose window went without Done, Undo, Change or a close, for ten minutes, also in a new process. Then it shows "Check and add"
+- **What another app can still do**, while it is in front: once in ten minutes, have Rose add a made-up expense to a merchant the user already has and whose name it guessed, or put an image with a real expense whose reference and amount it knows, and fill its blanks. It can then close the sheet by opening a window of its own. The expense keeps its image, and can be deleted. The app gets nothing back. An app that may draw over others can cover the sheet without pausing it, and then nothing here notices
+- **The categories** open in place of the sheet, not over it: `@gorhom/bottom-sheet` 5.2.14 closes a sheet for good when another one opens over it. It also slides a sheet that was dismissed away to the end when it is wanted again meanwhile: `BottomSheet` presents it again then, and takes no tap on the scrim of a sheet that is leaving. So a double tap or a quick Back closes no more than the categories (`shared-double-tap`)
 
-### The screens of a shared screenshot
+#### 5. The screens
 
-`ScreenshotSheet` (`src/ui/organisms/screenshot-sheet`) is one sheet with a `state` (#215). A view with stories only, not reachable yet: the tip of `AddExpenseSheet` behind `showShareTip` (off).
-
-- **The screenshot in the expense** (#221): Expense detail shows the part Rose read, after the message when there is one, and opens all of it (`src/screens/expense-screenshot-screen`, route `expense/[id]/screenshot`), where the bin is. Both screens use `useExpenseScreenshot()`, whose query is not kept once they close, so the decrypted image leaves with them. Expense detail waits for it, so that its buttons don't move. Both Backs of the whole screenshot lead to the expense, also from a link, and with no screenshot to show it goes there by itself. `invalidateExpenseQueries()` covers it: a share that gives an open expense its screenshot has nothing more to do
-- **"UPI reference"** is `upiReference()` (`src/utils/transaction-identity`): `ref_number` has other numbers too, and no leading zeros
+`ScreenshotSheet` (`src/ui/organisms/screenshot-sheet`) is one sheet with a `state` (`screenshot-sheet-state.ts`). What stands in the way before there is an image to read (Rose is not set up, the image can't be opened, Rose can't start) is `ShareEntrySheet`.
 
 - **What was read** is a `ReadScreenshot` (`src/types/screenshot.ts`): the image, the crop and the marks in pixels of the image, and the values as text, because TalkBack cannot read an image. `ScreenshotCard` draws it: every place is a percentage of the crop (`src/utils/screenshot/place-in-crop.ts`), so nothing is measured.
-- **The receipts of the stories** are drawn, with made-up payments, in `src/gallery/receipts`: Metro cannot see that folder in a release build. Never commit a real receipt, or a value from one.
+- **The screenshot in the expense** (#221): Expense detail shows the part Rose read, after the message when there is one, and opens all of it (`src/screens/expense-screenshot-screen`, route `expense/[id]/screenshot`), where the bin is. Both screens use `useExpenseScreenshot()`, whose query is not kept once they close, so the decrypted image leaves with them. Expense detail waits for it, so that its buttons don't move. Both Backs of the whole screenshot lead to the expense, also from a link, and with no screenshot to show it goes there by itself. `invalidateExpenseQueries()` covers it: a share that gives an open expense its screenshot has nothing more to do
+- **"UPI reference"** is `upiReference()` (`src/utils/transaction-identity`): `ref_number` has other numbers too, and no leading zeros
+- **The receipts of the stories** are drawn, with made-up payments, in `src/gallery/receipts`: Metro cannot see that folder in a release build.
 
-### Keeping a payment screenshot
+#### 6. Keeping the screenshot
 
 `src/services/screenshots`. `keepScreenshot()` stores one with a transaction, `fetchScreenshot()` gives it back as a `ReadScreenshot`, `removeScreenshot()` takes it off.
 
@@ -184,8 +229,13 @@ An app shares one image from Android's share drawer, and Rose answers in a sheet
 - **In memory only**: it is read back as a `data:` address. What can't be read (gone, changed, another secret) is "no screenshot", never an error. A new one takes its place only when it can never be read again: its file is gone, or was read and can't be decrypted (`findUnreadableFile()`)
 - **When it goes**: `deleteTransaction()` leaves it, because Undo brings the expense back. It goes when the toast with Undo has gone (`onGone` of `showToast()`), or at the next start. **After deleting transactions for good, call `removeScreenshotsOfGone()`**: the app's connection does not enforce foreign keys, so nothing goes by itself. Reset deletes the three folders that can hold an image (`removeAllScreenshots()`)
 - **The clean-up at a start** (`screenshotCleanUp`, the last of the app migrations) runs once for as long as the app runs, and never keeps the user out
-- **On a device**: `rosewallet://dev/keep-screenshot?expense=2` keeps a picked image and reads it back, with the phone's own cipher and files. `screenshot-kept`, `screenshot-damaged`, `screenshot-gone` and `screenshot-reset` drive it, and the checks `screenshot-kept` and `screenshots-gone` read the files. `screenshot-in-expense`, `screenshot-expense-undone` and `screenshot-with-message` start from it too. A seed can't hold a screenshot: the secret is made on the phone
 - **A spec of code that keeps files** uses `src/test-utils/phone-files.ts`, a phone's folders in a temp folder, with Android's rules
+
+#### On a device
+
+- **A share**: the flows `share-*` (the window) and `shared-*` (the payment), these on the seed `shared-payments`, and the check `shared-added`. `rosewallet://dev/receipt` draws receipts of today
+- **Keeping**: `rosewallet://dev/keep-screenshot?expense=2` keeps a picked image and reads it back, with the phone's own cipher and files. `screenshot-kept`, `screenshot-damaged`, `screenshot-gone` and `screenshot-reset` drive it, and the checks `screenshot-kept` and `screenshots-gone` read the files. `screenshot-in-expense`, `screenshot-expense-undone` and `screenshot-with-message` start from it too. A seed can't hold a screenshot: the secret is made on the phone
+- **A release build**: `.maestro/release/smoke.yaml` shares a receipt from Android's Files app through the share drawer, and `.maestro/release/share.yaml` one that starts Rose. Run both after a change to a native module, to ML Kit's version or to R8's rules
 
 ### Pattern Discovery System
 
@@ -277,35 +327,6 @@ Custom Expo module in `modules/rose-sms-reader/`:
 - Exports: `readSMS()`, `requestSMSPermission()`, `checkSMSPermission()`, `isAvailable()`
 - Web stub exists but returns empty data
 
-### Reading the text of an image (rose-text-reader)
-
-`src/services/image-reader/image-reader.ts`, on the native module `modules/rose-text-reader` (Kotlin, Android only): `readText(path)`, `shrinkImage(path, maxWidth)` and `isAvailable()`. The types are in `src/types/read-image.ts`; a spec mocks it with `jest.mock('@/services/image-reader/image-reader')`, which uses its `__mocks__`.
-
-- **On the phone only.** The model for Latin script is inside the app (`com.google.mlkit:text-recognition`; never `play-services-mlkit-text-recognition`, which gets its model over the network). ML Kit's usage reporting (`com.google.android.datatransport`) is taken out of the manifest of every build by the module's `app.plugin.js`
-- **Release builds** run R8, which removes what ML Kit makes by name unless `modules/rose-text-reader/android/consumer-rules.pro` keeps it. Then every read fails, and only there: after an update of ML Kit, try a read in a release build
-- **Everything or an `ImageReadError`**: `NOT_AN_IMAGE`, or `READ_FAILED` (also a file that ends too early: Android 9 and later say so, and `hasItsEnd()` in `FileChecks.kt` before that). An image without text is a good read with no lines. A build without the module rejects each read
-- **Boxes are in pixels of the image as it is shown**: a photo stored on its side is read upright. Above 8 megapixels it is read at a smaller size, and the boxes are scaled back
-- **Down to the character**: each line, word and character has its box and the model's `confidence`, which is absent (not 0) when the model does not say. The rupee sign is never read as one. Read as a digit, that digit has a very low confidence; left out, the box of the first digit is far too wide, because the sign is in it
-- **A box is not exact**: the first letter of a word can be outside it, and the places of characters inside a word are an estimate. `readings.spec.ts` compares the boxes with where the words are drawn (`tools/receipt-images/drawn`) and names each such place
-- **Copies**: `shrinkImage()` writes to `no_backup/image-copies`, which each start of the app empties. Not to the cache: when the phone is short of space Android empties that at any moment, so an image that is still needed never waits there
-- **Unit tests in Kotlin** (`FileChecksTest.kt`) run with `./gradlew :rose-text-reader:testDebugUnitTest` in `android/`, after a prebuild, and not on CI
-- **Order**: from top to bottom, and lines side by side from left to right (`orderLines()`). ML Kit itself gives them by block
-- **`pnpm device:read-image <file>`** has the dev build read an image and prints the lines and boxes as JSON. It deletes the image from the device afterwards. A real receipt, and what was read in it, never enters the repository
-- **Made-up receipts** are in `.maestro/files/screenshots`, made by `pnpm receipt-images`, and their readings in `tools/read-image/readings`. After a change to either, or of ML Kit's version, read them again; `readings.spec.ts` says what no longer fits, also the marks in `.maestro/screens/_read-receipts.yaml`
-
-### Finding the payment in a screenshot
-
-`readPayment(image, now)` (`src/utils/screenshot/read-payment.ts`, its result in `src/types/read-payment.ts`) finds the payment in what `readText()` gives: a pure function, with no screen and no database. `null` is an image with no payment in it. With the image, the result goes to `ScreenshotCard` and to `keepScreenshot()` as it is: `{ image, ...payment }`.
-
-- **By label, not by layout**: `find-amount.ts`, `find-party.ts`, `find-date.ts`, `find-status.ts`, `find-reference.ts` and `find-account.ts` each look for one thing, with `valuesAt()` of `receipt-text.ts`. So the receipt of another app is read too, and is never sure
-- **`isSure`** needs all of it: an image that Google Pay or BHIM shares itself, every value read, completed, paid. `doubts` names what is missing. A missing value is null, a guess is given with its doubt
-- **The amount** (`read-digits.ts`): the rupee sign is always there, so it has to be found, in the first digit's box (far too wide: the sign was left out, the amount is right) or as the first digit (a very low confidence, or no comma where one belongs: that digit is taken off, and the amount is never sure). Then the box of the whole amount has to be as wide as the sign and the digits that were read, in the digits of that app (`amount-shape.ts`): with more room a digit or the point was left out, with less the sign was read as a digit. And it has to be in the middle of the image, with its commas as both apps write them, without a doubtful character, and the same wherever the receipt repeats it. Any other case is not sure
-- **The attack** (`find-amount.spec.ts`) reads some 900 amounts of each app wrong in every way it can think of (one or two characters left out, one read twice, the sign as a digit, no point, a comma as a point, digits of other widths), and none may be sure: add a new way there first. What no width can show is named there as a known limit: a digit read as another one of about the same width. An amount drawn for a device test needs the app's widths to be sure (`amountShapeOf()`), as `pnpm receipt-images` draws Google Pay's
-- **A BHIM amount of three digits before the point** without a comma is never sure: a fourth digit may be missing with its comma
-- **The status**: a sentence with a "not" is never completed, and any word of failing, waiting or refunding outside the remarks makes a completed one unsure. So does a line around the status that no sample has (`has-unknown-line.ts`): add one there only with a sample that shows it on a completed payment
-- **The reference** goes through `normalizeReferenceNumber()`, as that of an SMS and a statement row
-- **Fixtures**: `tools/read-image/readings/masked` has four real readings with their values replaced and the boxes and confidences of those laid out again, made by `pnpm mask-reading` from a reading and a list that both stay outside the repository. Only the app's own words are as they were read: a row of character widths can give a name away. The tool refuses a line that is not in the list, a part of a value that stays, and a value that keeps its boxes. What no real sample shows (failed, pending, received, paise in Google Pay, the phone's own screenshot) is written by hand with `src/test-utils/written-reading.ts`, and is never sure
-
 ## Code Style
 
 ### From Cursor Rules (.cursor/rules/general.mdc)
@@ -375,7 +396,7 @@ Prefilled, synthetic datasets for device tests, so a real-screen flow or a datab
 - **Dates are relative to the load time**, in the device's time zone: `recent(n)` (today, newest first), `thisMonth(day)` (before today, never outside this month), `lastMonth(day)`, `monthsAgo(n, day)`. So a seed gives the same counts and totals on any day. The pace seeds work out this month's spending at load time with `src/theme/pace.ts`; the loader prints the pill to expect today, and they reach their state only from day 4 to the second-to-last day.
 - **Pixel tests never use seeds.** Visual baselines come from gallery stories, whose data and date are fixed. On a seed, a screen flow matches anything that depends on the date with a pattern (`assertVisible: '₹[\d,]+ under pace'`). A state tied to one day (fresh month, last day) is a story or a Jest test with an injected date, not a seed.
 - `pnpm device:data load <seed> [--at <tag>] [-s <serial>] [--port <port>]`: builds the database on the Mac (node:sqlite) by applying the app's migrations in `src/drizzle` and inserting the seed, stops the app, copies the database in with `run-as` (debug build only), allows SMS access (`pm grant`, so Home's "SMS access off" banner never shows on a seed; `sms-off` takes access away instead), starts the app on Metro, and waits until it has migrated and saved the settings. This replaces the app's data.
-- **Settings** are saved by the dev-only link `rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&budget=60000&theme=light` (`src/app/dev`, `src/dev`). Metro hides both folders from a release build, as it hides the gallery; never import them from app code.
+- **Settings** are saved by the dev-only link `rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&budget=60000&theme=light` (`src/app/dev`, `src/dev`). Metro hides both folders from a release build, as it hides the gallery; never import them from app code.
 - **`--at <tag>`** (`0006` or `0006_stiff_rafael_vega`) builds the database only up to that migration, with the `__drizzle_migrations` rows the app's migrator writes, so the app runs the later migrations at start, as on an upgrade. A migration test is a seed at the old schema plus a check.
 - `pnpm device:data check <check> [-s <serial>]`: copies the app's database out (and, for a check that names folders in `files`, such as `cache/exports`, all files in them) and runs a named check from `tools/device-data/checks/`. It prints PASS/FAIL lines, a short diff for each failure, and exits non-zero on a failure. Example: `load legacy-categories` (at 0006), then `check category-looks`.
 - **Screen flows on a seed**: a flow with a `# seed: <name>` line in its header (`.maestro/screens/home-seeded.yaml`) gets that seed loaded by `pnpm test:screens` before it runs (pass `--port`). A pace flow is skipped on a day its seed cannot reach its state. Flows on one seed share one load; a flow that changes the data is marked `# seed: <name> changes-data` and gets a fresh load of its own, after the others.
@@ -422,8 +443,8 @@ Permissions:
 
 - `beta` and `production` builds declare only `READ_SMS` (and AndroidX's own `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`): `android.blockedPermissions` in `app.config.ts` removes the network, storage, overlay and vibrate permissions that Expo and the libraries add, when `EAS_BUILD_PROFILE` is one of them. Other builds keep them, because a development build loads its code from Metro. Check a build with `aapt2 dump permissions <apk>`.
 - `.maestro/release/splash.yaml` records the splash screen in each theme, on a release build made without a store profile (its header has the steps).
-- `.maestro/release/share.yaml` shares a receipt with a release build made without a store profile: it is read, added and taken back (its header has the steps). Run it after a change to a native module or to R8's rules: the reader once failed in a release build only.
-- `.maestro/release/smoke.yaml` smoke-tests an installed release build (onboarding, SMS reading, statement import). Its header says how to build one locally, what to put on the device first, and to prebuild again without the profile afterwards. Never run `eas build` for this: a store profile raises the version and submits it.
+- `.maestro/release/share.yaml` shares a receipt that starts a release build: it is read, added and taken back (its header has the steps). Run it after a change to a native module or to R8's rules: the reader once failed in a release build only.
+- `.maestro/release/smoke.yaml` smoke-tests an installed release build (onboarding, SMS reading, statement import, a payment screenshot shared from Android's Files app through the share drawer). Its header says how to build one locally, what to put on the device first, and to prebuild again without the profile afterwards. Never run `eas build` for this: a store profile raises the version and submits it.
 
 Version management:
 
