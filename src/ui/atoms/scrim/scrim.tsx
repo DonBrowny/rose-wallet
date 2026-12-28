@@ -11,6 +11,8 @@ export interface ScrimProps {
    * dialog's Cancel and Back). Then TalkBack starts on the layer's content, not on the scrim.
    */
   hiddenFromTalkBack?: boolean
+  /** Takes the taps and draws nothing: something behind it is the scrim already. Only used with onPress. */
+  isClear?: boolean
   testID?: string
 }
 
@@ -18,7 +20,13 @@ export interface ScrimProps {
  * The overlay.scrim layer behind every bottom sheet and dialog. It fills its parent and takes every
  * touch, so the screen behind it cannot be used. Render it before the sheet, so the sheet sits above.
  */
-export function Scrim({ onPress, accessibilityLabel = 'Close', hiddenFromTalkBack = false, testID }: ScrimProps) {
+export function Scrim({
+  onPress,
+  accessibilityLabel = 'Close',
+  hiddenFromTalkBack = false,
+  isClear = false,
+  testID,
+}: ScrimProps) {
   if (!onPress) {
     return (
       <View
@@ -39,7 +47,7 @@ export function Scrim({ onPress, accessibilityLabel = 'Close', hiddenFromTalkBac
         importantForAccessibility='no-hide-descendants'
         accessibilityElementsHidden
         onPress={onPress}
-        style={styles.scrim}
+        style={isClear ? styles.clear : styles.scrim}
       />
     )
   }
@@ -50,7 +58,7 @@ export function Scrim({ onPress, accessibilityLabel = 'Close', hiddenFromTalkBac
       accessibilityRole='button'
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={styles.scrim}
+      style={isClear ? styles.clear : styles.scrim}
     />
   )
 }

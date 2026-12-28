@@ -50,6 +50,8 @@ const USE_UNISTYLES_ALLOWED: Record<string, string> = {
     'It reads the name of the theme, not a style: an open tip is measured again when the theme changes.',
   'theme/theme-root/theme-root.tsx':
     'It gives the theme to what no stylesheet reaches: the window, the Stack, the system bars, Android dialogs.',
+  'theme/theme-root/sheet-window-root.tsx':
+    'As theme-root.tsx, for the window of the share sheet: the buttons of the navigation bar.',
   'gallery/theme-switch.tsx': 'It reads the name of the theme, to mark its button and mount the story again.',
 }
 

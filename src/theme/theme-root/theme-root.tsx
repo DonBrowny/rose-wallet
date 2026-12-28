@@ -1,6 +1,7 @@
+import { isShareInFront, onShareEvent, rememberShareTheme } from '@/services/share/rose-share'
 import { DefaultTheme, ThemeProvider } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import type { AppTheme } from '../light'
@@ -26,6 +27,8 @@ function navigationTheme(theme: AppTheme): ComponentProps<typeof ThemeProvider>[
   }
 }
 
+const onWindowChange = (listener: () => void) => onShareEvent('onWindowChange', listener)
+
 /**
  * Everything around the screens that follows the theme but is not a Unistyles style: the ground under them, the
  * Stack's own colours, the icons of the status and navigation bars, and Android's own dialogs. The bars keep the
@@ -36,13 +39,18 @@ export function ThemeRoot({ children }: { children: ReactNode }) {
   // No theme is chosen. Also a dependency below: choosing the theme in use changes only this.
   const followsPhone = rt.hasAdaptiveThemes
   const barStyle = theme.mode === 'dark' ? 'light' : 'dark'
+  // The calls below paint the window in front. With the share sheet over another app that is not this one, so they wait
+  // for Rose to come back, and then paint again: the theme can have changed meanwhile.
+  const isCovered = useSyncExternalStore(onWindowChange, isShareInFront)
 
   useEffect(() => {
+    if (isCovered) return
     paintSystem(theme, { followsPhone })
     // At each start and each change: so also after an update from a version without it, and after Reset app data, which
     // starts the app again. The chosen theme, because the gallery shows others without choosing them.
     rememberSplashTheme(chosenTheme())
-  }, [theme, followsPhone])
+    rememberShareTheme(chosenTheme())
+  }, [theme, followsPhone, isCovered])
 
   return (
     <ThemeProvider value={navigationTheme(theme)}>
@@ -53,8 +61,12 @@ export function ThemeRoot({ children }: { children: ReactNode }) {
       >
         {children}
       </View>
-      <StatusBar style={barStyle} />
-      <NavigationBar style={barStyle} />
+      {isCovered ? null : (
+        <>
+          <StatusBar style={barStyle} />
+          <NavigationBar style={barStyle} />
+        </>
+      )}
     </ThemeProvider>
   )
 }

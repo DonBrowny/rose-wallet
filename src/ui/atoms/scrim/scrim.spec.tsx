@@ -65,6 +65,29 @@ describe('Scrim', () => {
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
+  it.each([true, false])('draws nothing when it is clear, and still takes the tap (hidden: %s)', async (hidden) => {
+    const onPress = jest.fn()
+    await render(
+      <Scrim
+        testID='scrim'
+        onPress={onPress}
+        hiddenFromTalkBack={hidden}
+        isClear
+      />
+    )
+
+    const scrim = screen.getByTestId('scrim', { includeHiddenElements: true })
+    expect(StyleSheet.flatten(scrim.props.style)).toEqual({
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    })
+    await fireEvent.press(scrim)
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
   it('renders the story, and counts taps on the dismissable scrim', async () => {
     await render(<Default />)
 
