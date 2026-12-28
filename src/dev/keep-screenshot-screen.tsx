@@ -6,7 +6,15 @@ import { Text } from '@/ui/atoms/text/text'
 import { useCallback, useEffect, useState } from 'react'
 import { Image, ScrollView } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { keepImage, leaveOtherImages, lookAtKept, takeBack, type KeptLook } from './keep-screenshot'
+import {
+  damage,
+  keepImage,
+  leaveOtherImages,
+  lookAtKept,
+  readWithOtherSecret,
+  takeBack,
+  type KeptLook,
+} from './keep-screenshot'
 import { pickAnd } from './pick-image'
 
 /** Stores a picked image with an expense, reads it back, and removes it (.maestro/screens/screenshot-*.yaml). */
@@ -47,6 +55,10 @@ export function KeepScreenshotScreen({ expenseId }: { expenseId: number }) {
     look: ['Look again', async () => 'Read'],
     choose: ['Keep an image', keepPicked],
     remove: ['Remove the screenshot', () => removeScreenshot(getDrizzleDb(), expenseId).then(() => 'Removed')],
+    'one-byte': ['Change one byte', () => damage(expenseId, 'one-byte').then(() => 'Changed')],
+    'cut-short': ['Cut the file short', () => damage(expenseId, 'cut-short').then(() => 'Cut short')],
+    'lose-file': ['Lose the file', () => damage(expenseId, 'gone').then(() => 'Lost')],
+    'other-secret': ['Read with another secret', () => readWithOtherSecret(expenseId)],
     'take-back': ['Delete the expense for good', () => takeBack(expenseId).then(() => 'Taken back')],
     'leave-others': ['Leave other images', () => pickAnd(leaveOtherImages).then(() => 'Left')],
   } satisfies Record<string, [string, () => Promise<string>]>

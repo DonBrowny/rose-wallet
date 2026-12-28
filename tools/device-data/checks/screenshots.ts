@@ -1,5 +1,6 @@
 // The payment screenshots on a phone (#219), after the flows of the dev screen rosewallet://dev/keep-screenshot:
 //   pnpm test:screens screenshot-kept     then  pnpm device:data check screenshot-kept
+//   pnpm test:screens screenshot-damaged  then  pnpm device:data check screenshots-gone
 //   pnpm test:screens screenshot-gone     then  pnpm device:data check screenshots-gone
 //   pnpm test:screens screenshot-reset    then  pnpm device:data check screenshots-gone
 // And after an update from version 2.1.0, whose last migration is 0010:
@@ -72,8 +73,9 @@ export const screenshotKept: Check = {
 
 export const screenshotsGone: Check = {
   name: 'screenshots-gone',
-  description: 'After screenshot-gone or screenshot-reset: no screenshot, no copy of one and no row.',
-  setup: 'run screenshot-gone.yaml, or screenshot-reset.yaml',
+  description:
+    'After screenshot-gone, screenshot-damaged or screenshot-reset: no screenshot, no copy of one and no row.',
+  setup: 'run screenshot-gone.yaml, screenshot-damaged.yaml or screenshot-reset.yaml',
   files: [...FOLDERS, 'cache'],
   run: (db, files) => [
     expectEqual('no row', rowsOf(db), []),

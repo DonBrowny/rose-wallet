@@ -8,6 +8,7 @@ import { removeScreenshotsOfGone } from '@/services/screenshots/clean-up-screens
 import { noBackupDirectory, SCREENSHOTS_FOLDER } from '@/services/screenshots/screenshot-folders'
 import { fetchScreenshot, keepScreenshot, MAX_WIDTH } from '@/services/screenshots/screenshots'
 import type { ReadScreenshot } from '@/types/screenshot'
+import { generateSecret, getEncryptionSecret, setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { Buffer } from 'buffer'
 import { Directory, File } from 'expo-file-system'
 import crypto from 'react-native-quick-crypto'
@@ -68,6 +69,29 @@ export async function lookAtKept(expenseId: number): Promise<KeptLook> {
     cameOut: digest(Buffer.from(base64, 'base64')),
     kilobytes: Math.round(new File(folder, row.file).size / 1024),
     ...counts,
+  }
+}
+
+/** The file is not what was written any more: as the phone's own storage could damage it. */
+export async function damage(expenseId: number, how: 'one-byte' | 'cut-short' | 'gone'): Promise<void> {
+  const row = await fetchScreenshotRow(getDrizzleDb(), expenseId)
+  if (!row) throw new Error('No screenshot to damage')
+  const file = new File(noBackupDirectory(), SCREENSHOTS_FOLDER, row.file)
+  if (how === 'gone') return file.delete()
+  const bytes = await file.bytes()
+  if (how === 'one-byte') bytes[bytes.length >> 1] ^= 1
+  await file.write(how === 'one-byte' ? bytes : bytes.slice(0, bytes.length >> 1))
+}
+
+/** What is read back with another secret. The app's own one is put back. */
+export async function readWithOtherSecret(expenseId: number): Promise<string> {
+  const secret = getEncryptionSecret()
+  if (!secret) throw new Error('No secret')
+  setEncryptionSecret(generateSecret())
+  try {
+    return (await fetchScreenshot(getDrizzleDb(), expenseId)) ? 'It was read' : 'Not read'
+  } finally {
+    setEncryptionSecret(secret)
   }
 }
 
