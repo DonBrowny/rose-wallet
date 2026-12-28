@@ -64,8 +64,9 @@ export function removeScanLinks(db: AppDb, links: readonly (typeof scanLinks.$in
 
 /**
  * For before transactions are deleted for good: the messages that a scan linked to them wait for review again, as if no
- * scan had. `transactionIds`: a query for them. The payment would be nowhere otherwise, and the user was never asked about it. A scan may link or add them
- * again. Follow it with forgetScanLinks, once the transactions are gone: until then it can be done again.
+ * scan had. The payment would be nowhere otherwise, and the user was never asked about it. A scan may link or add them
+ * again. `transactionIds`: a query for them. Follow it with forgetScanLinks once the transactions are gone: until then
+ * it can be done again.
  */
 export async function returnLinkedSms(db: AppDb, transactionIds: SQLWrapper): Promise<number[]> {
   const linked = await db
