@@ -1,6 +1,6 @@
 import * as fs from 'fs'
 import * as path from 'path'
-import { IMAGE_COPIES_FOLDER, noBackupDirectory } from './screenshot-folders'
+import { IMAGE_COPIES_FOLDER, noBackupDirectory, SHARED_IMAGES_FOLDER } from './screenshot-folders'
 
 jest.mock('expo-file-system', () => ({
   Paths: { document: { uri: 'file:///data/user/0/com.rosewallet.app/files/' } },
@@ -13,9 +13,19 @@ it('is the folder that Android leaves out of every backup', () => {
   expect(noBackupDirectory().uri).toBe('file:///data/user/0/com.rosewallet.app/no_backup')
 })
 
-it('has the name the native module gives the folder of its copies', () => {
-  const module = 'modules/rose-text-reader/android/src/main/java/expo/modules/rosetextreader/RoseTextReaderModule.kt'
-  const kotlin = fs.readFileSync(path.join(__dirname, '../../..', module), 'utf8')
-  expect(kotlin).toContain(`COPIES_FOLDER = "${IMAGE_COPIES_FOLDER}"`)
-  expect(kotlin).toContain('File(context.noBackupFilesDir, COPIES_FOLDER)')
+// Reset app deletes them by these names.
+it.each([
+  [
+    'the text reader',
+    'rose-text-reader',
+    'rosetextreader/RoseTextReaderModule.kt',
+    'COPIES_FOLDER',
+    IMAGE_COPIES_FOLDER,
+  ],
+  ['the share sheet', 'rose-share', 'roseshare/SharedImage.kt', 'FOLDER', SHARED_IMAGES_FOLDER],
+])('has the name that the native module of %s gives the folder of its copies', (_, module, file, constant, folder) => {
+  const source = path.join(__dirname, '../../../modules', module, 'android/src/main/java/expo/modules', file)
+  const kotlin = fs.readFileSync(source, 'utf8')
+  expect(kotlin).toContain(`const val ${constant} = "${folder}"`)
+  expect(kotlin).toContain(`File(context.noBackupFilesDir, ${constant})`)
 })
