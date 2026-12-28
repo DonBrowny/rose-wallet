@@ -69,6 +69,12 @@ describe('HomeView', () => {
     expect(screen.getByLabelText('Blue Tokai Coffee, ₹99.50, Read from statement, Today')).toBeTruthy()
   })
 
+  it('shows an expense from a screenshot as the others, with its time', async () => {
+    const [first] = Playground.args.recent!
+    await render(<Playground recent={[{ ...first, source: 'screenshot' }]} />)
+    expect(screen.getByLabelText(/^Blue Tokai Coffee, ₹480, Read from screenshot, Today · \d/)).toBeTruthy()
+  })
+
   it('calls the handler of everything that can be pressed', async () => {
     const handlers = {
       onHistory: jest.fn(),
