@@ -4,6 +4,8 @@ import { isDoubtful, lineBelow, withZeros } from './receipt-text'
 export interface FoundDate {
   date: Date
   isCertain: boolean
+  /** The lines that hold it and nothing else. Empty when it is in a sentence. */
+  lines: ImageLine[]
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
@@ -119,6 +121,7 @@ function dateAt(line: ImageLine, lines: readonly ImageLine[], now: Date) {
   const isAnyInDoubt = parts.some((part) => part.words.some(isInDoubt))
   return {
     date,
+    parts,
     isCertain: time !== null && time.isCertain && date <= now && date.getFullYear() >= FIRST_YEAR && !isAnyInDoubt,
     // A line with nothing else, and not a sentence that names a day.
     isAlone: /^[\s,•·|-]*(?:(?:on|at)\b[\s,]*)*$/i.test(timeText.replace(TIME, ' ')),
@@ -134,5 +137,5 @@ export function findDate(lines: readonly ImageLine[], now: Date): FoundDate | nu
   if (found.length === 0) return null
   const [{ date, isCertain }] = found
   const isOnlyOne = found.every((other) => other.date.getTime() === date.getTime())
-  return { date, isCertain: isCertain && isOnlyOne && alone.length > 0 }
+  return { date, isCertain: isCertain && isOnlyOne && alone.length > 0, lines: alone.flatMap((each) => each.parts) }
 }

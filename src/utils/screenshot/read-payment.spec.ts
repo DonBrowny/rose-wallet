@@ -27,51 +27,51 @@ function holds(outer: ImageBox, inner: ImageBox): boolean {
   )
 }
 
-// `masked/`: what the reader gave for four real receipts, with made-up values in them (pnpm mask-reading). The others:
-// what it gave for the made-up receipts of .maestro/files/screenshots.
+// `masked/`: four real readings with their values replaced and the boxes of those laid out again (pnpm mask-reading). The
+// others: what the reader gave for the made-up receipts of .maestro/files/screenshots.
 const SAMPLES = [
   {
     name: 'masked/gpay-person',
-    asRead: '4,604',
+    asRead: '860',
     app: 'gpay',
-    amount: 4604,
-    merchant: 'Chandrasekara Prakash',
-    date: new Date(2025, 8, 18, 18, 52),
+    amount: 860,
+    merchant: 'Leela Varghese',
+    date: new Date(2019, 8, 18, 18, 52),
     reference: '528907241963',
     bank: 'IDBI Bank',
     isSure: true,
   },
   {
     name: 'masked/gpay-business',
-    asRead: '94',
+    asRead: '3,275',
     app: 'gpay',
-    amount: 94,
-    merchant: 'COASTAL RADIO CLUB PRIVATE',
-    date: new Date(2025, 9, 15, 16, 38),
+    amount: 3275,
+    merchant: 'HILLTOP BOOK DEPOT',
+    date: new Date(2019, 9, 5, 22, 38),
     reference: '528916350847',
     bank: 'IDBI Bank',
     isSure: true,
   },
   {
     name: 'masked/bhim-person',
-    asRead: '7645.00',
+    asRead: '71,935.00',
     app: 'bhim',
-    amount: 645,
-    merchant: 'Murugesan',
-    date: new Date(2025, 9, 13, 18, 41),
-    reference: '63274195508',
-    bank: 'Union Bank Of Assam',
+    amount: 1935,
+    merchant: 'Devika Rao',
+    date: new Date(2025, 10, 3, 22, 52),
+    reference: '407216385592',
+    bank: 'Bank Of Assam',
     isSure: false,
   },
   {
     name: 'masked/bhim-shop',
-    asRead: '7684.00',
+    asRead: '788.50',
     app: 'bhim',
-    amount: 684,
-    merchant: 'NEW ORCHID PAPERS FOR SCHOOL',
-    date: new Date(2025, 8, 16, 15, 27),
-    reference: '52396018274',
-    bank: 'Union Bank Of Assam',
+    amount: 88.5,
+    merchant: 'GREENLEAF PLANTS FOR HOME GARDENS',
+    date: new Date(2025, 7, 18, 19, 26),
+    reference: '316852070426',
+    bank: 'Bank Of Assam',
     isSure: false,
   },
   {
@@ -181,7 +181,7 @@ it.each([
   expect(answerTo(madeUp)).toEqual(answerTo(real))
 })
 
-describe('the real readings, changed', () => {
+describe('the masked readings, changed', () => {
   /** The amount of a reading with other characters. */
   function withAmount(name: string, change: (characters: ImageCharacter[]) => ImageCharacter[]): ReadImage {
     const image = readingOf(name)
@@ -278,6 +278,9 @@ const BHIM: WrittenLine[] = [
   { text: 'Payment initiated by Ravi Verma', y: 1711, x: 242 },
   { text: 'Payment received by Asha Traders', y: 2021, x: 242 },
 ]
+
+/** The facts of Google Pay further down, where a payment has more to say. */
+const BELOW = { 'UPI reference number': { y: 1590 }, '609218852764': { y: 1640 }, 'To: ASHA TRADERS': { y: 1710 } }
 
 function written(app: WrittenLine[], { amount, sign = 'left out', change = {}, more = [] }: Written = {}): ReadImage {
   const lines = app.flatMap((line) => {
@@ -407,6 +410,26 @@ describe('what no real sample shows, written by hand', () => {
     const more = [{ text, y: 1390, x: 210 }]
     expect(read(GOOGLE_PAY, { more }).doubts).toContain('status')
     expect(read(BHIM, { more: [{ text, y: 2200, x: 242 }] }).doubts).toContain('status')
+  })
+
+  it.each(['Your money is on its way', 'Sit tight', 'Rent for November'])(
+    '"%s" by the status, which no sample has, makes it unsure',
+    (text) => {
+      expect(read(GOOGLE_PAY, { more: [{ text, y: 1210, x: 276 }] }).doubts).toEqual(['status'])
+      expect(read(GOOGLE_PAY, { more: [{ text, y: 780 }] }).doubts).toEqual(['status'])
+      expect(read(BHIM, { more: [{ text, y: 700 }] }).doubts).toEqual(['status'])
+    }
+  )
+
+  it('knows what Google Pay says of a payment that has arrived, and nothing after it', () => {
+    const arrived = [
+      { text: 'Payment of ₹1,250 completed', y: 1360, x: 210 },
+      { text: "Receiver's bank has confirmed deposit of", y: 1410, x: 210 },
+      { text: "money to Asha Traders's", y: 1450, x: 210 },
+    ]
+    const last = (text: string) => ({ more: [...arrived, { text, y: 1490, x: 210 }], change: BELOW })
+    expect(read(GOOGLE_PAY, last('bank account')).doubts).toEqual([])
+    expect(read(GOOGLE_PAY, last('bank account in 3 days')).doubts).toEqual(['status'])
   })
 
   it('"Credited account" beside "Paid" in BHIM is no sure spend', () => {

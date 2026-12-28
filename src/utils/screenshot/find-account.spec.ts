@@ -1,7 +1,10 @@
 import { writtenLine, type WrittenLine } from '@/test-utils/written-reading'
 import { findAccount } from './find-account'
 
-const accountIn = (...lines: WrittenLine[]) => findAccount(lines.map(writtenLine), 'paid')
+function accountIn(...lines: WrittenLine[]) {
+  const { bank, account } = findAccount(lines.map(writtenLine), 'paid')
+  return { bank, account }
+}
 
 describe('findAccount', () => {
   it('at BHIM’s label', () => {

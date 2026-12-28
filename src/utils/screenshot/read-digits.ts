@@ -10,23 +10,23 @@ export interface ReadAmount {
   hasPaise: boolean
 }
 
-/** A first digit with the sign in its box is 1.7 to 7 times as wide as the others. */
+/** A first digit with the sign in its box is far wider than the others. */
 const TOO_WIDE = 1.5
 /** And at least this much of its height, where a digit alone is at most 0.75. */
 const TOO_WIDE_FOR_HEIGHT = 0.85
 
 /**
  * In heights of a digit: how far the box of an amount may be from the width that its characters have in that app. The
- * real ones are within 0.04. The narrowest thing that can be missing is a point, with 0.28.
+ * narrowest thing that can be missing is a point, with 0.28. What is as wide as something else is not seen: a digit read
+ * as another one, or a sign read as a digit that has the first one in it. There the reader's confidence is the only guard.
  */
 const OFF_ITS_WIDTH = 0.12
-/**
- * The same where a digit may be missing together with the comma of the thousands. The comma still makes the box higher,
- * so ₹1,117.00 as "117.00" is off by 0.16 only.
- */
-const OFF_WITHOUT_COMMA = 0.07
 /** The boxes of the characters of one line are as high as each other, but for this part of it. */
 const UNEVEN = 0.03
+/**
+ * ₹1,117.00 can lose a digit together with its comma. The comma still makes the box higher, and "117.00" then has nearly
+ * the width it should have. No width tells the two apart.
+ */
 const MAY_LACK_COMMA = /^\d{3}\./
 
 /** Above ₹10,00,000 no UPI payment goes. Two digits more: one of them may be the sign. */
@@ -60,13 +60,13 @@ function isFirstTooWide([first, ...others]: readonly Glyph[]): boolean | null {
  * the point was left out: ₹117 as "17", ₹5.50 as "550". With less, there is one too many: the sign was read as a digit.
  */
 function fillsItsBox(text: string, line: ImageLine, glyphs: readonly Glyph[], shape: AmountShape): boolean {
+  if (MAY_LACK_COMMA.test(text)) return false
   // Not the height of the line: the reader sometimes takes it for a little tilted, and then its box is higher.
   const heights = glyphs.map(({ box }) => box?.height ?? 0).sort((a, b) => a - b)
   const drawn = heights[Math.floor(heights.length / 2)]
   if (heights[heights.length - 1] - heights[0] > UNEVEN * drawn) return false
   const height = drawn / (text.includes(',') ? shape.withComma : 1)
-  const off = Math.abs(line.box.width / height - widthOfAmount(text, shape))
-  return off <= (MAY_LACK_COMMA.test(text) ? OFF_WITHOUT_COMMA : OFF_ITS_WIDTH)
+  return Math.abs(line.box.width / height - widthOfAmount(text, shape)) <= OFF_ITS_WIDTH
 }
 
 /**

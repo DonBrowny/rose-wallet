@@ -2,11 +2,13 @@ import { writtenLine, type WrittenLine } from '@/test-utils/written-reading'
 import { findDate } from './find-date'
 
 const NOW = new Date(2026, 11, 28, 12)
-const dateIn = (lines: (string | WrittenLine)[], now = NOW) =>
-  findDate(
-    lines.map((line, i) => writtenLine(typeof line === 'string' ? { text: line, y: 100 + i * 200, x: 100 } : line)),
-    now
+function dateIn(lines: (string | WrittenLine)[], now = NOW) {
+  const written = lines.map((line, i) =>
+    writtenLine(typeof line === 'string' ? { text: line, y: 100 + i * 200, x: 100 } : line)
   )
+  const found = findDate(written, now)
+  return found && { date: found.date, isCertain: found.isCertain }
+}
 
 describe('findDate', () => {
   it.each([

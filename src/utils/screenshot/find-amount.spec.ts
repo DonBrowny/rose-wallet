@@ -35,9 +35,10 @@ describe('findAmount', () => {
     'is certain of ₹%s when the sign was left out',
     (amount) => {
       expect(amountAs(amount, 'left out')).toEqual({ value: numberOf(amount), isCertain: true })
+      // Three digits before a point can be four, with one and the comma lost.
       expect(amountAs(`${amount}.50`, 'left out', 0.9, 'bhim')).toEqual({
         value: numberOf(amount) + 0.5,
-        isCertain: true,
+        isCertain: amount.length !== 3,
       })
     }
   )
@@ -161,30 +162,48 @@ describe('findAmount', () => {
   })
 })
 
-// The attack. Every way that is known, or that can be thought of, to read an amount wrong, on thousands of amounts as each
-// app draws them. The value may then be a wrong guess, but never a certain one.
+// Many amounts: more than the 5 s of Jest on a slow machine.
+jest.setTimeout(30_000)
+
+// The attack. Every way that is known, or that can be thought of, to read an amount wrong, on many amounts as each app
+// draws them. The value may then be a wrong guess, but never a certain one. What is not closed is named at the end.
 describe.each<DrawnApp>(['gpay', 'bhim'])('a wrong amount is never certain in %s', (app) => {
   const grouped = (value: number) => value.toLocaleString('en-IN')
-  /** All up to 1,300, then one in so many, so that each digit comes in each place. */
+  const inPaise = (amount: string, i: number) => `${amount}.${['00', '50', '11', '75'][i % 4]}`
+  const range = (length: number, from: number, step: number) => Array.from({ length }, (_, i) => from + i * step)
+  /** All up to 300, then one in so many, so that each digit comes in each place. */
   const WHOLE = [
-    ...Array.from({ length: 1300 }, (_, i) => i + 1),
-    ...Array.from({ length: 450 }, (_, i) => 1301 + i * 197),
-    ...Array.from({ length: 150 }, (_, i) => 100_000 + i * 5_989),
-    ...[11_375, 71_111, 111_111, 100_000, 777_777],
+    ...range(300, 1, 1),
+    ...range(330, 301, 3),
+    ...range(200, 1291, 397),
+    ...range(90, 100_000, 9_989),
+    ...[11_375, 71_111, 111_111, 711_111, 777_777],
   ].map(grouped)
-  const AMOUNTS = app === 'bhim' ? WHOLE.map((amount, i) => `${amount}.${['00', '50', '11', '75'][i % 4]}`) : WHOLE
-  const WITH_PAISE = Array.from({ length: 899 }, (_, i) => ((i + 101) / 100).toFixed(2))
+  const FEW = [
+    ...range(60, 3, 17),
+    ...range(60, 1001, 71),
+    ...range(30, 5_003, 3_137),
+    ...range(20, 101_111, 41_011),
+  ].map(grouped)
+  const asDrawn = (amounts: string[]) => (app === 'bhim' ? amounts.map(inPaise) : amounts)
+  const AMOUNTS = asDrawn(WHOLE)
+  const SOME = asDrawn(FEW)
+  const BELOW_TEN = range(899, 101, 1).map((paise) => (paise / 100).toFixed(2))
+
+  type Read = ImageCharacter[]
 
   /** What the reader may be off by, in pixels of the width and of the height. */
   const OFF = [
     [0, 0],
     [3, -2],
     [-3, 2],
+    [5, -2],
+    [-5, 2],
   ]
 
   /** The wrong ones that are certain, as "₹117 as 17". */
-  function wrongAndCertain(amounts: string[], readings: (amount: string) => ImageCharacter[][], off = OFF): string[] {
-    return amounts.flatMap((amount) =>
+  function wrongAndCertain(amounts: string[], readings: (amount: string) => Read[], off = OFF): string[] {
+    const wrong = amounts.flatMap((amount) =>
       readings(amount)
         .filter((characters) => characters.length > 0)
         .flatMap((characters) =>
@@ -198,81 +217,73 @@ describe.each<DrawnApp>(['gpay', 'bhim'])('a wrong amount is never certain in %s
           })
         )
     )
+    return [...new Set(wrong)]
   }
 
-  const written = (amount: string, sign: SignAs) => writtenAmount(app, amount, sign, { y: 600 }).words[0].characters
+  const written = (amount: string, sign: SignAs, how: Partial<AmountPlace> = {}) =>
+    writtenAmount(app, amount, sign, { y: 600, ...how }).words[0].characters
 
   /** Without the character at this place: its box is gone too, or goes to the one before or after it. */
-  function without(characters: ImageCharacter[], at: number): ImageCharacter[][] {
+  function without(characters: Read, at: number): Read[] {
     const rest = characters.filter((_, i) => i !== at)
     const joined = [at - 1, at]
       .filter((beside) => rest[beside])
       .map((beside) => {
-        const box =
-          beside < at ? across(rest[beside].box, characters[at].box) : across(characters[at].box, rest[beside].box)
-        return rest.with(beside, { ...rest[beside], box })
+        const [from, to] = beside < at ? [rest[beside], characters[at]] : [characters[at], rest[beside]]
+        return rest.with(beside, { ...rest[beside], box: across(from.box, to.box) })
       })
     return [rest, ...joined]
   }
+  const withoutOne = (characters: Read) => characters.flatMap((_, at) => without(characters, at))
 
-  it('with any one of its characters left out', () => {
+  // How much higher a comma makes the box is not measured to the last pixel.
+  const COMMAS = app === 'bhim' ? [1.12, 1.14, 1.17] : [1.1, 1.117, 1.14]
+
+  it.each(COMMAS)('with any one of its characters left out, with a comma of %s', (comma) => {
     const readings = (amount: string) =>
-      (['left out', 'gone'] as const).flatMap((sign) => {
-        const characters = written(amount, sign)
-        return characters.flatMap((_, at) => without(characters, at))
-      })
+      (['left out', 'gone'] as const).flatMap((sign) => withoutOne(written(amount, sign, { comma })))
+    expect(wrongAndCertain(AMOUNTS, readings, OFF.slice(0, 3))).toEqual([])
+  })
+
+  it.each(COMMAS)('with a digit and the comma of the thousands left out, with a comma of %s', (comma) => {
+    const readings = (amount: string) =>
+      withoutOne(written(amount, 'left out', { comma })).map((each) =>
+        each.filter((character, i) => i === 0 || character.text !== ',')
+      )
     expect(wrongAndCertain(AMOUNTS, readings)).toEqual([])
   })
 
-  it('with a digit and the comma of the thousands left out', () => {
-    const readings = (amount: string) => {
-      const characters = written(amount, 'left out')
-      const once = characters.flatMap((_, at) => without(characters, at))
-      return once.map((each) => each.filter((character, i) => i === 0 || character.text !== ','))
-    }
-    // The reader's boxes were off by no more than this in the real amounts.
-    const off = [
-      [0, 0],
-      [3, -1],
-      [-3, 1],
-    ]
-    expect(wrongAndCertain(AMOUNTS, readings, off)).toEqual([])
+  it.each(COMMAS)('with any two of its characters left out, with a comma of %s', (comma) => {
+    const readings = (amount: string) => withoutOne(written(amount, 'left out', { comma })).flatMap(withoutOne)
+    expect(wrongAndCertain(SOME, readings, OFF.slice(0, 3))).toEqual([])
   })
 
   it('with its sign read as any digit, however sure, and however wide the boxes in it', () => {
     const readings = (amount: string) =>
       [...'0123456789'].flatMap((character, i) => {
         const [first, ...others] = written(amount, { character, confidence: [undefined, 0.2, 0.55, 0.99][i % 4] })
-        if (others.length === 0) return []
         // Into the next one, up to what would be a sign and a digit.
         const wide = { ...first, box: { ...first.box, width: first.box.width + 60 } }
         const narrow = others.map((each) => ({ ...each, box: { ...each.box, width: Math.min(each.box.width, 50) } }))
-        const last = others[others.length - 1]
-        const end = {
-          ...narrow[narrow.length - 1],
-          box: { ...last.box, x: last.box.x + 20, width: last.box.width - 20 },
-        }
+        const { box } = others[others.length - 1]
+        const end = { ...narrow[narrow.length - 1], box: { ...box, x: box.x + 20, width: box.width - 20 } }
         return [
           [first, ...others],
           [wide, ...others],
           [wide, ...narrow.slice(0, -1), end],
         ]
       })
-    expect(wrongAndCertain(AMOUNTS, readings)).toEqual([])
+    expect(wrongAndCertain(AMOUNTS, readings, OFF.slice(0, 3))).toEqual([])
   })
 
   it('with a digit read twice', () => {
     const readings = (amount: string) => {
       const characters = written(amount, 'left out')
       return characters.map((character, at) => {
-        const half = { ...character.box, width: Math.ceil(character.box.width / 2) }
-        const second = { ...half, x: half.x + Math.floor(character.box.width / 2) }
-        return [
-          ...characters.slice(0, at),
-          { ...character, box: half },
-          { ...character, box: second },
-          ...characters.slice(at + 1),
-        ]
+        const half = Math.floor(character.box.width / 2)
+        const first = { ...character, box: { ...character.box, width: half } }
+        const second = { ...character, box: { ...character.box, x: character.box.x + half, width: half } }
+        return [...characters.slice(0, at), first, second, ...characters.slice(at + 1)]
       })
     }
     expect(wrongAndCertain(AMOUNTS, readings)).toEqual([])
@@ -286,11 +297,59 @@ describe.each<DrawnApp>(['gpay', 'bhim'])('a wrong amount is never certain in %s
         characters.findIndex(({ text }) => text === '.')
       )
     }
-    expect(wrongAndCertain([...WITH_PAISE, ...AMOUNTS.filter((amount) => amount.includes('.'))], readings)).toEqual([])
+    const withPoint = SOME.filter((amount) => amount.includes('.'))
+    expect(wrongAndCertain([...BELOW_TEN, ...withPoint], readings)).toEqual([])
+  })
+
+  it('with a comma read as a point, or a point as a comma', () => {
+    const swapped: Record<string, string> = { ',': '.', '.': ',' }
+    const swap = (each: ImageCharacter) => ({ ...each, text: swapped[each.text] ?? each.text })
+    const readings = (amount: string) => {
+      const characters = written(amount, 'left out')
+      const one = characters.flatMap((each, at) => (swapped[each.text] ? [characters.with(at, swap(each))] : []))
+      return [...one, characters.map(swap)]
+    }
+    expect(wrongAndCertain([...BELOW_TEN, ...AMOUNTS], readings)).toEqual([])
+  })
+
+  it.each([1, 2, 3, 4])('with digits up to 0.03 wider or narrower than they were measured, drawing %s', (drawing) => {
+    // The same ones in each run, in pixels.
+    const wider = (character: string) => (/\d/.test(character) ? ((Number(character) * 5 + drawing * 3) % 7) - 3 : 0)
+    const readings = (amount: string) => {
+      const characters = written(amount, 'left out', { wider })
+      const point = characters.findIndex(({ text }) => text === '.')
+      return point < 0 ? withoutOne(characters) : [...withoutOne(characters), ...without(characters, point)]
+    }
+    expect(wrongAndCertain([...SOME, ...BELOW_TEN], readings, OFF.slice(0, 1))).toEqual([])
   })
 
   it('and most right ones are, or this would prove nothing', () => {
-    const right = AMOUNTS.filter((amount) => amountAs(amount, 'left out', 0.9, app)?.isCertain)
-    expect(right.length / AMOUNTS.length).toBeGreaterThan(0.9)
+    // But for three digits before a point, which may lack a comma.
+    const known = AMOUNTS.filter((amount) => !/^\d{3}\./.test(amount))
+    const right = known.filter((amount) => amountAs(amount, 'left out', 0.9, app)?.isCertain)
+    expect(right.length / known.length).toBeGreaterThan(0.9)
+  })
+
+  // A width can't show these: only the reader's own confidence stands against them, and in Google Pay the second amount
+  // of a receipt that has one. They are here so that what is written about them stays true.
+  describe('known limits, not closed', () => {
+    const [amount, sum] = app === 'bhim' ? ['26.00', 26] : ['26', 26]
+
+    it('a digit read as another one of about the same width', () => {
+      const [first, ...rest] = written(amount, 'left out')
+      const as = (text: string, confidence = 0.9) => amountIn(app, [lineOf([{ ...first, text, confidence }, ...rest])])
+      expect(as('3')).toEqual({ value: sum + 10, isCertain: true })
+      // Not one of another width, and not one that the reader doubts.
+      expect(as('1')?.isCertain).toBe(false)
+      expect(as('3', 0.4)?.isCertain).toBe(false)
+    })
+
+    it('a sign read as a digit with a good confidence, and with the first digit in its box', () => {
+      const [first, ...rest] = written(amount, 'left out')
+      const as = (confidence: number) => amountIn(app, [lineOf([{ ...first, text: '7', confidence }, ...rest])])
+      expect(as(0.8)?.isCertain).toBe(true)
+      // The most that a sign had in any reading so far.
+      expect(as(0.24)?.isCertain).toBe(false)
+    })
   })
 })

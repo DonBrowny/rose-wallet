@@ -59,7 +59,7 @@ function nameAt(label: RegExp, lines: readonly ImageLine[]): ReceiptText | null 
   return textOf(value.lines.slice(0, end).map((line) => ({ line, words: line.words })))
 }
 
-/** By the whole word: in a word of capitals the reader often doubts the one letter I. */
+/** By the whole word: the reader often doubts a single letter, most of all in capitals. */
 function isWordInDoubt({ confidence, characters }: ImageWord): boolean {
   const known = characters.flatMap((character) => character.confidence ?? [])
   const middle = known.reduce((sum, each) => sum + each, 0) / known.length

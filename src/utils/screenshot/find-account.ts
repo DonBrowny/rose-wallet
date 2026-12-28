@@ -5,6 +5,8 @@ import { valuesAt, withZeros } from './receipt-text'
 export interface FoundAccount {
   bank: string | null
   account: string | null
+  /** The lines that hold them. */
+  lines: ImageLine[]
 }
 
 /** BHIM: the bank and "XXXX4321" under it. */
@@ -24,14 +26,14 @@ export function findAccount(lines: readonly ImageLine[], direction: PaymentDirec
     const texts = under.lines.map((line) => (under.lines.length > 1 ? line.text : under.text))
     const masked = texts.map((text) => withZeros(text).match(MASKED)).find(Boolean)
     const bank = nameOrNull(texts.find((text) => !MASKED.test(withZeros(text)))) ?? nameOrNull(masked?.[1])
-    return { bank, account: masked?.[2] ?? null }
+    return { bank, account: masked?.[2] ?? null, lines: under.lines }
   }
 
   const payer = lines.map((line) => line.text.match(PAYER_BANK[direction ?? 'paid'])?.[1]).find(Boolean)
   for (const line of lines) {
     const [, name, digits] = withZeros(line.text).match(BANK_AND_DIGITS) ?? []
     const isBank = name && (/\bbank\b/i.test(name) || name.toLowerCase() === payer?.toLowerCase())
-    if (isBank) return { bank: name, account: digits }
+    if (isBank) return { bank: name, account: digits, lines: [line] }
   }
-  return { bank: nameOrNull(payer), account: null }
+  return { bank: nameOrNull(payer), account: null, lines: [] }
 }
