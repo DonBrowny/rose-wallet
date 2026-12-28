@@ -1,0 +1,820 @@
+{
+  "width": 1080,
+  "height": 2528,
+  "lines": [
+    {
+      "text": "C",
+      "box": { "x": 516, "y": 298, "width": 46, "height": 56 },
+      "confidence": 0.535,
+      "words": [
+        {
+          "text": "C",
+          "box": { "x": 516, "y": 298, "width": 46, "height": 56 },
+          "confidence": 0.535,
+          "characters": [{ "text": "C", "box": { "x": 516, "y": 298, "width": 46, "height": 56 }, "confidence": 0.535 }]
+        }
+      ]
+    },
+    {
+      "text": "To Chandrasekara Prakash",
+      "box": { "x": 273, "y": 432, "width": 533, "height": 42 },
+      "confidence": 0.88,
+      "words": [
+        {
+          "text": "To",
+          "box": { "x": 273, "y": 432, "width": 47, "height": 42 },
+          "confidence": 0.801,
+          "characters": [
+            { "text": "T", "box": { "x": 273, "y": 432, "width": 32, "height": 42 }, "confidence": 0.852 },
+            { "text": "o", "box": { "x": 313, "y": 432, "width": 7, "height": 42 }, "confidence": 0.75 }
+          ]
+        },
+        {
+          "text": "Chandrasekara",
+          "box": { "x": 328, "y": 432, "width": 320, "height": 42 },
+          "confidence": 0.904,
+          "characters": [
+            { "text": "C", "box": { "x": 328, "y": 432, "width": 35, "height": 42 }, "confidence": 0.855 },
+            { "text": "h", "box": { "x": 369, "y": 432, "width": 14, "height": 42 }, "confidence": 0.875 },
+            { "text": "a", "box": { "x": 383, "y": 432, "width": 16, "height": 42 }, "confidence": 0.953 },
+            { "text": "n", "box": { "x": 403, "y": 432, "width": 21, "height": 42 }, "confidence": 0.945 },
+            { "text": "d", "box": { "x": 431, "y": 432, "width": 26, "height": 42 }, "confidence": 0.844 },
+            { "text": "r", "box": { "x": 471, "y": 432, "width": 22, "height": 42 }, "confidence": 0.934 },
+            { "text": "a", "box": { "x": 496, "y": 432, "width": 17, "height": 42 }, "confidence": 0.895 },
+            { "text": "s", "box": { "x": 520, "y": 432, "width": 15, "height": 42 }, "confidence": 0.914 },
+            { "text": "e", "box": { "x": 537, "y": 432, "width": 12, "height": 42 }, "confidence": 0.887 },
+            { "text": "k", "box": { "x": 548, "y": 432, "width": 19, "height": 42 }, "confidence": 0.945 },
+            { "text": "a", "box": { "x": 578, "y": 432, "width": 21, "height": 42 }, "confidence": 0.918 },
+            { "text": "r", "box": { "x": 602, "y": 432, "width": 17, "height": 42 }, "confidence": 0.914 },
+            { "text": "a", "box": { "x": 626, "y": 432, "width": 22, "height": 42 }, "confidence": 0.867 }
+          ]
+        },
+        {
+          "text": "Prakash",
+          "box": { "x": 661, "y": 432, "width": 145, "height": 42 },
+          "confidence": 0.859,
+          "characters": [
+            { "text": "P", "box": { "x": 661, "y": 432, "width": 29, "height": 42 }, "confidence": 0.941 },
+            { "text": "r", "box": { "x": 693, "y": 432, "width": 17, "height": 42 }, "confidence": 0.848 },
+            { "text": "a", "box": { "x": 714, "y": 432, "width": 22, "height": 42 }, "confidence": 0.918 },
+            { "text": "k", "box": { "x": 747, "y": 432, "width": 17, "height": 42 }, "confidence": 0.887 },
+            { "text": "a", "box": { "x": 763, "y": 432, "width": 15, "height": 42 }, "confidence": 0.934 },
+            { "text": "s", "box": { "x": 787, "y": 432, "width": 13, "height": 42 }, "confidence": 0.645 },
+            { "text": "h", "box": { "x": 797, "y": 432, "width": 9, "height": 42 }, "confidence": 0.84 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "+91 ooooo o2785",
+      "box": { "x": 425, "y": 491, "width": 234, "height": 32 },
+      "confidence": 0.503,
+      "words": [
+        {
+          "text": "+91",
+          "box": { "x": 425, "y": 491, "width": 59, "height": 32 },
+          "confidence": 0.648,
+          "characters": [
+            { "text": "+", "box": { "x": 425, "y": 491, "width": 22, "height": 32 }, "confidence": 0.527 },
+            { "text": "9", "box": { "x": 456, "y": 491, "width": 15, "height": 32 }, "confidence": 0.805 },
+            { "text": "1", "box": { "x": 475, "y": 491, "width": 9, "height": 32 }, "confidence": 0.613 }
+          ]
+        },
+        {
+          "text": "ooooo",
+          "box": { "x": 489, "y": 491, "width": 65, "height": 32 },
+          "confidence": 0.172,
+          "characters": [
+            { "text": "o", "box": { "x": 489, "y": 491, "width": 8, "height": 32 }, "confidence": 0.125 },
+            { "text": "o", "box": { "x": 503, "y": 491, "width": 8, "height": 32 }, "confidence": 0.105 },
+            { "text": "o", "box": { "x": 517, "y": 491, "width": 9, "height": 32 }, "confidence": 0.121 },
+            { "text": "o", "box": { "x": 532, "y": 491, "width": 8, "height": 32 }, "confidence": 0.32 },
+            { "text": "o", "box": { "x": 546, "y": 491, "width": 8, "height": 32 }, "confidence": 0.188 }
+          ]
+        },
+        {
+          "text": "o2785",
+          "box": { "x": 569, "y": 491, "width": 90, "height": 32 },
+          "confidence": 0.747,
+          "characters": [
+            { "text": "o", "box": { "x": 569, "y": 491, "width": 9, "height": 32 }, "confidence": 0.18 },
+            { "text": "2", "box": { "x": 582, "y": 491, "width": 20, "height": 32 }, "confidence": 0.887 },
+            { "text": "7", "box": { "x": 604, "y": 491, "width": 20, "height": 32 }, "confidence": 0.844 },
+            { "text": "8", "box": { "x": 628, "y": 491, "width": 18, "height": 32 }, "confidence": 0.953 },
+            { "text": "5", "box": { "x": 648, "y": 491, "width": 11, "height": 32 }, "confidence": 0.871 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "6,350",
+      "box": { "x": 317, "y": 602, "width": 443, "height": 124 },
+      "confidence": 0.836,
+      "words": [
+        {
+          "text": "6,350",
+          "box": { "x": 317, "y": 602, "width": 443, "height": 124 },
+          "confidence": 0.836,
+          "characters": [
+            { "text": "6", "box": { "x": 317, "y": 602, "width": 143, "height": 124 }, "confidence": 0.82 },
+            { "text": ",", "box": { "x": 457, "y": 602, "width": 58, "height": 124 }, "confidence": 0.773 },
+            { "text": "3", "box": { "x": 544, "y": 602, "width": 75, "height": 124 }, "confidence": 0.867 },
+            { "text": "5", "box": { "x": 647, "y": 602, "width": 62, "height": 124 }, "confidence": 0.914 },
+            { "text": "0", "box": { "x": 726, "y": 602, "width": 34, "height": 124 }, "confidence": 0.805 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Pay again",
+      "box": { "x": 458, "y": 854, "width": 163, "height": 40 },
+      "confidence": 0.91,
+      "words": [
+        {
+          "text": "Pay",
+          "box": { "x": 458, "y": 856, "width": 57, "height": 38 },
+          "confidence": 0.913,
+          "characters": [
+            { "text": "P", "box": { "x": 458, "y": 857, "width": 17, "height": 37 }, "confidence": 0.883 },
+            { "text": "a", "box": { "x": 477, "y": 856, "width": 17, "height": 37 }, "confidence": 0.91 },
+            { "text": "y", "box": { "x": 497, "y": 856, "width": 18, "height": 37 }, "confidence": 0.945 }
+          ]
+        },
+        {
+          "text": "again",
+          "box": { "x": 527, "y": 854, "width": 94, "height": 39 },
+          "confidence": 0.908,
+          "characters": [
+            { "text": "a", "box": { "x": 527, "y": 856, "width": 17, "height": 37 }, "confidence": 0.953 },
+            { "text": "g", "box": { "x": 548, "y": 855, "width": 19, "height": 37 }, "confidence": 0.953 },
+            { "text": "a", "box": { "x": 572, "y": 855, "width": 16, "height": 37 }, "confidence": 0.848 },
+            { "text": "i", "box": { "x": 594, "y": 855, "width": 4, "height": 37 }, "confidence": 0.871 },
+            { "text": "n", "box": { "x": 604, "y": 855, "width": 17, "height": 37 }, "confidence": 0.914 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Completed",
+      "box": { "x": 473, "y": 1010, "width": 193, "height": 35 },
+      "confidence": 0.898,
+      "words": [
+        {
+          "text": "Completed",
+          "box": { "x": 473, "y": 1010, "width": 193, "height": 35 },
+          "confidence": 0.898,
+          "characters": [
+            { "text": "C", "box": { "x": 473, "y": 1010, "width": 24, "height": 35 }, "confidence": 0.855 },
+            { "text": "o", "box": { "x": 500, "y": 1010, "width": 20, "height": 35 }, "confidence": 0.938 },
+            { "text": "m", "box": { "x": 524, "y": 1010, "width": 29, "height": 35 }, "confidence": 0.871 },
+            { "text": "p", "box": { "x": 558, "y": 1010, "width": 19, "height": 35 }, "confidence": 0.945 },
+            { "text": "l", "box": { "x": 582, "y": 1010, "width": 3, "height": 35 }, "confidence": 0.941 },
+            { "text": "e", "box": { "x": 589, "y": 1010, "width": 19, "height": 35 }, "confidence": 0.844 },
+            { "text": "t", "box": { "x": 610, "y": 1010, "width": 12, "height": 35 }, "confidence": 0.902 },
+            { "text": "e", "box": { "x": 625, "y": 1010, "width": 19, "height": 35 }, "confidence": 0.918 },
+            { "text": "d", "box": { "x": 647, "y": 1010, "width": 19, "height": 35 }, "confidence": 0.867 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "18 Sep 2025, 6:52 pm",
+      "box": { "x": 363, "y": 1128, "width": 353, "height": 31 },
+      "confidence": 0.887,
+      "words": [
+        {
+          "text": "18",
+          "box": { "x": 363, "y": 1128, "width": 37, "height": 31 },
+          "confidence": 0.955,
+          "characters": [
+            { "text": "1", "box": { "x": 363, "y": 1128, "width": 17, "height": 31 }, "confidence": 0.957 },
+            { "text": "8", "box": { "x": 383, "y": 1128, "width": 17, "height": 31 }, "confidence": 0.953 }
+          ]
+        },
+        {
+          "text": "Sep",
+          "box": { "x": 414, "y": 1128, "width": 65, "height": 31 },
+          "confidence": 0.871,
+          "characters": [
+            { "text": "S", "box": { "x": 414, "y": 1128, "width": 22, "height": 31 }, "confidence": 0.957 },
+            { "text": "e", "box": { "x": 440, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.852 },
+            { "text": "p", "box": { "x": 461, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.805 }
+          ]
+        },
+        {
+          "text": "2025,",
+          "box": { "x": 491, "y": 1128, "width": 91, "height": 31 },
+          "confidence": 0.921,
+          "characters": [
+            { "text": "2", "box": { "x": 491, "y": 1128, "width": 17, "height": 31 }, "confidence": 0.965 },
+            { "text": "0", "box": { "x": 511, "y": 1128, "width": 21, "height": 31 }, "confidence": 0.93 },
+            { "text": "2", "box": { "x": 536, "y": 1128, "width": 16, "height": 31 }, "confidence": 0.969 },
+            { "text": "5", "box": { "x": 556, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.852 },
+            { "text": ",", "box": { "x": 577, "y": 1128, "width": 5, "height": 31 }, "confidence": 0.891 }
+          ]
+        },
+        {
+          "text": "6:52",
+          "box": { "x": 595, "y": 1128, "width": 61, "height": 31 },
+          "confidence": 0.814,
+          "characters": [
+            { "text": "6", "box": { "x": 595, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.734 },
+            { "text": ":", "box": { "x": 617, "y": 1128, "width": 5, "height": 31 }, "confidence": 0.848 },
+            { "text": "5", "box": { "x": 626, "y": 1128, "width": 18, "height": 31 }, "confidence": 0.887 },
+            { "text": "2", "box": { "x": 646, "y": 1128, "width": 10, "height": 31 }, "confidence": 0.789 }
+          ]
+        },
+        {
+          "text": "pm",
+          "box": { "x": 665, "y": 1128, "width": 51, "height": 31 },
+          "confidence": 0.9,
+          "characters": [
+            { "text": "p", "box": { "x": 665, "y": 1128, "width": 17, "height": 31 }, "confidence": 0.895 },
+            { "text": "m", "box": { "x": 687, "y": 1128, "width": 29, "height": 31 }, "confidence": 0.906 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "IDBI Bank 4321",
+      "box": { "x": 277, "y": 1317, "width": 325, "height": 33 },
+      "confidence": 0.846,
+      "words": [
+        {
+          "text": "IDBI",
+          "box": { "x": 277, "y": 1317, "width": 110, "height": 33 },
+          "confidence": 0.808,
+          "characters": [
+            { "text": "I", "box": { "x": 277, "y": 1317, "width": 23, "height": 33 }, "confidence": 0.918 },
+            { "text": "D", "box": { "x": 307, "y": 1317, "width": 25, "height": 33 }, "confidence": 0.844 },
+            { "text": "B", "box": { "x": 338, "y": 1317, "width": 17, "height": 33 }, "confidence": 0.652 },
+            { "text": "I", "box": { "x": 360, "y": 1317, "width": 27, "height": 33 }, "confidence": 0.816 }
+          ]
+        },
+        {
+          "text": "Bank",
+          "box": { "x": 402, "y": 1317, "width": 94, "height": 33 },
+          "confidence": 0.904,
+          "characters": [
+            { "text": "B", "box": { "x": 402, "y": 1317, "width": 21, "height": 33 }, "confidence": 0.91 },
+            { "text": "a", "box": { "x": 426, "y": 1317, "width": 20, "height": 33 }, "confidence": 0.902 },
+            { "text": "n", "box": { "x": 451, "y": 1317, "width": 20, "height": 33 }, "confidence": 0.922 },
+            { "text": "k", "box": { "x": 477, "y": 1317, "width": 19, "height": 33 }, "confidence": 0.883 }
+          ]
+        },
+        {
+          "text": "4321",
+          "box": { "x": 508, "y": 1317, "width": 94, "height": 33 },
+          "confidence": 0.826,
+          "characters": [
+            { "text": "4", "box": { "x": 508, "y": 1317, "width": 21, "height": 33 }, "confidence": 0.852 },
+            { "text": "3", "box": { "x": 532, "y": 1317, "width": 21, "height": 33 }, "confidence": 0.844 },
+            { "text": "2", "box": { "x": 557, "y": 1317, "width": 20, "height": 33 }, "confidence": 0.852 },
+            { "text": "1", "box": { "x": 581, "y": 1317, "width": 21, "height": 33 }, "confidence": 0.758 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "UPI reference number",
+      "box": { "x": 132, "y": 1475, "width": 365, "height": 33 },
+      "confidence": 0.831,
+      "words": [
+        {
+          "text": "UPI",
+          "box": { "x": 132, "y": 1475, "width": 44, "height": 33 },
+          "confidence": 0.544,
+          "characters": [
+            { "text": "U", "box": { "x": 132, "y": 1475, "width": 13, "height": 33 }, "confidence": 0.57 },
+            { "text": "P", "box": { "x": 148, "y": 1475, "width": 12, "height": 33 }, "confidence": 0.809 },
+            { "text": "I", "box": { "x": 165, "y": 1475, "width": 11, "height": 33 }, "confidence": 0.254 }
+          ]
+        },
+        {
+          "text": "reference",
+          "box": { "x": 176, "y": 1475, "width": 170, "height": 33 },
+          "confidence": 0.909,
+          "characters": [
+            { "text": "r", "box": { "x": 176, "y": 1475, "width": 12, "height": 33 }, "confidence": 0.953 },
+            { "text": "e", "box": { "x": 189, "y": 1475, "width": 20, "height": 33 }, "confidence": 0.848 },
+            { "text": "f", "box": { "x": 211, "y": 1475, "width": 13, "height": 33 }, "confidence": 0.922 },
+            { "text": "e", "box": { "x": 225, "y": 1475, "width": 19, "height": 33 }, "confidence": 0.898 },
+            { "text": "r", "box": { "x": 248, "y": 1475, "width": 12, "height": 33 }, "confidence": 0.949 },
+            { "text": "e", "box": { "x": 261, "y": 1475, "width": 20, "height": 33 }, "confidence": 0.875 },
+            { "text": "n", "box": { "x": 285, "y": 1475, "width": 17, "height": 33 }, "confidence": 0.918 },
+            { "text": "c", "box": { "x": 306, "y": 1475, "width": 18, "height": 33 }, "confidence": 0.906 },
+            { "text": "e", "box": { "x": 327, "y": 1475, "width": 19, "height": 33 }, "confidence": 0.91 }
+          ]
+        },
+        {
+          "text": "number",
+          "box": { "x": 359, "y": 1475, "width": 138, "height": 33 },
+          "confidence": 0.856,
+          "characters": [
+            { "text": "n", "box": { "x": 359, "y": 1475, "width": 17, "height": 33 }, "confidence": 0.785 },
+            { "text": "u", "box": { "x": 381, "y": 1475, "width": 18, "height": 33 }, "confidence": 0.828 },
+            { "text": "m", "box": { "x": 404, "y": 1475, "width": 30, "height": 33 }, "confidence": 0.871 },
+            { "text": "b", "box": { "x": 439, "y": 1475, "width": 20, "height": 33 }, "confidence": 0.945 },
+            { "text": "e", "box": { "x": 461, "y": 1475, "width": 20, "height": 33 }, "confidence": 0.883 },
+            { "text": "r", "box": { "x": 485, "y": 1475, "width": 12, "height": 33 }, "confidence": 0.824 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "528907241963",
+      "box": { "x": 106, "y": 1540, "width": 244, "height": 27 },
+      "confidence": 0.911,
+      "words": [
+        {
+          "text": "528907241963",
+          "box": { "x": 106, "y": 1540, "width": 244, "height": 27 },
+          "confidence": 0.911,
+          "characters": [
+            { "text": "5", "box": { "x": 106, "y": 1540, "width": 10, "height": 27 }, "confidence": 0.84 },
+            { "text": "2", "box": { "x": 121, "y": 1540, "width": 17, "height": 27 }, "confidence": 0.957 },
+            { "text": "8", "box": { "x": 141, "y": 1540, "width": 19, "height": 27 }, "confidence": 0.965 },
+            { "text": "9", "box": { "x": 164, "y": 1540, "width": 18, "height": 27 }, "confidence": 0.953 },
+            { "text": "0", "box": { "x": 185, "y": 1540, "width": 17, "height": 27 }, "confidence": 0.934 },
+            { "text": "7", "box": { "x": 205, "y": 1540, "width": 19, "height": 27 }, "confidence": 0.957 },
+            { "text": "2", "box": { "x": 227, "y": 1540, "width": 21, "height": 27 }, "confidence": 0.73 },
+            { "text": "4", "box": { "x": 251, "y": 1540, "width": 18, "height": 27 }, "confidence": 0.957 },
+            { "text": "1", "box": { "x": 272, "y": 1540, "width": 17, "height": 27 }, "confidence": 0.91 },
+            { "text": "9", "box": { "x": 291, "y": 1540, "width": 17, "height": 27 }, "confidence": 0.965 },
+            { "text": "6", "box": { "x": 311, "y": 1540, "width": 18, "height": 27 }, "confidence": 0.957 },
+            { "text": "3", "box": { "x": 332, "y": 1540, "width": 18, "height": 27 }, "confidence": 0.813 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "To: CHANDRASEKARA PRAKASH M",
+      "box": { "x": 106, "y": 1635, "width": 602, "height": 27 },
+      "confidence": 0.797,
+      "words": [
+        {
+          "text": "To:",
+          "box": { "x": 106, "y": 1635, "width": 49, "height": 27 },
+          "confidence": 0.831,
+          "characters": [
+            { "text": "T", "box": { "x": 106, "y": 1635, "width": 28, "height": 27 }, "confidence": 0.871 },
+            { "text": "o", "box": { "x": 138, "y": 1635, "width": 11, "height": 27 }, "confidence": 0.715 },
+            { "text": ":", "box": { "x": 151, "y": 1635, "width": 4, "height": 27 }, "confidence": 0.906 }
+          ]
+        },
+        {
+          "text": "CHANDRASEKARA",
+          "box": { "x": 167, "y": 1635, "width": 329, "height": 27 },
+          "confidence": 0.777,
+          "characters": [
+            { "text": "C", "box": { "x": 167, "y": 1635, "width": 24, "height": 27 }, "confidence": 0.875 },
+            { "text": "H", "box": { "x": 194, "y": 1635, "width": 17, "height": 27 }, "confidence": 0.629 },
+            { "text": "A", "box": { "x": 214, "y": 1635, "width": 20, "height": 27 }, "confidence": 0.68 },
+            { "text": "N", "box": { "x": 238, "y": 1635, "width": 21, "height": 27 }, "confidence": 0.926 },
+            { "text": "D", "box": { "x": 263, "y": 1635, "width": 24, "height": 27 }, "confidence": 0.566 },
+            { "text": "R", "box": { "x": 292, "y": 1635, "width": 28, "height": 27 }, "confidence": 0.957 },
+            { "text": "A", "box": { "x": 324, "y": 1635, "width": 24, "height": 27 }, "confidence": 0.574 },
+            { "text": "S", "box": { "x": 352, "y": 1635, "width": 21, "height": 27 }, "confidence": 0.867 },
+            { "text": "E", "box": { "x": 380, "y": 1635, "width": 4, "height": 27 }, "confidence": 0.535 },
+            { "text": "K", "box": { "x": 389, "y": 1635, "width": 24, "height": 27 }, "confidence": 0.871 },
+            { "text": "A", "box": { "x": 418, "y": 1635, "width": 20, "height": 27 }, "confidence": 0.926 },
+            { "text": "R", "box": { "x": 440, "y": 1635, "width": 24, "height": 27 }, "confidence": 0.73 },
+            { "text": "A", "box": { "x": 468, "y": 1635, "width": 28, "height": 27 }, "confidence": 0.961 }
+          ]
+        },
+        {
+          "text": "PRAKASH",
+          "box": { "x": 510, "y": 1635, "width": 158, "height": 27 },
+          "confidence": 0.843,
+          "characters": [
+            { "text": "P", "box": { "x": 510, "y": 1635, "width": 16, "height": 27 }, "confidence": 0.961 },
+            { "text": "R", "box": { "x": 532, "y": 1635, "width": 16, "height": 27 }, "confidence": 0.738 },
+            { "text": "A", "box": { "x": 554, "y": 1635, "width": 19, "height": 27 }, "confidence": 0.957 },
+            { "text": "K", "box": { "x": 575, "y": 1635, "width": 25, "height": 27 }, "confidence": 0.648 },
+            { "text": "A", "box": { "x": 604, "y": 1635, "width": 19, "height": 27 }, "confidence": 0.91 },
+            { "text": "S", "box": { "x": 625, "y": 1635, "width": 24, "height": 27 }, "confidence": 0.738 },
+            { "text": "H", "box": { "x": 652, "y": 1635, "width": 16, "height": 27 }, "confidence": 0.949 }
+          ]
+        },
+        {
+          "text": "M",
+          "box": { "x": 692, "y": 1635, "width": 16, "height": 27 },
+          "confidence": 0.645,
+          "characters": [
+            { "text": "M", "box": { "x": 692, "y": 1635, "width": 16, "height": 27 }, "confidence": 0.645 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "•okash@okabc on Google Pay",
+      "box": { "x": 108, "y": 1697, "width": 504, "height": 37 },
+      "confidence": 0.785,
+      "words": [
+        {
+          "text": "•okash@okabc",
+          "box": { "x": 108, "y": 1697, "width": 243, "height": 37 },
+          "confidence": 0.681,
+          "characters": [
+            { "text": "•", "box": { "x": 108, "y": 1697, "width": 15, "height": 37 }, "confidence": 0.164 },
+            { "text": "o", "box": { "x": 118, "y": 1697, "width": 25, "height": 37 }, "confidence": 0.16 },
+            { "text": "k", "box": { "x": 168, "y": 1697, "width": 23, "height": 37 }, "confidence": 0.371 },
+            { "text": "a", "box": { "x": 187, "y": 1697, "width": 13, "height": 37 }, "confidence": 0.852 },
+            { "text": "s", "box": { "x": 207, "y": 1697, "width": 14, "height": 37 }, "confidence": 0.758 },
+            { "text": "h", "box": { "x": 220, "y": 1697, "width": 17, "height": 37 }, "confidence": 0.789 },
+            { "text": "@", "box": { "x": 245, "y": 1697, "width": 21, "height": 37 }, "confidence": 0.742 },
+            { "text": "o", "box": { "x": 276, "y": 1697, "width": 15, "height": 37 }, "confidence": 0.785 },
+            { "text": "k", "box": { "x": 290, "y": 1697, "width": 14, "height": 37 }, "confidence": 0.898 },
+            { "text": "a", "box": { "x": 310, "y": 1697, "width": 17, "height": 37 }, "confidence": 0.965 },
+            { "text": "b", "box": { "x": 333, "y": 1697, "width": 13, "height": 37 }, "confidence": 0.777 },
+            { "text": "c", "box": { "x": 348, "y": 1697, "width": 3, "height": 37 }, "confidence": 0.906 }
+          ]
+        },
+        {
+          "text": "on",
+          "box": { "x": 362, "y": 1697, "width": 42, "height": 37 },
+          "confidence": 0.945,
+          "characters": [
+            { "text": "o", "box": { "x": 362, "y": 1697, "width": 21, "height": 37 }, "confidence": 0.938 },
+            { "text": "n", "box": { "x": 387, "y": 1697, "width": 17, "height": 37 }, "confidence": 0.953 }
+          ]
+        },
+        {
+          "text": "Google",
+          "box": { "x": 417, "y": 1697, "width": 126, "height": 37 },
+          "confidence": 0.872,
+          "characters": [
+            { "text": "G", "box": { "x": 417, "y": 1697, "width": 27, "height": 37 }, "confidence": 0.777 },
+            { "text": "o", "box": { "x": 446, "y": 1697, "width": 20, "height": 37 }, "confidence": 0.805 },
+            { "text": "o", "box": { "x": 469, "y": 1697, "width": 20, "height": 37 }, "confidence": 0.875 },
+            { "text": "g", "box": { "x": 492, "y": 1697, "width": 19, "height": 37 }, "confidence": 0.918 },
+            { "text": "l", "box": { "x": 517, "y": 1697, "width": 3, "height": 37 }, "confidence": 0.914 },
+            { "text": "e", "box": { "x": 524, "y": 1697, "width": 19, "height": 37 }, "confidence": 0.941 }
+          ]
+        },
+        {
+          "text": "Pay",
+          "box": { "x": 557, "y": 1697, "width": 55, "height": 37 },
+          "confidence": 0.923,
+          "characters": [
+            { "text": "P", "box": { "x": 557, "y": 1697, "width": 17, "height": 37 }, "confidence": 0.906 },
+            { "text": "a", "box": { "x": 576, "y": 1697, "width": 17, "height": 37 }, "confidence": 0.941 },
+            { "text": "y", "box": { "x": 596, "y": 1697, "width": 16, "height": 37 }, "confidence": 0.922 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "From: PRAVEEN MOHAN R (IDBI Bank)",
+      "box": { "x": 108, "y": 1789, "width": 684, "height": 35 },
+      "confidence": 0.848,
+      "words": [
+        {
+          "text": "From:",
+          "box": { "x": 108, "y": 1789, "width": 98, "height": 35 },
+          "confidence": 0.92,
+          "characters": [
+            { "text": "F", "box": { "x": 108, "y": 1789, "width": 16, "height": 35 }, "confidence": 0.914 },
+            { "text": "r", "box": { "x": 128, "y": 1789, "width": 12, "height": 35 }, "confidence": 0.98 },
+            { "text": "o", "box": { "x": 141, "y": 1789, "width": 21, "height": 35 }, "confidence": 0.941 },
+            { "text": "m", "box": { "x": 165, "y": 1789, "width": 31, "height": 35 }, "confidence": 0.883 },
+            { "text": ":", "box": { "x": 200, "y": 1789, "width": 6, "height": 35 }, "confidence": 0.879 }
+          ]
+        },
+        {
+          "text": "PRAVEEN",
+          "box": { "x": 220, "y": 1789, "width": 156, "height": 35 },
+          "confidence": 0.807,
+          "characters": [
+            { "text": "P", "box": { "x": 220, "y": 1789, "width": 21, "height": 35 }, "confidence": 0.75 },
+            { "text": "R", "box": { "x": 245, "y": 1789, "width": 4, "height": 35 }, "confidence": 0.766 },
+            { "text": "A", "box": { "x": 254, "y": 1789, "width": 19, "height": 35 }, "confidence": 0.836 },
+            { "text": "V", "box": { "x": 277, "y": 1789, "width": 22, "height": 35 }, "confidence": 0.902 },
+            { "text": "E", "box": { "x": 303, "y": 1789, "width": 28, "height": 35 }, "confidence": 0.73 },
+            { "text": "E", "box": { "x": 336, "y": 1789, "width": 20, "height": 35 }, "confidence": 0.852 },
+            { "text": "N", "box": { "x": 360, "y": 1789, "width": 16, "height": 35 }, "confidence": 0.813 }
+          ]
+        },
+        {
+          "text": "MOHAN",
+          "box": { "x": 391, "y": 1789, "width": 130, "height": 35 },
+          "confidence": 0.826,
+          "characters": [
+            { "text": "M", "box": { "x": 391, "y": 1789, "width": 21, "height": 35 }, "confidence": 0.93 },
+            { "text": "O", "box": { "x": 415, "y": 1789, "width": 21, "height": 35 }, "confidence": 0.551 },
+            { "text": "H", "box": { "x": 441, "y": 1789, "width": 28, "height": 35 }, "confidence": 0.953 },
+            { "text": "A", "box": { "x": 473, "y": 1789, "width": 25, "height": 35 }, "confidence": 0.801 },
+            { "text": "N", "box": { "x": 501, "y": 1789, "width": 20, "height": 35 }, "confidence": 0.895 }
+          ]
+        },
+        {
+          "text": "R",
+          "box": { "x": 533, "y": 1789, "width": 24, "height": 35 },
+          "confidence": 0.637,
+          "characters": [
+            { "text": "R", "box": { "x": 533, "y": 1789, "width": 24, "height": 35 }, "confidence": 0.637 }
+          ]
+        },
+        {
+          "text": "(IDBI",
+          "box": { "x": 570, "y": 1789, "width": 112, "height": 35 },
+          "confidence": 0.827,
+          "characters": [
+            { "text": "(", "box": { "x": 570, "y": 1789, "width": 9, "height": 35 }, "confidence": 0.91 },
+            { "text": "I", "box": { "x": 584, "y": 1789, "width": 21, "height": 35 }, "confidence": 0.871 },
+            { "text": "D", "box": { "x": 611, "y": 1789, "width": 23, "height": 35 }, "confidence": 0.855 },
+            { "text": "B", "box": { "x": 639, "y": 1789, "width": 15, "height": 35 }, "confidence": 0.699 },
+            { "text": "I", "box": { "x": 658, "y": 1789, "width": 24, "height": 35 }, "confidence": 0.801 }
+          ]
+        },
+        {
+          "text": "Bank)",
+          "box": { "x": 696, "y": 1789, "width": 96, "height": 35 },
+          "confidence": 0.92,
+          "characters": [
+            { "text": "B", "box": { "x": 696, "y": 1789, "width": 19, "height": 35 }, "confidence": 0.969 },
+            { "text": "a", "box": { "x": 717, "y": 1789, "width": 18, "height": 35 }, "confidence": 0.906 },
+            { "text": "n", "box": { "x": 740, "y": 1789, "width": 18, "height": 35 }, "confidence": 0.91 },
+            { "text": "k", "box": { "x": 763, "y": 1789, "width": 18, "height": 35 }, "confidence": 0.906 },
+            { "text": ")", "box": { "x": 782, "y": 1789, "width": 10, "height": 35 }, "confidence": 0.906 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "•*, est@okidbibank on Google Pay",
+      "box": { "x": 100, "y": 1851, "width": 629, "height": 37 },
+      "confidence": 0.765,
+      "words": [
+        {
+          "text": "•*,",
+          "box": { "x": 100, "y": 1851, "width": 76, "height": 37 },
+          "confidence": 0.281,
+          "characters": [
+            { "text": "•", "box": { "x": 100, "y": 1851, "width": 35, "height": 37 }, "confidence": 0.129 },
+            { "text": "*", "box": { "x": 152, "y": 1851, "width": 17, "height": 37 }, "confidence": 0.094 },
+            { "text": ",", "box": { "x": 170, "y": 1851, "width": 6, "height": 37 }, "confidence": 0.621 }
+          ]
+        },
+        {
+          "text": "est@okidbibank",
+          "box": { "x": 184, "y": 1851, "width": 293, "height": 37 },
+          "confidence": 0.789,
+          "characters": [
+            { "text": "e", "box": { "x": 184, "y": 1851, "width": 15, "height": 37 }, "confidence": 0.523 },
+            { "text": "s", "box": { "x": 203, "y": 1851, "width": 14, "height": 37 }, "confidence": 0.688 },
+            { "text": "t", "box": { "x": 219, "y": 1851, "width": 19, "height": 37 }, "confidence": 0.793 },
+            { "text": "@", "box": { "x": 250, "y": 1851, "width": 20, "height": 37 }, "confidence": 0.629 },
+            { "text": "o", "box": { "x": 276, "y": 1851, "width": 15, "height": 37 }, "confidence": 0.637 },
+            { "text": "k", "box": { "x": 295, "y": 1851, "width": 16, "height": 37 }, "confidence": 0.938 },
+            { "text": "i", "box": { "x": 319, "y": 1851, "width": 16, "height": 37 }, "confidence": 0.953 },
+            { "text": "d", "box": { "x": 339, "y": 1851, "width": 14, "height": 37 }, "confidence": 0.699 },
+            { "text": "b", "box": { "x": 357, "y": 1851, "width": 14, "height": 37 }, "confidence": 0.895 },
+            { "text": "i", "box": { "x": 376, "y": 1851, "width": 14, "height": 37 }, "confidence": 0.883 },
+            { "text": "b", "box": { "x": 393, "y": 1851, "width": 16, "height": 37 }, "confidence": 0.688 },
+            { "text": "a", "box": { "x": 418, "y": 1851, "width": 16, "height": 37 }, "confidence": 0.891 },
+            { "text": "n", "box": { "x": 437, "y": 1851, "width": 16, "height": 37 }, "confidence": 0.91 },
+            { "text": "k", "box": { "x": 461, "y": 1851, "width": 16, "height": 37 }, "confidence": 0.922 }
+          ]
+        },
+        {
+          "text": "on",
+          "box": { "x": 479, "y": 1851, "width": 41, "height": 37 },
+          "confidence": 0.943,
+          "characters": [
+            { "text": "o", "box": { "x": 479, "y": 1851, "width": 20, "height": 37 }, "confidence": 0.949 },
+            { "text": "n", "box": { "x": 503, "y": 1851, "width": 17, "height": 37 }, "confidence": 0.938 }
+          ]
+        },
+        {
+          "text": "Google",
+          "box": { "x": 534, "y": 1851, "width": 126, "height": 37 },
+          "confidence": 0.811,
+          "characters": [
+            { "text": "G", "box": { "x": 534, "y": 1851, "width": 26, "height": 37 }, "confidence": 0.504 },
+            { "text": "o", "box": { "x": 563, "y": 1851, "width": 20, "height": 37 }, "confidence": 0.766 },
+            { "text": "o", "box": { "x": 586, "y": 1851, "width": 20, "height": 37 }, "confidence": 0.859 },
+            { "text": "g", "box": { "x": 609, "y": 1851, "width": 19, "height": 37 }, "confidence": 0.926 },
+            { "text": "l", "box": { "x": 633, "y": 1851, "width": 4, "height": 37 }, "confidence": 0.879 },
+            { "text": "e", "box": { "x": 641, "y": 1851, "width": 19, "height": 37 }, "confidence": 0.934 }
+          ]
+        },
+        {
+          "text": "Pay",
+          "box": { "x": 673, "y": 1851, "width": 56, "height": 37 },
+          "confidence": 0.921,
+          "characters": [
+            { "text": "P", "box": { "x": 673, "y": 1851, "width": 18, "height": 37 }, "confidence": 0.895 },
+            { "text": "a", "box": { "x": 693, "y": 1851, "width": 17, "height": 37 }, "confidence": 0.906 },
+            { "text": "y", "box": { "x": 712, "y": 1851, "width": 17, "height": 37 }, "confidence": 0.961 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Google transaction ID",
+      "box": { "x": 107, "y": 1949, "width": 388, "height": 36 },
+      "confidence": 0.851,
+      "words": [
+        {
+          "text": "Google",
+          "box": { "x": 107, "y": 1949, "width": 128, "height": 36 },
+          "confidence": 0.887,
+          "characters": [
+            { "text": "G", "box": { "x": 107, "y": 1949, "width": 27, "height": 36 }, "confidence": 0.914 },
+            { "text": "o", "box": { "x": 136, "y": 1949, "width": 21, "height": 36 }, "confidence": 0.836 },
+            { "text": "o", "box": { "x": 160, "y": 1949, "width": 20, "height": 36 }, "confidence": 0.84 },
+            { "text": "g", "box": { "x": 183, "y": 1949, "width": 20, "height": 36 }, "confidence": 0.945 },
+            { "text": "l", "box": { "x": 208, "y": 1949, "width": 4, "height": 36 }, "confidence": 0.871 },
+            { "text": "e", "box": { "x": 216, "y": 1949, "width": 19, "height": 36 }, "confidence": 0.918 }
+          ]
+        },
+        {
+          "text": "transaction",
+          "box": { "x": 246, "y": 1949, "width": 201, "height": 36 },
+          "confidence": 0.882,
+          "characters": [
+            { "text": "t", "box": { "x": 246, "y": 1949, "width": 13, "height": 36 }, "confidence": 0.879 },
+            { "text": "r", "box": { "x": 263, "y": 1949, "width": 12, "height": 36 }, "confidence": 0.488 },
+            { "text": "a", "box": { "x": 276, "y": 1949, "width": 18, "height": 36 }, "confidence": 0.941 },
+            { "text": "n", "box": { "x": 299, "y": 1949, "width": 17, "height": 36 }, "confidence": 0.93 },
+            { "text": "s", "box": { "x": 320, "y": 1949, "width": 16, "height": 36 }, "confidence": 0.969 },
+            { "text": "a", "box": { "x": 339, "y": 1949, "width": 17, "height": 36 }, "confidence": 0.914 },
+            { "text": "c", "box": { "x": 360, "y": 1949, "width": 18, "height": 36 }, "confidence": 0.93 },
+            { "text": "t", "box": { "x": 380, "y": 1949, "width": 13, "height": 36 }, "confidence": 0.922 },
+            { "text": "i", "box": { "x": 396, "y": 1949, "width": 5, "height": 36 }, "confidence": 0.941 },
+            { "text": "o", "box": { "x": 405, "y": 1949, "width": 21, "height": 36 }, "confidence": 0.879 },
+            { "text": "n", "box": { "x": 430, "y": 1949, "width": 17, "height": 36 }, "confidence": 0.906 }
+          ]
+        },
+        {
+          "text": "ID",
+          "box": { "x": 462, "y": 1949, "width": 33, "height": 36 },
+          "confidence": 0.568,
+          "characters": [
+            { "text": "I", "box": { "x": 462, "y": 1949, "width": 4, "height": 36 }, "confidence": 0.375 },
+            { "text": "D", "box": { "x": 473, "y": 1949, "width": 22, "height": 36 }, "confidence": 0.762 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "MBDXwrRqrT_zbn",
+      "box": { "x": 107, "y": 2013, "width": 289, "height": 35 },
+      "confidence": 0.734,
+      "words": [
+        {
+          "text": "MBDXwrRqrT_zbn",
+          "box": { "x": 107, "y": 2013, "width": 289, "height": 35 },
+          "confidence": 0.734,
+          "characters": [
+            { "text": "M", "box": { "x": 107, "y": 2013, "width": 24, "height": 35 }, "confidence": 0.766 },
+            { "text": "B", "box": { "x": 136, "y": 2013, "width": 3, "height": 35 }, "confidence": 0.73 },
+            { "text": "D", "box": { "x": 145, "y": 2013, "width": 24, "height": 35 }, "confidence": 0.855 },
+            { "text": "X", "box": { "x": 171, "y": 2013, "width": 24, "height": 35 }, "confidence": 0.766 },
+            { "text": "w", "box": { "x": 197, "y": 2013, "width": 18, "height": 35 }, "confidence": 0.824 },
+            { "text": "r", "box": { "x": 221, "y": 2013, "width": 4, "height": 35 }, "confidence": 0.25 },
+            { "text": "R", "box": { "x": 230, "y": 2013, "width": 18, "height": 35 }, "confidence": 0.688 },
+            { "text": "q", "box": { "x": 252, "y": 2013, "width": 17, "height": 35 }, "confidence": 0.914 },
+            { "text": "r", "box": { "x": 272, "y": 2013, "width": 3, "height": 35 }, "confidence": 0.258 },
+            { "text": "T", "box": { "x": 281, "y": 2013, "width": 27, "height": 35 }, "confidence": 0.879 },
+            { "text": "_", "box": { "x": 311, "y": 2013, "width": 21, "height": 35 }, "confidence": 0.867 },
+            { "text": "z", "box": { "x": 334, "y": 2013, "width": 17, "height": 35 }, "confidence": 0.789 },
+            { "text": "b", "box": { "x": 355, "y": 2013, "width": 12, "height": 35 }, "confidence": 0.82 },
+            { "text": "n", "box": { "x": 368, "y": 2013, "width": 28, "height": 35 }, "confidence": 0.875 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "POWERED BY",
+      "box": { "x": 489, "y": 2153, "width": 94, "height": 19 },
+      "confidence": 0.852,
+      "words": [
+        {
+          "text": "POWERED",
+          "box": { "x": 489, "y": 2153, "width": 73, "height": 18 },
+          "confidence": 0.854,
+          "characters": [
+            { "text": "P", "box": { "x": 489, "y": 2154, "width": 9, "height": 14 }, "confidence": 0.859 },
+            { "text": "O", "box": { "x": 499, "y": 2154, "width": 10, "height": 14 }, "confidence": 0.777 },
+            { "text": "W", "box": { "x": 510, "y": 2154, "width": 13, "height": 14 }, "confidence": 0.859 },
+            { "text": "E", "box": { "x": 524, "y": 2155, "width": 8, "height": 14 }, "confidence": 0.852 },
+            { "text": "R", "box": { "x": 534, "y": 2155, "width": 9, "height": 14 }, "confidence": 0.859 },
+            { "text": "E", "box": { "x": 544, "y": 2156, "width": 8, "height": 14 }, "confidence": 0.82 },
+            { "text": "D", "box": { "x": 553, "y": 2156, "width": 9, "height": 14 }, "confidence": 0.953 }
+          ]
+        },
+        {
+          "text": "BY",
+          "box": { "x": 568, "y": 2156, "width": 15, "height": 15 },
+          "confidence": 0.842,
+          "characters": [
+            { "text": "B", "box": { "x": 568, "y": 2157, "width": 12, "height": 14 }, "confidence": 0.914 },
+            { "text": "Y", "box": { "x": 581, "y": 2157, "width": 2, "height": 14 }, "confidence": 0.77 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "UFI»",
+      "box": { "x": 476, "y": 2173, "width": 124, "height": 39 },
+      "confidence": 0.379,
+      "words": [
+        {
+          "text": "UFI»",
+          "box": { "x": 476, "y": 2173, "width": 124, "height": 39 },
+          "confidence": 0.379,
+          "characters": [
+            { "text": "U", "box": { "x": 476, "y": 2175, "width": 65, "height": 37 }, "confidence": 0.324 },
+            { "text": "F", "box": { "x": 555, "y": 2173, "width": 20, "height": 37 }, "confidence": 0.41 },
+            { "text": "I", "box": { "x": 581, "y": 2173, "width": 12, "height": 37 }, "confidence": 0.645 },
+            { "text": "»", "box": { "x": 596, "y": 2173, "width": 4, "height": 37 }, "confidence": 0.137 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "UNIFIED PAYMENTS INTERFACE",
+      "box": { "x": 473, "y": 2214, "width": 121, "height": 10 },
+      "confidence": 0.672,
+      "words": [
+        {
+          "text": "UNIFIED",
+          "box": { "x": 473, "y": 2215, "width": 33, "height": 9 },
+          "confidence": 0.441,
+          "characters": [
+            { "text": "U", "box": { "x": 473, "y": 2216, "width": 8, "height": 8 }, "confidence": 0.453 },
+            { "text": "N", "box": { "x": 482, "y": 2215, "width": 2, "height": 8 }, "confidence": 0.594 },
+            { "text": "I", "box": { "x": 484, "y": 2215, "width": 2, "height": 8 }, "confidence": 0.281 },
+            { "text": "F", "box": { "x": 489, "y": 2215, "width": 3, "height": 8 }, "confidence": 0.289 },
+            { "text": "I", "box": { "x": 493, "y": 2215, "width": 2, "height": 8 }, "confidence": 0.293 },
+            { "text": "E", "box": { "x": 496, "y": 2215, "width": 4, "height": 8 }, "confidence": 0.371 },
+            { "text": "D", "box": { "x": 504, "y": 2215, "width": 2, "height": 8 }, "confidence": 0.809 }
+          ]
+        },
+        {
+          "text": "PAYMENTS",
+          "box": { "x": 508, "y": 2214, "width": 40, "height": 9 },
+          "confidence": 0.771,
+          "characters": [
+            { "text": "P", "box": { "x": 508, "y": 2215, "width": 5, "height": 8 }, "confidence": 0.738 },
+            { "text": "A", "box": { "x": 515, "y": 2215, "width": 3, "height": 8 }, "confidence": 0.715 },
+            { "text": "Y", "box": { "x": 518, "y": 2215, "width": 4, "height": 8 }, "confidence": 0.859 },
+            { "text": "M", "box": { "x": 527, "y": 2215, "width": 4, "height": 8 }, "confidence": 0.867 },
+            { "text": "E", "box": { "x": 532, "y": 2215, "width": 3, "height": 8 }, "confidence": 0.648 },
+            { "text": "N", "box": { "x": 538, "y": 2214, "width": 3, "height": 8 }, "confidence": 0.762 },
+            { "text": "T", "box": { "x": 543, "y": 2214, "width": 3, "height": 8 }, "confidence": 0.73 },
+            { "text": "S", "box": { "x": 548, "y": 2214, "width": 0, "height": 8 }, "confidence": 0.848 }
+          ]
+        },
+        {
+          "text": "INTERFACE",
+          "box": { "x": 552, "y": 2214, "width": 42, "height": 9 },
+          "confidence": 0.764,
+          "characters": [
+            { "text": "I", "box": { "x": 552, "y": 2214, "width": 5, "height": 8 }, "confidence": 0.68 },
+            { "text": "N", "box": { "x": 558, "y": 2214, "width": 3, "height": 8 }, "confidence": 0.859 },
+            { "text": "T", "box": { "x": 564, "y": 2214, "width": 3, "height": 8 }, "confidence": 0.836 },
+            { "text": "E", "box": { "x": 569, "y": 2214, "width": 3, "height": 8 }, "confidence": 0.73 },
+            { "text": "R", "box": { "x": 573, "y": 2214, "width": 2, "height": 8 }, "confidence": 0.723 },
+            { "text": "F", "box": { "x": 577, "y": 2214, "width": 3, "height": 8 }, "confidence": 0.699 },
+            { "text": "A", "box": { "x": 582, "y": 2214, "width": 3, "height": 8 }, "confidence": 0.844 },
+            { "text": "C", "box": { "x": 588, "y": 2214, "width": 3, "height": 8 }, "confidence": 0.762 },
+            { "text": "E", "box": { "x": 593, "y": 2214, "width": 1, "height": 8 }, "confidence": 0.746 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Google Pay",
+      "box": { "x": 476, "y": 2436, "width": 207, "height": 45 },
+      "confidence": 0.864,
+      "words": [
+        {
+          "text": "Google",
+          "box": { "x": 476, "y": 2436, "width": 134, "height": 44 },
+          "confidence": 0.868,
+          "characters": [
+            { "text": "G", "box": { "x": 476, "y": 2437, "width": 33, "height": 40 }, "confidence": 0.93 },
+            { "text": "o", "box": { "x": 512, "y": 2437, "width": 21, "height": 40 }, "confidence": 0.867 },
+            { "text": "o", "box": { "x": 536, "y": 2438, "width": 21, "height": 40 }, "confidence": 0.848 },
+            { "text": "g", "box": { "x": 560, "y": 2438, "width": 20, "height": 40 }, "confidence": 0.836 },
+            { "text": "l", "box": { "x": 582, "y": 2439, "width": 6, "height": 40 }, "confidence": 0.824 },
+            { "text": "e", "box": { "x": 592, "y": 2439, "width": 18, "height": 40 }, "confidence": 0.906 }
+          ]
+        },
+        {
+          "text": "Pay",
+          "box": { "x": 623, "y": 2439, "width": 60, "height": 42 },
+          "confidence": 0.855,
+          "characters": [
+            { "text": "P", "box": { "x": 623, "y": 2440, "width": 20, "height": 40 }, "confidence": 0.828 },
+            { "text": "a", "box": { "x": 645, "y": 2440, "width": 18, "height": 40 }, "confidence": 0.824 },
+            { "text": "y", "box": { "x": 664, "y": 2441, "width": 19, "height": 40 }, "confidence": 0.914 }
+          ]
+        }
+      ]
+    }
+  ]
+}
