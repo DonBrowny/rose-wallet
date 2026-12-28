@@ -89,6 +89,7 @@ pnpm android
 - `design-handoff`: The designs the app is built from.
 - `modules/rose-sms-reader`: Native Android SMS reading module used by the app.
 - `modules/rose-splash`: Native Android module and config plugin that give the splash screen the app's theme.
+- `modules/rose-text-reader`: Native Android module that reads the text of an image on the phone, and the config plugin that leaves ML Kit's usage reporting out.
 
 ## Tech Stack
 
