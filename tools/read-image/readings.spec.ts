@@ -32,6 +32,7 @@ function isInside(inner: ImageBox, outer: ImageBox): boolean {
  */
 const CUT: Record<string, Record<string, string>> = {
   'rose-test-gpay-person': {
+    'To in "To Meenakshi Sundaram"': 'left 12',
     'UPI in "UPI reference number"': 'left 31',
     // Most of these dots are not read at all.
     '••••• in "+91 ••••• •1234"': 'left 66',

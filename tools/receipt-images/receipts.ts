@@ -12,8 +12,8 @@ export interface ReceiptText {
   color?: string
   weight?: 400 | 500
   centred?: boolean
-  /** The rupee sign of Google Pay's large amount: smaller, and raised. */
-  smallSign?: boolean
+  /** Drawn as Google Pay draws its large amount, with digits as wide. */
+  isGooglePayAmount?: boolean
 }
 
 export interface Receipt {
@@ -69,7 +69,7 @@ export function googlePay(receipt: GooglePayReceipt): Receipt {
   if (phone) centred(phone, 510, 38, { color: GREY })
   // A business has no phone number, so the rest moves up.
   const top = phone ? 657 : 607
-  centred(amount, top, 150, { smallSign: true })
+  centred(amount, top, 150, { isGooglePayAmount: true })
 
   const buttonY = phone ? 871 : 782
   if (button === 'Pay again') shapes += '<rect x="392" y="819" width="296" height="104" rx="52" fill="#a8c7fa"/>'

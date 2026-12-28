@@ -1,4 +1,5 @@
 // The page Chrome takes a picture of, and the bytes that no picture gives. No file or browser access here.
+import { amountShapeOf } from '../../src/utils/screenshot/amount-shape'
 import type { Receipt, ReceiptText } from './receipts'
 
 /** Each font as a data: URL, so that the page needs no other file. */
@@ -9,11 +10,31 @@ export interface Fonts {
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
-function textHtml({ text, x, y, size, color = '#fff', weight = 400, centred, smallSign }: ReceiptText): string {
+/** How high a digit of 1 px is in the font. */
+const DIGIT_HEIGHT = 0.74
+
+/**
+ * Google Pay's large amount: a small, raised sign, and each character in a cell as wide as the app draws it, because Rose
+ * is sure of an amount only when its width is right (src/utils/screenshot/read-digits.ts). The comma reaches less far
+ * down than the font's own.
+ */
+function googlePayAmount(text: string, size: number): string {
+  const { sign, digits, mark } = amountShapeOf('gpay')!
+  const cell = (character: string, width: number, style = '') =>
+    `<span style="display:inline-block;text-align:center;width:${width * DIGIT_HEIGHT * size}px;${style}">${character}</span>`
+  const drawn = (part: number, raised: number) => `font-size:${size * part}px;vertical-align:${size * raised}px`
+  return [...text]
+    .map((character) => {
+      if (character === '₹') return cell(character, sign, drawn(0.67, 0.13))
+      const width = digits[Number(character)]
+      return width === undefined ? cell(character, mark, drawn(0.76, 0.047)) : cell(character, width)
+    })
+    .join('')
+}
+
+function textHtml({ text, x, y, size, color = '#fff', weight = 400, centred, isGooglePayAmount }: ReceiptText): string {
   const place = `left:${x}px;top:${y}px;transform:translate(${centred ? '-50%' : '0'},-50%)`
-  const inner = smallSign
-    ? `<span style="font-size:${size * 0.67}px;vertical-align:${size * 0.13}px">₹</span>${escape(text.slice(1))}`
-    : escape(text)
+  const inner = isGooglePayAmount ? googlePayAmount(text, size) : escape(text)
   return `<div style="${place};font-size:${size}px;font-weight:${weight};color:${color}">${inner}</div>`
 }
 
