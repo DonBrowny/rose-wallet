@@ -28,11 +28,10 @@ function findApp({ lines, height }: ReadImage): { app: PaymentApp; isShared: boo
   const phrases = lines.map(phraseOf)
   const count = (signs: RegExp[]) => signs.filter((sign) => phrases.some((phrase) => sign.test(phrase))).length
   const isOther = phrases.some((phrase) => OTHER_APPS.test(phrase))
-  const signs: Record<Exclude<PaymentApp, 'unknown'>, number> = { 'google-pay': count(GOOGLE_PAY), bhim: count(BHIM) }
+  const signs: Record<Exclude<PaymentApp, 'unknown'>, number> = { gpay: count(GOOGLE_PAY), bhim: count(BHIM) }
   const hasClock = lines.some((line) => line.box.y < TOP * height && CLOCK.test(line.text))
-  if (isOther || (signs['google-pay'] > 0 && signs.bhim > 0)) return { app: 'unknown', isShared: false }
-  if (signs['google-pay'] > 0)
-    return { app: 'google-pay', isShared: signs['google-pay'] === GOOGLE_PAY.length && !hasClock }
+  if (isOther || (signs.gpay > 0 && signs.bhim > 0)) return { app: 'unknown', isShared: false }
+  if (signs.gpay > 0) return { app: 'gpay', isShared: signs.gpay === GOOGLE_PAY.length && !hasClock }
   if (signs.bhim > 0) return { app: 'bhim', isShared: signs.bhim === BHIM.length && !hasClock }
   return { app: 'unknown', isShared: false }
 }

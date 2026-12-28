@@ -26,7 +26,7 @@ const SAMPLES = [
   {
     name: 'masked/gpay-person',
     asRead: '6,350',
-    app: 'google-pay',
+    app: 'gpay',
     amount: 6350,
     merchant: 'Chandrasekara Prakash',
     date: new Date(2025, 8, 18, 18, 52),
@@ -37,7 +37,7 @@ const SAMPLES = [
   {
     name: 'masked/gpay-business',
     asRead: '35',
-    app: 'google-pay',
+    app: 'gpay',
     amount: 35,
     merchant: 'COASTAL RADIO CLUB PRIVATE',
     date: new Date(2025, 9, 15, 16, 38),
@@ -70,7 +70,7 @@ const SAMPLES = [
   {
     name: 'rose-test-gpay-person',
     asRead: '1,375',
-    app: 'google-pay',
+    app: 'gpay',
     amount: 1375,
     merchant: 'Meenakshi Sundaram',
     date: new Date(2026, 10, 17, 11, 52),
@@ -81,7 +81,7 @@ const SAMPLES = [
   {
     name: 'rose-test-gpay-business',
     asRead: '45',
-    app: 'google-pay',
+    app: 'gpay',
     amount: 45,
     merchant: 'SUNRISE PAPER BOOK HOUSE',
     date: new Date(2026, 10, 18, 16, 27),
@@ -145,7 +145,7 @@ describe.each(SAMPLES)('the reading $name', ({ name, asRead, isSure, ...expected
     }
     // Not the "To" before the name.
     const to = image.lines.find((line) => line.text.startsWith('To '))?.words[0]
-    if (to && expected.app === 'google-pay') expect(marks.merchant!.x).toBeGreaterThanOrEqual(to.box.x + to.box.width)
+    if (to && expected.app === 'gpay') expect(marks.merchant!.x).toBeGreaterThanOrEqual(to.box.x + to.box.width)
   })
 
   it('gives the same values for TalkBack', () => {

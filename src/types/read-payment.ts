@@ -1,8 +1,8 @@
 import type { ImageBox } from './read-image'
 import type { ScreenshotMarks, ScreenshotReading } from './screenshot'
 
-/** The app whose receipt it is. */
-export type PaymentApp = 'google-pay' | 'bhim' | 'unknown'
+/** The app whose receipt it is, by the names that are stored with a screenshot (#219). */
+export type PaymentApp = 'gpay' | 'bhim' | 'unknown'
 
 export type PaymentStatus = 'completed' | 'failed' | 'pending'
 
