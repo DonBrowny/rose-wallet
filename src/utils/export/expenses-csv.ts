@@ -22,6 +22,7 @@ const SOURCE_LABELS: Record<TransactionSource, string> = {
   manual: 'Typed',
   statement: 'Statement',
   email: 'Email',
+  screenshot: 'Screenshot',
 }
 
 function pad(value: number): string {

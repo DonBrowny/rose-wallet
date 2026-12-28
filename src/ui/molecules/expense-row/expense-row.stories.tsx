@@ -8,7 +8,7 @@ import { ExpenseRow } from './expense-row'
 
 function noop() {}
 
-const sources: SourceKey[] = ['sms', 'manual', 'statement']
+const sources: SourceKey[] = ['sms', 'manual', 'statement', 'screenshot']
 
 const meta = {
   title: 'Molecules/ExpenseRow',
@@ -127,7 +127,7 @@ export const Compact: Story = {
   ),
 }
 
-/** The three sources: every row says where it came from. */
+/** The sources: every row says where it came from. */
 export const Sources: Story = {
   render: () => (
     <StoryScroll>

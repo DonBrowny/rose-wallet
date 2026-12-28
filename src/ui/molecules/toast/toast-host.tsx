@@ -13,6 +13,8 @@ export const TOAST_ACTION_DURATION = 8000
 export interface ToastRequest extends Pick<ToastProps, 'message' | 'tone' | 'icon' | 'action'> {
   /** The screen has TalkBack say it, in one announcement with what else has changed. */
   isSpokenElsewhere?: boolean
+  /** The toast has gone, and its action with it: not called when the action was used. */
+  onGone?: () => void
 }
 
 interface ShownToast extends ToastRequest {
@@ -32,15 +34,21 @@ let lastId = 0
 /** Shows a toast in the ToastHost, in place of the one showing. Returns its id, for hideToast. */
 export function showToast(request: ToastRequest): number {
   lastId += 1
-  useToastStore.setState({ toast: { ...request, id: lastId }, height: 0 })
-  return lastId
+  const id = lastId
+  replaceToast({ ...request, id })
+  return id
+}
+
+function replaceToast(next: ShownToast | null) {
+  const before = useToastStore.getState().toast
+  useToastStore.setState({ toast: next, height: 0 })
+  before?.onGone?.()
 }
 
 /** Hides the toast with this id, if it still shows; with no id, whatever toast shows. */
 export function hideToast(id?: number) {
-  useToastStore.setState((state) =>
-    state.toast && (id === undefined || state.toast.id === id) ? { toast: null, height: 0 } : state
-  )
+  const { toast } = useToastStore.getState()
+  if (toast && (id === undefined || toast.id === id)) replaceToast(null)
 }
 
 /**
@@ -126,7 +134,7 @@ export function ToastHost() {
                 ? {
                     label: toast.action.label,
                     onPress: () => {
-                      hideToast(toast.id)
+                      useToastStore.setState({ toast: null, height: 0 })
                       toast.action?.onPress()
                     },
                   }

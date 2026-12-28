@@ -56,7 +56,7 @@ function check(name: string | undefined, serial: string): number {
   // Dates in the app's files are in the device's time zone: deviceClock sets TZ to it.
   deviceClock(serial)
   const file = copyDatabaseOut(serial)
-  const files = found.files ? copyFilesOut(serial, found.files) : {}
+  const files = found.files ? copyFilesOut(serial, ...found.files) : {}
   const db = new DatabaseSync(file)
   try {
     const { lines, passed } = runCheck(found, db, files)

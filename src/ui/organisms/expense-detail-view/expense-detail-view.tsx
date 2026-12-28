@@ -26,8 +26,6 @@ export interface ExpenseDetailViewProps {
   expense: ExpenseDetail
   /** The payment screenshot kept with it (82). */
   screenshot?: ReadScreenshot | null
-  /** The screenshot brought the expense, and no SMS, statement or typing did: Source says so. */
-  isFromScreenshot?: boolean
   /** Opens the whole screenshot (83). */
   onOpenScreenshot?: () => void
   /** The delete question is open. */
@@ -44,14 +42,14 @@ export interface ExpenseDetailViewProps {
   onEdit: () => void
 }
 
-function facts(expense: ExpenseDetail, isFromScreenshot: boolean): KeyValueItem[] {
+function facts(expense: ExpenseDetail): KeyValueItem[] {
   const source = SOURCES[expense.source === 'email' ? 'sms' : expense.source].label
   const account = formatAccount(expense.bank, expense.account)
   const share = formatShare(expense.amount, expense.monthTotal)
   const month = expense.occurredAt.toLocaleDateString('en-US', { month: 'long' })
   return [
     { label: 'Category', value: expense.categoryName },
-    { label: 'Source', value: isFromScreenshot ? 'Read from screenshot' : source },
+    { label: 'Source', value: source },
     ...(account ? [{ label: 'Account', value: account }] : []),
     ...(expense.upiReference ? [{ label: 'UPI reference', value: expense.upiReference }] : []),
     ...(share ? [{ label: `Share of ${month}`, value: share }] : []),
@@ -65,7 +63,6 @@ function facts(expense: ExpenseDetail, isFromScreenshot: boolean): KeyValueItem[
 export function ExpenseDetailView({
   expense,
   screenshot,
-  isFromScreenshot = false,
   onOpenScreenshot,
   confirmingDelete = false,
   onBack,
@@ -141,7 +138,7 @@ export function ExpenseDetailView({
           </Text>
           <KeyValueList
             testID='expense-detail-facts'
-            items={facts(expense, isFromScreenshot)}
+            items={facts(expense)}
             style={styles.facts}
           />
           {message ? (

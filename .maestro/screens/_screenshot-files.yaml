@@ -1,0 +1,20 @@
+# The dev screen keep-screenshot of EXPENSE says TEXT ("No screenshot"), and that this many encrypted FILES are on the
+# phone, and no plain copy. "Look again" first: the screen may be there from before.
+appId: com.rosewallet.app
+name: Look at the screenshots on the phone
+---
+- openLink: 'rosewallet://dev/keep-screenshot?expense=${EXPENSE}'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-screenshot-look'
+    timeout: 30000
+- tapOn:
+    id: 'keep-screenshot-look'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-screenshot-files'
+      text: 'Files: ${FILES}, copies: 0'
+    timeout: 10000
+- assertVisible:
+    id: 'keep-screenshot-kept'
+    text: ${TEXT}

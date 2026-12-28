@@ -1,3 +1,4 @@
+import type { ImageBox, ScreenshotMarks } from '@/types/screenshot'
 import { AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const PATTERN_STATUSES = ['needs-review', 'approved', 'rejected'] as const
@@ -29,15 +30,21 @@ export const SMS_MATCH_STATUS = {
 } as const satisfies Record<string, SmsMatchStatus>
 
 // Where a transaction row came from. `source_id` points into a different table per
-// source: sms_messages for 'sms', statement_imports for 'statement', null for 'manual'.
-export const TRANSACTION_SOURCES = ['sms', 'statement', 'email', 'manual'] as const
+// source: sms_messages for 'sms', statement_imports for 'statement', null for 'manual' and 'screenshot'
+// (screenshots points to its transaction, whatever brought that one).
+export const TRANSACTION_SOURCES = ['sms', 'statement', 'email', 'manual', 'screenshot'] as const
 export type TransactionSource = (typeof TRANSACTION_SOURCES)[number]
 export const TRANSACTION_SOURCE = {
   Sms: 'sms',
   Statement: 'statement',
   Email: 'email',
   Manual: 'manual',
+  Screenshot: 'screenshot',
 } as const satisfies Record<string, TransactionSource>
+
+// The payment app a screenshot is of.
+export const SCREENSHOT_APPS = ['gpay', 'bhim', 'unknown'] as const
+export type ScreenshotApp = (typeof SCREENSHOT_APPS)[number]
 
 export const smsMessages = sqliteTable(
   'sms_messages',
@@ -175,6 +182,33 @@ export const transactions = sqliteTable(
   })
 )
 
+// The payment screenshot kept with a transaction, whatever brought the transaction. The image is an encrypted file of its
+// own (src/services/screenshots), which Android's backup leaves out.
+export const screenshots = sqliteTable(
+  'screenshots',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    // The cascade works only on a connection that enforces foreign keys, and the app's does not always. A row that is
+    // left behind goes with its file in cleanUpScreenshots.
+    transactionId: integer('transaction_id')
+      .references(() => transactions.id, { onDelete: 'cascade' })
+      .notNull(),
+    // The file's name, without its folder.
+    file: text('file').notNull(),
+    // Of the stored image, in pixels. The crop and the marks are in pixels of it too.
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    crop: text('crop', { mode: 'json' }).$type<ImageBox>().notNull(),
+    marks: text('marks', { mode: 'json' }).$type<ScreenshotMarks>().notNull(),
+    // What Rose read in the image, as encrypted JSON. The transaction's own values can be edited later.
+    reading: text('reading').notNull(),
+    app: text('app', { enum: SCREENSHOT_APPS }).notNull(),
+  },
+  (table) => ({
+    uniqueTransaction: uniqueIndex('unique_screenshots_transaction_id').on(table.transactionId),
+  })
+)
+
 // One row per imported statement file; the target of transactions.source_id for
 // source = 'statement'. template_name is copied so the row still reads correctly
 // after the template is edited or deleted.
@@ -274,6 +308,9 @@ export type NewMerchantCategoryGroup = typeof merchantCategoryGroups.$inferInser
 
 export type Transaction = typeof transactions.$inferSelect
 export type NewTransaction = typeof transactions.$inferInsert
+
+export type Screenshot = typeof screenshots.$inferSelect
+export type NewScreenshot = typeof screenshots.$inferInsert
 
 export type StatementImport = typeof statementImports.$inferSelect
 export type NewStatementImport = typeof statementImports.$inferInsert

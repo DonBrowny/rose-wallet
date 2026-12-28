@@ -2,6 +2,7 @@
 // app code.
 import { ImageReadError } from '@/services/image-reader/image-read-error'
 import { readText, shrinkImage } from '@/services/image-reader/image-reader'
+import { IMAGE_COPIES_FOLDER, noBackupDirectory } from '@/services/screenshots/screenshot-folders'
 import type { ImageReadErrorCode, ReadImage } from '@/types/read-image'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { Directory, File, Paths } from 'expo-file-system'
@@ -43,8 +44,7 @@ async function readCopy(uri: string): Promise<ImageReading['copy']> {
 
 /** How many smaller copies are left. The module empties the folder when the app starts. */
 export function copiesLeft(): number {
-  // Beside the app's files: expo-file-system has no name for it.
-  const folder = new Directory(Paths.document.uri.replace(/files\/?$/, 'no_backup'), 'image-copies')
+  const folder = new Directory(noBackupDirectory(), IMAGE_COPIES_FOLDER)
   return folder.exists ? folder.list().length : 0
 }
 
