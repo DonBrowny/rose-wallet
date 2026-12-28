@@ -1,0 +1,62 @@
+# Screen test of an expense's payment screenshot (#215), on its stories: Expense detail has the part Rose read above its
+# buttons, and the bin of the whole screenshot asks before it removes. Cancel and Back keep it, Remove does not.
+#
+#   pnpm test:screens expense-screenshot
+appId: com.rosewallet.app
+name: The screenshot of an expense
+tags:
+  - screens
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-expensedetailview--from-screenshot
+      THEME: light
+- assertVisible: 'Source, Read from screenshot'
+- assertVisible: 'UPI reference, 636248107352'
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-edit'
+    direction: DOWN
+    timeout: 20000
+- assertVisible: 'Read from this screenshot: Blue Tokai Coffee, ₹480, .*Kept encrypted on this phone'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-expensescreenshotview--playground
+      THEME: light
+- assertVisible: 'The whole screenshot: Blue Tokai Coffee, ₹480, .*'
+- tapOn: 'Remove screenshot'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-screenshot-dialog'
+    timeout: 5000
+- assertVisible: '.*The ₹480 expense stays\..*'
+- takeScreenshot: 'expense-screenshot-question'
+- tapOn:
+    id: 'expense-screenshot-dialog-cancel'
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible:
+    id: 'expense-screenshot-dialog'
+- assertVisible: 'The whole screenshot: .*'
+- tapOn: 'Remove screenshot'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-screenshot-dialog'
+    timeout: 5000
+- back
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'The whole screenshot: .*'
+- tapOn: 'Remove screenshot'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-screenshot-dialog-confirm'
+    timeout: 5000
+- tapOn:
+    id: 'expense-screenshot-dialog-confirm'
+- extendedWaitUntil:
+    visible: 'Removed'
+    timeout: 5000

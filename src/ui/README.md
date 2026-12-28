@@ -240,7 +240,9 @@ placed on top, not SVG `text`. See `organisms/budget-gauge`.
 - **BottomSheet** is built on `@gorhom/bottom-sheet` (`BottomSheetModal`). It slides up, closes on a
   swipe down, a scrim tap and the Android back button, and stays above the keyboard. A `TextField`
   inside it types into the sheet's own input (`BottomSheetTextInput`), which is what moves the sheet.
-  `scrollable` lets a tall body scroll. It needs `SheetHost` (the library's `BottomSheetModalProvider`
+  `scrollable` lets a tall body scroll, and `pinActions` then keeps the buttons at the foot, above the keyboard too
+  (ScreenshotSheet). `titleIcon` draws the title as a line of text after an icon. A title that changes while the sheet is
+  open takes TalkBack's focus, so what the sheet says now is heard first. It needs `SheetHost` (the library's `BottomSheetModalProvider`
   with a `BehindSheets` inside) at the app root, or Storybook's provider in the gallery. A sheet is
   drawn in the provider, not in a window of its own, so while one is open `BehindSheets` hides the
   screens from TalkBack; the BottomSheet stories wrap themselves in one. When the sheet is up,

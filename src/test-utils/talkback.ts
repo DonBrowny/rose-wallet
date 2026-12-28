@@ -40,6 +40,8 @@ function textInside(node: TestInstance): string {
 }
 
 function isStop(node: TestInstance): boolean {
+  // Hidden itself, and not what is in it: a field's label, which the field reads out.
+  if (node.props.importantForAccessibility === 'no') return false
   if (node.type === 'TextInput') return true
   if (node.type === 'Text') return node.props.accessible !== false && textInside(node).trim() !== ''
   return node.props.accessible === true

@@ -35,6 +35,7 @@ export const Playground: Story = {
           onScanMessages={close}
           onImportStatement={close}
           waiting={args.waiting}
+          showShareTip={args.showShareTip}
         />
       </BehindSheets>
     )
@@ -46,3 +47,6 @@ export const Open: Story = { ...Playground, args: { visible: true } }
 
 /** Spends from an earlier scan wait for review. */
 export const Waiting: Story = { ...Playground, args: { visible: true, waiting: 3 } }
+
+/** The tip about sharing a payment screenshot (85), which no build shows yet. */
+export const ShareTip: Story = { ...Playground, args: { visible: true, showShareTip: true } }

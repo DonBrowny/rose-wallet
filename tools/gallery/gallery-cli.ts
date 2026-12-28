@@ -43,7 +43,7 @@ export function deepLinkAdbArgs(url: string): string[] {
 
 /** The URL that starts the dev client on the Metro server at `port` (after `adb reverse` for that port). */
 export function devClientUrl(port: number): string {
-  return `rosewallet://expo-development-client/?url=${encodeParam(`http://localhost:${port}`)}`
+  return `rosewallet://expo-development-client/?url=${encodeParam(`http://localhost:${port}`)}&__expo_disable_onboarding=1&__expo_disable_fab=1`
 }
 
 export function parsePort(value: string | undefined): number {
