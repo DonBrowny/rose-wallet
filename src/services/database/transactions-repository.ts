@@ -30,8 +30,10 @@ import { and, asc, between, count, desc, eq, gte, inArray, isNotNull, isNull, ne
 import type { AppDb } from './app-db'
 import { categoryLookColumns } from './category-look-columns'
 import {
+  freeLinkedSms,
   insertScanLinks,
   readScanLinks,
+  readScanLinksTo,
   removeScanLinks,
   type NewScanLink,
   type ScanLink,
@@ -199,7 +201,8 @@ export async function takeBackScanned(
 /**
  * Takes back what insertSmsTransactions did, and has the messages wait for review: all of it or nothing, as there. The
  * rows it added go for good: soft-deleted, saving their messages later would link them and never show. A transaction it
- * linked a message to stays, and what the message filled on it is blank again.
+ * linked a message to stays, and what the message filled on it is blank again. A message that a later scan linked to one
+ * of the rows waits too, as if no scan had.
  */
 export async function takeBackSpends(
   db: AppDb,
@@ -209,6 +212,7 @@ export async function takeBackSpends(
   const added = inArray(transactions.id, [...ids])
   const rows = await db.select({ smsId: transactions.smsId }).from(transactions).where(added)
   const links = await readScanLinks(db, linkedSmsIds)
+  const linkedToAdded = await readScanLinksTo(db, ids)
   if (rows.length === 0 && links.length === 0) return
   await db.transaction((tx) =>
     Promise.all([
@@ -216,6 +220,7 @@ export async function takeBackSpends(
         tx,
         [...rows, ...links].flatMap(({ smsId }) => smsId ?? [])
       ),
+      ...freeLinkedSms(tx, linkedToAdded),
       tx.delete(transactions).where(added).run(),
       ...removeScanLinks(tx, links),
     ])

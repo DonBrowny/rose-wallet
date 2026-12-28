@@ -179,6 +179,39 @@ describe('a scan that adds and links', () => {
     }
   )
 
+  it.each([0, 1, 2, 3])(
+    'takes back an Add with the message that a later scan linked to it, or neither when it stops after %d writes',
+    async (stopAt) => {
+      const [id] = await insertSmsTransactions(open().app, [
+        {
+          smsId: 1,
+          amount: 90,
+          currency: 'INR',
+          type: TRANSACTION_TYPE.Debit,
+          merchantId: 1,
+          categoryId: 1,
+          occurredAt: new Date(1000),
+          source: 'sms',
+          sourceId: 1,
+        },
+      ])
+      await insertSmsTransactions(open().app, [], [{ smsId: 2, transactionId: id, scanAt, fill: { bank: 'HDFC' } }])
+      const done = everything()
+      await expect(takeBackSpends(open(stopAt).app, [id])).rejects.toThrow('killed')
+      expect(everything()).toEqual(done)
+
+      const { app, writes } = open()
+      await takeBackSpends(app, [id])
+      expect(writes()).toBe(4)
+      expect(everything().expenses.map((row) => row.id)).toEqual([1, 2])
+      expect(everything().links).toEqual([])
+      expect(everything().messages.slice(0, 2)).toMatchObject([
+        { id: 1, match_status: 'unmatched', taken_back: 1 },
+        { id: 2, match_status: 'unmatched', taken_back: 0 },
+      ])
+    }
+  )
+
   it('links a message again over a link that was left behind', async () => {
     db.exec(`INSERT INTO scan_links (sms_id, transaction_id, scan_at, filled) VALUES (1, 2, 3, '["bank"]')`)
     await scan(open().app)

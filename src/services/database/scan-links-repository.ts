@@ -46,6 +46,35 @@ export async function readScanLinks(db: AppDb, smsIds: readonly number[]) {
         .where(inArray(scanLinks.smsId, [...smsIds]))
 }
 
+/** The messages that a scan linked to these transactions. */
+export async function readScanLinksTo(db: AppDb, transactionIds: readonly number[]): Promise<number[]> {
+  if (transactionIds.length === 0) return []
+  const links = await db
+    .select({ smsId: scanLinks.smsId })
+    .from(scanLinks)
+    .where(inArray(scanLinks.transactionId, [...transactionIds]))
+  return links.map(({ smsId }) => smsId)
+}
+
+/**
+ * returnLinkedSms and forgetScanLinks for messages that were read before, as one with the write that deletes their
+ * transactions. Not an async function either (takeBackSpends).
+ */
+export function freeLinkedSms(db: AppDb, smsIds: readonly number[]): unknown[] {
+  if (smsIds.length === 0) return []
+  return [
+    db
+      .update(smsMessages)
+      .set({ matchStatus: SMS_MATCH_STATUS.Unmatched })
+      .where(inArray(smsMessages.id, [...smsIds]))
+      .run(),
+    db
+      .delete(scanLinks)
+      .where(inArray(scanLinks.smsId, [...smsIds]))
+      .run(),
+  ]
+}
+
 /** Undoes insertScanLinks: what it filled is blank again. Not an async function either (takeBackSpends). */
 export function removeScanLinks(db: AppDb, links: readonly (typeof scanLinks.$inferSelect)[]): unknown[] {
   return links.flatMap(({ smsId, transactionId, filled }) => [
