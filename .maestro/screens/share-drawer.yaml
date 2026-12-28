@@ -29,14 +29,16 @@ tags:
     timeout: 20000
 - takeScreenshot: 'share-drawer'
 - tapOn: 'Rose Wallet'
+# The image comes from Rose's own provider, as the dev-only screen is in Rose, and Rose doesn't open its own files for an
+# app that shares (share-not-opened.yaml). That the sheet is there is what this flow is about.
 - extendedWaitUntil:
     visible:
-      id: 'share-entry-reading'
+      id: 'share-entry-not-opened'
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 'share-drawer-sheet'
-- tapOn: 'Cancel'
+- tapOn: 'Close'
 - extendedWaitUntil:
     visible:
       id: 'receipt:gpay'

@@ -39,6 +39,11 @@ tags:
       SHARE_URL: ${SHARE_URL}
 - launchApp:
     stopApp: false
+# Android's own Settings has a "Settings" too, and is in front for a moment longer.
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 20000
 - runFlow:
     file: _choose-theme.yaml
     env:
@@ -67,6 +72,11 @@ tags:
       SHARE_URL: ${SHARE_URL}
 - launchApp:
     stopApp: false
+# Android's own Settings has a "Settings" too, and is in front for a moment longer.
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 20000
 - runFlow:
     file: _choose-theme.yaml
     env:
@@ -95,6 +105,11 @@ tags:
       SHARE_URL: ${SHARE_URL}
 - launchApp:
     stopApp: false
+# Android's own Settings has a "Settings" too, and is in front for a moment longer.
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 20000
 - runFlow:
     file: _choose-system.yaml
     env:
