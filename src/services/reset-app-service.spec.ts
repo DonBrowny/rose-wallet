@@ -49,8 +49,11 @@ describe('resetApp', () => {
     expect(storage.clearAll).not.toHaveBeenCalled()
   })
 
-  it('resets database before clearing storage', () => {
+  it('deletes the exports, the screenshots, the database and the settings, in that order', () => {
     const callOrder: string[] = []
+
+    jest.mocked(removeExports).mockImplementationOnce(() => void callOrder.push('removeExports'))
+    jest.mocked(removeAllScreenshots).mockImplementationOnce(() => void callOrder.push('removeAllScreenshots'))
 
     ;(resetDatabase as jest.Mock).mockImplementation(() => {
       callOrder.push('resetDatabase')
@@ -61,7 +64,7 @@ describe('resetApp', () => {
 
     resetApp()
 
-    expect(callOrder).toEqual(['resetDatabase', 'clearAll'])
+    expect(callOrder).toEqual(['removeExports', 'removeAllScreenshots', 'resetDatabase', 'clearAll'])
   })
 
   // To System, the default. The app starts again in the same process, where Android still has the mode that the chosen theme forced, and would give it as the phone's.

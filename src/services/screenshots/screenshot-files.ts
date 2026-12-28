@@ -32,7 +32,12 @@ export async function withNewScreenshotFile(
     const encrypted = encryptBytes(image)
     // Outside the app's files and cache, Expo makes a new folder or file only from the folder that is there.
     if (!folder().exists) noBackupDirectory().createDirectory(SCREENSHOTS_FOLDER)
-    await folder().createFile(name, null).write(encrypted)
+    const file = folder().createFile(name, null)
+    await file.write(encrypted)
+    // Expo does not say when only a part of the bytes was written, as when the space runs out: write() resolves then too.
+    if (file.size !== encrypted.length) {
+      throw new Error(`Only ${file.size} of ${encrypted.length} bytes of a screenshot were written`)
+    }
     isKept = await work(name)
     return isKept
   } finally {

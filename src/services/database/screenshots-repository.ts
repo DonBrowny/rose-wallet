@@ -9,16 +9,25 @@ import type { AppDb } from './app-db'
 export type StoredScreenshot = Omit<NewScreenshot, 'id' | 'transactionId'>
 
 /**
- * Gives a transaction its screenshot. Resolves to false, with nothing changed, when it has one already.
+ * Gives a transaction its screenshot. Resolves to false, with nothing changed, when it has one already, unless that one
+ * is the file `unreadable`: then this one takes its place, and the old file has no row any more.
  *
  * The write is made before the first await, so that it can be one with others (see insertSmsTransactions). For a
  * transaction inserted just before it, `transactionId` is sql`last_insert_rowid()`.
  */
-export function insertScreenshot(db: AppDb, transactionId: number | SQL, stored: StoredScreenshot): Promise<boolean> {
-  const rows = db
-    .insert(screenshots)
-    .values({ ...stored, transactionId } as NewScreenshot)
-    .onConflictDoNothing({ target: screenshots.transactionId })
+export function insertScreenshot(
+  db: AppDb,
+  transactionId: number | SQL,
+  stored: StoredScreenshot,
+  unreadable: string | null = null
+): Promise<boolean> {
+  const target = screenshots.transactionId
+  const insert = db.insert(screenshots).values({ ...stored, transactionId } as NewScreenshot)
+  const rows = (
+    unreadable === null
+      ? insert.onConflictDoNothing({ target })
+      : insert.onConflictDoUpdate({ target, set: stored, setWhere: eq(screenshots.file, unreadable) })
+  )
     .returning({ id: screenshots.id })
     .all()
   return Promise.resolve(rows).then(({ length }) => length > 0)

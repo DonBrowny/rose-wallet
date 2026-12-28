@@ -75,6 +75,10 @@ class PhoneFile extends PhonePath {
     return fs.existsSync(this.path)
   }
 
+  get size(): number {
+    return fs.statSync(this.path).size
+  }
+
   create(): void {
     this.requireWritable()
     fs.writeFileSync(this.path, '', { flag: 'wx' })

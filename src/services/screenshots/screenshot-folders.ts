@@ -17,9 +17,12 @@ export function noBackupDirectory(): Directory {
   return new Directory(Paths.document.uri.replace(/files\/?$/, 'no_backup'))
 }
 
-/** Deletes every image of the app's, whole folders at a time: kept screenshots, and copies that are still in use. */
+/**
+ * Deletes every image of the app's, whole folders at a time. The kept screenshots go last: when a copy can't be deleted,
+ * they are all still there.
+ */
 export function removeAllScreenshots(): void {
-  for (const name of [SCREENSHOTS_FOLDER, IMAGE_COPIES_FOLDER, SHARED_IMAGES_FOLDER]) {
+  for (const name of [IMAGE_COPIES_FOLDER, SHARED_IMAGES_FOLDER, SCREENSHOTS_FOLDER]) {
     const folder = new Directory(noBackupDirectory(), name)
     if (folder.exists) folder.delete()
   }

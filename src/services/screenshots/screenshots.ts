@@ -66,10 +66,25 @@ export async function withStoredScreenshot(
 
 /**
  * Keeps a screenshot with a transaction, whatever brought that one. Resolves to false, with nothing changed, when the
- * transaction has one already.
+ * transaction has one already. One that can't be read any more shows nowhere, so the new one takes its place.
  */
-export function keepScreenshot(db: AppDb, transactionId: number, screenshot: NewKeptScreenshot): Promise<boolean> {
-  return withStoredScreenshot(screenshot, (stored) => insertScreenshot(db, transactionId, stored))
+export async function keepScreenshot(
+  db: AppDb,
+  transactionId: number,
+  screenshot: NewKeptScreenshot
+): Promise<boolean> {
+  const unreadable = await findUnreadableFile(db, transactionId)
+  const isKept = await withStoredScreenshot(screenshot, (stored) =>
+    insertScreenshot(db, transactionId, stored, unreadable)
+  )
+  if (isKept && unreadable) deleteScreenshotFile(unreadable)
+  return isKept
+}
+
+/** The file of a transaction's screenshot when it can't be read, for insertScreenshot. Null when it can, or there is none. */
+export async function findUnreadableFile(db: AppDb, transactionId: number): Promise<string | null> {
+  const row = await fetchScreenshotRow(db, transactionId)
+  return row && !(await fetchScreenshot(db, transactionId)) ? row.file : null
 }
 
 function readingOf(stored: string): ScreenshotReading | null {

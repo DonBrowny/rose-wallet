@@ -119,6 +119,21 @@ describe('keeping one', () => {
     expect((await fetchScreenshot(open() as never, 1))?.reading).toEqual({ amount: 90 })
   })
 
+  it('in place of one that cannot be read, ended before the old file went', async () => {
+    await keepScreenshot(open() as never, 1, SHOT)
+    fs.writeFileSync(phonePath(kept()[0]), 'damaged')
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    jest.spyOn(PhoneFile.prototype, 'delete').mockImplementation(function (this: { uri: string }) {
+      if (!this.uri.includes('image-copies')) throw new Error('killed')
+    })
+    await keepScreenshot(open() as never, 1, { ...SHOT, reading: { amount: 20 } })
+    expect(kept()).toHaveLength(2)
+
+    await nextStart()
+    expect(kept()).toHaveLength(1)
+    expect((await fetchScreenshot(open() as never, 1))?.reading).toEqual({ amount: 20 })
+  })
+
   // As an expense that a screenshot brings is saved: both rows, or none.
   it('with its expense, in one transaction, also when the second write fails', async () => {
     const save = (app: ReturnType<typeof open>) =>

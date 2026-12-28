@@ -172,6 +172,19 @@ describe('keepScreenshot', () => {
     expect(await rows()).toEqual([])
   })
 
+  // As Expo's write() on a phone: it does not say how many bytes went out.
+  it('leaves nothing when only a part was written, and nothing said so', async () => {
+    jest.spyOn(expoFileSystem.File.prototype, 'write').mockImplementation(async function (
+      this: { uri: string },
+      content
+    ) {
+      fs.writeFileSync(this.uri.replace('file://', ''), content.slice(0, 1000))
+    })
+    await expect(keep(1)).rejects.toThrow(`Only 1000 of ${JPEG.length + 28} bytes`)
+    expect(phoneFiles()).toEqual([])
+    expect(await rows()).toEqual([])
+  })
+
   it('has written the whole file before its row is made, and deletes it when that fails', async () => {
     const save = jest.fn(async ({ file }: { file: string }) => {
       const stored = fs.statSync(phonePath('no_backup', 'screenshots', file))
@@ -217,6 +230,45 @@ describe('a screenshot that cannot be read is no screenshot', () => {
   it('when the file is gone', async () => {
     fs.rmSync(await pathOf(1))
     await expectNone()
+  })
+})
+
+describe('a screenshot that cannot be read makes room for a new one', () => {
+  beforeEach(() => keep(1))
+
+  async function expectReplaced() {
+    const [before] = await rows()
+    expect(await keep(1, { ...SHARED, reading: { amount: 20 }, app: 'bhim' })).toBe(true)
+    const after = await rows()
+    expect(after).toMatchObject([{ transactionId: 1, app: 'bhim' }])
+    expect(after[0].file).not.toBe(before.file)
+    expect(phoneFiles()).toEqual([`no_backup/screenshots/${after[0].file}`])
+    expect(await fetchScreenshot(local.db, 1)).toMatchObject({ image: { uri: AS_ADDRESS }, reading: { amount: 20 } })
+  }
+
+  it('after one byte changed', async () => {
+    const bytes = fs.readFileSync(await pathOf(1))
+    bytes[40] ^= 1
+    fs.writeFileSync(await pathOf(1), bytes)
+    await expectReplaced()
+  })
+
+  it('when its file is gone', async () => {
+    fs.rmSync(await pathOf(1))
+    await expectReplaced()
+  })
+
+  it('with another secret', async () => {
+    setEncryptionSecret(generateSecret())
+    await expectReplaced()
+  })
+
+  it('and stays as it is when the new one cannot be stored', async () => {
+    fs.truncateSync(await pathOf(1), 100)
+    const before = [await rows(), phoneFiles()]
+    jest.mocked(shrinkImage).mockRejectedValue(new ImageReadError('READ_FAILED', 'no'))
+    await expect(keep(1)).rejects.toThrow()
+    expect([await rows(), phoneFiles()]).toEqual(before)
   })
 })
 
@@ -281,6 +333,18 @@ describe('when it goes', () => {
     await undoStatementImport(local.db, 5)
     await removeScreenshotsOfGone(local.db)
     await expectFirstGone()
+  })
+
+  it('Reset leaves the kept ones when a copy cannot be deleted', () => {
+    fs.mkdirSync(phonePath('no_backup', 'shared-images'))
+    fs.writeFileSync(phonePath('no_backup', 'shared-images', 'one'), JPEG)
+    const { delete: remove } = expoFileSystem.Directory.prototype
+    jest.spyOn(expoFileSystem.Directory.prototype, 'delete').mockImplementation(function (this: { uri: string }) {
+      if (this.uri.endsWith('shared-images')) throw new Error('busy')
+      remove.call(this as never)
+    })
+    expect(() => removeAllScreenshots()).toThrow('busy')
+    expect(phoneFiles().filter((file) => file.startsWith('no_backup/screenshots/'))).toHaveLength(2)
   })
 
   it('Reset takes every image: kept, copied and shared', async () => {
