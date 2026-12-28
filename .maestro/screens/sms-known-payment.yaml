@@ -72,9 +72,7 @@ tags:
 - runFlow: _scan.yaml
 - assertNotVisible:
     id: 'scan-result-title'
-- assertVisible:
-    id: 'review-added'
-    text: '1 already in Rose, .*'
+- assertVisible: '1 already in Rose, Rose put the message with the expense\. Check or undo\.'
 - tapOn:
     id: 'review-added'
 - assertVisible:
