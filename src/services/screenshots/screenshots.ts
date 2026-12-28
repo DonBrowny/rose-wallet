@@ -17,7 +17,7 @@ import { deleteScreenshotFile, readScreenshotFile, withNewScreenshotFile } from 
 // The payment screenshot of an expense: a row in `screenshots` and an encrypted file. A file is always written before
 // its row and deleted after it, so what is cut short leaves a file without a row, which cleanUpScreenshots deletes.
 
-/** A receipt stays easy to read at this width, and takes 100 to 150 KB. */
+/** A receipt stays easy to read at this width, and takes 130 to 190 KB. */
 export const MAX_WIDTH = 1080
 
 /** An image that is a file on the phone, with what was read in it. */

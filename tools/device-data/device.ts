@@ -272,16 +272,23 @@ export function copyDatabaseOut(serial: string): string {
  */
 export function copyFilesOut(serial: string, ...folders: string[]): Record<string, Buffer> {
   // `find` of a missing folder prints its error and still exits 0 through adb: list only a folder that is there.
-  const names = folders.flatMap((folder) =>
-    runAs(serial, `if [ -d ${folder} ]; then find ${folder} -type f; fi`).split(/\r?\n/).filter(Boolean)
+  const lines = folders.flatMap((folder) =>
+    runAs(serial, `if [ -d ${folder} ]; then find ${folder} -type f -exec stat -c "%s %n" {} +; fi`)
+      .split(/\r?\n/)
+      .filter(Boolean)
   )
   return Object.fromEntries(
-    names.map((name) => {
-      const result = spawnSync('adb', ['-s', serial, 'exec-out', 'run-as', APP_ID, 'cat', `"${name}"`], {
+    lines.map((line) => {
+      const [, size, name] = /^(\d+) (.+)$/.exec(line) ?? []
+      if (!name) throw new Error(`Could not list ${folders.join(', ')}: ${line}`)
+      const { stdout } = spawnSync('adb', ['-s', serial, 'exec-out', `run-as ${APP_ID} sh -c 'cat "${name}"'`], {
         maxBuffer: 1 << 30,
       })
-      if (result.status !== 0) throw new Error(`Could not copy ${name}: ${result.stderr.toString()}`)
-      return [name, result.stdout]
+      // An error of `cat` comes as the file's content, with exit code 0: only the size tells.
+      if (stdout.length !== Number(size)) {
+        throw new Error(`Could not copy ${name}: ${stdout.length} bytes came, and it has ${size}.`)
+      }
+      return [name, stdout]
     })
   )
 }

@@ -32,7 +32,8 @@ name: Keep a screenshot
 - extendedWaitUntil:
     visible:
       id: 'keep-screenshot-shown'
-      text: 'Shown ${SIZE}'
+      # Android draws it smaller than it is, as it fits the screen.
+      text: 'Shown \d+ x \d+'
     timeout: 10000
 - copyTextFrom:
     id: 'keep-screenshot-kept'

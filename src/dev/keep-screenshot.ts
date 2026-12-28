@@ -29,15 +29,17 @@ async function digestOfCopy(uri: string): Promise<string> {
   }
 }
 
-/** Keeps the image with the expense, with its first line as the merchant. Resolves to what should be read back. */
+/** Keeps the image with the expense, with its first line of several words as the merchant. Resolves to what should be read back. */
 export async function keepImage(expenseId: number, uri: string): Promise<{ isKept: boolean; wentIn: string }> {
   const { width, height, lines } = await readText(uri)
   const wentIn = await digestOfCopy(uri)
+  // The first line of a receipt can be the letter in a round picture.
+  const line = lines.find(({ text }) => text.includes(' ')) ?? lines[0]
   const isKept = await keepScreenshot(getDrizzleDb(), expenseId, {
     image: { uri, width, height },
     crop: { x: 0, y: 0, width, height: Math.round(height / 2) },
-    marks: { merchant: lines[0]?.box },
-    reading: { merchant: lines[0]?.text, date: new Date() },
+    marks: { merchant: line?.box },
+    reading: { merchant: line?.text, date: new Date() },
     app: 'unknown',
   })
   return { isKept, wentIn }
