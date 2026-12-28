@@ -25,4 +25,14 @@ describe('invalidateExpenseQueries', () => {
     expect(queryClient.getQueryState(['category-usage'])?.isInvalidated).toBe(true)
     queryClient.clear()
   })
+
+  it('makes an open expense’s screenshot stale, for one that a share has just brought', () => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['expense-screenshot', 5], null)
+
+    invalidateExpenseQueries(queryClient)
+
+    expect(queryClient.getQueryState(['expense-screenshot', 5])?.isInvalidated).toBe(true)
+    queryClient.clear()
+  })
 })

@@ -1,0 +1,35 @@
+# An expense that an SMS brought and a payment screenshot joined (#221): the message first, then the screenshot. The
+# message arrives through Android and a scan adds it. The seed has seven expenses, so the scan's first one is number 8.
+#
+#   pnpm test:screens screenshot-with-message
+#
+# seed: sure-spends changes-data
+# sms: sure-spends
+# files: screenshots
+appId: com.rosewallet.app
+name: A message and a screenshot on one expense
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'scan-result-title'
+    text: 'Added \d+ · \d+ need you'
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 8, FILE: rose-test-gpay-person.png, SIZE: '1080 x 2529' }
+- openLink: 'rosewallet://expense/8'
+- extendedWaitUntil:
+    visible: 'Source, Read from SMS'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-edit'
+    direction: DOWN
+- assertVisible:
+    id: 'expense-detail-screenshot'
+    text: 'Read from this screenshot: .*Sundaram.*'
+    below: 'Rose Test Pay: Rs\..*'
+- takeScreenshot: 'screenshot-with-message'

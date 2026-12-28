@@ -53,7 +53,7 @@ export interface SeedTransaction {
   statementId?: number
   bank?: string
   account?: string
-  /** The UPI reference, as the app stores it: digits, no leading zeros. */
+  /** The bank's number of the payment, as the app stores it: without leading zeros. */
   reference?: string
   isTransfer?: boolean
   /** Soft-deleted (transactions.deleted_at), at the same moment as `at`. */
