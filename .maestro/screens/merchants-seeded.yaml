@@ -159,7 +159,7 @@ tags:
 - runFlow: _scan.yaml
 - assertVisible:
     id: 'scan-result-title'
-    text: 'Added \d+ · \d+ need you'
+    text: 'Added [\d,]+ · [\d,]+ need you'
 - assertVisible:
     id: 'scan-added-0-open'
     text: 'Demo Bistro, ₹235, Food & dining, Today'
@@ -193,7 +193,7 @@ tags:
 
 # The result follows a rename made after the scan, and Undo takes all of it back.
 - openLink: rosewallet://settings/merchants
-- tapOn: 'Demo Bistro, Food & dining, \d+ expenses'
+- tapOn: 'Demo Bistro, Food & dining, [\d,]+ expenses'
 - tapOn:
     id: 'merchant-rename'
 - tapOn:

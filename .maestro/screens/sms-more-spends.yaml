@@ -136,7 +136,7 @@ tags:
     timeout: 15000
 - assertVisible: '2 more from \w+THALI'
 - assertVisible: '₹290 in total · Food & dining'
-- assertNotVisible: 'and \d+ more'
+- assertNotVisible: 'and [\d,]+ more'
 - assertNotVisible:
     id: 'review-skip'
 - assertNotVisible: 'Same as Stationery\?'
