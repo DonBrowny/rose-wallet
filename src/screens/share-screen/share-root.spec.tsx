@@ -34,15 +34,16 @@ const share = jest.mocked(roseShare)
 beforeAll(() => configure({ defaultIncludeHiddenElements: true }))
 
 type Event = Parameters<typeof roseShare.onShareEvent>[0]
-let listeners: Partial<Record<Event, () => void>>
+let listeners: { event: Event; listener: () => void }[]
+const tell = (sent: Event) => listeners.filter(({ event }) => event === sent).forEach(({ listener }) => listener())
 
 /** Another app shares this with Rose. */
 async function shares(image: SharedImage) {
   share.getSharedImage.mockResolvedValue(image)
-  await act(async () => listeners.onShare?.())
+  await act(async () => tell('onShare'))
 }
 
-const send = (event: Event) => act(async () => listeners[event]?.())
+const send = (event: Event) => act(async () => tell(event))
 
 async function open(image: SharedImage | null = { id: 'first', uri: 'file:///files/first' }) {
   share.getSharedImage.mockResolvedValue(image)
@@ -52,11 +53,13 @@ async function open(image: SharedImage | null = { id: 'first', uri: 'file:///fil
 
 beforeEach(() => {
   jest.clearAllMocks()
-  listeners = {}
+  listeners = []
+  share.keepSharedImage.mockReturnValue(() => {})
   share.onShareEvent.mockImplementation((event, listener) => {
-    listeners[event] = listener
+    const added = { event, listener }
+    listeners.push(added)
     return () => {
-      if (listeners[event] === listener) delete listeners[event]
+      listeners = listeners.filter((each) => each !== added)
     }
   })
   storage.clearAll()

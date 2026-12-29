@@ -8,6 +8,7 @@ import {
   recentsOfRose,
   shareCommand,
   shareWithoutRightCommand,
+  tapCommand,
 } from './share-image'
 
 const MODULE = 'modules/rose-share/android/src/main/java/expo/modules/roseshare'
@@ -30,6 +31,12 @@ it('names an image as a sender without a right to it would, one of Rose in each 
   const command = shareWithoutRightCommand('content://mms/part/7')
   expect(command).toMatch(/--eu android\.intent\.extra\.STREAM '?content:\/\/mms\/part\/7'? /)
   expect(command).not.toContain('--grant-read-uri-permission')
+})
+
+it('taps at a part of the screen, as it is now', () => {
+  expect(tapCommand('75%,90%', 'Physical size: 1080x2424\n')).toBe('input tap 810 2182')
+  expect(tapCommand('50%,10%', 'Physical size: 1080x2424\nOverride size: 720x1600\n')).toBe('input tap 360 160')
+  expect(() => tapCommand('Add', 'Physical size: 1080x2424')).toThrow('No place to tap at "Add".')
 })
 
 it('reads the app in front', () => {

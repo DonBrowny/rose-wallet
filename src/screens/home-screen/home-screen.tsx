@@ -7,6 +7,7 @@ import { useScanMessages } from '@/hooks/use-scan-messages'
 import { useSmsBanner } from '@/hooks/use-sms-banner'
 import { useSMSTransactions } from '@/hooks/use-sms-transactions'
 import { useToday } from '@/hooks/use-today'
+import { useUnsavedPayments } from '@/hooks/use-unsaved-payments'
 import { endTour, showTip, useTourStore } from '@/hooks/use-tour-store'
 import { useToastInset } from '@/ui/molecules/toast/toast-host'
 import { AddExpenseSheet } from '@/ui/organisms/add-expense-sheet/add-expense-sheet'
@@ -36,6 +37,8 @@ export function HomeScreen() {
   const closeSheet = () => setSheet(null)
   const queries = [summary, categories, recent]
   const isLoaded = queries.every((query) => query.data !== undefined)
+  const failed = queries.some((query) => query.isLoadingError)
+  const unsaved = useUnsavedPayments(now, isLoaded && !failed)
 
   const typeExpense = () => router.push('/(shared)/manual-entry')
   const importStatement = () => router.push('/(shared)/import-statement')
@@ -65,9 +68,10 @@ export function HomeScreen() {
         now={now}
         budget={monthlyBudget}
         summary={isLoaded ? summary.data : undefined}
-        failed={queries.some((query) => query.isLoadingError)}
+        failed={failed}
         categories={categories.data ?? []}
         recent={recent.data ?? []}
+        unsavedPayments={unsaved.payments}
         smsOff={smsBanner.visible}
         gettingStarted={
           gettingStarted.progress && {
@@ -87,6 +91,7 @@ export function HomeScreen() {
         onOpenExpense={(id) => router.push({ pathname: '/(shared)/expense/[id]', params: { id } })}
         onAdd={() => setSheet('add')}
         onRetry={retry}
+        onCloseUnsaved={unsaved.close}
         onAllowSms={smsBanner.allow}
         onDismissSms={smsBanner.dismiss}
         onScanMessages={scanMessages}

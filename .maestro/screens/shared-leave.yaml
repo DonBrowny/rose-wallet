@@ -26,12 +26,10 @@ tags:
     timeout: 5000
 - assertNotVisible:
     id: 'screenshot-sheet'
-- runScript:
-    file: ../common/share.js
+- runFlow:
+    file: _share-no-copies.yaml
     env:
-      DO: look
       SHARE_URL: ${SHARE_URL}
-- assertTrue: ${output.share.copies === 0}
 - runFlow: _share-other-app.yaml
 - runFlow:
     file: _share-image.yaml

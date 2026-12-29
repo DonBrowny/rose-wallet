@@ -11,7 +11,7 @@ import { MIGRATIONS_TABLE, readJournal } from '../device-data/migrations'
 import type { Seed } from '../device-data/seed-types'
 import { APP_ID, deviceShellQuote } from '../gallery/gallery-cli'
 import { parseStatusBarHeight } from './status-bar'
-import type { OwnFile, ShareOptions, ShareRequest, ShareState } from './share-server'
+import type { OwnFile, ShareOptions, ShareRequest, ShareState, TapRequest } from './share-server'
 
 const FOLDER = '/sdcard/Pictures/rose-wallet-test'
 const IMAGES = 'content://media/external/images/media'
@@ -49,6 +49,16 @@ export function shareWithoutRightCommand(uri: string): string {
     `am start -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM ${deviceShellQuote(uri)} ` +
     `-n ${SHARE_ACTIVITY}`
   )
+}
+
+/** The tap at `75%,90%` of a screen, whose size is in the answer to `wm size`. */
+export function tapCommand(at: string, size: string): string {
+  const parts = /^(\d+)%,(\d+)%$/.exec(at)
+  // An override, when there is one, comes last.
+  const [, width, height] = [...size.matchAll(/(\d+)x(\d+)/g)].at(-1) ?? []
+  if (!parts || !width) throw new Error(`No place to tap at "${at}".`)
+  const [x, y] = [(Number(parts[1]) * Number(width)) / 100, (Number(parts[2]) * Number(height)) / 100]
+  return `input tap ${Math.round(x)} ${Math.round(y)}`
 }
 
 const MMS = 'content://mms'
@@ -183,6 +193,7 @@ function readState(serial: string, before: Buffer | undefined): ShareState {
   const copies = runAs(serial, `if [ -d ${COPIES} ]; then ls ${COPIES}; fi`)
   return {
     copies: copies.split(/\s+/).filter(Boolean).length,
+    isRunning: shell(`pidof ${APP_ID} || true`).trim() !== '',
     front: frontPackage(shell('dumpsys activity activities')),
     isSeenBehind: before ? isSeenBehind(before, screencap(serial)) : null,
     recents: recentsOfRose(shell('dumpsys activity recents')),
@@ -263,8 +274,21 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
     adb(serial, ['shell', backAtOnce ? `${command}; input keyevent BACK` : command])
   }
 
+  /** One command for both, so that nothing but Android's own time lies between them. */
+  async function tapAndLeave({ at, leaveFor, file }: TapRequest) {
+    const tap = tapCommand(at, adb(serial, ['shell', 'wm size']))
+    let leave = 'input keyevent HOME'
+    if (leaveFor === 'share') {
+      if (!file) throw new Error('A tap that leaves for a share needs a FILE.')
+      const source = file === SCREEN ? picture : path.join(imagesDir, file)
+      leave = shareCommand(await putImage(serial, source, path.basename(source)))
+    }
+    adb(serial, ['shell', `${tap}; ${leave}`])
+  }
+
   return {
     answer: async (request) => {
+      if (request.do === 'tap') await tapAndLeave(request)
       if (request.do === 'share') await share(request.file, request)
       // The image that a payment app shares has no clock at its top, as the phone's own screenshot does.
       if (request.do === 'picture') {

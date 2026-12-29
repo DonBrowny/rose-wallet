@@ -5,6 +5,7 @@ import {
   withDeviceSettingsRestored,
   writeDeviceSettings,
 } from './device-settings'
+import { SCREENSHOTS_FOLDER } from '@/services/screenshots/screenshot-folders'
 
 const OVERLAYS = `android
 [ ] com.android.internal.systemui.navbar.threebutton
@@ -148,6 +149,18 @@ describe('the database setting', () => {
     expect(settingsForStage(settings, 'before-seed')).toEqual({ night: 'yes' })
     expect(settingsForStage(settings, 'after-seed')).toEqual({ database: 'locked' })
   })
+})
+
+it('locks the folder of the screenshots, which may not be there yet, and opens it again', async () => {
+  const run = 'run-as com.rosewallet.app'
+  const chmod = (mode: string) =>
+    `${run} mkdir -p no_backup/${SCREENSHOTS_FOLDER} && ${run} chmod ${mode} no_backup/${SCREENSHOTS_FOLDER}`
+  const shell = phone({ [`${run} id -u`]: '10210\n' })
+  await withDeviceSettingsRestored(shell, ['screenshots'], async () =>
+    writeDeviceSettings(shell, parseDeviceSettings('screenshots=locked'))
+  )
+  expect(shell.mock.calls.map(([command]) => command)).toEqual([`${run} id -u`, chmod('500'), chmod('700')])
+  expect(settingsForStage({ screenshots: 'locked' }, 'after-seed')).toEqual({ screenshots: 'locked' })
 })
 
 describe('the flight setting', () => {

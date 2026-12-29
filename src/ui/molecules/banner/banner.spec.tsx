@@ -64,6 +64,20 @@ describe('Banner', () => {
     expect(screen.getByRole('button', { name })).toBeTruthy()
   })
 
+  it('has no comma after a text that ends in a full stop', async () => {
+    await render(
+      <Playground
+        text='Share it again to add it.'
+        onPress={jest.fn()}
+        actionLabel='Close'
+        moreNotices={1}
+      />
+    )
+
+    const name = '3 messages read on-device, Share it again to add it. Close, 1 more notice'
+    expect(screen.getByRole('button', { name })).toBeTruthy()
+  })
+
   it('draws info on surfaceSelected with a brandEdge border, a brandLink icon and chevron', async () => {
     await render(
       <Banner

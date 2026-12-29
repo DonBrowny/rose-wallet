@@ -29,6 +29,8 @@ export const MMKV_KEYS = {
   SHARE: {
     /** When Rose last added or changed something for a shared image that nobody answered, in ms (untouched-sheet). */
     UNANSWERED_AT: 'share.unanswered_at',
+    /** Shared payments that weren't saved after the sheet had gone, encrypted, until Rose has said so (unsaved-payments). */
+    UNSAVED_PAYMENTS: 'share.unsaved_payments',
   },
   PATTERNS: {
     /** Up to when messages were read for message formats, in ms. */
