@@ -412,7 +412,7 @@ describe('what no real sample shows, written by hand', () => {
     expect(read(BHIM, { more: [{ text, y: 2200, x: 242 }] }).doubts).toContain('status')
   })
 
-  it.each(['Your money is on its way', 'Sit tight', 'Rent for November'])(
+  it.each(['Your money is on its way', 'Sit tight', 'Rent for November', 'No'])(
     '"%s" by the status, which no sample has, makes it unsure',
     (text) => {
       expect(read(GOOGLE_PAY, { more: [{ text, y: 1210, x: 276 }] }).doubts).toEqual(['status'])
@@ -420,6 +420,10 @@ describe('what no real sample shows, written by hand', () => {
       expect(read(BHIM, { more: [{ text, y: 700 }] }).doubts).toEqual(['status'])
     }
   )
+
+  it('takes one letter there for an icon', () => {
+    expect(read(GOOGLE_PAY, { more: [{ text: 'O', y: 1210, x: 276 }] }).doubts).toEqual([])
+  })
 
   it('knows what Google Pay says of a payment that has arrived, and nothing after it', () => {
     const arrived = [

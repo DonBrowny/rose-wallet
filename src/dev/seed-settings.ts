@@ -1,5 +1,6 @@
 // Dev only: the saved settings a device-test seed needs (tools/device-data), from the link
-// rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&budget=60000&theme=light. Metro hides
+// rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&budget=60000&theme=light. Metro
+// hides
 // src/dev and src/app/dev from a release build (metro.config.js), so none of this ships. Never import it from app
 // code.
 import { themeNames } from '@/theme/themes'
@@ -11,6 +12,8 @@ export interface SeedSettingsParams {
   gettingStarted?: string
   /** 0: no scan for message formats was made yet. */
   formatsScanned?: string
+  /** 0: no share before this one waits for an answer (untouched-sheet). */
+  shared?: string
   budget?: string
   theme?: string
 }
@@ -31,6 +34,7 @@ export function seedSettingsWrites({
   onboarding,
   gettingStarted,
   formatsScanned,
+  shared,
   budget,
   theme,
 }: SeedSettingsParams): SettingWrite[] {
@@ -47,6 +51,10 @@ export function seedSettingsWrites({
   if (formatsScanned !== undefined) {
     if (formatsScanned !== '0') throw new Error(`formatsScanned must be 0, not "${formatsScanned}".`)
     writes.push({ key: MMKV_KEYS.PATTERNS.LAST_SCANNED_AT, remove: true })
+  }
+  if (shared !== undefined) {
+    if (shared !== '0') throw new Error(`shared must be 0, not "${shared}".`)
+    writes.push({ key: MMKV_KEYS.SHARE.UNANSWERED_AT, remove: true })
   }
   if (budget === 'none') {
     writes.push({ key: MMKV_KEYS.BUDGET.MONTHLY_BUDGET, remove: true })

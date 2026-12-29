@@ -68,9 +68,9 @@ export function OnboardingPrivacyView({ smsNote, onStart, starting = false }: On
         paragraph
         style={styles.text}
       >
-        Rose Wallet has no account, no server and no network permission. Messages are read on this phone. Their text is
-        stored encrypted and never leaves it. Everything is stored on this phone. Export it as a CSV file or delete it
-        at any moment.
+        Rose Wallet has no account, no server and no network permission. Messages and payment screenshots are read on
+        this phone and stored encrypted. Everything is stored on this phone. Export it as a CSV file or delete it at any
+        moment.
       </Text>
       <View style={styles.promises}>
         {PROMISES.map(({ icon, text }) => (

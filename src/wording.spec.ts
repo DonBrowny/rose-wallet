@@ -85,7 +85,7 @@ describe('the wording of the app', () => {
     'Before importing',
     'Add expenses from an Excel or CSV statement',
     'Excel or CSV, read on this phone',
-    'Messages are read on this phone. Their text is stored encrypted and never leaves it.',
+    'Messages and payment screenshots are read on this phone and stored encrypted.',
     'Everything is stored on this phone. Export it as a CSV file or delete it at any moment.',
     'Stored only on this phone — yours to export or wipe',
     'no network permission',
@@ -95,11 +95,17 @@ describe('the wording of the app', () => {
     'Six months of history, held on this phone.',
     'Export as CSV',
     'Message text stays encrypted on this phone.',
-    'no internet permission. Message text is stored encrypted, and nothing you see here can leave the phone.',
+    'no internet permission. Message text and payment screenshots are stored encrypted, and nothing you see here can leave the phone.',
     'Teach Rose to read one',
     'This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.',
     'Review … message formats',
     'Delete this expense of ₹……? It comes off your totals straight away.',
+    'Paid by UPI?',
+    'Tap Share on the payment in your UPI app, then pick Rose Wallet.',
+    'Reads payment screenshots you share',
+    'On this phone. Nothing is sent anywhere.',
+    'read on this phone, left out of Android’s backup, and deleted with their expense',
+    'Kept encrypted on this phone. It goes when you delete the expense, and a CSV export leaves it out.',
     'Scan SMS',
     'Rose reads your bank messages on this phone, only when you ask.',
     'Light',
@@ -107,6 +113,20 @@ describe('the wording of the app', () => {
     'Extra dark',
   ])('has “%s”', (wanted) => {
     expect(texts.some(({ text }) => text.includes(wanted))).toBe(true)
+  })
+
+  // What is said of the other ways in has to name the shared screenshots too, in the app and where it is presented.
+  const readme = readFileSync(path.join(__dirname, '../README.md'), 'utf8').split('\n')
+  const said = [...texts.filter(isRead).map(({ text }) => text), ...readme]
+
+  it.each([
+    ['where expenses come from', /\bstatements\b.*\b(?:typed|you type)\b/],
+    ['what is stored encrypted', /\bstored encrypted\b/],
+  ])('names the payment screenshots wherever it says %s', (_, topic) => {
+    const found = said.filter((text) => topic.test(text))
+
+    expect(found.length).toBeGreaterThan(2)
+    expect(found.filter((text) => !/payment screenshots/.test(text))).toEqual([])
   })
 
   it.each([

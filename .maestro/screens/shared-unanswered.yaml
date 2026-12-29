@@ -1,0 +1,61 @@
+# Screen test of a share after an "Added" that nobody answered (#222): another app can end the sheet by opening a window of
+# its own, and share again. So for some minutes Rose adds nothing by itself, also when it was closed in between. The user
+# can: the payment is filled in. Once a sheet is answered, the next payment is added again.
+#
+#   pnpm test:screens shared-unanswered
+#
+# seed: shared-payments changes-data
+# share: screen,rose-test-gpay-person.png
+appId: com.rosewallet.app
+name: Share after an Added nobody answered
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: gpay
+      LINK: 'to=Meenakshi%20Sundaram&amount=640&ref=612345678908&time=00:00'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Added'
+      SHARE_URL: ${SHARE_URL}
+# The window goes, as when another app opens one over it: the sheet is not told.
+- pressKey: Home
+- extendedWaitUntil:
+    notVisible:
+      id: 'screenshot-sheet'
+    timeout: 10000
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-gpay-person.png
+      TITLE: 'Check and add'
+      COLD: 'true'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹1,375, Meenakshi Sundaram'
+- takeScreenshot: 'shared-unanswered'
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-gpay-person.png
+      TITLE: 'Added'
+      SHARE_URL: ${SHARE_URL}
+- tapOn: 'Undo'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

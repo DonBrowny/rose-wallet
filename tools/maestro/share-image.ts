@@ -38,13 +38,43 @@ export function shareCommand(uri: string): string {
 const OWN_FILE = 'rose-own-image.png'
 const USER_PREFIX: Record<OwnFile, string> = { plain: '', user: '0@', 'encoded-user': '0%40' }
 
-/** The intent of an app that names a file of Rose. It has no right to that file, so it can give none. */
-export function shareOwnFileCommand(form: OwnFile): string {
-  const uri = `content://${USER_PREFIX[form]}${APP_ID}.FileSystemFileProvider/cached_expo_files/${OWN_FILE}`
+/** The address of that image, by Rose's own provider. */
+export function ownFileUri(form: OwnFile): string {
+  return `content://${USER_PREFIX[form]}${APP_ID}.FileSystemFileProvider/cached_expo_files/${OWN_FILE}`
+}
+
+/** The intent of an app that names an image it may not read itself, so it can give no right to it. */
+export function shareWithoutRightCommand(uri: string): string {
   return (
     `am start -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM ${deviceShellQuote(uri)} ` +
     `-n ${SHARE_ACTIVITY}`
   )
+}
+
+const MMS = 'content://mms'
+/** The subject of the runner's messages, to find them again. */
+const MMS_SUBJECT = 'rose-wallet-test'
+
+/** Puts the image in a message of its own, as one that came with it. Only an emulator's shell may write one. */
+function putInMessage(serial: string, file: string): string {
+  const shell = (command: string, input?: Buffer) => adb(serial, ['shell', command], input)
+  const idOf = (rows: string) => {
+    const id = /_id=(\d+)/.exec(rows)?.[1]
+    if (!id) throw new Error('Android kept no message for the picture.')
+    return id
+  }
+  shell('cmd appops set com.android.shell WRITE_SMS allow')
+  shell(`content insert --uri ${MMS} --bind msg_box:i:1 --bind m_type:i:132 --bind sub:s:${MMS_SUBJECT}`)
+  const message = idOf(shell(`content query --uri ${MMS} --projection _id --where "sub='${MMS_SUBJECT}'"`))
+  shell(`content insert --uri ${MMS}/${message}/part --bind ct:s:image/png --bind name:s:rose.png`)
+  const uri = `${MMS}/part/${idOf(shell(`content query --uri ${MMS}/${message}/part --projection _id`))}`
+  shell(`content write --uri ${uri}`, fs.readFileSync(file))
+  return uri
+}
+
+function removeMessages(serial: string): void {
+  adb(serial, ['shell', `content delete --uri ${MMS} --where "sub='${MMS_SUBJECT}'"`])
+  adb(serial, ['shell', 'cmd appops set com.android.shell WRITE_SMS default'])
 }
 
 /** The package of the activity in front, from `dumpsys activity activities`. */
@@ -208,9 +238,10 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
   const picture = path.join(workDir, `${SCREEN}.png`)
   /** The other app, before the first share over it. */
   let before: Buffer | undefined
+  let hasMessage = false
 
   async function share(file: string, options: ShareOptions) {
-    const { cold, updatedFrom, extraMegabytes, isDamaged, asFile, ownFile, backAtOnce } = options
+    const { cold, updatedFrom, extraMegabytes, isDamaged, asFile, ownFile, inMessage, backAtOnce } = options
     let source = file === SCREEN ? picture : path.join(imagesDir, file)
     let name = path.basename(source)
     if (extraMegabytes || isDamaged) {
@@ -224,7 +255,11 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
     if (updatedFrom) leaveUpdated(serial, seed, updatedFrom)
     else if (cold) stopApp(serial)
     if (ownFile) runAs(serial, `cat > cache/${OWN_FILE}`, fs.readFileSync(source))
-    const command = ownFile ? shareOwnFileCommand(ownFile) : shareCommand(asFile ? `file://${FOLDER}/${name}` : uri)
+    if (inMessage) hasMessage = true
+    const notTheirs = ownFile ? ownFileUri(ownFile) : inMessage ? putInMessage(serial, source) : null
+    const command = notTheirs
+      ? shareWithoutRightCommand(notTheirs)
+      : shareCommand(asFile ? `file://${FOLDER}/${name}` : uri)
     adb(serial, ['shell', backAtOnce ? `${command}; input keyevent BACK` : command])
   }
 
@@ -243,6 +278,7 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
       adb(serial, ['shell', `content delete --uri ${IMAGES} --where "_data LIKE '%/rose-wallet-test/%'"`])
       adb(serial, ['shell', `rm -rf ${FOLDER}`])
       runAs(serial, `rm -f cache/${OWN_FILE}`)
+      if (hasMessage) removeMessages(serial)
     },
   }
 }

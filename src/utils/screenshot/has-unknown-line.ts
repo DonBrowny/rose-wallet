@@ -34,8 +34,8 @@ export function hasUnknownLine(lines: readonly ImageLine[], app: ScreenshotApp, 
   if (start < 0 || end < start) return true
   const arrival = arrivalIn(lines)
   return lines.slice(start + 1, end).some((line) => {
-    // An icon can be read as a letter.
-    const isIcon = line.text.length <= 2
+    // An icon can be read as a letter. Two can be a word: "No".
+    const isIcon = line.text.length === 1
     return !isIcon && !known.includes(line) && !arrival.includes(line) && !own.test(phraseOf(line))
   })
 }

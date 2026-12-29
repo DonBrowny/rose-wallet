@@ -7,6 +7,7 @@ name: Home sheets looks
 tags:
   - visual
 ---
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-addexpensesheet--open in light
@@ -110,26 +111,5 @@ tags:
     label: organisms-addexpensesheet--waiting in extraDark
     env:
       STORY: organisms-addexpensesheet--waiting
-      THEME: extraDark
-      CROP: add-expense-sheet
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-addexpensesheet--share-tip in light
-    env:
-      STORY: organisms-addexpensesheet--share-tip
-      THEME: light
-      CROP: add-expense-sheet
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-addexpensesheet--share-tip in dark
-    env:
-      STORY: organisms-addexpensesheet--share-tip
-      THEME: dark
-      CROP: add-expense-sheet
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-addexpensesheet--share-tip in extraDark
-    env:
-      STORY: organisms-addexpensesheet--share-tip
       THEME: extraDark
       CROP: add-expense-sheet

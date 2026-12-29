@@ -1,6 +1,6 @@
 # Screen test of what Rose doesn't open (#216): a file that is no image, one over 20 MB, one that is named by its path
-# and not by a content provider, and an image of Rose's own that another app names, in the three ways Android would
-# understand. Each says so, and nothing of it is kept.
+# and not by a content provider, and images that Rose may read and the sender may not: one of Rose's own, named in the
+# three ways Android would understand, and one in the phone's messages. Each says so, and nothing of it is kept.
 #
 #   pnpm test:screens share-not-opened
 #
@@ -154,6 +154,32 @@ tags:
       DO: share
       FILE: plain-image.png
       OWN_FILE: 'encoded-user'
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible:
+      id: 'share-entry-not-opened'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 0}
+- tapOn: 'Close'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+# A picture in the phone's messages, which Rose may read (READ_SMS) and the sender may not.
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: plain-image.png
+      IN_MESSAGE: 'true'
       SHARE_URL: ${SHARE_URL}
 - extendedWaitUntil:
     visible:

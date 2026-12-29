@@ -1,6 +1,8 @@
 # Smoke test of a release build (#99): no Metro, and no INTERNET permission in a beta or production build.
 # From a fresh install it goes through onboarding (the slider's gestures, the bundled fonts), reads the
-# phone's messages into message formats, and imports a statement through the system file picker.
+# phone's messages into message formats, imports a statement through the system file picker, and shares a payment
+# screenshot from Android's Files app through the share drawer (#222): it is read, added and kept, as in no other build
+# (R8 once stripped what ML Kit needs).
 #
 # Not run by `pnpm test:screens`. Before it, on the Pixel_9:
 #   1. build and install the release APK:
@@ -10,10 +12,12 @@
 #      senders like AD-HDFCBK-S):
 #        adb emu sms send AD-HDFCBK-S 'Amt Sent Rs.120.00 From HDFC Bank A/C *0000 To DEMO SHOP On 15-12 Ref 000000000001 Not You? Call 00000000000/SMS BLOCK UPI to 0000000000'
 #      (twice more with other amounts and payees)
-#   3. push a statement with invented data, in the SBI layout (Date, Details, Debit, Credit), as invented-statement.csv:
-#        adb push invented-statement.csv /sdcard/Download/
+#   3. push a statement with invented data as invented-statement.csv:
+#        adb push .maestro/files/statements/rose-test-normal.csv /sdcard/Download/invented-statement.csv
+#   4. push a made-up receipt beside it:
+#        adb push .maestro/files/screenshots/rose-test-bhim-person.png /sdcard/Download/
 # Then: MAESTRO_CLI_NO_ANALYTICS=1 maestro test .maestro/release/smoke.yaml
-# Afterwards, prebuild again without EAS_BUILD_PROFILE (npx expo prebuild --platform android --clean) before
+# Afterwards, delete both files from the phone's Downloads, and prebuild again without EAS_BUILD_PROFILE (npx expo prebuild --platform android --clean) before
 # `pnpm android`: it reuses android/, and a development build without INTERNET can't reach Metro.
 appId: com.rosewallet.app
 name: Release build smoke test
@@ -55,10 +59,7 @@ tags:
 
 # SMS reading: the phone's bank messages are grouped into formats.
 - openLink: 'rosewallet:///patterns'
-- extendedWaitUntil:
-    visible:
-      id: 'formats-summary'
-    timeout: 60000
+- runFlow: ../screens/_scan-formats.yaml
 - assertVisible: '[1-9]\d* messages? grouped into [1-9]\d* formats?.*'
 - takeScreenshot: release-smoke-3-formats
 - back
@@ -74,10 +75,11 @@ tags:
       - tapOn: 'Downloads'
 - tapOn: 'invented-statement.csv'
 - extendedWaitUntil:
-    visible: 'Import'
+    visible:
+      id: 'import-step-before'
     timeout: 30000
 - takeScreenshot: release-smoke-4-summary
-- tapOn: 'Import'
+- tapOn: 'Import 6'
 - extendedWaitUntil:
     visible: 'New merchants'
     timeout: 30000
@@ -88,6 +90,70 @@ tags:
     visible: 'Statement imported'
     timeout: 30000
 - assertVisible:
-    id: 'done-added'
-    text: '[1-9]\d*'
+    id: 'import-done-counts'
 - takeScreenshot: release-smoke-5-imported
+- tapOn: 'Done'
+
+# A payment screenshot, as a user shares one: from another app, picking Rose in Android's share drawer.
+- launchApp:
+    appId: com.google.android.documentsui
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Show roots'
+    timeout: 20000
+- runFlow:
+    when:
+      notVisible: 'rose-test-bhim-person.png'
+    commands:
+      - tapOn: 'Show roots'
+      - tapOn: 'Downloads'
+      - scrollUntilVisible:
+          element: 'rose-test-bhim-person.png'
+- longPressOn: 'rose-test-bhim-person.png'
+- tapOn: 'Share'
+- scrollUntilVisible:
+    element: 'Rose Wallet'
+- tapOn: 'Rose Wallet'
+- extendedWaitUntil:
+    visible: 'Check and add'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹315, Raghunathan'
+- takeScreenshot: release-smoke-6-share
+- tapOn: 'Add'
+- extendedWaitUntil:
+    visible: 'Added'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Read from this screenshot: Raghunathan, ₹315, .*Kept encrypted on this phone'
+- tapOn: 'Done'
+- extendedWaitUntil:
+    notVisible:
+      id: 'screenshot-sheet'
+    timeout: 10000
+# The app that shared is in front again.
+- assertVisible: '.*rose-test-bhim-person.png.*|.*selected.*|.*Downloads.*'
+# In Rose, with its screenshot, in the month of the receipt: 17 Nov 2026 (months count from 0).
+- openLink: 'rosewallet:///expenses?year=2026&month=10'
+- scrollUntilVisible:
+    element: 'Raghunathan, ₹315, Read from screenshot, .*'
+    timeout: 60000
+- tapOn: 'Raghunathan, ₹315, Read from screenshot, .*'
+- extendedWaitUntil:
+    visible: 'Read from this screenshot: Raghunathan, ₹315, .*'
+    timeout: 30000
+- takeScreenshot: release-smoke-7-expense
+
+# No screen for development is in a release build.
+- openLink: 'rosewallet:///dev/receipt?app=bhim'
+- extendedWaitUntil:
+    notVisible: 'Read from this screenshot: .*'
+    timeout: 15000
+- assertNotVisible:
+    id: 'receipt:bhim'
+- assertNotVisible:
+    id: 'receipt-problem'

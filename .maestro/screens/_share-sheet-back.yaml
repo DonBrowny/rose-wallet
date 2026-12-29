@@ -1,0 +1,19 @@
+# From "Check and add" or the categories over it: closes the categories when they are open, and sees the sheet.
+appId: com.rosewallet.app
+name: The share sheet is back
+---
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible: 'Choose a category'
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: 'Check and add'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: 'Choose a category'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000

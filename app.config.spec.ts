@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'fs'
-import config, { blockedPermissions, isInShareDrawer } from './app.config'
+import config, { blockedPermissions } from './app.config'
 import eas from './eas.json'
 import { themes } from './src/theme/themes'
 
@@ -64,22 +64,12 @@ describe('app config', () => {
 })
 
 describe('share drawer', () => {
-  it.each(Object.keys(eas.submit))('has no Rose in %s, which goes to the Play Store', (profile) => {
-    expect(isInShareDrawer(profile)).toBe(false)
-  })
-
-  it.each([undefined, 'development', 'preview'])('has Rose in %s', (profile) => {
-    expect(isInShareDrawer(profile)).toBe(true)
-  })
-
   const plugins = (loaded: typeof config) => (loaded.plugins ?? []).map((entry) => [entry].flat()[0])
   const RoseShare = './modules/rose-share/app.plugin.js'
 
   // Without the plugin a build has no share activity (modules/rose-share/app.plugin.spec.ts).
-  it('comes with the plugin, which a beta and a production build do not load', () => {
-    expect(plugins(loadConfig(undefined))).toContain(RoseShare)
-    expect(plugins(loadConfig('beta'))).not.toContain(RoseShare)
-    expect(plugins(loadConfig('production'))).not.toContain(RoseShare)
+  it.each([undefined, ...Object.keys(eas.build)])('has Rose in every build: %s', (profile) => {
+    expect(plugins(loadConfig(profile))).toContain(RoseShare)
   })
 
   it('has the scrim of every theme, as Android writes a colour', () => {

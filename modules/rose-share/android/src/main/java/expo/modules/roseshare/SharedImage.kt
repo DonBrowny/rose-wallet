@@ -3,6 +3,7 @@ package expo.modules.roseshare
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
@@ -74,8 +75,8 @@ internal class SharedImage(private val context: Context, intent: Intent) {
 }
 
 /**
- * Only a `content://` image of another app. Rose reads a `file://` address, and one of its own file providers, with its
- * own rights: with those a sender could name a file of Rose that it may not read itself.
+ * Only a `content://` image that the sender may read itself. Rose reads a `file://` address with its own rights, and an
+ * address of some providers too: a sender could name an image there that it may not open.
  */
 private fun sharedImageUri(context: Context, intent: Intent): Uri? {
   if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("image/") != true) return null
@@ -86,16 +87,25 @@ private fun sharedImageUri(context: Context, intent: Intent): Uri? {
     Log.w(TAG, "The share could not be read: ${e.javaClass.simpleName}")
     null
   }
-  return uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT && !isOfRose(context, it) }
+  return uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT && !isReadByRight(context, it) }
 }
 
 /**
- * Whether Rose's own provider would answer. Android takes what is before the last "@" for a user of the phone, and looks
- * up the rest, after it has decoded the address: so this does the same. `Uri.getHost()` would miss an encoded "@".
+ * Whether Rose could read the address without a right from the sender: its own provider answers, or one that asks for a
+ * permission Rose holds. With READ_SMS that is every picture in the phone's messages (`content://mms/part/7`).
+ *
+ * Android takes what is before the last "@" of the authority for a user of the phone, and looks up the rest, after it has
+ * decoded the address: so this does the same. `Uri.getHost()` would miss an encoded "@".
  */
-private fun isOfRose(context: Context, uri: Uri): Boolean {
+private fun isReadByRight(context: Context, uri: Uri): Boolean {
   val authority = uri.authority?.substringAfterLast('@') ?: return false
-  return context.packageManager.resolveContentProvider(authority, 0)?.packageName == context.packageName
+  val provider = context.packageManager.resolveContentProvider(authority, PackageManager.GET_URI_PERMISSION_PATTERNS)
+    ?: return false
+  if (provider.packageName == context.packageName) return true
+  // A provider can ask for another permission for a part of its addresses.
+  val forPath = provider.pathPermissions.orEmpty().filter { it.match(uri.path) }.map { it.readPermission }
+  return (forPath + provider.readPermission).filterNotNull()
+    .any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 }
 
 /** False when it is larger than Rose takes. The size a provider tells need not be true, so the bytes are counted. */

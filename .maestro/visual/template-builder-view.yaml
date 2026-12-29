@@ -115,6 +115,9 @@ tags:
       STORY: organisms-templatebuilderview--header-long
       THEME: extraDark
       CROP: builder-frame
+# A fresh app every 15 pictures: each story link leaves memory behind, and without any the emulator ends the launcher,
+# which moves what sits at the foot of the screen (#225, #232).
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-templatebuilderview--header-narrow in light
@@ -220,6 +223,7 @@ tags:
       STORY: organisms-templatebuilderview--date-format
       THEME: extraDark
       CROP: builder-frame
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-templatebuilderview--date-format-answered in light
@@ -325,6 +329,7 @@ tags:
       STORY: organisms-templatebuilderview--eight-columns
       THEME: extraDark
       CROP: builder-frame
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-templatebuilderview--eight-columns-header in light
@@ -430,6 +435,7 @@ tags:
       STORY: organisms-templatebuilderview--preview-saving
       THEME: extraDark
       CROP: builder-frame
+- runFlow: ../common/restart-app.yaml
 - runFlow:
     file: _check-story.yaml
     label: organisms-templatebuilderview--preview-warnings in light

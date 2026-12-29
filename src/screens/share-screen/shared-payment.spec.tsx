@@ -27,6 +27,7 @@ import { act, configure, fireEvent, render, screen, waitFor } from '@testing-lib
 import { readFileSync } from 'fs'
 import { AppState } from 'react-native'
 import { ShareScreen } from './share-screen'
+import { UNANSWERED_FOR } from './untouched-sheet'
 
 // A shared image, from its text to what is in the database, through the sheet. Replaced are the phone's parts only: the
 // text reader, whose readings are those of the made-up receipts, and the window.
@@ -375,12 +376,16 @@ describe('Rose does nothing by itself', () => {
     await act(async () => shareAgain())
   }
   const count = async () => (await everything()).stats.count
-
-  it('in a sheet that took the place of one nobody touched, however often', async () => {
+  /** Rose is sure of SURE_TOO as well: three expenses more. */
+  async function knowBookHouse() {
     await local.db.insert(merchants).values({ id: 2, name: 'Sunrise Paper Book House' })
     await local.db
       .insert(transactions)
       .values([4, 5, 6].map((id) => expense({ id, merchantId: 2, amount: id, occurredAt: old(id) })))
+  }
+
+  it('in a sheet that took the place of one nobody touched, however often', async () => {
+    await knowBookHouse()
     await shareImage(SURE, 'Added')
     expect(await count()).toBe(7)
     for (const id of ['second', 'third']) {
@@ -431,6 +436,65 @@ describe('Rose does nothing by itself', () => {
     await act(async () => goBack())
     await shares('second')
     await sheetSays('Added')
+  })
+
+  describe('after it did, and the window went before the user said anything', () => {
+    const realNow = Date.now
+    const minutesLater = (minutes: number) =>
+      jest.spyOn(Date, 'now').mockImplementation(() => realNow() + minutes * 60_000)
+    beforeEach(knowBookHouse)
+
+    it.each([
+      ['added the payment', async () => {}, 'Added', 8],
+      [
+        'gave an expense its screenshot',
+        () => local.db.insert(transactions).values(expense({ id: 9, source: 'sms', refNumber: SURE_REFERENCE })),
+        'Already in Rose',
+        8,
+      ],
+    ])('when it %s: for some minutes, also in a new process', async (_, prepare, title, after) => {
+      await prepare()
+      await shareImage(SURE, title)
+      await screen.unmount()
+
+      await shareImage(SURE_TOO, 'Check and add')
+      await settle()
+      expect(await count()).toBe(after - 1)
+      // One tap, and the user has been here.
+      await press('Add')
+      await sheetSays('Added')
+      expect(await count()).toBe(after)
+      expect(storage.getNumber(MMKV_KEYS.SHARE.UNANSWERED_AT)).toBeUndefined()
+    })
+
+    it('and then does again', async () => {
+      await shareImage(SURE, 'Added')
+      await screen.unmount()
+      minutesLater(UNANSWERED_FOR / 60_000 - 1)
+      await shareImage(SURE_TOO, 'Check and add')
+      await screen.unmount()
+      minutesLater(UNANSWERED_FOR / 60_000 + 1)
+      await shareImage(SURE_TOO, 'Added')
+    })
+
+    it.each([
+      ['Done', () => press('Done')],
+      ['Undo', () => press('Undo')],
+      ['Back', () => act(async () => goBack())],
+      ['Change', () => press('Category, Food, Your usual for this merchant')],
+    ])('but not when the user tapped %s', async (_, answer) => {
+      await shareImage(SURE, 'Added')
+      await answer()
+      await settle()
+      await screen.unmount()
+      await shareImage(SURE_TOO, 'Added')
+    })
+
+    it('nor when it had only asked', async () => {
+      await shareImage(UNSURE, 'Check and add')
+      await screen.unmount()
+      await shareImage(SURE, 'Added')
+    })
   })
 
   it('while something covers the window', async () => {
@@ -723,10 +787,7 @@ it('Back closes the categories first, then the sheet', async () => {
   expect(await screen.findByText('Choose a category')).toBeTruthy()
   // One sheet at a time.
   expect(screen.queryByText('Check and add')).toBeNull()
-  // At once, this sheet is still on its way down: nothing happens.
-  await act(async () => goBack())
-  expect(screen.getByText('Choose a category')).toBeTruthy()
-  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 450)))
+  // Also at once, while the other sheet is still on its way down: BottomSheet brings that one back.
   await act(async () => goBack())
   expect(screen.queryByText('Choose a category')).toBeNull()
   expect(screen.getByRole('header', { name: 'Check and add' })).toBeTruthy()

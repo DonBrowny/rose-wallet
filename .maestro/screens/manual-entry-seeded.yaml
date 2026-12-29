@@ -19,10 +19,10 @@ tags:
 # The add sheet opens it. There is no amount yet, so Save is off.
 - tapOn:
     id: 'home-add'
-# No build tells of sharing a screenshot before it works (#222).
 - assertVisible: 'Import a statement, .*'
-- assertNotVisible:
+- assertVisible:
     id: 'add-expense-share-tip'
+    text: 'Paid by UPI\? Tap Share on the payment in your UPI app, then pick Rose Wallet\.'
 - tapOn: 'Type it in'
 - assertVisible: 'New expense'
 - assertVisible:

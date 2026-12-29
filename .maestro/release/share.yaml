@@ -2,9 +2,7 @@
 # which once failed in a release build only (R8 stripped what ML Kit needs), added with its screenshot, and taken back.
 #
 # Not run by `pnpm test:screens`. Before it, on the Pixel_9:
-#   1. build and install a release APK without a store profile (they leave the share activity out until #222):
-#        npx expo prebuild --platform android --clean
-#        cd android && ./gradlew :app:assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
+#   1. build and install the release APK, as smoke.yaml says (EAS_BUILD_PROFILE=beta, as in the store).
 #   2. set Rose up: MAESTRO_CLI_NO_ANALYTICS=1 maestro test .maestro/release/_onboard.yaml
 #   3. put a made-up receipt among the phone's pictures, find its id, open another app, and share the image with Rose:
 #        adb push .maestro/files/screenshots/rose-test-bhim-person.png /sdcard/Pictures/

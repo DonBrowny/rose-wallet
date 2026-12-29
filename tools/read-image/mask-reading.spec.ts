@@ -1,5 +1,6 @@
+import { readFileSync } from 'fs'
 import { writtenAmount, writtenLine, writtenReading } from '@/test-utils/written-reading'
-import type { ImageLine, ReadImage } from '@/types/read-image'
+import type { ImageBox, ImageLine, ReadImage } from '@/types/read-image'
 import { findAmount } from '@/utils/screenshot/find-amount'
 import { checkLaidOutAgain, maskReading, type MaskedLine, type MaskList } from './mask-reading'
 
@@ -105,12 +106,44 @@ describe('maskReading', () => {
     expect(() => maskReading(READING, { ...LIST, lines })).toThrow('Line 3 is not in the list.')
   })
 
+  it.each(['To Asha Verma', 'O12345678901'])('refuses to keep "%s", which is no label of the apps', (text) => {
+    const line = READING.lines.findIndex((each) => each.text === text) + 1
+    expect(() => maskReading(READING, { ...LIST, keep: [...LIST.keep, text] })).toThrow(
+      `Line ${line} is to stay, and has a word that is not the app’s own.`
+    )
+    expect(() => maskReading(READING, { ...LIST, words: ['to', text] })).toThrow('Word 2 of the list')
+  })
+
   it.each(['Payment to Ravi Verma completed', 'Payment to VERONA completed', 'Payment to Natasha completed'])(
     'refuses "%s": a part of the value is in it',
     (text) => {
       expect(() => maskReading(READING, withLine({ text }))).toThrow('A part of line 3 stayed as it is.')
     }
   )
+})
+
+it('lets the labels of a receipt stay, and none of its values', () => {
+  const file = 'tools/read-image/readings/masked/gpay-person.json'
+  const { lines, ...image }: ReadImage = JSON.parse(readFileSync(file, 'utf8'))
+  const stays = (line: ImageLine) => {
+    try {
+      return maskReading({ ...image, lines: [line] }, { keep: [line.text], words: [], lines: {} }).lines[0] === line
+    } catch {
+      return false
+    }
+  }
+
+  expect(lines.filter(stays).map(({ text }) => text)).toEqual([
+    'L',
+    'Pay again',
+    'Completed',
+    'UPI reference number',
+    'Google transaction ID',
+    'POWERED BY',
+    'UFI»',
+    'UNIFIED PAYMENTS INTERFACE',
+    'Google Pay',
+  ])
 })
 
 describe('checkLaidOutAgain', () => {
@@ -147,6 +180,14 @@ describe('checkLaidOutAgain', () => {
         ['To']
       )
     ).toThrow(error)
+  })
+
+  it('fails for its boxes when they were only made larger', () => {
+    const [to, name] = change((i) => ({ confidence: i / 10 })).words
+    const larger = (box: ImageBox) => ({ ...box, width: Math.round(box.width * 1.5), height: box.height * 1.5 })
+    const characters = name.characters.map((each) => ({ ...each, box: larger(each.box) }))
+    const made = { ...real, words: [to, { ...name, box: larger(name.box), characters }] }
+    expect(() => checkLaidOutAgain(made, real, ['To'])).toThrow('A value kept its boxes.')
   })
 
   it('takes others, and the app’s own words as they are', () => {

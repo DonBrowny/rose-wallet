@@ -10,7 +10,9 @@ describe('OnboardingPrivacyView', () => {
     await render(<AsksForSms />)
 
     expect(screen.getByRole('header', { name: 'Nothing\nleaves this\nphone.' })).toBeTruthy()
-    expect(screen.getByText(/Messages are read on this phone\. Their text is stored encrypted/)).toBeTruthy()
+    expect(
+      screen.getByText(/Messages and payment screenshots are read on this phone and stored encrypted\./)
+    ).toBeTruthy()
     expect(screen.getByText(/Export it as a CSV file or delete it at any moment\./)).toBeTruthy()
     expect(screen.getByText('No internet permission requested')).toBeTruthy()
     expect(screen.getByText('No analytics, no crash reporting, no ads')).toBeTruthy()

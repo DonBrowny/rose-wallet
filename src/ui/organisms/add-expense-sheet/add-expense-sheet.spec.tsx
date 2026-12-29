@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { AddExpenseSheet } from './add-expense-sheet'
 import * as stories from './add-expense-sheet.stories'
 
-const { Playground, Open, Waiting, ShareTip } = composeStories(stories)
+const { Playground, Open, Waiting } = composeStories(stories)
 
 describe('AddExpenseSheet', () => {
   it('calls the handler of the option pressed', async () => {
@@ -46,11 +46,8 @@ describe('AddExpenseSheet', () => {
     expect(screen.getByRole('button', { name: 'Scan SMS, 3 waiting for review' })).toBeTruthy()
   })
 
-  it('tells of sharing a payment screenshot only when it is asked to, and not as a button', async () => {
+  it('tells of sharing a payment screenshot, and not as a button', async () => {
     await render(<Open />)
-    expect(screen.queryByTestId('add-expense-share-tip')).toBeNull()
-
-    await screen.rerender(<ShareTip />)
     const tip = 'Paid by UPI? Tap Share on the payment in your UPI app, then pick Rose Wallet.'
     expect(talkBackStops(screen.container).at(-1)).toMatchObject({ name: tip, role: undefined, isPressable: false })
     expect(screen.getAllByRole('button').filter(({ props }) => /UPI/.test(props.accessibilityLabel))).toEqual([])

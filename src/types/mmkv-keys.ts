@@ -26,6 +26,10 @@ export const MMKV_KEYS = {
     BANNER_DISMISSED_AT: 'sms.banner_dismissed_at',
     BANNER_DISMISS_COUNT: 'sms.banner_dismiss_count',
   },
+  SHARE: {
+    /** When Rose last added or changed something for a shared image that nobody answered, in ms (untouched-sheet). */
+    UNANSWERED_AT: 'share.unanswered_at',
+  },
   PATTERNS: {
     /** Up to when messages were read for message formats, in ms. */
     LAST_SCANNED_AT: 'patterns.last_scanned_at',

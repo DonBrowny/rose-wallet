@@ -3,10 +3,11 @@ import { inflateSync } from 'zlib'
 import {
   frontPackage,
   isSeenBehind,
+  ownFileUri,
   pngWithoutTop,
   recentsOfRose,
   shareCommand,
-  shareOwnFileCommand,
+  shareWithoutRightCommand,
 } from './share-image'
 
 const MODULE = 'modules/rose-share/android/src/main/java/expo/modules/roseshare'
@@ -20,13 +21,15 @@ it('shares as an app does: one image, by its address, with the right to read it'
   expect(command).toMatch(/-n com\.rosewallet\.app\/expo\.modules\.roseshare\.ShareActivity$/)
 })
 
-it('names a file of Rose as a sender without a right to it would, in each form Android understands', () => {
+it('names an image as a sender without a right to it would, one of Rose in each form Android understands', () => {
   const provider = 'com.rosewallet.app.FileSystemFileProvider/cached_expo_files/'
 
-  expect(shareOwnFileCommand('plain')).toContain(`content://${provider}`)
-  expect(shareOwnFileCommand('user')).toContain(`content://0@${provider}`)
-  expect(shareOwnFileCommand('encoded-user')).toContain(`content://0%40${provider}`)
-  expect(shareOwnFileCommand('plain')).not.toContain('--grant-read-uri-permission')
+  expect(ownFileUri('plain')).toContain(`content://${provider}`)
+  expect(ownFileUri('user')).toContain(`content://0@${provider}`)
+  expect(ownFileUri('encoded-user')).toContain(`content://0%40${provider}`)
+  const command = shareWithoutRightCommand('content://mms/part/7')
+  expect(command).toMatch(/--eu android\.intent\.extra\.STREAM '?content:\/\/mms\/part\/7'? /)
+  expect(command).not.toContain('--grant-read-uri-permission')
 })
 
 it('reads the app in front', () => {
