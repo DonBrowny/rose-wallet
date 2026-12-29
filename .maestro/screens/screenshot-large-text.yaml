@@ -61,6 +61,38 @@ tags:
 - runFlow:
     file: ../common/show-story.yaml
     env:
+      STORY: organisms-screenshotsheet--added-name-offer-long
+      THEME: light
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'screenshot-undo'
+- assertVisible:
+    id: 'screenshot-done'
+- takeScreenshot: 'screenshot-large-text-name-offer'
+- swipe:
+    from:
+      id: 'screenshot-sheet'
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-name-offer'
+- assertVisible:
+    id: 'screenshot-remember-name'
+- assertVisible:
+    id: 'screenshot-undo'
+- assertVisible:
+    id: 'screenshot-done'
+- takeScreenshot: 'screenshot-large-text-name-offer-end'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
       STORY: organisms-screenshotsheet--check-long
       THEME: light
 - extendedWaitUntil:

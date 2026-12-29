@@ -1,0 +1,36 @@
+# Shares the picture of a receipt to Demo Retail, and adds it as Demo Grocer.
+appId: com.rosewallet.app
+name: Add a shared payment under another name
+# SHARE_URL comes from runFlow's env.
+---
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible:
+    id: 'screenshot-merchant'
+    text: 'Demo Retail'
+# In the middle of the field, which is after the end of the name.
+- tapOn:
+    id: 'screenshot-merchant'
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 20
+- inputText: 'Demo Grocer'
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-merchant'
+    text: 'Demo Grocer'
+- tapOn: 'Add'
+- extendedWaitUntil:
+    visible: 'Added'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-merchant-name'
+    text: 'Demo Grocer'

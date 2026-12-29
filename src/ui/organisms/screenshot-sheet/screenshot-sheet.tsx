@@ -1,6 +1,7 @@
 import { useScreenReaderEnabled } from '@/hooks/use-screen-reader-enabled'
 import { useTapPause } from '@/hooks/use-tap-pause'
 import type { ReadScreenshot } from '@/types/screenshot'
+import { Button } from '@/ui/atoms/button/button'
 import { IconButton } from '@/ui/atoms/icon-button/icon-button'
 import { SkeletonBlock } from '@/ui/atoms/skeleton-block/skeleton-block'
 import { Surface } from '@/ui/atoms/surface/surface'
@@ -25,6 +26,7 @@ import { View } from 'react-native'
 import type {
   AlreadyInRoseState,
   NothingToAddState,
+  ScreenshotNameOffer,
   ScreenshotSheetCategory,
   ScreenshotSheetState,
 } from './screenshot-sheet-state'
@@ -57,6 +59,8 @@ export interface ScreenshotSheetProps {
   onSameExpense: () => void
   onAddAsNew: () => void
   onAddAnyway: () => void
+  /** Yes to the name offer under Added. */
+  onRememberName: () => void
   /** For stories: the amount does not take the focus, so no keyboard opens and no cursor blinks. */
   testOnly_noKeyboard?: boolean
 }
@@ -136,6 +140,10 @@ export function ScreenshotSheet({ visible, state, onClose, ...rest }: Screenshot
         // The keyboard would take TalkBack to the field before it has read the question.
         canFocusUnasked={canFocus && !isScreenReaderEnabled}
         {...rest}
+        // It comes where the finger may still be from Add, once the keyboard has closed.
+        onRememberName={() => {
+          if (isSettled()) rest.onRememberName()
+        }}
       />
     </BottomSheet>
   )
@@ -228,6 +236,13 @@ function SheetBody({ state, canFocus, canFocusUnasked, ...on }: SheetBodyProps) 
             category={state.category}
             onPress={on.onOpenCategories}
           />
+          {state.nameOffer ? (
+            <NameOffer
+              {...state.nameOffer}
+              disabled={on.isSaving}
+              onYes={on.onRememberName}
+            />
+          ) : null}
           <ReadPart
             {...state.screenshot}
             footnote={KEPT}
@@ -464,6 +479,47 @@ function Category({ category, onPress }: { category: ScreenshotSheetCategory | n
       onPress={onPress}
       style={styles.category}
     />
+  )
+}
+
+const NAME_OFFER: Record<ScreenshotNameOffer['status'], (merchant: string, readName: string) => string> = {
+  open: (merchant, readName) => `Always use ${merchant} for ${readName}?`,
+  remembered: (merchant, readName) => `Rose now uses ${merchant} for ${readName}.`,
+  changed: (_, readName) => `Rose didn’t remember ${readName}. Your merchants have changed meanwhile.`,
+}
+
+/** One quiet line, which can be left alone. TalkBack says the answer to Yes, whose button is gone then. */
+function NameOffer({
+  merchant,
+  readName,
+  status,
+  disabled,
+  onYes,
+}: ScreenshotNameOffer & { disabled?: boolean; onYes: () => void }) {
+  return (
+    <View style={styles.offer}>
+      <Text
+        testID='screenshot-name-offer'
+        variant='caption'
+        tone='muted'
+        paragraph
+        accessibilityLiveRegion='polite'
+        style={styles.offerText}
+      >
+        {NAME_OFFER[status](merchant, readName)}
+      </Text>
+      {status === 'open' ? (
+        <Button
+          testID='screenshot-remember-name'
+          kind='secondary'
+          size='sm'
+          label='Yes'
+          accessibilityLabel={`Yes, always use ${merchant}`}
+          disabled={disabled}
+          onPress={onYes}
+        />
+      ) : null}
+    </View>
   )
 }
 
