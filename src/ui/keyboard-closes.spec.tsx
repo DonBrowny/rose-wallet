@@ -1,6 +1,6 @@
 import { androidKeyboard, sessionEnd } from '@/test-utils/android-keyboard'
 import { composeStories } from '@storybook/react'
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardSessionEnd } from './atoms/text-field/keyboard-session'
@@ -13,6 +13,8 @@ import * as recategoriseStories from './organisms/recategorise-sheet/recategoris
 import * as renameStories from './organisms/rename-merchant-sheet/rename-merchant-sheet.stories'
 import * as screenshotStories from './organisms/screenshot-sheet/screenshot-sheet.stories'
 import * as builderStories from './organisms/template-builder-view/template-builder-view.stories'
+
+jest.mock('./atoms/text-field/blur-now')
 
 // Every place of the app that takes a field away while the user can be typing in it (#240). The keyboard closes there,
 // also when the field is gone from the screen before React Native's blur arrives. A new place belongs here too.
@@ -113,13 +115,7 @@ const PLACES: Record<string, Place> = {
   },
 }
 
-// Microtasks stay real: they belong to the task that queued them.
-beforeEach(() => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] }))
-
-afterEach(async () => {
-  await act(() => jest.runOnlyPendingTimers())
-  jest.useRealTimers()
-})
+afterEach(() => jest.restoreAllMocks())
 
 it.each(Object.entries(PLACES))('%s: the keyboard closes', async (_, { shown, open, field, leave }) => {
   await render(<App>{shown}</App>)

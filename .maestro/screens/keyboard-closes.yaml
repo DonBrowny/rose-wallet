@@ -1,6 +1,7 @@
 # Screen test of the keyboard when a text field that has the focus is removed (#240). The story takes the field away in a
-# long JavaScript task while something moves, so the phone draws the screen without the field before React Native's blur
-# arrives. That blur then hides nothing, and the keyboard stayed open with no field to type into. It closes each time.
+# long JavaScript task, right after another update and while something changes its size. So the phone often draws the
+# screen without the field before React Native's blur arrives. That blur hides nothing, and the keyboard stayed open with
+# no field to type into: in about one round of three. It has to close in each.
 #
 #   pnpm test:screens keyboard-closes
 #

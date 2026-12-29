@@ -1,8 +1,9 @@
 import { useIsScreenFocused } from '@/hooks/use-is-screen-focused'
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
-import { TextInput, View } from 'react-native'
-import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
+import { TextInput, View, type HostInstance } from 'react-native'
+import { useAnimatedRef } from 'react-native-reanimated'
 import { create } from 'zustand'
+import { blurNow, readyToBlur } from './blur-now'
 import { styles } from './keyboard-session.styles'
 
 // The text input the keyboard app is connected to, or is about to be. A blur does not end that, on Android either.
@@ -10,47 +11,23 @@ let holder: string | null = null
 
 const useEndedSessions = create(() => ({ count: 0 }))
 
-// The keyboard is gone well within this. It counts only when Android never says so, as when its window has closed.
-export const LONGEST_KEYBOARD_CLOSE = 1000
-
-let stopWaiting: (() => void) | null = null
-
-/**
- * Ends the session once the keyboard has closed, unless an input takes over before that.
- *
- * Never sooner (#240). React Native sends the blur of a removed input to Android at the end of the JavaScript task, but
- * an animation on the UI thread can have the removal drawn before that. The blur then finds no input and hides nothing.
- * Android closes the keyboard of an input that is gone by itself, but only while no other view has taken the focus. The
- * view of KeyboardSessionEnd did, in the same task, and the keyboard stayed open with nothing to type into.
- */
-function endSession() {
-  stopWaiting?.()
-  // With no keyboard to wait for, the next task is late enough: the blur has been sent by then.
-  const timer = setTimeout(end, KeyboardController.isVisible() ? LONGEST_KEYBOARD_CLOSE : 0)
-  const closed = KeyboardEvents.addListener('keyboardDidHide', end)
-  stopWaiting = () => {
-    clearTimeout(timer)
-    closed.remove()
-    stopWaiting = null
-  }
-
-  function end() {
-    stopWaiting?.()
-    // An input that took over ends the session itself when it goes.
-    if (holder !== null || TextInput.State.currentlyFocusedInput()) return
-    useEndedSessions.setState(({ count }) => ({ count: count + 1 }))
-  }
+// Runs after React has finished the update that removed the input, or that mounted the screen over it: an input that takes
+// over in it is known by then, and keeps the focus.
+function endSessionIfFree() {
+  if (holder !== null || TextInput.State.currentlyFocusedInput()) return
+  useEndedSessions.setState(({ count }) => ({ count: count + 1 }))
 }
 
 /**
- * For every text input of the app: ends the keyboard's session when the input is removed after it had the focus, or
- * when another screen covers it (#191). Call the function it returns when the input gets the focus. See
+ * For every text input of the app: when the input is removed after it had the focus, or when another screen covers it
+ * (#191), closes the keyboard and ends its session. Call the function it returns when the input gets the focus. See
  * KeyboardSessionEnd.
  */
 export function useKeyboardSession(autoFocus = false): () => void {
   const input = useId()
   const isScreenFocused = useIsScreenFocused()
-  const focusedInput = useRef<ReturnType<typeof TextInput.State.currentlyFocusedInput>>(null)
+  const focusedInput = useRef<HostInstance | null>(null)
+  const commandRef = useAnimatedRef()
 
   // An input with autoFocus takes the session as it mounts: its focus event comes later.
   useLayoutEffect(() => {
@@ -58,11 +35,21 @@ export function useKeyboardSession(autoFocus = false): () => void {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- autoFocus counts only when the input mounts
   }, [])
 
+  // In the update that removes the input, before React Native has it. Later, the input can be gone already: Android then
+  // gives the focus to another field or to KeyboardSessionEnd, and the keyboard stays open (#240).
+  useLayoutEffect(
+    () => () => {
+      if (hasFocus(focusedInput.current)) blurNow(commandRef)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the input goes: a blur would stop the typing
+    []
+  )
+
   useEffect(
     () => () => {
       if (holder !== input) return
       holder = null
-      endSession()
+      queueMicrotask(endSessionIfFree)
     },
     [input]
   )
@@ -72,15 +59,23 @@ export function useKeyboardSession(autoFocus = false): () => void {
   useEffect(() => {
     if (isScreenFocused || holder !== input) return
     holder = null
-    if (focusedInput.current) TextInput.State.blurTextInput(focusedInput.current)
-    endSession()
-  }, [isScreenFocused, input])
+    if (hasFocus(focusedInput.current)) {
+      blurNow(commandRef)
+      TextInput.State.blurTextInput(focusedInput.current)
+    }
+    endSessionIfFree()
+  }, [isScreenFocused, input, commandRef])
 
   return () => {
     holder = input
     // React Native has noted the input before it calls onFocus.
-    focusedInput.current = TextInput.State.currentlyFocusedInput()
+    focusedInput.current = TextInput.State.currentlyFocusedInput() ?? null
+    if (focusedInput.current) readyToBlur(commandRef, focusedInput.current)
   }
+}
+
+function hasFocus(input: HostInstance | null): input is HostInstance {
+  return !!input && input === TextInput.State.currentlyFocusedInput()
 }
 
 /**
@@ -94,8 +89,7 @@ export function useKeyboardSession(autoFocus = false): () => void {
  * Gboard's process ends. On Android 16 the on-screen keyboard alone is reported to start it (ljreaux/MeadTools#581).
  *
  * Any view that is not a text input starts a new session when it gets the focus, and the keyboard app lets go. This is
- * that view: a point, hidden from TalkBack, mounted anew for each session that ends, once the keyboard has closed. The
- * app root has one.
+ * that view: a point, hidden from TalkBack, mounted anew for each session that ends. The app root has one.
  */
 export function KeyboardSessionEnd() {
   const count = useEndedSessions((state) => state.count)

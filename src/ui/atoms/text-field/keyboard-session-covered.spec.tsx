@@ -1,24 +1,28 @@
-import { androidKeyboard, sessionEnd } from '@/test-utils/android-keyboard'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { router, Stack, type Href } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { useEffect } from 'react'
 import { Text, TextInput } from 'react-native'
+import { blurNow } from './blur-now'
 import { KeyboardSessionEnd } from './keyboard-session'
 import { TextField } from './text-field'
 
+jest.mock('./blur-now')
+
 // A screen that opens over one with a field: the one below stays mounted, so its field is never removed (#191).
+
+function sessionEnd() {
+  return screen.queryByTestId('keyboard-session-end', { includeHiddenElements: true })
+}
 
 // A covered screen is hidden from TalkBack in this router, so its field is found among the hidden elements.
 function field(testID: string) {
   return screen.getByTestId(testID, { includeHiddenElements: true })
 }
 
-// The routes are only this spec's, not among the app's typed ones. The view that ends the session comes a task later: the
-// router's test library has fake timers.
-async function push(path: string) {
-  await act(() => router.push(path as Href))
-  await act(() => jest.advanceTimersByTime(0))
+// The routes are only this spec's, not among the app's typed ones.
+function push(path: string) {
+  return act(() => router.push(path as Href))
 }
 
 // React Native notes an input the app focuses at once; the focus event comes later.
@@ -76,6 +80,7 @@ let blurTextInput: jest.SpyInstance
 
 beforeEach(() => {
   focused = null
+  jest.mocked(blurNow).mockClear()
   jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockImplementation(() => focused as never)
   blurTextInput = jest.spyOn(TextInput.State, 'blurTextInput').mockImplementation((input) => {
     if (input === focused) focused = null
@@ -99,6 +104,8 @@ describe('a field on a screen that another one covers', () => {
     await push('/plain')
 
     expect(await screen.findByText('opened')).toBeOnTheScreen()
+    // At once, too: the blur of React Native comes after the view that ends the session (#240).
+    expect(blurNow).toHaveBeenCalledTimes(1)
     expect(blurTextInput).toHaveBeenCalledWith({ testID: 'field' })
     expect(focused).toBeNull()
     expect(sessionEnd()).not.toBeNull()
@@ -132,23 +139,6 @@ describe('a field on a screen that another one covers', () => {
     expect(sessionEnd()).not.toBe(before)
   })
 
-  it('closes the keyboard when its views leave the window before the blur arrives', async () => {
-    await openCard()
-    await push('/card')
-    const keyboard = androidKeyboard()
-    focused = { testID: 'field' }
-    await keyboard.focus('field')
-    const before = sessionEnd()
-
-    await push('/plain')
-    expect(sessionEnd()).toBe(before)
-    await keyboard.cover()
-    await keyboard.blurArrives()
-
-    expect(keyboard.isOpen()).toBe(false)
-    expect(sessionEnd()).not.toBe(before)
-  })
-
   it('does nothing when it never had the focus', async () => {
     await openCard()
     await push('/card')
@@ -156,6 +146,7 @@ describe('a field on a screen that another one covers', () => {
 
     await push('/plain')
 
+    expect(blurNow).not.toHaveBeenCalled()
     expect(blurTextInput).not.toHaveBeenCalled()
     expect(sessionEnd()).toBe(before)
   })

@@ -1,5 +1,7 @@
+import { blurNow } from '@/ui/atoms/text-field/blur-now'
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
+import { TextInput, type HostInstance } from 'react-native'
+import { queryAllByHostType } from './host-queries'
 
 /** The view that ends the keyboard's session (KeyboardSessionEnd). It is hidden from TalkBack. */
 export function sessionEnd() {
@@ -7,62 +9,71 @@ export function sessionEnd() {
 }
 
 /**
- * Android's side of the keyboard, which Jest has not: which field it types into, and what closes it. A spec says when
- * the UI thread draws what React has made, and when the blur that React Native sends for a removed field arrives. The
- * two can come in either order (#240). Use fake timers: they keep the tasks of the app apart from those of the phone.
- *
- * As Android does it: the blur closes the keyboard only while the field is still there, and a field that is gone closes
- * it only when no other view has the focus by then.
+ * Android's side of the keyboard, which Jest has not. A spec says when Android draws what React has made, and when the
+ * blur that React Native sends for a removed field arrives: the two can come in either order (#240). The spec mocks
+ * blur-now.ts. As Android does it, seen in the log of the Pixel 9:
+ * - A blur closes the keyboard only while its field is still there.
+ * - When the field with the focus is gone, the focus goes to KeyboardSessionEnd if that is new, or else to another field
+ *   on the screen. The keyboard stays open for both. Only when there is neither, Android closes it.
+ * - A command is carried out before what React made is drawn.
  */
 export function androidKeyboard() {
   let isOpen = false
-  let drawnField: string | null = null
+  let field: string | null = null
+  let isBlurWaiting = false
   let drawnEnd = sessionEnd()
-  const onHidden = new Set<() => void>()
+  // What React Native notes itself, until it has removed the input: Jest's TextInput does not.
+  let noted: { testID: string } | null = null
 
-  jest.mocked(KeyboardController.isVisible).mockImplementation(() => isOpen)
-  jest.mocked(KeyboardEvents.addListener).mockImplementation((event, listener) => {
-    const hidden = listener as () => void
-    if (event === 'keyboardDidHide') onHidden.add(hidden)
-    return { remove: () => onHidden.delete(hidden) }
+  jest
+    .spyOn(TextInput.State, 'currentlyFocusedInput')
+    .mockImplementation(() => (noted && isOnScreen(noted.testID) ? noted : null) as unknown as HostInstance)
+  jest.mocked(blurNow).mockImplementation(() => {
+    isBlurWaiting = true
   })
 
-  function close() {
+  // The field is null once it is gone from what is drawn.
+  function blur() {
+    if (field === null) return
+    field = null
     isOpen = false
-    for (const hidden of [...onHidden]) hidden()
-  }
-
-  function leaveField() {
-    const hasNewEnd = sessionEnd() !== drawnEnd
-    drawnEnd = sessionEnd()
-    drawnField = null
-    if (!hasNewEnd) close()
   }
 
   return {
     isOpen: () => isOpen,
 
-    /** The user taps the field. `isRising`: the keyboard is on its way, and the app has not heard of it yet. */
-    async focus(testID: string, { isRising = false } = {}) {
+    async focus(testID: string) {
+      noted = { testID }
       await fireEvent(screen.getByTestId(testID), 'focus')
-      drawnField = testID
-      drawnEnd = sessionEnd()
+      field = testID
       isOpen = true
-      if (isRising) jest.mocked(KeyboardController.isVisible).mockImplementation(() => false)
+      drawnEnd = sessionEnd()
     },
 
     draw: () =>
       act(() => {
-        if (drawnField !== null && !screen.queryByTestId(drawnField)) leaveField()
+        if (isBlurWaiting) blur()
+        isBlurWaiting = false
+        const isEndNew = sessionEnd() !== drawnEnd
         drawnEnd = sessionEnd()
+        if (field === null || isOnScreen(field)) return
+        field = null
+        if (!isEndNew && queryAllByHostType('TextInput').length === 0) isOpen = false
       }),
 
-    /** A screen opens over the field: it stays in React, but its view leaves the window. */
-    cover: () => act(leaveField),
+    blurArrives: () => act(blur),
+  }
+}
 
-    blurArrives: () =>
-      act(() => {
-        if (drawnField !== null) close()
-      }),
+function isOnScreen(testID: string) {
+  // Testing Library takes the screen away after each test, with the focus where it was.
+  return !isTornDown() && screen.queryByTestId(testID) !== null
+}
+
+function isTornDown() {
+  try {
+    return !screen.root
+  } catch {
+    return true
   }
 }

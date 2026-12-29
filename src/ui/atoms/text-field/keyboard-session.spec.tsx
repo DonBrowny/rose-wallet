@@ -1,10 +1,13 @@
-import { sessionEnd } from '@/test-utils/android-keyboard'
-import { settle } from '@/test-utils/settle'
 import { ChipInput } from '@/ui/atoms/chip-input/chip-input'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { TextInput } from 'react-native'
 import { KeyboardSessionEnd } from './keyboard-session'
 import { TextField } from './text-field'
+
+// The view that takes the focus, so Android's Back reaches the app again. It is hidden from TalkBack.
+function sessionEnd() {
+  return screen.queryByTestId('keyboard-session-end', { includeHiddenElements: true })
+}
 
 interface FormProps {
   first?: boolean
@@ -27,18 +30,12 @@ function Form({ first = false, second = false, secondTakesFocus = false }: FormP
   )
 }
 
-// The view that takes the focus, so Android's Back reaches the app again, comes a task later (keyboard-session-order.spec).
-async function update(ui: React.ReactElement) {
-  await screen.rerender(ui)
-  await settle(1)
-}
-
 describe('KeyboardSessionEnd', () => {
   // Each test mounts its own, and it counts on from the sessions of the tests before: compare the views.
   async function renderForm(props: FormProps) {
     await render(<Form {...props} />)
     const before = sessionEnd()
-    return { rerender: (next: FormProps) => update(<Form {...next} />), before }
+    return { rerender: (next: FormProps) => screen.rerender(<Form {...next} />), before }
   }
 
   it('does nothing when the removed field never had the focus', async () => {
@@ -141,7 +138,7 @@ describe('KeyboardSessionEnd', () => {
     await fireEvent(screen.getByTestId('field'), 'focus')
     await fireEvent(screen.getByTestId('chip-input'), 'focus')
 
-    await update(<Inputs shown={false} />)
+    await screen.rerender(<Inputs shown={false} />)
 
     expect(onFocus).toHaveBeenCalledTimes(1)
     expect(sessionEnd()).not.toBe(before)

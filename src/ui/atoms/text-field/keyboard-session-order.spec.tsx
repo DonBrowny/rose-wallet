@@ -1,10 +1,18 @@
 import { androidKeyboard, sessionEnd } from '@/test-utils/android-keyboard'
-import { act, render, screen } from '@testing-library/react-native'
-import { KeyboardSessionEnd, LONGEST_KEYBOARD_CLOSE } from './keyboard-session'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import { dispatchCommand } from 'react-native-reanimated'
+import { blurNow } from './blur-now'
+import { KeyboardSessionEnd } from './keyboard-session'
 import { TextField } from './text-field'
 
+jest.mock('./blur-now')
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated'),
+  dispatchCommand: jest.fn(),
+}))
+
 // When a field that has the focus is removed, the keyboard closes, whatever comes first on the phone: the blur that
-// React Native sends for the field, or the frame without it (#240).
+// React Native sends for the field, or the screen without it (#240).
 
 function Form({ fields }: { fields: string[] }) {
   return (
@@ -20,88 +28,73 @@ function Form({ fields }: { fields: string[] }) {
   )
 }
 
-const pass = (ms: number) => act(() => jest.advanceTimersByTime(ms))
-
-// Microtasks stay real: they belong to the task that queued them.
-beforeEach(() => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] }))
-
-afterEach(async () => {
-  await act(() => jest.runOnlyPendingTimers())
-  jest.useRealTimers()
-})
-
-async function removeFocusedField({ isRising = false } = {}) {
-  await render(<Form fields={['amount', 'merchant']} />)
-  const before = sessionEnd()
-  const keyboard = androidKeyboard()
-  await keyboard.focus('amount', { isRising })
-  await screen.rerender(<Form fields={['merchant']} />)
-  return { keyboard, before }
-}
+beforeEach(() => jest.mocked(blurNow).mockReset())
+afterEach(() => jest.restoreAllMocks())
 
 describe.each([
-  ['is up', { isRising: false }],
-  ['is still on its way up', { isRising: true }],
-])('a field is removed while the keyboard %s', (_, options) => {
-  it('closes it when the blur arrives first', async () => {
-    const { keyboard, before } = await removeFocusedField(options)
+  ['the only field', []],
+  ['one of two fields', ['merchant']],
+])('%s is removed while it has the focus', (_, others) => {
+  async function removeField() {
+    await render(<Form fields={['amount', ...others]} />)
+    const before = sessionEnd()
+    const keyboard = androidKeyboard()
+    await keyboard.focus('amount')
+    await screen.rerender(<Form fields={others} />)
+    return { keyboard, before }
+  }
+
+  it('closes the keyboard when the blur of React Native arrives first', async () => {
+    const { keyboard, before } = await removeField()
 
     await keyboard.blurArrives()
     await keyboard.draw()
-    await pass(0)
 
     expect(keyboard.isOpen()).toBe(false)
     expect(sessionEnd()).not.toBe(before)
   })
 
-  it('closes it when the field is gone before the blur arrives', async () => {
-    const { keyboard, before } = await removeFocusedField(options)
+  it('closes the keyboard when the field is gone before that blur arrives', async () => {
+    const { keyboard, before } = await removeField()
 
     await keyboard.draw()
     await keyboard.blurArrives()
-    await pass(0)
 
     expect(keyboard.isOpen()).toBe(false)
     expect(sessionEnd()).not.toBe(before)
   })
 })
 
-describe('the view that ends the session', () => {
-  it('waits until the keyboard has closed', async () => {
-    const { keyboard, before } = await removeFocusedField()
-
-    await pass(LONGEST_KEYBOARD_CLOSE - 1)
-    expect(sessionEnd()).toBe(before)
-
-    await keyboard.draw()
-    expect(sessionEnd()).not.toBe(before)
-  })
-
-  it('comes once for one field', async () => {
-    const { keyboard } = await removeFocusedField()
-    await keyboard.draw()
-    const ended = sessionEnd()
-
-    await pass(LONGEST_KEYBOARD_CLOSE)
-
-    expect(sessionEnd()).toBe(ended)
-  })
-
-  it('comes in the end when Android never says that the keyboard has closed', async () => {
-    const { before } = await removeFocusedField()
-
-    await pass(LONGEST_KEYBOARD_CLOSE)
-
-    expect(sessionEnd()).not.toBe(before)
-  })
-
-  it('leaves the focus to a field that is tapped while the keyboard closes', async () => {
-    const { keyboard, before } = await removeFocusedField()
-
+describe('a removed field that does not have the focus', () => {
+  it('leaves the keyboard to the field that has it', async () => {
+    await render(<Form fields={['amount', 'merchant']} />)
+    const keyboard = androidKeyboard()
+    await keyboard.focus('amount')
     await keyboard.focus('merchant')
-    await pass(LONGEST_KEYBOARD_CLOSE)
 
+    await screen.rerender(<Form fields={['merchant']} />)
+    await keyboard.draw()
+
+    expect(blurNow).not.toHaveBeenCalled()
     expect(keyboard.isOpen()).toBe(true)
-    expect(sessionEnd()).toBe(before)
   })
+
+  it('sends no blur after its own', async () => {
+    await render(<Form fields={['amount']} />)
+    await fireEvent(screen.getByTestId('amount'), 'focus')
+    await fireEvent(screen.getByTestId('amount'), 'blur')
+
+    await screen.rerender(<Form fields={[]} />)
+
+    expect(blurNow).not.toHaveBeenCalled()
+  })
+})
+
+it('blurNow sends the blur before it returns', () => {
+  const { blurNow: send } = jest.requireActual<typeof import('./blur-now')>('./blur-now')
+  const ref = jest.fn() as never
+
+  send(ref)
+
+  expect(dispatchCommand).toHaveBeenCalledWith(ref, 'blur')
 })
