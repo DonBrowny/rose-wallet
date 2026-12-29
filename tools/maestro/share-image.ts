@@ -22,15 +22,19 @@ const INDEX_TIMEOUT_MS = 15_000
 /** The name of the picture of the screen. */
 const SCREEN = 'screen'
 
+/** What an app calls the image it shares: BHIM most likely sends a file of no known type (#242). */
+const IMAGE_TYPE = 'image/png'
+const UNTYPED = 'application/octet-stream'
+
 /**
  * The intent of an app that shares one image. The image goes in twice: `am` gives the right to read only to what is in
  * the data, where an app's own call gives it to the stream.
  */
-export function shareCommand(uri: string): string {
+export function shareCommand(uri: string, isUntyped = false): string {
   const quoted = deviceShellQuote(uri)
   return (
-    `am start -a android.intent.action.SEND -t image/png -d ${quoted} --eu android.intent.extra.STREAM ${quoted} ` +
-    `--grant-read-uri-permission -n ${SHARE_ACTIVITY}`
+    `am start -a android.intent.action.SEND -t ${isUntyped ? UNTYPED : IMAGE_TYPE} -d ${quoted} ` +
+    `--eu android.intent.extra.STREAM ${quoted} --grant-read-uri-permission -n ${SHARE_ACTIVITY}`
   )
 }
 
@@ -46,7 +50,7 @@ export function ownFileUri(form: OwnFile): string {
 /** The intent of an app that names an image it may not read itself, so it can give no right to it. */
 export function shareWithoutRightCommand(uri: string): string {
   return (
-    `am start -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM ${deviceShellQuote(uri)} ` +
+    `am start -a android.intent.action.SEND -t ${IMAGE_TYPE} --eu android.intent.extra.STREAM ${deviceShellQuote(uri)} ` +
     `-n ${SHARE_ACTIVITY}`
   )
 }
@@ -160,10 +164,12 @@ export function pngWithoutTop(raw: Buffer, top: number): Buffer {
 }
 
 const OFFERS = {
-  image: 'android.intent.action.SEND -t image/png',
+  image: `android.intent.action.SEND -t ${IMAGE_TYPE}`,
+  untyped: `android.intent.action.SEND -t ${UNTYPED}`,
   text: 'android.intent.action.SEND -t text/plain',
   video: 'android.intent.action.SEND -t video/mp4',
-  images: 'android.intent.action.SEND_MULTIPLE -t image/png',
+  images: `android.intent.action.SEND_MULTIPLE -t ${IMAGE_TYPE}`,
+  untypedFiles: `android.intent.action.SEND_MULTIPLE -t ${UNTYPED}`,
 }
 
 function pendingMigrations(serial: string): number | null {
@@ -241,7 +247,7 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
   let hasMessage = false
 
   async function share(file: string, options: ShareOptions) {
-    const { cold, updatedFrom, extraMegabytes, isDamaged, asFile, ownFile, inMessage, backAtOnce } = options
+    const { cold, updatedFrom, extraMegabytes, isDamaged, isUntyped, asFile, ownFile, inMessage, backAtOnce } = options
     let source = file === SCREEN ? picture : path.join(imagesDir, file)
     let name = path.basename(source)
     if (extraMegabytes || isDamaged) {
@@ -259,7 +265,7 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
     const notTheirs = ownFile ? ownFileUri(ownFile) : inMessage ? putInMessage(serial, source) : null
     const command = notTheirs
       ? shareWithoutRightCommand(notTheirs)
-      : shareCommand(asFile ? `file://${FOLDER}/${name}` : uri)
+      : shareCommand(asFile ? `file://${FOLDER}/${name}` : uri, isUntyped)
     adb(serial, ['shell', backAtOnce ? `${command}; input keyevent BACK` : command])
   }
 

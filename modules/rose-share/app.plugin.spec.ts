@@ -41,16 +41,26 @@ async function shareActivity() {
 }
 
 describe('the share activity', () => {
-  it('is offered for one image, and for nothing else', async () => {
+  it('is offered for one image, also as a file of no known type, and for nothing else', async () => {
     const { 'intent-filter': filters } = await shareActivity()
 
     expect(filters).toEqual([
       {
         action: [{ $: { 'android:name': 'android.intent.action.SEND' } }],
         category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
-        data: [{ $: { 'android:mimeType': 'image/*' } }],
+        data: [{ $: { 'android:mimeType': 'image/*' } }, { $: { 'android:mimeType': 'application/octet-stream' } }],
       },
     ])
+  })
+
+  it('is offered for the types that SharedImage.kt takes', () => {
+    const kotlin = fs.readFileSync(
+      path.join(__dirname, 'android/src/main/java/expo/modules/roseshare/SharedImage.kt'),
+      'utf8'
+    )
+
+    expect(kotlin).toContain('const val UNTYPED = "application/octet-stream"')
+    expect(kotlin).toContain('type?.startsWith("image/") == true || type == UNTYPED')
   })
 
   it('has the app’s own name and icon in the drawer', async () => {

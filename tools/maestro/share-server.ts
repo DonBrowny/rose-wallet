@@ -21,6 +21,8 @@ export interface ShareOptions {
   extraMegabytes?: number
   /** Send bytes that are no image, under the image's name. */
   isDamaged?: boolean
+  /** Send it as `application/octet-stream`, a file of no known type, as BHIM most likely does. */
+  isUntyped?: boolean
   /** Name the file itself, as old apps did, and not a content provider's. */
   asFile?: boolean
   /** Name an image in Rose's own cache, by Rose's own provider: `plain`, or with a user before it, also encoded. */
@@ -43,7 +45,10 @@ export interface ShareState {
   isSeenBehind: boolean | null
   /** The windows of Rose that Recents shows: only ever `MainActivity`. */
   recents: string[]
-  /** What Rose is offered for in the share drawer, of one image, a text, a video and several images. */
+  /**
+   * What Rose is offered for in the share drawer, of one image, one file of no known type (`untyped`), a text, a video,
+   * several images and several such files.
+   */
   offeredFor: string[]
   /** The database migrations that have not run. null while the database cannot be read. */
   pendingMigrations: number | null

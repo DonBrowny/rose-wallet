@@ -21,6 +21,12 @@ it('shares as an app does: one image, by its address, with the right to read it'
   expect(command).toMatch(/-n com\.rosewallet\.app\/expo\.modules\.roseshare\.ShareActivity$/)
 })
 
+it('shares an image as a file of no known type', () => {
+  const uri = 'content://media/external/images/media/47'
+
+  expect(shareCommand(uri, true)).toBe(shareCommand(uri).replace('-t image/png', '-t application/octet-stream'))
+})
+
 it('names an image as a sender without a right to it would, one of Rose in each form Android understands', () => {
   const provider = 'com.rosewallet.app.FileSystemFileProvider/cached_expo_files/'
 
