@@ -1,3 +1,4 @@
+import { BUTTON_HEIGHT } from '@/ui/atoms/button/button.styles'
 import { StyleSheet } from 'react-native-unistyles'
 
 /** The pencil beside the amount, in its 44 dp button (77). */
@@ -50,10 +51,12 @@ export const styles = StyleSheet.create((theme) => ({
   category: {
     marginTop: theme.spacing.md,
   },
+  // As high as its button, so that nothing moves under the finger when the button goes.
   offer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
+    minHeight: BUTTON_HEIGHT.sm,
     marginTop: 14,
   },
   offerText: {
