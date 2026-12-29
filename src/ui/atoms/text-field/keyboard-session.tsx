@@ -1,7 +1,9 @@
 import { useIsScreenFocused } from '@/hooks/use-is-screen-focused'
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
-import { TextInput, View } from 'react-native'
+import { TextInput, View, type HostInstance } from 'react-native'
+import { useAnimatedRef } from 'react-native-reanimated'
 import { create } from 'zustand'
+import { blurNow, readyToBlur } from './blur-now'
 import { styles } from './keyboard-session.styles'
 
 // The text input the keyboard app is connected to, or is about to be. A blur does not end that, on Android either.
@@ -17,20 +19,31 @@ function endSessionIfFree() {
 }
 
 /**
- * For every text input of the app: ends the keyboard's session when the input is removed after it had the focus, or
- * when another screen covers it (#191). Call the function it returns when the input gets the focus. See
+ * For every text input of the app: when the input is removed after it had the focus, or when another screen covers it
+ * (#191), closes the keyboard and ends its session. Call the function it returns when the input gets the focus. See
  * KeyboardSessionEnd.
  */
 export function useKeyboardSession(autoFocus = false): () => void {
   const input = useId()
   const isScreenFocused = useIsScreenFocused()
-  const focusedInput = useRef<ReturnType<typeof TextInput.State.currentlyFocusedInput>>(null)
+  const focusedInput = useRef<HostInstance | null>(null)
+  const commandRef = useAnimatedRef()
 
   // An input with autoFocus takes the session as it mounts: its focus event comes later.
   useLayoutEffect(() => {
     if (autoFocus) holder = input
     // eslint-disable-next-line react-hooks/exhaustive-deps -- autoFocus counts only when the input mounts
   }, [])
+
+  // In the update that removes the input, before React Native has it. Later, the input can be gone already: Android then
+  // gives the focus to another field or to KeyboardSessionEnd, and the keyboard stays open (#240).
+  useLayoutEffect(
+    () => () => {
+      if (hasFocus(focusedInput.current)) blurNow(commandRef)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the input goes: a blur would stop the typing
+    []
+  )
 
   useEffect(
     () => () => {
@@ -46,15 +59,23 @@ export function useKeyboardSession(autoFocus = false): () => void {
   useEffect(() => {
     if (isScreenFocused || holder !== input) return
     holder = null
-    if (focusedInput.current) TextInput.State.blurTextInput(focusedInput.current)
+    if (hasFocus(focusedInput.current)) {
+      blurNow(commandRef)
+      TextInput.State.blurTextInput(focusedInput.current)
+    }
     endSessionIfFree()
-  }, [isScreenFocused, input])
+  }, [isScreenFocused, input, commandRef])
 
   return () => {
     holder = input
     // React Native has noted the input before it calls onFocus.
-    focusedInput.current = TextInput.State.currentlyFocusedInput()
+    focusedInput.current = TextInput.State.currentlyFocusedInput() ?? null
+    if (focusedInput.current) readyToBlur(commandRef, focusedInput.current)
   }
+}
+
+function hasFocus(input: HostInstance | null): input is HostInstance {
+  return !!input && input === TextInput.State.currentlyFocusedInput()
 }
 
 /**

@@ -60,7 +60,7 @@ tags:
 # SMS reading: the phone's bank messages are grouped into formats.
 - openLink: 'rosewallet:///patterns'
 - runFlow: ../screens/_scan-formats.yaml
-- assertVisible: '[1-9]\d* messages? grouped into [1-9]\d* formats?.*'
+- assertVisible: '[1-9][\d,]* messages? grouped into [1-9][\d,]* formats?.*'
 - takeScreenshot: release-smoke-3-formats
 - back
 

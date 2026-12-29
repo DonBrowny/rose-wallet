@@ -1,0 +1,40 @@
+# Screen test of the keyboard when a text field that has the focus is removed (#240). The story takes the field away in a
+# long JavaScript task, right after another update and while something changes its size. So the phone nearly always draws
+# the screen without the field before React Native's blur arrives. That blur hides nothing, and the keyboard stayed open
+# with no field to type into. It has to close in every round.
+#
+#   pnpm test:screens keyboard-closes
+appId: com.rosewallet.app
+name: The keyboard closes with its field
+tags:
+  - screens
+---
+- repeat:
+    times: 5
+    commands:
+      # Another story in between: the field is there again.
+      - runFlow:
+          file: ../common/show-story.yaml
+          env:
+            STORY: atoms-textfield--playground
+            THEME: light
+      - runFlow:
+          file: ../common/show-story.yaml
+          env:
+            STORY: atoms-textfield--removed-in-a-long-task
+            THEME: light
+      - assertVisible: 'The keyboard is closed'
+      - tapOn:
+          id: 'removed-field'
+      - extendedWaitUntil:
+          visible: 'The keyboard is open'
+          timeout: 10000
+      - tapOn:
+          id: 'remove-field'
+      - extendedWaitUntil:
+          notVisible:
+            id: 'removed-field'
+          timeout: 5000
+      - extendedWaitUntil:
+          visible: 'The keyboard is closed'
+          timeout: 5000

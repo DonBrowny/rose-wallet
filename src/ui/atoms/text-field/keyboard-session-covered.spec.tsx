@@ -3,8 +3,11 @@ import { router, Stack, type Href } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { useEffect } from 'react'
 import { Text, TextInput } from 'react-native'
+import { blurNow } from './blur-now'
 import { KeyboardSessionEnd } from './keyboard-session'
 import { TextField } from './text-field'
+
+jest.mock('./blur-now')
 
 // A screen that opens over one with a field: the one below stays mounted, so its field is never removed (#191).
 
@@ -77,6 +80,7 @@ let blurTextInput: jest.SpyInstance
 
 beforeEach(() => {
   focused = null
+  jest.mocked(blurNow).mockClear()
   jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockImplementation(() => focused as never)
   blurTextInput = jest.spyOn(TextInput.State, 'blurTextInput').mockImplementation((input) => {
     if (input === focused) focused = null
@@ -100,6 +104,8 @@ describe('a field on a screen that another one covers', () => {
     await push('/plain')
 
     expect(await screen.findByText('opened')).toBeOnTheScreen()
+    // At once, too: the blur of React Native comes after the view that ends the session (#240).
+    expect(blurNow).toHaveBeenCalledTimes(1)
     expect(blurTextInput).toHaveBeenCalledWith({ testID: 'field' })
     expect(focused).toBeNull()
     expect(sessionEnd()).not.toBeNull()
@@ -140,6 +146,7 @@ describe('a field on a screen that another one covers', () => {
 
     await push('/plain')
 
+    expect(blurNow).not.toHaveBeenCalled()
     expect(blurTextInput).not.toHaveBeenCalled()
     expect(sessionEnd()).toBe(before)
   })

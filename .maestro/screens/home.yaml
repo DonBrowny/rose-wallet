@@ -89,7 +89,7 @@ tags:
     id: 'home-gauge'
 - tapOn:
     id: 'home-categories-action'
-- assertVisible: '(₹[\d,.]+ across \d+ categor(y|ies)|No expenses yet in \w+)'
+- assertVisible: '(₹[\d,.]+ across [\d,]+ categor(y|ies)|No expenses yet in \w+)'
 - back
 - tapOn: 'Settings'
 - assertVisible:

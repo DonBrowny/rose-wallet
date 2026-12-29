@@ -55,5 +55,5 @@ tags:
     notVisible:
       id: 'review-more'
     timeout: 15000
-- assertNotVisible: '\d+ more .*'
+- assertNotVisible: '[\d,]+ more .*'
 - assertNotVisible: '.*WALLET.*'

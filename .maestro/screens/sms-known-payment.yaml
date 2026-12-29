@@ -28,7 +28,7 @@ tags:
 - runFlow: _scan.yaml
 - assertVisible:
     id: 'scan-result-title'
-    text: '1 already in Rose · \d+ needs? you'
+    text: '1 already in Rose · [\d,]+ needs? you'
 - assertVisible: 'Rose put the message with the expense\. It still counts once\.'
 - assertNotVisible:
     id: 'scan-added-0-open'
@@ -81,7 +81,7 @@ tags:
     id: 'review-added'
 - assertVisible:
     id: 'scan-result-title'
-    text: '1 already in Rose · \d+ needs? you'
+    text: '1 already in Rose · [\d,]+ needs? you'
 # Messages of earlier runs are linked to the same payment: it is one, so Undo asks nothing.
 - tapOn:
     id: 'scan-result-undo'

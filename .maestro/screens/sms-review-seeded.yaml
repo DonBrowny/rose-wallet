@@ -103,7 +103,7 @@ env:
       visible:
         id: 'review-card'
     commands:
-      - assertVisible: '\d+ left'
+      - assertVisible: '[\d,]+ left'
       - copyTextFrom:
           id: 'review-count'
       - evalScript: ${output.before = maestro.copiedText}
