@@ -1,7 +1,8 @@
-import { categories, merchants, screenshots, transactions, type NewTransaction } from '@/db/schema'
+import { categories, merchantAliases, merchants, screenshots, transactions, type NewTransaction } from '@/db/schema'
 import { useUnsavedPayments } from '@/hooks/use-unsaved-payments'
 import { ImageReadError } from '@/services/image-reader/image-read-error'
 import { readText, shrinkImage } from '@/services/image-reader/image-reader'
+import * as remember from '@/services/shared-payment/remember-name'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { phoneFiles, resetPhone, shrinkTo } from '@/test-utils/phone-files'
 import { finishWindow, pressBack, resetShareWindow, shareImage } from '@/test-utils/share-window'
@@ -324,6 +325,49 @@ describe('Add, and the sheet has gone', () => {
     await press('Add')
     await sheetSays('Added')
     expect(isNoted()).toBe(false)
+  })
+})
+
+describe('Yes to a corrected name, and the user is gone before it is saved', () => {
+  /** Holds the answer back until the user has left; then it goes on, or fails. */
+  async function sayYesAndLeave(leave: () => Promise<void>, isFailing = false) {
+    const { rememberName } = jest.requireActual<typeof remember>('@/services/shared-payment/remember-name')
+    let letGo = () => {}
+    const held = new Promise<void>((resolve) => (letGo = resolve))
+    jest.spyOn(remember, 'rememberName').mockImplementation(async (...answer) => {
+      await held
+      if (isFailing) throw new Error('disk full')
+      return rememberName(...answer)
+    })
+    jest.mocked(shrinkImage).mockImplementation(shrinkFile)
+    await shares('first', UNSURE, 'Check and add')
+    await fireEvent.changeText(screen.getByLabelText('Merchant · new to Rose'), 'Temple Flowers')
+    await press('Add')
+    await sheetSays('Added')
+    await press('Yes, always use Temple Flowers')
+    await leave()
+    letGo()
+    await settle()
+  }
+  const names = async () => (await local.db.select().from(merchantAliases)).map(({ aliasKey }) => aliasKey).sort()
+
+  it.each([
+    ['to the home screen', goHome],
+    ['with Back', () => act(async () => pressBack())],
+    ['for another share', () => act(async () => shareImage('second'))],
+  ])('%s: the name is remembered, and the expense is there once', async (_, leave) => {
+    await sayYesAndLeave(leave)
+    expect(await names()).toEqual(['raghunathan', 'temple flowers'])
+    expect(await expenses()).toHaveLength(1)
+    expect(copies().filter((file) => !file.endsWith('/second'))).toEqual([])
+  })
+
+  it('and it fails: the payment is saved, so Rose does not say that it isn’t', async () => {
+    await sayYesAndLeave(goHome, true)
+    expect(await names()).toEqual(['temple flowers'])
+    expect(await kept()).toHaveLength(1)
+    expect(copies()).toEqual([])
+    expect(storage.contains(MMKV_KEYS.SHARE.UNSAVED_PAYMENTS)).toBe(false)
   })
 })
 

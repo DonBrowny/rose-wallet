@@ -97,6 +97,7 @@ export function SharedPaymentSheet(props: SharedPaymentSheetProps) {
         }
         onAddAsNew={payment.addAsNew}
         onAddAnyway={payment.addAnyway}
+        onRememberName={payment.rememberName}
       />
       <RecategoriseSheet
         key={picker.key}
