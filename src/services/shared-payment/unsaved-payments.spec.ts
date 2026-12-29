@@ -35,7 +35,7 @@ afterEach(async () => {
 it('waits on the phone encrypted, and leaves nothing there once it is shown', async () => {
   noteUnsaved(payment('a'))
   noteUnsaved(payment('b', 45.5))
-  expect(storage.getString(KEY)).not.toMatch(/Book|640|receipt/)
+  expect(storage.getString(KEY)).not.toMatch(/Book|amount|receipt/)
   expect(await shown()).toEqual([])
 
   showUnsaved()
