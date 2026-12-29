@@ -1,6 +1,7 @@
 import { invalidateExpenseQueries } from '@/hooks/invalidate-expense-queries'
 import { KNOWN_MERCHANTS_QUERY_KEY } from '@/hooks/use-known-merchants'
 import { loadPickerCategories, useCreatePickerCategory } from '@/hooks/use-picker-categories'
+import { SMS_TRANSACTIONS_QUERY_KEY } from '@/hooks/use-sms-transactions'
 import { getDrizzleDb } from '@/services/database/db'
 import { startErrorReason } from '@/services/migrations/start-error-reason'
 import { findRecorded, isSameRecorded } from '@/services/shared-payment/find-recorded'
@@ -11,6 +12,7 @@ import {
   type Judgement,
   type PaymentImage,
 } from '@/services/shared-payment/judge-shared-payment'
+import { findNameOffer, rememberName, type NameOffer } from '@/services/shared-payment/remember-name'
 import {
   addSharedPayment,
   changeSavedCategory,
@@ -23,6 +25,7 @@ import {
 import { loadKnownMerchants } from '@/services/transaction-ingest/known-merchants'
 import type { RecordedPayment, SharedPayment } from '@/types/shared-payment'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
+import type { NameOfferStatus } from '@/ui/organisms/screenshot-sheet/screenshot-sheet-state'
 import { categoryLook, type CategoryLook } from '@/utils/category/category-look'
 import { sharedPaymentStep, type NothingReason } from '@/utils/screenshot/shared-payment-step'
 import { useQueryClient } from '@tanstack/react-query'
@@ -39,7 +42,15 @@ export type SharedPaymentView =
   | { kind: 'already-recorded'; recorded: RecordedPayment; isForm: boolean }
   | { kind: 'check'; isEditingAmount: boolean }
   /** `form`: what was saved. The fields can be typed in while a save is under way. */
-  | { kind: 'added'; saved: SavedSharedPayment; form: PaymentForm; categoryId: number | null; isUsual: boolean }
+  | {
+      kind: 'added'
+      saved: SavedSharedPayment
+      form: PaymentForm
+      categoryId: number | null
+      isUsual: boolean
+      /** Null when there is nothing to remember. */
+      nameOffer: (NameOffer & { status: NameOfferStatus }) | null
+    }
   /** `saved` is null for one that had a screenshot: nothing changed then. */
   | { kind: 'already-in-rose'; recorded: JoinedExpense; saved: SavedSharedPayment | null }
 
@@ -49,6 +60,7 @@ export type JoinedExpense = Pick<RecordedPayment, 'amount' | 'occurredAt' | 'sou
 }
 
 const COULD_NOT_SAVE = 'Couldn’t save it. Try again.'
+const COULD_NOT_REMEMBER = 'Couldn’t remember the name. Try again.'
 
 // What was looked up is out of date only when the ledger changes at that moment.
 const MAX_ATTEMPTS = 3
@@ -225,12 +237,14 @@ export function useSharedPayment(options: SharedPaymentOptions) {
       answered.current,
       { isWanted: actor.mayWrite }
     )
+    const offer = typeof saved === 'object' ? await offerFor(saved, known, form) : null
     return settle(saved, actor, (saved) => ({
       kind: 'added',
       saved,
       form,
       categoryId: filed.categoryId,
       isUsual,
+      nameOffer: offer && { ...offer, status: 'open' },
     }))
   }
 
@@ -274,14 +288,34 @@ export function useSharedPayment(options: SharedPaymentOptions) {
     return true
   }
 
+  /** The expense is saved: that Rose can't look this up is no reason to say anything else. */
+  async function offerFor({ transactionId }: SavedSharedPayment, { payment }: PaymentFacts, form: PaymentForm) {
+    if (!payment.merchant || form.merchant === form.firstMerchant) return null
+    try {
+      return await findNameOffer(getDrizzleDb(), transactionId, { read: payment.merchant, typed: form.merchant })
+    } catch (error) {
+      console.warn('Whether to remember the name on a receipt could not be looked up', error)
+      return null
+    }
+  }
+
   /** Rose can be open behind the other app. */
   function refreshRose() {
     invalidateExpenseQueries(queryClient)
     queryClient.invalidateQueries({ queryKey: KNOWN_MERCHANTS_QUERY_KEY })
   }
 
-  /** What the user asked for: one at a time. */
-  function run(work: (known: PaymentFacts, form: PaymentForm) => Promise<void>): Promise<void> {
+  /** The spends that wait for review are looked up by the names there are. */
+  function refreshAfterNames() {
+    refreshRose()
+    queryClient.invalidateQueries({ queryKey: [SMS_TRANSACTIONS_QUERY_KEY] })
+  }
+
+  /** What the user asked for: one at a time. `failed`: what the sheet says when it could not be done. */
+  function run(
+    work: (known: PaymentFacts, form: PaymentForm) => Promise<void>,
+    failed = COULD_NOT_SAVE
+  ): Promise<void> {
     if (asked.current || !facts || !form) return Promise.resolve()
     onTouched()
     setIsSaving(true)
@@ -289,7 +323,7 @@ export function useSharedPayment(options: SharedPaymentOptions) {
     asked.current = work(facts, form)
       .catch((error) => {
         console.warn('An answer about a shared payment could not be saved', error)
-        setProblem(COULD_NOT_SAVE)
+        setProblem(failed)
       })
       .finally(() => {
         asked.current = null
@@ -354,7 +388,8 @@ export function useSharedPayment(options: SharedPaymentOptions) {
       await run(async () => {
         const saved = view.kind === 'added' || view.kind === 'already-in-rose' ? view.saved : null
         if (saved) await undoSharedPayment(getDrizzleDb(), saved)
-        refreshRose()
+        if (saved?.rememberedName) refreshAfterNames()
+        else refreshRose()
         isDone = true
       })
       return isDone
@@ -372,6 +407,17 @@ export function useSharedPayment(options: SharedPaymentOptions) {
         refreshRose()
       })
     },
+
+    /** Yes to the offer under Added. */
+    rememberName: () =>
+      run(async () => {
+        if (view.kind !== 'added' || view.nameOffer?.status !== 'open') return
+        const { saved, nameOffer } = view
+        const rememberedName = await rememberName(getDrizzleDb(), saved, nameOffer)
+        const status = rememberedName ? 'remembered' : 'changed'
+        setView({ ...view, saved: { ...saved, rememberedName }, nameOffer: { ...nameOffer, status } })
+        if (rememberedName) refreshAfterNames()
+      }, COULD_NOT_REMEMBER),
 
     async createCategory(name: string): Promise<PickerCategory> {
       const category = await createCategory(name)

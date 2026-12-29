@@ -50,6 +50,15 @@ export const styles = StyleSheet.create((theme) => ({
   category: {
     marginTop: theme.spacing.md,
   },
+  offer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    marginTop: 14,
+  },
+  offerText: {
+    flex: 1,
+  },
   expense: {
     marginTop: 14,
     paddingHorizontal: theme.spacing.sm,

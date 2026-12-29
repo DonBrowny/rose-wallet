@@ -1,0 +1,113 @@
+# Screen test of a merchant's name that the user corrects on a receipt (#248). Rose offers to use theirs from now on. Yes
+# makes the receipt's name another name of the merchant, and Undo takes it back with the expense. Remembered, it is in the
+# next receipt, and in Settings › Merchants. Removed there, Rose does not ask again.
+#
+#   pnpm test:screens shared-remember-name
+#
+# seed: shared-payments changes-data
+# share: screen
+appId: com.rosewallet.app
+name: Rose remembers a name the user corrected
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: bhim
+      LINK: 'to=Demo%20Retail&amount=640.50&ref=612345678902'
+      SHARE_URL: ${SHARE_URL}
+
+# Yes, and then Undo.
+- runFlow:
+    file: _share-as-demo-grocer.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- assertVisible:
+    id: 'screenshot-name-offer'
+    text: 'Always use Demo Grocer for Demo Retail\?'
+- takeScreenshot: 'shared-remember-name-offer'
+- tapOn: 'Yes, always use Demo Grocer'
+- extendedWaitUntil:
+    visible: 'Rose now uses Demo Grocer for Demo Retail\.'
+    timeout: 10000
+- assertNotVisible:
+    id: 'screenshot-remember-name'
+- takeScreenshot: 'shared-remember-name-yes'
+- tapOn: 'Undo'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+# The receipt has its own name again. Yes, and Done.
+- runFlow:
+    file: _share-as-demo-grocer.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- tapOn: 'Yes, always use Demo Grocer'
+- extendedWaitUntil:
+    visible: 'Rose now uses Demo Grocer for Demo Retail\.'
+    timeout: 10000
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+# The next receipt of that shop.
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: bhim
+      LINK: 'to=Demo%20Retail&amount=230.00&ref=612345678913'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible:
+    id: 'screenshot-merchant'
+    text: 'Demo Grocer'
+- takeScreenshot: 'shared-remember-name-next'
+- tapOn: 'Cancel'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+- launchApp:
+    stopApp: false
+- openLink: 'rosewallet://settings/merchants'
+- extendedWaitUntil:
+    visible: 'Demo Grocer, .*1 expense'
+    timeout: 20000
+- tapOn: 'Demo Grocer, .*1 expense'
+- scrollUntilVisible:
+    element: 'Remove Demo Retail'
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: 'shared-remember-name-merchant'
+- tapOn: 'Remove Demo Retail'
+- tapOn:
+    id: 'merchant-remove-dialog-confirm'
+- extendedWaitUntil:
+    notVisible: 'Remove Demo Retail'
+    timeout: 10000
+
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-as-demo-grocer.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- assertNotVisible:
+    id: 'screenshot-name-offer'
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

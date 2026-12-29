@@ -5,6 +5,7 @@ import * as schema from '@/db/schema'
 import { shrinkImage } from '@/services/image-reader/image-reader'
 import type { NewKeptScreenshot } from '@/services/screenshots/screenshots'
 import { findRecorded } from '@/services/shared-payment/find-recorded'
+import { findNameOffer, rememberName } from '@/services/shared-payment/remember-name'
 import {
   addSharedPayment,
   joinSharedPayment,
@@ -147,6 +148,28 @@ it('takes a new expense back with the message that a scan linked to it, or neith
   expect(writes()).toBe(7)
   // It waits as if no scan had linked it: the user did not take it back.
   expect({ ...stored(), ...messages() }).toEqual(before)
+})
+
+it('takes a remembered name back with its expense, or neither', async () => {
+  const before = stored()
+  const saved = await add(open().app)
+  const names = { read: 'DEMO RETAIL PVT LTD', typed: PAYMENT.merchantName }
+  const rememberedName = await rememberName(
+    open().app,
+    saved,
+    (await findNameOffer(open().app, saved.transactionId, names))!
+  )
+  const remembered = stored()
+  expect(remembered.rows.merchant_aliases).toHaveLength(2)
+  for (let stopAt = 0; stopAt < 6; stopAt++) {
+    await expect(undoSharedPayment(open(stopAt).app, { ...saved, rememberedName })).rejects.toThrow('killed')
+    expect(stored()).toEqual(remembered)
+  }
+
+  const { app, writes } = open()
+  await undoSharedPayment(app, { ...saved, rememberedName })
+  expect(writes()).toBe(6)
+  expect(stored()).toEqual(before)
 })
 
 it('finds the expense of a save whose end was never seen, and adds nothing', async () => {
