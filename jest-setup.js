@@ -26,7 +26,7 @@ jest.mock('react-native-quick-crypto', () => ({
 
 // @gorhom/bottom-sheet: the library's own mock, with a BottomSheetModal that behaves like the real one
 // where specs need it. Its content shows only between present() and dismiss(); present() then calls
-// onChange(0); dismiss() calls onDismiss, as a swipe down or a dismiss does in the app; it draws the handle, background,
+// onAnimate(-1, 0) and onChange(0); dismiss() calls onDismiss, as a swipe down or a dismiss does in the app; it draws the handle, background,
 // backdrop and footer components it is given. useBottomSheetInternal(true) is null outside a sheet, as in the
 // library, and BottomSheetTextInput is a TextInput named after the library's. Each
 // BottomSheetModalProvider has its own hostName, read with useBottomSheetModalInternal(true), which
@@ -60,10 +60,13 @@ jest.mock('@gorhom/bottom-sheet', () => {
       mountedModals.delete(this)
     }
 
-    // Once shown, the sheet reports that it reached its first snap point, as onChange does in the
-    // library when the slide up ends.
+    // Once shown, the sheet reports that it starts to slide up, and that it reached its first snap point, as
+    // onAnimate and onChange do in the library.
     present() {
-      this.setState({ presented: true }, () => this.props.onChange?.(0, 0, 0))
+      this.setState({ presented: true }, () => {
+        this.props.onAnimate?.(-1, 0, 0, 0)
+        this.props.onChange?.(0, 0, 0)
+      })
     }
 
     dismiss() {

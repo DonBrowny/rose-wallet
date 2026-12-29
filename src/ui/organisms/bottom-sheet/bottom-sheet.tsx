@@ -78,8 +78,8 @@ export function BottomSheet({
   const isWanted = useRef(visible)
   // Whether the sheet was presented and has not been dismissed yet.
   const isPresented = useRef(false)
-  // Whether it has slid up since it was presented last: only then can the user have swiped it down.
-  const isUp = useRef(false)
+  // Whether it has begun to slide up since it was presented last: only then can the user have swiped it down.
+  const hasRisen = useRef(false)
   // Goes up when the sheet has to be presented again.
   const [returns, setReturns] = useState(0)
   // The sheet's first heading, and whether TalkBack's focus still has to move to it.
@@ -90,7 +90,7 @@ export function BottomSheet({
     isWanted.current = visible
     if (visible) {
       isPresented.current = true
-      isUp.current = false
+      hasRisen.current = false
       isFocusPending.current = true
       sheetRef.current?.present()
     } else if (isPresented.current) {
@@ -122,18 +122,22 @@ export function BottomSheet({
   // A gorhom sheet is not a window of its own, so TalkBack's focus stays where it was (on the button
   // that opened it, now hidden). Once the sheet has slid up, move it to the sheet's first heading.
   const handleChange = useCallback((index: number) => {
-    if (index < 0) return
-    isUp.current = true
-    if (!isFocusPending.current) return
+    if (index < 0 || !isFocusPending.current) return
     isFocusPending.current = false
     if (headingRef.current) AccessibilityInfo.sendAccessibilityEvent(headingRef.current, 'focus')
+  }, [])
+
+  // The library's word that the sheet starts to slide, to its place or away.
+  const handleAnimate = useCallback((_: number, toIndex: number) => {
+    if (toIndex >= 0) hasRisen.current = true
   }, [])
 
   const handleDismiss = useCallback(() => {
     isPresented.current = false
     if (!isWanted.current) return
-    // Wanted again while it slid away: the library goes on to the end (5.2.14), which is no close of the user's.
-    if (isUp.current) onClose()
+    // Wanted again while it slid away: the library goes on to the end (5.2.14), and can say so twice. That is no close
+    // of the user's.
+    if (hasRisen.current) onClose()
     else setReturns((count) => count + 1)
   }, [onClose])
 
@@ -227,6 +231,7 @@ export function BottomSheet({
   return (
     <BottomSheetModal
       ref={sheetRef}
+      onAnimate={handleAnimate}
       onChange={handleChange}
       onDismiss={handleDismiss}
       backdropComponent={renderBackdrop}

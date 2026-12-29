@@ -42,7 +42,10 @@ async function pressBack() {
 }
 
 // The library's modal (Jest mock in jest-setup.js), the one mounted: a component with props and the modal's methods.
-type MountedModal = BottomSheetModal & { props: BottomSheetModalProps }
+type MountedModal = BottomSheetModal & {
+  props: BottomSheetModalProps
+  setState: (state: { presented: boolean }, done?: () => void) => void
+}
 
 function sheetModal() {
   const modals = jest
@@ -251,6 +254,30 @@ describe('BottomSheet', () => {
     expect(screen.queryByText('Body')).toBeNull()
   })
 
+  it('closes on a swipe down before it has slid all the way up, the first time and later', async () => {
+    const present = jest.spyOn(BottomSheetModal.prototype, 'present')
+    // The slide begins, and the finger stops it: the library never says that the sheet is up.
+    present.mockImplementation(function (this: MountedModal) {
+      this.setState({ presented: true }, () => this.props.onAnimate?.(-1, 0, 0, 0))
+    })
+    const { onClose, rerender } = await renderSheet()
+    await swipeDown()
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(present).toHaveBeenCalledTimes(1)
+
+    for (const visible of [false, true]) {
+      await rerender(
+        <BottomSheet
+          visible={visible}
+          onClose={onClose}
+        />
+      )
+    }
+    await swipeDown()
+    expect(onClose).toHaveBeenCalledTimes(2)
+    expect(present).toHaveBeenCalledTimes(2)
+  })
+
   describe('wanted again while it slides away', () => {
     /** A sheet that is closed and wanted again at once. The library ends what it began, and says so with `end`. */
     async function closeAndReturn() {
@@ -288,6 +315,18 @@ describe('BottomSheet', () => {
       await swipeDown()
       expect(onClose).toHaveBeenCalledTimes(1)
       expect(present).toHaveBeenCalledTimes(3)
+    })
+
+    it('comes back too when the library says twice that it is gone', async () => {
+      const { onClose, end, present } = await closeAndReturn()
+      // After the first word it is presented again, and has not begun to slide.
+      present.mockImplementationOnce(() => {})
+      const { onDismiss } = sheetModal().props
+      await end()
+      await act(() => onDismiss?.())
+
+      expect(onClose).not.toHaveBeenCalled()
+      expect(screen.getByText('Body')).toBeTruthy()
     })
 
     it('stays closed when it is not wanted any more at the end', async () => {
