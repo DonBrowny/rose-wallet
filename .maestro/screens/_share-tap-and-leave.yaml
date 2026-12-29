@@ -1,0 +1,24 @@
+# Taps a button of the share sheet and goes to the home screen in the same moment, before what it does can be done. No copy
+# of the image is left a moment later.
+appId: com.rosewallet.app
+name: Tap in the share sheet and leave
+# AT and SHARE_URL come from runFlow's env. AT is a place on the screen of the reference emulator (Pixel 9): the sheet's
+# buttons are pinned to its foot. A flow's own tap waits until the screen is still again, which is too late.
+---
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: tap
+      AT: ${AT}
+      LEAVE_FOR: home
+      SHARE_URL: ${SHARE_URL}
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: 'screenshot-sheet'
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 0}

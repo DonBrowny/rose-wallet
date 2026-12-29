@@ -6,6 +6,8 @@ import { cleaningUp } from './clean-up'
 import { DB_PATH } from './device-data-cli'
 
 const READ_SMS = 'android.permission.READ_SMS'
+/** SCREENSHOTS_FOLDER in src/services/screenshots/screenshot-folders.ts. */
+const SCREENSHOTS = 'no_backup/screenshots'
 const NAVBAR_OVERLAY = 'com.android.internal.systemui.navbar'
 
 interface DeviceSetting {
@@ -93,6 +95,18 @@ const DEVICE_SETTINGS = {
     // Always put back as `open`, whatever a run that was killed has left: no seed can be loaded into a locked one.
     parse: (answer) => (/^\d+$/.test(answer.trim()) ? 'open' : undefined),
     write: (value) => `run-as ${APP_ID} chmod ${value === 'locked' ? '000' : '600'} ${DB_PATH}`,
+  },
+  /**
+   * Whether the app can store a screenshot. With `locked` nothing new can be made in its folder, so an expense from one
+   * can't be saved, as on a phone with no room. Needs a debug build (`run-as`).
+   */
+  screenshots: {
+    values: /^(open|locked)$/,
+    afterSeed: true,
+    read: `run-as ${APP_ID} id -u`,
+    parse: (answer) => (/^\d+$/.test(answer.trim()) ? 'open' : undefined),
+    write: (value) =>
+      `run-as ${APP_ID} mkdir -p ${SCREENSHOTS} && run-as ${APP_ID} chmod ${value === 'locked' ? '500' : '700'} ${SCREENSHOTS}`,
   },
 } satisfies Record<string, DeviceSetting>
 

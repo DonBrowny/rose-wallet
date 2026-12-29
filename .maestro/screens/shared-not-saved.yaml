@@ -1,0 +1,50 @@
+# Screen test of a payment that can't be saved once the user has left the share sheet (#246): nothing can be stored in the
+# folder of the screenshots. Rose says so when it opens, with the amount and the merchant, and only once.
+#
+#   pnpm test:screens shared-not-saved
+#
+# seed: shared-payments changes-data
+# share: rose-test-bhim-person.png
+# device: screenshots=locked
+appId: com.rosewallet.app
+name: A shared payment that was not saved
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-bhim-person.png
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-tap-and-leave.yaml
+    env:
+      AT: '72%,93%'
+      SHARE_URL: ${SHARE_URL}
+
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'A payment wasn.t saved, ₹315 to Raghunathan\. .* Close'
+    timeout: 20000
+- takeScreenshot: 'shared-not-saved'
+- tapOn: 'Close'
+- assertNotVisible:
+    id: 'home-unsaved-banner'
+- assertVisible:
+    id: 'home-gauge'
+- assertNotVisible: 'Raghunathan.*'
+
+# Not after a restart either.
+- runFlow: ../common/restart-app.yaml
+- openLink: 'rosewallet:///'
+- extendedWaitUntil:
+    visible:
+      id: 'home-gauge'
+    timeout: 60000
+- assertNotVisible:
+    id: 'home-unsaved-banner'
