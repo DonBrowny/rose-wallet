@@ -5,6 +5,7 @@
 //   pnpm test:visual:update [flows]    Record the visual baselines again.
 //
 // [flows]: comma-separated prefixes of flow file names ("category-tile"); every flow when left out.
+// --changed: of those, only the flows a change touches (changed/select-changed.ts); --list prints them and runs none.
 // The dev build must already be running on the device, on Metro (see "Component gallery" in CLAUDE.md).
 // The visual jobs stop before anything else when the status bar has another height than the baselines, and recording
 // stops again before a baseline is replaced (status-bar.ts).
@@ -41,6 +42,10 @@ import {
 } from '../device-data/device-settings'
 import { findSeed } from '../device-data/seeds'
 import { MAESTRO_ENV, parsePort } from '../gallery/gallery-cli'
+import { changedFiles, DEFAULT_BASE, readRepository } from './changed/changed-files'
+import { selectChanged } from './changed/select-changed'
+import { selectionLines } from './changed/selection-lines'
+import { memoryWarning } from './emulator-memory'
 import { flowKeyboardFree, keyboardLineProblem, keyboardStatus } from './keyboard-session'
 import {
   deviceLineProblem,
@@ -55,6 +60,7 @@ import {
   isBaselineName,
   maestroArgs,
   MAESTRO_JOBS,
+  rerunCommand,
   selectFlows,
   shareLineProblem,
   smsLineProblem,
@@ -62,6 +68,7 @@ import {
   type MaestroJob,
   type MaestroRun,
 } from './maestro-cli'
+import { failedFlows, flowTitle } from './run-result'
 import { shareHandler } from './share-image'
 import { startShareServer } from './share-server'
 import { startSmsServer } from './sms-server'
@@ -77,7 +84,8 @@ const USAGE = `Usage:
   pnpm test:visual [flows]           Compare the visual flows in .maestro/visual with their baselines.
   pnpm test:visual:update [flows]    Record the baselines of the visual flows again.
 
-[flows] is a comma-separated list of flow name prefixes (category-tile); all flows when left out.
+[flows] is a comma-separated list of flow name prefixes (category-tile); all flows when left out. A whole file name
+(home.yaml) is that flow alone. Give all flows in one command: it is much faster than a command for each.
 
 A screen flow with a "# seed: <name>" line runs on that seed, loaded first: this replaces the app's data.
 One with a "# files: <folder>" line gets the files of .maestro/files/<folder> in the device's Downloads first.
@@ -89,6 +97,10 @@ One with a "# device: night=yes nav=threebutton" line gets those settings of the
 One with a "# keyboard: free" line fails when the keyboard app still holds a text field at its end.
 
 Options:
+  --changed               Only the flows a change touches: what differs from where this branch left --base, committed or
+                          not. With [flows] as well, only those of them.
+  --base <ref>            --changed only: the branch or commit to compare with. Default ${DEFAULT_BASE}, as last fetched.
+  --list                  Print the flows, and with --changed why, and run nothing. Needs no device.
   -s, --serial <serial>   The device. Default: ANDROID_SERIAL, else the only device online.
   --port <port>           The Metro port the dev build runs on, for loading seeds and restarting the app.
                           Default 8081.`
@@ -126,6 +138,18 @@ function readSmsSet(name: string): TestSms[] {
   return JSON.parse(fs.readFileSync(path.join(MAESTRO_DIR, 'sms', `${name}.json`), 'utf8'))
 }
 
+const outputName = (flows: readonly string[]) =>
+  `${path.basename(flows[0], '.yaml')}${flows.length === 1 ? '' : '-and-more'}`
+
+/** Which of a job's flows failed in one Maestro run that did not end well. */
+function failedOf(jobDir: string, flows: readonly string[], outputDir: string): string[] {
+  const titled = flows.map((file) => ({
+    file,
+    title: flowTitle(file, fs.readFileSync(path.join(jobDir, file), 'utf8')),
+  }))
+  return failedFlows(titled, outputDir)
+}
+
 /**
  * One Maestro run, in a folder of its own under `outputDir`, named after its flow or its seed. Maestro also starts in
  * that folder, so nothing a flow saves can land in the repository.
@@ -136,8 +160,7 @@ function runScreenFlows(
   outputDir: string,
   options: Pick<MaestroRun, 'serial' | 'port' | 'smsUrl' | 'shareUrl'>
 ): Promise<number> {
-  const name = flows.length === 1 ? path.basename(flows[0], '.yaml') : `${path.basename(flows[0], '.yaml')}-and-more`
-  const testOutputDir = path.join(outputDir, name)
+  const testOutputDir = path.join(outputDir, outputName(flows))
   fs.mkdirSync(testOutputDir)
   const files = flows.map((flow) => path.join(jobDir, flow))
   return runMaestro(maestroArgs({ flows: files, testOutputDir, ...options }), testOutputDir)
@@ -232,6 +255,16 @@ async function runThen(
   return status || 1
 }
 
+/** One line to paste, so that nobody runs every flow again for the few that failed. */
+function printRerun(options: Parameters<typeof rerunCommand>[0], total: number, notRun = 0): void {
+  const { flows } = options
+  if (!flows.length) return
+  const failed = `${flows.length - notRun} of ${total} flows failed`
+  console.log(
+    `\n${failed}${notRun ? `, and ${notRun} did not run` : ''}. To run only those again:\n  ${rerunCommand(options)}`
+  )
+}
+
 /** Screen flows: the ones on the app's own data in one run, then each seed's flows after loading the seed. */
 async function runScreens(jobDir: string, flows: string[], serial: string | undefined, port: number) {
   const contents = flows.map((name) => ({ name, content: fs.readFileSync(path.join(jobDir, name), 'utf8') }))
@@ -259,43 +292,106 @@ async function runScreens(jobDir: string, flows: string[], serial: string | unde
   const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-wallet-screens-'))
   console.log(`Screenshots, recordings and Maestro's logs go to ${outputDir}`)
   let status = 0
-  for (const group of groups) {
+  const failed: string[] = []
+  const rerun = (notRun: string[] = []) =>
+    printRerun({ job: 'screens', flows: [...failed, ...notRun], serial, port }, flows.length, notRun.length)
+  for (const [index, group] of groups.entries()) {
     const headers = contents.filter(({ name }) => group.flows.includes(name)).map(({ content }) => content)
     const names = headers.flatMap(
       (content) => Object.keys({ ...flowDevice(content), ...flowThen(content)?.settings }) as DeviceSettingName[]
     )
     const work = () => runGroup(jobDir, group, headers, outputDir, serial, port)
-    const result = names.length
-      ? await withDeviceSettingsRestored(emulatorShell(resolveSerial(serial)), names, work)
-      : await work()
+    let result: number
+    try {
+      result = names.length
+        ? await withDeviceSettingsRestored(emulatorShell(resolveSerial(serial)), names, work)
+        : await work()
+    } catch (error) {
+      rerun(groups.slice(index).flatMap((left) => left.flows))
+      throw error
+    }
+    if (result) {
+      const isOne = group.flows.length === 1
+      failed.push(
+        ...(isOne ? group.flows : failedOf(jobDir, group.flows, path.join(outputDir, outputName(group.flows))))
+      )
+    }
     status = result || status
   }
   console.log(`\nScreenshots, recordings and Maestro's logs are in ${outputDir}`)
+  rerun()
   return status
 }
 
-async function run(
-  job: MaestroJob,
-  filter: string | undefined,
-  serial: string | undefined,
-  port: number,
+/** Says when the emulator is short of memory. Without a device to ask, the job itself tells what is wrong. */
+function warnAboutMemory(serial: string | undefined): void {
+  let warning: string | undefined
+  try {
+    const device = resolveSerial(serial)
+    warning = memoryWarning(deviceShell(device), device)
+  } catch {
+    return
+  }
+  if (warning) console.warn(warning)
+}
+
+interface RunOptions {
+  job: MaestroJob
+  filter?: string
+  serial?: string
+  port: number
   record: boolean
-): Promise<number> {
+  /** Only the flows a change touches, compared with where HEAD left this branch or commit. */
+  changedSince?: string
+  isListOnly: boolean
+}
+
+/** The flows a change touches, out of the ones named. Prints why. */
+function touchedFlows(job: MaestroJob, named: readonly string[], base: string): string[] {
+  const { files, since } = changedFiles(REPO_ROOT, base)
+  const selection = selectChanged(readRepository(REPO_ROOT), job, files)
+  const flows = named.filter((name) => selection.flows.some(({ flow }) => flow === name))
+  console.log(selectionLines(selection, { job, flows, base, since, changed: files.length }).join('\n'))
+  return flows
+}
+
+async function run({ job, filter, serial, port, record, changedSince, isListOnly }: RunOptions): Promise<number> {
   const jobDir = path.join(MAESTRO_DIR, job)
-  const flows = selectFlows(fs.readdirSync(jobDir), filter)
-  if (!flows.length) {
+  const named = selectFlows(fs.readdirSync(jobDir), filter)
+  if (!named.length) {
     console.error(`No flow in .maestro/${job} starts with "${filter}".`)
     return 1
   }
+
+  const flows = changedSince ? touchedFlows(job, named, changedSince) : named
+  if (isListOnly) {
+    if (!changedSince) console.log(flows.join('\n'))
+    return 0
+  }
+  if (!flows.length) {
+    console.log('Nothing to run.')
+    return 0
+  }
+  warnAboutMemory(serial)
 
   if (job === 'screens') return runScreens(jobDir, flows, serial ?? process.env.ANDROID_SERIAL, port)
 
   const device = resolveSerial(serial)
   requireBaselineStatusBar(deviceShell(device), device)
+  const rerunFailed = (outputDir: string) =>
+    printRerun({ job, record, flows: failedOf(jobDir, flows, outputDir), serial, port }, flows.length)
 
   if (!record) {
     console.log(`Running ${flows.join(', ')} from .maestro/${job}`)
-    return runMaestro(maestroArgs({ flows, serial: device, port }), jobDir)
+    const testOutputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-wallet-visual-'))
+    const status = await runMaestro(maestroArgs({ flows, serial: device, port, testOutputDir }), jobDir)
+    if (status === 0) {
+      fs.rmSync(testOutputDir, { recursive: true, force: true })
+      return 0
+    }
+    console.log(`\nScreenshots and Maestro's logs are in ${testOutputDir}`)
+    rerunFailed(testOutputDir)
+    return status
   }
 
   // Maestro saves takeScreenshot files under its output folder; only the baselines are copied back.
@@ -323,6 +419,7 @@ async function run(
   )
   if (status !== 0) {
     console.log(`Maestro failed; some baselines may be missing. Its output is in ${workDir}`)
+    rerunFailed(workDir)
     return status
   }
   fs.rmSync(workDir, { recursive: true, force: true })
@@ -339,6 +436,9 @@ async function main(argv: string[]): Promise<number> {
         serial: { type: 'string', short: 's' },
         port: { type: 'string' },
         update: { type: 'boolean' },
+        changed: { type: 'boolean' },
+        base: { type: 'string' },
+        list: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
     })
@@ -358,7 +458,24 @@ async function main(argv: string[]): Promise<number> {
     return 2
   }
 
-  return run(job as MaestroJob, filter, values.serial, parsePort(values.port), values.update ?? false)
+  if (values.base !== undefined && !values.changed) {
+    console.error('--base goes with --changed: it is what the change is compared with.')
+    return 2
+  }
+  if (positionals.length > 2) {
+    console.error(`Give the flows as one list: ${positionals.slice(1).join(',')}`)
+    return 2
+  }
+
+  return run({
+    job: job as MaestroJob,
+    filter,
+    serial: values.serial,
+    port: parsePort(values.port),
+    record: values.update ?? false,
+    changedSince: values.changed ? (values.base ?? DEFAULT_BASE) : undefined,
+    isListOnly: values.list ?? false,
+  })
 }
 
 stopOnSignals()

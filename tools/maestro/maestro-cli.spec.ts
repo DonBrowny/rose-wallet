@@ -12,6 +12,7 @@ import {
   groupFlowsBySeed,
   isBaselineName,
   maestroArgs,
+  rerunCommand,
   selectFlows,
   shareLineProblem,
   smsLineProblem,
@@ -30,8 +31,24 @@ describe('selectFlows', () => {
     expect(selectFlows(files, 'budget, category-tile')).toEqual(['budget-input.yaml', 'category-tile.yaml'])
   })
 
+  it('runs one flow alone by its whole file name', () => {
+    const home = ['home.yaml', 'home-seeded.yaml', 'home-view.yaml']
+    expect(selectFlows(home, 'home')).toHaveLength(3)
+    expect(selectFlows(home, 'home.yaml')).toEqual(['home.yaml'])
+  })
+
   it('does not run a subflow named by its prefix', () => {
     expect(selectFlows(files, '_check')).toEqual([])
+  })
+})
+
+describe('rerunCommand', () => {
+  it('names each flow by its whole file name, with the same device and port', () => {
+    const flows = ['home.yaml', 'toast.yaml']
+    expect(rerunCommand({ job: 'screens', flows, serial: 'emulator-5554', port: 8222 })).toBe(
+      'pnpm test:screens home.yaml,toast.yaml -s emulator-5554 --port 8222'
+    )
+    expect(rerunCommand({ job: 'visual', flows, record: true })).toBe('pnpm test:visual:update home.yaml,toast.yaml')
   })
 })
 
