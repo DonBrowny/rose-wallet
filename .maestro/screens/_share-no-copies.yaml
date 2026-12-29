@@ -7,7 +7,7 @@ name: No copy of a shared image is left
 - evalScript: ${output.looks = 0}
 - repeat:
     while:
-      true: ${output.looks === 0 || (output.share.copies > 0 && output.looks < 30)}
+      true: ${output.looks === 0 || (output.share.copies > 0 && output.share.isRunning && output.looks < 30)}
     commands:
       - evalScript: ${output.looks = output.looks + 1}
       - runScript:
@@ -15,4 +15,9 @@ name: No copy of a shared image is left
           env:
             DO: look
             SHARE_URL: ${SHARE_URL}
+# With a copy left and no process, Android ended Rose for memory (`dumpsys activity exit-info` says LOW_MEMORY): it is the
+# known limit of #246, and says nothing about the code. The next start deletes the copy. Run the flow again.
+- assertTrue:
+    condition: ${output.share.copies === 0 || output.share.isRunning}
+    label: 'Android has not ended Rose for memory'
 - assertTrue: ${output.share.copies === 0}

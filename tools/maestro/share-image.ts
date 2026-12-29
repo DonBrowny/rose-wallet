@@ -193,6 +193,7 @@ function readState(serial: string, before: Buffer | undefined): ShareState {
   const copies = runAs(serial, `if [ -d ${COPIES} ]; then ls ${COPIES}; fi`)
   return {
     copies: copies.split(/\s+/).filter(Boolean).length,
+    isRunning: shell(`pidof ${APP_ID} || true`).trim() !== '',
     front: frontPackage(shell('dumpsys activity activities')),
     isSeenBehind: before ? isSeenBehind(before, screencap(serial)) : null,
     recents: recentsOfRose(shell('dumpsys activity recents')),
