@@ -1,7 +1,6 @@
 // Dev only: the saved settings a device-test seed needs (tools/device-data), from the link
 // rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&budget=60000&theme=light. Metro
-// hides
-// src/dev and src/app/dev from a release build (metro.config.js), so none of this ships. Never import it from app
+// hides src/dev and src/app/dev from a release build (metro.config.js), so none of this ships. Never import it from app
 // code.
 import { themeNames } from '@/theme/themes'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
@@ -16,12 +15,19 @@ export interface SeedSettingsParams {
   shared?: string
   budget?: string
   theme?: string
+  /** Which link this is, when the loader sends more than one. It comes back in the log, and saves nothing. */
+  link?: string
 }
 
 export type SettingWrite = { key: string; value: boolean | number | string } | { key: string; remove: true }
 
 /** What `tools/device-data` greps the device log for once the settings are saved. */
 export const SEED_SETTINGS_LOG = '[seed-settings] applied'
+
+/** The line for the device log. `link` is the one of the link. */
+export function seedSettingsLogLine(writes: readonly SettingWrite[], link?: string): string {
+  return `${SEED_SETTINGS_LOG}${link ? ` link=${link}` : ''} ${JSON.stringify(writes)}`
+}
 
 function flag(name: string, value: string): boolean {
   if (value === '1' || value === 'true') return true

@@ -29,7 +29,7 @@ jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => ({}), getSQLite
 jest.mock('@/utils/mmkv/storage', () => ({ storage: { getBoolean: jest.fn(), set: jest.fn() } }))
 jest.mock('@/theme/saved-theme', () => ({ chosenTheme: jest.fn(() => 'light') }))
 jest.mock('@/dev/seed-settings', () => ({
-  SEED_SETTINGS_LOG: '[seed-settings] applied',
+  seedSettingsLogLine: () => '[seed-settings] applied',
   seedSettingsWrites: () => [],
   applySettingWrites: jest.fn(),
 }))

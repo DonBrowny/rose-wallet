@@ -1,5 +1,5 @@
 import { MMKV_KEYS } from '@/types/mmkv-keys'
-import { applySettingWrites, seedSettingsWrites } from './seed-settings'
+import { applySettingWrites, SEED_SETTINGS_LOG, seedSettingsLogLine, seedSettingsWrites } from './seed-settings'
 
 describe('seedSettingsWrites', () => {
   it('writes the settings the link gives', () => {
@@ -55,5 +55,14 @@ describe('applySettingWrites', () => {
     ])
     expect(store.set).toHaveBeenCalledWith('a', true)
     expect(store.remove).toHaveBeenCalledWith('b')
+  })
+})
+
+describe('seedSettingsLogLine', () => {
+  it('says which link it answers, when the link has a number', () => {
+    const writes = seedSettingsWrites({ onboarding: '1', link: '2' })
+    expect(writes).toHaveLength(1)
+    expect(seedSettingsLogLine(writes, '2')).toBe(`${SEED_SETTINGS_LOG} link=2 ${JSON.stringify(writes)}`)
+    expect(seedSettingsLogLine([])).toBe(`${SEED_SETTINGS_LOG} []`)
   })
 })

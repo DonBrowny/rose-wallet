@@ -1,21 +1,15 @@
-# Opens the app at its start and waits for Home. For flows on a seed: the loader has already started the app.
+# Opens the app at its start and waits for Home. For flows on a seed: the loader has already started the app, with a link
+# that keeps Expo's dev menu from opening over it (devClientUrl in tools/gallery/gallery-cli.ts). So nothing here looks for
+# that menu: "when: visible" waits 7 s for what is not there, in every flow.
 appId: com.rosewallet.app
 name: Open Home
 ---
 - openLink: 'rosewallet:///'
-# The dev client opens its menu over the app on its first start after an install, behind a sheet that explains it.
-- runFlow:
-    when:
-      visible: 'This is the developer menu.*'
-    commands:
-      - tapOn: 'Continue'
-- runFlow:
-    when:
-      visible: 'Toggle element inspector'
-    commands:
-      - back
 # Home's add button shows once the month is read, with a budget or without (not while loading, nor on an error).
 - extendedWaitUntil:
     visible:
       id: 'home-add'
     timeout: 30000
+# Whatever comes a moment later, such as a banner a flow says is not there.
+- waitForAnimationToEnd:
+    timeout: 3000

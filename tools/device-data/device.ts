@@ -7,16 +7,16 @@ import * as os from 'os'
 import * as path from 'path'
 import { APP_ID, chooseSerial, deepLinkAdbArgs, devClientUrl, onlineSerials } from '../gallery/gallery-cli'
 import { buildDatabase } from './build-db'
-import { DB_DIR, DB_PATH, DB_SIDE_FILES, seedSettingsUrl, settingsApplied, settingsProblem } from './device-data-cli'
+import { DB_DIR, DB_PATH, DB_SIDE_FILES, seedSettingsUrl, settingsProblem, settingsStep } from './device-data-cli'
 import type { Shell } from './device-settings'
 import type { Seed } from './seed-types'
 
 const LOG_TAG = 'ReactNativeJS'
 const READ_SMS = 'android.permission.READ_SMS'
-/** The first bundle load takes 60 to 90 s; a cleared Metro cache longer. */
+/** The bundle is there in some 3 s once Metro has made it. The first time takes 60 to 90 s; a cleared cache longer. */
 const READY_TIMEOUT_MS = 240_000
-/** How often the settings link is sent again until the app answers: a link sent while the bundle loads is lost. */
-const RESEND_MS = 15_000
+/** How often the app's log is read while it starts. */
+const POLL_MS = 300
 const SMS_TIMEOUT_MS = 30_000
 
 export function adb(serial: string, args: string[], input?: Buffer): string {
@@ -80,6 +80,13 @@ export function emulatorShell(serial: string): Shell {
 export function appPid(serial: string): string | undefined {
   // pidof fails when there is none.
   return adb(serial, ['shell', `pidof ${APP_ID} || true`]).trim() || undefined
+}
+
+/** What the app's own process has logged from JavaScript: nothing of an earlier one. Empty when it does not run. */
+function appLog(serial: string): string {
+  const pid = appPid(serial)
+  if (!pid) return ''
+  return adb(serial, ['logcat', '-d', `--pid=${pid.split(' ')[0]}`, '-s', `${LOG_TAG}:*`])
 }
 
 /** A message for the emulator's inbox. Made-up data only. */
@@ -231,25 +238,32 @@ export async function loadSeed(seed: Seed, { serial, port, at, log = console.log
   adb(serial, deepLinkAdbArgs(devClientUrl(port)))
   log(`Started the app on Metro :${port}; waiting for its migrations and the settings link (up to 4 min)`)
 
-  const url = seedSettingsUrl(seed.settings)
   const started = Date.now()
-  let lastSent = 0
+  let linksSent = 0
+  let lastLink = started
   while (Date.now() - started < READY_TIMEOUT_MS) {
-    await sleep(2000)
-    const output = adb(serial, ['logcat', '-d', '-s', `${LOG_TAG}:*`])
-    if (settingsApplied(output)) {
-      log(`Ready: migrations ran and the settings are saved (${Math.round((Date.now() - started) / 1000)} s)`)
+    const output = appLog(serial)
+    const problem = settingsProblem(output)
+    if (problem) throw new Error(`The settings link failed: ${problem}`)
+    const step = settingsStep(output, {
+      linksSent,
+      sinceStart: Date.now() - started,
+      sinceLink: Date.now() - lastLink,
+    })
+    if (step === 'done') {
+      const seconds = ((Date.now() - started) / 1000).toFixed(1)
+      const links = linksSent > 1 ? `, ${linksSent} links` : ''
+      log(`Ready: migrations ran and the settings are saved (${seconds} s${links})`)
       const expectation = seed.expectation?.(now)
       if (expectation) log(expectation.message)
       return { expectation, migrations: applied.map((migration) => migration.tag) }
     }
-    const problem = settingsProblem(output)
-    if (problem) throw new Error(`The settings link failed: ${problem}`)
-    // Wait for the bundle before the first link: one sent while it loads is lost.
-    if (Date.now() - started > RESEND_MS && Date.now() - lastSent > RESEND_MS) {
-      adb(serial, deepLinkAdbArgs(url))
-      lastSent = Date.now()
+    if (step === 'send') {
+      linksSent += 1
+      lastLink = Date.now()
+      adb(serial, deepLinkAdbArgs(seedSettingsUrl(seed.settings, linksSent)))
     }
+    await sleep(POLL_MS)
   }
   throw new Error(
     `The app did not save the settings within ${READY_TIMEOUT_MS / 1000} s. Is the dev build on Metro :${port}? ` +

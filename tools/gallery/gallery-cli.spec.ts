@@ -69,7 +69,7 @@ describe('deepLinkAdbArgs', () => {
 describe('devClientUrl', () => {
   it('points the dev client at Metro on the port', () => {
     expect(devClientUrl(8083)).toBe(
-      'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8083&__expo_disable_onboarding=1&__expo_disable_fab=1'
+      'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8083&__expo_disable_onboarding=1&__expo_disable_fab=1&disableAutoLaunch=1'
     )
   })
 })

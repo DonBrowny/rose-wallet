@@ -34,9 +34,11 @@ env:
     commands:
       - tapOn:
           id: 'settings-sms'
+      - copyTextFrom:
+          text: 'Don.t allow|App info'
       - runFlow:
           when:
-            visible: 'Don.t allow'
+            true: ${maestro.copiedText !== 'App info'}
           commands:
             - tapOn: 'Don.t allow'
             - assertVisible: 'SMS access, Off · tap to allow. Typed expenses and imports still work, Off'
