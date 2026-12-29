@@ -1,7 +1,17 @@
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
+import { useIsKeyboardShown } from '@/hooks/use-is-keyboard-shown'
+import { TextButton } from '@/ui/atoms/text-button/text-button'
+import { Text } from '@/ui/atoms/text/text'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { LockKeyhole, Search, Store } from 'lucide-react-native'
 import { useState } from 'react'
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated'
 import { StyleSheet } from 'react-native-unistyles'
 import { TextField, type TextFieldProps } from './text-field'
 
@@ -217,7 +227,63 @@ export const Hint: Story = {
   ),
 }
 
+/**
+ * For .maestro/screens/keyboard-closes.yaml (#240): Remove takes the field away while something moves on the screen, and
+ * the JavaScript task that does it is a long one. So the frame without the field comes before React Native's blur, each
+ * time. On a slow phone that happens by chance. The keyboard has to close all the same.
+ */
+export const RemovedInALongTask: Story = { render: () => <RemovedField /> }
+
+const LONG_TASK = 300
+// React removes the field, and the app reacts to that, in microtasks of the same task: these come after them.
+const MICROTASKS = 50
+
+function endTaskLate(left = MICROTASKS) {
+  if (left > 0) return queueMicrotask(() => endTaskLate(left - 1))
+  const end = Date.now() + LONG_TASK
+  while (Date.now() < end);
+}
+
+function RemovedField() {
+  const [isShown, setIsShown] = useState(true)
+  const isKeyboardShown = useIsKeyboardShown()
+  // A width, not a transform: Reanimated then makes a new layout for each frame, as for a sheet that changes its height.
+  const width = useSharedValue(40)
+  const moving = useAnimatedStyle(() => ({ width: width.get() }))
+
+  function remove() {
+    setIsShown(false)
+    endTaskLate()
+    setTimeout(() => cancelAnimation(width), LONG_TASK)
+  }
+
+  return (
+    <StoryScroll>
+      <Animated.View style={[storyStyles.moving, moving]} />
+      {isShown ? (
+        <TypedField
+          testID='removed-field'
+          label='Merchant'
+          onFocus={() => {
+            width.set(withRepeat(withTiming(200, { duration: 400 }), -1, true))
+          }}
+          style={storyStyles.field}
+        />
+      ) : null}
+      <TextButton
+        testID='remove-field'
+        label='Remove'
+        onPress={remove}
+      />
+      <Text testID='removed-field-keyboard'>{isKeyboardShown ? 'The keyboard is open' : 'The keyboard is closed'}</Text>
+    </StoryScroll>
+  )
+}
+
 const storyStyles = StyleSheet.create({
+  moving: {
+    height: 8,
+  },
   field: {
     maxWidth: 372,
   },

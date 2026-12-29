@@ -1,6 +1,7 @@
 import { useIsScreenFocused } from '@/hooks/use-is-screen-focused'
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { TextInput, View } from 'react-native'
+import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
 import { create } from 'zustand'
 import { styles } from './keyboard-session.styles'
 
@@ -9,11 +10,36 @@ let holder: string | null = null
 
 const useEndedSessions = create(() => ({ count: 0 }))
 
-// Runs after React has finished the update that removed the input, or that mounted the screen over it: an input that takes
-// over in it is known by then, and keeps the focus.
-function endSessionIfFree() {
-  if (holder !== null || TextInput.State.currentlyFocusedInput()) return
-  useEndedSessions.setState(({ count }) => ({ count: count + 1 }))
+// The keyboard is gone well within this. It counts only when Android never says so, as when its window has closed.
+export const LONGEST_KEYBOARD_CLOSE = 1000
+
+let stopWaiting: (() => void) | null = null
+
+/**
+ * Ends the session once the keyboard has closed, unless an input takes over before that.
+ *
+ * Never sooner (#240). React Native sends the blur of a removed input to Android at the end of the JavaScript task, but
+ * an animation on the UI thread can have the removal drawn before that. The blur then finds no input and hides nothing.
+ * Android closes the keyboard of an input that is gone by itself, but only while no other view has taken the focus. The
+ * view of KeyboardSessionEnd did, in the same task, and the keyboard stayed open with nothing to type into.
+ */
+function endSession() {
+  stopWaiting?.()
+  // With no keyboard to wait for, the next task is late enough: the blur has been sent by then.
+  const timer = setTimeout(end, KeyboardController.isVisible() ? LONGEST_KEYBOARD_CLOSE : 0)
+  const closed = KeyboardEvents.addListener('keyboardDidHide', end)
+  stopWaiting = () => {
+    clearTimeout(timer)
+    closed.remove()
+    stopWaiting = null
+  }
+
+  function end() {
+    stopWaiting?.()
+    // An input that took over ends the session itself when it goes.
+    if (holder !== null || TextInput.State.currentlyFocusedInput()) return
+    useEndedSessions.setState(({ count }) => ({ count: count + 1 }))
+  }
 }
 
 /**
@@ -36,7 +62,7 @@ export function useKeyboardSession(autoFocus = false): () => void {
     () => () => {
       if (holder !== input) return
       holder = null
-      queueMicrotask(endSessionIfFree)
+      endSession()
     },
     [input]
   )
@@ -47,7 +73,7 @@ export function useKeyboardSession(autoFocus = false): () => void {
     if (isScreenFocused || holder !== input) return
     holder = null
     if (focusedInput.current) TextInput.State.blurTextInput(focusedInput.current)
-    endSessionIfFree()
+    endSession()
   }, [isScreenFocused, input])
 
   return () => {
@@ -68,7 +94,8 @@ export function useKeyboardSession(autoFocus = false): () => void {
  * Gboard's process ends. On Android 16 the on-screen keyboard alone is reported to start it (ljreaux/MeadTools#581).
  *
  * Any view that is not a text input starts a new session when it gets the focus, and the keyboard app lets go. This is
- * that view: a point, hidden from TalkBack, mounted anew for each session that ends. The app root has one.
+ * that view: a point, hidden from TalkBack, mounted anew for each session that ends, once the keyboard has closed. The
+ * app root has one.
  */
 export function KeyboardSessionEnd() {
   const count = useEndedSessions((state) => state.count)

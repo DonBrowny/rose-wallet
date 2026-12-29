@@ -1,4 +1,6 @@
 import Root from '@/app/_layout'
+import { sessionEnd } from '@/test-utils/android-keyboard'
+import { settle } from '@/test-utils/settle'
 import { TextField } from '@/ui/atoms/text-field/text-field'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { useState } from 'react'
@@ -33,8 +35,9 @@ describe('the root layout', () => {
     await fireEvent(await screen.findByTestId('field'), 'focus')
 
     await fireEvent(screen.getByTestId('field'), 'submitEditing')
+    await settle(1)
 
     expect(screen.queryByTestId('field')).toBeNull()
-    expect(screen.queryByTestId('keyboard-session-end', { includeHiddenElements: true })).not.toBeNull()
+    expect(sessionEnd()).not.toBeNull()
   })
 })
