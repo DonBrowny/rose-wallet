@@ -20,6 +20,8 @@ const {
   LongAmountsNarrow,
   NoBudget,
   NoBudgetNoExpenses,
+  PaymentNotSaved,
+  PaymentsNotSavedOverBudgetSmsOff,
   SmsOff,
   Failed,
   NoExpenses,
@@ -181,13 +183,17 @@ describe('HomeView', () => {
 
   describe('more than one banner', () => {
     const front = () =>
-      screen.getAllByTestId(/^home-(sms|over)-banner$/, { includeHiddenElements: true }).map((n) => n.props.testID)
+      screen
+        .getAllByTestId(/^home-(unsaved|sms|over)-banner$/, { includeHiddenElements: true })
+        .map((n) => n.props.testID)
     const edges = () => screen.queryAllByTestId(/^home-banners-behind-\d$/, { includeHiddenElements: true }).length
 
     it.each([
       ['SMS access and the budget', OverBudgetSmsOff, 'home-sms-banner', 1],
       ['SMS access alone', SmsOff, 'home-sms-banner', 0],
       ['the budget alone', OverBudget, 'home-over-banner', 0],
+      ['a payment that was not saved', PaymentNotSaved, 'home-unsaved-banner', 0],
+      ['two of them, SMS access and the budget', PaymentsNotSavedOverBudgetSmsOff, 'home-unsaved-banner', 3],
     ])('draws the first in full and the edges of the others: %s', async (_, Story, first, others) => {
       await render(<Story />)
 
@@ -200,6 +206,23 @@ describe('HomeView', () => {
 
       await rerender(<OverBudgetSmsOff smsOff={false} />)
       expect([front(), edges()]).toEqual([['home-over-banner'], 0])
+    })
+
+    it('names the payment that was not saved, and a tap closes its banner only', async () => {
+      const onCloseUnsaved = jest.fn()
+      const { rerender } = await render(<PaymentsNotSavedOverBudgetSmsOff onCloseUnsaved={onCloseUnsaved} />)
+      await fireEvent.press(
+        screen.getByRole('button', {
+          name: 'A payment wasn’t saved, ₹1,375 to Meenakshi Sundaram Tiffin and Catering. Rose couldn’t save it after you left the screenshot. Share it again to add it., Close, 3 more notices',
+        })
+      )
+      expect(onCloseUnsaved.mock.calls).toEqual([['b']])
+
+      // Money with paise, and a receipt without a name.
+      await rerender(<PaymentNotSaved />)
+      expect(screen.getByText(/^₹640\.50 to Book Nook\. /)).toBeTruthy()
+      await rerender(<PaymentNotSaved unsavedPayments={[{ receipt: 'c', merchant: '', amount: 45 }]} />)
+      expect(screen.getByText(/^₹45\. /)).toBeTruthy()
     })
 
     it('has TalkBack say how many more there are', async () => {

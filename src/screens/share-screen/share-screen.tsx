@@ -1,9 +1,15 @@
 import type { StartState } from '@/app-start/app-start'
-import { closeShare, openRoseFromShare, shareSheetShown, type SharedImage } from '@/services/share/rose-share'
+import {
+  closeShare,
+  keepSharedImage,
+  openRoseFromShare,
+  shareSheetShown,
+  type SharedImage,
+} from '@/services/share/rose-share'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { ShareEntrySheet, type ShareEntryState } from '@/ui/organisms/share-entry-sheet/share-entry-sheet'
 import { storage } from '@/utils/mmkv/storage'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { SharedPaymentSheet } from './shared-payment-sheet'
 import { followsUnanswered, roseActedAlone, sheetAnswered, sheetOpened, windowGone } from './untouched-sheet'
 import { useShareBack } from './use-share-back'
@@ -46,24 +52,35 @@ function ShareSheet({ share, start }: ShareScreenProps & { share: SharedImage })
   const problem: ShareEntryState | null =
     entryProblem(share, start) ?? (failure === null ? null : { kind: 'not-started', reason: failure })
 
+  // The sheet's own hold on the image. A save that the user asked for has another one (useSharedPayment).
+  const letImageGo = useRef(() => {})
+
   // The window fades out while the sheet slides down.
   const hide = useCallback(() => {
     sheetAnswered()
     setIsOpen(false)
   }, [])
-  const left = useCallback(() => closeShare(id), [id])
+  const left = useCallback(() => {
+    letImageGo.current()
+    closeShare(id)
+  }, [id])
   const close = useCallback(() => {
     hide()
-    closeShare(id)
-  }, [hide, id])
+    left()
+  }, [hide, left])
   const openRose = useCallback(() => {
     hide()
+    letImageGo.current()
     openRoseFromShare(id)
   }, [hide, id])
 
   useEffect(() => {
     sheetOpened()
+    const letGo = keepSharedImage(id)
+    letImageGo.current = letGo
     shareSheetShown(id)
+    // The user went elsewhere, or shared another image.
+    return letGo
   }, [id])
   useShareBack(isOpen && problem !== null, close)
 
@@ -71,6 +88,7 @@ function ShareSheet({ share, start }: ShareScreenProps & { share: SharedImage })
     <>
       {uri && problem?.kind !== 'not-set-up' ? (
         <SharedPaymentSheet
+          id={id}
           uri={uri}
           visible={isOpen && problem === null}
           isReady={start.status === 'ready'}

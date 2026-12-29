@@ -86,7 +86,7 @@ class ShareActivity : ReactActivity() {
   }
 
   override fun finish() {
-    image?.delete()
+    image?.leave()
     super.finish()
   }
 
@@ -98,7 +98,7 @@ class ShareActivity : ReactActivity() {
   private fun drawScrim() = window.setBackgroundDrawable(ColorDrawable(scrimColor(this)))
 
   private fun open(intent: Intent) {
-    image?.delete()
+    image?.leave()
     image = SharedImage(applicationContext, intent)
   }
 

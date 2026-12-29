@@ -20,10 +20,12 @@ import {
   type SavedSharedPayment,
   type SharedPaymentSave,
 } from '@/services/shared-payment/save-shared-payment'
+import { forgetUnsaved, noteUnsaved, receiptOf } from '@/services/shared-payment/unsaved-payments'
 import { loadKnownMerchants } from '@/services/transaction-ingest/known-merchants'
 import type { RecordedPayment, SharedPayment } from '@/types/shared-payment'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { categoryLook, type CategoryLook } from '@/utils/category/category-look'
+import { keepSharedImage, onShareEvent } from '@/services/share/rose-share'
 import { sharedPaymentStep, type NothingReason } from '@/utils/screenshot/shared-payment-step'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
@@ -64,7 +66,9 @@ interface Actor {
 }
 
 interface SharedPaymentOptions {
-  /** The copy of the image, which is deleted when the sheet closes. */
+  /** The share. */
+  id: string
+  /** The copy of the image, which is deleted when the sheet closes and nothing needs it (keepSharedImage). */
   uri: string
   /** The database can be used. */
   isReady: boolean
@@ -81,13 +85,14 @@ interface SharedPaymentOptions {
 /**
  * What becomes of a shared screenshot: it is read, and added, joined to the expense it already is, or shown to the user
  * to decide. What Rose does by itself stops when the user leaves, and is taken back when it was too late to stop: the
- * user has seen nothing of it. What the user asked for goes on, unless they tap Cancel.
+ * user has seen nothing of it. What the user asked for goes on, unless they tap Cancel: also when the window has closed,
+ * or shows another share. When it isn't saved then, Rose says so the next time it opens (unsaved-payments.ts).
  *
  * Any app can share an image, again and again, or cover the window. So Rose does something by itself only while the app
  * is in front, and not after a sheet that nobody answered (untouched-sheet.ts). Otherwise the user checks the payment.
  */
 export function useSharedPayment(options: SharedPaymentOptions) {
-  const { uri, isReady, canActAlone, onActedAlone, onTouched, onFailed } = options
+  const { id, uri, isReady, canActAlone, onActedAlone, onTouched, onFailed } = options
   const queryClient = useQueryClient()
   const createCategory = useCreatePickerCategory()
   const [view, setView] = useState<SharedPaymentView>({ kind: 'reading' })
@@ -100,12 +105,23 @@ export function useSharedPayment(options: SharedPaymentOptions) {
   const hasGone = useRef(false)
   const isCancelled = useRef(false)
   const asked = useRef<Promise<void> | null>(null)
+  // What the user asked for last is saved, or was in Rose with its screenshot.
+  const isSaved = useRef(false)
 
   // Leaving for the home screen ends the window, and nothing but this says so.
   useEffect(
     () => () => {
       hasGone.current = true
     },
+    []
+  )
+
+  // Another share takes the place of this one. The sheet stays until the next image is copied, which can take a while.
+  useEffect(
+    () =>
+      onShareEvent('onShare', () => {
+        hasGone.current = true
+      }),
     []
   )
 
@@ -225,7 +241,7 @@ export function useSharedPayment(options: SharedPaymentOptions) {
       answered.current,
       { isWanted: actor.mayWrite }
     )
-    return settle(saved, actor, (saved) => ({
+    return settle(known, saved, actor, (saved) => ({
       kind: 'added',
       saved,
       form,
@@ -242,13 +258,14 @@ export function useSharedPayment(options: SharedPaymentOptions) {
     actor: Actor
   ): Promise<boolean> {
     if (recorded.hasScreenshot) {
+      setSaved(known)
       setView({ kind: 'already-in-rose', recorded: asJoined(known, form, recorded, null), saved: null })
       return true
     }
     const saved = await joinSharedPayment(getDrizzleDb(), paymentOf(known, form), recorded, filed, shotOf(known), {
       isWanted: actor.mayWrite,
     })
-    return settle(saved, actor, (saved) => ({
+    return settle(known, saved, actor, (saved) => ({
       kind: 'already-in-rose',
       recorded: asJoined(known, form, recorded, filed),
       saved,
@@ -256,6 +273,7 @@ export function useSharedPayment(options: SharedPaymentOptions) {
   }
 
   async function settle(
+    known: PaymentFacts,
     saved: SharedPaymentSave,
     actor: Actor,
     show: (saved: SavedSharedPayment) => SharedPaymentView
@@ -263,6 +281,7 @@ export function useSharedPayment(options: SharedPaymentOptions) {
     if (saved === 'changed') return false
     const isKept = saved !== 'stopped' && actor.mayWrite()
     if (isKept) {
+      setSaved(known)
       actor.onDone?.()
       setView(show(saved))
     } else {
@@ -272,6 +291,12 @@ export function useSharedPayment(options: SharedPaymentOptions) {
     }
     if (saved !== 'stopped') refreshRose()
     return true
+  }
+
+  /** An earlier try for the same receipt counts for nothing any more. */
+  function setSaved(known: PaymentFacts) {
+    isSaved.current = true
+    forgetUnsaved(receiptOf(known.payment))
   }
 
   /** Rose can be open behind the other app. */
@@ -286,16 +311,38 @@ export function useSharedPayment(options: SharedPaymentOptions) {
     onTouched()
     setIsSaving(true)
     setProblem(undefined)
+    // The sheet can go at any moment from here on, and with it its own hold on the image.
+    const letGo = keepSharedImage(id)
     asked.current = work(facts, form)
       .catch((error) => {
         console.warn('An answer about a shared payment could not be saved', error)
         setProblem(COULD_NOT_SAVE)
       })
       .finally(() => {
+        letGo()
         asked.current = null
         setIsSaving(false)
       })
     return asked.current
+  }
+
+  /**
+   * What the user asked to save the payment with. It can fail, or end in a question (another expense may be it), when
+   * the sheet that says so is not there any more.
+   */
+  function save(work: (known: PaymentFacts, form: PaymentForm) => Promise<void>): Promise<void> {
+    return run(async (known, form) => {
+      isSaved.current = false
+      try {
+        await work(known, form)
+      } finally {
+        const isSeen = !hasGone.current && AppState.currentState === 'active'
+        if (!isSaved.current && !isSeen && !isCancelled.current) {
+          const merchant = findMerchant(known.merchants, form.merchant)?.name || form.merchant.trim()
+          noteUnsaved({ receipt: receiptOf(known.payment), merchant, amount: Number(form.amount) })
+        }
+      }
+    })
   }
 
   return {
@@ -305,10 +352,12 @@ export function useSharedPayment(options: SharedPaymentOptions) {
     isSaving,
     problem,
 
-    /** Resolves once the image is not needed any more. */
+    /** Resolves once what the user asked for has ended, or at once with Cancel. */
     async leave({ isCancel = false } = {}): Promise<void> {
       hasGone.current = true
       isCancelled.current = isCancel
+      // The user has seen what became of the receipt, or does not want it.
+      if (facts && (isCancel || !asked.current)) forgetUnsaved(receiptOf(facts.payment))
       if (!isCancel) await asked.current
     },
 
@@ -330,10 +379,10 @@ export function useSharedPayment(options: SharedPaymentOptions) {
       setView({ kind: 'check', isEditingAmount: form?.amount === '' })
     },
 
-    add: () => run((known, form) => (view.kind === 'no-amount' ? decide(known, form, user) : addChecked(known, form))),
+    add: () => save((known, form) => (view.kind === 'no-amount' ? decide(known, form, user) : addChecked(known, form))),
 
     addAsNew: () =>
-      run((known, form) => {
+      save((known, form) => {
         if (view.kind !== 'already-recorded') return Promise.resolve()
         answered.current = view.recorded
         return view.isForm ? addChecked(known, form) : decide(known, form, user)
@@ -341,7 +390,7 @@ export function useSharedPayment(options: SharedPaymentOptions) {
 
     /** For one the user has not deleted. */
     sameExpense: () =>
-      run(async (known, form) => {
+      save(async (known, form) => {
         if (view.kind !== 'already-recorded') return
         const { recorded, isForm } = view
         if (await join(known, form, recorded, filedBy(known, form), user)) return

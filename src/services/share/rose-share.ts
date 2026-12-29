@@ -4,7 +4,10 @@ import { requireOptionalNativeModule } from 'expo'
 export interface SharedImage {
   /** One share. The calls below do nothing once another share has taken its place. */
   id: string
-  /** The image, copied into Rose's own files; deleted when the sheet closes. None when Rose could not open it. */
+  /**
+   * The image, copied into Rose's own files. Deleted when the sheet closes, or once nothing needs it any more
+   * (keepSharedImage). None when Rose could not open it.
+   */
   uri: string | null
 }
 
@@ -21,6 +24,8 @@ interface RoseShare {
   isShareInFront: () => boolean
   getShare: () => Promise<SharedImage | null>
   sheetShown: (id: string) => Promise<void>
+  keep: (id: string) => void
+  letGo: (id: string) => void
   close: (id: string) => Promise<void>
   openApp: (id: string) => Promise<void>
   setTheme: (name: string | null) => Promise<void>
@@ -48,9 +53,36 @@ export function shareSheetShown(id: string): void {
   native()?.sheetShown(id).catch(ignore)
 }
 
+/** How many still need the image of a share, by its id. */
+const uses = new Map<string, number>()
+
 /**
- * Ends the sheet's window: the app that shared is in front again. Deletes the image. Android does the same when the user
- * goes elsewhere, and says nothing of it: the root unmounts, so what is still under way has to stop then.
+ * Keeps the copy of a share's image until the function it returns is called, also when the user goes elsewhere or shares
+ * another image. The open sheet keeps it, and so does each save the user asked for: a save starts while the sheet is
+ * there, so there is no moment between the two in which Android could delete it. An app that ends in between leaves the
+ * copy to its next start.
+ */
+export function keepSharedImage(id: string): () => void {
+  if (!uses.has(id)) native()?.keep(id)
+  uses.set(id, (uses.get(id) ?? 0) + 1)
+  let isKept = true
+  return () => {
+    if (!isKept) return
+    isKept = false
+    const left = uses.get(id)! - 1
+    if (left > 0) {
+      uses.set(id, left)
+      return
+    }
+    uses.delete(id)
+    native()?.letGo(id)
+  }
+}
+
+/**
+ * Ends the sheet's window: the app that shared is in front again. The image goes, unless something still needs it
+ * (keepSharedImage). Android does the same when the user goes elsewhere, and says nothing of it: the root unmounts, so
+ * what Rose does by itself has to stop then.
  */
 export function closeShare(id: string): void {
   native()?.close(id).catch(ignore)

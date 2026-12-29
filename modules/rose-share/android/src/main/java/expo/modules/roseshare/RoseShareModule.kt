@@ -46,7 +46,12 @@ class RoseShareModule : Module() {
       ShareActivity.forShare(id)?.sheetShown()
     }.runOnQueue(Queues.MAIN)
 
-    // Shows the app that shared again, and deletes the image. Nothing when another share has taken its place.
+    // From keep to letGo the copy of the image stays, whatever becomes of the window. Not async: when keep returns,
+    // nothing the user does can come before it.
+    Function("keep") { id: String -> SharedImage.find(id)?.keep() }
+    Function("letGo") { id: String -> SharedImage.find(id)?.letGo() }
+
+    // Shows the app that shared again, and leaves the image. Nothing when another share has taken its place.
     AsyncFunction("close") { id: String ->
       ShareActivity.forShare(id)?.finish()
     }.runOnQueue(Queues.MAIN)

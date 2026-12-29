@@ -92,10 +92,14 @@ beforeEach(async () => {
   setEncryptionSecret(generateSecret())
   warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
   share.getSharedImage.mockResolvedValue({ id: 'first', uri: 'file:///shared' })
+  // What the copy of the image goes through is in leave-after-add.spec.tsx.
+  share.keepSharedImage.mockReturnValue(() => {})
+  const onShare = new Set<() => void>()
+  shareAgain = () => onShare.forEach((listener) => listener())
   share.onShareEvent.mockImplementation((event, listener) => {
     if (event === 'onBack') goBack = listener
-    if (event === 'onShare') shareAgain = listener
-    return () => {}
+    if (event === 'onShare') onShare.add(listener)
+    return () => onShare.delete(listener)
   })
   jest.mocked(shrinkImage).mockImplementation(shrinkTo(Buffer.from('a receipt'), { width: 1080, height: 2400 }))
   client = new QueryClient({ defaultOptions: { queries: { gcTime: 0, retry: false } } })
