@@ -144,7 +144,7 @@ const recorded = (row: Partial<NewTransaction>): NewTransaction => ({
 })
 
 /** The sheet with a question or a payment to check, and the tap that asks Rose to save it. */
-const ASKED: [string, () => Promise<void>, before: number, after: number][] = [
+const ASKED: [string, () => Promise<void>, before: number, after: number, told: object][] = [
   [
     'Add',
     async () => {
@@ -153,6 +153,7 @@ const ASKED: [string, () => Promise<void>, before: number, after: number][] = [
     },
     0,
     1,
+    { merchant: 'Raghunathan', amount: 315 },
   ],
   [
     'Same expense',
@@ -164,6 +165,8 @@ const ASKED: [string, () => Promise<void>, before: number, after: number][] = [
     },
     1,
     1,
+    // The expense is there, so Rose must not say that the payment isn't.
+    { merchant: 'Meenakshi Sundaram', amount: 1375, isRecorded: true },
   ],
   [
     'Add as new',
@@ -180,10 +183,11 @@ const ASKED: [string, () => Promise<void>, before: number, after: number][] = [
     },
     4,
     5,
+    { merchant: 'Meenakshi Sundaram', amount: 1375 },
   ],
 ]
 
-describe.each(ASKED)('%s, and the user is gone before the image is stored', (_, ask, before, count) => {
+describe.each(ASKED)('%s, and the user is gone before the image is stored', (_, ask, before, count, told) => {
   it('to the home screen: it is saved once, with its screenshot, and no copy of the image is left', async () => {
     const save = holdSaves()
     await ask()
@@ -234,12 +238,27 @@ describe.each(ASKED)('%s, and the user is gone before the image is stored', (_, 
     const stored = storage.getString(MMKV_KEYS.SHARE.UNSAVED_PAYMENTS)!
     expect(stored).not.toMatch(/Raghunathan|Meenakshi/)
     const home = await openRose()
-    expect(home.result.current.payments).toHaveLength(1)
+    expect(home.result.current.payments).toEqual([{ receipt: expect.any(String), ...told }])
     expect(storage.contains(MMKV_KEYS.SHARE.UNSAVED_PAYMENTS)).toBe(false)
     await act(async () => home.result.current.close(home.result.current.payments[0].receipt))
     expect(home.result.current.payments).toEqual([])
   })
 })
+
+/**
+ * The window has closed, and Android has not destroyed it yet, which can take some seconds. A window of Rose's is in front
+ * again by then, so the app is active.
+ */
+const CLOSED_NOT_UNMOUNTED: [string, () => void][] = [
+  ['Rose itself came to the front', finishWindow],
+  [
+    'another share opened a window of its own',
+    () => {
+      finishWindow()
+      shareImage('second')
+    },
+  ],
+]
 
 describe('Add, and the sheet has gone', () => {
   const add = async () => {
@@ -276,6 +295,13 @@ describe('Add, and the sheet has gone', () => {
     expect(copies()).toEqual([])
   })
 
+  it.each(CLOSED_NOT_UNMOUNTED)('%s, and it fails before the sheet is unmounted', async (_, come) => {
+    const save = await add()
+    await act(async () => come())
+    await fail(save)
+    expect(isNoted()).toBe(true)
+  })
+
   it('for another share, and it fails', async () => {
     const save = await add()
     await shares('second', SURE, 'Check and add')
@@ -295,6 +321,17 @@ describe('Add, and the sheet has gone', () => {
     expect(await kept()).toEqual([])
     expect(phoneFiles()).toEqual([])
     expect(isNoted()).toBe(true)
+  })
+
+  it('and the payment is in Rose by now, but it can’t be given the screenshot: Rose says just that', async () => {
+    const save = await add()
+    await local.db.insert(merchants).values({ id: 1, name: 'Temple Flowers' })
+    await local.db.insert(transactions).values(recorded({ amount: 315, refNumber: '63517240988', source: 'sms' }))
+    await goHome()
+    await fail(save)
+    expect(await expenses()).toHaveLength(1)
+    const { result } = await openRose()
+    expect(result.current.payments).toMatchObject([{ merchant: 'Temple Flowers', amount: 315, isRecorded: true }])
   })
 
   it('with Cancel: nothing is added, no copy is left, and nobody is told', async () => {
@@ -397,6 +434,24 @@ describe('what Rose adds by itself', () => {
     expect(await expenses()).toHaveLength(3)
     expect(copies().filter((file) => !file.endsWith('/second'))).toEqual([])
     expect(storage.contains(MMKV_KEYS.SHARE.UNSAVED_PAYMENTS)).toBe(false)
+  })
+})
+
+describe('what Rose adds by itself, once the window has closed', () => {
+  it.each(CLOSED_NOT_UNMOUNTED)('is not added when %s before the sheet is unmounted', async (_, come) => {
+    await local.db.insert(merchants).values({ id: 1, name: 'Meenakshi Sundaram' })
+    await local.db
+      .insert(transactions)
+      .values([1, 2, 3].map((id) => recorded({ id, amount: id * 10, occurredAt: new Date(2026, 9 - id, 3) })))
+    const save = holdSaves()
+    jest.mocked(readText).mockResolvedValue(SURE)
+    shareImage('first')
+    await openSheet()
+    await act(save.reached)
+    await act(async () => come())
+    save.letGo()
+    await settle()
+    expect(await expenses()).toHaveLength(3)
   })
 })
 

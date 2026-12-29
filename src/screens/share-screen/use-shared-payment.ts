@@ -22,17 +22,16 @@ import {
   type SavedSharedPayment,
   type SharedPaymentSave,
 } from '@/services/shared-payment/save-shared-payment'
-import { forgetUnsaved, noteUnsaved, receiptOf } from '@/services/shared-payment/unsaved-payments'
+import { forgetUnsaved, noteUnsaved, receiptOf, type UnsavedPayment } from '@/services/shared-payment/unsaved-payments'
 import { loadKnownMerchants } from '@/services/transaction-ingest/known-merchants'
 import type { RecordedPayment, SharedPayment } from '@/types/shared-payment'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import type { NameOfferStatus } from '@/ui/organisms/screenshot-sheet/screenshot-sheet-state'
 import { categoryLook, type CategoryLook } from '@/utils/category/category-look'
-import { keepSharedImage, onShareEvent } from '@/services/share/rose-share'
+import { isSheetInFront, keepSharedImage, onShareEvent } from '@/services/share/rose-share'
 import { sharedPaymentStep, type NothingReason } from '@/utils/screenshot/shared-payment-step'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { AppState } from 'react-native'
 import { categoryIdOf, findMerchant, startForm, type PaymentFacts, type PaymentForm } from './payment-form'
 
 /** What the sheet shows. The values that the user can change are in the form. */
@@ -100,7 +99,7 @@ interface SharedPaymentOptions {
  * user has seen nothing of it. What the user asked for goes on, unless they tap Cancel: also when the window has closed,
  * or shows another share. When it isn't saved then, Rose says so the next time it opens (unsaved-payments.ts).
  *
- * Any app can share an image, again and again, or cover the window. So Rose does something by itself only while the app
+ * Any app can share an image, again and again, or cover the window. So Rose does something by itself only while the sheet
  * is in front, and not after a sheet that nobody answered (untouched-sheet.ts). Otherwise the user checks the payment.
  */
 export function useSharedPayment(options: SharedPaymentOptions) {
@@ -119,6 +118,8 @@ export function useSharedPayment(options: SharedPaymentOptions) {
   const asked = useRef<Promise<void> | null>(null)
   // What the user asked for last is saved, or was in Rose with its screenshot.
   const isSaved = useRef(false)
+  // The expense that is being given the screenshot. It stays when that fails.
+  const joining = useRef<RecordedPayment | null>(null)
 
   // Leaving for the home screen ends the window, and nothing but this says so.
   useEffect(
@@ -145,7 +146,7 @@ export function useSharedPayment(options: SharedPaymentOptions) {
   const isHere = () => !hasGone.current && !isCancelled.current
   const rose: Actor = {
     isGone: () => !isHere(),
-    mayWrite: () => isHere() && canActAlone && AppState.currentState === 'active',
+    mayWrite: () => isHere() && canActAlone && isSheetInFront(id),
     onDone: onActedAlone,
   }
   const user: Actor = { isGone: () => isCancelled.current, mayWrite: () => !isCancelled.current }
@@ -276,9 +277,11 @@ export function useSharedPayment(options: SharedPaymentOptions) {
       setView({ kind: 'already-in-rose', recorded: asJoined(known, form, recorded, null), saved: null })
       return true
     }
+    joining.current = recorded
     const saved = await joinSharedPayment(getDrizzleDb(), paymentOf(known, form), recorded, filed, shotOf(known), {
       isWanted: actor.mayWrite,
     })
+    joining.current = null
     return settle(known, saved, actor, (saved) => ({
       kind: 'already-in-rose',
       recorded: asJoined(known, form, recorded, filed),
@@ -360,6 +363,14 @@ export function useSharedPayment(options: SharedPaymentOptions) {
     return asked.current
   }
 
+  function unsavedOf(known: PaymentFacts, form: PaymentForm): UnsavedPayment {
+    const receipt = receiptOf(known.payment)
+    const recorded = joining.current
+    if (recorded) return { receipt, merchant: recorded.merchantName ?? '', amount: recorded.amount, isRecorded: true }
+    const merchant = findMerchant(known.merchants, form.merchant)?.name || form.merchant.trim()
+    return { receipt, merchant, amount: Number(form.amount) }
+  }
+
   /**
    * What the user asked to save the payment with. It can fail, or end in a question (another expense may be it), when
    * the sheet that says so is not there any more.
@@ -367,13 +378,13 @@ export function useSharedPayment(options: SharedPaymentOptions) {
   function save(work: (known: PaymentFacts, form: PaymentForm) => Promise<void>): Promise<void> {
     return run(async (known, form) => {
       isSaved.current = false
+      joining.current = null
       try {
         await work(known, form)
       } finally {
-        const isSeen = !hasGone.current && AppState.currentState === 'active'
+        const isSeen = !hasGone.current && isSheetInFront(id)
         if (!isSaved.current && !isSeen && !isCancelled.current) {
-          const merchant = findMerchant(known.merchants, form.merchant)?.name || form.merchant.trim()
-          noteUnsaved({ receipt: receiptOf(known.payment), merchant, amount: Number(form.amount) })
+          noteUnsaved(unsavedOf(known, form))
         }
       }
     })

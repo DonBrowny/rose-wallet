@@ -128,6 +128,11 @@ const UNSAVED = [{ receipt: 'a', merchant: 'Book Nook', amount: 640.5 }]
 /** A shared payment that wasn't saved after the user had left the share sheet. */
 export const PaymentNotSaved: Story = { args: { unsavedPayments: UNSAVED } }
 
+/** The expense is in Rose, and only its screenshot could not be put with it. */
+export const ScreenshotNotAdded: Story = {
+  args: { unsavedPayments: [{ receipt: 'c', merchant: 'Book Nook', amount: 480, isRecorded: true }] },
+}
+
 /** It comes before all other banners, each payment with one of its own. */
 export const PaymentsNotSavedOverBudgetSmsOff: Story = {
   args: {

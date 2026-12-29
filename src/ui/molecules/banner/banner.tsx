@@ -57,8 +57,9 @@ export function Banner({
 }: BannerProps) {
   const colors = BANNER_COLORS[tone]
   const label = [title, text, onPress ? actionLabel : undefined, moreNoticesLabel(moreNotices)]
-    .filter(Boolean)
-    .join(', ')
+    .filter((part) => part !== undefined && part !== '')
+    // A sentence has its own full stop: no comma after it.
+    .reduce((said, part) => `${said}${/[.!?]$/.test(said ?? '') ? ' ' : ', '}${part}`)
 
   const content = (
     <>

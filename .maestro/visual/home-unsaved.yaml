@@ -1,5 +1,5 @@
-# Visual test of Home's banner for a shared payment that wasn't saved (#246), alone and before two others, against its
-# baselines. The rest of Home is in home-view.yaml.
+# Visual test of Home's banner for a shared payment that wasn't saved (#246), alone and before two others, and for an
+# expense that didn't get its screenshot, against its baselines. The rest of Home is in home-view.yaml.
 #
 #   pnpm test:visual home-unsaved           compare
 #   pnpm test:visual:update home-unsaved    record the baselines again (after an intended change)
@@ -49,5 +49,26 @@ tags:
     label: organisms-homeview--payments-not-saved-over-budget-sms-off in extraDark
     env:
       STORY: organisms-homeview--payments-not-saved-over-budget-sms-off
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--screenshot-not-added in light
+    env:
+      STORY: organisms-homeview--screenshot-not-added
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--screenshot-not-added in dark
+    env:
+      STORY: organisms-homeview--screenshot-not-added
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--screenshot-not-added in extraDark
+    env:
+      STORY: organisms-homeview--screenshot-not-added
       THEME: extraDark
       CROP: home-view-frame

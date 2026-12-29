@@ -44,8 +44,11 @@ export interface HomeViewProps {
   categories: (CategoryLookSource & { id: number })[]
   /** The newest expenses, of any month. With none at all, Home shows the ways to add one. */
   recent: Expense[]
-  /** Shared payments that weren't saved once the user had left the share sheet. Their banners come before all others. */
-  unsavedPayments?: { receipt: string; merchant: string; amount: number }[]
+  /**
+   * Shared payments that weren't saved once the user had left the share sheet. Their banners come before all others.
+   * `isRecorded`: the expense is in Rose, and only its screenshot isn't.
+   */
+  unsavedPayments?: { receipt: string; merchant: string; amount: number; isRecorded?: boolean }[]
   /** Rose has no SMS access. */
   smsOff?: boolean
   /** The getting-started card, until the user skips or closes it. */
@@ -122,22 +125,30 @@ export function HomeView({
   // and one tap closes it. SMS access comes before the budget's, which cannot be closed and would
   // hide it for the rest of the month; the gauge says it too.
   function banners(overBy: string | undefined): StackedBanner[] {
-    const stack: StackedBanner[] = unsavedPayments.map(({ receipt, merchant, amount }) => ({
-      key: receipt,
-      tone: 'danger',
-      draw: (moreNotices) => (
-        <Banner
-          testID='home-unsaved-banner'
-          tone='danger'
-          icon={ImageOff}
-          title='A payment wasn’t saved'
-          text={`${formatCurrency(amount, !Number.isInteger(amount))}${merchant && ` to ${merchant}`}. Rose couldn’t save it after you left the screenshot. Share it again to add it.`}
-          actionLabel='Close'
-          moreNotices={moreNotices}
-          onPress={() => onCloseUnsaved(receipt)}
-        />
-      ),
-    }))
+    const stack: StackedBanner[] = unsavedPayments.map(({ receipt, merchant, amount, isRecorded }) => {
+      const payment = `${formatCurrency(amount, !Number.isInteger(amount))}${merchant && ` to ${merchant}`}`
+      return {
+        key: receipt,
+        tone: 'danger',
+        draw: (moreNotices) => (
+          <Banner
+            testID='home-unsaved-banner'
+            tone='danger'
+            icon={ImageOff}
+            title={isRecorded ? 'A screenshot wasn’t added' : 'A payment wasn’t saved'}
+            // An expense that is in Rose must not be typed in, or shared as a new one, because of this.
+            text={
+              isRecorded
+                ? `${payment} is in Rose without it. Share the screenshot again to add it.`
+                : `${payment}. Rose couldn’t save it after you left the screenshot. Share it again to add it.`
+            }
+            actionLabel='Close'
+            moreNotices={moreNotices}
+            onPress={() => onCloseUnsaved(receipt)}
+          />
+        ),
+      }
+    })
     if (smsOff) {
       stack.push({
         key: 'sms',

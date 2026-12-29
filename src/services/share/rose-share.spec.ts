@@ -3,6 +3,7 @@ import {
   closeShare,
   getSharedImage,
   isShareInFront,
+  isSheetInFront,
   keepSharedImage,
   onShareEvent,
   openRoseFromShare,
@@ -15,6 +16,7 @@ jest.mock('expo', () => ({ ...jest.requireActual('expo'), requireOptionalNativeM
 const native = {
   addListener: jest.fn(),
   isShareInFront: jest.fn(),
+  isInFront: jest.fn(),
   getShare: jest.fn(),
   sheetShown: jest.fn(),
   keep: jest.fn(),
@@ -67,6 +69,11 @@ describe('with the native module', () => {
     expect(native.keep).toHaveBeenCalledTimes(3)
   })
 
+  it('asks whether the sheet of this one share is in front', () => {
+    native.isInFront.mockImplementation((id) => id === 'b')
+    expect([isSheetInFront('a'), isSheetInFront('b')]).toEqual([false, true])
+  })
+
   it('stops listening', () => {
     const remove = jest.fn()
     native.addListener.mockReturnValue({ remove })
@@ -103,6 +110,7 @@ it('does nothing in a build without the native module, and does not crash it', a
 
   expect(await getSharedImage()).toBeNull()
   expect(isShareInFront()).toBe(false)
+  expect(isSheetInFront('a')).toBe(false)
   expect(() => {
     onShareEvent('onShare', jest.fn())()
     shareSheetShown('a')

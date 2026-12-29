@@ -92,7 +92,9 @@ internal class SharedImage(private val context: Context, intent: Intent) {
     private val kept = ConcurrentHashMap<String, SharedImage>()
 
     /** The share with this id: one that has left, or the one in the window. */
-    fun find(id: String): SharedImage? = kept[id] ?: ShareActivity.image?.takeIf { it.id == id }
+    fun find(id: String): SharedImage? =
+      // The window first: a share that leaves it in between is among the kept ones before the next one takes its place.
+      ShareActivity.image?.takeIf { it.id == id } ?: kept[id]
 
     private fun folder(context: Context) = File(context.noBackupFilesDir, FOLDER)
 

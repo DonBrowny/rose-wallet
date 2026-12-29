@@ -22,6 +22,7 @@ const {
   NoBudgetNoExpenses,
   PaymentNotSaved,
   PaymentsNotSavedOverBudgetSmsOff,
+  ScreenshotNotAdded,
   SmsOff,
   Failed,
   NoExpenses,
@@ -213,7 +214,7 @@ describe('HomeView', () => {
       const { rerender } = await render(<PaymentsNotSavedOverBudgetSmsOff onCloseUnsaved={onCloseUnsaved} />)
       await fireEvent.press(
         screen.getByRole('button', {
-          name: 'A payment wasn’t saved, ₹1,375 to Meenakshi Sundaram Tiffin and Catering. Rose couldn’t save it after you left the screenshot. Share it again to add it., Close, 3 more notices',
+          name: 'A payment wasn’t saved, ₹1,375 to Meenakshi Sundaram Tiffin and Catering. Rose couldn’t save it after you left the screenshot. Share it again to add it. Close, 3 more notices',
         })
       )
       expect(onCloseUnsaved.mock.calls).toEqual([['b']])
@@ -223,6 +224,16 @@ describe('HomeView', () => {
       expect(screen.getByText(/^₹640\.50 to Book Nook\. /)).toBeTruthy()
       await rerender(<PaymentNotSaved unsavedPayments={[{ receipt: 'c', merchant: '', amount: 45 }]} />)
       expect(screen.getByText(/^₹45\. /)).toBeTruthy()
+    })
+
+    it('says of an expense that is in Rose that only its screenshot is missing', async () => {
+      await render(<ScreenshotNotAdded />)
+      expect(
+        screen.getByRole('button', {
+          name: 'A screenshot wasn’t added, ₹480 to Book Nook is in Rose without it. Share the screenshot again to add it. Close',
+        })
+      ).toBeTruthy()
+      expect(screen.queryByText(/wasn’t saved/)).toBeNull()
     })
 
     it('has TalkBack say how many more there are', async () => {

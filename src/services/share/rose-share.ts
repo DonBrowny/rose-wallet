@@ -22,6 +22,7 @@ type ShareEvent =
 interface RoseShare {
   addListener: (event: ShareEvent, listener: () => void) => { remove: () => void }
   isShareInFront: () => boolean
+  isInFront: (id: string) => boolean
   getShare: () => Promise<SharedImage | null>
   sheetShown: (id: string) => Promise<void>
   keep: (id: string) => void
@@ -96,6 +97,15 @@ export function openRoseFromShare(id: string): void {
 /** Whether the window in front is the share sheet's, over another app, and not Rose's own. */
 export function isShareInFront(): boolean {
   return native()?.isShareInFront() ?? false
+}
+
+/**
+ * Whether the user sees the sheet of this share now. False from the moment they leave, or another share comes, although
+ * the root stays until Android has destroyed the window, some seconds later at times. AppState can't tell: the app is
+ * active again as soon as Rose itself, or the window of another share, is in front.
+ */
+export function isSheetInFront(id: string): boolean {
+  return native()?.isInFront(id) ?? false
 }
 
 /**

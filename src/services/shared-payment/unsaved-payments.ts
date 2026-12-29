@@ -14,6 +14,11 @@ export interface UnsavedPayment {
   /** '' for none. */
   merchant: string
   amount: number
+  /**
+   * The expense is in Rose, with this merchant and amount, and only its screenshot could not be put with it. Without
+   * this, the payment is not in Rose.
+   */
+  isRecorded?: boolean
 }
 
 const KEY = MMKV_KEYS.SHARE.UNSAVED_PAYMENTS

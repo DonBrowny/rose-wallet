@@ -61,6 +61,7 @@ export const shareModule = {
     listeners.push(added)
     return { remove: () => (listeners = listeners.filter((each) => each !== added)) }
   },
+  isInFront: (id: string) => inWindow?.id === id && !inWindow.hasLeft,
   isShareInFront: () => inWindow !== null && !inWindow.hasLeft,
   getShare: async () => inWindow && { id: inWindow.id, uri: `file://${fileOf(inWindow.id)}` },
   sheetShown: async () => {},

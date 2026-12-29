@@ -29,6 +29,9 @@ class RoseShareModule : Module() {
     OnActivityEntersForeground { sendEvent("onWindowChange") }
     Function("isShareInFront") { isShareInFront }
 
+    // Not async either: it is asked right before and after a write.
+    Function("isInFront") { id: String -> ShareActivity.isInFront(id) }
+
     // The share the sheet is about, once its image is copied. No `uri` when Rose could not open the image.
     AsyncFunction("getShare") Coroutine { ->
       var share = ShareActivity.image

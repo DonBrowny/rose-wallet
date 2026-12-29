@@ -29,7 +29,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { eq } from 'drizzle-orm'
 import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { readFileSync } from 'fs'
-import { AppState } from 'react-native'
 import { ShareScreen } from './share-screen'
 import { UNANSWERED_FOR } from './untouched-sheet'
 
@@ -82,9 +81,10 @@ let warn: jest.SpyInstance
 let goBack: () => void
 let shareAgain: () => void
 
-/** Android's word on the window: active in front, background once something covers it. */
-const setInFront = (isInFront: boolean) => {
-  AppState.currentState = isInFront ? 'active' : 'background'
+/** Android's word on the window: false once something covers it. */
+let isInFront = true
+const setInFront = (value: boolean) => {
+  isInFront = value
 }
 
 beforeEach(async () => {
@@ -98,6 +98,7 @@ beforeEach(async () => {
   share.getSharedImage.mockResolvedValue({ id: 'first', uri: 'file:///shared' })
   // What the copy of the image goes through is in leave-after-add.spec.tsx.
   share.keepSharedImage.mockReturnValue(() => {})
+  share.isSheetInFront.mockImplementation(() => isInFront)
   const onShare = new Set<() => void>()
   shareAgain = () => onShare.forEach((listener) => listener())
   share.onShareEvent.mockImplementation((event, listener) => {
