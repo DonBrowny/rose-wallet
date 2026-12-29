@@ -23,6 +23,8 @@ export interface ShareOptions {
   isDamaged?: boolean
   /** Send it as `application/octet-stream`, a file of no known type, as BHIM most likely does. */
   isUntyped?: boolean
+  /** Send this text with it, as BHIM does with a promotion (`EXTRA_TEXT`). */
+  text?: string
   /** Name the file itself, as old apps did, and not a content provider's. */
   asFile?: boolean
   /** Name an image in Rose's own cache, by Rose's own provider: `plain`, or with a user before it, also encoded. */

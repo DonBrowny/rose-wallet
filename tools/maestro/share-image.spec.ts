@@ -24,7 +24,16 @@ it('shares as an app does: one image, by its address, with the right to read it'
 it('shares an image as a file of no known type', () => {
   const uri = 'content://media/external/images/media/47'
 
-  expect(shareCommand(uri, true)).toBe(shareCommand(uri).replace('-t image/png', '-t application/octet-stream'))
+  expect(shareCommand(uri, { isUntyped: true })).toBe(
+    shareCommand(uri).replace('-t image/png', '-t application/octet-stream')
+  )
+})
+
+it('puts a text beside the image, whatever is in it', () => {
+  const command = shareCommand('content://media/external/images/media/47', { text: "Get up to ₹300, it's on us" })
+
+  expect(command).toContain(`--es android.intent.extra.TEXT 'Get up to ₹300, it'\\''s on us' `)
+  expect(shareCommand('content://media/external/images/media/47')).not.toContain('extra.TEXT')
 })
 
 it('names an image as a sender without a right to it would, one of Rose in each form Android understands', () => {

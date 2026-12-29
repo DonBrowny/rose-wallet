@@ -83,6 +83,8 @@ private fun canBeImage(type: String?) = type?.startsWith("image/") == true || ty
 /**
  * Only a `content://` image that the sender may read itself. Rose reads a `file://` address with its own rights, and an
  * address of some providers too: a sender could name an image there that it may not open.
+ *
+ * Nothing else of the share is read: a text beside the image, as BHIM's promotion, is not about the payment.
  */
 private fun sharedImageUri(context: Context, intent: Intent): Uri? {
   if (intent.action != Intent.ACTION_SEND || !canBeImage(intent.type)) return null

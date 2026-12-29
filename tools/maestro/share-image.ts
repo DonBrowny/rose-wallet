@@ -30,11 +30,12 @@ const UNTYPED = 'application/octet-stream'
  * The intent of an app that shares one image. The image goes in twice: `am` gives the right to read only to what is in
  * the data, where an app's own call gives it to the stream.
  */
-export function shareCommand(uri: string, isUntyped = false): string {
+export function shareCommand(uri: string, { isUntyped, text }: Pick<ShareOptions, 'isUntyped' | 'text'> = {}): string {
   const quoted = deviceShellQuote(uri)
+  const words = text ? `--es android.intent.extra.TEXT ${deviceShellQuote(text)} ` : ''
   return (
     `am start -a android.intent.action.SEND -t ${isUntyped ? UNTYPED : IMAGE_TYPE} -d ${quoted} ` +
-    `--eu android.intent.extra.STREAM ${quoted} --grant-read-uri-permission -n ${SHARE_ACTIVITY}`
+    `--eu android.intent.extra.STREAM ${quoted} ${words}--grant-read-uri-permission -n ${SHARE_ACTIVITY}`
   )
 }
 
@@ -247,7 +248,7 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
   let hasMessage = false
 
   async function share(file: string, options: ShareOptions) {
-    const { cold, updatedFrom, extraMegabytes, isDamaged, isUntyped, asFile, ownFile, inMessage, backAtOnce } = options
+    const { cold, updatedFrom, extraMegabytes, isDamaged, asFile, ownFile, inMessage, backAtOnce } = options
     let source = file === SCREEN ? picture : path.join(imagesDir, file)
     let name = path.basename(source)
     if (extraMegabytes || isDamaged) {
@@ -265,7 +266,7 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
     const notTheirs = ownFile ? ownFileUri(ownFile) : inMessage ? putInMessage(serial, source) : null
     const command = notTheirs
       ? shareWithoutRightCommand(notTheirs)
-      : shareCommand(asFile ? `file://${FOLDER}/${name}` : uri, isUntyped)
+      : shareCommand(asFile ? `file://${FOLDER}/${name}` : uri, options)
     adb(serial, ['shell', backAtOnce ? `${command}; input keyevent BACK` : command])
   }
 
