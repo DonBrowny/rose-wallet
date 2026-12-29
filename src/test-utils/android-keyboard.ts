@@ -1,4 +1,4 @@
-import { blurNow } from '@/ui/atoms/text-field/blur-now'
+import { blurNow, readyToBlur } from '@/ui/atoms/text-field/blur-now'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { TextInput, type HostInstance } from 'react-native'
 import { queryAllByHostType } from './host-queries'
@@ -15,7 +15,7 @@ export function sessionEnd() {
  * - A blur closes the keyboard only while its field is still there.
  * - When the field with the focus is gone, the focus goes to KeyboardSessionEnd if that is new, or else to another field
  *   on the screen. The keyboard stays open for both. Only when there is neither, Android closes it.
- * - A command is carried out before what React made is drawn.
+ * - A command is carried out before what React made is drawn. It reaches only the input its ref was given on focus.
  */
 export function androidKeyboard() {
   let isOpen = false
@@ -28,8 +28,12 @@ export function androidKeyboard() {
   jest
     .spyOn(TextInput.State, 'currentlyFocusedInput')
     .mockImplementation(() => (noted && isOnScreen(noted.testID) ? noted : null) as unknown as HostInstance)
-  jest.mocked(blurNow).mockImplementation(() => {
-    isBlurWaiting = true
+  const inputs = new Map<unknown, unknown>()
+  jest.mocked(readyToBlur).mockImplementation((ref, readyInput) => {
+    inputs.set(ref, readyInput)
+  })
+  jest.mocked(blurNow).mockImplementation((ref) => {
+    if (inputs.has(ref) && inputs.get(ref) === noted) isBlurWaiting = true
   })
 
   // The field is null once it is gone from what is drawn.

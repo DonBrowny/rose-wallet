@@ -1,7 +1,8 @@
 import { androidKeyboard, sessionEnd } from '@/test-utils/android-keyboard'
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { TextInput } from 'react-native'
 import { dispatchCommand } from 'react-native-reanimated'
-import { blurNow } from './blur-now'
+import { blurNow, readyToBlur } from './blur-now'
 import { KeyboardSessionEnd } from './keyboard-session'
 import { TextField } from './text-field'
 
@@ -28,7 +29,10 @@ function Form({ fields }: { fields: string[] }) {
   )
 }
 
-beforeEach(() => jest.mocked(blurNow).mockReset())
+beforeEach(() => {
+  jest.mocked(blurNow).mockReset()
+  jest.mocked(readyToBlur).mockReset()
+})
 afterEach(() => jest.restoreAllMocks())
 
 describe.each([
@@ -90,11 +94,37 @@ describe('a removed field that does not have the focus', () => {
   })
 })
 
-it('blurNow sends the blur before it returns', () => {
-  const { blurNow: send } = jest.requireActual<typeof import('./blur-now')>('./blur-now')
-  const ref = jest.fn() as never
+// Without its input, the blur is sent to nothing.
+it('blurs the input that it was given on focus', async () => {
+  await render(<Form fields={['amount']} />)
+  await androidKeyboard().focus('amount')
 
-  send(ref)
+  expect(readyToBlur).toHaveBeenCalledTimes(1)
+  const [ref, input] = jest.mocked(readyToBlur).mock.calls[0]
+  expect(input).toBe(TextInput.State.currentlyFocusedInput())
+  expect(blurNow).not.toHaveBeenCalled()
 
-  expect(dispatchCommand).toHaveBeenCalledWith(ref, 'blur')
+  await screen.rerender(<Form fields={[]} />)
+
+  expect(blurNow).toHaveBeenCalledTimes(1)
+  expect(jest.mocked(blurNow).mock.calls[0][0]).toBe(ref)
+})
+
+describe('blur-now', () => {
+  const actual = jest.requireActual<typeof import('./blur-now')>('./blur-now')
+  const ref = jest.fn()
+
+  it('gives the ref its input', () => {
+    const input = {} as never
+
+    actual.readyToBlur(ref as never, input)
+
+    expect(ref).toHaveBeenCalledWith(input)
+  })
+
+  it('sends the blur before it returns', () => {
+    actual.blurNow(ref as never)
+
+    expect(dispatchCommand).toHaveBeenCalledWith(ref, 'blur')
+  })
 })

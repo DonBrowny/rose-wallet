@@ -1,4 +1,5 @@
 import { androidKeyboard, sessionEnd } from '@/test-utils/android-keyboard'
+import { STORY_SEARCH_CATEGORIES } from '@/gallery/story-categories'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
@@ -12,6 +13,7 @@ import * as onboardingStories from './organisms/onboarding-categories-view/onboa
 import * as recategoriseStories from './organisms/recategorise-sheet/recategorise-sheet.stories'
 import * as renameStories from './organisms/rename-merchant-sheet/rename-merchant-sheet.stories'
 import * as screenshotStories from './organisms/screenshot-sheet/screenshot-sheet.stories'
+import * as reviewStories from './organisms/sms-review-view/sms-review-view.stories'
 import * as builderStories from './organisms/template-builder-view/template-builder-view.stories'
 
 jest.mock('./atoms/text-field/blur-now')
@@ -27,6 +29,7 @@ const recategorise = composeStories(recategoriseStories)
 const rename = composeStories(renameStories)
 const screenshot = composeStories(screenshotStories)
 const builder = composeStories(builderStories)
+const review = composeStories(reviewStories)
 
 const press = (testID: string) => () => fireEvent.press(screen.getByTestId(testID))
 const goesOnTo = (next: ReactElement) => () => screen.rerender(<App>{next}</App>)
@@ -76,6 +79,18 @@ const PLACES: Record<string, Place> = {
     open: press('category-search'),
     field: 'category-find-input',
     leave: press('category-2'),
+  },
+  'the SMS review, Skip while a new category is named on the card': {
+    shown: <review.Playground />,
+    open: press('review-category-new'),
+    field: 'review-category-name-input',
+    leave: press('review-skip'),
+  },
+  'the SMS review, Add while a category is searched on the card': {
+    shown: <review.Playground categories={STORY_SEARCH_CATEGORIES} />,
+    open: press('review-category-search'),
+    field: 'review-category-find-input',
+    leave: press('review-add'),
   },
   'the category sheet, a category tapped while a new one is named': {
     shown: <recategorise.Naming />,
