@@ -78,27 +78,40 @@ export function BottomSheet({
   const isWanted = useRef(visible)
   // Whether the sheet was presented and has not been dismissed yet.
   const isPresented = useRef(false)
-  // Whether it has begun to slide up since it was presented last: only then can the user have swiped it down.
-  const hasRisen = useRef(false)
-  // Goes up when the sheet has to be presented again.
-  const [returns, setReturns] = useState(0)
+  // Whether the caller closed the sheet and it is still sliding away.
+  const isLeaving = useRef(false)
+  // Whether it was wanted again meanwhile, and has to be presented once it is gone.
+  const isReturning = useRef(false)
+  // A new modal after each dismissal, and the one in use. The library (5.2.14) says of a sheet that was wanted again
+  // twice that it is gone, and takes the second time for the new one.
+  const [modal, setModal] = useState(0)
+  const currentModal = useRef(0)
   // The sheet's first heading, and whether TalkBack's focus still has to move to it.
   const headingRef = useRef<TextRef>(null)
   const isFocusPending = useRef(false)
 
+  const present = useCallback(() => {
+    isPresented.current = true
+    isFocusPending.current = true
+    sheetRef.current?.present()
+  }, [])
+
   useEffect(() => {
     isWanted.current = visible
     if (visible) {
-      isPresented.current = true
-      hasRisen.current = false
-      isFocusPending.current = true
-      sheetRef.current?.present()
+      present()
     } else if (isPresented.current) {
       // Only a presented sheet is dismissed: the library marks a sheet dismissed before it was ever
       // presented as dismissing, and then never shows it.
+      isLeaving.current = true
       sheetRef.current?.dismiss()
     }
-  }, [visible, returns])
+  }, [visible, present])
+
+  useEffect(() => {
+    if (isReturning.current && isWanted.current) present()
+    isReturning.current = false
+  }, [modal, present])
 
   // TalkBack cannot reach the screen behind an open sheet.
   useHideBehindSheet(visible)
@@ -127,19 +140,18 @@ export function BottomSheet({
     if (headingRef.current) AccessibilityInfo.sendAccessibilityEvent(headingRef.current, 'focus')
   }, [])
 
-  // The library's word that the sheet starts to slide, to its place or away.
-  const handleAnimate = useCallback((_: number, toIndex: number) => {
-    if (toIndex >= 0) hasRisen.current = true
-  }, [])
-
   const handleDismiss = useCallback(() => {
+    if (currentModal.current !== modal) return
+    currentModal.current = modal + 1
+    setModal(modal + 1)
+    const wasLeaving = isLeaving.current
     isPresented.current = false
+    isLeaving.current = false
     if (!isWanted.current) return
-    // Wanted again while it slid away: the library goes on to the end (5.2.14), and can say so twice. That is no close
-    // of the user's.
-    if (hasRisen.current) onClose()
-    else setReturns((count) => count + 1)
-  }, [onClose])
+    // Wanted again while it slid away: the library goes on to the end, and that is no close of the user's.
+    if (wasLeaving) isReturning.current = true
+    else onClose()
+  }, [modal, onClose])
 
   // Not while the sheet slides away: its scrim is there to the end, and the tap was meant for what comes after it.
   const handleScrimPress = useCallback(() => {
@@ -230,8 +242,8 @@ export function BottomSheet({
 
   return (
     <BottomSheetModal
+      key={modal}
       ref={sheetRef}
-      onAnimate={handleAnimate}
       onChange={handleChange}
       onDismiss={handleDismiss}
       backdropComponent={renderBackdrop}

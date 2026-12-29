@@ -256,9 +256,9 @@ describe('BottomSheet', () => {
 
   it('closes on a swipe down before it has slid all the way up, the first time and later', async () => {
     const present = jest.spyOn(BottomSheetModal.prototype, 'present')
-    // The slide begins, and the finger stops it: the library never says that the sheet is up.
+    // The finger stops the slide: the library never says that the sheet is up.
     present.mockImplementation(function (this: MountedModal) {
-      this.setState({ presented: true }, () => this.props.onAnimate?.(-1, 0, 0, 0))
+      this.setState({ presented: true })
     })
     const { onClose, rerender } = await renderSheet()
     await swipeDown()
@@ -319,14 +319,17 @@ describe('BottomSheet', () => {
 
     it('comes back too when the library says twice that it is gone', async () => {
       const { onClose, end, present } = await closeAndReturn()
-      // After the first word it is presented again, and has not begun to slide.
-      present.mockImplementationOnce(() => {})
+      // As on a phone (5.2.14): from the sheet, and then from its portal, also after the sheet is back.
       const { onDismiss } = sheetModal().props
       await end()
       await act(() => onDismiss?.())
 
       expect(onClose).not.toHaveBeenCalled()
+      expect(present).toHaveBeenCalledTimes(3)
       expect(screen.getByText('Body')).toBeTruthy()
+
+      await swipeDown()
+      expect(onClose).toHaveBeenCalledTimes(1)
     })
 
     it('stays closed when it is not wanted any more at the end', async () => {
