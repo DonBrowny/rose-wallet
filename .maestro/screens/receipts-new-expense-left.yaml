@@ -1,0 +1,87 @@
+# New expense is left without saving (#256): with Android's Back, with the cross in the bar, right after a receipt was
+# taken off, and by ending the app. Each time no file of its receipts is left. A file that can't be kept says why on the
+# form.
+#
+#   pnpm test:screens receipts-new-expense-left
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: A new expense with receipts is not saved
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '9' }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-receipt-front.jpg, COUNT: 1 }
+# It is stored encrypted already, and has no row.
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 2 }
+- back
+- extendedWaitUntil:
+    visible: 'Receipts, 1 of 5'
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 10000
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 0 }
+
+# The cross in the bar, with one taken off
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '9' }
+- runFlow:
+    file: _add-draft.yaml
+    env: { WAY: choose-files }
+- runFlow:
+    file: _pick-receipt.yaml
+    env: { FILE: rose-test-password.pdf }
+- extendedWaitUntil:
+    visible: 'That PDF needs a password, so Rose can’t keep it.'
+    timeout: 30000
+- assertVisible: 'Add a receipt, optional'
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-receipt-front.jpg, COUNT: 1 }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-receipt-back.jpg, COUNT: 2 }
+- tapOn: 'Take off receipt 2'
+- extendedWaitUntil:
+    visible: 'Receipt taken off'
+    timeout: 5000
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 10000
+- assertNotVisible: 'Undo'
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 0 }
+
+# The app is closed between the last file and Save.
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '9' }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-receipt-front.jpg, COUNT: 1 }
+- runFlow: ../common/restart-app.yaml
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 0 }

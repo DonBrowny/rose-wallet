@@ -498,6 +498,24 @@ describe('Save while a file is still being stored', () => {
       await nothingLeft(1)
     })
 
+    it('says why another one was refused right before it gave up waiting', async () => {
+      isHeld = (name) => name !== 'a.jpg'
+      refusals = { 'bad.jpg': 'TOO_LARGE' }
+      await openForm()
+      await type('90')
+      await choose(['slow.jpg', 'bad.jpg'])
+      // The next file starts while the slow one is waited for.
+      await waitFor(() => expect(held['bad.jpg']).toBeDefined())
+      await save()
+      held['bad.jpg']()
+      await said('Expense saved')
+      await leave()
+      await act(() => hideToast())
+      await waitFor(() => expect(screen.getByLabelText(/^That file is larger than 50 MB/)).toBeTruthy(), {
+        timeout: 5000,
+      })
+    })
+
     it('saves an expense whose only file never came, and asks first, as with one that did', async () => {
       await record({ amount: 90 })
       await openForm()

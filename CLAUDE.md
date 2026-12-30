@@ -283,6 +283,18 @@ Expense detail (`expense-detail-screen`) adds them, and `receipt-screen` (route 
 - **Before a scan or an import is undone, or a spend is moved to review**, the question names the receipts that go (`receiptsDeletedToo()`), and one spend is asked about only when it has any. Receipts that are still being stored count too (`useReceiptsToLose()`, `countReceiptsToLose()`): they go with the expense, and nothing else would say so
 - **On a device**: the flows `receipts-*` and `receipt-photo-*`, `rosewallet://dev/receipt-limit?mb=1` for a lower limit, and `.maestro/release/receipts.yaml` on a release build. Run that one after a change to `rose-camera`, `rose-pdf`, `rose-sealed-files` or R8's rules
 
+#### On a new expense
+
+New expense (`manual-entry-screen`) takes receipts before the expense is saved. `createDraftReceipts()` (`src/services/receipts/receipt-drafts.ts`) holds them for the form, `useReceiptDrafts()` has the camera, the picker and the toasts, and `useSaveTypedExpense()` the save.
+
+- **Stored at once, with no row**: the encrypted files are the form's until a save gives them their rows. When the user leaves, or Android closes the window, the form deletes them, also one that arrives after that. When Rose ends, the next start does (`clean-up-receipts.ts`), which leaves them alone as long as she runs
+- **Save writes all or nothing**: `saveTypedExpense()` looks everything up first, and then makes every write before the first await: the merchant, its category, the expense and the receipts. `tools/device-data/receipts-cut-short.spec.ts` stops it at each write
+- **Save waits for a file that is still being stored**, 10 seconds at most (`SAVE_WAITS_FOR`). Then the expense is saved with the others, and that file goes to it when it comes (`handOver()`, `addRestOfReceipts()`), as one that was added on its page. So a cloud file that never arrives loses no expense
+- **"Already recorded?"** is asked about a typed expense only when it has receipts (`saveTypedWithReceipts()`, with the `findRecorded()` of the share sheet): the paper is often of a payment that the bank's message brought. Without a receipt it is saved as it is, and nothing is asked. "Same expense" gives the receipts to the recorded one, up to five in all, and the question says before that when they don't all fit. When the user has left after Save, nobody can answer, and it is added as new
+- **A photo for a new expense clears `RECEIPTS.PHOTO_FOR`**: after a restart it has no form to go to, so it is deleted, and never kept with the expense of an earlier photo
+- **Undo of the cross** ends with its toast, at Save, when the user leaves, and when another file takes the last place
+- **On a device**: the flows `receipts-new-expense*` and `receipt-new-expense-*`; `rosewallet://dev/receipt-limit?mb=50&wait=8` has each file on New expense arrive 8 seconds late
+
 #### The screens of receipts
 
 - **Words**: "receipt", never "bill" (a category) and never "upload". Everything Rose says of a receipt is in `src/utils/receipt/receipt-words.ts` or in its view, also why one can't be kept (`receiptProblemToast()`). The limits are in `receipt-limits.ts`. Only files whose name starts with "receipt" may say "PDF" (`src/wording.spec.ts`): a statement never is one

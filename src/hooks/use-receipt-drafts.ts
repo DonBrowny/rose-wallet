@@ -21,8 +21,8 @@ export function useReceiptDrafts() {
   const { drafts, adding } = useStore(form.store)
   /** The toast about the receipt that was taken off last, while it shows: its Undo puts that one back. */
   const takenOff = useRef<number | null>(null)
-  /** What the user is told once the save is over: its own toast would take the place of these. */
-  const heldBack = useRef<ToastRequest[]>([])
+  /** From Save until it is over: what the user is told then, because its own toast would take the place of these. */
+  const heldBack = useRef<ToastRequest[] | null>(null)
 
   useEffect(() => {
     form.open()
@@ -45,7 +45,7 @@ export function useReceiptDrafts() {
       if (!form.isHere() && !form.isSaving()) return
       const total = form.isHere() ? form.store.getState().drafts.length : null
       const toasts = receiptToasts(results, chosen, total)
-      if (form.isSaving()) heldBack.current.push(...toasts)
+      if (heldBack.current) heldBack.current.push(...toasts)
       else toasts.forEach(queueToast)
     })
     await Promise.all(
@@ -100,13 +100,16 @@ export function useReceiptDrafts() {
     /** The user taps Save: false when that was so already. What they took off is gone then. */
     startSaving(): boolean {
       if (!form.startSaving()) return false
+      heldBack.current = []
       endUndo()
       return true
     },
 
     /** The save is over, and has said so. */
     tellHeldBack() {
-      heldBack.current.splice(0).forEach(queueToast)
+      const toasts = heldBack.current ?? []
+      heldBack.current = null
+      toasts.forEach(queueToast)
     },
   }
 }
