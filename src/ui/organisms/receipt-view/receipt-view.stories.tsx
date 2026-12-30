@@ -15,7 +15,7 @@ import { Text } from '@/ui/atoms/text/text'
 import { ConfirmCard } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { removeReceiptQuestion } from '@/utils/receipt/receipt-words'
 import type { Decorator, Meta, StoryObj } from '@storybook/react-native'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { ReceiptView } from './receipt-view'
@@ -174,6 +174,42 @@ export const LongPaper: Story = {
     shownId: LONG_BILL.receipt.id,
     paper: LONG_BILL.paper,
     startPlace: { scale: 1, x: 0, y: -9999 },
+  },
+}
+
+/** The whole of a file, in the address itself: how the app gives a receipt that it has decrypted. */
+async function asDecrypted(uri: string): Promise<string> {
+  const file = await (await fetch(uri)).blob()
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+}
+
+/**
+ * The small print of a long paper, zoomed in, on an image that comes as the app's own do. Android makes such an image
+ * smaller than it is unless it is told not to, and not one that Metro serves: the other stories don't show that.
+ */
+export const FinePrint: Story = {
+  args: { ...LongPaper.args, startPlace: { scale: 2.5, x: 0, y: -2400 } },
+  render: function FinePrintStory(args) {
+    const [paper, setPaper] = useState<ReceiptPaper>({ status: 'loading' })
+    useEffect(() => {
+      if (LONG_BILL.paper.status !== 'ready') return
+      const [page] = LONG_BILL.paper.pages
+      asDecrypted(page.uri ?? '').then(
+        (uri) => setPaper({ status: 'ready', pages: [{ ...page, uri }] }),
+        () => setPaper({ status: 'failed' })
+      )
+    }, [])
+    return (
+      <ReceiptView
+        {...args}
+        paper={paper}
+      />
+    )
   },
 }
 

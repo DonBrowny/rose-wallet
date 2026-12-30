@@ -221,8 +221,9 @@ function Paper({ pages, size, onPagesInView, startPlace, testID }: PaperProps) {
                   testID={`${testID}-page-${index + 1}-image`}
                   source={{ uri }}
                   resizeMode='stretch'
-                  // As sharp as it is: Android makes a large image smaller for its place, and it can be zoomed.
-                  resizeMethod='scale'
+                  // As sharp as it is, because it can be zoomed: with any other value React Native has Fresco halve a JPEG
+                  // until its longer side is at most 2,048 pixels, and a long receipt can't be read then.
+                  resizeMethod='none'
                   fadeDuration={0}
                   style={styles.image}
                 />
