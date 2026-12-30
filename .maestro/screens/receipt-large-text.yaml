@@ -128,6 +128,13 @@ tags:
 - runFlow:
     file: ../common/show-story.yaml
     env:
+      STORY: organisms-manualentryview--saving-waits
+      THEME: light
+- assertVisible: 'Saving your expense\. Waiting for a receipt to arrive.*'
+- takeScreenshot: 'receipt-large-text-saving'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
       STORY: organisms-settingsview--many-receipts-narrow
       THEME: light
 - scrollUntilVisible:

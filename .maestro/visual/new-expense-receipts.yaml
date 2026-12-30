@@ -1,6 +1,5 @@
 # Visual test of receipts on a new expense (#256) against their baselines: the layer over the form while it is saved,
-# and
-# "Already recorded?" for an expense that was typed in with receipts. The form with receipts is in receipt-screens.yaml.
+# and "Already recorded?" for an expense that was typed in with receipts. The form with receipts is in receipt-screens.yaml.
 #
 #   pnpm test:visual new-expense-receipts           compare
 #   pnpm test:visual:update new-expense-receipts    record the baselines again (after an intended change)

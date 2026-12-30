@@ -227,6 +227,9 @@ A bar, tile or mark that only repeats what text beside it says is hidden from Ta
   every touch. With `onPress` it is a button labelled "Close" (change it with `accessibilityLabel`).
   `hiddenFromTalkBack` keeps the tap but hides it from TalkBack, for a layer with its own way out
   (ModalLayer: a dialog has Cancel and Back).
+- `<Spinner size='m' | 'l' />`: a ring that turns while something runs, still with Reduce Motion. TalkBack skips it: say in
+  words what runs. For a save that takes a while, `<SavingOverlay title='Saving your expense…' />` (a molecule) lies over the
+  form with one: render it last in a view that fills the screen, and hide the form from TalkBack meanwhile.
 
 ## Drawings (SVG)
 
