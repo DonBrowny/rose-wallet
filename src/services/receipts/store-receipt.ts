@@ -146,9 +146,9 @@ function storePdf(uri: string, { file, previewFile }: ReceiptFiles): Promise<Pap
 }
 
 /**
- * Opens a plain copy of a PDF for `work`, and leaves it where it is. closePdf() deletes the file it was given, so the copy
- * goes by another name while it is open, `copy`: Android reads on, whatever the file is called. No second copy is made. One
- * that can't be opened is gone.
+ * Opens a plain copy of a PDF for `work`, and leaves it where it is. closePdf() deletes the file it was given, so the
+ * copy goes by another name while it is open, `copy`: Android reads on, whatever the file is called. No second copy is
+ * made, but before Android 8 (renamePlainCopy). One that can't be opened is gone.
  */
 export async function withOpenPdf<T>(uri: string, work: (pdf: OpenPdf, copy: string) => Promise<T>): Promise<T> {
   const name = uri.split('/').pop() as string

@@ -1,5 +1,6 @@
 import { categories, receipts, transactions, type NewTransaction } from '@/db/schema'
 import { SAVE_WAITS_FOR } from '@/hooks/use-save-typed-expense'
+import { OVERLAY_STAYS } from '@/hooks/use-saving-overlay'
 import { useWaitingPhoto } from '@/hooks/use-add-receipts'
 import { useExpenseReceipts, useAddingReceipts } from '@/hooks/use-expense-receipts'
 import { TAP_PAUSE } from '@/hooks/use-tap-pause'
@@ -647,6 +648,40 @@ describe('Save while a file is still being stored', () => {
     await said('Expense saved')
     expect(await expenses()).toHaveLength(2)
     expect((await kept()).map(([owner]) => owner)).toEqual([2, 2])
+  })
+
+  it('adds it as new, too, when the window closes while the layer is held before the question', async () => {
+    await record({ amount: 90 })
+    await saveWithSlowOne()
+    await waitFor(() => expect(overlay()).toBeTruthy())
+    held['slow.jpg']()
+    // Rose has found the match by now, and the layer stays a moment longer.
+    await wait(OVERLAY_STAYS / 4)
+    expect(overlay()).toBeTruthy()
+    expect(await expenses()).toHaveLength(1)
+    await leave()
+
+    await said('Expense saved')
+    expect(await expenses()).toHaveLength(2)
+    expect((await kept()).map(([owner]) => owner)).toEqual([2, 2])
+    await nothingLeft(2)
+  })
+
+  it('counts down as they arrive', async () => {
+    isHeld = () => true
+    await openForm()
+    await type('90')
+    await choose(['one.jpg', 'two.jpg'])
+    await waitFor(() => expect(held['one.jpg']).toBeDefined())
+    await save()
+    await waitFor(() => expect(screen.getByText('Waiting for 2 receipts to arrive')).toBeTruthy())
+
+    held['one.jpg']()
+    await waitFor(() => expect(screen.getByText('Waiting for a receipt to arrive')).toBeTruthy())
+    await waitFor(() => expect(held['two.jpg']).toBeDefined())
+    held['two.jpg']()
+    await said('Expense saved')
+    expect(await kept()).toHaveLength(2)
   })
 
   describe('and it does not come in time', () => {

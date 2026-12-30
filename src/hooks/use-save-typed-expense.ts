@@ -72,7 +72,9 @@ async function saveWithForm(
   // The save that asked has waited already.
   if (adding > 0 && !answer) {
     overlay.show(adding)
+    const stopCounting = form.store.subscribe(({ adding: left }) => overlay.show(left))
     await form.settled(SAVE_WAITS_FOR)
+    stopCounting()
     overlay.show()
   }
 
@@ -89,10 +91,12 @@ async function saveWithForm(
 
   const onSealing = () => overlay.show()
   let outcome = await saveTypedWithReceipts(db, expense, now.drafts, { answer, onSealing })
+  // It is asked once the layer has gone, which can take a moment. The user can leave until then.
+  if (outcome.status === 'ask' && form.isHere()) await overlay.end()
   // The user has left after Save, so nobody can answer. They wanted it saved, and it is, as one without receipts would be.
   while (outcome.status === 'ask' && !form.isHere()) {
     const asNew = { recorded: outcome.recorded, isSame: false }
-    outcome = await saveTypedWithReceipts(db, expense, now.drafts, { answer: asNew, onSealing })
+    outcome = await saveTypedWithReceipts(db, expense, now.drafts, { answer: asNew })
   }
 
   if (outcome.status === 'stays-deleted') form.discard()

@@ -4,8 +4,7 @@
 import { FRONT } from '@/gallery/sample-receipts'
 import { getDrizzleDb } from '@/services/database/db'
 import { createReceiptCopy } from '@/services/receipts/receipt-copies'
-import { keepStoredReceipt } from '@/services/receipts/receipts'
-import { storeReceipt } from '@/services/receipts/store-receipt'
+import { keepCheckedFile } from '@/services/receipts/receipts'
 import type { ReceiptImage } from '@/types/receipt'
 import { File, Paths } from 'expo-file-system'
 
@@ -30,8 +29,7 @@ export async function makeReceipts(ids: readonly number[]): Promise<number> {
     for (const [index, id] of ids.entries()) {
       const copy = createReceiptCopy(`made-up-${index}`)
       await copy.write(bytes)
-      const stored = await storeReceipt({ uri: copy.uri, kind: 'photo', size: bytes.length })
-      const result = await keepStoredReceipt(getDrizzleDb(), id, stored)
+      const result = await keepCheckedFile(getDrizzleDb(), id, { uri: copy.uri, kind: 'photo', size: bytes.length })
       if (result.status === 'refused') throw new Error(`Expense ${id}: ${result.reason}`)
       kept += 1
     }
