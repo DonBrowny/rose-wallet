@@ -1,3 +1,5 @@
+import type { ReceiptKind } from './receipt'
+
 /** A photo or a chosen file, as it comes in. Nothing of it was checked yet. */
 export interface IncomingFile {
   /** `file://` for a photo, the address of another app (`content://`) for a chosen file. */
@@ -15,15 +17,12 @@ export interface ChosenFiles {
   leftOut: number
 }
 
-/** A photo is any image the user took or chose. */
-export type ReceiptFileKind = 'photo' | 'pdf'
-
 /** A file that Rose can keep: a plain copy in its own storage (RECEIPT_COPIES_FOLDER). */
 export interface CheckedFile {
   /** A `file://` address. */
   uri: string
   /** By its bytes, not by its name. */
-  kind: ReceiptFileKind
+  kind: ReceiptKind
   /** In bytes, counted. */
   size: number
 }

@@ -239,9 +239,9 @@ The decisions, with their alternatives, are on #223. Every build is in the share
 - **Keeping**: `rosewallet://dev/keep-screenshot?expense=2` keeps a picked image and reads it back, with the phone's own cipher and files. `screenshot-kept`, `screenshot-damaged`, `screenshot-gone` and `screenshot-reset` drive it, and the checks `screenshot-kept` and `screenshots-gone` read the files. `screenshot-in-expense`, `screenshot-expense-undone` and `screenshot-with-message` start from it too. A seed can't hold a screenshot: the secret is made on the phone
 - **A release build**: `.maestro/release/smoke.yaml` shares a receipt from Android's Files app through the share drawer, and `.maestro/release/share.yaml` one that starts Rose. Run both after a change to a native module, to ML Kit's version or to R8's rules
 
-### Receipts (#251 to #257, being built)
+### Receipts on an expense (#251 to #257, being built)
 
-A receipt is the paper that says what was bought: a photo or a PDF, kept with an expense. The decisions are on #258. "Receipt" in `src/dev/receipt*` and in the share flows is a payment app's receipt.
+The paper that says what was bought: a shop's bill, an invoice, a warranty card, as a photo or a PDF, up to five for an expense. The decisions are on #258. "Receipt" in `src/dev/receipt*` and in the share flows is something else: a payment app's receipt, which Rose keeps as a payment screenshot.
 
 **Plain copies** of receipts are only in `no_backup/receipt-copies` (`src/services/receipts/receipt-copies.ts`), each until it is stored or closed again. Each start of the process empties the folder, before JavaScript runs, in one place: `RoseCameraPackage.kt`. It spares one file, the photo the camera was asked for when Android ended Rose: `takeWaitingPhoto()` gives that one, once, and has to be called each time the main window starts, never from the share sheet: Rose can start for a shared image while the camera is still open; after a week it goes with the rest (`Leftovers.kt`). A second place that empties the folder would lose that photo
 
@@ -255,6 +255,15 @@ A receipt is the paper that says what was bought: a photo or a PDF, kept with an
 - **When Android destroys only the window** behind the camera, the `takePhoto()` that was called still resolves to the photo, but its screen is gone
 - **Unit tests in Kotlin**: `./gradlew :rose-camera:testDebugUnitTest` in `android/`, after a prebuild, and not on CI
 - **On a device**: `rosewallet://dev/receipt-files` (`?limit=1` sets the limit to 1 MB, `?room=2` has room for two) and the flows `.maestro/screens/receipt-*.yaml`, with the made-up files of `.maestro/files/receipts`
+
+#### The screens of receipts
+
+So far there are the views, with everything as props (#251); no build shows them.
+
+- **Words**: "receipt", never "bill" (a category) and never "upload". Everything Rose says of a receipt is in `src/utils/receipt/receipt-words.ts` or in its view, also why one can't be kept (`receiptProblemToast()`). The limits are in `receipt-limits.ts`. Only files whose name starts with "receipt" may say "PDF" (`src/wording.spec.ts`): a statement never is one
+- **The views**: `ReceiptsCard` on an expense and `ReceiptDrafts` on a new one (both are the dashed row while there is none), `ReceiptAddSheet`, `ReceiptView` (one, opened), `ReceiptsView` (the list), and the row in Settings. In Expense detail, New expense and Settings a prop that is left out hides them
+- **The opened paper** (`ReceiptTable`) moves by its own gestures, not in a ScrollView: a drag with a fling, a pinch, a double tap. Where it may lie is `src/utils/receipt/paper-place.ts`, in worklets with a spec. A photo is a PDF of one page to it. It draws only the pages in view and the ones beside them, and tells which those are (`onPagesInView`)
+- **The papers of the stories** are drawn, and made up: `pnpm receipt-papers` (`tools/receipt-papers`) writes them to `src/gallery/papers`
 
 #### Drawing a PDF (rose-pdf)
 

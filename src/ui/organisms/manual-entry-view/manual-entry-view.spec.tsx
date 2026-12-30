@@ -1,6 +1,8 @@
 import { STORY_ENTRY_CATEGORIES } from '@/gallery/story-categories'
 import { getByHostType, getIcon } from '@/test-utils/host-queries'
+import { talkBackStops } from '@/test-utils/talkback'
 import { light } from '@/theme/light'
+import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen, within } from '@testing-library/react-native'
 import { X } from 'lucide-react-native'
@@ -22,9 +24,20 @@ const {
   NamingNarrow,
   Saving,
   SaveFailed,
+  AddReceipt,
+  WithReceipts,
+  FiveReceiptsNarrow,
+  SmallWithReceipts,
+  NamingWithReceipts,
+  TakeOffReceipts,
 } = composeStories(stories)
 
 const saveButton = () => screen.getByRole('button', { name: 'Save expense' })
+
+const layOut = (height: number) =>
+  fireEvent(screen.getByTestId('entry-scroll'), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 360, height } },
+  })
 
 async function renderView(props: Partial<ManualEntryViewProps> = {}) {
   const handlers = {
@@ -153,8 +166,59 @@ describe('ManualEntryView', () => {
     scrollToEnd.mockClear()
     await renderView({ isKeyboardShown })
 
-    await fireEvent(screen.getByTestId('entry-scroll'), 'layout')
+    await layOut(300)
     expect(scrollToEnd).toHaveBeenCalledTimes(times)
+  })
+
+  it('brings the name into view, not the receipts under it, when the keyboard comes up', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo')
+    const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd')
+    scrollTo.mockClear()
+    scrollToEnd.mockClear()
+    await render(<WithReceipts isKeyboardShown />)
+    // The scroll is laid out first: nothing is known of the name yet.
+    await layOut(120)
+    expect(scrollTo).not.toHaveBeenCalled()
+    await fireEvent(screen.getByTestId('entry-name-place'), 'layout', {
+      nativeEvent: { layout: { x: 20, y: 150, width: 320, height: 70 } },
+    })
+
+    // The field ends at 220, and 16 of the room under it.
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 116, animated: false })
+    await layOut(100)
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 136, animated: false })
+    await layOut(400)
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false })
+    expect(scrollToEnd).not.toHaveBeenCalled()
+  })
+
+  it('has no receipts and no place to add one when their prop is left out', async () => {
+    await render(<Filled />)
+    expect(screen.queryByTestId(/^entry-receipts/)).toBeNull()
+  })
+
+  it('has the place to add a receipt under the name, in the scroll (96)', async () => {
+    const onAdd = jest.fn()
+    await render(<AddReceipt receipts={{ receipts: [], onAdd, onTakeOff: jest.fn() }} />)
+
+    const scroll = within(getByHostType('RCTScrollView'))
+    await fireEvent.press(scroll.getByRole('button', { name: 'Add a receipt, optional' }))
+    expect(onAdd).toHaveBeenCalledTimes(1)
+    expect(talkBackStops(getByHostType('RCTScrollView')).at(-1)?.name).toBe('Add a receipt, optional')
+  })
+
+  it('takes a receipt off in the story, and says so with Undo (97)', async () => {
+    await render(
+      <>
+        <TakeOffReceipts />
+        <ToastHost />
+      </>
+    )
+    await fireEvent.press(screen.getByRole('button', { name: 'Take off receipt 2' }))
+    expect(screen.getByRole('header', { name: 'Receipts, 2 of 5' })).toBeTruthy()
+    expect(screen.getByText('Receipt taken off')).toBeTruthy()
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.getByRole('header', { name: 'Receipts, 3 of 5' })).toBeTruthy()
   })
 
   it('never lets the scroll shrink to nothing, where Android would take the focus from the name', async () => {
@@ -229,6 +293,9 @@ describe('ManualEntryView', () => {
     ['NamingNarrow', NamingNarrow, '₹9,99,99,999.99'],
     ['Saving', Saving, '₹480'],
     ['SaveFailed', SaveFailed, '₹480'],
+    ['FiveReceiptsNarrow', FiveReceiptsNarrow, '₹5,539'],
+    ['SmallWithReceipts', SmallWithReceipts, '₹5,539'],
+    ['NamingWithReceipts', NamingWithReceipts, '₹5,539'],
   ])('renders the %s story', async (_, Story, amount) => {
     await render(<Story />)
     expect(screen.getByLabelText(`Amount, ${amount}`)).toBeTruthy()

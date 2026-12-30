@@ -4,6 +4,7 @@ import { Text } from '@/ui/atoms/text/text'
 import { AmountKeypad } from '@/ui/molecules/amount-keypad/amount-keypad'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { CategoryChips } from '@/ui/molecules/category-chips/category-chips'
+import { ReceiptDrafts, type ReceiptDraftsProps } from '@/ui/molecules/receipt-drafts/receipt-drafts'
 import { useToastFooter } from '@/ui/molecules/toast/toast-footer'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { formatExpenseDay } from '@/utils/date/format-expense-day'
@@ -12,7 +13,7 @@ import { X } from 'lucide-react-native'
 import { useRef, type ComponentRef } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
-import { styles } from './manual-entry-view.styles'
+import { NAME_ROOM, styles } from './manual-entry-view.styles'
 import { NAME_FIELD } from './name-field'
 
 export interface ManualEntryViewProps {
@@ -30,6 +31,8 @@ export interface ManualEntryViewProps {
   /** What it was; may be blank. */
   name: string
   onChangeName: (name: string) => void
+  /** The receipts that are saved with it, and the place to add one (96, 97). Left out, the screen has neither. */
+  receipts?: Pick<ReceiptDraftsProps, 'receipts' | 'adding' | 'onAdd' | 'onTakeOff'>
   /** The phone's keyboard is up, for the name: it takes the keypad's place. */
   isKeyboardShown?: boolean
   /** The save is under way or done: Save is off, so the expense is saved once. */
@@ -49,6 +52,7 @@ export function ManualEntryView({
   onSelectCategory,
   name,
   onChangeName,
+  receipts,
   isKeyboardShown = false,
   isSaving = false,
   onBack,
@@ -57,11 +61,20 @@ export function ManualEntryView({
   const hasAmount = Number(amount) > 0
   const shownAmount = formatTypedAmount(amount)
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+  /** How high the scroll is, and where the name's field ends in it. Android tells the two in either order. */
+  const room = useRef(0)
+  const nameEnd = useRef(0)
   const keepToastsAbove = useToastFooter()
 
-  // On a small phone the keyboard leaves little room: the name, last in the scroll, must not end up below it.
+  // On a small phone the keyboard leaves little room: the name must not end up below it, nor above it when receipts
+  // come after it.
   function keepNameInView() {
-    if (isKeyboardShown) scrollRef.current?.scrollToEnd({ animated: false })
+    if (!isKeyboardShown) return
+    if (!receipts) scrollRef.current?.scrollToEnd({ animated: false })
+    else if (room.current > 0 && nameEnd.current > 0) {
+      const y = Math.max(0, nameEnd.current + NAME_ROOM - room.current)
+      scrollRef.current?.scrollTo({ y, animated: false })
+    }
   }
 
   return (
@@ -118,7 +131,10 @@ export function ManualEntryView({
       <ScrollView
         ref={scrollRef}
         testID='entry-scroll'
-        onLayout={keepNameInView}
+        onLayout={({ nativeEvent }) => {
+          room.current = nativeEvent.layout.height
+          keepNameInView()
+        }}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps='handled'
@@ -132,12 +148,26 @@ export function ManualEntryView({
             onSelect={onSelectCategory}
           />
         ) : null}
-        <TextField
-          testID='entry-name'
-          {...NAME_FIELD}
-          value={name}
-          onChangeText={onChangeName}
-        />
+        <View
+          testID='entry-name-place'
+          onLayout={({ nativeEvent: { layout } }) => {
+            nameEnd.current = layout.y + layout.height
+            if (receipts) keepNameInView()
+          }}
+        >
+          <TextField
+            testID='entry-name'
+            {...NAME_FIELD}
+            value={name}
+            onChangeText={onChangeName}
+          />
+        </View>
+        {receipts ? (
+          <ReceiptDrafts
+            testID='entry-receipts'
+            {...receipts}
+          />
+        ) : null}
       </ScrollView>
       {isKeyboardShown ? null : (
         <AmountKeypad

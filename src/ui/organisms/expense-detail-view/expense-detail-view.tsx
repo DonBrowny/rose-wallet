@@ -6,6 +6,7 @@ import { IconButton } from '@/ui/atoms/icon-button/icon-button'
 import { Text } from '@/ui/atoms/text/text'
 import { ActionPair } from '@/ui/molecules/action-pair/action-pair'
 import { KeyValueList, type KeyValueItem } from '@/ui/molecules/key-value-list/key-value-list'
+import { ReceiptsCard, type ReceiptsCardProps } from '@/ui/molecules/receipts-card/receipts-card'
 import { ScreenshotCard } from '@/ui/molecules/screenshot-card/screenshot-card'
 import { SourceMessageCard } from '@/ui/molecules/source-message-card/source-message-card'
 import { ToastRoom } from '@/ui/molecules/toast/toast-room'
@@ -18,6 +19,7 @@ import { expenseTitle, isTypedWithoutName } from '@/utils/expense/expense-title'
 import { formatAccount } from '@/utils/expense/format-account'
 import { formatAmount } from '@/utils/formatter/format-amount'
 import { formatShare } from '@/utils/formatter/format-share'
+import { deletedWithReceipts } from '@/utils/receipt/receipt-words'
 import { ArrowLeft, Landmark, MessageSquareText, Trash2 } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import { styles } from './expense-detail-view.styles'
@@ -28,6 +30,8 @@ export interface ExpenseDetailViewProps {
   screenshot?: ReadScreenshot | null
   /** Opens the whole screenshot (83). */
   onOpenScreenshot?: () => void
+  /** Its receipts, and the place to add one (86, 88 to 90). Left out, the screen has neither. */
+  receipts?: Pick<ReceiptsCardProps, 'receipts' | 'adding' | 'onAdd' | 'onOpen'>
   /** The delete question is open. */
   confirmingDelete?: boolean
   onBack: () => void
@@ -56,14 +60,21 @@ function facts(expense: ExpenseDetail): KeyValueItem[] {
   ]
 }
 
+/** What the bin asks (61, 101). */
+export function deleteQuestion(expense: ExpenseDetail, receiptCount = 0): string {
+  const from = isTypedWithoutName(expense) ? '' : ` from ${expense.merchantName}`
+  return `Delete this expense of ₹${formatAmount(expense.amount)}${from}? It comes off your totals straight away${deletedWithReceipts(receiptCount)}.`
+}
+
 /**
- * One expense (10, 58, 82): what, how much, when, where it came from, Recategorise (60) and Edit. The bin asks
- * first (61).
+ * One expense (10, 58, 82): what, how much, when, where it came from, its receipts (86, 88), Recategorise (60) and Edit.
+ * The bin asks first (61).
  */
 export function ExpenseDetailView({
   expense,
   screenshot,
   onOpenScreenshot,
+  receipts,
   confirmingDelete = false,
   onBack,
   onDelete,
@@ -76,7 +87,6 @@ export function ExpenseDetailView({
   const amount = formatAmount(expense.amount)
   const message = expenseSourceText(expense)
   const title = expenseTitle(expense)
-  const from = isTypedWithoutName(expense) ? '' : ` from ${expense.merchantName}`
 
   return (
     <View style={styles.container}>
@@ -160,6 +170,13 @@ export function ExpenseDetailView({
               style={styles.message}
             />
           ) : null}
+          {receipts ? (
+            <ReceiptsCard
+              testID='expense-receipts'
+              {...receipts}
+              style={styles.message}
+            />
+          ) : null}
           <ActionPair
             testID='expense-detail-actions'
             secondary={{ label: 'Recategorise', onPress: onRecategorise, testID: 'expense-detail-recategorise' }}
@@ -175,7 +192,7 @@ export function ExpenseDetailView({
         onClose={onCancelDelete}
         onConfirm={onConfirmDelete}
         title='Delete expense?'
-        message={`Delete this expense of ₹${amount}${from}? It comes off your totals straight away.`}
+        message={deleteQuestion(expense, receipts?.receipts.length)}
         confirmLabel='Delete'
         destructive
       />

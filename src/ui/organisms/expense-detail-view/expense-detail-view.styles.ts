@@ -37,6 +37,7 @@ export const styles = StyleSheet.create((theme, rt) => ({
   facts: {
     marginTop: 22,
   },
+  // What Rose read, and the receipts under it.
   message: {
     marginTop: 14,
   },

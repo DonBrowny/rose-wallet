@@ -1,0 +1,115 @@
+# Visual test of the list of receipts (#251) in each of its states against its baselines.
+#
+#   pnpm test:visual receipts-view           compare
+#   pnpm test:visual:update receipts-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: The list of receipts looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--list in light
+    env:
+      STORY: organisms-receiptsview--list
+      THEME: light
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--list in dark
+    env:
+      STORY: organisms-receiptsview--list
+      THEME: dark
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--list in extraDark
+    env:
+      STORY: organisms-receiptsview--list
+      THEME: extraDark
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--empty in light
+    env:
+      STORY: organisms-receiptsview--empty
+      THEME: light
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--empty in dark
+    env:
+      STORY: organisms-receiptsview--empty
+      THEME: dark
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--empty in extraDark
+    env:
+      STORY: organisms-receiptsview--empty
+      THEME: extraDark
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--loading in light
+    env:
+      STORY: organisms-receiptsview--loading
+      THEME: light
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--loading in dark
+    env:
+      STORY: organisms-receiptsview--loading
+      THEME: dark
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--loading in extraDark
+    env:
+      STORY: organisms-receiptsview--loading
+      THEME: extraDark
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--failed in light
+    env:
+      STORY: organisms-receiptsview--failed
+      THEME: light
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--failed in dark
+    env:
+      STORY: organisms-receiptsview--failed
+      THEME: dark
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--failed in extraDark
+    env:
+      STORY: organisms-receiptsview--failed
+      THEME: extraDark
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--long-narrow in light
+    env:
+      STORY: organisms-receiptsview--long-narrow
+      THEME: light
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--long-narrow in dark
+    env:
+      STORY: organisms-receiptsview--long-narrow
+      THEME: dark
+      CROP: receipts-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptsview--long-narrow in extraDark
+    env:
+      STORY: organisms-receiptsview--long-narrow
+      THEME: extraDark
+      CROP: receipts-frame
