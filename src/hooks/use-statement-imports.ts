@@ -1,7 +1,9 @@
 import { getDrizzleDb } from '@/services/database/db'
+import { countReceiptsOfImport } from '@/services/database/receipts-repository'
 import { getStatementImports } from '@/services/database/statement-imports-repository'
 import { removeFilesOfGone } from '@/services/kept-files/kept-files'
 import { undoStatementImport } from '@/services/statement-import/undo-statement-import'
+import { RECEIPTS_ON } from '@/utils/receipt/receipts-on'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
 import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
@@ -14,6 +16,11 @@ export function useStatementImports() {
     queryKey: STATEMENT_IMPORTS_QUERY_KEY,
     queryFn: () => getStatementImports(getDrizzleDb()),
   })
+}
+
+/** How many receipts go when an import is undone. */
+export function countReceiptsToLose(importId: number): Promise<number> {
+  return RECEIPTS_ON ? countReceiptsOfImport(getDrizzleDb(), importId) : Promise.resolve(0)
 }
 
 /** Remove the rows an import added, and the import. Resolves to how many rows were removed. */

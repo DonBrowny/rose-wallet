@@ -32,6 +32,19 @@ export function addReceiptLabel(room: number): string {
   return `${ADD_RECEIPT}. ${room} more ${room === 1 ? 'fits' : 'fit'}.`
 }
 
+/** What TalkBack hears once files are stored: "2 receipts added. 3 of 5." */
+export function receiptsAddedLabel(added: number, total: number): string {
+  return `${receiptCountLabel(added)} added. ${receiptCountOf(total)}.`
+}
+
+/** What TalkBack hears after Remove, before what is shown then. */
+export const RECEIPT_REMOVED = 'Receipt removed'
+
+/** The toast on Home for a photo that was taken after Android had ended Rose. */
+export function photoKeptMessage(title: string, amount: number): string {
+  return `Your photo is with ${title} · ₹${formatAmount(amount)}`
+}
+
 export function keepingReceiptsLabel(count: number): string {
   return `Keeping ${receiptCountLabel(count)}`
 }
@@ -85,6 +98,17 @@ export function deletedWithReceipts(count: number): string {
   return count === 1 ? ', and its receipt is deleted with it' : `, and its ${count} receipts are deleted with it`
 }
 
+/** What a question about taking expenses out of the ledger for good calls them, after its own text. */
+export type KeptWith = 'it' | 'them' | 'what Rose added'
+
+/** The end of such a question: " The 2 receipts kept with them are deleted too." Nothing when there are none. */
+export function receiptsDeletedToo(count: number, keptWith: KeptWith): string {
+  if (count === 0) return ''
+  return count === 1
+    ? ` The receipt kept with ${keptWith} is deleted too.`
+    : ` The ${receiptCountLabel(count)} kept with ${keptWith} are deleted too.`
+}
+
 /** The second line of Receipts in Settings. Nothing while the count loads. */
 export function receiptsSettingLine(count?: number): string | undefined {
   if (count === undefined) return undefined
@@ -99,17 +123,29 @@ function problemMessage(problem: ReceiptProblem): string {
         ? `That file is larger than ${MAX_RECEIPT_MB} MB. Try a smaller file.`
         : `${problem.count} files are larger than ${MAX_RECEIPT_MB} MB. Try smaller files.`
     case 'unsupported':
-      return 'Rose keeps images and PDFs. That file is neither.'
+      return problem.count === 1
+        ? 'Rose keeps images and PDFs. That file is neither.'
+        : `Rose keeps images and PDFs. ${problem.count} files are neither.`
     case 'locked':
-      return 'That PDF needs a password, so Rose can’t keep it.'
+      return problem.count === 1
+        ? 'That PDF needs a password, so Rose can’t keep it.'
+        : `${problem.count} PDFs need a password, so Rose can’t keep them.`
     case 'unreadable':
-      return 'Rose couldn’t read that file. Try another copy of it.'
-    case 'too-many':
-      return problem.kept === 1
-        ? 'Only 1 more fits, so Rose kept the first one.'
-        : `Only ${problem.kept} more fit, so Rose kept the first ${problem.kept}.`
+      return problem.count === 1
+        ? 'Rose couldn’t read that file. Try another copy of it.'
+        : `Rose couldn’t read ${problem.count} files. Try other copies of them.`
+    case 'too-many': {
+      const { room, kept } = problem
+      // One of the first ones was refused, and another toast says why.
+      const did = kept === room ? 'kept' : 'looked at'
+      return room === 1
+        ? `Only 1 more fits, so Rose ${did} the first one.`
+        : `Only ${room} more fit, so Rose ${did} the first ${room}.`
+    }
     case 'phone-full':
-      return 'This phone is short of space, so Rose couldn’t keep the receipt.'
+      return problem.count === 1
+        ? 'This phone is short of space, so Rose couldn’t keep the receipt.'
+        : `This phone is short of space, so Rose couldn’t keep ${problem.count} receipts.`
     case 'no-camera':
       return 'No camera app answered. Choose files instead.'
     case 'not-removed':
@@ -119,7 +155,7 @@ function problemMessage(problem: ReceiptProblem): string {
   }
 }
 
-/** What Rose says when something goes wrong with a receipt (91): `showToast(receiptProblemToast({ kind: 'locked' }))`. */
+/** What Rose says when something goes wrong with a receipt (91): `showToast(receiptProblemToast({ kind: 'not-shared' }))`. */
 export function receiptProblemToast(problem: ReceiptProblem): { message: string; tone: 'warning' } {
   return { message: problemMessage(problem), tone: 'warning' }
 }

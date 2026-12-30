@@ -6,6 +6,7 @@ import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-
 import { ScanAddedRow, toScanAddedSpend } from '@/ui/molecules/scan-added-row/scan-added-row'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { formatCurrency } from '@/utils/formatter/format-currency'
+import { receiptsDeletedToo } from '@/utils/receipt/receipt-words'
 import { FlashList } from '@shopify/flash-list'
 import { RotateCcw } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
@@ -17,6 +18,11 @@ export interface ScanResultViewProps {
   added: Expense[]
   /** How many payments the scan found in Rose already, and linked their messages to. At least one, or something added. */
   alreadyInRose?: number
+  /**
+   * How many receipts each added expense has, by its id. One that has any is taken back only after a question that says
+   * they are deleted.
+   */
+  receiptCounts?: ReadonlyMap<number, number>
   /** How many spends wait for review. */
   waiting: number
   now: Date
@@ -39,12 +45,17 @@ function needYou(waiting: number): string | null {
   return `${count(waiting)} ${waiting === 1 ? 'needs' : 'need'} you`
 }
 
+const ONE_GOES_BACK = 'It comes off your totals and waits for you in the review. Rose won’t add it by itself again.'
+
 /** What Undo does, when the scan found payments in Rose already. */
 function undoMessage(added: number): string {
   return added > 0
     ? 'What Rose added comes off your totals, and the expenses you had stay. All their messages wait for you in the review. Rose won’t add or link them by itself again.'
     : 'The expenses stay. Their messages wait for you in the review, and Rose won’t link them by itself again.'
 }
+
+/** What is asked about before it is taken back: all of it, or one expense by its id, with Move to review. */
+type Asked = 'all' | number
 
 /**
  * What a scan did because Rose was sure, to check before the rest is reviewed: "Added 9 · 3 need you", and how many
@@ -53,6 +64,7 @@ function undoMessage(added: number): string {
 export function ScanResultView({
   added,
   alreadyInRose = 0,
+  receiptCounts,
   waiting,
   now,
   onOpenExpense,
@@ -62,7 +74,7 @@ export function ScanResultView({
   onDone,
   onBack,
 }: ScanResultViewProps) {
-  const [isConfirming, setIsConfirming] = useState(false)
+  const [asked, setAsked] = useState<Asked | null>(null)
   const total = Math.round(added.reduce((sum, { amount }) => sum + amount, 0) * 100) / 100
   const totalText = `${formatCurrency(total, !Number.isInteger(total))} in total`
   const known = alreadyInRose > 0 && `${count(alreadyInRose)} already in Rose`
@@ -77,6 +89,8 @@ export function ScanResultView({
     .filter(Boolean)
     .join('. ')
   const undoable = added.length + alreadyInRose
+  const receiptsOf = (ids: number[]) => ids.reduce((sum, id) => sum + (receiptCounts?.get(id) ?? 0), 0)
+  const allReceipts = receiptsOf(added.map(({ id }) => id))
 
   // When the scan ends, and again each time one is moved to review.
   useEffect(() => {
@@ -100,7 +114,7 @@ export function ScanResultView({
             now={now}
             onPress={() => onOpenExpense(item.id)}
             action='move'
-            onAction={() => onMoveToReview(item.id)}
+            onAction={() => (receiptsOf([item.id]) > 0 ? setAsked(item.id) : onMoveToReview(item.id))}
           />
         )}
         extraData={now}
@@ -127,7 +141,7 @@ export function ScanResultView({
                 testID='scan-result-undo'
                 label={undoable === 1 ? 'Undo' : 'Undo all'}
                 icon={RotateCcw}
-                onPress={undoable === 1 ? onUndo : () => setIsConfirming(true)}
+                onPress={undoable === 1 && allReceipts === 0 ? onUndo : () => setAsked('all')}
               />
             </View>
           </>
@@ -145,19 +159,37 @@ export function ScanResultView({
       />
       <ConfirmDialog
         testID='scan-result-undo-dialog'
-        visible={isConfirming}
-        onClose={() => setIsConfirming(false)}
+        visible={asked === 'all'}
+        onClose={() => setAsked(null)}
         onConfirm={() => {
-          setIsConfirming(false)
+          setAsked(null)
           onUndo()
         }}
-        title={`Undo all ${count(undoable)}?`}
+        title={undoable === 1 ? 'Undo this expense?' : `Undo all ${count(undoable)}?`}
         message={
-          known
-            ? undoMessage(added.length)
-            : 'They come off your totals and wait for you in the review. Rose won’t add them by itself again.'
+          (undoable === 1
+            ? ONE_GOES_BACK
+            : known
+              ? undoMessage(added.length)
+              : 'They come off your totals and wait for you in the review. Rose won’t add them by itself again.') +
+          receiptsDeletedToo(allReceipts, undoable === 1 ? 'it' : known ? 'what Rose added' : 'them')
         }
-        confirmLabel='Undo all'
+        confirmLabel={undoable === 1 ? 'Undo' : 'Undo all'}
+        destructive={allReceipts > 0}
+        icon={RotateCcw}
+      />
+      <ConfirmDialog
+        testID='scan-result-move-dialog'
+        visible={typeof asked === 'number'}
+        onClose={() => setAsked(null)}
+        onConfirm={() => {
+          setAsked(null)
+          if (typeof asked === 'number') onMoveToReview(asked)
+        }}
+        title='Move it to review?'
+        message={ONE_GOES_BACK + receiptsDeletedToo(typeof asked === 'number' ? receiptsOf([asked]) : 0, 'it')}
+        confirmLabel='Move to review'
+        destructive
         icon={RotateCcw}
       />
     </View>

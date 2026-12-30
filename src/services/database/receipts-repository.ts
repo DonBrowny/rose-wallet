@@ -1,4 +1,4 @@
-import { receipts, transactions, type NewReceipt, type Receipt } from '@/db/schema'
+import { receipts, TRANSACTION_SOURCE, transactions, type NewReceipt, type Receipt } from '@/db/schema'
 import { MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
 import { and, asc, count, eq, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
@@ -113,6 +113,30 @@ export async function countReceipts(db: AppDb, transactionIds: readonly number[]
   // As one value: an import can have more rows than a query may have.
   const ids = sql`(select value from json_each(${JSON.stringify(transactionIds)}))`
   const [row] = await db.select({ count: count() }).from(receipts).where(inArray(receipts.transactionId, ids))
+  return row.count
+}
+
+/** How many receipts each of these expenses has, by its id. Those with none are left out. */
+export async function countReceiptsByExpense(
+  db: AppDb,
+  transactionIds: readonly number[]
+): Promise<Map<number, number>> {
+  const ids = sql`(select value from json_each(${JSON.stringify(transactionIds)}))`
+  const rows = await db
+    .select({ id: receipts.transactionId, count: count() })
+    .from(receipts)
+    .where(inArray(receipts.transactionId, ids))
+    .groupBy(receipts.transactionId)
+  return new Map(rows.map(({ id, count }) => [id, count]))
+}
+
+/** How many receipts the expenses have that this statement import added, which go when it is undone. */
+export async function countReceiptsOfImport(db: AppDb, importId: number): Promise<number> {
+  const [row] = await db
+    .select({ count: count() })
+    .from(receipts)
+    .innerJoin(transactions, eq(receipts.transactionId, transactions.id))
+    .where(and(eq(transactions.source, TRANSACTION_SOURCE.Statement), eq(transactions.sourceId, importId)))
   return row.count
 }
 

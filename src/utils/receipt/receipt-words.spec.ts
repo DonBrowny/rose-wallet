@@ -3,6 +3,7 @@ import {
   addReceiptLabel,
   deletedWithReceipts,
   keepingReceiptsLabel,
+  photoKeptMessage,
   RECEIPT_SIZE_LIMIT,
   receiptCountLabel,
   receiptPaperLabel,
@@ -10,6 +11,8 @@ import {
   receiptPreviewLabel,
   receiptProblemToast,
   RECEIPTS_FULL,
+  receiptsAddedLabel,
+  receiptsDeletedToo,
   receiptsSettingLine,
   receiptTitle,
   removeReceiptQuestion,
@@ -62,6 +65,18 @@ it('counts in the plural, and one in the singular', () => {
   ])
 })
 
+it('says what was added, with how many the expense has', () => {
+  expect(receiptsAddedLabel(2, 3)).toBe('2 receipts added. 3 of 5.')
+  expect(receiptsAddedLabel(1, 1)).toBe('1 receipt added. 1 of 5.')
+  expect(photoKeptMessage('Kaveri Electronics', 5539)).toBe('Your photo is with Kaveri Electronics · ₹5,539')
+})
+
+it('says at the end of a question what goes with the expenses', () => {
+  expect(receiptsDeletedToo(0, 'them')).toBe('')
+  expect(receiptsDeletedToo(1, 'it')).toBe(' The receipt kept with it is deleted too.')
+  expect(receiptsDeletedToo(2, 'them')).toBe(' The 2 receipts kept with them are deleted too.')
+})
+
 it('asks before it removes one, with the amount of the expense that stays', () => {
   expect(removeReceiptQuestion(111111.5)).toMatchObject({
     title: 'Remove this receipt?',
@@ -75,12 +90,18 @@ it('asks before it removes one, with the amount of the expense that stays', () =
 it.each<[ReceiptProblem, string]>([
   [{ kind: 'too-large', count: 1 }, 'That file is larger than 50 MB. Try a smaller file.'],
   [{ kind: 'too-large', count: 2 }, '2 files are larger than 50 MB. Try smaller files.'],
-  [{ kind: 'unsupported' }, 'Rose keeps images and PDFs. That file is neither.'],
-  [{ kind: 'locked' }, 'That PDF needs a password, so Rose can’t keep it.'],
-  [{ kind: 'unreadable' }, 'Rose couldn’t read that file. Try another copy of it.'],
-  [{ kind: 'too-many', kept: 2 }, 'Only 2 more fit, so Rose kept the first 2.'],
-  [{ kind: 'too-many', kept: 1 }, 'Only 1 more fits, so Rose kept the first one.'],
-  [{ kind: 'phone-full' }, 'This phone is short of space, so Rose couldn’t keep the receipt.'],
+  [{ kind: 'unsupported', count: 1 }, 'Rose keeps images and PDFs. That file is neither.'],
+  [{ kind: 'unsupported', count: 2 }, 'Rose keeps images and PDFs. 2 files are neither.'],
+  [{ kind: 'locked', count: 1 }, 'That PDF needs a password, so Rose can’t keep it.'],
+  [{ kind: 'locked', count: 3 }, '3 PDFs need a password, so Rose can’t keep them.'],
+  [{ kind: 'unreadable', count: 1 }, 'Rose couldn’t read that file. Try another copy of it.'],
+  [{ kind: 'unreadable', count: 2 }, 'Rose couldn’t read 2 files. Try other copies of them.'],
+  [{ kind: 'too-many', room: 2, kept: 2 }, 'Only 2 more fit, so Rose kept the first 2.'],
+  [{ kind: 'too-many', room: 2, kept: 1 }, 'Only 2 more fit, so Rose looked at the first 2.'],
+  [{ kind: 'too-many', room: 1, kept: 0 }, 'Only 1 more fits, so Rose looked at the first one.'],
+  [{ kind: 'too-many', room: 1, kept: 1 }, 'Only 1 more fits, so Rose kept the first one.'],
+  [{ kind: 'phone-full', count: 1 }, 'This phone is short of space, so Rose couldn’t keep the receipt.'],
+  [{ kind: 'phone-full', count: 2 }, 'This phone is short of space, so Rose couldn’t keep 2 receipts.'],
   [{ kind: 'no-camera' }, 'No camera app answered. Choose files instead.'],
   [{ kind: 'not-removed' }, 'Couldn’t remove the receipt'],
   [{ kind: 'not-shared' }, 'Couldn’t share the receipt'],

@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { formatPeriod } from '@/utils/date/format-date-range'
 import { formatDayMonthYear } from '@/utils/date/format-day-month-year'
 import { formatMaskedAccount } from '@/utils/formatter/format-masked-account'
+import { receiptsDeletedToo } from '@/utils/receipt/receipt-words'
 import { CircleAlert, FileSpreadsheet, FileUp, History, RotateCcw, RotateCw } from 'lucide-react-native'
 import { FlatList, View } from 'react-native'
 import { FILE_ICON_SIZE, styles } from './past-imports-view.styles'
@@ -22,6 +23,8 @@ export interface PastImportsViewProps {
   failed?: boolean
   /** The import whose Undo import was tapped: the dialog asks about it. */
   confirmingUndo?: StatementImport | null
+  /** How many receipts the expenses it added have: the dialog says that they go too. */
+  confirmingReceipts?: number
   /** The import being undone: its button waits. */
   undoingId?: number | null
   onBack: () => void
@@ -35,19 +38,29 @@ export interface PastImportsViewProps {
 }
 
 /** What undoing an import removes. */
-export function undoImportMessage({ insertedCount }: StatementImport): string {
+export function undoImportMessage({ insertedCount }: StatementImport, receiptCount = 0): string {
   const removes =
     insertedCount === 0
       ? 'It added no transactions, so only the record of the import goes.'
       : insertedCount === 1
         ? 'This removes the 1 transaction it added. Transactions Rose already had stay.'
         : `This removes the ${insertedCount} transactions it added. Transactions Rose already had stay.`
-  return `${removes} You can import the file again later.`
+  return `${removes} You can import the file again later.${receiptsDeletedToo(receiptCount, insertedCount === 1 ? 'it' : 'them')}`
 }
 
 /** Past imports (52): a card for each statement imported, with Undo import; No imports yet (54) without any. */
 export function PastImportsView(props: PastImportsViewProps) {
-  const { imports, failed = false, confirmingUndo, onBack, onCancelUndo, onConfirmUndo, onImport, onRetry } = props
+  const {
+    imports,
+    failed = false,
+    confirmingUndo,
+    confirmingReceipts,
+    onBack,
+    onCancelUndo,
+    onConfirmUndo,
+    onImport,
+    onRetry,
+  } = props
 
   return (
     <View style={styles.container}>
@@ -104,7 +117,7 @@ export function PastImportsView(props: PastImportsViewProps) {
         onClose={onCancelUndo}
         onConfirm={onConfirmUndo}
         title='Undo this import?'
-        message={confirmingUndo ? undoImportMessage(confirmingUndo) : ''}
+        message={confirmingUndo ? undoImportMessage(confirmingUndo, confirmingReceipts) : ''}
         confirmLabel='Undo import'
         destructive
         icon={RotateCcw}
