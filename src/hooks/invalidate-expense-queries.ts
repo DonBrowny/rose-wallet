@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { refreshQueries } from './refresh-queries'
 import { EXPENSE_RECEIPTS_QUERY_KEY } from './use-expense-receipts'
 import { EXPENSE_SCREENSHOT_QUERY_KEY } from './use-expense-screenshot'
 import { EXPENSE_DETAIL_QUERY_KEY } from './use-get-expense-detail'
@@ -10,7 +11,7 @@ import { MERCHANT_EXPENSE_COUNT_QUERY_KEY } from './use-merchant-expense-count'
 import { RECENT_EXPENSES_QUERY_KEY } from './use-get-recent-expenses'
 import { GETTING_STARTED_TRANSACTIONS_QUERY_KEY } from './use-getting-started'
 import { MERCHANTS_QUERY_KEY } from './use-merchants'
-import { refreshReceiptsList } from './use-receipts-list'
+import { RECEIPTS_LIST_QUERY_KEY } from './use-receipts-list'
 import { SCAN_ADDITIONS_QUERY_KEY } from './use-scan-additions'
 
 /**
@@ -28,7 +29,7 @@ export function invalidateExpenseQueries(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: [MERCHANT_EXPENSE_COUNT_QUERY_KEY] })
   queryClient.invalidateQueries({ queryKey: RECENT_EXPENSES_QUERY_KEY })
   queryClient.invalidateQueries({ queryKey: [GETTING_STARTED_TRANSACTIONS_QUERY_KEY] })
-  queryClient.invalidateQueries({ queryKey: SCAN_ADDITIONS_QUERY_KEY })
+  refreshQueries(queryClient, SCAN_ADDITIONS_QUERY_KEY)
   queryClient.invalidateQueries({ queryKey: MERCHANTS_QUERY_KEY })
-  refreshReceiptsList(queryClient)
+  refreshQueries(queryClient, RECEIPTS_LIST_QUERY_KEY)
 }

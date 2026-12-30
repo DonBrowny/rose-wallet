@@ -174,8 +174,7 @@ function renderApp(content: ReactNode) {
 async function renderScreen() {
   await renderApp(<OpenedByScan />)
   await fireEvent.press(screen.getByTestId('scan'))
-  // Many reads one after the other: the messages, what Rose is sure about, and what the scan did, with its receipts.
-  await settle(30)
+  await settle()
 }
 
 /** Every expense gets a screenshot. Resolves to a look at the files that are left. */

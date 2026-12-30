@@ -1,0 +1,209 @@
+# Settings › Receipts (#257): empty, with one receipt, and with twelve of seven expenses in four months and one to come. The
+# oldest is two years old, which nothing else in Rose reaches: its page, its receipts, Edit, Recategorise, one more receipt,
+# Delete with Undo and Back all work, and the list and the count follow each time. A link opens the list over Settings.
+#
+#   pnpm test:screens receipts-list
+#
+# seed: receipts changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: The list of receipts
+tags:
+  - screens
+  - seeded
+---
+# None (100)
+- runFlow:
+    file: _open-receipts.yaml
+    env: { LINE: 'None yet · add one from an expense' }
+- extendedWaitUntil:
+    visible: 'No receipts yet'
+    timeout: 10000
+- assertVisible: 'Receipts are kept encrypted on this phone only\..*'
+- takeScreenshot: 'receipts-list-none'
+- tapOn: 'Back'
+- assertVisible:
+    id: 'settings-list'
+
+# One
+- runFlow:
+    file: _make-receipts.yaml
+    env: { OF: '3', COUNT: 1 }
+- runFlow:
+    file: _open-receipts.yaml
+    env: { LINE: '1 · kept with its expense' }
+- extendedWaitUntil:
+    visible:
+      id: 'receipts-row-0'
+      text: 'Demo Pharmacy, ₹310, Typed in, \d+ [A-Z][a-z]{2} · 1 receipt'
+    timeout: 10000
+- assertNotVisible:
+    id: 'receipts-row-1'
+
+# Twelve, the newest first, each under its month (99)
+- runFlow:
+    file: _make-receipts.yaml
+    env: { OF: '1:3,2,4:2,5,6,7:2,8', COUNT: 11 }
+- runFlow:
+    file: _open-receipts.yaml
+    env: { LINE: '12 · kept with their expenses' }
+- extendedWaitUntil:
+    visible:
+      id: 'receipts-row-0'
+      text: 'Demo Electronics, ₹2,750, Typed in, 5 [A-Z][a-z]{2} · 1 receipt'
+    timeout: 10000
+- assertVisible:
+    id: 'receipts-row-1'
+    text: 'Demo Electronics, ₹5,539, Typed in, .* · 3 receipts'
+- assertVisible:
+    id: 'receipts-row-2'
+    text: 'Demo Pharmacy, ₹1,280, Read from SMS, .* · 1 receipt'
+- assertVisible:
+    id: 'receipts-row-3'
+    text: 'Demo Pharmacy, ₹310, .*'
+# Two on one day: the later one first.
+- assertVisible:
+    id: 'receipts-row-4'
+    text: 'Demo Furniture, ₹18,499, .*, 21 [A-Z][a-z]{2} · 2 receipts'
+- assertVisible:
+    id: 'receipts-row-5'
+    text: 'Demo Electronics, ₹640, .*, 21 [A-Z][a-z]{2} · 1 receipt'
+- takeScreenshot: 'receipts-list'
+- scrollUntilVisible:
+    element:
+      id: 'receipts-note'
+    direction: DOWN
+- assertVisible:
+    id: 'receipts-row-7'
+    text: 'Demo Electronics, ₹45,990, Typed in, 16 [A-Z][a-z]{2} · 2 receipts'
+
+# The one of two years ago: its page and its receipts
+- tapOn:
+    id: 'receipts-row-7'
+- extendedWaitUntil:
+    visible: 'Receipts, 2 of 5'
+    timeout: 15000
+- assertVisible: '₹45,990'
+- tapOn: 'Receipt 2 of 2, photo'
+- extendedWaitUntil:
+    visible: 'Receipt 2 of 2, a photo, added .*'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible: 'Receipts, 2 of 5'
+    timeout: 10000
+# One more, which the list counts
+- runFlow:
+    file: _choose-receipt.yaml
+    env: { FILE: rose-test-two-pages.pdf, COUNT: 3 }
+# Edit
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-edit'
+    direction: DOWN
+- tapOn:
+    id: 'expense-detail-edit'
+- extendedWaitUntil:
+    visible:
+      id: 'edit-amount'
+    timeout: 10000
+- tapOn:
+    id: 'edit-amount'
+- eraseText
+- inputText: '45991'
+- hideKeyboard
+- tapOn:
+    id: 'edit-save'
+- extendedWaitUntil:
+    visible: 'Receipts, 3 of 5'
+    timeout: 10000
+# Recategorise
+- scrollUntilVisible:
+    element: 'Recategorise'
+    direction: DOWN
+- tapOn: 'Recategorise'
+- tapOn: 'Health'
+- tapOn:
+    id: 'recategorise-move'
+- extendedWaitUntil:
+    notVisible:
+      id: 'recategorise-sheet'
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'receipts-row-7'
+      text: 'Demo Electronics, ₹45,991, Typed in, 16 [A-Z][a-z]{2} · 3 receipts'
+    timeout: 10000
+
+# Deleted from there, and undone
+- tapOn:
+    id: 'receipts-row-7'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-detail-delete'
+    timeout: 15000
+- tapOn:
+    id: 'expense-detail-delete'
+- extendedWaitUntil:
+    visible: '.*, and its 3 receipts are deleted with it\.'
+    timeout: 5000
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible: 'Expense deleted'
+    timeout: 5000
+- assertNotVisible: 'Demo Electronics, ₹45,991, .*'
+- tapOn: 'Undo'
+- scrollUntilVisible:
+    element: 'Demo Electronics, ₹45,991, .* · 3 receipts'
+    direction: DOWN
+
+# The last receipt of an expense takes it off the list
+- tapOn:
+    id: 'receipts-row-6'
+- extendedWaitUntil:
+    visible: 'Receipt, photo'
+    timeout: 15000
+- tapOn: 'Receipt, photo'
+- extendedWaitUntil:
+    visible: 'Receipt, a photo, added .*'
+    timeout: 20000
+- runFlow: _remove-receipt.yaml
+- extendedWaitUntil:
+    visible: 'Add a receipt'
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'receipts-row-6'
+      text: 'Demo Electronics, ₹45,991, .*'
+    timeout: 10000
+- assertNotVisible: 'Demo Furniture, ₹6,200, .*'
+
+# Android's Back: Settings, with the new count, and Home
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'settings-receipts'
+      text: 'Receipts, 12 · kept with their expenses'
+    timeout: 10000
+- back
+- assertVisible:
+    id: 'home-add'
+
+# By a link, over Home: Settings is under it all the same.
+- openLink: 'rosewallet://settings/receipts'
+- extendedWaitUntil:
+    visible:
+      id: 'receipts-list'
+    timeout: 15000
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-list'
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 10000

@@ -1,0 +1,10 @@
+# Keeps a made-up bill with the expenses of OF (src/dev/make-receipts.ts): COUNT in all.
+appId: com.rosewallet.app
+name: Make receipts
+---
+- openLink: 'rosewallet://dev/make-receipts?of=${OF}'
+- extendedWaitUntil:
+    visible:
+      id: 'make-receipts-told'
+      text: 'Kept: ${COUNT}'
+    timeout: 240000

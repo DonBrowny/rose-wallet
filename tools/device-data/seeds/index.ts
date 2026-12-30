@@ -11,6 +11,7 @@ import { merchants } from './merchants'
 import { messageFormats } from './message-formats'
 import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
+import { manyReceipts, receipts } from './receipts'
 import { review } from './review'
 import { screenshots } from './screenshots'
 import { sharedPayments } from './shared-payments'
@@ -42,6 +43,8 @@ export const SEEDS: readonly Seed[] = [
   knownPayment,
   screenshots,
   sharedPayments,
+  receipts,
+  manyReceipts,
 ]
 
 export function findSeed(name: string): Seed {

@@ -21,8 +21,8 @@ export const NO_ADDITIONS: ScanAdditions = { added: [], linked: [], receiptCount
 
 /**
  * What the last scan that did something without asking did, and when it started: the expenses it `added`, as they are
- * now, the messages it `linked` to payments Rose already had, and how many receipts each expense has (`receiptCounts`). With all of it deleted or taken back there is none:
- * an earlier scan never takes its place.
+ * now, the messages it `linked` to payments Rose already had, and how many receipts each expense has (`receiptCounts`).
+ * With all of it deleted or taken back there is none: an earlier scan never takes its place.
  */
 export function useScanAdditions() {
   const [scanAt] = useMMKVNumber(MMKV_KEYS.SMS.LAST_ADDING_SCAN_AT, storage)
