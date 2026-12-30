@@ -105,6 +105,8 @@ it.each<[ReceiptProblem, string]>([
   [{ kind: 'too-many', room: 3, kept: 1, waiting: 1 }, 'Only 3 more fit, so Rose looked at the first 3.'],
   [{ kind: 'too-many', room: 1, kept: 0 }, 'Only 1 more fits, so Rose looked at the first one.'],
   [{ kind: 'too-many', room: 1, kept: 1 }, 'Only 1 more fits, so Rose kept the first one.'],
+  [{ kind: 'no-room', count: 1 }, 'Five receipts is the most, so Rose couldn’t keep that one.'],
+  [{ kind: 'no-room', count: 2 }, 'Five receipts is the most, so Rose couldn’t keep 2 more.'],
   [{ kind: 'phone-full', count: 1 }, 'This phone is short of space, so Rose couldn’t keep the receipt.'],
   [{ kind: 'phone-full', count: 2 }, 'This phone is short of space, so Rose couldn’t keep 2 receipts.'],
   [{ kind: 'no-camera' }, 'No camera app answered. Choose files instead.'],
@@ -127,6 +129,7 @@ describe('"Already recorded?" for a typed expense with receipts', () => {
   })
 
   it('says that nothing is kept with one that stays deleted', () => {
+    expect(receiptsNotKept(0)).toBeUndefined()
     expect(receiptsNotKept(1)).toBe('If you leave it deleted, your receipt isn’t kept.')
     expect(receiptsNotKept(2)).toBe('If you leave it deleted, your 2 receipts aren’t kept.')
   })

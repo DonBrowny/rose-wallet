@@ -8,7 +8,7 @@ import { useTapPause } from '@/hooks/use-tap-pause'
 import type { TypedExpense } from '@/services/transaction-ingest/save-typed-expense'
 import type { RecordedMatch, TypedSaveOutcome } from '@/services/transaction-ingest/save-typed-with-receipts'
 import type { SameExpenseQuestion } from '@/types/review-spend'
-import { showToast } from '@/ui/molecules/toast/toast-host'
+import { queueToast, showToast } from '@/ui/molecules/toast/toast-host'
 import { ManualEntryView } from '@/ui/organisms/manual-entry-view/manual-entry-view'
 import { ReceiptAddSheet } from '@/ui/organisms/receipt-add-sheet/receipt-add-sheet'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
@@ -16,7 +16,12 @@ import { SameExpenseSheet } from '@/ui/organisms/same-expense-sheet/same-expense
 import { UNCATEGORIZED_LOOK } from '@/utils/category/category-look'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import { typeAmount } from '@/utils/expense/type-amount'
-import { receiptsJoinedMessage, receiptsNotKept, receiptsThatFit } from '@/utils/receipt/receipt-words'
+import {
+  receiptProblemToast,
+  receiptsJoinedMessage,
+  receiptsNotKept,
+  receiptsThatFit,
+} from '@/utils/receipt/receipt-words'
 import { RECEIPTS_ON } from '@/utils/receipt/receipts-on'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -61,6 +66,9 @@ export function ManualEntryScreen() {
   const saveExpense = useSaveTypedExpense(drafts.form, {
     onSuccess: (outcome) => {
       if (outcome.status !== 'ask') showToast({ message: savedMessage(outcome) })
+      if (outcome.status === 'saved' && outcome.leftOver > 0) {
+        queueToast(receiptProblemToast({ kind: 'no-room', count: outcome.leftOver }))
+      }
       drafts.tellHeldBack()
     },
     onError: () => {
@@ -130,6 +138,7 @@ export function ManualEntryScreen() {
                 onAdd: whileOpen(() => {
                   if (!canTapReceipts()) return
                   Keyboard.dismiss()
+                  drafts.startAdding()
                   openAddSheet()
                 }),
                 onTakeOff: whileOpen((id) => {

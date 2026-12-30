@@ -101,6 +101,28 @@ tags:
 - assertNotVisible:
     id: 'entry-receipts-add'
 - takeScreenshot: 'new-expense-five'
+# One is taken off, and the sheet opens for its place: there is no Undo over it, which would make six.
+- tapOn: 'Take off receipt 5'
+- extendedWaitUntil:
+    visible: 'Undo'
+    timeout: 5000
+- tapOn:
+    id: 'entry-receipts-add'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-choose-files'
+    timeout: 10000
+- assertNotVisible: 'Undo'
+- waitForAnimationToEnd:
+    timeout: 2000
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: 'receipt-choose-files'
+    timeout: 10000
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-test-one-page.pdf, COUNT: 5 }
 - runFlow:
     file: _save-new-expense.yaml
     env: { SAID: 'Expense saved' }

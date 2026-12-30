@@ -8,9 +8,9 @@ import type { RecordedPayment } from '@/types/shared-payment'
 import { expenseTitle, UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import { eq } from 'drizzle-orm'
 import {
+  insertTypedExpense,
   lookUpTypedMerchant,
   rememberCategory,
-  saveTypedExpense,
   type SavedTypedExpense,
   type TypedExpense,
 } from './save-typed-expense'
@@ -32,7 +32,8 @@ export interface TypedAnswer {
 }
 
 export type TypedSaveOutcome =
-  | ({ status: 'saved' } & SavedTypedExpense)
+  /** `leftOver`: how many receipts it had no room for. */
+  | ({ status: 'saved'; leftOver: number } & SavedTypedExpense)
   /** The recorded expense has the receipts now, as many as fit: `kept`. */
   | { status: 'joined'; id: number; kept: number; title: string; amount: number }
   /** The user leaves the match deleted. Nothing is saved, and the receipts are still the caller's. */
@@ -58,9 +59,9 @@ export async function saveTypedWithReceipts(
     return { status: 'ask', recorded, typedAs: knownAs ?? expense.name.trim() }
   }
   if (!recorded || !answer?.isSame) {
-    const saved = await saveTypedExpense(db, expense, receipts)
-    receipts.forEach(finish)
-    return { status: 'saved', ...saved }
+    const { isKept, ...saved } = await insertTypedExpense(db, expense, receipts)
+    settle(receipts, isKept)
+    return { status: 'saved', ...saved, leftOver: isKept.filter((kept) => !kept).length }
   }
   if (recorded.isDeleted) return { status: 'stays-deleted' }
   return join(db, expense, recorded, receipts)
@@ -75,7 +76,13 @@ async function findMatch(db: AppDb, { amount, occurredAt, name }: TypedExpense):
 
 const isSameMatch = (a: RecordedMatch, b: RecordedMatch) => isSameRecorded(a, b) && a.receiptCount === b.receiptCount
 
-const finish = ({ file, previewFile }: StoredReceipt) => finishReceiptFiles([file, previewFile])
+/** After the writes: the files of a receipt with a row are finished, and those of one that got none go. */
+function settle(receipts: readonly StoredReceipt[], isKept: readonly boolean[]): void {
+  receipts.forEach((receipt, index) => {
+    if (isKept[index]) finishReceiptFiles([receipt.file, receipt.previewFile])
+    else discardStoredReceipt(receipt)
+  })
+}
 
 /**
  * Gives a recorded expense the receipts, after its own. It keeps its merchant and its category, and gets those of the
@@ -113,7 +120,10 @@ async function join(
     const kept = Promise.all(receipts.map((receipt) => insertReceipt(tx, id, receipt)))
     return Promise.all([kept, ...writes])
   })
-  receipts.forEach((receipt, index) => (ids[index] === null ? discardStoredReceipt(receipt) : finish(receipt)))
+  settle(
+    receipts,
+    ids.map((kept) => kept !== null)
+  )
 
   const title = expenseTitle({
     source: TRANSACTION_SOURCE.Manual,

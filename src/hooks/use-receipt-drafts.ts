@@ -3,12 +3,11 @@ import { deletePlainCopy } from '@/services/receipts/receipt-copies'
 import { discardStoredReceipt } from '@/services/receipts/store-receipt'
 import type { IncomingFile } from '@/types/receipt-file'
 import { hideToast, queueToast, showToast, type ToastRequest } from '@/ui/molecules/toast/toast-host'
-import { RECEIPT_TAKEN_OFF } from '@/utils/receipt/receipt-words'
+import { RECEIPT_TAKEN_OFF, receiptProblemToast } from '@/utils/receipt/receipt-words'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { askForFiles, askForPhoto } from './ask-for-receipts'
 import { receiptToasts, toldTogether } from './tell-receipts'
-import { roomForReceipts } from './use-expense-receipts'
 
 export type ReceiptDrafts = ReturnType<typeof useReceiptDrafts>
 
@@ -39,7 +38,7 @@ export function useReceiptDrafts() {
 
   async function add(files: readonly IncomingFile[], leftOut = 0, room = files.length) {
     // It could not come back: five is the most.
-    if (roomForReceipts(form.store.getState().drafts.length, form.store.getState().adding) <= files.length) endUndo()
+    if (form.room() <= files.length) endUndo()
 
     const told = toldTogether({ count: files.length, leftOut, room }, (results, chosen) => {
       if (!form.isHere() && !form.isSaving()) return
@@ -62,6 +61,14 @@ export function useReceiptDrafts() {
     receipts: drafts.map(({ preview }) => preview),
     adding,
 
+    /**
+     * The user asks for another one. When that takes the last place, the one they took off can't come back: its toast lies
+     * over the sheet, and Undo there would make it six.
+     */
+    startAdding() {
+      if (form.room() <= 1) endUndo()
+    },
+
     async takePhoto() {
       const photo = await askForPhoto(null)
       if (!photo) return
@@ -71,10 +78,9 @@ export function useReceiptDrafts() {
     },
 
     async chooseFiles() {
-      const { drafts, adding } = form.store.getState()
-      const room = roomForReceipts(drafts.length, adding)
+      const room = form.room()
       const { files, leftOut } = await askForFiles(room)
-      if (files.length > 0 && form.isHere()) await add(files, leftOut, room)
+      if (files.length + leftOut > 0 && form.isHere()) await add(files, leftOut, room)
     },
 
     takeOff(id: number) {
@@ -86,7 +92,7 @@ export function useReceiptDrafts() {
           label: 'Undo',
           onPress: () => {
             takenOff.current = null
-            form.putBack(draft)
+            if (!form.putBack(draft) && form.isHere()) queueToast(receiptProblemToast({ kind: 'no-room', count: 1 }))
           },
         },
         onGone: () => {

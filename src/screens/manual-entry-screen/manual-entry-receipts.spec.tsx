@@ -344,6 +344,49 @@ describe('the cross', () => {
     expect(files()).toBe(10)
   })
 
+  it('is final once the sheet opens for the last place: Undo over it would make six', async () => {
+    // checkFile() stands in for the camera's file too.
+    jest.mocked(takePhoto).mockResolvedValue({ uri: 'file:///photo' })
+    await openForm()
+    await type('90')
+    await add('a.jpg', 'b.jpg', 'c.jpg', 'd.jpg', 'e.jpg')
+    await wait(TAP_PAUSE)
+    await press('Take off receipt 5')
+    await said(/^Receipt taken off/)
+    await wait(TAP_PAUSE)
+    await fireEvent.press(screen.getByTestId('entry-receipts-add'))
+    expect(screen.queryByText('Undo', { includeHiddenElements: true })).toBeNull()
+
+    await fireEvent.press(screen.getByText('Take a photo'))
+    await has(5)
+    await save()
+    await wentHome()
+    expect(await kept()).toHaveLength(5)
+    await leave()
+    await nothingLeft(5)
+  })
+
+  it('can be undone over the sheet while there is room for both', async () => {
+    await openForm()
+    await add('a.jpg', 'b.jpg', 'c.jpg', 'd.jpg')
+    await wait(TAP_PAUSE)
+    await press('Take off receipt 1')
+    await said(/^Receipt taken off/)
+    await wait(TAP_PAUSE)
+    await fireEvent.press(screen.getByTestId('entry-receipts-add'))
+    // Two were chosen for two places, and Undo took one of them meanwhile.
+    let chosen = (_: Awaited<ReturnType<typeof chooseFiles>>) => {}
+    jest.mocked(chooseFiles).mockReturnValueOnce(new Promise((resolve) => (chosen = resolve)))
+    await fireEvent.press(screen.getByText('Choose files'))
+    await fireEvent.press(screen.getByText('Undo', { includeHiddenElements: true }))
+    await act(async () =>
+      chosen({ files: ['e.jpg', 'f.jpg'].map((name) => ({ uri: `content://${name}`, name })), leftOut: 0 })
+    )
+    await has(5)
+    await said('Five receipts is the most, so Rose couldn’t keep that one.')
+    await nothingLeft(5)
+  })
+
   it('is final once Save is tapped: there is no Undo any more', async () => {
     isHeld = (name) => name === 'slow.jpg'
     await openForm()
@@ -513,6 +556,53 @@ describe('Save while a file is still being stored', () => {
       await act(() => hideToast())
       await waitFor(() => expect(screen.getByLabelText(/^That file is larger than 50 MB/)).toBeTruthy(), {
         timeout: 5000,
+      })
+    })
+
+    describe('and is refused while the question is open, so that no receipt is left', () => {
+      async function askThenRefuse() {
+        refusals = { 'slow.jpg': 'TOO_LARGE' }
+        await openForm()
+        await type('90')
+        await choose(['slow.jpg'])
+        await waitFor(() => expect(held['slow.jpg']).toBeDefined())
+        await save()
+        await asks()
+        held['slow.jpg']()
+        await said(/^That file is larger than 50 MB/)
+        expect(screen.queryByTestId('entry-receipts')).toBeNull()
+        expect(screen.queryByTestId('same-expense-note')).toBeNull()
+      }
+
+      it('Same expense adds no second one', async () => {
+        await record({ amount: 90 })
+        await askThenRefuse()
+        await press('Same expense')
+        await wentHome()
+        await said('Already recorded')
+        expect(await expenses()).toHaveLength(1)
+        await nothingLeft(0)
+      })
+
+      it('Leave it deleted adds nothing', async () => {
+        await record({ amount: 90 })
+        await deleteTransaction(local.db, 1)
+        await askThenRefuse()
+        await press('Leave it deleted')
+        await wentHome()
+        await said('It stays deleted')
+        expect(await expenses()).toMatchObject([{ id: 1, deletedAt: expect.any(Date) }])
+        await nothingLeft(0)
+      })
+
+      it('Add as new adds it', async () => {
+        await record({ amount: 90 })
+        await askThenRefuse()
+        await press('Add as new')
+        await wentHome()
+        await said('Expense saved')
+        expect(await expenses()).toHaveLength(2)
+        await nothingLeft(0)
       })
     })
 

@@ -6,6 +6,7 @@ import {
   type TypedAnswer,
   type TypedSaveOutcome,
 } from '@/services/transaction-ingest/save-typed-with-receipts'
+import { MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
 import { keepingReceiptsLabel } from '@/utils/receipt/receipt-words'
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { AccessibilityInfo } from 'react-native'
@@ -69,11 +70,13 @@ async function saveWithForm(
 
   const now = form.store.getState()
   const db = getDrizzleDb()
-  // Without a receipt it is saved as ever, and nothing is asked.
-  if (now.drafts.length + now.adding === 0) {
+  const count = now.drafts.length + now.adding
+  // Without a receipt it is saved as ever, and nothing is asked. An answer counts all the same: the last receipt can have
+  // been refused while the question was open.
+  if (count === 0 && !answer) {
     const saved = await saveTypedExpense(db, expense)
     form.handOver([])
-    return { status: 'saved', ...saved }
+    return { status: 'saved', ...saved, leftOver: 0 }
   }
 
   const receipts = now.drafts.map(({ stored }) => stored)
@@ -85,7 +88,9 @@ async function saveWithForm(
 
   if (outcome.status === 'stays-deleted') form.discard()
   if (outcome.status === 'saved' || outcome.status === 'joined') {
-    void addRestOfReceipts(queryClient, outcome.id, form.handOver(receipts))
+    // As the question said it, when the answer was given.
+    const isRoomTold = outcome.status === 'joined' && (answer?.recorded.receiptCount ?? 0) + count > MAX_RECEIPTS
+    void addRestOfReceipts(queryClient, outcome.id, form.handOver(receipts), isRoomTold)
   }
   return outcome
 }

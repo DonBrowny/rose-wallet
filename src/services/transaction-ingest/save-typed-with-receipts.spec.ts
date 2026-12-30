@@ -91,9 +91,24 @@ it('is saved with its receipts when nothing may be the same', async () => {
     status: 'saved',
     id: 2,
     savedAs: null,
+    leftOver: 0,
   })
   expect(await owners()).toEqual([2, 2])
   expect(files()).toBe(4)
+})
+
+it('has five at most: the files of a sixth go, and it says so', async () => {
+  expect(await saveTypedWithReceipts(local.db, TYPED, await papers(6))).toMatchObject({ status: 'saved', leftOver: 1 })
+  expect(await owners()).toHaveLength(5)
+  expect(files()).toBe(10)
+})
+
+it('takes the answer also when no receipt is left', async () => {
+  await record()
+  const recorded = asked(await saveTypedWithReceipts(local.db, TYPED, await papers(1)))
+  const answered = await saveTypedWithReceipts(local.db, TYPED, [], { recorded, isSame: true })
+  expect(answered).toMatchObject({ status: 'joined', kept: 0 })
+  expect(await expenses()).toHaveLength(1)
 })
 
 it('asks, writes nothing, and keeps the files', async () => {

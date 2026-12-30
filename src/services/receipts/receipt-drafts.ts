@@ -2,8 +2,10 @@ import type { StoredReceipt } from '@/services/database/receipts-repository'
 import type { ReceiptPreview } from '@/types/receipt'
 import type { IncomingFile } from '@/types/receipt-file'
 import type { RefusedReceipt } from '@/types/receipt-store'
+import { MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
 import { createStore } from 'zustand'
 import { storeInTurn } from './add-receipts'
+import { deletePlainCopy } from './receipt-copies'
 import { readStoredPreview, type StoreReceiptResult } from './receipts'
 import { discardStoredReceipt } from './store-receipt'
 
@@ -41,6 +43,9 @@ interface Coming {
   isHandedOver: boolean
 }
 
+/** What to tell the user of a file, or null when that is no longer for the form to say. */
+type DraftResult = { status: 'kept' } | RefusedReceipt | null
+
 export type DraftReceipts = ReturnType<typeof createDraftReceipts>
 
 export function createDraftReceipts() {
@@ -52,13 +57,19 @@ export function createDraftReceipts() {
 
   const isWanted = () => phase === 'saving' || (phase === 'open' && isHere)
 
+  /** How many more fit. Every way into the form asks this at the moment it adds one. */
+  function room(): number {
+    const { drafts, adding } = store.getState()
+    return Math.max(0, MAX_RECEIPTS - drafts.length - adding)
+  }
+
   function discardDrafts() {
     store.getState().drafts.forEach(({ stored }) => discardStoredReceipt(stored))
     store.setState({ drafts: [] })
   }
 
   /** The file is stored, or refused. Gives what to tell the user, if it is still for this form to tell. */
-  async function arrive(file: Coming): Promise<{ status: 'kept' } | RefusedReceipt | null> {
+  async function arrive(file: Coming): Promise<DraftResult> {
     const result = await file.work
     const image = result.status === 'stored' && isWanted() ? await readStoredPreview(result.stored) : null
     coming.delete(file)
@@ -94,13 +105,20 @@ export function createDraftReceipts() {
 
     isHere: () => isHere,
 
+    room,
+
     isSaving: () => phase !== 'open',
 
     /**
      * Stores a file, which has its place at once. Resolves to what to tell the user: null when the form is gone, or when
-     * an expense waits for the file by now. It never rejects.
+     * an expense waits for the file by now, and `no-room` when the form has as many as it can. It never rejects.
      */
-    add(file: IncomingFile) {
+    async add(file: IncomingFile): Promise<DraftResult> {
+      if (room() === 0) {
+        // A photo is a plain copy already. A chosen file belongs to another app.
+        if (file.uri.startsWith('file://')) deletePlainCopy(file.uri)
+        return { status: 'refused', reason: 'no-room' }
+      }
       store.setState(({ adding }) => ({ adding: adding + 1 }))
       const one: Coming = {
         work: storeInTurn(file, () => one.isHandedOver || isWanted()),
@@ -121,11 +139,15 @@ export function createDraftReceipts() {
       return draft
     },
 
-    /** Puts one back where it was. */
-    putBack(draft: ReceiptDraft): void {
-      if (phase !== 'open' || !isHere) return discardStoredReceipt(draft.stored)
+    /** Puts one back where it was. False when it can't be, and its files are gone. */
+    putBack(draft: ReceiptDraft): boolean {
+      if (phase !== 'open' || !isHere || room() === 0) {
+        discardStoredReceipt(draft.stored)
+        return false
+      }
       const inOrder = (a: ReceiptDraft, b: ReceiptDraft) => a.preview.id - b.preview.id
       store.setState(({ drafts }) => ({ drafts: [...drafts, draft].sort(inOrder) }))
+      return true
     },
 
     /** The user tapped Save. False when that was so already, or when everything is done. */

@@ -25,14 +25,17 @@ export function receiptProblems(
   { leftOut, room, waiting = 0 }: Chosen
 ): ReceiptProblem[] {
   const counts = new Map<CountedKind, number>()
-  let isFull = leftOut > 0
+  let noRoom = 0
   for (const result of results) {
     if (result.status === 'kept') continue
     // Another file took the last place meanwhile. Nothing is said for an expense that is gone: its toast did.
-    if (result.reason === 'no-room') isFull = true
+    if (result.reason === 'no-room') noRoom += 1
     else if (result.reason !== 'expense-gone') counts.set(result.reason, (counts.get(result.reason) ?? 0) + 1)
   }
   const refused = [...counts].map(([kind, count]): ReceiptProblem => ({ kind, count }))
-  if (!isFull) return refused
+  // Nothing fits: there are no first ones to speak of.
+  if (room === 0) noRoom += leftOut
+  if (noRoom > 0) refused.unshift({ kind: 'no-room', count: noRoom })
+  if (leftOut === 0 || room === 0) return refused
   return [{ kind: 'too-many', room, kept: keptCount(results), ...(waiting > 0 && { waiting }) }, ...refused]
 }

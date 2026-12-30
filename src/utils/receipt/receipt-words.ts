@@ -121,8 +121,9 @@ export function receiptsThatFit({ recorded, added }: { recorded: number; added: 
   return `${has} only the first ${room === 1 ? '' : `${room} `}of your ${added} will be kept.`
 }
 
-/** The same for one that the user deleted: "Leave it deleted" keeps nothing. */
-export function receiptsNotKept(added: number): string {
+/** The same for one that the user deleted: "Leave it deleted" keeps nothing. Undefined when there are none any more. */
+export function receiptsNotKept(added: number): string | undefined {
+  if (added === 0) return undefined
   return `If you leave it deleted, your ${added === 1 ? 'receipt isn’t' : `${added} receipts aren’t`} kept.`
 }
 
@@ -165,6 +166,10 @@ function problemMessage(problem: ReceiptProblem): string {
         ? `Only 1 more fits, so Rose ${did} the first one.`
         : `Only ${room} more fit, so Rose ${did} the first ${room}.`
     }
+    case 'no-room':
+      return problem.count === 1
+        ? 'Five receipts is the most, so Rose couldn’t keep that one.'
+        : `Five receipts is the most, so Rose couldn’t keep ${problem.count} more.`
     case 'phone-full':
       return problem.count === 1
         ? 'This phone is short of space, so Rose couldn’t keep the receipt.'

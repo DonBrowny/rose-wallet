@@ -72,22 +72,29 @@ export async function rememberCategory(
 /** Expo's driver has made the write when this is called; another one makes it later. */
 const made = (write: unknown) => Promise.resolve(write)
 
+/** Save an expense the user typed in, with no SMS or statement behind it and no receipt. */
+export async function saveTypedExpense(db: AppDb, expense: TypedExpense): Promise<SavedTypedExpense> {
+  const { id, savedAs } = await insertTypedExpense(db, expense, [])
+  return { id, savedAs }
+}
+
 /**
- * Save an expense the user typed in, with no SMS or statement behind it, and the rows of the receipts that they put with
- * it, in their order. The files of those are written already, and are the caller's to finish or delete.
+ * Save an expense the user typed in, and the rows of the receipts that they put with
+ * it, in their order. The files of those are written already, and are the caller's to finish or delete: `isKept` says of
+ * each whether it got a row.
  *
  * All of it or nothing, also when the app is killed: every write is made before the first await of the transaction,
  * because Expo's driver commits when its callback returns (see insertSmsTransactions).
  */
-export async function saveTypedExpense(
+export async function insertTypedExpense(
   db: AppDb,
   expense: TypedExpense,
-  receipts: readonly StoredReceipt[] = []
-): Promise<SavedTypedExpense> {
+  receipts: readonly StoredReceipt[]
+): Promise<SavedTypedExpense & { isKept: boolean[] }> {
   const { amount, categoryId, occurredAt } = expense
   const merchant = await lookUpTypedMerchant(db, expense)
 
-  const [rows] = await db.transaction((tx) => {
+  const [rows, ids] = await db.transaction((tx) => {
     const writes = merchant.write(tx)
     const added = tx
       .insert(transactions)
@@ -101,10 +108,14 @@ export async function saveTypedExpense(
       } as typeof transactions.$inferInsert)
       .returning({ id: transactions.id })
       .all()
-    const kept = receipts.map((receipt) => insertReceipt(tx, LAST_TRANSACTION, receipt))
-    return Promise.all([made(added) as Promise<{ id: number }[]>, ...writes, ...kept])
+    const kept = Promise.all(receipts.map((receipt) => insertReceipt(tx, LAST_TRANSACTION, receipt)))
+    return Promise.all([made(added) as Promise<{ id: number }[]>, kept, ...writes])
   })
-  return { id: rows[0].id, savedAs: merchant.knownAs && otherName(merchant.knownAs, expense.name) }
+  return {
+    id: rows[0].id,
+    savedAs: merchant.knownAs && otherName(merchant.knownAs, expense.name),
+    isKept: ids.map((id) => id !== null),
+  }
 }
 
 /** The merchant's name, unless it is what the user typed in other capitals. */

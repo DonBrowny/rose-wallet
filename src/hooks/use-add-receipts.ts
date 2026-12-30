@@ -95,17 +95,18 @@ function store(
 
 /**
  * Keeps the files with an expense that were still being stored when it was saved on New expense. Its page shows a place for
- * each. Why one can't be kept is said wherever the user is by then; that some don't fit was said before they answered.
+ * each. Why one can't be kept is said wherever the user is by then. `isRoomTold`: they know that not all of them fit.
  */
 export async function addRestOfReceipts(
   queryClient: QueryClient,
   expenseId: number,
-  storing: readonly Promise<StoreReceiptResult>[]
+  storing: readonly Promise<StoreReceiptResult>[],
+  isRoomTold: boolean
 ): Promise<void> {
   if (storing.length === 0) return
   changeAddingReceipts(expenseId, storing.length)
   const told = toldTogether({ count: storing.length }, (results, chosen) => {
-    const news = results.filter((result) => result.status === 'kept' || result.reason !== 'no-room')
+    const news = results.filter((result) => result.status === 'kept' || result.reason !== 'no-room' || !isRoomTold)
     receiptToasts(news, chosen, null).forEach(queueToast)
   })
   await addStoring(getDrizzleDb(), expenseId, storing, async (result) => {
