@@ -1,3 +1,5 @@
+import * as fs from 'fs'
+import * as path from 'path'
 import { requireOptionalNativeModule } from 'expo'
 import { ReceiptFileError } from './receipt-file-error'
 import { hasCamera, takePhoto, takeWaitingPhoto } from './take-photo'
@@ -55,4 +57,12 @@ it('has no camera in a build without the native module, and no crash', async () 
   expect(hasCamera()).toBe(false)
   expect(await takeWaitingPhoto()).toBeNull()
   await expect(takePhoto()).rejects.toMatchObject({ code: 'NO_CAMERA_APP' })
+})
+
+// A request that the camera never answered would else hold the next photo back for good (PhotoRequests.kt). The unit tests
+// in Kotlin have the class, and no window: this line is what tells it.
+it('has the native module hear that Rose is in front again', () => {
+  const module = 'modules/rose-camera/android/src/main/java/expo/modules/rosecamera/RoseCameraModule.kt'
+  const kotlin = fs.readFileSync(path.join(__dirname, '../../..', module), 'utf8')
+  expect(kotlin).toContain('OnActivityEntersForeground { requests.onRoseInFront() }')
 })

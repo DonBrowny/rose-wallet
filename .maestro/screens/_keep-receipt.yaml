@@ -1,0 +1,19 @@
+# Has the dev screen keep-receipt, which is open, keep FILE, which the runner copied to the Downloads folder
+# (`# files: receipts`). It says SAID of it (kept, or why not), and its mark is noted: that of its bytes.
+appId: com.rosewallet.app
+name: Keep a receipt
+---
+- tapOn:
+    id: 'keep-receipt-choose'
+- runFlow:
+    file: _pick-receipt.yaml
+    env:
+      FILE: ${FILE}
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-told'
+      text: '${SAID} in \d+ ms. Went in: [0-9a-f]{12}'
+    timeout: 60000
+- copyTextFrom:
+    id: 'keep-receipt-told'
+- evalScript: ${console.log(FILE + ' is ' + maestro.copiedText); output.mark = maestro.copiedText.split(' ').pop()}

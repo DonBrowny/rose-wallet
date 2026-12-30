@@ -55,5 +55,16 @@ export interface ImageCopy {
   height: number
 }
 
-/** NOT_AN_IMAGE: no image that Android can open. READ_FAILED: everything else, also a file that ends too early. */
-export type ImageReadErrorCode = 'NOT_AN_IMAGE' | 'READ_FAILED'
+/** How large a copy may be. What is left out has no limit; none is ever over 8 million pixels. */
+export interface ImageLimits {
+  maxWidth?: number
+  maxPixels?: number
+  /** For the longer side, whichever it is. */
+  maxSide?: number
+}
+
+/**
+ * NOT_AN_IMAGE: no image that Android can open. NO_SPACE: it is one, and there is no room for the copy of it.
+ * READ_FAILED: everything else, also a file that ends too early.
+ */
+export type ImageReadErrorCode = 'NOT_AN_IMAGE' | 'NO_SPACE' | 'READ_FAILED'

@@ -1,0 +1,79 @@
+# Each way the receipts of an expense go with it (#254), with the files on the phone counted after it: an expense that is
+# deleted (kept while Undo is offered, and after it), one deleted right before the app ends, and one deleted for good.
+# Remove is in receipt-kept.yaml, Reset in receipt-reset.yaml, and a scan and an import in receipt-scan-undone.yaml and
+# receipt-import-undone.yaml.
+#
+#   pnpm test:screens receipt-gone
+#   pnpm device:data check receipts-gone
+#
+# seed: standard changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: Receipts go with their expense
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 0 }
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg, SAID: 'kept' }
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-test-two-pages.pdf, SAID: 'kept' }
+
+# Deleted and undone: they are still there.
+- runFlow:
+    file: _delete-expense.yaml
+    env: { EXPENSE: 2 }
+- tapOn: 'Undo'
+- assertNotVisible: 'Expense deleted'
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 2, FILES: 4 }
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-1-small'
+      text: 'Drawn'
+    timeout: 10000
+
+# Deleted: they go with the toast.
+- runFlow:
+    file: _delete-expense.yaml
+    env: { EXPENSE: 2 }
+- extendedWaitUntil:
+    notVisible: 'Expense deleted'
+    timeout: 20000
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 0 }
+
+# Deleted, and the app ends while Undo is offered: they go at the next start.
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 4, COUNT: 0, FILES: 0 }
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-back.jpg, SAID: 'kept' }
+- runFlow:
+    file: _delete-expense.yaml
+    env: { EXPENSE: 4 }
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 4, COUNT: 0, FILES: 0 }
+
+# Deleted for good, as Undo after an Add does.
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 5, COUNT: 0, FILES: 0 }
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-back.jpg, SAID: 'kept' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: take-back, SAID: 'Taken back' }
+- assertVisible: 'Files: 0, copies: 0, shared: 0'

@@ -27,7 +27,7 @@ export interface NewKeptScreenshot extends ReadScreenshot {
 
 /** A smaller JPEG of the image. The module's own copy, which anyone could open, is deleted at once. */
 async function shrunk(uri: string) {
-  const { path, width, height } = await shrinkImage(uri, MAX_WIDTH)
+  const { path, width, height } = await shrinkImage(uri, { maxWidth: MAX_WIDTH })
   const copy = new File(`file://${path}`)
   try {
     return { image: await copy.bytes(), width, height }

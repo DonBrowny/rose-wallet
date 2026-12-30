@@ -8,6 +8,7 @@ import { manageCategories } from './manage-categories'
 import { merchantsCombined } from './merchants-combined'
 import { newCategory } from './new-category'
 import { onboardingNewUser } from './onboarding-new-user'
+import { receiptsGone, receiptsKept, receiptsUpdate } from './receipts'
 import { recategoriseMerchant } from './recategorise-merchant'
 import { screenshotKept, screenshotsGone, screenshotsUpdate } from './screenshots'
 import { sharedAdded, sharedLeftAfterTap } from './shared-payments'
@@ -31,6 +32,9 @@ export const CHECKS: readonly Check[] = [
   screenshotKept,
   screenshotsGone,
   screenshotsUpdate,
+  receiptsKept,
+  receiptsGone,
+  receiptsUpdate,
   knownPaymentUndone,
   sharedAdded,
   sharedLeftAfterTap,

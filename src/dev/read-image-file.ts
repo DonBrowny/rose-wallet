@@ -33,7 +33,7 @@ export function readingMark(image: ReadImage): string {
 }
 
 async function readCopy(uri: string): Promise<ImageReading['copy']> {
-  const { path, width, height } = await shrinkImage(uri, COPY_WIDTH)
+  const { path, width, height } = await shrinkImage(uri, { maxWidth: COPY_WIDTH })
   try {
     const { lines } = await readText(path)
     return { width, height, lines: lines.length }
@@ -50,7 +50,7 @@ export function copiesLeft(): number {
 
 /** Makes a smaller copy and leaves it, as an app that is ended before it takes the copy does. */
 export async function leaveCopy(uri: string): Promise<void> {
-  await shrinkImage(uri, COPY_WIDTH)
+  await shrinkImage(uri, { maxWidth: COPY_WIDTH })
 }
 
 /** Reads an image, and a smaller copy of it. A named error is a result; anything else is a bug, and is thrown. */

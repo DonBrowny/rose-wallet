@@ -1,8 +1,16 @@
 import { phoneFiles, resetPhone } from '@/test-utils/phone-files'
 import * as fs from 'fs'
 import * as path from 'path'
-import { createReceiptCopy, listReceiptCopies, RECEIPT_COPIES_FOLDER } from './receipt-copies'
+import {
+  createReceiptCopy,
+  deletePlainCopy,
+  listReceiptCopies,
+  newReceiptCopyAddress,
+  RECEIPT_COPIES_FOLDER,
+  removeReceiptCopies,
+} from './receipt-copies'
 
+jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
 jest.mock('expo-file-system', () => jest.requireActual('@/test-utils/phone-files').expoFileSystem)
 
 beforeEach(resetPhone)
@@ -16,6 +24,19 @@ it('makes a copy in the folder that no backup takes, on a new phone too', async 
 
   expect(phoneFiles()).toEqual(['no_backup/receipt-copies/a.pdf', 'no_backup/receipt-copies/b.pdf'])
   expect(listReceiptCopies().sort()).toEqual(['a.pdf', 'b.pdf'])
+})
+
+it('deletes one copy, or all of them, and is not surprised when there is none', async () => {
+  const [copy, other] = [createReceiptCopy('a.pdf'), createReceiptCopy('b.pdf')]
+  deletePlainCopy(copy.uri)
+  deletePlainCopy(copy.uri)
+  deletePlainCopy(newReceiptCopyAddress())
+  expect(listReceiptCopies()).toEqual(['b.pdf'])
+
+  removeReceiptCopies()
+  removeReceiptCopies()
+  expect(other.exists).toBe(false)
+  expect(phoneFiles()).toEqual([])
 })
 
 const MODULES = path.join(__dirname, '../../../modules')

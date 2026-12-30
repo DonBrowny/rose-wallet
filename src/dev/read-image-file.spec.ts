@@ -54,7 +54,7 @@ const image = {
 beforeEach(() => {
   mockFiles.clear()
   jest.mocked(readText).mockResolvedValue(image)
-  jest.mocked(shrinkImage).mockImplementation(async (_, width) => {
+  jest.mocked(shrinkImage).mockImplementation(async (_, { maxWidth: width = 0 }) => {
     mockFiles.set(`file://${COPY}`, 'jpeg')
     return { path: COPY, width, height: 1200 }
   })

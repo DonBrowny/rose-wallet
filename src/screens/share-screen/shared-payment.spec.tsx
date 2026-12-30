@@ -14,6 +14,7 @@ import { fetchMerchantOverviews } from '@/services/database/merchant-overviews-r
 import { getExpenseStats } from '@/services/database/transactions-repository'
 import { ImageReadError } from '@/services/image-reader/image-read-error'
 import { readText, shrinkImage } from '@/services/image-reader/image-reader'
+import { countReceipts, insertReceipt } from '@/services/database/receipts-repository'
 import { fetchScreenshot } from '@/services/screenshots/screenshots'
 import * as rememberName from '@/services/shared-payment/remember-name'
 import * as roseShare from '@/services/share/rose-share'
@@ -223,6 +224,18 @@ describe('Added', () => {
     await press('Undo')
     await closed()
     expect(await everything()).toEqual(before)
+  })
+
+  it('Undo takes the receipt along that the user put with it in Rose meanwhile', async () => {
+    await shareImage(SURE, 'Added')
+    const { id } = (await newest())!
+    const file = { kind: 'photo', width: 3, height: 4, pageCount: 1, name: null, addedAt: new Date() } as const
+    await insertReceipt(local.db, id, { ...file, file: 'a', previewFile: 'b' })
+    expect(await countReceipts(local.db, [id])).toBe(1)
+
+    await press('Undo')
+    await closed()
+    expect(await countReceipts(local.db, [id])).toBe(0)
   })
 
   it('Change files it elsewhere, and Rose learns nothing from it', async () => {

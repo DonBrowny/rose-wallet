@@ -21,7 +21,7 @@ export function digest(bytes: Uint8Array): string {
 
 /** Of the JPEG that is stored: the same image gives the same copy each time. */
 async function digestOfCopy(uri: string): Promise<string> {
-  const { path } = await shrinkImage(uri, MAX_WIDTH)
+  const { path } = await shrinkImage(uri, { maxWidth: MAX_WIDTH })
   const copy = new File(`file://${path}`)
   try {
     return digest(await copy.bytes())

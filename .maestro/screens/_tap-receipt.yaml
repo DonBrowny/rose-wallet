@@ -1,0 +1,11 @@
+# Taps BUTTON on the dev screen keep-receipt, which is open, and waits until it says SAID.
+appId: com.rosewallet.app
+name: Tap a button of keep-receipt
+---
+- tapOn:
+    id: 'keep-receipt-${BUTTON}'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-told'
+      text: '${SAID}'
+    timeout: 60000

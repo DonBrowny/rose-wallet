@@ -1,4 +1,5 @@
 import type { ImageBox } from '@/types/read-image'
+import type { ReceiptKind } from '@/types/receipt'
 import type { ScreenshotMarks } from '@/types/screenshot'
 import { AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
@@ -210,6 +211,39 @@ export const screenshots = sqliteTable(
   })
 )
 
+// A photo is any image: the names of ReceiptKind (src/types/receipt.ts).
+export const RECEIPT_KINDS = ['photo', 'pdf'] as const satisfies readonly ReceiptKind[]
+
+// The receipts kept with a transaction, whatever brought it: a photo or a PDF each, MAX_RECEIPTS at most (insertReceipt).
+// Each has two encrypted files of its own (src/services/receipts), which Android's backup leaves out.
+export const receipts = sqliteTable(
+  'receipts',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    // As for screenshots, the cascade does not always work: a row that is left behind goes in cleanUpReceipts.
+    transactionId: integer('transaction_id')
+      .references(() => transactions.id, { onDelete: 'cascade' })
+      .notNull(),
+    // Its place among the receipts of its transaction, from 1. One that was removed leaves a gap.
+    position: integer('position').notNull(),
+    kind: text('kind', { enum: RECEIPT_KINDS }).notNull(),
+    // The files' names, without their folder: all of it, and a small picture of it.
+    file: text('file').notNull(),
+    previewFile: text('preview_file').notNull(),
+    // Of the stored image in pixels, or of a PDF's first page in points. The small picture has the same shape.
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    // 1 for a photo.
+    pageCount: integer('page_count').notNull(),
+    // What a PDF was called when it was chosen, encrypted. It is shared under it.
+    name: text('name'),
+    addedAt: integer('added_at', { mode: 'timestamp' }).notNull(),
+  },
+  (table) => ({
+    uniquePosition: uniqueIndex('unique_receipts_position').on(table.transactionId, table.position),
+  })
+)
+
 /** What a scan can fill on an expense that it links a message to. */
 export const SCAN_LINK_FIELDS = ['smsId', 'bank', 'account'] as const
 export type ScanLinkField = (typeof SCAN_LINK_FIELDS)[number]
@@ -331,6 +365,9 @@ export type NewTransaction = typeof transactions.$inferInsert
 
 export type Screenshot = typeof screenshots.$inferSelect
 export type NewScreenshot = typeof screenshots.$inferInsert
+
+export type Receipt = typeof receipts.$inferSelect
+export type NewReceipt = typeof receipts.$inferInsert
 
 export type StatementImport = typeof statementImports.$inferSelect
 export type NewStatementImport = typeof statementImports.$inferInsert

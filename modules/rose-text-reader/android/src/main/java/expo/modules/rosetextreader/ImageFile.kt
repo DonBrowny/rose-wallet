@@ -16,16 +16,7 @@ import androidx.annotation.RequiresApi
 import java.io.EOFException
 import java.io.File
 import java.io.FileNotFoundException
-import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
-import kotlin.math.sqrt
-
-/**
- * The most pixels an image is opened with, 4 bytes each: a receipt 1080 wide keeps its own size up to 7,400 high, and
- * a photo of 50 megapixels, which would take 200 MB, is opened smaller.
- */
-private const val MAX_PIXELS = 8_000_000
 
 /** An opened image. It may be smaller than the file's own image, whose size is `width` by `height`. */
 internal class OpenImage(val bitmap: Bitmap, val width: Int, val height: Int)
@@ -38,20 +29,15 @@ internal fun fileOf(path: String): File = File(if (path.startsWith("file:")) Uri
 
 /**
  * Opens an image upright, as Android shows it (a photo can be stored on its side), on white where it is see-through.
- * It is no wider than `maxWidth`, and never larger than its own size.
+ * It is within `limits`, and never larger than its own size: a large one is not in memory whole on the way.
  */
-internal fun openImage(file: File, maxWidth: Int = Int.MAX_VALUE): OpenImage {
+internal fun openImage(file: File, limits: ImageLimits = ImageLimits()): OpenImage {
   if (!file.isFile) throw FileNotFoundException("There is no such file")
-  return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decode(file, maxWidth) else decodeBeforeAndroid9(file, maxWidth)
+  return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decode(file, limits) else decodeBeforeAndroid9(file, limits)
 }
 
-private fun scaleFor(width: Int, height: Int, maxWidth: Int): Double =
-  minOf(1.0, maxWidth.toDouble() / width, sqrt(MAX_PIXELS / (width.toDouble() * height)))
-
-private fun scaled(size: Int, scale: Double): Int = max(1, (size * scale).roundToInt())
-
 @RequiresApi(Build.VERSION_CODES.P)
-private fun decode(file: File, maxWidth: Int): OpenImage {
+private fun decode(file: File, limits: ImageLimits): OpenImage {
   var width = 0
   var height = 0
   val bitmap = try {
@@ -59,7 +45,7 @@ private fun decode(file: File, maxWidth: Int): OpenImage {
     ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
       width = info.size.width
       height = info.size.height
-      val scale = scaleFor(width, height, maxWidth)
+      val scale = limits.scaleFor(width, height)
       if (scale < 1) decoder.setTargetSize(scaled(width, scale), scaled(height, scale))
       // ML Kit cannot read the pixels of a bitmap that is on the GPU.
       decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -85,7 +71,7 @@ private fun inPlainPixels(bitmap: Bitmap): Bitmap {
 }
 
 /** ImageDecoder came with Android 9. The older way turns no photo upright, and opens a file that ends too early. */
-private fun decodeBeforeAndroid9(file: File, maxWidth: Int): OpenImage {
+private fun decodeBeforeAndroid9(file: File, limits: ImageLimits): OpenImage {
   val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
   BitmapFactory.decodeFile(file.path, size)
   if (size.outWidth <= 0 || size.outHeight <= 0) throw NotAnImageException()
@@ -100,7 +86,7 @@ private fun decodeBeforeAndroid9(file: File, maxWidth: Int): OpenImage {
   val isOnItsSide = turned % 180 != 0
   val width = if (isOnItsSide) size.outHeight else size.outWidth
   val height = if (isOnItsSide) size.outWidth else size.outHeight
-  val scale = scaleFor(width, height, maxWidth)
+  val scale = limits.scaleFor(width, height)
 
   // A large one is opened at a half, a quarter… first, then brought to the exact size. Both are in memory for a moment.
   val options = BitmapFactory.Options().apply {
