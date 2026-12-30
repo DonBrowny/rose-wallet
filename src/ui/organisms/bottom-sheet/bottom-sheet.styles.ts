@@ -45,7 +45,14 @@ export const styles = StyleSheet.create((theme, rt) => ({
     paddingBottom: PADDING_BOTTOM + (isKeyboardShown ? 0 : rt.insets.bottom),
   }),
   label: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: theme.spacing.xs,
     marginBottom: LABEL_GAP,
+  },
+  // It takes the rest of the line: a long one goes on to the next.
+  labelText: {
+    flex: 1,
   },
   title: {
     marginBottom: TITLE_GAP,

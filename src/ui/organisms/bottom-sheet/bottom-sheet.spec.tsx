@@ -126,6 +126,14 @@ describe('BottomSheet', () => {
       expect(focusedTexts()).toEqual(['August budget'])
     })
 
+    it('stays on the label when there are words at the end of its line', async () => {
+      await renderSheet({ label: 'Add a receipt', labelEnd: 'Up to 50 MB each' })
+
+      expect(screen.getByRole('header', { name: 'Add a receipt' })).toBeTruthy()
+      expect(screen.getByText('Up to 50 MB each')).toBeTruthy()
+      expect(focusedTexts()).toEqual(['Add a receipt'])
+    })
+
     it('moves to the title when there is no label', async () => {
       await renderSheet({ title: 'Move to a category' })
 
@@ -461,8 +469,8 @@ describe('BottomSheet', () => {
     expect(StyleSheet.flatten(screen.getByText('Add an expense').props.style)).toMatchObject({
       fontSize: typography.label.fontSize,
       color: colors.textSubtle,
-      marginBottom: 12,
     })
+    expect(screen.getByText('Add an expense').parent).toHaveStyle({ marginBottom: 12 })
     expect(StyleSheet.flatten(screen.getByText('Move to a category').props.style)).toMatchObject({
       fontSize: typography.headingSm.fontSize,
     })

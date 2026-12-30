@@ -29,6 +29,8 @@ export interface BottomSheetProps {
   onClose: () => void
   /** The small capitals label at the top: "Add an expense", "August budget". */
   label?: string
+  /** A few words at the end of the label's line: "Up to 50 MB each" (87). Only with a label. */
+  labelEnd?: string
   /** A display heading under the label: "Move to a category". */
   title?: string
   /** An icon before the title, which is then a line of text (75 to 81), not a display heading. */
@@ -65,6 +67,7 @@ export function BottomSheet({
   visible,
   onClose,
   label,
+  labelEnd,
   title,
   titleIcon,
   children,
@@ -218,15 +221,25 @@ export function BottomSheet({
       style={[styles.sheet, actions ? undefined : styles.foot(isKeyboardShown)]}
     >
       {label ? (
-        <Text
-          ref={headingRef}
-          variant='label'
-          tone='subtle'
-          accessibilityRole='header'
-          style={styles.label}
-        >
-          {label}
-        </Text>
+        <View style={styles.label}>
+          <Text
+            ref={headingRef}
+            variant='label'
+            tone='subtle'
+            accessibilityRole='header'
+            style={styles.labelText}
+          >
+            {label}
+          </Text>
+          {labelEnd ? (
+            <Text
+              variant='meta'
+              tone='subtle'
+            >
+              {labelEnd}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
       {title ? (
         <SheetTitle
