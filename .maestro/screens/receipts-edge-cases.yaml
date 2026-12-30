@@ -20,7 +20,8 @@ tags:
     visible: 'Add a receipt'
     timeout: 30000
 
-# Two fast taps on Add open one sheet, and two on Choose files one picker. Leaving Rose with it open changes nothing.
+# Two fast taps on Add open one sheet, and two on Choose files one picker. When the user leaves Rose with it open, and opens
+# her from the home screen, Android has closed it: nothing is added, and it opens again.
 - doubleTapOn:
     id: 'expense-receipts-add'
     delay: 80
@@ -40,14 +41,16 @@ tags:
 - launchApp:
     appId: com.rosewallet.app
     stopApp: false
-- runFlow:
-    file: _pick-receipt.yaml
-    env: { FILE: rose-receipt-front.jpg }
 - extendedWaitUntil:
-    visible: 'Receipt, photo'
-    timeout: 60000
+    visible: 'Add a receipt'
+    timeout: 15000
 - assertNotVisible:
     id: 'receipt-add-sheet'
+- assertNotVisible:
+    id: 'toast'
+- runFlow:
+    file: _choose-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg, COUNT: 1 }
 
 # Two fast taps open it once: one Back is the expense.
 - doubleTapOn:

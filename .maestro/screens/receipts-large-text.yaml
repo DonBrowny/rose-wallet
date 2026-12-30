@@ -63,7 +63,13 @@ tags:
 - takeScreenshot: 'receipts-large-question'
 - tapOn:
     id: 'receipt-remove-dialog-cancel'
+# Back on a question that is still fading out is for the question.
+- waitForAnimationToEnd:
+    timeout: 3000
 - back
+- extendedWaitUntil:
+    visible: 'Receipts, 3 of 5'
+    timeout: 10000
 - scrollUntilVisible:
     element:
       id: 'expense-detail-delete'
