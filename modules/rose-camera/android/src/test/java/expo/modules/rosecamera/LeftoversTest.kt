@@ -2,6 +2,7 @@ package expo.modules.rosecamera
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -51,6 +52,16 @@ class LeftoversTest {
     assertEquals(emptyList<String>(), left())
     deleteLeftovers(folder, file("awaited", now + PHOTO_WAITS_MS), now)
     assertEquals(emptyList<String>(), left())
+  }
+
+  @Test
+  fun `a photo is there once the camera has written it`() {
+    val photo = File(folder, "awaited")
+    assertFalse(isWritten(photo))
+    photo.createNewFile()
+    assertFalse(isWritten(photo))
+    photo.writeText("plain")
+    assertTrue(isWritten(photo))
   }
 
   @Test

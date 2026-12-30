@@ -22,8 +22,12 @@ export async function takePhoto(): Promise<IncomingFile | null> {
 /**
  * The photo that the user took after Android had ended Rose behind the camera. Null when there is none, or when they
  * came back without one. It is given once, and it is not checked: checkFile() says whether it is whole. Until this is
- * called, the photo is the one plain file that a start of the app leaves alone, so call it at each start.
+ * called, the photo is the one plain file that a start of the app leaves alone, for a week.
+ *
+ * Call it each time Rose's main window starts, and never from the share sheet: Rose can start for a shared image while the
+ * camera is still open over its main window, and may be writing the photo. One that is not there yet stays expected.
  */
 export async function takeWaitingPhoto(): Promise<IncomingFile | null> {
+  if (!nativeCamera()) return null
   return photoAt(await withCamera('UNREADABLE', (camera) => camera.takeWaitingPhoto()))
 }

@@ -243,7 +243,7 @@ The decisions, with their alternatives, are on #223. Every build is in the share
 
 A receipt is the paper that says what was bought: a photo or a PDF, kept with an expense. The decisions are on #258. "Receipt" in `src/dev/receipt*` and in the share flows is a payment app's receipt.
 
-**Plain copies** of receipts are only in `no_backup/receipt-copies` (`src/services/receipts/receipt-copies.ts`), each until it is stored or closed again. Each start of the process empties the folder, before JavaScript runs, in one place: `RoseCameraPackage.kt`. It spares one file, the photo the camera was asked for when Android ended Rose: `takeWaitingPhoto()` gives that one, once, and has to be called at each start; after a week it goes with the rest (`Leftovers.kt`). A second place that empties the folder would lose that photo
+**Plain copies** of receipts are only in `no_backup/receipt-copies` (`src/services/receipts/receipt-copies.ts`), each until it is stored or closed again. Each start of the process empties the folder, before JavaScript runs, in one place: `RoseCameraPackage.kt`. It spares one file, the photo the camera was asked for when Android ended Rose: `takeWaitingPhoto()` gives that one, once, and has to be called each time the main window starts, never from the share sheet: Rose can start for a shared image while the camera is still open; after a week it goes with the rest (`Leftovers.kt`). A second place that empties the folder would lose that photo
 
 #### Taking a file in (rose-camera)
 

@@ -7,6 +7,7 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import expo.modules.roseshare.isReadByRight
+import kotlinx.coroutines.CoroutineDispatcher
 import java.io.File
 import java.io.IOException
 
@@ -16,17 +17,22 @@ internal class CheckedFile(val file: File, val kind: FileKind, val size: Long)
  * Checks a file that comes in as a receipt. A chosen one is copied first: its app may change it, or take it away, between
  * two reads. A photo is in the folder of copies already. Throws a RefusedException, and then no copy is left, and no photo.
  */
-internal fun bringIn(context: Context, copies: ReceiptCopies, source: Uri, maxBytes: Long): CheckedFile {
+internal suspend fun bringIn(
+  context: Context,
+  copies: ReceiptCopies,
+  source: Uri,
+  maxBytes: Long,
+  oneAtATime: CoroutineDispatcher
+): CheckedFile {
   val photo = copies.find(source)
   val file = photo ?: copies.newFile()
-  try {
+  val copy = {
     val size = if (photo == null) copyInto(file, context, source, maxBytes) else photo.length()
     if (size > maxBytes) throw RefusedException(Refusal.TOO_LARGE)
-    return CheckedFile(file, checkedKind(file), size)
-  } catch (e: Throwable) {
-    file.delete()
-    throw if (e is RefusedException) e else RefusedException(Refusal.UNREADABLE, e)
+    size
   }
+  val (kind, size) = takeIn(file, oneAtATime, copy) { checkedKind(file) }
+  return CheckedFile(file, kind, size)
 }
 
 private fun copyInto(file: File, context: Context, source: Uri, maxBytes: Long): Long {

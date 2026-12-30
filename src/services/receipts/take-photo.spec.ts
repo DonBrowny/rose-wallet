@@ -53,5 +53,6 @@ it('has no camera in a build without the native module, and no crash', async () 
   jest.mocked(requireOptionalNativeModule).mockReturnValue(null)
 
   expect(hasCamera()).toBe(false)
+  expect(await takeWaitingPhoto()).toBeNull()
   await expect(takePhoto()).rejects.toMatchObject({ code: 'NO_CAMERA_APP' })
 })
