@@ -16,6 +16,7 @@
 #        adb push .maestro/files/statements/rose-test-normal.csv /sdcard/Download/invented-statement.csv
 #   4. push a made-up receipt beside it:
 #        adb push .maestro/files/screenshots/rose-test-bhim-person.png /sdcard/Download/
+#      Delete what other flows left in Downloads: the file has to be in view when the picker opens.
 # Then: MAESTRO_CLI_NO_ANALYTICS=1 maestro test .maestro/release/smoke.yaml
 # Afterwards, delete both files from the phone's Downloads, and prebuild again without EAS_BUILD_PROFILE (npx expo prebuild --platform android --clean) before
 # `pnpm android`: it reuses android/, and a development build without INTERNET can't reach Metro.
