@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -198,6 +199,105 @@ class OpenPdfsTest {
 
     assertFails<DamagedPdfException> { OpenPdfs(copies) { pages }.open(copy()) }
     assertTrue(pages.isClosed)
+    assertEquals(emptyList<String>(), left())
+  }
+
+  @Test
+  fun `a page without a size is a page that can't be read, and no other is looked at`() {
+    for (size in listOf(Size(0, 0), Size(595, 0), Size(0, 842))) {
+      val looked = mutableListOf<Int>()
+      val fake = FakePages(count = MAX_PAGES)
+      val pages = object : PdfPages by fake {
+        override fun sizeOf(page: Int): Size {
+          looked += page
+          return if (page == 1) size else Size(595, 842)
+        }
+      }
+
+      assertFails<DamagedPdfException> { OpenPdfs(copies) { pages }.open(copy()) }
+      assertEquals(listOf(0, 1), looked)
+      assertTrue(fake.isClosed)
+      assertEquals(emptyList<String>(), left())
+    }
+  }
+
+  @Test
+  fun `a file that names more pages than any receipt has is refused before one is looked at`() = run {
+    val many = object : PdfPages by FakePages(count = MAX_PAGES + 1) {
+      override fun sizeOf(page: Int): Size = throw AssertionError("Looked at page $page")
+    }
+    assertFails<IllegalStateException> { OpenPdfs(copies) { many }.open(copy()) }
+    assertEquals(emptyList<String>(), left())
+
+    assertEquals(MAX_PAGES, OpenPdfs(copies) { FakePages(count = MAX_PAGES) }.open(copy()).pages.size)
+  }
+
+  @Test
+  fun `a close that is cancelled while it waits closes the PDF all the same`() = run {
+    val isDrawing = CompletableDeferred<Unit>()
+    val mayGoOn = CountDownLatch(1)
+    val pages = FakePages {
+      isDrawing.complete(Unit)
+      mayGoOn.await(5, TimeUnit.SECONDS)
+    }
+    val pdfs = OpenPdfs(copies) { pages }
+    val id = pdfs.open(copy()).id
+    val drawing = async(Dispatchers.IO) { pdfs.draw(id, 0, 100) }
+    isDrawing.await()
+
+    val closing = launch(Dispatchers.IO) { pdfs.close(id) }
+    // Long enough that it waits for the page in hand.
+    Thread.sleep(100)
+    closing.cancel()
+    mayGoOn.countDown()
+    drawing.await()
+    closing.join()
+
+    assertTrue(pages.isClosed)
+    assertEquals(emptyList<String>(), left())
+  }
+
+  @Test
+  fun `a PDF that is opened while all are closed is closed too, and none opens after that`() = run {
+    val isReading = CompletableDeferred<Unit>()
+    val mayGoOn = CountDownLatch(1)
+    val pages = FakePages()
+    val pdfs = OpenPdfs(copies) {
+      isReading.complete(Unit)
+      mayGoOn.await(5, TimeUnit.SECONDS)
+      pages
+    }
+    val opening = async(Dispatchers.IO) { pdfs.open(copy("a.pdf")) }
+    isReading.await()
+    val closing = async(Dispatchers.IO) { pdfs.closeAll() }
+    Thread.sleep(100)
+    mayGoOn.countDown()
+    opening.await()
+    closing.await()
+
+    assertTrue(pages.isClosed)
+    assertEquals(emptyList<String>(), left())
+    assertFails<ClosedPdfException> { pdfs.open(copy("b.pdf")) }
+    assertEquals(emptyList<String>(), left())
+  }
+
+  @Test
+  fun `one PDF that can't be closed keeps no other open`() = run {
+    val opened = mutableListOf<FakePages>()
+    val pdfs = OpenPdfs(copies) {
+      val fake = FakePages().also { opened += it }
+      object : PdfPages by fake {
+        override fun close() {
+          fake.close()
+          throw IOException("from Android")
+        }
+      }
+    }
+    for (name in listOf("a.pdf", "b.pdf", "c.pdf")) pdfs.open(copy(name))
+
+    pdfs.closeAll()
+
+    assertEquals(listOf(true, true, true), opened.map { it.isClosed })
     assertEquals(emptyList<String>(), left())
   }
 

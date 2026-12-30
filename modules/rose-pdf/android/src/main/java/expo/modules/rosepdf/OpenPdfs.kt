@@ -1,6 +1,7 @@
 package expo.modules.rosepdf
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.io.File
@@ -10,11 +11,17 @@ import java.util.concurrent.ConcurrentHashMap
 
 // Which PDFs are open, and the order of the work on them. No Android class here, so the unit tests need no device.
 
+/**
+ * Far above any receipt. A small file can name one page a million times, and the list of their sizes alone would take
+ * all of the app's memory.
+ */
+internal const val MAX_PAGES = 2000
+
 /** The pages of one open PDF. Only one of them can be open at a time, in Android too. */
 internal interface PdfPages : Closeable {
   val count: Int
 
-  /** In points. */
+  /** In points. Android 15 and later give 0 by 0 for a page that can't be read; before that it throws. */
   fun sizeOf(page: Int): Size
 
   fun draw(page: Int, size: Size): ByteArray
@@ -46,6 +53,9 @@ internal class OpenPdfs(private val copies: File, private val read: (File) -> Pd
   private val oneAtATime = Dispatchers.IO.limitedParallelism(1)
   private val entries = ConcurrentHashMap<String, Entry>()
 
+  // Only read and written while it is this class's turn, as `entries` gets a new one only then.
+  private var hasEnded = false
+
   suspend fun open(file: File): OpenedPdf = withContext(oneAtATime) {
     // It is deleted later, so it can't be any file: not the one the user chose, and not the one Rose keeps.
     require(file.canonicalFile.parentFile == copies.canonicalFile) { "The file is not in the folder of plain copies" }
@@ -53,10 +63,13 @@ internal class OpenPdfs(private val copies: File, private val read: (File) -> Pd
 
     var pages: PdfPages? = null
     try {
+      // The app is going: nobody would close this one.
+      if (hasEnded) throw ClosedPdfException()
       if (!hasItsEnd(file)) throw DamagedPdfException("The file has no end")
       pages = read(file)
-      if (pages.count == 0) throw DamagedPdfException("The file has no pages")
-      val sizes = List(pages.count, pages::sizeOf)
+      if (pages.count < 1) throw DamagedPdfException("The file has no pages")
+      check(pages.count <= MAX_PAGES) { "The file has ${pages.count} pages, more than $MAX_PAGES" }
+      val sizes = List(pages.count) { sizeOf(pages, it) }
       val id = UUID.randomUUID().toString()
       entries[id] = Entry(file, pages, sizes)
       OpenedPdf(id, sizes)
@@ -88,18 +101,35 @@ internal class OpenPdfs(private val copies: File, private val read: (File) -> Pd
   suspend fun close(id: String) {
     val entry = entries.remove(id)
     entry?.isClosed = true
-    withContext(oneAtATime) {
+    // Nobody else knows the entry any more, so this goes on also when whoever asked has gone.
+    withContext(NonCancellable + oneAtATime) {
       if (entry != null) close(entry)
     }
   }
 
+  /** Closes every PDF, and lets none be opened after it: for the end of the app. */
   suspend fun closeAll() {
-    for (id in entries.keys.toList()) close(id)
+    for (entry in entries.values) entry.isClosed = true
+    withContext(NonCancellable + oneAtATime) {
+      hasEnded = true
+      for (id in entries.keys.toList()) {
+        val entry = entries.remove(id) ?: continue
+        entry.isClosed = true
+        // One that can't be closed keeps no other open.
+        runCatching { close(entry) }
+      }
+    }
   }
 
   /** What a start of the app does: a copy that is left then belongs to nobody. */
   fun deleteCopies() {
     copies.deleteRecursively()
+  }
+
+  private fun sizeOf(pages: PdfPages, page: Int): Size {
+    val size = pages.sizeOf(page)
+    if (size.width < 1 || size.height < 1) throw DamagedPdfException("Page $page can't be read")
+    return size
   }
 
   private fun close(entry: Entry) {
