@@ -1,0 +1,160 @@
+# Screen test of the receipts (#251) on a phone 360 dp wide with the text at 1.3 times its size, with long values: every
+# button is on the screen or can be scrolled to, and the five previews and the strip stay in one row. Look at the images:
+# nothing is cut. It runs on the gallery; the seed is there for the settings of the phone, which need one.
+#
+#   pnpm test:screens receipt-large-text
+#
+# seed: empty changes-data
+# device: font=1.3 density=480
+appId: com.rosewallet.app
+name: Receipts at 360 dp with large text
+tags:
+  - screens
+  - seeded
+---
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-receiptscard--forms
+      THEME: light
+- assertVisible:
+    id: 'receipts-add'
+- takeScreenshot: 'receipt-large-text-card'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-addreceipt--states
+      THEME: light
+- takeScreenshot: 'receipt-large-text-add'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-receiptscard--problems
+      THEME: light
+- takeScreenshot: 'receipt-large-text-problems'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-receiptaddsheet--open
+      THEME: light
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: 'receipt-take-photo'
+- assertVisible:
+    id: 'receipt-choose-files'
+- assertVisible:
+    id: 'receipt-add-tip'
+- assertVisible: 'Up to 50 MB each'
+- takeScreenshot: 'receipt-large-text-sheet'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-expensedetailview--receipts-long
+      THEME: light
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-edit'
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: 'expense-receipts-kept'
+- assertVisible:
+    id: 'expense-detail-recategorise'
+- takeScreenshot: 'receipt-large-text-detail'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-receiptview--forty-pages-narrow
+      THEME: light
+- assertVisible:
+    id: 'receipt-remove'
+- assertVisible:
+    id: 'receipt-what'
+- assertVisible:
+    id: 'receipt-strip-1'
+- assertVisible:
+    id: 'receipt-strip-5'
+- assertVisible:
+    id: 'receipt-kept'
+- assertVisible:
+    id: 'receipt-share'
+- takeScreenshot: 'receipt-large-text-forty-pages-narrow'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-receiptview--failed
+      THEME: light
+- assertVisible:
+    id: 'receipt-remove'
+- assertVisible:
+    id: 'receipt-retry'
+- assertVisible:
+    id: 'receipt-share'
+- takeScreenshot: 'receipt-large-text-failed'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-receiptview--preparing
+      THEME: light
+- assertVisible:
+    id: 'receipt-share'
+- takeScreenshot: 'receipt-large-text-preparing'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-receiptview--remove-question
+      THEME: light
+- takeScreenshot: 'receipt-large-text-remove-question'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-expensedetailview--delete-question
+      THEME: light
+- takeScreenshot: 'receipt-large-text-delete-question'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-manualentryview--five-receipts-narrow
+      THEME: light
+- assertVisible:
+    id: 'entry-save'
+- scrollUntilVisible:
+    element:
+      id: 'entry-receipts-5-off'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 'receipt-large-text-new-expense'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-settingsview--many-receipts-narrow
+      THEME: light
+- scrollUntilVisible:
+    element:
+      id: 'settings-receipts'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 'receipt-large-text-settings'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-receiptsview--long-narrow
+      THEME: light
+- scrollUntilVisible:
+    element:
+      id: 'receipts-note'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 'receipt-large-text-list'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-receiptsview--empty
+      THEME: light
+- scrollUntilVisible:
+    element:
+      id: 'receipts-note'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 'receipt-large-text-list-empty'
