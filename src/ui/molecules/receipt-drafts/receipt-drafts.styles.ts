@@ -1,3 +1,4 @@
+import { PRESSED_OPACITY } from '@/ui/atoms/button/button.styles'
 import { StyleSheet } from 'react-native-unistyles'
 
 export const CROSS_TARGET = 44
@@ -23,7 +24,7 @@ export const styles = StyleSheet.create((theme) => ({
     height: CROSS_TARGET,
     alignItems: 'flex-end',
   },
-  disc: {
+  disc: (pressed: boolean) => ({
     width: DISC_SIZE + 2 * DISC_RING,
     height: DISC_SIZE + 2 * DISC_RING,
     alignItems: 'center',
@@ -32,5 +33,6 @@ export const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.bgScreen,
     borderRadius: theme.radius.chip,
     backgroundColor: theme.colors.textPrimary,
-  },
+    opacity: pressed ? PRESSED_OPACITY : 1,
+  }),
 }))

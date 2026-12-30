@@ -63,14 +63,16 @@ export function ReceiptDrafts({ receipts, adding = 0, onAdd, onTakeOff, testID =
               onPress={() => onTakeOff(id)}
               style={styles.cross}
             >
-              <View style={styles.disc}>
-                <Icon
-                  icon={X}
-                  color='bgScreen'
-                  size={CROSS_ICON_SIZE}
-                  strokeWidth={CROSS_STROKE_WIDTH}
-                />
-              </View>
+              {({ pressed }) => (
+                <View style={styles.disc(pressed)}>
+                  <Icon
+                    icon={X}
+                    color='bgScreen'
+                    size={CROSS_ICON_SIZE}
+                    strokeWidth={CROSS_STROKE_WIDTH}
+                  />
+                </View>
+              )}
             </Pressable>
           </View>
         ))}

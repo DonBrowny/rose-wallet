@@ -1,6 +1,7 @@
 import { FIVE_RECEIPTS } from '@/gallery/sample-receipts'
 import { talkBackStops } from '@/test-utils/talkback'
 import { light } from '@/theme/light'
+import { PRESSED_OPACITY } from '@/ui/atoms/button/button.styles'
 import { SQUARE_THUMB } from '@/ui/atoms/receipt-thumb/receipt-thumb.styles'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
@@ -52,6 +53,19 @@ it('draws the cross as a disc in a target of 44, which does not reach the next o
     borderColor: light.colors.bgScreen,
     backgroundColor: light.colors.textPrimary,
   })
+})
+
+it('dims the cross under a finger', async () => {
+  await render(<Playground />)
+  const cross = screen.getByRole('button', { name: 'Take off receipt 1' })
+  const opacity = () => StyleSheet.flatten((cross.children[0] as typeof cross).props.style).opacity
+  expect(opacity()).toBe(1)
+  await fireEvent(cross, 'responderGrant', {
+    persist: () => {},
+    currentTarget: { measure: () => {} },
+    nativeEvent: { pageX: 0, pageY: 0, timestamp: 0 },
+  })
+  expect(opacity()).toBe(PRESSED_OPACITY)
 })
 
 it('gives one that is being made ready its place', async () => {
