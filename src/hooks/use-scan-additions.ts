@@ -4,7 +4,6 @@ import type { ScanLink } from '@/services/database/scan-links-repository'
 import { fetchScanAdditions, fetchScanLinks } from '@/services/database/transactions-repository'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import type { Expense } from '@/types/expense'
-import { RECEIPTS_ON } from '@/utils/receipt/receipts-on'
 import { storage } from '@/utils/mmkv/storage'
 import { useQuery } from '@tanstack/react-query'
 import { useMMKVNumber } from 'react-native-mmkv'
@@ -36,7 +35,7 @@ export function useScanAdditions() {
         fetchScanLinks(getDrizzleDb(), new Date(scanAt)),
       ])
       const ids = added.map(({ id }) => id)
-      const receiptCounts = RECEIPTS_ON ? await countReceiptsByExpense(getDrizzleDb(), ids) : NO_ADDITIONS.receiptCounts
+      const receiptCounts = await countReceiptsByExpense(getDrizzleDb(), ids)
       return { added, linked, receiptCounts }
     },
     staleTime: 0,

@@ -139,13 +139,3 @@ export async function countReceiptsOfImport(db: AppDb, importId: number): Promis
     .where(and(eq(transactions.source, TRANSACTION_SOURCE.Statement), eq(transactions.sourceId, importId)))
   return row.count
 }
-
-/** How many receipts there are in all. Those of an expense that the user has deleted don't count. */
-export async function countAllReceipts(db: AppDb): Promise<number> {
-  const [row] = await db
-    .select({ count: count() })
-    .from(receipts)
-    .innerJoin(transactions, eq(receipts.transactionId, transactions.id))
-    .where(isNull(transactions.deletedAt))
-  return row.count
-}

@@ -39,7 +39,7 @@ const dialogs: Record<string, DialogContent> = {
   'Reset app (56)': {
     title: 'Reset app?',
     message:
-      'This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.',
+      'This deletes all your data on this phone: transactions with their screenshots and receipts, message formats, categories and settings. It can’t be undone.',
     confirmLabel: 'Reset',
     destructive: true,
     icon: TriangleAlert,

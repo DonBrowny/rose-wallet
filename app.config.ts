@@ -113,8 +113,6 @@ const config: ExpoConfig = {
     typedRoutes: true,
   },
   extra: {
-    // Whether an expense can have receipts: RECEIPTS_ON in src/utils/receipt/receipts-on.ts. Until #257 no store build does.
-    receipts: !isStoreBuild(process.env.EAS_BUILD_PROFILE),
     router: {},
     eas: {
       projectId: 'c2824237-9f61-452b-b61b-243e51fdbd3d',

@@ -34,12 +34,6 @@ import { ReceiptScreen } from './receipt-screen'
 
 // Expense detail and the opened receipt together, under their real paths. What is kept is a list here: that it is kept
 // encrypted, and that a PDF has a plain copy, is for receipts.spec.ts.
-let mockIsOn = true
-jest.mock('@/utils/receipt/receipts-on', () => ({
-  get RECEIPTS_ON() {
-    return mockIsOn
-  },
-}))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/transactions-repository')
 jest.mock('@/services/database/receipts-repository')
@@ -112,7 +106,6 @@ async function press(name: string | RegExp) {
 }
 
 beforeEach(() => {
-  mockIsOn = true
   backListeners = []
   isScreenReaderOn = false
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, listener) => {
@@ -771,27 +764,5 @@ describe('the bin', () => {
     expect(screen.getByLabelText('Couldn’t remove the receipt')).toBeOnTheScreen()
     expect(screen.queryByText('Remove this receipt?')).toBeNull()
     expect(screen.getByText('Receipt 2 of 3')).toBeOnTheScreen()
-  })
-})
-
-describe('in a build where receipts are off', () => {
-  beforeEach(() => {
-    mockIsOn = false
-    kept = [receipt(1)]
-  })
-
-  it('shows the expense as it was, and reads nothing', async () => {
-    await openExpense()
-    expect(screen.getByLabelText('₹5,539')).toBeOnTheScreen()
-    expect(screen.queryByRole('button', { name: /receipt/i })).toBeNull()
-    await press('Delete expense')
-    expect(screen.getByText(/It comes off your totals straight away\.$/)).toBeOnTheScreen()
-    expect(fetchReceipts).not.toHaveBeenCalled()
-  })
-
-  it('shows the expense for a link to a receipt', async () => {
-    const app = await open('/expense/5/receipt/1')
-    expect(app.getPathname()).toBe('/expense/5')
-    expect(fetchReceiptPhoto).not.toHaveBeenCalled()
   })
 })

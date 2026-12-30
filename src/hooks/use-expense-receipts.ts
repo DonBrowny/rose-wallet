@@ -5,7 +5,6 @@ import { fetchReceipts, removeReceipt } from '@/services/receipts/receipts'
 import type { KeptReceipt } from '@/types/receipt'
 import type { KeepReceiptResult } from '@/types/receipt-store'
 import { MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
-import { RECEIPTS_ON } from '@/utils/receipt/receipts-on'
 import {
   notifyManager,
   useMutation,
@@ -16,6 +15,7 @@ import {
 } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { create } from 'zustand'
+import { refreshReceiptsList } from './use-receipts-list'
 import { SCAN_ADDITIONS_QUERY_KEY, type ScanAdditions } from './use-scan-additions'
 
 export const EXPENSE_RECEIPTS_QUERY_KEY = 'expense-receipts'
@@ -30,7 +30,7 @@ export function useExpenseReceipts(expenseId: number) {
   return useQuery({
     queryKey: keyOf(expenseId),
     queryFn: () => fetchReceipts(getDrizzleDb(), expenseId),
-    enabled: RECEIPTS_ON && Number.isInteger(expenseId),
+    enabled: Number.isInteger(expenseId),
     staleTime: 0,
     gcTime: 0,
     // The expense waits for it, and shows without receipts when they can't be read.
@@ -72,7 +72,6 @@ function withAdding(kept: ReadonlyMap<number, number>, adding: Record<number, nu
 
 /** The same for a statement import, counted now. */
 export async function countReceiptsToLose(importId: number): Promise<number> {
-  if (!RECEIPTS_ON) return 0
   // First: a file that is stored in between is then counted twice, and never left out.
   const adding = useAddingStore.getState()
   const ids = Object.keys(adding).map(Number)
@@ -136,6 +135,7 @@ function changeReceipts(
     return { ...additions, receiptCounts }
   })
   queryClient.invalidateQueries({ queryKey: SCAN_ADDITIONS_QUERY_KEY })
+  refreshReceiptsList(queryClient)
 }
 
 /** Takes a receipt off its expense, for good. */

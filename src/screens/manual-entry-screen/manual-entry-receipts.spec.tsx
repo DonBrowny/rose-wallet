@@ -28,15 +28,9 @@ import { ManualEntryScreen } from './manual-entry-screen'
 // are stand-ins.
 const mockRouter = { back: jest.fn(), dismissTo: jest.fn() }
 let mockDb: LocalSqliteDb['db']
-let mockIsOn = true
 
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => mockDb }))
-jest.mock('@/utils/receipt/receipts-on', () => ({
-  get RECEIPTS_ON() {
-    return mockIsOn
-  },
-}))
 jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
 jest.mock('expo-file-system', () => jest.requireActual('@/test-utils/phone-files').expoFileSystem)
 jest.mock('@/services/image-reader/image-reader')
@@ -67,7 +61,6 @@ beforeEach(async () => {
   storage.clearAll()
   setEncryptionSecret(generateSecret())
   workWithPapers({ shrinkImage, openPdf, drawPage, closePdf })
-  mockIsOn = true
   held = {}
   isHeld = () => false
   refusals = {}
@@ -174,19 +167,6 @@ const asks = async () => {
   await waitFor(() => expect(question()).toBeTruthy())
   await wait(TAP_PAUSE)
 }
-
-describe('a build where receipts are off', () => {
-  it('has no place for one, saves as before, and asks nothing', async () => {
-    mockIsOn = false
-    await record()
-    await openForm()
-    expect(screen.queryByTestId(/^entry-receipts/)).toBeNull()
-    await type('312')
-    await save()
-    await said('Expense saved')
-    expect(await expenses()).toHaveLength(2)
-  })
-})
 
 it('saves an expense without a receipt as before, also one that Rose may have', async () => {
   await record()

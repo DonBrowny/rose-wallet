@@ -21,12 +21,6 @@ jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => 'db' }))
 jest.mock('@/services/database/statement-imports-repository', () => ({ getStatementImports: jest.fn() }))
 jest.mock('@/services/database/receipts-repository', () => ({ countReceiptsOfImport: jest.fn() }))
 jest.mock('@/services/database/transactions-repository', () => ({ fetchIdsOfImport: jest.fn(async () => []) }))
-let mockIsOn = true
-jest.mock('@/utils/receipt/receipts-on', () => ({
-  get RECEIPTS_ON() {
-    return mockIsOn
-  },
-}))
 jest.mock('@/services/kept-files/kept-files', () => ({ removeFilesOfGone: jest.fn() }))
 jest.mock('@/services/statement-import/undo-statement-import', () => ({ undoStatementImport: jest.fn() }))
 
@@ -49,7 +43,6 @@ const press = (name: string) => fireEvent.press(screen.getByRole('button', { nam
 beforeEach(() => {
   jest.clearAllMocks()
   stored = IMPORTS
-  mockIsOn = true
   jest.mocked(countReceiptsOfImport).mockResolvedValue(0)
   jest.mocked(getStatementImports).mockImplementation(async () => stored)
   jest.mocked(undoStatementImport).mockImplementation(async (_, id) => {
@@ -101,14 +94,6 @@ describe('StatementImportsScreen', () => {
     await settle()
     expect(screen.queryByText('Undo this import?')).toBeNull()
     expect(screen.getByLabelText('Couldn’t undo the import')).toBeTruthy()
-  })
-
-  it('counts none in a build where receipts are off', async () => {
-    mockIsOn = false
-    await renderScreen()
-    await press('Undo import of HDFC-savings-Dec-2026.xlsx')
-    expect(screen.getByText(/ You can import the file again later\.$/)).toBeTruthy()
-    expect(countReceiptsOfImport).not.toHaveBeenCalled()
   })
 
   it('undoes the import once confirmed, and its card goes', async () => {

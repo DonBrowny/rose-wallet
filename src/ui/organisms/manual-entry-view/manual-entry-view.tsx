@@ -31,8 +31,8 @@ export interface ManualEntryViewProps {
   /** What it was; may be blank. */
   name: string
   onChangeName: (name: string) => void
-  /** The receipts that are saved with it, and the place to add one (96, 97). Left out, the screen has neither. */
-  receipts?: Pick<ReceiptDraftsProps, 'receipts' | 'adding' | 'onAdd' | 'onTakeOff'>
+  /** The receipts that are saved with it, and the place to add one (96, 97). */
+  receipts: Pick<ReceiptDraftsProps, 'receipts' | 'adding' | 'onAdd' | 'onTakeOff'>
   /** The phone's keyboard is up, for the name: it takes the keypad's place. */
   isKeyboardShown?: boolean
   /** The save is under way or done: Save is off, so the expense is saved once. */
@@ -68,7 +68,7 @@ export function ManualEntryView({
   const room = useRef(0)
   const nameEnd = useRef(0)
   const keepToastsAbove = useToastFooter()
-  const hasReceipts = receipts !== undefined && receipts.receipts.length + (receipts.adding ?? 0) > 0
+  const hasReceipts = receipts.receipts.length + (receipts.adding ?? 0) > 0
   const hadReceipts = useRef(hasReceipts)
 
   // On a small phone the first receipt comes below the fold, where the user has just tapped a lower row.
@@ -77,15 +77,12 @@ export function ManualEntryView({
     hadReceipts.current = hasReceipts
   }
 
-  // On a small phone the keyboard leaves little room: the name must not end up below it, nor above it when receipts
-  // come after it.
+  // On a small phone the keyboard leaves little room: the name must not end up below it, nor above it for the receipts
+  // that come after it.
   function keepNameInView() {
-    if (!isKeyboardShown) return
-    if (!receipts) scrollRef.current?.scrollToEnd({ animated: false })
-    else if (room.current > 0 && nameEnd.current > 0) {
-      const y = Math.max(0, nameEnd.current + NAME_ROOM - room.current)
-      scrollRef.current?.scrollTo({ y, animated: false })
-    }
+    if (!isKeyboardShown || room.current === 0 || nameEnd.current === 0) return
+    const y = Math.max(0, nameEnd.current + NAME_ROOM - room.current)
+    scrollRef.current?.scrollTo({ y, animated: false })
   }
 
   return (
@@ -163,7 +160,7 @@ export function ManualEntryView({
           testID='entry-name-place'
           onLayout={({ nativeEvent: { layout } }) => {
             nameEnd.current = layout.y + layout.height
-            if (receipts) keepNameInView()
+            keepNameInView()
           }}
         >
           <TextField
@@ -173,17 +170,15 @@ export function ManualEntryView({
             onChangeText={onChangeName}
           />
         </View>
-        {receipts ? (
-          <View
-            testID='entry-receipts-place'
-            onLayout={showFirstReceipt}
-          >
-            <ReceiptDrafts
-              testID='entry-receipts'
-              {...receipts}
-            />
-          </View>
-        ) : null}
+        <View
+          testID='entry-receipts-place'
+          onLayout={showFirstReceipt}
+        >
+          <ReceiptDrafts
+            testID='entry-receipts'
+            {...receipts}
+          />
+        </View>
       </ScrollView>
       {isKeyboardShown ? null : (
         <AmountKeypad

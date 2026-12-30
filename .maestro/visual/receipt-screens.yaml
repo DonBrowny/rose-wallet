@@ -265,27 +265,6 @@ tags:
       CROP: manual-entry-frame
 - runFlow:
     file: _check-story.yaml
-    label: organisms-settingsview--with-receipts in light
-    env:
-      STORY: organisms-settingsview--with-receipts
-      THEME: light
-      CROP: settings-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-settingsview--with-receipts in dark
-    env:
-      STORY: organisms-settingsview--with-receipts
-      THEME: dark
-      CROP: settings-frame
-- runFlow:
-    file: _check-story.yaml
-    label: organisms-settingsview--with-receipts in extraDark
-    env:
-      STORY: organisms-settingsview--with-receipts
-      THEME: extraDark
-      CROP: settings-frame
-- runFlow:
-    file: _check-story.yaml
     label: organisms-settingsview--no-receipts-yet in light
     env:
       STORY: organisms-settingsview--no-receipts-yet

@@ -58,6 +58,7 @@ async function renderView(props: Partial<ManualEntryViewProps> = {}) {
       categoryId={1}
       now={new Date(2026, 11, 21, 9, 30)}
       name=''
+      receipts={{ receipts: [], onAdd: jest.fn(), onTakeOff: jest.fn() }}
       {...handlers}
       {...props}
     />
@@ -161,16 +162,16 @@ describe('ManualEntryView', () => {
     expect(within(scroll).queryByTestId('entry-amount')).toBeNull()
   })
 
-  it.each([
-    [true, 1],
-    [false, 0],
-  ])('scrolls the name into view when the room changes, with the keyboard up: %s', async (isKeyboardShown, times) => {
-    const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd')
-    scrollToEnd.mockClear()
-    await renderView({ isKeyboardShown })
+  it('leaves the scroll alone when the room changes while the keypad is there', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo')
+    scrollTo.mockClear()
+    await render(<Filled />)
+    await fireEvent(screen.getByTestId('entry-name-place'), 'layout', {
+      nativeEvent: { layout: { x: 20, y: 150, width: 320, height: 70 } },
+    })
 
-    await layOut(300)
-    expect(scrollToEnd).toHaveBeenCalledTimes(times)
+    await layOut(120)
+    expect(scrollTo).not.toHaveBeenCalled()
   })
 
   it('brings the name into view, not the receipts under it, when the keyboard comes up', async () => {
@@ -193,11 +194,6 @@ describe('ManualEntryView', () => {
     await layOut(400)
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false })
     expect(scrollToEnd).not.toHaveBeenCalled()
-  })
-
-  it('has no receipts and no place to add one when their prop is left out', async () => {
-    await render(<Filled />)
-    expect(screen.queryByTestId(/^entry-receipts/)).toBeNull()
   })
 
   it('has the place to add a receipt under the name, in the scroll (96)', async () => {

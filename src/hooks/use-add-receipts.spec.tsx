@@ -14,12 +14,6 @@ import type { ReactNode } from 'react'
 import { useAddReceipts, useWaitingPhoto } from './use-add-receipts'
 
 // A photo whose screen is gone. Adding while the expense is open is in receipt-screen.spec.tsx.
-let mockIsOn = true
-jest.mock('@/utils/receipt/receipts-on', () => ({
-  get RECEIPTS_ON() {
-    return mockIsOn
-  },
-}))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => 'db' }))
 jest.mock('@/services/database/transactions-repository')
 jest.mock('@/services/database/receipts-repository')
@@ -48,7 +42,6 @@ let queryClient: QueryClient
 beforeEach(() => {
   jest.clearAllMocks()
   jest.spyOn(console, 'warn').mockImplementation(() => {})
-  mockIsOn = true
   storage.set(MMKV_KEYS.RECEIPTS.PHOTO_FOR, 5)
   jest.mocked(takeWaitingPhoto).mockResolvedValue(PHOTO)
   jest.mocked(fetchExpenseDetail).mockResolvedValue(EXPENSE)
@@ -124,12 +117,6 @@ it('starts the app all the same when the photo can’t be read', async () => {
   jest.mocked(takeWaitingPhoto).mockRejectedValue(new Error('no module'))
   await start()
   expect(console.warn).toHaveBeenCalled()
-})
-
-it('leaves the photo alone in a build where receipts are off', async () => {
-  mockIsOn = false
-  await start()
-  expect(takeWaitingPhoto).not.toHaveBeenCalled()
 })
 
 it('keeps a photo whose screen went while the camera was open, and says so where the user is', async () => {

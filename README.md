@@ -33,14 +33,15 @@ A private expense tracker for Android. Rose adds up what you spend from bank SMS
 - **Bank SMS**: tap Scan SMS, and Rose reads your bank messages on the phone. It adds the spends it is sure about, from what you filed before, and asks you about the rest. You can undo what it added.
 - **Message formats**: teach Rose how a bank writes its messages once, and it reads every message like it the same way.
 - **Statements**: import an Excel or CSV statement. Transactions Rose already has are not counted twice, and an import can be undone.
-- **Payment screenshots**: tap Share on a payment in Google Pay or BHIM and pick Rose Wallet. Rose reads the image on the phone, over the app you are in. It adds the expense when it is sure, finds the one it has already, or asks you to check it. Receipts of other UPI apps are read too, and wait for your check. The screenshot is kept with its expense.
+- **Payment screenshots**: tap Share on a payment in Google Pay or BHIM and pick Rose Wallet. Rose reads the image on the phone, over the app you are in. It adds the expense when it is sure, finds the one it has already, or asks you to check it. Screenshots from other UPI apps are read too, and wait for your check. The screenshot is kept with its expense.
 - **Typed expenses**: cash, a split bill, anything the bank misses.
+- **Receipts**: keep a photo or a PDF of the shop's bill, the invoice or the warranty card with its expense, up to five for each. Rose keeps them and shows them again, and takes no amount and no name from them. Settings › Receipts lists every expense that has one, however old, and Share gives you a copy.
 - **Monthly budget**: one number, with what is safe to spend each day and whether you are ahead of pace.
 - **Categories**: your own, each with an icon and a colour. A merchant keeps the category you gave it.
 - **Merchants**: say that a merchant always goes in one category or that Rose always asks, rename it, or combine two that are the same place.
 - **History**: the last six months next to your budget, and a CSV export.
 - **Three themes**: Light, Dark and Extra dark. Until you choose one, Rose follows the phone's light or dark mode.
-- **Private**: no account, no server, and no internet permission in the released app. Message text and payment screenshots are stored encrypted, and Android's backup leaves the screenshots out.
+- **Private**: no account, no server, and no internet permission in the released app. Message text, payment screenshots and receipts are stored encrypted, and Android's backup leaves the screenshots and the receipts out. Nothing leaves the phone unless you share it.
 
 ## Screenshots
 
@@ -90,6 +91,9 @@ pnpm android
 - `design-handoff`: The designs the app is built from.
 - `modules/rose-sms-reader`: Native Android SMS reading module used by the app.
 - `modules/rose-share`: Native Android module and config plugin that put Rose in Android's share drawer and show its sheet over the app that shared.
+- `modules/rose-camera`: Native Android module that takes a photo with the phone's camera app, with no camera permission, and checks the files you choose.
+- `modules/rose-pdf`: Native Android module that draws the pages of a PDF.
+- `modules/rose-sealed-files`: Native Android module that encrypts the files of receipts.
 - `modules/rose-splash`: Native Android module and config plugin that give the splash screen the app's theme.
 - `modules/rose-text-reader`: Native Android module that reads the text of an image on the phone, and the config plugin that leaves ML Kit's usage reporting out.
 

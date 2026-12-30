@@ -92,7 +92,7 @@ describe('the wording of the app', () => {
     'Before importing',
     'Add expenses from an Excel or CSV statement',
     'Excel or CSV, read on this phone',
-    'Messages and payment screenshots are read on this phone and stored encrypted.',
+    'Messages and payment screenshots are read on this phone. They and your receipts are stored encrypted.',
     'Everything is stored on this phone. Export it as a CSV file or delete it at any moment.',
     'Stored only on this phone — yours to export or wipe',
     'no network permission',
@@ -102,16 +102,18 @@ describe('the wording of the app', () => {
     'Six months of history, held on this phone.',
     'Export as CSV',
     'Message text stays encrypted on this phone.',
-    'no internet permission. Message text and payment screenshots are stored encrypted, and nothing you see here can leave the phone.',
+    'no internet permission. Message text, payment screenshots and receipts are stored encrypted, and nothing leaves the phone unless you share it.',
     'Teach Rose to read one',
-    'This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.',
+    'This deletes all your data on this phone: transactions with their screenshots and receipts, message formats, categories and settings. It can’t be undone.',
     'Review … message formats',
     'Delete this expense of ₹……? It comes off your totals straight away….',
     'Paid by UPI?',
     'Tap Share on the payment in your UPI app, then pick Rose Wallet.',
     'Reads payment screenshots you share',
     'On this phone. Nothing is sent anywhere.',
-    'read on this phone, left out of Android’s backup, and deleted with their expense',
+    'The payment screenshots you share are read on this phone. They and your receipts are left out of Android’s backup, and deleted with their expense.',
+    'Message text, statement descriptions and payment screenshots are stored encrypted and never leave it. Receipts are stored encrypted too, and leave it only when you share one.',
+    'Keeps receipts with their expenses',
     'Kept encrypted on this phone. It goes when you delete the expense, and a CSV export leaves it out.',
     'Scan SMS',
     ', and its receipt is deleted with it',
@@ -144,14 +146,31 @@ describe('the wording of the app', () => {
   const readme = readFileSync(path.join(__dirname, '../README.md'), 'utf8').split('\n')
   const said = [...texts.filter(isRead).map(({ text }) => text), ...readme]
 
+  const STORED = /\bstored encrypted\b/
+
   it.each([
     ['where expenses come from', /\bstatements\b.*\b(?:typed|you type)\b/],
-    ['what is stored encrypted', /\bstored encrypted\b/],
+    ['what is stored encrypted', STORED],
   ])('names the payment screenshots wherever it says %s', (_, topic) => {
     const found = said.filter((text) => topic.test(text))
 
     expect(found.length).toBeGreaterThan(2)
     expect(found.filter((text) => !/payment screenshots/.test(text))).toEqual([])
+  })
+
+  it('names the receipts wherever it says what is stored encrypted, or left out of the backup', () => {
+    const found = said.filter((text) => STORED.test(text) || /\bbackup\b.*\bout\b|\bout of\b.*\bbackup\b/.test(text))
+
+    expect(found.length).toBeGreaterThan(4)
+    expect(found.filter((text) => !/\breceipts\b/i.test(text))).toEqual([])
+  })
+
+  // It keeps them and shows them. A receipt of a payment app, shared as an image, is a payment screenshot.
+  it('never says that Rose reads a receipt', () => {
+    const sentences = said.flatMap((text) => text.split(/(?<=[.:!?])\s/))
+
+    const reads = (text: string) => /\b(reads?|reading)\b/i.test(text.replace(/could(n’t| not) (be )?read/gi, ''))
+    expect(sentences.filter((text) => /\breceipts?\b/i.test(text) && reads(text))).toEqual([])
   })
 
   it.each([
