@@ -50,6 +50,37 @@ class ImageLimitsTest {
     assertEquals(4096 to 1, receipt.sizeOf(60_000, 2))
   }
 
+  /** The size of the copy on Android 7 and 8: opened smaller, and then by restOf. Bitmap.createBitmap() rounds it so. */
+  private fun ImageLimits.sizeBeforeAndroid9(width: Int, height: Int, isOnItsSide: Boolean = false): Pair<Int, Int> {
+    val scale = scaleFor(width, height)
+    val sample = sampleSizeFor(width, height, scale)
+    val (across, down) = (width / sample to height / sample).let { (a, b) -> if (isOnItsSide) b to a else a to b }
+    val (restAcross, restDown) = restOf(across, down, width, height, scale, isOnItsSide)
+    val (w, h) = Math.round(across * restAcross) to Math.round(down * restDown)
+    return if (isOnItsSide) h to w else w to h
+  }
+
+  @Test
+  fun `before Android 9 a long image is as large as after it, and not some pixels over the limit`() {
+    assertEquals(369 to 4096, receipt.sizeBeforeAndroid9(1080, 12_000))
+    assertEquals(885 to 4096, receipt.sizeBeforeAndroid9(1080, 5000))
+    assertEquals(600 to 6667, ImageLimits(maxPixels = 4_000_000, maxSide = 8192).sizeBeforeAndroid9(1080, 12_000))
+  }
+
+  @Test
+  fun `also every other height, and one that is stored on its side`() {
+    for (height in 1000..14_000 step 37) {
+      val expected = receipt.sizeOf(1080, height)
+      assertEquals("$height high", expected, receipt.sizeBeforeAndroid9(1080, height))
+      assertEquals("$height high, on its side", expected, receipt.sizeBeforeAndroid9(1080, height, isOnItsSide = true))
+    }
+  }
+
+  @Test
+  fun `one that had to be opened smaller than it is wanted is not made larger again`() {
+    assertEquals(1f to 1f, restOf(100, 200, 1000, 2000, 0.5, isOnItsSide = false))
+  }
+
   @Test
   fun `a limit of nothing is refused`() {
     assertThrows(IllegalArgumentException::class.java) { ImageLimits(maxWidth = 0) }

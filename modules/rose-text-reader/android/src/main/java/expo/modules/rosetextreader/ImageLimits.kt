@@ -1,6 +1,7 @@
 package expo.modules.rosetextreader
 
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -32,3 +33,21 @@ internal class ImageLimits(
 }
 
 internal fun scaled(size: Int, scale: Double): Int = max(1, (size * scale).roundToInt())
+
+/**
+ * What an image that was opened at a half, a quarter… is still made smaller by, each side to its own size: with one factor
+ * for both, what is rounded on the short side is many pixels on a long one. `width` and `height` are of the whole image,
+ * upright; one that is stored on its side is opened on its side. No side is made larger.
+ */
+internal fun restOf(
+  openedWidth: Int,
+  openedHeight: Int,
+  width: Int,
+  height: Int,
+  scale: Double,
+  isOnItsSide: Boolean
+): Pair<Float, Float> {
+  val across = scaled(if (isOnItsSide) height else width, scale)
+  val down = scaled(if (isOnItsSide) width else height, scale)
+  return min(1f, across.toFloat() / openedWidth) to min(1f, down.toFloat() / openedHeight)
+}

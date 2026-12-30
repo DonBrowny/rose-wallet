@@ -28,6 +28,7 @@ import type { CheckedFile } from '@/types/receipt-file'
 import { generateSecret, setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { eq } from 'drizzle-orm'
 import * as fs from 'fs'
+import * as path from 'path'
 import { checkFile } from './check-file'
 import type * as CleanUp from './clean-up-receipts'
 import { removeReceiptsOfGone } from './clean-up-receipts'
@@ -150,6 +151,20 @@ describe('keeping a photo', () => {
     const { width: across, height: down } = sizeOfAddress(image?.uri)
     expect([across, down]).toEqual(small)
     expect(plain()).toEqual([])
+  })
+
+  // Android 7 and 8 rounded a long side to a few pixels beside the limit.
+  it('sees that a copy is too narrow when its longer side is not exactly at the limit', async () => {
+    for (const height of [4100, 4093]) {
+      jest.mocked(shrinkImage).mockImplementationOnce(async () => {
+        const { path } = await shrinkImage(takenPhoto(369, height).uri, {})
+        return { path, width: 369, height }
+      })
+      const id = await keep(1, takenPhoto(1080, 12000))
+      expect(await fetchReceiptPhoto(local.db, id)).toMatchObject({ width: 600, height: 6667 })
+      expect(shrinkImage).toHaveBeenCalledWith(expect.any(String), { maxPixels: 4_000_000, maxSide: 8192 })
+      jest.mocked(shrinkImage).mockClear()
+    }
   })
 
   it('says that it can’t be read, and leaves nothing', async () => {
@@ -763,14 +778,38 @@ describe('a copy for sharing', () => {
       name: 'Receipt Kaveri Electronics 12 Dec 2026.jpg',
       mimeType: 'image/jpeg',
     })
-    expect(plain()).toEqual(['cache/shared-receipts/Receipt Kaveri Electronics 12 Dec 2026.jpg'])
+    expect(plain()).toEqual([
+      expect.stringMatching(/^cache\/shared-receipts\/[0-9a-f]{16}\/Receipt Kaveri Electronics 12 Dec 2026\.jpg$/),
+    ])
 
     expect(await makeShareCopy(local.db, invoice)).toMatchObject({
       name: 'Invoice 1187.pdf',
       mimeType: 'application/pdf',
     })
-    expect(plain()).toEqual(['cache/shared-receipts/Invoice 1187.pdf'])
+    expect(plain()).toEqual([expect.stringMatching(/\/Invoice 1187\.pdf$/)])
     expect((await makeShareCopy(local.db, noName)).name).toBe('Receipt Kaveri Electronics 12 Dec 2026.pdf')
+    expect(plain()).toHaveLength(1)
+  })
+
+  it('is not deleted by another one that is made at the same moment, and both go with the next', async () => {
+    const [photo, paper] = [await keep(1), await keep(1, chosenPdf(), 'Invoice 1187.pdf')]
+    const copies = await Promise.all([photo, paper, paper].map((id) => makeShareCopy(local.db, id)))
+    for (const { uri } of copies) expect(fs.existsSync(uri.replace('file://', ''))).toBe(true)
+    expect(new Set(copies.map(({ uri }) => uri)).size).toBe(3)
+
+    const { uri } = await makeShareCopy(local.db, photo)
+    expect(plain()).toEqual([path.relative(phonePath(), uri.replace('file://', ''))])
+    await startAgain()
+    expect(plain()).toEqual([])
+  })
+
+  it('that fails takes no other along', async () => {
+    const id = await keep(1)
+    jest.spyOn(sealedFilesOnThisComputer, 'openToFile').mockImplementationOnce(async () => {
+      throw new Error('OutOfMemoryError')
+    })
+    const [failed, made] = await Promise.allSettled([makeShareCopy(local.db, id), makeShareCopy(local.db, id)])
+    expect([failed.status, made.status]).toEqual(['rejected', 'fulfilled'])
     expect(plain()).toHaveLength(1)
   })
 

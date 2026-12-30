@@ -16,7 +16,6 @@ import androidx.annotation.RequiresApi
 import java.io.EOFException
 import java.io.File
 import java.io.FileNotFoundException
-import kotlin.math.min
 
 /** An opened image. It may be smaller than the file's own image, whose size is `width` by `height`. */
 internal class OpenImage(val bitmap: Bitmap, val width: Int, val height: Int)
@@ -97,9 +96,9 @@ private fun decodeBeforeAndroid9(file: File, limits: ImageLimits): OpenImage {
   Canvas(opened).drawColor(Color.WHITE, PorterDuff.Mode.DST_OVER)
   if (turned == 0 && scale == 1.0) return OpenImage(opened, width, height)
 
-  val rest = min(1f, scaled(width, scale).toFloat() / (if (isOnItsSide) opened.height else opened.width))
+  val (across, down) = restOf(opened.width, opened.height, width, height, scale, isOnItsSide)
   val matrix = Matrix().apply {
-    postScale(rest, rest)
+    postScale(across, down)
     postRotate(turned.toFloat())
   }
   val upright = Bitmap.createBitmap(opened, 0, 0, opened.width, opened.height, matrix, true)

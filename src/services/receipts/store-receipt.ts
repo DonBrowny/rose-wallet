@@ -23,6 +23,8 @@ const MAX_SIDE = 4096
  * that would be narrower than this may be higher, up to the most that nearly every phone draws.
  */
 const LEAST_WIDTH = 720
+/** A phone may round a copy to a few pixels under or over the limit. */
+const ROUNDING = 8
 const MAX_SIDE_OF_LONG = 8192
 
 /** Of the small picture: what a preview on Expense detail takes. A wide paper fills it by its height. */
@@ -82,7 +84,8 @@ type Paper = Pick<StoredReceipt, 'width' | 'height' | 'pageCount'>
 /** Smaller, upright, and without what the camera wrote beside the picture, as the place where it was taken. */
 async function storePhoto(uri: string, { file, previewFile }: ReceiptFiles): Promise<Paper> {
   return withSmaller(uri, { maxPixels: MAX_PIXELS, maxSide: MAX_SIDE }, async (copy) => {
-    const isNarrowed = Math.max(copy.width, copy.height) === MAX_SIDE && Math.min(copy.width, copy.height) < LEAST_WIDTH
+    const isAtLimit = Math.max(copy.width, copy.height) >= MAX_SIDE - ROUNDING
+    const isNarrowed = isAtLimit && Math.min(copy.width, copy.height) < LEAST_WIDTH
     if (!isNarrowed) return sealPhoto(copy)
     return withSmaller(uri, { maxPixels: MAX_PIXELS, maxSide: MAX_SIDE_OF_LONG }, sealPhoto)
   })
