@@ -1,30 +1,24 @@
-# Picks three files at once in Android's file picker, from the Downloads folder the runner copied them to. The first one
-# is pressed long, and then a tap adds each other one.
+# Picks three files at once in Android's file picker, which the runner copied to the Downloads folder. The first one is
+# pressed long, and then a tap adds each other one.
 appId: com.rosewallet.app
 name: Pick three files in the system file picker
 ---
-- extendedWaitUntil:
-    visible: '.*Downloads.*|.*Recent.*|.*Files.*'
-    timeout: 15000
-- tapOn: 'Show roots'
-- tapOn: 'Downloads'
+- runFlow:
+    file: _search-files.yaml
+    env: { NAME: 'rose-receipt-' }
 - scrollUntilVisible:
     element: 'rose-receipt-front.jpg'
     direction: DOWN
-    timeout: 10000
+    timeout: 15000
 - longPressOn: 'rose-receipt-front.jpg'
 - extendedWaitUntil:
     visible: '1 selected'
     timeout: 5000
-- scrollUntilVisible:
-    element: 'rose-receipt-back.jpg'
-    direction: DOWN
-    timeout: 10000
-- tapOn: 'rose-receipt-back.jpg'
-- scrollUntilVisible:
-    element: 'rose-receipt-invoice.pdf'
-    direction: DOWN
-    timeout: 10000
-- tapOn: 'rose-receipt-invoice.pdf'
+- runFlow:
+    file: _add-to-chosen.yaml
+    env: { FILE: rose-receipt-back.jpg }
+- runFlow:
+    file: _add-to-chosen.yaml
+    env: { FILE: rose-receipt-large.pdf }
 - assertVisible: '3 selected'
 - tapOn: 'Select'

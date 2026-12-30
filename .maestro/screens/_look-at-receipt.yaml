@@ -6,7 +6,7 @@ name: Look at a chosen receipt
 - tapOn:
     id: 'receipt-files-choose'
 - runFlow:
-    file: _pick-statement.yaml
+    file: _pick-receipt.yaml
     env:
       FILE: ${FILE}
 - extendedWaitUntil:

@@ -30,10 +30,10 @@ tags:
 # A PDF, also one that needs a password: that is for the module that opens it
 - runFlow:
     file: _look-at-receipt.yaml
-    env: { FILE: rose-receipt-invoice.pdf, LOOK: 'pdf, 2108 bytes, 1b6a62b764ae' }
+    env: { FILE: rose-test-two-pages.pdf, LOOK: 'pdf, 3258 bytes, ecf31dfbf2e8' }
 - runFlow:
     file: _look-at-receipt.yaml
-    env: { FILE: rose-receipt-password.pdf, LOOK: 'pdf, 2433 bytes, 91cb76e11322' }
+    env: { FILE: rose-test-password.pdf, LOOK: 'pdf, 1955 bytes, b5d2dd323098' }
 # An image whose name ends in .pdf
 - runFlow:
     file: _look-at-receipt.yaml
@@ -87,7 +87,7 @@ tags:
     timeout: 30000
 - assertVisible: 'photo, 113164 bytes, fe77317cd832'
 - assertVisible: 'photo, 93763 bytes, dfea603431e0'
-- assertVisible: 'pdf, 2108 bytes, 1b6a62b764ae'
+- assertVisible: 'pdf, 1101411 bytes, 26d07e99d134'
 
 # Three, with room for two: the first two
 - copyTextFrom:

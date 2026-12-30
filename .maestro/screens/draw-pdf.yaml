@@ -1,0 +1,120 @@
+# Screen test of the drawing of PDFs (#253), on the dev screen rosewallet://dev/draw-pdf: the first page of each made-up
+# PDF of .maestro/files/receipts, then the files that can't be opened, then what can happen to an open one. The marks are
+# those of the pictures in tools/receipt-pdfs/drawn (pdfs.spec.ts there).
+#
+#   pnpm test:screens draw-pdf
+#
+# It needs a dev build made since #253.
+#
+# seed: empty
+# files: receipts
+appId: com.rosewallet.app
+name: Draw the pages of a PDF
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet://dev/draw-pdf'
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-choose'
+    timeout: 30000
+
+- runFlow:
+    file: _draw-pdf.yaml
+    env: { FILE: rose-test-one-page.pdf, MARK: '25592ed7', PAGES: '1 pages, the first 595 x 842', SHARP: '2160 x 3056' }
+- runFlow:
+    file: _draw-pdf.yaml
+    env:
+      { FILE: rose-test-two-pages.pdf, MARK: '7066878a', PAGES: '2 pages, the first 595 x 842', SHARP: '2160 x 3056' }
+# So long that it is drawn narrower: 32 MB, and not 495
+- runFlow:
+    file: _draw-pdf.yaml
+    env:
+      { FILE: rose-test-very-long.pdf, MARK: '259802bb', PAGES: '1 pages, the first 226 x 6000', SHARP: '548 x 14573' }
+# Stored upright with a note to turn it: wider than it is high
+- runFlow:
+    file: _draw-pdf.yaml
+    env: { FILE: rose-test-turned.pdf, MARK: '6efe6e02', PAGES: '1 pages, the first 842 x 595', SHARP: '2160 x 1526' }
+# Form fields and notes, as Android draws them
+- runFlow:
+    file: _draw-pdf.yaml
+    env: { FILE: rose-test-form.pdf, MARK: '8d545a0a', PAGES: '1 pages, the first 595 x 842', SHARP: '2160 x 3056' }
+# Locked against changes only: it opens without a password
+- runFlow:
+    file: _draw-pdf.yaml
+    env:
+      {
+        FILE: rose-test-owner-password.pdf,
+        MARK: 'e1a78ab7',
+        PAGES: '1 pages, the first 595 x 842',
+        SHARP: '2160 x 3056',
+      }
+
+# Named errors, and no copy left
+- runFlow:
+    file: _draw-pdf-refused.yaml
+    env: { FILE: rose-test-password.pdf, ERROR: 'NEEDS_PASSWORD' }
+- runFlow:
+    file: _draw-pdf-refused.yaml
+    env: { FILE: rose-test-cut-short.pdf, ERROR: 'DAMAGED' }
+- runFlow:
+    file: _draw-pdf-refused.yaml
+    env: { FILE: rose-test-damaged.pdf, ERROR: 'DAMAGED' }
+# Only its second page is lost
+- runFlow:
+    file: _draw-pdf-refused.yaml
+    env: { FILE: rose-test-lost-page.pdf, ERROR: 'DAMAGED' }
+- runFlow:
+    file: _draw-pdf-refused.yaml
+    env: { FILE: rose-test-no-pages.pdf, ERROR: 'DAMAGED' }
+
+# An open one
+- runFlow:
+    file: _draw-pdf.yaml
+    env:
+      { FILE: rose-test-40-pages.pdf, MARK: '8046b06c', PAGES: '40 pages, the first 595 x 842', SHARP: '2160 x 3056' }
+- assertVisible:
+    id: 'draw-pdf-copies'
+    text: 'Copies left: 1'
+- tapOn:
+    id: 'draw-pdf-two'
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-told'
+      text: '8046b06c and 95dec228'
+    timeout: 30000
+- tapOn:
+    id: 'draw-pdf-no-page'
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-told'
+      text: 'NO_SUCH_PAGE'
+    timeout: 10000
+- tapOn:
+    id: 'draw-pdf-all'
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-told'
+      text: 'Drew 40 pages'
+    timeout: 60000
+# Closed while its pages are drawn: some are done, the others are not drawn any more, and the copy is gone
+- tapOn:
+    id: 'draw-pdf-close-drawing'
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-told'
+      text: 'Drawn [1-9]\d*, closed [1-9]\d*, other 0'
+    timeout: 60000
+- assertVisible:
+    id: 'draw-pdf-copies'
+    text: 'Copies left: 0'
+# And closed, it draws nothing
+- tapOn:
+    id: 'draw-pdf-two'
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-told'
+      text: 'CLOSED'
+    timeout: 10000

@@ -239,9 +239,11 @@ The decisions, with their alternatives, are on #223. Every build is in the share
 - **Keeping**: `rosewallet://dev/keep-screenshot?expense=2` keeps a picked image and reads it back, with the phone's own cipher and files. `screenshot-kept`, `screenshot-damaged`, `screenshot-gone` and `screenshot-reset` drive it, and the checks `screenshot-kept` and `screenshots-gone` read the files. `screenshot-in-expense`, `screenshot-expense-undone` and `screenshot-with-message` start from it too. A seed can't hold a screenshot: the secret is made on the phone
 - **A release build**: `.maestro/release/smoke.yaml` shares a receipt from Android's Files app through the share drawer, and `.maestro/release/share.yaml` one that starts Rose. Run both after a change to a native module, to ML Kit's version or to R8's rules
 
-### Receipts of an expense (#251 to #257)
+### Receipts (#251 to #257, being built)
 
-What the user keeps with an expense for a warranty or a return: photos and PDFs. In progress; each part is described here once it is on main.
+A receipt is the paper that says what was bought: a photo or a PDF, kept with an expense. The decisions are on #258. "Receipt" in `src/dev/receipt*` and in the share flows is a payment app's receipt.
+
+**Plain copies** of receipts are only in `no_backup/receipt-copies` (`src/services/receipts/receipt-copies.ts`), each until it is stored or closed again. Each start of the process empties the folder, before JavaScript runs, in one place: `RoseCameraPackage.kt`. It spares one file, the photo the camera was asked for when Android ended Rose: `takeWaitingPhoto()` gives that one, once, and has to be called at each start; after a week it goes with the rest (`Leftovers.kt`). A second place that empties the folder would lose that photo
 
 #### Taking a file in (rose-camera)
 
@@ -250,10 +252,20 @@ What the user keeps with an expense for a warranty or a return: photos and PDFs.
 - **No build has the camera permission.** `takePhoto()` asks the phone's camera app (`ACTION_IMAGE_CAPTURE`), which writes into one file of Rose's through a file provider. Android allows that to an app that does not declare the permission; the module's `app.plugin.js` removes it from every build, whichever library brings it. `hasCamera()` says beforehand whether a camera app is there
 - **`chooseFiles(room)`** opens Android's file picker for images and PDFs. The first ones that fit are taken, `leftOut` counts the others, and nothing is copied yet
 - **`checkFile()`** makes the plain copy of a chosen file and checks that copy: the kind by its first bytes (never by its name or the type another app tells), at most `MAX_RECEIPT_BYTES` by counting, and an image must open. A refusal is a `ReceiptFileError` with a code, and leaves no copy. Rose never reads an address it has a right to of its own (`isReadByRight()` of rose-share). Whether a PDF opens is for the module that draws it
-- **The plain copies** are in `no_backup/receipt-copies`, only until they are stored encrypted. `RoseCameraPackage.kt` empties the folder at each start of the process, with one exception: the photo the camera was asked for when Android ended Rose. `takeWaitingPhoto()` gives that one, once, and has to be called at each start; after a week it goes with the rest (`Leftovers.kt`)
 - **When Android destroys only the window** behind the camera, the `takePhoto()` that was called still resolves to the photo, but its screen is gone
 - **Unit tests in Kotlin**: `./gradlew :rose-camera:testDebugUnitTest` in `android/`, after a prebuild, and not on CI
 - **On a device**: `rosewallet://dev/receipt-files` (`?limit=1` sets the limit to 1 MB, `?room=2` has room for two) and the flows `.maestro/screens/receipt-*.yaml`, with the made-up files of `.maestro/files/receipts`
+
+#### Drawing a PDF (rose-pdf)
+
+`src/services/pdf/pdf-pages.ts`, on the native module `modules/rose-pdf` (Kotlin, Android's own `PdfRenderer`, no library): `openPdf(path)`, `drawPage(id, page, width)`, `closePdf(id)` and `isAvailable()`. The types are in `src/types/pdf.ts`; a spec mocks it with `jest.mock('@/services/pdf/pdf-pages')`, which uses its `__mocks__`.
+
+- **The file belongs to the module** once it is given to `openPdf()`: `closePdf()` deletes it, and so does an open that fails. So only a file in the folder of plain copies is taken, never the user's own or the encrypted one. Read its bytes before you close it
+- **A picture is a JPEG in memory**, on white, with no file: `pageAddress()` makes it an address for an `Image`. Ask for `sharpWidth(dp)`, twice the pixels it is shown with. Above 2,160 pixels of width, 8 million pixels (32 MB) or 16,384 on a side it is drawn smaller (`PageSize.kt`), so read the size from the result
+- **One page at a time**, for all PDFs together. A close lets the page that is being drawn finish, and those that wait throw `CLOSED`
+- **Everything or a `PdfError`**: `NEEDS_PASSWORD`, `DAMAGED`, `NO_SUCH_PAGE`, `CLOSED` or `READ_FAILED`. PDF readers rebuild a file that was cut short and may show what is left, so `hasItsEnd()` (`PdfEnd.kt`) looks for the end before Android gets it. A page that can't be read makes the whole file `DAMAGED`: Android 15 gives it as 0 by 0 and says nothing (`OpenPdfs.kt`). A file that is locked against changes only opens as any other. More than 2,000 pages is `READ_FAILED`
+- **Unit tests in Kotlin** run with `./gradlew :rose-pdf:testDebugUnitTest` in `android/`, after a prebuild, and not on CI
+- **On a device**: `rosewallet://dev/draw-pdf`, with the flows `draw-pdf` and `draw-pdf-copy-left`. The made-up PDFs are in `.maestro/files/receipts`, made by `pnpm receipt-pdfs`, and the pictures their marks stand for in `tools/receipt-pdfs/drawn`
 
 ### Pattern Discovery System
 

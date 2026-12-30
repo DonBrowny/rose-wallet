@@ -29,8 +29,8 @@ class FileChecksTest {
   fun `a photo and a PDF are known by their first bytes, whatever the name says`() {
     assertEquals(FileKind.PHOTO, kindOfFile("rose-receipt-front.jpg"))
     assertEquals(FileKind.PHOTO, kindOfFile("rose-receipt-turned.jpg"))
-    assertEquals(FileKind.PDF, kindOfFile("rose-receipt-invoice.pdf"))
-    assertEquals(FileKind.PDF, kindOfFile("rose-receipt-password.pdf"))
+    assertEquals(FileKind.PDF, kindOfFile("rose-test-two-pages.pdf"))
+    assertEquals(FileKind.PDF, kindOfFile("rose-test-password.pdf"))
     // An image whose name ends in .pdf, and a text whose name does.
     assertEquals(FileKind.PHOTO, kindOfFile("rose-receipt-image.pdf"))
     assertNull(kindOfFile("rose-receipt-neither.pdf"))

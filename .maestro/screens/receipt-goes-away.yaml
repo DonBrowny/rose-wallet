@@ -18,7 +18,7 @@ tags:
 - tapOn:
     id: 'receipt-files-choose-only'
 - runFlow:
-    file: _pick-statement.yaml
+    file: _pick-receipt.yaml
     env: { FILE: rose-receipt-goes-away.jpg }
 - extendedWaitUntil:
     visible: 'Chosen 1, left out 0'
@@ -29,12 +29,29 @@ tags:
 - extendedWaitUntil:
     visible: 'Show roots'
     timeout: 15000
-- tapOn: 'Show roots'
-- tapOn: 'Downloads'
+# The drawer closes by itself when the app is still reading its files: opened again then.
+- repeat:
+    times: 4
+    while:
+      notVisible: 'Files in Downloads'
+    commands:
+      - tapOn:
+          text: 'Show roots'
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - tapOn:
+          text: 'Downloads'
+          optional: true
+      - extendedWaitUntil:
+          visible: 'Files in Downloads'
+          timeout: 4000
+          optional: true
+- assertVisible: 'Files in Downloads'
 - scrollUntilVisible:
     element: 'rose-receipt-goes-away.jpg'
     direction: DOWN
-    timeout: 10000
+    timeout: 40000
 - longPressOn: 'rose-receipt-goes-away.jpg'
 - tapOn: 'Delete'
 - tapOn: 'OK|Delete'
