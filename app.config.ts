@@ -20,7 +20,11 @@ const STORE_BLOCKED_PERMISSIONS = [
 
 /** The permissions removed from the merged manifest of a build made with the given EAS profile. */
 export function blockedPermissions(profile: string | undefined): string[] {
-  return profile && STORE_PROFILES.includes(profile) ? STORE_BLOCKED_PERMISSIONS : []
+  return isStoreBuild(profile) ? STORE_BLOCKED_PERMISSIONS : []
+}
+
+function isStoreBuild(profile: string | undefined): boolean {
+  return profile !== undefined && STORE_PROFILES.includes(profile)
 }
 
 /**
@@ -109,6 +113,8 @@ const config: ExpoConfig = {
     typedRoutes: true,
   },
   extra: {
+    // Whether an expense can have receipts: RECEIPTS_ON in src/utils/receipt/receipts-on.ts. Until #257 no store build does.
+    receipts: !isStoreBuild(process.env.EAS_BUILD_PROFILE),
     router: {},
     eas: {
       projectId: 'c2824237-9f61-452b-b61b-243e51fdbd3d',

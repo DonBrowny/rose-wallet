@@ -53,6 +53,18 @@ function pluginProps(name: string) {
   return plugin[1]
 }
 
+describe('receipts', () => {
+  const isOn = (buildProfile?: string) => loadConfig(buildProfile).extra?.receipts
+
+  it.each(Object.keys(eas.submit))('are off in %s, which goes to the Play Store', (buildProfile) => {
+    expect(isOn(buildProfile)).toBe(false)
+  })
+
+  it.each([undefined, ...Object.keys(eas.build).filter((name) => !(name in eas.submit))])('are on for %s', (name) => {
+    expect(isOn(name)).toBe(true)
+  })
+})
+
 describe('app config', () => {
   it('blocks the internet permission in a beta build', () => {
     expect(loadConfig('beta').android?.blockedPermissions).toContain('android.permission.INTERNET')
