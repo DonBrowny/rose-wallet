@@ -130,6 +130,20 @@ it('goes on after a fling', async () => {
   expect(place().y).toBeLessThan(-110)
 })
 
+it('is not stopped in a fling by a page that has just been drawn', async () => {
+  await renderTable(MANUAL_40.paper)
+  await drag(0, -100, -1500)
+  await screen.rerender(
+    <ReceiptTable
+      pages={pagesOf(MANUAL_40.paper)}
+      accessibilityLabel='Receipt'
+    />
+  )
+  const { y } = place()
+  await wait(200)
+  expect(place().y).toBeLessThan(y - 10)
+})
+
 it('keeps a paper lower than the table in its middle, whatever the finger does', async () => {
   await renderTable(WIDE_TICKET.paper)
   const middle = (480 - 400 / 3) / 2

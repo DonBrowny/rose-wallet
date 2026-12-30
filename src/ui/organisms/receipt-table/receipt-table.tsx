@@ -115,11 +115,15 @@ function Paper({ pages, size, onPagesInView, startPlace, testID }: PaperProps) {
     cancelAnimation(y)
   }
 
-  // The table can change its height while it is open, when the words under it take another line.
+  // The table can change its height while it is open, when the words under it take another line. A page that was drawn
+  // changes nothing here, and must not stop a fling.
   const laidOut = useRef<PaperLayout>(layout)
   useEffect(() => {
-    if (laidOut.current === layout) return
+    const before = laidOut.current
     laidOut.current = layout
+    const isSame =
+      before.width === layout.width && before.height === layout.height && before.paperHeight === layout.paperHeight
+    if (isSame) return
     const place = keptOnTable({ scale: scale.get(), x: x.get(), y: y.get() }, layout)
     scale.set(place.scale)
     x.set(place.x)
