@@ -1,0 +1,20 @@
+# Opens the dev screen keep-receipt for EXPENSE, or looks again when it is open: it has COUNT receipts, and FILES are on
+# the phone, with no plain copy of any.
+appId: com.rosewallet.app
+name: Look at the receipts of an expense
+---
+- openLink: 'rosewallet://dev/keep-receipt?expense=${EXPENSE}'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-look'
+    timeout: 30000
+- tapOn:
+    id: 'keep-receipt-look'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-count'
+      text: 'Receipts: ${COUNT}'
+    timeout: 20000
+- assertVisible:
+    id: 'keep-receipt-files'
+    text: 'Files: ${FILES}, copies: 0, shared: 0'

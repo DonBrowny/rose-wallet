@@ -1,5 +1,6 @@
 import { noBackupDirectory } from '@/services/screenshots/screenshot-folders'
-import { Directory, type File } from 'expo-file-system'
+import { Directory, File } from 'expo-file-system'
+import crypto from 'react-native-quick-crypto'
 
 /**
  * The plain files of receipts, each only until it is stored encrypted or closed again: a photo from the camera, the copy
@@ -17,6 +18,27 @@ export function createReceiptCopy(name: string): File {
   // Outside the app's files and cache, Expo makes a new folder or file only from the folder that is there.
   if (!folder().exists) noBackupDirectory().createDirectory(RECEIPT_COPIES_FOLDER)
   return folder().createFile(name, null)
+}
+
+/** The address of a plain copy that something else will make, under a name that says nothing. No file is there yet. */
+export function newReceiptCopyAddress(): string {
+  return new File(folder(), crypto.randomBytes(16).toString('hex')).uri
+}
+
+/** One that cannot be deleted now goes at the next start. */
+export function deletePlainCopy(address: string): void {
+  try {
+    const file = new File(address)
+    if (file.exists) file.delete()
+  } catch (error) {
+    // Not the error itself: it has the address in it, and a copy that is shared is called after its shop.
+    console.warn('A plain copy of a receipt could not be deleted', (error as Error).name)
+  }
+}
+
+/** Reset: also the photo that waits for takeWaitingPhoto(), which then finds none. */
+export function removeReceiptCopies(): void {
+  if (folder().exists) folder().delete()
 }
 
 /** The names of the copies that are there now. */

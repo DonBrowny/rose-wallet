@@ -1,4 +1,4 @@
-import type { ImageCopy, ImageLine, ImageWord, ReadImage } from '@/types/read-image'
+import type { ImageCopy, ImageLimits, ImageLine, ImageReadErrorCode, ImageWord, ReadImage } from '@/types/read-image'
 import { covering } from '@/utils/screenshot/covering'
 import { requireOptionalNativeModule } from 'expo'
 import { ImageReadError } from './image-read-error'
@@ -6,8 +6,16 @@ import { orderLines } from './order-lines'
 
 interface RoseTextReader {
   readText: (path: string) => Promise<ReadImage>
-  shrinkImage: (path: string, maxWidth: number) => Promise<ImageCopy>
+  shrinkImage: (
+    path: string,
+    maxWidth: number | null,
+    maxPixels: number | null,
+    maxSide: number | null
+  ) => Promise<ImageCopy>
 }
+
+/** Those that say more than READ_FAILED does. */
+const isNamed = (code: string | undefined): code is ImageReadErrorCode => code === 'NOT_AN_IMAGE' || code === 'NO_SPACE'
 
 /** Android only, and only in a build made since #217. */
 function nativeReader(): RoseTextReader | null {
@@ -26,7 +34,7 @@ async function withReader<T>(work: (reader: RoseTextReader) => Promise<T>): Prom
     return await work(reader)
   } catch (error) {
     const { code, message } = error as { code?: string; message?: string }
-    throw new ImageReadError(code === 'NOT_AN_IMAGE' ? code : 'READ_FAILED', message ?? 'The image was not read')
+    throw new ImageReadError(isNamed(code) ? code : 'READ_FAILED', message ?? 'The image was not read')
   }
 }
 
@@ -51,9 +59,10 @@ export async function readText(path: string): Promise<ReadImage> {
 }
 
 /**
- * A JPEG copy of an image, no wider than `maxWidth` pixels, in the app's own storage: move it or delete it. The next
- * start of the app deletes it. An image that is not wider keeps its size. Throws an ImageReadError, as readText does.
+ * A JPEG copy of an image, upright and within `limits`, in the app's own storage: move it or delete it. The next start of
+ * the app deletes it. An image that is within them keeps its size, and a very large one is opened at a smaller size,
+ * never whole. Throws an ImageReadError, as readText does.
  */
-export function shrinkImage(path: string, maxWidth: number): Promise<ImageCopy> {
-  return withReader((reader) => reader.shrinkImage(path, maxWidth))
+export function shrinkImage(path: string, { maxWidth, maxPixels, maxSide }: ImageLimits): Promise<ImageCopy> {
+  return withReader((reader) => reader.shrinkImage(path, maxWidth ?? null, maxPixels ?? null, maxSide ?? null))
 }

@@ -1,0 +1,57 @@
+# What a scan added is undone, and the receipts of its expenses go with them (#254). The seed has seven expenses, so the
+# first ones of the scan are number 8 and 9.
+#
+#   pnpm test:screens receipt-scan-undone
+#
+# seed: sure-spends changes-data
+# sms: sure-spends
+# files: receipts
+appId: com.rosewallet.app
+name: An undone scan takes its receipts along
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'scan-result-title'
+    text: 'Added [\d,]+ · [\d,]+ need you'
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 8, COUNT: 0, FILES: 0 }
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg, SAID: 'kept' }
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 9, COUNT: 0, FILES: 2 }
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-back.jpg, SAID: 'kept' }
+- assertVisible: 'Files: 4, copies: 0, shared: 0'
+
+# The review leads back to the result of a scan.
+- openLink: 'rosewallet://add-expense'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-result-title'
+    timeout: 15000
+- tapOn:
+    id: 'scan-result-undo'
+- runFlow:
+    when:
+      visible: 'Undo all [\d,]+\?'
+    commands:
+      - tapOn:
+          id: 'scan-result-undo-dialog-confirm'
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 15000
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 8, COUNT: 0, FILES: 0 }
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 9, COUNT: 0, FILES: 0 }

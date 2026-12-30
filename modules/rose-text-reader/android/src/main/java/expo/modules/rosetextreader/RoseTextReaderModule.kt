@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -54,9 +55,12 @@ class RoseTextReaderModule : Module() {
       withContext(oneAtATime) { orReject { readText(fileOf(path)) } }
     }
 
-    // A JPEG copy, no wider than maxWidth.
-    AsyncFunction("shrinkImage") Coroutine { path: String, maxWidth: Int ->
-      withContext(oneAtATime) { orReject { shrinkImage(fileOf(path), maxWidth) } }
+    // A JPEG copy within the limits that are given: how wide, how many pixels, and how long its longer side.
+    AsyncFunction("shrinkImage") Coroutine { path: String, maxWidth: Int?, maxPixels: Int?, maxSide: Int? ->
+      val most = Int.MAX_VALUE
+      withContext(oneAtATime) {
+        orReject { shrinkImage(fileOf(path), ImageLimits(maxWidth ?: most, maxPixels ?: most, maxSide ?: most)) }
+      }
     }
 
     // A copy that nobody took, because the app was ended first, would stay for good: a receipt that can be read. On the
@@ -108,13 +112,17 @@ class RoseTextReaderModule : Module() {
 
   private fun copiesFolder() = File(context.noBackupFilesDir, COPIES_FOLDER)
 
-  private fun shrinkImage(file: File, maxWidth: Int): Map<String, Any> {
-    require(maxWidth > 0) { "maxWidth must be above 0" }
-    val image = openImage(file, maxWidth)
+  private fun shrinkImage(file: File, limits: ImageLimits): Map<String, Any> {
+    val image = openImage(file, limits)
     val copy = File(copiesFolder().apply { mkdirs() }, "${UUID.randomUUID()}.jpg")
     try {
-      val isWritten = copy.outputStream().use { image.bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-      check(isWritten) { "The copy was not written" }
+      val isWritten = try {
+        // It hides why a write failed, and says no.
+        copy.outputStream().use { image.bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+      } catch (e: IOException) {
+        throw CopyNotWrittenException(e)
+      }
+      if (!isWritten) throw CopyNotWrittenException()
       return mapOf("path" to copy.path, "width" to image.bitmap.width, "height" to image.bitmap.height)
     } catch (e: Throwable) {
       copy.delete()
@@ -124,6 +132,9 @@ class RoseTextReaderModule : Module() {
     }
   }
 }
+
+/** The image was read, and the app's own file could not be written: a phone with no room. */
+private class CopyNotWrittenException(cause: Throwable? = null) : Exception("The copy was not written", cause)
 
 /** A text, where it is and how sure ML Kit is of it: 0 is how ML Kit says that it does not know. */
 private fun part(text: String, box: Map<String, Int>, confidence: Float): Map<String, Any> {
@@ -156,6 +167,8 @@ private inline fun <T> orReject(work: () -> T): T =
     throw e
   } catch (e: NotAnImageException) {
     throw CodedException("NOT_AN_IMAGE", e.message, e)
+  } catch (e: CopyNotWrittenException) {
+    throw CodedException("NO_SPACE", e.message, e)
   } catch (e: Throwable) {
     throw CodedException("READ_FAILED", "The image was not read: ${e.message}", e)
   }

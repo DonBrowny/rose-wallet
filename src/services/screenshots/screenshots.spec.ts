@@ -101,7 +101,7 @@ describe('keepScreenshot', () => {
     expect(stored.subarray(0, 3).equals(JPEG.subarray(0, 3))).toBe(false)
     expect(stored.includes(WORDS)).toBe(false)
     expect(stored.includes('Meenakshi')).toBe(false)
-    expect(shrinkImage).toHaveBeenCalledWith('file:///shared.png', 1080)
+    expect(shrinkImage).toHaveBeenCalledWith('file:///shared.png', { maxWidth: 1080 })
   })
 
   it('gives back the image and what was read in it', async () => {

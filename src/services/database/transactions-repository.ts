@@ -1,6 +1,7 @@
 import {
   categories,
   merchants,
+  receipts,
   scanLinks,
   SMS_MATCH_STATUS,
   smsMessages,
@@ -21,6 +22,7 @@ import type {
   UpdateTransactionInput,
 } from '@/types/expense'
 import { FilterOptions } from '@/types/filters'
+import type { ExpenseWithReceipts } from '@/types/receipt'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
@@ -410,6 +412,24 @@ export async function fetchExpensesByMonth(db: AppDb, year: number, month: numbe
     .orderBy(desc(transactions.occurredAt), desc(transactions.id))
 
   return result.map(toExpense)
+}
+
+/** Every expense that has a receipt and is not deleted, whatever its age, the latest first. No file is read for it. */
+export async function fetchExpensesWithReceipts(db: AppDb): Promise<ExpenseWithReceipts[]> {
+  const counts = db
+    .select({ transactionId: receipts.transactionId, count: count().as('receipt_count') })
+    .from(receipts)
+    .groupBy(receipts.transactionId)
+    .as('receipt_counts')
+  const rows = await db
+    .select({ ...listColumns, receiptCount: counts.count })
+    .from(transactions)
+    .innerJoin(counts, eq(counts.transactionId, transactions.id))
+    .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
+    .leftJoin(categories, eq(transactions.categoryId, categories.id))
+    .where(isNull(transactions.deletedAt))
+    .orderBy(desc(transactions.occurredAt), desc(transactions.id))
+  return rows.map((row) => ({ ...toExpense(row), receiptCount: row.receiptCount }))
 }
 
 export async function getExpenseStats(db: AppDb, options?: FilterOptions): Promise<ExpenseMonthStats> {

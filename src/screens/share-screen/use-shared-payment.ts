@@ -3,6 +3,7 @@ import { KNOWN_MERCHANTS_QUERY_KEY } from '@/hooks/use-known-merchants'
 import { loadPickerCategories, useCreatePickerCategory } from '@/hooks/use-picker-categories'
 import { SMS_TRANSACTIONS_QUERY_KEY } from '@/hooks/use-sms-transactions'
 import { getDrizzleDb } from '@/services/database/db'
+import { removeFilesOfGone } from '@/services/kept-files/kept-files'
 import { startErrorReason } from '@/services/migrations/start-error-reason'
 import { findRecorded, isSameRecorded } from '@/services/shared-payment/find-recorded'
 import {
@@ -448,6 +449,8 @@ export function useSharedPayment(options: SharedPaymentOptions) {
       await run(async () => {
         const saved = view.kind === 'added' || view.kind === 'already-in-rose' ? view.saved : null
         if (saved) await undoSharedPayment(getDrizzleDb(), saved)
+        // The user may have put a receipt with the expense meanwhile, on its page in Rose.
+        await removeFilesOfGone(getDrizzleDb())
         if (saved?.rememberedName) refreshAfterNames()
         else refreshRose()
         isDone = true

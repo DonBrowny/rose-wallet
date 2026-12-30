@@ -1,0 +1,46 @@
+# An import is undone, and the receipt of one of its expenses goes with it (#254). The receipt of an expense that the
+# import did not bring stays.
+#
+#   pnpm test:screens receipt-import-undone
+#
+# seed: statements changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: An undone import takes its receipts along
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 7, COUNT: 0, FILES: 0 }
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg, SAID: 'kept' }
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 1, COUNT: 0, FILES: 2 }
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-test-two-pages.pdf, SAID: 'kept' }
+- assertVisible: 'Files: 4, copies: 0, shared: 0'
+
+- openLink: 'rosewallet:///settings'
+- tapOn:
+    id: 'settings-past-imports'
+- tapOn:
+    id: 'imports-card-1-undo'
+- tapOn:
+    id: 'imports-undo-dialog-confirm'
+- extendedWaitUntil:
+    notVisible:
+      id: 'imports-card-1'
+    timeout: 10000
+
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 1, COUNT: 0, FILES: 2 }
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 7, COUNT: 1, FILES: 2 }
