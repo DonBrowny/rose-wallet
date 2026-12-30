@@ -31,7 +31,7 @@ export function addReceipts(
   db: AppDb,
   expenseId: number,
   files: readonly IncomingFile[],
-  onResult: (result: KeepReceiptResult) => void
+  onResult: (result: KeepReceiptResult) => void | Promise<void>
 ): Promise<KeepReceiptResult[]> {
   return Promise.all(
     files.map(async (file) => {
@@ -39,7 +39,7 @@ export function addReceipts(
         expenseId,
         inTurn(() => keepReceipts(db, expenseId, [file], { maxBytes }))
       )
-      onResult(result)
+      await onResult(result)
       return result
     })
   )

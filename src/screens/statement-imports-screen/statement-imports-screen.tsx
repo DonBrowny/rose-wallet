@@ -1,5 +1,6 @@
 import type { StatementImport } from '@/db/schema'
-import { countReceiptsToLose, useStatementImports, useUndoStatementImport } from '@/hooks/use-statement-imports'
+import { countReceiptsToLose } from '@/hooks/use-expense-receipts'
+import { useStatementImports, useUndoStatementImport } from '@/hooks/use-statement-imports'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { PastImportsView } from '@/ui/organisms/past-imports-view/past-imports-view'
 import { useRouter } from 'expo-router'

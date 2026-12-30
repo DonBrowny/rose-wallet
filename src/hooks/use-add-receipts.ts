@@ -6,6 +6,7 @@ import { deletePlainCopy } from '@/services/receipts/receipt-copies'
 import { takePhoto, takeWaitingPhoto } from '@/services/receipts/take-photo'
 import type { KeptReceipt } from '@/types/receipt'
 import type { IncomingFile } from '@/types/receipt-file'
+import type { KeepReceiptResult } from '@/types/receipt-store'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { queueToast, showToast, type ToastRequest } from '@/ui/molecules/toast/toast-host'
 import { expenseTitle } from '@/utils/expense/expense-title'
@@ -24,6 +25,12 @@ import {
   useAddingReceipts,
 } from './use-expense-receipts'
 import { useIsScreenFocused } from './use-is-screen-focused'
+
+/**
+ * What became of the files of one choice is told together, but the first of it no later than this: a cloud file can take
+ * minutes, and the reason why another one was refused must not wait for it.
+ */
+export const TOLD_WITHIN = 3000
 
 /**
  * Takes a photo or chooses files, and keeps them with an expense. `kept` is how many receipts it has. Each file has its
@@ -50,8 +57,30 @@ export function useAddReceipts(expenseId: number, kept: number) {
   }, [isFocused])
 
   async function add(files: readonly IncomingFile[], leftOut = 0, room = files.length) {
-    const results = await store(queryClient, expenseId, files)
-    const toasts: ToastRequest[] = receiptProblems(results, { leftOut, room }).map(receiptProblemToast)
+    let isLeftOutTold = leftOut === 0
+    let results: KeepReceiptResult[] = []
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tellSoon = () => {
+      timer ??= setTimeout(tellNow, TOLD_WITHIN)
+    }
+    function tellNow() {
+      clearTimeout(timer)
+      timer = undefined
+      tell(results, { leftOut: isLeftOutTold ? 0 : leftOut, room })
+      results = []
+      isLeftOutTold = true
+    }
+
+    if (!isLeftOutTold) tellSoon()
+    await store(queryClient, expenseId, files, (result) => {
+      results.push(result)
+      tellSoon()
+    })
+    tellNow()
+  }
+
+  function tell(results: readonly KeepReceiptResult[], chosen: { leftOut: number; room: number }) {
+    const toasts: ToastRequest[] = receiptProblems(results, chosen).map(receiptProblemToast)
     const added = keptCount(results)
     if (added > 0 && isInFront.current) {
       // One announcement: TalkBack would break off the first of two.
@@ -96,9 +125,17 @@ export function useAddReceipts(expenseId: number, kept: number) {
   }
 }
 
-function store(queryClient: QueryClient, expenseId: number, files: readonly IncomingFile[]) {
+function store(
+  queryClient: QueryClient,
+  expenseId: number,
+  files: readonly IncomingFile[],
+  onShown?: (result: KeepReceiptResult) => void
+) {
   changeAddingReceipts(expenseId, files.length)
-  return addReceipts(getDrizzleDb(), expenseId, files, (result) => showAddedReceipt(queryClient, expenseId, result))
+  return addReceipts(getDrizzleDb(), expenseId, files, async (result) => {
+    await showAddedReceipt(queryClient, expenseId, result)
+    onShown?.(result)
+  })
 }
 
 /**

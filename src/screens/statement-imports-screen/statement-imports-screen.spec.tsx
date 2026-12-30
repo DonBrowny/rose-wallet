@@ -1,8 +1,10 @@
 import type { StatementImport } from '@/db/schema'
 import { IMPORTS } from '@/gallery/sample-imports'
+import { changeAddingReceipts } from '@/hooks/use-expense-receipts'
 import { SMS_TRANSACTIONS_QUERY_KEY } from '@/hooks/use-sms-transactions'
 import { countReceiptsOfImport } from '@/services/database/receipts-repository'
 import { getStatementImports } from '@/services/database/statement-imports-repository'
+import { fetchIdsOfImport } from '@/services/database/transactions-repository'
 import { removeFilesOfGone } from '@/services/kept-files/kept-files'
 import { undoStatementImport } from '@/services/statement-import/undo-statement-import'
 import { settle } from '@/test-utils/settle'
@@ -18,6 +20,7 @@ jest.mock('expo-router', () => ({ useRouter: () => mockRouter }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => 'db' }))
 jest.mock('@/services/database/statement-imports-repository', () => ({ getStatementImports: jest.fn() }))
 jest.mock('@/services/database/receipts-repository', () => ({ countReceiptsOfImport: jest.fn() }))
+jest.mock('@/services/database/transactions-repository', () => ({ fetchIdsOfImport: jest.fn(async () => []) }))
 let mockIsOn = true
 jest.mock('@/utils/receipt/receipts-on', () => ({
   get RECEIPTS_ON() {
@@ -75,6 +78,19 @@ describe('StatementImportsScreen', () => {
     await press('Undo import of HDFC-savings-Dec-2026.xlsx')
     expect(screen.getByText(/ The 2 receipts kept with them are deleted too\.$/)).toBeTruthy()
     expect(countReceiptsOfImport).toHaveBeenCalledWith('db', 3)
+  })
+
+  it('counts a receipt that is still being stored, of the expenses it added only', async () => {
+    jest.mocked(countReceiptsOfImport).mockResolvedValue(1)
+    jest.mocked(fetchIdsOfImport).mockResolvedValue([7])
+    changeAddingReceipts(7, 2)
+    changeAddingReceipts(8, 1)
+    await renderScreen()
+    await press('Undo import of HDFC-savings-Dec-2026.xlsx')
+    expect(fetchIdsOfImport).toHaveBeenCalledWith('db', 3, [7, 8])
+    expect(screen.getByText(/ The 3 receipts kept with them are deleted too\.$/)).toBeTruthy()
+    changeAddingReceipts(7, -2)
+    changeAddingReceipts(8, -1)
   })
 
   it('asks nothing, and undoes nothing, when they can’t be counted', async () => {

@@ -365,6 +365,22 @@ export async function fetchScanAdditions(db: AppDb, scanAt: Date): Promise<Expen
   return rows.map(toExpense)
 }
 
+/** Those of `ids` that this statement import added. */
+export async function fetchIdsOfImport(db: AppDb, importId: number, ids: readonly number[]): Promise<number[]> {
+  if (ids.length === 0) return []
+  const rows = await db
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.source, TRANSACTION_SOURCE.Statement),
+        eq(transactions.sourceId, importId),
+        inArray(transactions.id, [...ids])
+      )
+    )
+  return rows.map(({ id }) => id)
+}
+
 /** The messages that scan linked to a transaction Rose already had, without those of one that was deleted since. */
 export async function fetchScanLinks(db: AppDb, scanAt: Date): Promise<ScanLink[]> {
   return db

@@ -12,6 +12,7 @@ import {
   deleteTransaction,
   fetchExpenseById,
   fetchExpensesWithReceipts,
+  fetchIdsOfImport,
   restoreTransaction,
   takeBackSpends,
 } from '@/services/database/transactions-repository'
@@ -873,6 +874,8 @@ describe('how many there are', () => {
     await local.db.update(transactions).set({ source: 'sms', sourceId: 7 }).where(eq(transactions.id, 4))
     expect(await countReceiptsOfImport(local.db, 7)).toBe(1)
     expect(await countReceiptsOfImport(local.db, 8)).toBe(0)
+    expect(await fetchIdsOfImport(local.db, 7, [1, 3, 4])).toEqual([3])
+    expect(await fetchIdsOfImport(local.db, 7, [])).toEqual([])
   })
 
   it('and which expenses have any, the latest first, whatever their age, without the deleted ones', async () => {

@@ -1,6 +1,7 @@
 import { PATTERN_STATUS } from '@/db/schema'
 import { useGetAllCategories } from '@/hooks/use-categories'
 import { useCategoryUsage } from '@/hooks/use-category-usage'
+import { useReceiptsToLose } from '@/hooks/use-expense-receipts'
 import { useKnownMerchants } from '@/hooks/use-known-merchants'
 import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
@@ -76,6 +77,7 @@ export function SmsReviewScreen() {
   const undoToast = useRef<number | undefined>(undefined)
 
   const { added, linked, receiptCounts } = additions.data ?? NO_ADDITIONS
+  const receiptsToLose = useReceiptsToLose(receiptCounts)
   const linkedSmsIds = linked.map(({ smsId }) => smsId)
   // Two messages can be of one payment.
   const alreadyInRose = new Set(linked.map(({ transactionId }) => transactionId)).size
@@ -309,7 +311,7 @@ export function SmsReviewScreen() {
       <ScanResultView
         added={added}
         alreadyInRose={alreadyInRose}
-        receiptCounts={receiptCounts}
+        receiptCounts={receiptsToLose}
         waiting={queue.length}
         now={now}
         onOpenExpense={(id) => router.push({ pathname: '/(shared)/expense/[id]', params: { id } })}

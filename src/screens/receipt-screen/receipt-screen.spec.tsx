@@ -1,9 +1,11 @@
 import { EXPENSE_RECEIPTS_QUERY_KEY } from '@/hooks/use-expense-receipts'
+import { TOLD_WITHIN } from '@/hooks/use-add-receipts'
 import { TAP_PAUSE } from '@/hooks/use-tap-pause'
 import { ExpenseDetailScreen } from '@/screens/expense-detail-screen/expense-detail-screen'
 import { deleteTransaction, fetchExpenseDetail } from '@/services/database/transactions-repository'
 import { removeFilesOfDeleted } from '@/services/kept-files/kept-files'
 import { closePdf, drawPage } from '@/services/pdf/pdf-pages'
+import { NEXT_FILE_AFTER } from '@/services/receipts/add-receipts'
 import { chooseFiles } from '@/services/receipts/choose-files'
 import { ReceiptFileError } from '@/services/receipts/receipt-file-error'
 import {
@@ -402,6 +404,66 @@ describe('adding on Expense detail', () => {
     expect(previews()).toEqual(['Receipt, photo'])
   })
 
+  it('shows a receipt that is stored while the expense is read for the first time', async () => {
+    isHeld = () => true
+    await openExpense()
+    await addFiles(['a.jpg'])
+    await act(() => router.back())
+    await settle()
+    // This read finds the rows before the file is stored, and is busy with the small pictures after it.
+    let endRead = () => {}
+    jest.mocked(fetchReceipts).mockImplementationOnce(() => new Promise((resolve) => (endRead = () => resolve([]))))
+    await testRouter.push('/expense/5')
+    await settle()
+    held['a.jpg']()
+    await settle()
+    endRead()
+    await settle()
+
+    expect(previews()).toEqual(['Receipt, photo'])
+    expect(screen.queryByLabelText(/^Keeping/)).toBeNull()
+  })
+
+  it('says why a file is refused without waiting for a slow one that was chosen with it', async () => {
+    isHeld = (name) => name === 'cloud.jpg'
+    refusals = { 'locked.pdf': 'locked', 'locked-too.pdf': 'locked' }
+    await openExpense()
+    await addFiles(['cloud.jpg', 'a.jpg', 'locked.pdf', 'locked-too.pdf'])
+    // The next file starts once the slow one has held them up long enough.
+    await settle(NEXT_FILE_AFTER)
+    expect(announce).not.toHaveBeenCalled()
+    await settle(TOLD_WITHIN)
+
+    // What is known together is told together.
+    const refused = '2 PDFs need a password, so Rose can’t keep them.'
+    expect(announce.mock.calls).toEqual([[`1 receipt added. 1 of 5. ${refused}`]])
+    expect(screen.getByLabelText(refused)).toBeOnTheScreen()
+    expect(screen.getByLabelText('Keeping 1 receipt')).toBeOnTheScreen()
+
+    await settle(4100)
+    held['cloud.jpg']()
+    await settle()
+    expect(announce).toHaveBeenLastCalledWith('1 receipt added. 2 of 5.')
+    // And nothing of it twice.
+    expect(screen.queryByTestId('toast')).toBeNull()
+  })
+
+  it('says that more were chosen than fit, once, also while a slow file is waited for', async () => {
+    isHeld = () => true
+    kept = [1, 2, 3].map((id) => receipt(id))
+    await openExpense()
+    await addFiles(['cloud.jpg', 'a.jpg'], 1)
+    await settle(TOLD_WITHIN)
+    expect(screen.getByLabelText('Only 2 more fit, so Rose looked at the first 2.')).toBeOnTheScreen()
+
+    await settle(NEXT_FILE_AFTER)
+    held['a.jpg']()
+    held['cloud.jpg']()
+    await settle()
+    expect(previews()).toHaveLength(5)
+    expect(screen.queryByTestId('toast')).toBeNull()
+  })
+
   it('ignores a tap on Add right after its place has moved, but not with TalkBack', async () => {
     const isSheetOpen = () => screen.queryByText('Up to 50 MB each') !== null
     refusals = { 'a.jpg': 'locked' }
@@ -429,7 +491,8 @@ describe('adding on Expense detail', () => {
     await openExpense()
     await addFiles(['late.jpg'])
     await press('Delete expense')
-    expect(screen.getByText(/, and its 2 receipts are deleted with it\.$/)).toBeOnTheScreen()
+    // With the one that is still being stored: it goes too.
+    expect(screen.getByText(/, and its 3 receipts are deleted with it\.$/)).toBeOnTheScreen()
     await press('Delete')
     await act(() => hideToast())
     await settle()
