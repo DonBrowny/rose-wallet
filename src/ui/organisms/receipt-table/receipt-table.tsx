@@ -194,12 +194,16 @@ function Paper({ pages, size, onPagesInView, startPlace, testID }: PaperProps) {
     })
     .withTestId(`${testID}-double-tap`)
 
+  // A drag or a pinch that starts ends a double tap: else two quick flicks are one, because the library sets a tap no limit
+  // on how far the finger goes. A finger that only shifts a little starts no drag (Android's touch slop).
+  const gestures = Gesture.Race(Gesture.Simultaneous(pinch, pan), doubleTap)
+
   const placeStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: scale.get() }],
   }))
 
   return (
-    <GestureDetector gesture={Gesture.Simultaneous(pinch, pan, doubleTap)}>
+    <GestureDetector gesture={gestures}>
       <View style={styles.touch}>
         <Animated.View
           testID={`${testID}-paper`}

@@ -3,7 +3,7 @@ import { talkBackStops } from '@/test-utils/talkback'
 import type { ReceiptPaper } from '@/types/receipt'
 import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { GestureHandlerRootView, State } from 'react-native-gesture-handler'
+import { GestureHandlerRootView, State, type GestureType } from 'react-native-gesture-handler'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 import { getAnimatedStyle } from 'react-native-reanimated'
 import { ReceiptTable, type ReceiptTableProps } from './receipt-table'
@@ -105,6 +105,17 @@ it('follows a pinch up to 4 times, and not below its own size', async () => {
   expect(place().scale).toBe(4)
   await pinch(0.05)
   expect(place()).toMatchObject({ scale: 1, x: 0 })
+})
+
+// Jest runs each gesture alone. What one does to another is decided by Android, from these relations.
+it('lets a drag or a pinch end a double tap, so that two quick flicks do not zoom', async () => {
+  await renderTable(FRONT.paper)
+  const gesture = (name: string) => getByGestureTestId(`receipt-table-${name}`) as GestureType
+  const runsBeside = (name: string) => gesture(name).config.simultaneousWith
+
+  expect(runsBeside('double-tap')).toEqual([])
+  expect(runsBeside('pan')).toEqual([gesture('pinch')])
+  expect(runsBeside('pinch')).toEqual([gesture('pan')])
 })
 
 it('moves with a finger, to its end and no further', async () => {
