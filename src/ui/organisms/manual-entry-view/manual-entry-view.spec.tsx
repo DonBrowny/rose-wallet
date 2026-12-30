@@ -27,6 +27,7 @@ const {
   Saving,
   SaveFailed,
   SavingReceipts,
+  SavingWaits,
   AddReceipt,
   WithReceipts,
   FiveReceiptsNarrow,
@@ -254,9 +255,13 @@ describe('ManualEntryView', () => {
     expect(scrollToEnd).toHaveBeenCalledTimes(2)
   })
 
-  it('says on Save that it waits for a receipt', async () => {
+  it('lies under a layer while a save takes a while, which says what it waits for', async () => {
     await render(<SavingReceipts />)
-    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+    expect(talkBackStops(screen.container).map(({ name }) => name)).toEqual(['Saving your expense'])
+    expect(screen.getByText('Saving…', { includeHiddenElements: true })).toBeTruthy()
+
+    await screen.rerender(<SavingWaits />)
+    expect(screen.getByLabelText('Saving your expense. Waiting for a receipt to arrive')).toBeTruthy()
   })
 
   it('never lets the scroll shrink to nothing, where Android would take the focus from the name', async () => {
@@ -332,11 +337,12 @@ describe('ManualEntryView', () => {
     ['Saving', Saving, '₹480'],
     ['SaveFailed', SaveFailed, '₹480'],
     ['SavingReceipts', SavingReceipts, '₹5,539'],
+    ['SavingWaits', SavingWaits, '₹5,539'],
     ['FiveReceiptsNarrow', FiveReceiptsNarrow, '₹5,539'],
     ['SmallWithReceipts', SmallWithReceipts, '₹5,539'],
     ['NamingWithReceipts', NamingWithReceipts, '₹5,539'],
   ])('renders the %s story', async (_, Story, amount) => {
     await render(<Story />)
-    expect(screen.getByLabelText(`Amount, ${amount}`)).toBeTruthy()
+    expect(screen.getByLabelText(`Amount, ${amount}`, { includeHiddenElements: true })).toBeTruthy()
   })
 })

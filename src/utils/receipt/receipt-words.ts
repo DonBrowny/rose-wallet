@@ -49,6 +49,11 @@ export function keepingReceiptsLabel(count: number): string {
   return `Keeping ${receiptCountLabel(count)}`
 }
 
+/** Under "Saving your expense…", while a cloud app still fetches a file. */
+export function waitingForReceiptsNote(count: number): string {
+  return `Waiting for ${count === 1 ? 'a receipt' : `${count} receipts`} to arrive`
+}
+
 /** Which receipt of an expense, from 0. */
 export interface ReceiptPosition {
   index: number

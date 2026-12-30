@@ -3,6 +3,8 @@ import { useIsKeyboardShown } from '@/hooks/use-is-keyboard-shown'
 import { useNow } from '@/hooks/use-now'
 import { useReceiptAddSheet } from '@/hooks/use-receipt-add-sheet'
 import { useReceiptDrafts } from '@/hooks/use-receipt-drafts'
+import { useSavingOverlay } from '@/hooks/use-saving-overlay'
+import { receiptToasts } from '@/hooks/tell-receipts'
 import { useSaveTypedExpense } from '@/hooks/use-save-typed-expense'
 import { useTapPause } from '@/hooks/use-tap-pause'
 import type { TypedExpense } from '@/services/transaction-ingest/save-typed-expense'
@@ -17,10 +19,10 @@ import { UNCATEGORIZED_LOOK } from '@/utils/category/category-look'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import { typeAmount } from '@/utils/expense/type-amount'
 import {
-  receiptProblemToast,
   receiptsJoinedMessage,
   receiptsNotKept,
   receiptsThatFit,
+  waitingForReceiptsNote,
 } from '@/utils/receipt/receipt-words'
 import { RECEIPTS_ON } from '@/utils/receipt/receipts-on'
 import { useRouter } from 'expo-router'
@@ -63,11 +65,12 @@ export function ManualEntryScreen() {
   // Each receipt that comes or goes moves the crosses and the place to add.
   const canTapReceipts = useTapPause(`${drafts.receipts.map(({ id }) => id).join()}+${drafts.adding}`)
   const [question, setQuestion] = useState<OpenQuestion | null>(null)
-  const saveExpense = useSaveTypedExpense(drafts.form, {
+  const [overlay, overlayControl] = useSavingOverlay()
+  const saveExpense = useSaveTypedExpense(drafts.form, overlayControl, {
     onSuccess: (outcome) => {
       if (outcome.status !== 'ask') showToast({ message: savedMessage(outcome) })
-      if (outcome.status === 'saved' && outcome.leftOver > 0) {
-        queueToast(receiptProblemToast({ kind: 'no-room', count: outcome.leftOver }))
+      if (outcome.status === 'saved' || outcome.status === 'joined') {
+        receiptToasts(outcome.refused, { leftOut: 0, room: outcome.refused.length }, null).forEach(queueToast)
       }
       drafts.tellHeldBack()
     },
@@ -94,6 +97,8 @@ export function ManualEntryScreen() {
   function answer(isSame: boolean) {
     if (!question || !drafts.startSaving()) return
     const { expense, recorded } = question
+    // What comes now can take a while, and the form shows it.
+    setQuestion(null)
     send(expense, { recorded, isSame })
   }
 
@@ -104,7 +109,6 @@ export function ManualEntryScreen() {
       {
         onSuccess: (outcome) => {
           if (outcome.status === 'ask') return setQuestion({ expense, ...outcome })
-          setQuestion(null)
           router.dismissTo('/')
         },
       }
@@ -149,7 +153,9 @@ export function ManualEntryScreen() {
         }
         isKeyboardShown={isKeyboardShown}
         isSaving={isSaving}
-        isWaitingForReceipts={saveExpense.isPending && drafts.adding > 0}
+        savingOverlay={
+          overlay && { note: overlay.waitingFor > 0 ? waitingForReceiptsNote(overlay.waitingFor) : undefined }
+        }
         onBack={() => router.back()}
         onSave={save}
       />

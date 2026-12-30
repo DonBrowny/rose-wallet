@@ -8,6 +8,9 @@ const FOOTER_PADDING_BOTTOM = 18
 export const NAME_ROOM = 16
 
 export const styles = StyleSheet.create((theme, rt) => ({
+  root: {
+    flex: 1,
+  },
   container: {
     flex: 1,
     paddingTop: rt.insets.top,

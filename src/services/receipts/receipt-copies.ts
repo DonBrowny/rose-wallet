@@ -4,7 +4,7 @@ import crypto from 'react-native-quick-crypto'
 
 /**
  * The plain files of receipts, each only until it is stored encrypted or closed again: a photo from the camera, the copy
- * of a chosen file, and a PDF that is drawn from. Android's backup leaves the folder out, and each start of the app
+ * of a chosen file, and a PDF that is drawn from. Those of New expense wait here until Save (receipt-drafts.ts). Android's backup leaves the folder out, and each start of the app
  * empties it, before JavaScript runs: RoseCameraPackage.kt. It spares a photo that waits for takeWaitingPhoto().
  */
 export const RECEIPT_COPIES_FOLDER = 'receipt-copies'
@@ -23,6 +23,13 @@ export function createReceiptCopy(name: string): File {
 /** The address of a plain copy that something else will make, under a name that says nothing. No file is there yet. */
 export function newReceiptCopyAddress(): string {
   return new File(folder(), crypto.randomBytes(16).toString('hex')).uri
+}
+
+/** Gives a plain copy another name in the folder, and resolves to its new address. The bytes stay where they are. */
+export function renamePlainCopy(address: string, name: string): string {
+  const file = new File(address)
+  file.rename(name)
+  return file.uri
 }
 
 /** One that cannot be deleted now goes at the next start. */
