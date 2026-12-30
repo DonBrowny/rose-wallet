@@ -47,6 +47,16 @@ export const styles = StyleSheet.create((theme, rt) => ({
   label: {
     marginBottom: LABEL_GAP,
   },
+  // With words at the end of its line.
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: theme.spacing.xs,
+  },
+  // It takes the rest of the line: a long one goes on to the next.
+  labelText: {
+    flex: 1,
+  },
   title: {
     marginBottom: TITLE_GAP,
   },

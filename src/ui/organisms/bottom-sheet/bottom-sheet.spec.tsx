@@ -126,6 +126,13 @@ describe('BottomSheet', () => {
       expect(focusedTexts()).toEqual(['August budget'])
     })
 
+    it('stays on the label when there are words at the end of its line', async () => {
+      await renderSheet({ label: 'Add a receipt', labelEnd: 'Up to 50 MB each' })
+
+      expect(screen.getByText('Up to 50 MB each')).toBeTruthy()
+      expect(focusedTexts()).toEqual(['Add a receipt'])
+    })
+
     it('moves to the title when there is no label', async () => {
       await renderSheet({ title: 'Move to a category' })
 

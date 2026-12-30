@@ -69,13 +69,20 @@ const texts = FOLDERS.flatMap((folder) => sourceFiles(path.join(__dirname, folde
 // `/(shared)/patterns` and test IDs do not.
 const isRead = ({ text, inJsx }: FoundText) => inJsx || (!text.startsWith('/') && /\s|^[A-Z]/.test(text))
 
-const NEVER = /\brosie\b|\bpatterns?\b|\bpdf\b|\bmessage cop(y|ies)\b|^scan messages$/i
+/** The files of receipts, which can be PDFs. A bank statement never is one (WORDING_CHANGES.md), so no other file says it. */
+const RECEIPT_FILE = /(^|\/)receipts?(-[a-z-]+)?[/.]/
+const PDF = /\bpdfs?\b/gi
+
+const NEVER = /\brosie\b|\bpatterns?\b|\bpdfs?\b|\bmessage cop(y|ies)\b|^scan messages$/i
+
+function isWrong(found: FoundText & { name: string }): boolean {
+  const text = RECEIPT_FILE.test(found.name) ? found.text.replace(PDF, '') : found.text
+  return isRead(found) && NEVER.test(text)
+}
 
 describe('the wording of the app', () => {
   it('says Rose, message formats, Excel or CSV, and Scan SMS on its button', () => {
-    const wrong = texts.filter(
-      (found) => isRead(found) && NEVER.test(found.text) && !INTERNAL.some((file) => file.test(found.name))
-    )
+    const wrong = texts.filter((found) => isWrong(found) && !INTERNAL.some((file) => file.test(found.name)))
 
     expect(wrong).toEqual([])
   })
@@ -99,7 +106,7 @@ describe('the wording of the app', () => {
     'Teach Rose to read one',
     'This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.',
     'Review … message formats',
-    'Delete this expense of ₹……? It comes off your totals straight away.',
+    'Delete this expense of ₹……? It comes off your totals straight away….',
     'Paid by UPI?',
     'Tap Share on the payment in your UPI app, then pick Rose Wallet.',
     'Reads payment screenshots you share',
@@ -107,6 +114,24 @@ describe('the wording of the app', () => {
     'read on this phone, left out of Android’s backup, and deleted with their expense',
     'Kept encrypted on this phone. It goes when you delete the expense, and a CSV export leaves it out.',
     'Scan SMS',
+    ', and its receipt is deleted with it',
+    ', and its … receipts are deleted with it',
+    'Add a receipt',
+    'Up to … MB each',
+    'Take a photo',
+    'Choose files',
+    'Stays on this phone.',
+    'Rose sees only what you pick, and keeps it encrypted with the expense.',
+    'Kept encrypted on this phone. Five is the most.',
+    'Kept encrypted on this phone only. Share it to keep a copy.',
+    'Remove this receipt?',
+    'The ₹… expense stays. The receipt is deleted from Rose and can’t be brought back.',
+    'Rose can’t show this receipt right now.',
+    'Receipt taken off',
+    'None yet · add one from an expense',
+    'Receipts are kept encrypted on this phone only. Android’s backup leaves them out, so a new phone won’t have them.',
+    'Open an expense and tap Add a receipt to keep it for a warranty, a return or a claim.',
+    'Rose keeps images and PDFs. That file is neither.',
     'Rose reads your bank messages on this phone, only when you ask.',
     'Light',
     'Dark',
@@ -127,6 +152,23 @@ describe('the wording of the app', () => {
 
     expect(found.length).toBeGreaterThan(2)
     expect(found.filter((text) => !/payment screenshots/.test(text))).toEqual([])
+  })
+
+  it.each([
+    ['ui/organisms/receipt-view/receipt-view.tsx', 'PDF · page 1', false],
+    ['ui/organisms/receipts-view/receipts-view.tsx', 'Images and PDFs', false],
+    ['utils/receipt/receipt-words.ts', 'Rose keeps images and PDFs.', false],
+    // The rest of the rule holds there too, and the word is forbidden everywhere else.
+    ['utils/receipt/receipt-words.ts', 'A PDF of 2 patterns', true],
+    ['ui/organisms/import-statement-view/import-statement-view.tsx', 'Choose a PDF or CSV file', true],
+    ['ui/organisms/expense-detail-view/expense-detail-view.tsx', 'Images and PDFs', true],
+    ['utils/screenshot/read-receipts.ts', 'Images and PDFs', true],
+  ])('in %s, for “%s”: wrong is %s', (name, text, wrong) => {
+    expect(isWrong({ name, text, inJsx: false })).toBe(wrong)
+  })
+
+  it('says nothing of an upload: a receipt stays on the phone', () => {
+    expect(texts.filter((found) => isRead(found) && /\bupload/i.test(found.text))).toEqual([])
   })
 
   it.each([

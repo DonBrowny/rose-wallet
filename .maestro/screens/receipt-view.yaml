@@ -1,0 +1,158 @@
+# Screen test of one receipt, opened (#251), on its stories. Maestro has no pinch: Jest has it.
+# - On a PDF whose two pages are on the table together, a double tap on the second one zooms in: the line then names
+#   that page. A drag brings the first one, and a double tap puts the paper back. Two quick flicks do not zoom.
+# - The small pictures switch between the receipts, and a drag goes on to the second page. Look at the image: that page
+#   is drawn once it is in view.
+# - The bin asks: Cancel and Back keep the receipt, Remove takes it away.
+# - Share is off while the copy is made ready.
+#
+#   pnpm test:screens receipt-view
+appId: com.rosewallet.app
+name: One receipt, opened
+tags:
+  - screens
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-receiptview--pages-together
+      THEME: light
+- assertVisible:
+    id: 'receipt-what'
+    text: 'PDF · page 1 of 2 · added 12 Dec 2026'
+- takeScreenshot: 'receipt-before-double-tap'
+# Two flicks within the 200 ms in which two taps would be one double tap: the paper stays as it is.
+- swipe:
+    start: '50%,64%'
+    end: '50%,54%'
+    duration: 60
+    waitToSettleTimeoutMs: 0
+- swipe:
+    start: '50%,64%'
+    end: '50%,54%'
+    duration: 60
+    waitToSettleTimeoutMs: 0
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'receipt-after-two-flicks'
+- assertVisible:
+    id: 'receipt-what'
+    text: 'PDF · page 1 of 2 · .*'
+# The middle of the second page. The pages have no place of their own in Android's tree: the paper is one image.
+- doubleTapOn:
+    point: '50%,54%'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-what'
+      text: 'PDF · page 2 of 2 · .*'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'receipt-after-double-tap'
+- swipe:
+    from:
+      id: 'receipt'
+    direction: DOWN
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-what'
+      text: 'PDF · page 1 of 2 · .*'
+    timeout: 5000
+- swipe:
+    from:
+      id: 'receipt'
+    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-what'
+      text: 'PDF · page 2 of 2 · .*'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- doubleTapOn:
+    id: 'receipt'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-what'
+      text: 'PDF · page 1 of 2 · .*'
+    timeout: 5000
+# A double tap whose finger moves 4 dp still zooms: Android calls that no drag yet.
+- waitForAnimationToEnd:
+    timeout: 3000
+- swipe:
+    start: '50%,54%'
+    end: '51%,54%'
+    duration: 60
+    waitToSettleTimeoutMs: 0
+- swipe:
+    start: '50%,54%'
+    end: '51%,54%'
+    duration: 60
+    waitToSettleTimeoutMs: 0
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-what'
+      text: 'PDF · page 2 of 2 · .*'
+    timeout: 5000
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-receiptview--playground
+      THEME: light
+- assertVisible: 'Receipt 1 of 5'
+- assertVisible: 'Receipt 1 of 5, a photo, added 12 December 2026'
+- tapOn: 'Receipt 2 of 5, PDF'
+- assertVisible: 'Receipt 2 of 5'
+- assertVisible: 'Receipt 2 of 5, PDF, shown'
+- assertVisible:
+    id: 'receipt-what'
+    text: 'PDF · page 1 of 2 · added 12 Dec 2026'
+- swipe:
+    from:
+      id: 'receipt'
+    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-what'
+      text: 'PDF · page 2 of 2 · added 12 Dec 2026'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'receipt-second-page'
+
+- tapOn: 'Remove this receipt'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-remove-dialog'
+    timeout: 5000
+- assertVisible: '.*The ₹5,539 expense stays\. The receipt is deleted from Rose and can.t be brought back\.'
+- takeScreenshot: 'receipt-remove-question'
+- tapOn:
+    id: 'receipt-remove-dialog-cancel'
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Receipt 2 of 5'
+- tapOn: 'Remove this receipt'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-remove-dialog'
+    timeout: 5000
+- back
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Receipt 2 of 5'
+- tapOn: 'Remove this receipt'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-remove-dialog-confirm'
+    timeout: 5000
+- tapOn:
+    id: 'receipt-remove-dialog-confirm'
+- extendedWaitUntil:
+    visible: 'Receipt 1 of 4'
+    timeout: 5000
+- tapOn:
+    id: 'receipt-share'
+- assertVisible: 'Share'

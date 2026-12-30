@@ -8,6 +8,7 @@ import { ThemePicker } from '@/ui/molecules/theme-picker/theme-picker'
 import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { formatCurrency } from '@/utils/formatter/format-currency'
+import { receiptsSettingLine } from '@/utils/receipt/receipt-words'
 import {
   Braces,
   FileUp,
@@ -17,6 +18,7 @@ import {
   LayoutGrid,
   Lightbulb,
   MessageCircleText,
+  Paperclip,
   RotateCcw,
   Sheet,
   Sparkles,
@@ -39,6 +41,8 @@ export interface SettingsViewProps {
   smsAccess?: boolean
   /** How many statements were imported; undefined while they load. */
   pastImports?: number
+  /** How many receipts are kept; undefined while they load. */
+  receiptCount?: number
   /** The app's version: "1.3.0". */
   version: string
   /** Shows the Reset app dialog (56). */
@@ -48,6 +52,8 @@ export interface SettingsViewProps {
   onBudget: () => void
   onCategories: () => void
   onMerchants: () => void
+  /** Opens the list of receipts (99). Left out, there is no row for it. */
+  onReceipts?: () => void
   onMessageFormats: () => void
   onSmsAccess: () => void
   onImport: () => void
@@ -123,6 +129,7 @@ export function SettingsView({
   formatsToReview,
   smsAccess,
   pastImports,
+  receiptCount,
   version,
   resetOpen = false,
   onBack,
@@ -130,6 +137,7 @@ export function SettingsView({
   onBudget,
   onCategories,
   onMerchants,
+  onReceipts,
   onMessageFormats,
   onSmsAccess,
   onImport,
@@ -189,6 +197,17 @@ export function SettingsView({
               subtitle: 'Set a category, rename or combine',
               onPress: onMerchants,
             },
+            ...(onReceipts
+              ? [
+                  {
+                    testID: 'settings-receipts',
+                    icon: Paperclip,
+                    title: 'Receipts',
+                    subtitle: receiptsSettingLine(receiptCount),
+                    onPress: onReceipts,
+                  },
+                ]
+              : []),
           ]}
         />
         <Group

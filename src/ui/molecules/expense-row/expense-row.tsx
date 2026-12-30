@@ -19,6 +19,8 @@ export interface ExpenseRowProps {
   source: SourceKey
   /** The text after the source icon: the date on Home ("Today · 9:12 AM"), the category in a day group. */
   detail: string
+  /** How many lines that text may take. Defaults to 1. */
+  detailLines?: number
   onPress?: () => void
   /** regular (Home, the default) or compact (All expenses). */
   density?: ExpenseRowDensity
@@ -43,6 +45,7 @@ export function ExpenseRow({
   look,
   source,
   detail,
+  detailLines,
   onPress,
   density = 'regular',
   divider = true,
@@ -75,6 +78,7 @@ export function ExpenseRow({
         <SourceMark
           source={source}
           label={detail}
+          lines={detailLines}
           style={styles.source(density)}
         />
       </View>

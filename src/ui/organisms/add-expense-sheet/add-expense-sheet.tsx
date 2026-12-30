@@ -1,11 +1,10 @@
 import { SOURCES } from '@/theme/expense-tokens'
-import { Icon } from '@/ui/atoms/icon/icon'
-import { Text } from '@/ui/atoms/text/text'
 import { SheetOption } from '@/ui/molecules/sheet-option/sheet-option'
+import { SheetTip } from '@/ui/molecules/sheet-tip/sheet-tip'
 import { BottomSheet } from '@/ui/organisms/bottom-sheet/bottom-sheet'
 import { Share2 } from 'lucide-react-native'
 import { View } from 'react-native'
-import { styles, TIP_ICON_SIZE } from './add-expense-sheet.styles'
+import { styles } from './add-expense-sheet.styles'
 
 export interface AddExpenseSheetProps {
   visible: boolean
@@ -55,29 +54,12 @@ export function AddExpenseSheet({
           onPress={onImportStatement}
         />
       </View>
-      <View style={styles.tip}>
-        <Icon
-          icon={Share2}
-          color='brandLink'
-          size={TIP_ICON_SIZE}
-        />
-        <Text
-          testID='add-expense-share-tip'
-          variant='caption'
-          tone='muted'
-          paragraph
-          style={styles.tipText}
-        >
-          <Text
-            variant='caption'
-            weight='medium'
-            paragraph
-          >
-            Paid by UPI?
-          </Text>
-          {' Tap Share on the payment in your UPI app, then pick Rose Wallet.'}
-        </Text>
-      </View>
+      <SheetTip
+        testID='add-expense-share-tip'
+        icon={Share2}
+        lead='Paid by UPI?'
+        text='Tap Share on the payment in your UPI app, then pick Rose Wallet.'
+      />
     </BottomSheet>
   )
 }

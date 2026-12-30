@@ -18,6 +18,11 @@ const {
   NothingYet,
   LargeNarrow,
   ResetDialog,
+  WithReceipts,
+  NoReceiptsYet,
+  OneReceipt,
+  ReceiptsLoading,
+  ManyReceiptsNarrow,
 } = composeStories(stories)
 
 function rowLabels() {
@@ -142,6 +147,28 @@ describe('SettingsView', () => {
     await fireEvent.press(screen.getByTestId(testID))
 
     expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  it('has no row for receipts when it is left out', async () => {
+    await render(<SmsOn receiptCount={14} />)
+
+    expect(screen.queryByTestId('settings-receipts')).toBeNull()
+  })
+
+  it.each([
+    ['WithReceipts', WithReceipts, 'Receipts, 14 · kept with their expenses'],
+    ['OneReceipt', OneReceipt, 'Receipts, 1 · kept with its expense'],
+    ['NoReceiptsYet', NoReceiptsYet, 'Receipts, None yet · add one from an expense'],
+    ['ReceiptsLoading', ReceiptsLoading, 'Receipts'],
+    ['ManyReceiptsNarrow', ManyReceiptsNarrow, 'Receipts, 1,204 · kept with their expenses'],
+  ])('has the receipts last under Spending: %s (98)', async (_, Story, label) => {
+    const onReceipts = jest.fn()
+    await render(<Story onReceipts={onReceipts} />)
+
+    expect(rowLabels()[2]).toMatch(/^Merchants/)
+    expect(rowLabels()[3]).toBe(label)
+    await fireEvent.press(screen.getByTestId('settings-receipts'))
+    expect(onReceipts).toHaveBeenCalledTimes(1)
   })
 
   it('goes back', async () => {
