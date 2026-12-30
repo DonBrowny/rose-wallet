@@ -177,7 +177,7 @@ export function SmsReviewScreen() {
     return toReviewSpend(txn, { merchant, categories, pickedId: picked[txn.smsId] })
   }
 
-  function toQuestion({ txn, choice, match }: NonNullable<typeof actions.question>): SameExpenseQuestion {
+  function toQuestion({ txn, choice, match }: NonNullable<typeof actions.question>) {
     return {
       spend: toSpend(txn),
       isCategoryPicked: choice.isCategoryPicked,
@@ -190,7 +190,7 @@ export function SmsReviewScreen() {
         source: match.source,
         isDeleted: match.isDeleted,
       },
-    }
+    } satisfies SameExpenseQuestion
   }
   const question = actions.question && toQuestion(actions.question)
 

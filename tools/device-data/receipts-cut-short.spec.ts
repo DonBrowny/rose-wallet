@@ -2,13 +2,13 @@
 // and never takes a receipt that is whole. As in screenshots-cut-short.spec.ts, it runs on the app's own Drizzle driver,
 // and a step at which the app is ended never comes back.
 import * as schema from '@/db/schema'
-import { insertReceipt, LAST_TRANSACTION } from '@/services/database/receipts-repository'
+import { insertReceipt } from '@/services/database/receipts-repository'
 import { shrinkImage } from '@/services/image-reader/image-reader'
 import { closePdf, drawPage, openPdf } from '@/services/pdf/pdf-pages'
 import type * as CleanUp from '@/services/receipts/clean-up-receipts'
-import { finishReceiptFiles } from '@/services/receipts/receipt-files'
 import { fetchReceipts, keepCheckedFile, removeReceipt } from '@/services/receipts/receipts'
-import { discardStoredReceipt, storeReceipt } from '@/services/receipts/store-receipt'
+import { storeReceipt } from '@/services/receipts/store-receipt'
+import { saveTypedWithReceipts } from '@/services/transaction-ingest/save-typed-with-receipts'
 import { expoFileSystem, phoneFiles, phonePath, resetPhone } from '@/test-utils/phone-files'
 import { chosenPdf, takenPhoto, workWithPapers } from '@/test-utils/receipt-papers'
 import { sealedFilesOnThisComputer } from '@/test-utils/sealed-files'
@@ -148,45 +148,83 @@ describe('keeping one', () => {
   })
 })
 
-// As New expense will save one that has receipts already (#256): the expense and all of their rows, or none.
-describe('with a new expense, in one transaction', () => {
-  async function save(db: Db): Promise<(number | null)[]> {
-    const stored = [await storeReceipt(takenPhoto()), await storeReceipt(chosenPdf()), await storeReceipt(takenPhoto())]
-    try {
-      const [, ...ids] = await db.transaction((tx) =>
-        Promise.all([
-          tx.insert(schema.transactions).values({ amount: 5, type: 'debit', source: 'manual' }).run(),
-          ...stored.map((receipt) => insertReceipt(tx, LAST_TRANSACTION, receipt)),
-        ])
-      )
-      for (const { file, previewFile } of stored) finishReceiptFiles([file, previewFile])
-      return ids as (number | null)[]
-    } catch (error) {
-      stored.forEach(discardStoredReceipt)
-      throw error
-    }
+describe('with a typed expense (#256)', () => {
+  const TYPED = {
+    amount: 5539,
+    categoryId: 1,
+    isCategoryPicked: true,
+    name: 'Kaveri',
+    occurredAt: new Date(2026, 11, 12),
+  }
+  const threePapers = async () => [
+    await storeReceipt(takenPhoto()),
+    await storeReceipt(chosenPdf()),
+    await storeReceipt(takenPhoto()),
+  ]
+  /** All that a save writes. */
+  const ledger = () =>
+    ['transactions', 'merchants', 'merchant_category_groups', 'receipts'].map((table) =>
+      sqlite.prepare(`SELECT * FROM ${table}`).all()
+    )
+
+  /** The app's database, which stops at the write number `stopAt`, as if the app were killed before it. */
+  function stopping(stopAt: number) {
+    const driver = expoSqliteOn(sqlite)
+    let writes = 0
+    return open({
+      ...driver,
+      prepareSync: (query: string) => {
+        if (/^(insert|update|delete)/i.test(query) && ++writes > stopAt) throw new Error('killed')
+        return driver.prepareSync(query)
+      },
+    })
   }
 
-  it('gives it all of them, in their order', async () => {
-    expect(await save(open())).toEqual([1, 2, 3])
+  beforeEach(() => sqlite.exec(`INSERT INTO categories (id, name) VALUES (1, 'Shopping')`))
+
+  // The merchant, its category, the expense and three receipts.
+  it.each([0, 1, 2, 3, 4, 5])('makes nothing at all when it ends after %d of its writes', async (stopAt) => {
+    const before = ledger()
+    const stored = await threePapers()
+    await expect(saveTypedWithReceipts(stopping(stopAt), TYPED, stored)).rejects.toThrow('killed')
+    expect(ledger()).toEqual(before)
+
+    // The app went on: the form has its receipts, and Save can be tapped again.
+    expect(files()).toHaveLength(6)
+    const saved = await saveTypedWithReceipts(stopping(6), TYPED, stored)
+    expect(saved).toMatchObject({ status: 'saved', id: 3 })
     expect(rows()).toEqual([1, 2, 3].map((position) => expect.objectContaining({ transaction_id: 3, position })))
     expect((await fetchReceipts(open(), 3)).map(({ kind }) => kind)).toEqual(['photo', 'pdf', 'photo'])
   })
 
-  it('makes no expense when the last write fails', async () => {
-    const driver = expoSqliteOn(sqlite)
-    let inserts = 0
-    const failing = {
-      ...driver,
-      prepareSync: (query: string) => {
-        if (query.startsWith('insert into "receipts"') && ++inserts === 3) throw new Error('killed')
-        return driver.prepareSync(query)
-      },
-    }
-    await expect(save(open(failing))).rejects.toThrow('killed')
-    expect(sqlite.prepare('SELECT id FROM transactions').all()).toHaveLength(2)
-    expect(rows()).toEqual([])
-    expect(files()).toEqual([])
+  it('leaves no file at the next start when it ended before the save', async () => {
+    await expect(saveTypedWithReceipts(stopping(4), TYPED, await threePapers())).rejects.toThrow('killed')
+    await expectNothingLeft()
+  })
+
+  it('has all of them after the next start when it ended right after it', async () => {
+    await saveTypedWithReceipts(open(), TYPED, await threePapers())
+    await nextStart()
+    expect(files()).toHaveLength(6)
+    expect((await fetchReceipts(open(), 3)).map(({ image }) => image !== null)).toEqual([true, true, true])
+  })
+
+  // The category that was picked, and three receipts.
+  it.each([0, 1, 2, 3, 4])('“Same expense” changes nothing when it ends after %d of its writes', async (stopAt) => {
+    sqlite.exec(`INSERT INTO merchants (id, name) VALUES (1, 'Kaveri Electronics')`)
+    const day = TYPED.occurredAt.getTime() / 1000
+    sqlite.exec(`UPDATE transactions SET amount = 5539, merchant_id = 1, occurred_at = ${day} WHERE id = 1`)
+    const stored = await threePapers()
+    const asked = await saveTypedWithReceipts(open(), TYPED, stored)
+    if (asked.status !== 'ask') throw new Error('It has to ask')
+    const same = { recorded: asked.recorded, isSame: true }
+    const before = ledger()
+
+    await expect(saveTypedWithReceipts(stopping(stopAt), TYPED, stored, same)).rejects.toThrow('killed')
+    expect(ledger()).toEqual(before)
+    expect(files()).toHaveLength(6)
+    expect(await saveTypedWithReceipts(stopping(5), TYPED, stored, same)).toMatchObject({ status: 'joined', kept: 3 })
+    expect(rows()).toHaveLength(3)
   })
 })
 

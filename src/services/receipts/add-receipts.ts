@@ -2,7 +2,7 @@ import type { AppDb } from '@/services/database/app-db'
 import type { IncomingFile } from '@/types/receipt-file'
 import type { KeepReceiptResult } from '@/types/receipt-store'
 import { MAX_RECEIPT_BYTES } from '@/utils/receipt/receipt-limits'
-import { keepReceipts } from './receipts'
+import { keepReceipts, keepStoredReceipt, storeIncoming, type StoreReceiptResult } from './receipts'
 
 /**
  * How long a file may keep the next one waiting. One on the phone is stored in a few seconds, whatever its size; one that
@@ -15,6 +15,13 @@ let maxBytes = MAX_RECEIPT_BYTES
 /** Lowers the limit of one file until the app starts again, for a flow (src/dev/receipt-limit-screen.tsx). */
 export function setMaxReceiptBytes(bytes: number): void {
   maxBytes = bytes
+}
+
+let storedAfter = 0
+
+/** Has each file of a new expense wait this long, as one from a slow cloud app does, for a flow. */
+export function setReceiptDelay(ms: number): void {
+  storedAfter = ms
 }
 
 /** When the next file may start: the files of all expenses have one queue. */
@@ -38,6 +45,39 @@ export function addReceipts(
       const [result] = await remembered(
         expenseId,
         inTurn(() => keepReceipts(db, expenseId, [file], { maxBytes }))
+      )
+      await onResult(result)
+      return result
+    })
+  )
+}
+
+/**
+ * Stores a file for an expense that is not saved yet, in the same queue. It has no row then. `isWanted` is asked before
+ * the work starts and while it goes on. It never rejects.
+ */
+export function storeInTurn(file: IncomingFile, isWanted: () => boolean): Promise<StoreReceiptResult> {
+  return inTurn(async () => {
+    if (storedAfter > 0) await new Promise((resolve) => setTimeout(resolve, storedAfter))
+    return storeIncoming(file, { maxBytes, isWanted })
+  })
+}
+
+/**
+ * Keeps files with an expense that was saved while they were still being stored, each once it is. Until then they count as
+ * under way, as those of addReceipts() do. It never rejects.
+ */
+export function addStoring(
+  db: AppDb,
+  expenseId: number,
+  storing: readonly Promise<StoreReceiptResult>[],
+  onResult: (result: KeepReceiptResult) => void | Promise<void>
+): Promise<KeepReceiptResult[]> {
+  return Promise.all(
+    storing.map(async (file) => {
+      const result = await remembered(
+        expenseId,
+        file.then((one) => (one.status === 'stored' ? keepStoredReceipt(db, expenseId, one.stored) : one))
       )
       await onResult(result)
       return result

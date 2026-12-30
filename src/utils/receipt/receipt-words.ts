@@ -109,6 +109,29 @@ export function receiptsDeletedToo(count: number, keptWith: KeptWith): string {
     : ` The ${receiptCountLabel(count)} kept with ${keptWith} are deleted too.`
 }
 
+/**
+ * Under "Already recorded?", for an expense that was typed in with receipts: which of them "Same expense" keeps, when the
+ * recorded one has no room for all. Undefined when it has.
+ */
+export function receiptsThatFit({ recorded, added }: { recorded: number; added: number }): string | undefined {
+  const room = Math.max(0, MAX_RECEIPTS - recorded)
+  if (added <= room) return undefined
+  const has = `It has ${receiptCountLabel(recorded)} already, so`
+  if (room === 0) return `${has} ${added === 1 ? 'yours' : `your ${added}`} won’t be kept.`
+  return `${has} only the first ${room === 1 ? '' : `${room} `}of your ${added} will be kept.`
+}
+
+/** The same for one that the user deleted: "Leave it deleted" keeps nothing. */
+export function receiptsNotKept(added: number): string {
+  return `If you leave it deleted, your ${added === 1 ? 'receipt isn’t' : `${added} receipts aren’t`} kept.`
+}
+
+/** The toast on Home after "Same expense": where the receipts are now. */
+export function receiptsJoinedMessage(count: number, title: string, amount: number): string {
+  const what = count === 1 ? 'Your receipt is' : `Your ${count} receipts are`
+  return `${what} with ${title} · ₹${formatAmount(amount)}`
+}
+
 /** The second line of Receipts in Settings. Nothing while the count loads. */
 export function receiptsSettingLine(count?: number): string | undefined {
   if (count === undefined) return undefined
@@ -135,9 +158,9 @@ function problemMessage(problem: ReceiptProblem): string {
         ? 'Rose couldn’t read that file. Try another copy of it.'
         : `Rose couldn’t read ${problem.count} files. Try other copies of them.`
     case 'too-many': {
-      const { room, kept } = problem
-      // One of the first ones was refused, and another toast says why.
-      const did = kept === room ? 'kept' : 'looked at'
+      const { room, kept, waiting = 0 } = problem
+      // One of the first ones was refused, and another toast says why; or a slow one may still be kept.
+      const did = kept === room ? 'kept' : kept + waiting === room ? 'took' : 'looked at'
       return room === 1
         ? `Only 1 more fits, so Rose ${did} the first one.`
         : `Only ${room} more fit, so Rose ${did} the first ${room}.`

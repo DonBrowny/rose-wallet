@@ -1,5 +1,5 @@
 import { EXPENSE_RECEIPTS_QUERY_KEY } from '@/hooks/use-expense-receipts'
-import { TOLD_WITHIN } from '@/hooks/use-add-receipts'
+import { TOLD_WITHIN } from '@/hooks/tell-receipts'
 import { TAP_PAUSE } from '@/hooks/use-tap-pause'
 import { ExpenseDetailScreen } from '@/screens/expense-detail-screen/expense-detail-screen'
 import { deleteTransaction, fetchExpenseDetail } from '@/services/database/transactions-repository'
@@ -454,7 +454,8 @@ describe('adding on Expense detail', () => {
     await openExpense()
     await addFiles(['cloud.jpg', 'a.jpg'], 1)
     await settle(TOLD_WITHIN)
-    expect(screen.getByLabelText('Only 2 more fit, so Rose looked at the first 2.')).toBeOnTheScreen()
+    // None was refused, and none is kept yet.
+    expect(screen.getByLabelText('Only 2 more fit, so Rose took the first 2.')).toBeOnTheScreen()
 
     await settle(NEXT_FILE_AFTER)
     held['a.jpg']()

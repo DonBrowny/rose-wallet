@@ -6,7 +6,8 @@ import { BackHandler, Keyboard } from 'react-native'
 import { SameExpenseSheet } from './same-expense-sheet'
 import * as stories from './same-expense-sheet.stories'
 
-const { Playground, Typed, FromSms, NoMerchant, Deleted, Long } = composeStories(stories)
+const { Playground, Typed, FromSms, NoMerchant, Deleted, WithReceipts, DeletedWithReceipts, Long } =
+  composeStories(stories)
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
 const line = () => screen.queryByTestId('same-expense-line')?.children.join('')
 
@@ -61,6 +62,21 @@ it('asks about a deleted expense in its own words, and adding is the main answer
   await press('Leave it deleted')
   await press('Add as new')
   expect(onAnswer.mock.calls).toEqual([['same'], ['new']])
+})
+
+it('says what becomes of the receipts of a typed expense, and nothing of any for an SMS', async () => {
+  const note = () => screen.queryByTestId('same-expense-note')?.children.join('')
+  await render(<WithReceipts />)
+  expect(screen.getByLabelText('You typed: Mixer grinder, ₹5,539, 12 Dec, 6:42 PM')).toBeTruthy()
+  expect(line()).toBe('Same expense keeps “Kaveri Electronics” under Shopping.')
+  expect(note()).toBe('It has 4 receipts already, so only the first of your 2 will be kept.')
+
+  await screen.rerender(<DeletedWithReceipts />)
+  expect(line()).toBeUndefined()
+  expect(note()).toBe('If you leave it deleted, your 2 receipts aren’t kept.')
+
+  await screen.rerender(<Typed />)
+  expect(note()).toBeUndefined()
 })
 
 describe('closing it', () => {

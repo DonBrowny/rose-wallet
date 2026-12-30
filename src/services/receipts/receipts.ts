@@ -8,12 +8,13 @@ import {
   fetchReceiptRows,
   insertReceipt,
   replacePreviewFile,
+  type StoredReceipt,
 } from '@/services/database/receipts-repository'
 import { openPdf } from '@/services/pdf/pdf-pages'
 import type { OpenPdf } from '@/types/pdf'
 import type { KeptReceipt, ReceiptImage } from '@/types/receipt'
 import type { CheckedFile, IncomingFile, ReceiptFileErrorCode } from '@/types/receipt-file'
-import type { KeepReceiptResult, ReceiptReadErrorCode, ReceiptRefusal } from '@/types/receipt-store'
+import type { KeepReceiptResult, ReceiptReadErrorCode, ReceiptRefusal, RefusedReceipt } from '@/types/receipt-store'
 import { MAX_RECEIPT_BYTES, MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
 import { checkFile } from './check-file'
 import { deletePlainCopy, newReceiptCopyAddress } from './receipt-copies'
@@ -42,7 +43,7 @@ const REFUSALS: Record<ReceiptFileErrorCode, ReceiptRefusal> = {
   NO_CAMERA_APP: 'unreadable',
 }
 
-const refused = (reason: ReceiptRefusal): KeepReceiptResult => ({ status: 'refused', reason })
+const refused = (reason: ReceiptRefusal): RefusedReceipt => ({ status: 'refused', reason })
 
 export interface KeepReceiptsOptions {
   /** Called after each file, before the next one is looked at. */
@@ -82,14 +83,56 @@ async function keepIncoming(
   file: IncomingFile,
   maxBytes: number
 ): Promise<KeepReceiptResult> {
-  let checked: CheckedFile
+  const checked = await takeIn(file, maxBytes)
+  return 'status' in checked ? checked : keepCheckedFile(db, expenseId, checked, file.name)
+}
+
+/** checkFile(), which may take FILE_ARRIVES_WITHIN. */
+async function takeIn(file: IncomingFile, maxBytes: number): Promise<CheckedFile | RefusedReceipt> {
   try {
-    checked = await inTime(checkFile(file, maxBytes))
+    return await inTime(checkFile(file, maxBytes))
   } catch (error) {
     if (!(error instanceof ReceiptFileError)) console.warn('A file was not checked', error)
     return refused(error instanceof ReceiptFileError ? REFUSALS[error.code] : 'unreadable')
   }
-  return keepCheckedFile(db, expenseId, checked, file.name)
+}
+
+/** A receipt whose files are written, for an expense that is not saved yet. */
+export type StoreReceiptResult = { status: 'stored'; stored: StoredReceipt } | RefusedReceipt
+
+export interface StoreReceiptOptions {
+  /** In place of the app's own limit, for a flow. */
+  maxBytes?: number
+  /** Asked before each step. False when the form is gone: the file is then `expense-gone`, and nothing of it is left. */
+  isWanted?: () => boolean
+}
+
+/**
+ * Stores a photo or a chosen file with no row, as storeReceipt() does, and never throws. One that does not arrive in time
+ * can't be read. Give what it stores to keepStoredReceipt(), or write its row together with its expense's.
+ */
+export async function storeIncoming(
+  file: IncomingFile,
+  { maxBytes = MAX_RECEIPT_BYTES, isWanted = () => true }: StoreReceiptOptions = {}
+): Promise<StoreReceiptResult> {
+  if (!isWanted()) {
+    // A photo is a plain copy already. A chosen file belongs to another app until it is checked.
+    if (file.uri.startsWith('file://')) deletePlainCopy(file.uri)
+    return refused('expense-gone')
+  }
+  const checked = await takeIn(file, maxBytes)
+  if ('status' in checked) return checked
+  if (!isWanted()) {
+    deletePlainCopy(checked.uri)
+    return refused('expense-gone')
+  }
+  try {
+    return { status: 'stored', stored: await storeReceipt(checked, file.name) }
+  } catch (error) {
+    if (error instanceof ReceiptStoreError) return refused(error.reason)
+    console.warn('A receipt was not stored', error)
+    return refused('unreadable')
+  }
 }
 
 /** The file, or UNREADABLE when it takes too long. One that comes after that is deleted: its place is gone. */
@@ -125,22 +168,43 @@ export async function keepCheckedFile(
   try {
     // Before the work, which insertReceipt() would then throw away. It counts again.
     if ((await countReceipts(db, [expenseId])) >= MAX_RECEIPTS) return refused('no-room')
-    const stored = await storeReceipt(checked, name)
-    let id: number | null = null
-    try {
-      id = await insertReceipt(db, expenseId, stored)
-    } finally {
-      if (id === null) discardStoredReceipt(stored)
-      else finishReceiptFiles([stored.file, stored.previewFile])
-    }
-    if (id === null) return refused((await countReceipts(db, [expenseId])) >= MAX_RECEIPTS ? 'no-room' : 'expense-gone')
-    return { status: 'kept', receipt: await withPreview(db, { ...stored, id }) }
+    return await keepStoredReceipt(db, expenseId, await storeReceipt(checked, name))
   } catch (error) {
     if (error instanceof ReceiptStoreError) return refused(error.reason)
     console.warn('A receipt was not kept', error)
     return refused('unreadable')
   } finally {
     deletePlainCopy(checked.uri)
+  }
+}
+
+/** Gives a receipt whose files are written its row, after the others of the expense. When it gets none, they go. */
+export async function keepStoredReceipt(
+  db: AppDb,
+  expenseId: number,
+  stored: StoredReceipt
+): Promise<KeepReceiptResult> {
+  let id: number | null = null
+  try {
+    id = await insertReceipt(db, expenseId, stored)
+    if (id === null) return refused((await countReceipts(db, [expenseId])) >= MAX_RECEIPTS ? 'no-room' : 'expense-gone')
+  } catch (error) {
+    console.warn('A receipt was not kept', error)
+    return refused('unreadable')
+  } finally {
+    if (id === null) discardStoredReceipt(stored)
+    else finishReceiptFiles([stored.file, stored.previewFile])
+  }
+  return { status: 'kept', receipt: await withPreview(db, { ...stored, id }) }
+}
+
+/** The small picture of a receipt that has no row yet. Null when it can't be read: its place is then a skeleton. */
+export async function readStoredPreview({ previewFile, width, height }: StoredReceipt): Promise<ReceiptImage | null> {
+  try {
+    return { uri: asAddress(await openSealed(receiptFileAddress(previewFile))), width, height }
+  } catch (error) {
+    console.warn('The small picture of a receipt could not be read this time', error)
+    return null
   }
 }
 

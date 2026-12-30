@@ -3,14 +3,19 @@ import type { KeptReceipt, ReceiptProblem } from './receipt'
 /**
  * Why a file is not kept with an expense. The first five are what the user is told (ReceiptProblem).
  * - `no-room`: the expense has as many as it can.
- * - `expense-gone`: it was deleted for good in the meantime.
+ * - `expense-gone`: it was deleted for good in the meantime, or the user left it before it was saved.
  */
 export type ReceiptRefusal =
   | Extract<ReceiptProblem['kind'], 'too-large' | 'unsupported' | 'locked' | 'unreadable' | 'phone-full'>
   | 'no-room'
   | 'expense-gone'
 
-export type KeepReceiptResult = { status: 'kept'; receipt: KeptReceipt } | { status: 'refused'; reason: ReceiptRefusal }
+export interface RefusedReceipt {
+  status: 'refused'
+  reason: ReceiptRefusal
+}
+
+export type KeepReceiptResult = { status: 'kept'; receipt: KeptReceipt } | RefusedReceipt
 
 /**
  * LOST: it can never be read again, or there is no such receipt. NO_SPACE: a plain copy of it had to be made, and the

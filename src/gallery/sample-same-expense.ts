@@ -1,9 +1,12 @@
 import type { ReviewSpend, SameExpenseQuestion } from '@/types/review-spend'
+import { CATEGORIES } from '@/theme/expense-tokens'
+import { tokenLook } from '@/utils/category/category-look'
 import { LONG, SWIGGY, UNKNOWN } from './sample-spends'
 import { STORY_PICKER_CATEGORIES } from './story-categories'
 
 /** Spends beside the recorded expense they may be, for stories and their specs. */
 const [FOOD, , , BILLS] = STORY_PICKER_CATEGORIES
+const SHOPPING = { id: 90, name: 'Shopping', look: tokenLook(CATEGORIES.shop) }
 
 const DAIRY: ReviewSpend = {
   ...SWIGGY,
@@ -58,6 +61,21 @@ export const SAME_WITH_NO_MERCHANT: SameExpenseQuestion = {
 export const SAME_AS_DELETED: SameExpenseQuestion = {
   ...SAME_AS_TYPED,
   recorded: { ...SAME_AS_TYPED.recorded, isDeleted: true },
+}
+
+/** Typed on New expense, beside the payment that the bank's message brought. */
+export const TYPED_WITH_RECEIPTS: SameExpenseQuestion = {
+  spend: { merchant: 'Mixer grinder', amount: 5539, date: new Date(2026, 11, 12, 18, 42), category: SHOPPING },
+  isCategoryPicked: true,
+  recorded: {
+    id: 72,
+    merchant: 'Kaveri Electronics',
+    category: SHOPPING.name,
+    amount: 5539,
+    date: new Date(2026, 11, 12, 16, 5),
+    source: 'sms',
+    isDeleted: false,
+  },
 }
 
 /** Everything long, and an amount in crores. */

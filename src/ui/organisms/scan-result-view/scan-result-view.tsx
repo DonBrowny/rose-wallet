@@ -16,11 +16,13 @@ import { styles } from './scan-result-view.styles'
 export interface ScanResultViewProps {
   /** What the scan added without asking, the newest first. */
   added: Expense[]
-  /** How many payments the scan found in Rose already, and linked their messages to. At least one, or something added. */
+  /**
+   * How many payments the scan found in Rose already, and linked their messages to. At least one, or something added.
+   */
   alreadyInRose?: number
   /**
-   * How many receipts each added expense has or is about to have, by its id. One that has any is taken back only after a question that says
-   * they are deleted.
+   * How many receipts each added expense has or is about to have, by its id. One that has any is taken back only after
+   * a question that says they are deleted.
    */
   receiptCounts?: ReadonlyMap<number, number>
   /** How many spends wait for review. */
