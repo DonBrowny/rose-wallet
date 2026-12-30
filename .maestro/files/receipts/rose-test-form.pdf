@@ -1,0 +1,106 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /AcroForm 5 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [16 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Fields [9 0 R 10 0 R 11 0 R] /DR << /Font << /Regular 3 0 R >> >> /DA (/Regular 12 Tf 0 g) >>
+endobj
+6 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 240 24] /Resources << /Font << /Regular 3 0 R /Bold 4 0 R >> >> /Length 99 >>
+stream
+0.88 0.92 1 rg 0 0 240 24 re f
+BT 0.13 0.12 0.11 rg /Regular 12 Tf 6 7 Td (Field with a look) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 24 24] /Resources << /Font << /Regular 3 0 R /Bold 4 0 R >> >> /Length 79 >>
+stream
+0.88 0.92 1 rg 0 0 24 24 re f
+BT 0.13 0.12 0.11 rg /Bold 16 Tf 7 6 Td (x) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 240 36] /Resources << /Font << /Regular 3 0 R /Bold 4 0 R >> >> /Length 95 >>
+stream
+1 0.86 0.84 rg 0 0 240 36 re f
+BT 0.13 0.12 0.11 rg /Bold 18 Tf 12 11 Td (PAID \(stamp\)) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (a) /V (Field with a look) /DA (/Regular 12 Tf 0 g) /Rect [300 640 540 664] /F 4 /AP << /N 6 0 R >> >>
+endobj
+10 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (b) /V (Field without a look) /DA (/Regular 12 Tf 0 g) /Rect [300 590 540 614] /F 4 >>
+endobj
+11 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Btn /T (c) /V /Yes /AS /Yes /Rect [300 540 324 564] /F 4 /AP << /N << /Yes 7 0 R >> >> >>
+endobj
+12 0 obj
+<< /Type /Annot /Subtype /Stamp /Rect [300 480 540 516] /F 4 /AP << /N 8 0 R >> >>
+endobj
+13 0 obj
+<< /Type /Annot /Subtype /FreeText /Contents (Note without a look) /DA (/Regular 12 Tf 0 g) /Rect [300 430 540 454] /F 4 >>
+endobj
+14 0 obj
+<< /Type /Annot /Subtype /Highlight /C [1 0.9 0.2] /Rect [40 380 280 400] /F 4 /QuadPoints [40 400 280 400 40 380 280 380] >>
+endobj
+15 0 obj
+<< /Type /Annot /Subtype /Text /Contents (A sticky note) /Rect [300 330 324 354] /F 4 >>
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 17 0 R /Resources << /Font << /Regular 3 0 R /Bold 4 0 R >> >>  /Annots [9 0 R 10 0 R 11 0 R 12 0 R 13 0 R 14 0 R 15 0 R] >>
+endobj
+17 0 obj
+<<  /Length 690 >>
+stream
+0.36 0.2 0.42 rg 0 746 595 96 re f
+BT 1 1 1 rg /Bold 24 Tf 40 790 Td (Test Lantern Works) Tj ET
+BT 1 1 1 rg /Regular 11 Tf 40 768 Td (A form with notes) Tj ET
+BT 0.13 0.12 0.11 rg /Regular 13 Tf 40 646 Td (Text field, with a look) Tj ET
+BT 0.13 0.12 0.11 rg /Regular 13 Tf 40 596 Td (Text field, without) Tj ET
+BT 0.13 0.12 0.11 rg /Regular 13 Tf 40 546 Td (Tick box, with a look) Tj ET
+BT 0.13 0.12 0.11 rg /Regular 13 Tf 40 492 Td (Stamp, with a look) Tj ET
+BT 0.13 0.12 0.11 rg /Regular 13 Tf 40 436 Td (Written note, without) Tj ET
+BT 0.13 0.12 0.11 rg /Regular 13 Tf 40 386 Td (Highlighted text, without) Tj ET
+BT 0.13 0.12 0.11 rg /Regular 13 Tf 40 336 Td (Sticky note, without) Tj ET
+endstream
+endobj
+18 0 obj
+null
+endobj
+xref
+0 19
+0000000000 65535 f 
+0000000015 00000 n 
+0000000080 00000 n 
+0000000138 00000 n 
+0000000208 00000 n 
+0000000283 00000 n 
+0000000396 00000 n 
+0000000650 00000 n 
+0000000883 00000 n 
+0000001133 00000 n 
+0000001295 00000 n 
+0000001442 00000 n 
+0000001586 00000 n 
+0000001685 00000 n 
+0000001825 00000 n 
+0000001967 00000 n 
+0000002072 00000 n 
+0000002276 00000 n 
+0000003019 00000 n 
+trailer
+<< /Size 19 /Root 1 0 R  >>
+startxref
+3040
+%%EOF

@@ -1,0 +1,18 @@
+# Has the dev screen draw-pdf open FILE, which can't be opened: ERROR is the name of the error, and no copy is left.
+appId: com.rosewallet.app
+name: Refuse a PDF
+---
+- tapOn:
+    id: 'draw-pdf-choose'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: ${FILE}
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-told'
+      text: ${ERROR}
+    timeout: 30000
+- assertVisible:
+    id: 'draw-pdf-copies'
+    text: 'Copies left: 0'
