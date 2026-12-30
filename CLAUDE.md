@@ -158,16 +158,7 @@ The decisions, with their alternatives, are on #223. Every build is in the share
 
 **Never commit a real receipt, or a value from one**: no image, no text that was read in it, and nothing that describes a value.
 
-#### Receipts on an expense (#251 to #257)
-
-The paper that says what was bought: a shop's bill, an invoice, a warranty card, up to five for an expense. Not the payment app's receipt, which is a payment screenshot. The decisions are on #258. So far there are the views, with everything as props (#251); no build shows them.
-
-- **Words**: "receipt", never "bill" (a category) and never "upload". Everything Rose says of a receipt is in `src/utils/receipt/receipt-words.ts` or in its view, also why one can't be kept (`receiptProblemToast()`). The limits are in `receipt-limits.ts`. Only files whose name starts with "receipt" may say "PDF" (`src/wording.spec.ts`): a statement never is one
-- **The views**: `ReceiptsCard` on an expense and `ReceiptDrafts` on a new one (both are the dashed row while there is none), `ReceiptAddSheet`, `ReceiptView` (one, opened), `ReceiptsView` (the list), and the row in Settings. In Expense detail, New expense and Settings a prop that is left out hides them
-- **The opened paper** (`ReceiptTable`) moves by its own gestures, not in a ScrollView: a drag with a fling, a pinch, a double tap. Where it may lie is `src/utils/receipt/paper-place.ts`, in worklets with a spec. A photo is a PDF of one page to it. It draws only the pages in view and the ones beside them, and tells which those are (`onPagesInView`)
-- **The papers of the stories** are drawn, and made up: `pnpm receipt-papers` (`tools/receipt-papers`) writes them to `src/gallery/papers`
-
-### 1. The window (rose-share)
+#### 1. The window (rose-share)
 
 - **The window** is `ShareActivity` in `modules/rose-share`: see-through, in a task of its own (`singleTask`, no affinity, not in Recents), so Rose's main screen stays where it is. It draws the scrim itself, in the chosen theme's colour (`rememberShareTheme()`), before React is there. It ends on Cancel, Back, a tap outside, and when the user goes elsewhere
 - **The image** is copied into `no_backup/shared-images` in Rose's own files as soon as it arrives (not the cache, which Android empties when the phone is full, also under an open sheet): `content://` only, up to 20 MB, and it must be an image. An address that Rose could read without a right from the sender is refused (`isReadByRight()` in `SharedImage.kt`), or an app could have Rose open what it may not open itself: one of a provider of Rose's own, and one of a provider that asks for a permission Rose holds, as the pictures in the phone's messages do (`READ_SMS`, `content://mms/part/…`). It goes when the window closes or another share takes its place, once nothing in JavaScript needs it (`keepSharedImage()`, #246): the open sheet does, and so does each save the user asked for. The native side cannot know whether a tap was an Add, so the sheet's own hold lasts until the root has unmounted, which is after every tap. After Home that is when Android destroys the window: half a second, 10 at most. Before the sheet is up nothing holds it, and it goes at once. Each start of the process deletes what a killed one left
@@ -247,6 +238,15 @@ The paper that says what was bought: a shop's bill, an invoice, a warranty card,
 - **A share**: the flows `share-*` (the window) and `shared-*` (the payment), these on the seed `shared-payments`, and the check `shared-added`. `rosewallet://dev/receipt` draws receipts of today
 - **Keeping**: `rosewallet://dev/keep-screenshot?expense=2` keeps a picked image and reads it back, with the phone's own cipher and files. `screenshot-kept`, `screenshot-damaged`, `screenshot-gone` and `screenshot-reset` drive it, and the checks `screenshot-kept` and `screenshots-gone` read the files. `screenshot-in-expense`, `screenshot-expense-undone` and `screenshot-with-message` start from it too. A seed can't hold a screenshot: the secret is made on the phone
 - **A release build**: `.maestro/release/smoke.yaml` shares a receipt from Android's Files app through the share drawer, and `.maestro/release/share.yaml` one that starts Rose. Run both after a change to a native module, to ML Kit's version or to R8's rules
+
+### Receipts on an expense (#251 to #257)
+
+The paper that says what was bought: a shop's bill, an invoice, a warranty card, up to five for an expense. Not the payment app's receipt, which is a payment screenshot. The decisions are on #258. So far there are the views, with everything as props (#251); no build shows them.
+
+- **Words**: "receipt", never "bill" (a category) and never "upload". Everything Rose says of a receipt is in `src/utils/receipt/receipt-words.ts` or in its view, also why one can't be kept (`receiptProblemToast()`). The limits are in `receipt-limits.ts`. Only files whose name starts with "receipt" may say "PDF" (`src/wording.spec.ts`): a statement never is one
+- **The views**: `ReceiptsCard` on an expense and `ReceiptDrafts` on a new one (both are the dashed row while there is none), `ReceiptAddSheet`, `ReceiptView` (one, opened), `ReceiptsView` (the list), and the row in Settings. In Expense detail, New expense and Settings a prop that is left out hides them
+- **The opened paper** (`ReceiptTable`) moves by its own gestures, not in a ScrollView: a drag with a fling, a pinch, a double tap. Where it may lie is `src/utils/receipt/paper-place.ts`, in worklets with a spec. A photo is a PDF of one page to it. It draws only the pages in view and the ones beside them, and tells which those are (`onPagesInView`)
+- **The papers of the stories** are drawn, and made up: `pnpm receipt-papers` (`tools/receipt-papers`) writes them to `src/gallery/papers`
 
 ### Pattern Discovery System
 
