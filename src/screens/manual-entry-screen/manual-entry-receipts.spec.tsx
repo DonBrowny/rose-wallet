@@ -537,16 +537,16 @@ it('saves once with two taps on Save', async () => {
   await openForm()
   await type('90')
   await add('a.jpg')
+  // Both before the button is drawn again, as with a fast double tap.
+  const { onClick } = saveButton().props as { onClick: (event: object) => void }
   await act(async () => {
-    const { onPress, onClick } = saveButton().props
-    const tap = onPress ?? onClick
-    tap?.({ stopPropagation: () => {} })
-    tap?.({ stopPropagation: () => {} })
+    onClick({ stopPropagation: () => {} })
+    onClick({ stopPropagation: () => {} })
   })
-  await save()
   await wentHome()
   await wait(100)
   expect(await expenses()).toHaveLength(1)
+  expect(await kept()).toHaveLength(1)
 })
 
 it('keeps the form with its receipts when the save fails, and saves the next time', async () => {
