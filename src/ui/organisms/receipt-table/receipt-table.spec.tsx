@@ -91,7 +91,7 @@ it('lays the paper as wide as the table, from its top', async () => {
 
 it('zooms from its top left corner, from which its place is counted', async () => {
   await renderTable(FRONT.paper, { startPlace: { scale: 2.5, x: 0, y: 0 } })
-  expect(screen.getByTestId('receipt-table-paper')).toHaveAnimatedStyle({ transformOrigin: [0, 0, 0] })
+  expect(animatedStyle(screen.getByTestId('receipt-table-paper'))).toMatchObject({ transformOrigin: [0, 0, 0] })
 })
 
 it('has Android draw the image as large as it is, which the small print of a long paper needs', async () => {
