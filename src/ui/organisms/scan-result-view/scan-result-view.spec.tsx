@@ -1,3 +1,4 @@
+import { ADDED } from '@/gallery/sample-scan'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo } from 'react-native'
@@ -53,6 +54,76 @@ it('asks before it takes several back', async () => {
   await press('Undo all')
   await fireEvent.press(screen.getByTestId('scan-result-undo-dialog-confirm'))
   expect(onUndo).toHaveBeenCalledTimes(1)
+})
+
+describe('expenses with receipts', () => {
+  const REVIEW = 'It comes off your totals and waits for you in the review. Rose won’t add it by itself again.'
+  const question = (id: string) => screen.queryByTestId(`scan-result-${id}-dialog-text`)
+  const [first, second] = ADDED
+
+  it('are asked about before one is moved to review, and the others are not', async () => {
+    const onMoveToReview = jest.fn()
+    await render(
+      <AddedAndWaiting
+        receiptCounts={new Map([[first.id, 2]])}
+        onMoveToReview={onMoveToReview}
+      />
+    )
+    const move = (index: number) => fireEvent.press(screen.getByTestId(`scan-added-${index}-action`))
+    await move(1)
+    expect(onMoveToReview.mock.calls).toEqual([[second.id]])
+
+    await move(0)
+    expect(screen.getByText(`${REVIEW} The 2 receipts kept with it are deleted too.`)).toBeTruthy()
+    await press('Cancel')
+    expect(question('move')).toBeNull()
+    expect(onMoveToReview).toHaveBeenCalledTimes(1)
+
+    await move(0)
+    await fireEvent.press(screen.getByTestId('scan-result-move-dialog-confirm'))
+    expect(onMoveToReview).toHaveBeenLastCalledWith(first.id)
+    expect(question('move')).toBeNull()
+  })
+
+  it('are asked about before the only one is undone', async () => {
+    const onUndo = jest.fn()
+    await render(
+      <One
+        receiptCounts={new Map([[first.id, 1]])}
+        onUndo={onUndo}
+      />
+    )
+    await press('Undo')
+    expect(onUndo).not.toHaveBeenCalled()
+    expect(screen.getByText('Undo this expense?')).toBeTruthy()
+    expect(screen.getByText(`${REVIEW} The receipt kept with it is deleted too.`)).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('scan-result-undo-dialog-confirm'))
+    expect(onUndo).toHaveBeenCalledTimes(1)
+  })
+
+  it('are in the question before all is undone, and are not those that were in Rose already', async () => {
+    const counts = new Map([
+      [first.id, 2],
+      [second.id, 1],
+    ])
+    const { rerender } = await render(<AddedAndWaiting receiptCounts={counts} />)
+    await press('Undo all')
+    expect(
+      screen.getByText(/ Rose won’t add them by itself again\. The 3 receipts kept with them are deleted too\.$/)
+    ).toBeTruthy()
+
+    await rerender(<AddedAndAlreadyInRose receiptCounts={counts} />)
+    await press('Undo all')
+    expect(screen.getByText(/ The 3 receipts kept with what Rose added are deleted too\.$/)).toBeTruthy()
+  })
+
+  it('leave the question as it is when there are none', async () => {
+    await render(<AddedAndWaiting receiptCounts={new Map()} />)
+    await press('Undo all')
+    expect(
+      screen.getByText('They come off your totals and wait for you in the review. Rose won’t add them by itself again.')
+    ).toBeTruthy()
+  })
 })
 
 it('takes one back at once', async () => {

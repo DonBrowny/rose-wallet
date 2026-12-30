@@ -2,7 +2,7 @@
 import { chooseFiles } from '@/services/receipts/choose-files'
 import { ReceiptFileError } from '@/services/receipts/receipt-file-error'
 import { listReceiptCopies } from '@/services/receipts/receipt-copies'
-import { hasCamera, takePhoto, takeWaitingPhoto } from '@/services/receipts/take-photo'
+import { hasCamera, takePhoto } from '@/services/receipts/take-photo'
 import type { IncomingFile } from '@/types/receipt-file'
 import { Button } from '@/ui/atoms/button/button'
 import { Text } from '@/ui/atoms/text/text'
@@ -11,7 +11,7 @@ import { ScrollView } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { lookAt, OWN_ADDRESS } from './receipt-files'
 
-/** What came last, for the screen of a new window: Android can make Rose's window again behind the camera. */
+/** What came last. */
 const last = { told: '', looks: [] as string[] }
 
 interface ReceiptFilesScreenProps {
@@ -57,7 +57,6 @@ export function ReceiptFilesScreen({ limit, room = 5 }: ReceiptFilesScreenProps)
 
   const buttons = {
     photo: ['Take a photo', async () => lookAtPhoto(await takePhoto())],
-    'waiting-photo': ['Look for a photo that waits', async () => lookAtPhoto(await takeWaitingPhoto())],
     choose: [
       'Choose files',
       async () => {

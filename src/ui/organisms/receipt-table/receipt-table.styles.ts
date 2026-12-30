@@ -16,7 +16,6 @@ export const styles = StyleSheet.create((theme) => ({
     top: 0,
     left: 0,
     width,
-    transformOrigin: [0, 0, 0],
   }),
   page: (top: number, height: number) => ({
     position: 'absolute',

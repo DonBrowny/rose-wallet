@@ -199,6 +199,9 @@ function Paper({ pages, size, onPagesInView, startPlace, testID }: PaperProps) {
   const gestures = Gesture.Race(Gesture.Simultaneous(pinch, pan), doubleTap)
 
   const placeStyle = useAnimatedStyle(() => ({
+    // From the top left corner, as paper-place.ts counts. Here and not in the stylesheet: Unistyles does not hand it on to
+    // Android, which then zooms from the middle, and the left side of the paper can't be reached.
+    transformOrigin: [0, 0, 0],
     transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: scale.get() }],
   }))
 
@@ -221,8 +224,9 @@ function Paper({ pages, size, onPagesInView, startPlace, testID }: PaperProps) {
                   testID={`${testID}-page-${index + 1}-image`}
                   source={{ uri }}
                   resizeMode='stretch'
-                  // As sharp as it is: Android makes a large image smaller for its place, and it can be zoomed.
-                  resizeMethod='scale'
+                  // As sharp as it is, because it can be zoomed: with any other value React Native has Fresco halve a JPEG
+                  // until its longer side is at most 2,048 pixels, and a long receipt can't be read then.
+                  resizeMethod='none'
                   fadeDuration={0}
                   style={styles.image}
                 />

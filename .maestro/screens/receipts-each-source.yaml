@@ -1,0 +1,74 @@
+# An expense from a message, a typed one and one from a statement each get a receipt (#255): a photo from the emulator's own
+# camera app, or a file. Coming back from the camera without a photo changes nothing. The receipts are there after a start.
+# One with a payment screenshot is in receipts-with-screenshot.yaml.
+#
+#   pnpm test:screens receipts-each-source
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: A receipt for each kind of expense
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+# From a message: without a photo, then with one
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 1 }
+- assertVisible: 'Source, .*SMS'
+- runFlow:
+    file: _add-receipt.yaml
+    env: { WAY: take-photo }
+- runFlow: _camera-is-open.yaml
+- back
+- extendedWaitUntil:
+    visible: 'Add a receipt'
+    timeout: 15000
+- assertNotVisible:
+    id: 'toast'
+- runFlow:
+    file: _add-receipt.yaml
+    env: { WAY: take-photo }
+- runFlow: _shoot.yaml
+- extendedWaitUntil:
+    visible: 'Receipt, photo'
+    timeout: 30000
+- takeScreenshot: 'receipts-photo'
+
+# Typed
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 2 }
+- runFlow:
+    file: _add-receipt.yaml
+    env: { WAY: take-photo }
+- runFlow: _shoot.yaml
+- extendedWaitUntil:
+    visible: 'Receipt, photo'
+    timeout: 30000
+
+# From a statement
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 3 }
+- assertVisible: 'Source, .*[Ss]tatement'
+- runFlow:
+    file: _choose-receipt.yaml
+    env: { FILE: rose-test-one-page.pdf, COUNT: 1 }
+
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 1 }
+- tapOn: 'Receipt, photo'
+- extendedWaitUntil:
+    visible: 'Receipt, a photo, added .*'
+    timeout: 20000
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 3 }
+- assertVisible: 'Receipt, PDF'

@@ -1,4 +1,5 @@
 import { applySettingWrites } from '@/dev/seed-settings'
+import { takeWaitingPhoto } from '@/services/receipts/take-photo'
 import { chosenTheme } from '@/theme/saved-theme'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
@@ -56,6 +57,9 @@ jest.mock('@/screens/expense-edit-screen/expense-edit-screen', () => ({
 jest.mock('@/screens/expense-screenshot-screen/expense-screenshot-screen', () => ({
   ExpenseScreenshotScreen: mockScreen('Expense screenshot'),
 }))
+jest.mock('@/screens/receipt-screen/receipt-screen', () => ({ ReceiptScreen: mockScreen('Receipt') }))
+jest.mock('@/utils/receipt/receipts-on', () => ({ RECEIPTS_ON: true }))
+jest.mock('@/services/receipts/take-photo', () => ({ takeWaitingPhoto: jest.fn(async () => null) }))
 jest.mock('@/screens/sms-review-screen/sms-review-screen', () => ({ SmsReviewScreen: mockScreen('SMS review') }))
 jest.mock('@/screens/skipped-spends-screen/skipped-spends-screen', () => ({
   SkippedSpendsScreen: mockScreen('Skipped spends'),
@@ -113,6 +117,14 @@ describe('routes', () => {
     expect(testRouter.canGoBack()).toBe(false)
   })
 
+  it('takes in a photo that waits since Android ended Rose, once each time the main window starts', async () => {
+    jest.mocked(takeWaitingPhoto).mockClear()
+    await open('/settings')
+    await screen.findByText('Settings')
+
+    expect(takeWaitingPhoto).toHaveBeenCalledTimes(1)
+  })
+
   it('draws the screens inside ThemeRoot, which gives the theme to what is around them', async () => {
     await open('/')
     await screen.findByText('Home')
@@ -166,6 +178,7 @@ describe('routes', () => {
     ['/expense/7', 'Expense detail'],
     ['/expense/7/edit', 'Expense edit'],
     ['/expense/7/screenshot', 'Expense screenshot'],
+    ['/expense/7/receipt/2', 'Receipt'],
     ['/add-expense', 'SMS review'],
     ['/skipped-spends', 'Skipped spends'],
     ['/manual-entry', 'Manual entry'],

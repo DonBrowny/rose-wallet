@@ -192,7 +192,7 @@ export function ExpenseDetailView({
         onClose={onCancelDelete}
         onConfirm={onConfirmDelete}
         title='Delete expense?'
-        message={deleteQuestion(expense, receipts?.receipts.length)}
+        message={deleteQuestion(expense, (receipts?.receipts.length ?? 0) + (receipts?.adding ?? 0))}
         confirmLabel='Delete'
         destructive
       />

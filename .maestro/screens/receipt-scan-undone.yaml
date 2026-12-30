@@ -1,5 +1,5 @@
-# What a scan added is undone, and the receipts of its expenses go with them (#254). The seed has seven expenses, so the
-# first ones of the scan are number 8 and 9.
+# What a scan added is undone, and the receipts of its expenses go with them (#254). The questions before it name the
+# receipts (#255). The messages of earlier runs may be added too: the flow counts on the order, not on a number.
 #
 #   pnpm test:screens receipt-scan-undone
 #
@@ -17,34 +17,43 @@ tags:
 - assertVisible:
     id: 'scan-result-title'
     text: 'Added [\d,]+ · [\d,]+ need you'
+# The first two get a receipt each, on their own page.
+- tapOn:
+    id: 'scan-added-0-open'
 - runFlow:
-    file: _receipts-of.yaml
-    env: { EXPENSE: 8, COUNT: 0, FILES: 0 }
-- runFlow:
-    file: _keep-receipt.yaml
-    env: { FILE: rose-receipt-front.jpg, SAID: 'kept' }
-- runFlow:
-    file: _receipts-of.yaml
-    env: { EXPENSE: 9, COUNT: 0, FILES: 2 }
-- runFlow:
-    file: _keep-receipt.yaml
-    env: { FILE: rose-receipt-back.jpg, SAID: 'kept' }
-- assertVisible: 'Files: 4, copies: 0, shared: 0'
-
-# The review leads back to the result of a scan.
-- openLink: 'rosewallet://add-expense'
+    file: _choose-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg, COUNT: 1 }
+- back
 - extendedWaitUntil:
     visible:
       id: 'scan-result-title'
-    timeout: 15000
+    timeout: 10000
+- tapOn:
+    id: 'scan-added-1-open'
+- runFlow:
+    file: _choose-receipt.yaml
+    env: { FILE: rose-receipt-back.jpg, COUNT: 1 }
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'scan-result-title'
+    timeout: 10000
+
+# One that has a receipt is asked about before it is moved to the review, and Cancel keeps it (#255).
+- tapOn:
+    id: 'scan-added-0-action'
+- extendedWaitUntil:
+    visible: '.*\. The receipt kept with it is deleted too\.'
+    timeout: 5000
+- tapOn:
+    id: 'scan-result-move-dialog-cancel'
 - tapOn:
     id: 'scan-result-undo'
-- runFlow:
-    when:
-      visible: 'Undo all [\d,]+\?'
-    commands:
-      - tapOn:
-          id: 'scan-result-undo-dialog-confirm'
+- extendedWaitUntil:
+    visible: '.* The 2 receipts kept with (them|what Rose added) are deleted too\.'
+    timeout: 5000
+- tapOn:
+    id: 'scan-result-undo-dialog-confirm'
 - extendedWaitUntil:
     visible:
       id: 'review-card'
@@ -52,6 +61,3 @@ tags:
 - runFlow:
     file: _receipts-of.yaml
     env: { EXPENSE: 8, COUNT: 0, FILES: 0 }
-- runFlow:
-    file: _receipts-of.yaml
-    env: { EXPENSE: 9, COUNT: 0, FILES: 0 }

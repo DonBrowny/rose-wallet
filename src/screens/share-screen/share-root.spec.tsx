@@ -1,3 +1,4 @@
+import { takeWaitingPhoto } from '@/services/receipts/take-photo'
 import { queryClient } from '@/app-start/query-client'
 import { getDrizzleDb } from '@/services/database/db'
 import { readText } from '@/services/image-reader/image-reader'
@@ -20,6 +21,8 @@ jest.mock('@/services/share/rose-share')
 // What becomes of an image that is read: shared-payment.spec.tsx.
 jest.mock('@/services/image-reader/image-reader')
 jest.mock('rose-sms-reader', () => ({}))
+jest.mock('@/utils/receipt/receipts-on', () => ({ RECEIPTS_ON: true }))
+jest.mock('@/services/receipts/take-photo', () => ({ takeWaitingPhoto: jest.fn(async () => null) }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/migrations', () => ({ appMigrations: [], runMigrations: jest.fn() }))
 jest.mock('drizzle-orm/expo-sqlite/migrator', () => ({ useMigrations: jest.fn() }))
@@ -222,6 +225,12 @@ describe('the root', () => {
 
     expect(useMigrations).toHaveBeenCalled()
     expect(runMigrations).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves a photo of a receipt that waits alone: the camera can still be open behind the sheet', async () => {
+    await open()
+
+    expect(takeWaitingPhoto).not.toHaveBeenCalled()
   })
 
   it('takes the theme for the sheet and the buttons on it, and paints nothing of the other app’s', async () => {

@@ -1,7 +1,10 @@
 import type { StatementImport } from '@/db/schema'
 import { IMPORTS } from '@/gallery/sample-imports'
+import { changeAddingReceipts } from '@/hooks/use-expense-receipts'
 import { SMS_TRANSACTIONS_QUERY_KEY } from '@/hooks/use-sms-transactions'
+import { countReceiptsOfImport } from '@/services/database/receipts-repository'
 import { getStatementImports } from '@/services/database/statement-imports-repository'
+import { fetchIdsOfImport } from '@/services/database/transactions-repository'
 import { removeFilesOfGone } from '@/services/kept-files/kept-files'
 import { undoStatementImport } from '@/services/statement-import/undo-statement-import'
 import { settle } from '@/test-utils/settle'
@@ -16,6 +19,14 @@ jest.mock('rose-sms-reader', () => ({}))
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => 'db' }))
 jest.mock('@/services/database/statement-imports-repository', () => ({ getStatementImports: jest.fn() }))
+jest.mock('@/services/database/receipts-repository', () => ({ countReceiptsOfImport: jest.fn() }))
+jest.mock('@/services/database/transactions-repository', () => ({ fetchIdsOfImport: jest.fn(async () => []) }))
+let mockIsOn = true
+jest.mock('@/utils/receipt/receipts-on', () => ({
+  get RECEIPTS_ON() {
+    return mockIsOn
+  },
+}))
 jest.mock('@/services/kept-files/kept-files', () => ({ removeFilesOfGone: jest.fn() }))
 jest.mock('@/services/statement-import/undo-statement-import', () => ({ undoStatementImport: jest.fn() }))
 
@@ -38,6 +49,8 @@ const press = (name: string) => fireEvent.press(screen.getByRole('button', { nam
 beforeEach(() => {
   jest.clearAllMocks()
   stored = IMPORTS
+  mockIsOn = true
+  jest.mocked(countReceiptsOfImport).mockResolvedValue(0)
   jest.mocked(getStatementImports).mockImplementation(async () => stored)
   jest.mocked(undoStatementImport).mockImplementation(async (_, id) => {
     stored = stored.filter((record) => record.id !== id)
@@ -57,6 +70,45 @@ describe('StatementImportsScreen', () => {
     expect(screen.queryByText('Undo this import?')).toBeNull()
     expect(undoStatementImport).not.toHaveBeenCalled()
     expect(screen.getByTestId('imports-card-3')).toBeTruthy()
+  })
+
+  it('says that the receipts of its expenses go too', async () => {
+    jest.mocked(countReceiptsOfImport).mockResolvedValue(2)
+    await renderScreen()
+    await press('Undo import of HDFC-savings-Dec-2026.xlsx')
+    expect(screen.getByText(/ The 2 receipts kept with them are deleted too\.$/)).toBeTruthy()
+    expect(countReceiptsOfImport).toHaveBeenCalledWith('db', 3)
+  })
+
+  it('counts a receipt that is still being stored, of the expenses it added only', async () => {
+    jest.mocked(countReceiptsOfImport).mockResolvedValue(1)
+    jest.mocked(fetchIdsOfImport).mockResolvedValue([7])
+    changeAddingReceipts(7, 2)
+    changeAddingReceipts(8, 1)
+    await renderScreen()
+    await press('Undo import of HDFC-savings-Dec-2026.xlsx')
+    expect(fetchIdsOfImport).toHaveBeenCalledWith('db', 3, [7, 8])
+    expect(screen.getByText(/ The 3 receipts kept with them are deleted too\.$/)).toBeTruthy()
+    changeAddingReceipts(7, -2)
+    changeAddingReceipts(8, -1)
+  })
+
+  it('asks nothing, and undoes nothing, when they can’t be counted', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    jest.mocked(countReceiptsOfImport).mockRejectedValue(new Error('disk'))
+    await renderScreen()
+    await press('Undo import of HDFC-savings-Dec-2026.xlsx')
+    await settle()
+    expect(screen.queryByText('Undo this import?')).toBeNull()
+    expect(screen.getByLabelText('Couldn’t undo the import')).toBeTruthy()
+  })
+
+  it('counts none in a build where receipts are off', async () => {
+    mockIsOn = false
+    await renderScreen()
+    await press('Undo import of HDFC-savings-Dec-2026.xlsx')
+    expect(screen.getByText(/ You can import the file again later\.$/)).toBeTruthy()
+    expect(countReceiptsOfImport).not.toHaveBeenCalled()
   })
 
   it('undoes the import once confirmed, and its card goes', async () => {

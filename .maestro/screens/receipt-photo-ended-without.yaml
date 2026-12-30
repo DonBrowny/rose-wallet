@@ -1,11 +1,12 @@
-# Android ends Rose while the camera is open (#252), as a phone with little memory does. This flow opens the camera; the
-# runner then ends the app's process and runs _receipt-photo-ended-without.yaml, which comes back without a photo.
+# Android ends Rose while the camera is open (#252, #255), as a phone with little memory does. This flow opens the camera
+# from an expense; the runner then ends the app's process and runs _receipt-photo-ended-without.yaml, which comes back
+# without a photo.
 #
 #   pnpm test:screens receipt-photo-ended-without
 #
-# It needs a dev build made since #252.
+# It needs a dev build made since #254.
 #
-# seed: empty changes-data
+# seed: standard changes-data
 # then: app=ended _receipt-photo-ended-without.yaml
 appId: com.rosewallet.app
 name: The camera is open, and no photo will be taken
@@ -14,5 +15,10 @@ tags:
   - seeded
 ---
 - runFlow: ../common/open-home.yaml
-- runFlow: _open-receipt-files.yaml
-- runFlow: _open-camera.yaml
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 2 }
+- runFlow:
+    file: _add-receipt.yaml
+    env: { WAY: take-photo }
+- runFlow: _camera-is-open.yaml

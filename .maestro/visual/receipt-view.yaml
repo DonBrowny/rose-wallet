@@ -199,6 +199,14 @@ tags:
       STORY: organisms-receiptview--long-paper
       THEME: extraDark
       CROP: receipt-frame
+# The small print. The paper is the same in every theme.
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--fine-print in light
+    env:
+      STORY: organisms-receiptview--fine-print
+      THEME: light
+      CROP: receipt-frame
 - runFlow:
     file: _check-story.yaml
     label: organisms-receiptview--wide-paper in light

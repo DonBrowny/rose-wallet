@@ -1,4 +1,5 @@
 import { ALL_CATEGORIES_QUERY_KEY } from '@/hooks/use-categories'
+import { changeAddingReceipts } from '@/hooks/use-expense-receipts'
 import { EXPENSES_BY_MONTH_QUERY_KEY } from '@/hooks/use-get-expenses-by-month'
 import { invalidateExpenseQueries } from '@/hooks/invalidate-expense-queries'
 import { invalidateFormatQueries } from '@/hooks/use-message-formats'
@@ -1270,6 +1271,24 @@ describe('spends Rose is sure about', () => {
     // The next one shows what Rose filed it under.
     await review('Skip', 2)
     expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
+  })
+
+  it('are asked about while a receipt of theirs is still being stored', async () => {
+    await renderScreen()
+    const [{ id }] = await local.db.select().from(transactions).where(eq(transactions.amount, 90))
+    await act(() => changeAddingReceipts(id, 1))
+    const move = /^Move Sunrise Dairy, ₹90,/
+    await press(move)
+    expect(screen.getByText(/ The receipt kept with it is deleted too\.$/)).toBeTruthy()
+    await press('Cancel')
+    expect(result()).toBe('Added 2 · 1 needs you')
+
+    // It could not be kept: there is nothing to lose, and no question.
+    await act(() => changeAddingReceipts(id, -1))
+    await press(move)
+    await settle()
+    expect(screen.queryByTestId('scan-result-move-dialog')).toBeNull()
+    expect(result()).toBe('Added 1 · 2 need you')
   })
 
   it('go to the review one by one, and the rest is undone together', async () => {

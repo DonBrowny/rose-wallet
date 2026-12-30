@@ -177,6 +177,11 @@ export const LongPaper: Story = {
   },
 }
 
+/** The small print of a long paper, zoomed in near its left edge: as sharp as the image is. */
+export const FinePrint: Story = {
+  args: { ...LongPaper.args, startPlace: { scale: 2.5, x: -140, y: -2400 } },
+}
+
 /** A paper three times as wide as it is high lies in the middle of the table. */
 export const WidePaper: Story = {
   args: { receipts: [FRONT.receipt, WIDE_TICKET.receipt], shownId: WIDE_TICKET.receipt.id, paper: WIDE_TICKET.paper },

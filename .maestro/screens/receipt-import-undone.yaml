@@ -1,5 +1,5 @@
 # An import is undone, and the receipt of one of its expenses goes with it (#254). The receipt of an expense that the
-# import did not bring stays.
+# import did not bring stays. The question before it names the receipt (#255).
 #
 #   pnpm test:screens receipt-import-undone
 #
@@ -31,6 +31,10 @@ tags:
     id: 'settings-past-imports'
 - tapOn:
     id: 'imports-card-1-undo'
+# The question says what goes with them (#255).
+- extendedWaitUntil:
+    visible: '.* You can import the file again later\. The receipt kept with them is deleted too\.'
+    timeout: 5000
 - tapOn:
     id: 'imports-undo-dialog-confirm'
 - extendedWaitUntil:
