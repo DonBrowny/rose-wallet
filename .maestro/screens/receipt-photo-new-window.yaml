@@ -1,0 +1,19 @@
+# Android makes Rose's window again behind the camera, while its process lives on (#252). This flow opens the camera; the
+# runner then changes the font size, for which Android makes the window again, and runs _receipt-photo-new-window.yaml,
+# which takes the photo. The runner fails the test when the process did not live on.
+#
+#   pnpm test:screens receipt-photo-new-window
+#
+# It needs a dev build made since #252.
+#
+# seed: empty changes-data
+# then: font=1.3 _receipt-photo-new-window.yaml
+appId: com.rosewallet.app
+name: The camera is open, over a window that goes
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-receipt-files.yaml
+- runFlow: _open-camera.yaml

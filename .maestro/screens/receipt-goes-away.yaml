@@ -1,0 +1,55 @@
+# A file that is removed between choosing it and reading it (#252): the flow deletes it in Android's Files app. It ends
+# in a named error, and leaves no copy.
+#
+#   pnpm test:screens receipt-goes-away
+#
+# It needs a dev build made since #252.
+#
+# seed: empty changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: A chosen file goes away
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-receipt-files.yaml
+- tapOn:
+    id: 'receipt-files-choose-only'
+- runFlow:
+    file: _pick-statement.yaml
+    env: { FILE: rose-receipt-goes-away.jpg }
+- extendedWaitUntil:
+    visible: 'Chosen 1, left out 0'
+    timeout: 10000
+
+- launchApp:
+    appId: com.google.android.documentsui
+- extendedWaitUntil:
+    visible: 'Show roots'
+    timeout: 15000
+- tapOn: 'Show roots'
+- tapOn: 'Downloads'
+- scrollUntilVisible:
+    element: 'rose-receipt-goes-away.jpg'
+    direction: DOWN
+    timeout: 10000
+- longPressOn: 'rose-receipt-goes-away.jpg'
+- tapOn: 'Delete'
+- tapOn: 'OK|Delete'
+- extendedWaitUntil:
+    notVisible: 'rose-receipt-goes-away.jpg'
+    timeout: 10000
+
+- launchApp:
+    appId: com.rosewallet.app
+    stopApp: false
+- tapOn:
+    id: 'receipt-files-look'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-files-look-0'
+      text: 'UNREADABLE'
+    timeout: 20000
+- assertVisible: 'Copies: 0'

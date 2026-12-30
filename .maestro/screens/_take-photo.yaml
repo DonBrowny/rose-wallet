@@ -1,0 +1,13 @@
+# Has the dev screen receipt-files ask for a photo, and takes one in the emulator's camera app (com.android.camera2).
+appId: com.rosewallet.app
+name: Take a photo in the camera app
+---
+- runFlow: _open-camera.yaml
+- tapOn:
+    id: 'com.android.camera2:id/shutter_button'
+- extendedWaitUntil:
+    visible:
+      id: 'com.android.camera2:id/done_button'
+    timeout: 20000
+- tapOn:
+    id: 'com.android.camera2:id/done_button'

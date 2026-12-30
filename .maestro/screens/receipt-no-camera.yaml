@@ -1,0 +1,24 @@
+# A phone without a camera app (#252): Rose knows beforehand, so that Take a photo can be left out, and asking all the
+# same ends in a named error. The runner turns the emulator's camera app off, and on again after it.
+#
+#   pnpm test:screens receipt-no-camera
+#
+# It needs a dev build made since #252.
+#
+# seed: empty changes-data
+# device: camera=off
+appId: com.rosewallet.app
+name: A phone without a camera app
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-receipt-files.yaml
+- assertVisible: 'It has no camera'
+- tapOn:
+    id: 'receipt-files-photo'
+- extendedWaitUntil:
+    visible: 'NO_CAMERA_APP'
+    timeout: 10000
+- assertVisible: 'Copies: 0'

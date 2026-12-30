@@ -8,6 +8,7 @@ import { DB_PATH } from './device-data-cli'
 const READ_SMS = 'android.permission.READ_SMS'
 /** SCREENSHOTS_FOLDER in src/services/screenshots/screenshot-folders.ts. */
 const SCREENSHOTS = 'no_backup/screenshots'
+const CAMERA_APP = 'com.android.camera2'
 const NAVBAR_OVERLAY = 'com.android.internal.systemui.navbar'
 
 interface DeviceSetting {
@@ -107,6 +108,24 @@ const DEVICE_SETTINGS = {
     parse: (answer) => (/^\d+$/.test(answer.trim()) ? 'open' : undefined),
     write: (value) =>
       `run-as ${APP_ID} mkdir -p ${SCREENSHOTS} && run-as ${APP_ID} chmod ${value === 'locked' ? '500' : '700'} ${SCREENSHOTS}`,
+  },
+  /** The emulator's camera app. With `off` no app answers when Rose asks for a photo, as on a phone without one. */
+  camera: {
+    values: /^(on|off)$/,
+    read: `pm list packages -d ${CAMERA_APP}; pm list packages -e ${CAMERA_APP}`,
+    // Always put back as `on`, whatever a run that was killed has left.
+    parse: (answer) => (answer.includes(`package:${CAMERA_APP}`) ? 'on' : undefined),
+    write: (value) => (value === 'off' ? `pm disable-user --user 0 ${CAMERA_APP}` : `pm enable ${CAMERA_APP}`),
+  },
+  /**
+   * `ended`: Android ends the app's process behind another app, as it does when the phone is short of memory. What is on
+   * the screen stays, and so does the app's place under it. Only for a `# then:` line. There is nothing to put back.
+   */
+  app: {
+    values: /^ended$/,
+    read: 'echo running',
+    parse: () => 'running',
+    write: (value) => (value === 'ended' ? `am kill ${APP_ID}` : 'true'),
   },
 } satisfies Record<string, DeviceSetting>
 
