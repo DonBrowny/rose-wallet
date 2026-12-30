@@ -1,13 +1,12 @@
 import { SOURCES } from '@/theme/expense-tokens'
-import { LOADING_DELAY, useAfterDelay } from '@/hooks/use-after-delay'
+import { LOADING_DELAY } from '@/hooks/use-after-delay'
 import type { Expense } from '@/types/expense'
 import { Fab } from '@/ui/atoms/fab/fab'
-import { SkeletonBlock, SkeletonGroup } from '@/ui/atoms/skeleton-block/skeleton-block'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
 import { ExpenseRow } from '@/ui/molecules/expense-row/expense-row'
-import { EXPENSE_ROW_TILE } from '@/ui/molecules/expense-row/expense-row.styles'
 import { GroupHeader } from '@/ui/molecules/group-header/group-header'
+import { LoadingExpenses } from '@/ui/molecules/loading-expenses/loading-expenses'
 import { expenseCategoryLook } from '@/utils/category/category-look'
 import { expenseTitle, isTitledByCategory } from '@/utils/expense/expense-title'
 import type { ExpenseDay } from '@/utils/expense/group-expenses-by-day'
@@ -128,7 +127,11 @@ export function AllExpensesView({
           showsVerticalScrollIndicator={false}
         />
       ) : (
-        <LoadingRows delay={loadingDelay} />
+        <LoadingExpenses
+          testID='expenses-loading'
+          delay={loadingDelay}
+          style={styles.list}
+        />
       )}
       <Fab
         testID='expenses-add'
@@ -137,51 +140,5 @@ export function AllExpensesView({
         style={styles.fab(fabLift)}
       />
     </View>
-  )
-}
-
-/** Three skeleton rows, shown once the list has taken longer than `delay` to load. */
-function LoadingRows({ delay }: { delay: number }) {
-  const shown = useAfterDelay(delay)
-
-  if (!shown) return null
-  return (
-    <SkeletonGroup
-      testID='expenses-loading'
-      accessibilityLabel='Loading expenses'
-      style={styles.list}
-    >
-      <SkeletonBlock
-        width={72}
-        height={9}
-        style={styles.loadingLabel}
-      />
-      {[0, 1, 2].map((row) => (
-        <View
-          key={row}
-          style={styles.loadingRow}
-        >
-          <SkeletonBlock
-            width={EXPENSE_ROW_TILE.compact}
-            height={EXPENSE_ROW_TILE.compact}
-            radius='tile'
-          />
-          <View style={styles.loadingText}>
-            <SkeletonBlock
-              width='55%'
-              height={11}
-            />
-            <SkeletonBlock
-              width='35%'
-              height={9}
-            />
-          </View>
-          <SkeletonBlock
-            width={48}
-            height={12}
-          />
-        </View>
-      ))}
-    </SkeletonGroup>
   )
 }
