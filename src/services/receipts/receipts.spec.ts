@@ -45,9 +45,10 @@ import {
   keepReceipts,
   openReceiptPdf,
   removeReceipt,
+  takeInFile,
 } from './receipts'
 import { makeShareCopy, removeShareCopies } from './share-copy'
-import { discardStoredReceipt, storeReceipt } from './store-receipt'
+import { discardStoredReceipt, sealCopy, storeReceipt } from './store-receipt'
 
 jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
 jest.mock('expo-file-system', () => jest.requireActual('@/test-utils/phone-files').expoFileSystem)
@@ -783,6 +784,60 @@ describe('a stored receipt that has no row yet', () => {
     finishReceiptFiles([stored.file, stored.previewFile])
     await cleaning
     expect((await fetchReceipts(local.db, 1))[0].image).not.toBeNull()
+  })
+})
+
+describe('a file that waits for its expense to be saved', () => {
+  const come = (checked: CheckedFile, name?: string, isWanted?: () => boolean) => {
+    jest.mocked(checkFile).mockResolvedValue(checked)
+    return takeInFile({ uri: 'content://a', name }, { isWanted })
+  }
+  const bytesOf = ({ uri }: CheckedFile) => fs.readFileSync(uri.replace('file://', ''))
+
+  it.each([
+    ['a photo', () => takenPhoto(3000, 4000), { width: 240, height: 320 }],
+    ['a wide photo, with more of it', () => takenPhoto(4000, 1000), { width: 960, height: 240 }],
+    ['a PDF, by its first page', () => chosenPdf(), { width: 240, height: 340 }],
+  ])('%s: is a plain copy with a small picture, and nothing is encrypted', async (_, make, size) => {
+    const checked = make()
+    const before = bytesOf(checked)
+    const taken = await come(checked, 'Kaveri.pdf')
+    expect(taken).toMatchObject({ status: 'taken', checked, name: 'Kaveri.pdf', image: size })
+    if (taken.status === 'taken') expect(sizeOfAddress(taken.image.uri)).toEqual(size)
+    // The one file there is, as it came, and under the name it had.
+    expect(phoneFiles()).toHaveLength(1)
+    expect(bytesOf(checked)).toEqual(before)
+
+    // Encrypted at Save, as often as that is tried.
+    for (const stored of [await sealCopy(checked), await sealCopy(checked)]) discardStoredReceipt(stored)
+    expect(bytesOf(checked)).toEqual(before)
+    expect(phoneFiles()).toHaveLength(1)
+  })
+
+  it.each([
+    ['needs a password', () => chosenPdf(Buffer.from('%PDF password %%EOF')), 'locked'],
+    ['is cut short', () => chosenPdf(pdf().subarray(0, 900)), 'unreadable'],
+    ['is half a photo', () => ({ ...chosenPdf(), kind: 'photo' as const }), 'unreadable'],
+  ])('is refused at once when it %s, and is gone', async (_, make, reason) => {
+    expect(await come(make())).toEqual({ status: 'refused', reason })
+    expect(phoneFiles()).toEqual([])
+  })
+
+  it('is gone when its form has gone meanwhile', async () => {
+    const checked = takenPhoto()
+    let asked = 0
+    expect(await come(checked, undefined, () => ++asked === 1)).toEqual({ status: 'refused', reason: 'expense-gone' })
+    expect(phoneFiles()).toEqual([])
+  })
+
+  it('that was reset away while its PDF was open leaves nothing', async () => {
+    const checked = chosenPdf()
+    jest.mocked(drawPage).mockImplementationOnce(async () => {
+      removeReceiptCopies()
+      return { width: 240, height: 340, jpeg: new Uint8Array(3) }
+    })
+    expect((await come(checked)).status).toBe('taken')
+    expect(phoneFiles()).toEqual([])
   })
 })
 

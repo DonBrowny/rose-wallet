@@ -5,10 +5,13 @@ import { PdfError } from '@/services/pdf/pdf-error'
 import { closePdf, drawPage, openPdf } from '@/services/pdf/pdf-pages'
 import type { OpenPdf } from '@/types/pdf'
 import type { ImageCopy, ImageLimits } from '@/types/read-image'
+import type { ReceiptImage } from '@/types/receipt'
 import type { CheckedFile } from '@/types/receipt-file'
 import type { ReceiptRefusal } from '@/types/receipt-store'
 import { encryptText } from '@/utils/crypto/secure-text'
-import { deletePlainCopy } from './receipt-copies'
+import { Buffer } from 'buffer'
+import { File } from 'expo-file-system'
+import { deletePlainCopy, renamePlainCopy } from './receipt-copies'
 import { deleteReceiptFiles, newReceiptFile, receiptFileAddress, type ReceiptFiles } from './receipt-files'
 import { sealBytes, SealedFileError, sealFile } from './sealed-files'
 
@@ -54,13 +57,14 @@ function reasonOf(error: unknown): ReceiptRefusal {
 }
 
 /**
- * Stores a file that checkFile() took in: encrypted, with its small picture, both whole when this resolves. The plain
- * file is gone in every case. `name` is what a PDF was called, for sharing it. Throws a ReceiptStoreError.
+ * Encrypts a plain copy that checkFile() gave, with its small picture: both files are whole when this resolves. The copy
+ * stays where it is. `name` is what a PDF was called, for sharing it. Throws a ReceiptStoreError, and leaves no encrypted
+ * file then.
  *
- * What it gives has no row yet, and can wait for one as long as the app runs: give it to insertReceipt() and then to
- * finishReceiptFiles(), or to discardStoredReceipt(). When the app ends before that, the next start deletes the files.
+ * What it gives has no row yet. Give it to insertReceipt() and then to finishReceiptFiles(), or to
+ * discardStoredReceipt(). When the app ends before that, the next start deletes the files.
  */
-export async function storeReceipt({ uri, kind }: CheckedFile, name?: string): Promise<StoredReceipt> {
+export async function sealCopy({ uri, kind }: CheckedFile, name?: string): Promise<StoredReceipt> {
   const files = { file: newReceiptFile(), previewFile: newReceiptFile() }
   try {
     const paper = kind === 'pdf' ? await storePdf(uri, files) : await storePhoto(uri, files)
@@ -69,10 +73,44 @@ export async function storeReceipt({ uri, kind }: CheckedFile, name?: string): P
   } catch (error) {
     discardStoredReceipt(files)
     throw new ReceiptStoreError(reasonOf(error), (error as Error).message)
-  } finally {
-    deletePlainCopy(uri)
   }
 }
+
+/** The same, and the plain copy is gone in every case. */
+export async function storeReceipt(checked: CheckedFile, name?: string): Promise<StoredReceipt> {
+  try {
+    return await sealCopy(checked, name)
+  } finally {
+    deletePlainCopy(checked.uri)
+  }
+}
+
+/**
+ * The small picture of a plain copy, in memory: nothing is written. The copy stays, except for a PDF that can't be opened.
+ * Throws a ReceiptStoreError for what sealCopy() would refuse too: a password, a damaged file, half an image.
+ */
+export async function previewOfCopy({ uri, kind }: CheckedFile): Promise<ReceiptImage> {
+  try {
+    if (kind === 'photo') return await previewOfPhoto(uri, PREVIEW_WIDTH)
+    return await withOpenPdf(uri, async ({ id, pages }) => {
+      const { jpeg, width, height } = await drawPage(id, 0, previewWidth(pages[0]))
+      return { uri: asAddress(jpeg), width, height }
+    })
+  } catch (error) {
+    throw new ReceiptStoreError(reasonOf(error), (error as Error).message)
+  }
+}
+
+function previewOfPhoto(uri: string, maxWidth: number): Promise<ReceiptImage> {
+  return withSmaller(uri, { maxWidth }, async (small) => {
+    // A wide paper needs more of it. How wide it is shows only now.
+    if (previewWidth(small) > maxWidth) return previewOfPhoto(uri, previewWidth(small))
+    const jpeg = await new File(`file://${small.path}`).bytes()
+    return { uri: asAddress(jpeg), width: small.width, height: small.height }
+  })
+}
+
+const asAddress = (jpeg: Uint8Array) => `data:image/jpeg;base64,${Buffer.from(jpeg).toString('base64')}`
 
 /** For one that gets no row after all. */
 export function discardStoredReceipt({ file, previewFile }: ReceiptFiles): void {
@@ -99,22 +137,39 @@ async function storePhoto(uri: string, { file, previewFile }: ReceiptFiles): Pro
 
 /** As it is. */
 function storePdf(uri: string, { file, previewFile }: ReceiptFiles): Promise<Paper> {
-  return withOpenPdf(uri, async (pdf) => {
+  return withOpenPdf(uri, async (pdf, copy) => {
     await sealPdfPreview(pdf, previewFile)
-    await sealFile(uri, receiptFileAddress(file))
+    await sealFile(copy, receiptFileAddress(file))
     const [{ width, height }] = pdf.pages
     return { width, height, pageCount: pdf.pages.length }
   })
 }
 
-/** The plain file goes with it: when it is closed, and also when it can't be opened. */
-export async function withOpenPdf<T>(uri: string, work: (pdf: OpenPdf) => Promise<T>): Promise<T> {
+/**
+ * Opens a plain copy of a PDF for `work`, and leaves it where it is. closePdf() deletes the file it was given, so the copy
+ * goes by another name while it is open, `copy`: Android reads on, whatever the file is called. No second copy is made. One
+ * that can't be opened is gone.
+ */
+export async function withOpenPdf<T>(uri: string, work: (pdf: OpenPdf, copy: string) => Promise<T>): Promise<T> {
+  const name = uri.split('/').pop() as string
   const pdf = await openPdf(uri)
+  let copy: string | null = null
   try {
-    return await work(pdf)
+    copy = renamePlainCopy(uri, `${name}-open`)
+    return await work(pdf, copy)
   } finally {
-    // The work is done or has failed, whatever this says.
+    // The work is done or has failed, whatever these say.
     await closePdf(pdf.id).catch((error) => console.warn('A PDF was not closed', error))
+    if (copy !== null) nameAgain(copy, name)
+  }
+}
+
+/** A reset can have emptied the folder meanwhile. */
+function nameAgain(copy: string, name: string): void {
+  try {
+    renamePlainCopy(copy, name)
+  } catch (error) {
+    console.warn('The plain copy of a PDF is gone', (error as Error).name)
   }
 }
 

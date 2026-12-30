@@ -5,6 +5,7 @@ import { AmountKeypad } from '@/ui/molecules/amount-keypad/amount-keypad'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { CategoryChips } from '@/ui/molecules/category-chips/category-chips'
 import { ReceiptDrafts, type ReceiptDraftsProps } from '@/ui/molecules/receipt-drafts/receipt-drafts'
+import { SavingOverlay } from '@/ui/molecules/saving-overlay/saving-overlay'
 import { useToastFooter } from '@/ui/molecules/toast/toast-footer'
 import type { PickerCategory } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { formatExpenseDay } from '@/utils/date/format-expense-day'
@@ -37,8 +38,8 @@ export interface ManualEntryViewProps {
   isKeyboardShown?: boolean
   /** The save is under way or done: Save is off, so the expense is saved once. */
   isSaving?: boolean
-  /** The save waits for a receipt that is still being stored, which can take some seconds: Save says so. */
-  isWaitingForReceipts?: boolean
+  /** Lies over the whole screen while a save takes a while, with what it waits for. Null, and the screen is free. */
+  savingOverlay?: { note?: string } | null
   onBack: () => void
   onSave: () => void
 }
@@ -57,7 +58,7 @@ export function ManualEntryView({
   receipts,
   isKeyboardShown = false,
   isSaving = false,
-  isWaitingForReceipts = false,
+  savingOverlay = null,
   onBack,
   onSave,
 }: ManualEntryViewProps) {
@@ -86,119 +87,131 @@ export function ManualEntryView({
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior='padding'
-      style={styles.container}
-    >
-      <AppBar
-        title='New expense'
-        backIcon={X}
-        onBack={onBack}
-      />
-      {/* Outside the scroll, so the amount stays in view while the name is typed. */}
-      <View style={styles.top}>
-        <Pressable
-          testID='entry-amount'
-          accessibilityLabel={`Amount, ₹${shownAmount}`}
-          // TalkBack reads the amount as it is typed.
-          accessibilityLiveRegion='polite'
-          // A button only while it does something: bring the keypad back.
-          accessibilityRole={isKeyboardShown ? 'button' : undefined}
-          accessibilityHint={isKeyboardShown ? 'Shows the keypad' : undefined}
-          focusable={isKeyboardShown}
-          onPress={isKeyboardShown ? onPressAmount : undefined}
-          style={styles.amount}
-        >
-          <Text
-            variant='headingMd'
-            tone='subtle'
-          >
-            ₹
-          </Text>
-          <View style={styles.number}>
-            <Text
-              variant='amountXl'
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={amount === '' ? styles.emptyAmount : undefined}
-            >
-              {shownAmount}
-            </Text>
-          </View>
-        </Pressable>
-        <Text
-          testID='entry-hint'
-          variant='meta'
-          tone='subtle'
-          align='center'
-          style={styles.hint}
-        >
-          {hasAmount ? formatExpenseDay(now, now) : 'Enter an amount'}
-        </Text>
-      </View>
-      <ScrollView
-        ref={scrollRef}
-        testID='entry-scroll'
-        onLayout={({ nativeEvent }) => {
-          room.current = nativeEvent.layout.height
-          keepNameInView()
-        }}
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps='handled'
-        showsVerticalScrollIndicator={false}
+    <View style={styles.root}>
+      <KeyboardAvoidingView
+        testID='entry-form'
+        behavior='padding'
+        importantForAccessibility={savingOverlay ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={savingOverlay !== null}
+        style={styles.container}
       >
-        {categories.length > 0 ? (
-          <CategoryChips
-            testID='entry-category'
-            categories={categories}
-            selectedId={categoryId}
-            onSelect={onSelectCategory}
-          />
-        ) : null}
-        <View
-          testID='entry-name-place'
-          onLayout={({ nativeEvent: { layout } }) => {
-            nameEnd.current = layout.y + layout.height
+        <AppBar
+          title='New expense'
+          backIcon={X}
+          onBack={onBack}
+        />
+        {/* Outside the scroll, so the amount stays in view while the name is typed. */}
+        <View style={styles.top}>
+          <Pressable
+            testID='entry-amount'
+            accessibilityLabel={`Amount, ₹${shownAmount}`}
+            // TalkBack reads the amount as it is typed.
+            accessibilityLiveRegion='polite'
+            // A button only while it does something: bring the keypad back.
+            accessibilityRole={isKeyboardShown ? 'button' : undefined}
+            accessibilityHint={isKeyboardShown ? 'Shows the keypad' : undefined}
+            focusable={isKeyboardShown}
+            onPress={isKeyboardShown ? onPressAmount : undefined}
+            style={styles.amount}
+          >
+            <Text
+              variant='headingMd'
+              tone='subtle'
+            >
+              ₹
+            </Text>
+            <View style={styles.number}>
+              <Text
+                variant='amountXl'
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={amount === '' ? styles.emptyAmount : undefined}
+              >
+                {shownAmount}
+              </Text>
+            </View>
+          </Pressable>
+          <Text
+            testID='entry-hint'
+            variant='meta'
+            tone='subtle'
+            align='center'
+            style={styles.hint}
+          >
+            {hasAmount ? formatExpenseDay(now, now) : 'Enter an amount'}
+          </Text>
+        </View>
+        <ScrollView
+          ref={scrollRef}
+          testID='entry-scroll'
+          onLayout={({ nativeEvent }) => {
+            room.current = nativeEvent.layout.height
             keepNameInView()
           }}
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps='handled'
+          showsVerticalScrollIndicator={false}
         >
-          <TextField
-            testID='entry-name'
-            {...NAME_FIELD}
-            value={name}
-            onChangeText={onChangeName}
+          {categories.length > 0 ? (
+            <CategoryChips
+              testID='entry-category'
+              categories={categories}
+              selectedId={categoryId}
+              onSelect={onSelectCategory}
+            />
+          ) : null}
+          <View
+            testID='entry-name-place'
+            onLayout={({ nativeEvent: { layout } }) => {
+              nameEnd.current = layout.y + layout.height
+              keepNameInView()
+            }}
+          >
+            <TextField
+              testID='entry-name'
+              {...NAME_FIELD}
+              value={name}
+              onChangeText={onChangeName}
+            />
+          </View>
+          <View
+            testID='entry-receipts-place'
+            onLayout={showFirstReceipt}
+          >
+            <ReceiptDrafts
+              testID='entry-receipts'
+              {...receipts}
+            />
+          </View>
+        </ScrollView>
+        {isKeyboardShown ? null : (
+          <AmountKeypad
+            onKey={onAmountKey}
+            style={styles.keypad}
           />
-        </View>
+        )}
         <View
-          testID='entry-receipts-place'
-          onLayout={showFirstReceipt}
+          testID='entry-footer'
+          onLayout={keepToastsAbove}
+          style={styles.footer(isKeyboardShown)}
         >
-          <ReceiptDrafts
-            testID='entry-receipts'
-            {...receipts}
+          <Button
+            testID='entry-save'
+            label={savingOverlay ? 'Saving…' : 'Save expense'}
+            fullWidth
+            disabled={!hasAmount || isSaving}
+            onPress={onSave}
           />
         </View>
-      </ScrollView>
-      {isKeyboardShown ? null : (
-        <AmountKeypad
-          onKey={onAmountKey}
-          style={styles.keypad}
+      </KeyboardAvoidingView>
+      {savingOverlay ? (
+        <SavingOverlay
+          testID='entry-saving'
+          title='Saving your expense…'
+          note={savingOverlay.note}
         />
-      )}
-      <View
-        testID='entry-footer'
-        onLayout={keepToastsAbove}
-        style={styles.footer(isKeyboardShown)}
-      >
-        <Button
-          testID='entry-save'
-          label={isWaitingForReceipts ? 'Saving…' : 'Save expense'}
-          fullWidth
-          disabled={!hasAmount || isSaving}
-          onPress={onSave}
-        />
-      </View>
-    </KeyboardAvoidingView>
+      ) : null}
+    </View>
   )
 }

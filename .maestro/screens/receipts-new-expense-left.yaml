@@ -21,14 +21,25 @@ tags:
 - runFlow:
     file: _choose-draft.yaml
     env: { FILE: rose-receipt-front.jpg, COUNT: 1 }
-# It is stored encrypted already, and has no row.
-- runFlow:
-    file: _receipts-of.yaml
-    env: { EXPENSE: 2, COUNT: 0, FILES: 2 }
+# Nothing is encrypted before Save: it is a plain copy in Rose's own folder.
+- openLink: 'rosewallet://dev/keep-receipt?expense=2'
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-files'
+      text: 'Files: 0, copies: 1, shared: 0'
+    timeout: 30000
 - back
 - extendedWaitUntil:
     visible: 'Receipts, 1 of 5'
     timeout: 10000
+# It stays while the form is open, also when Rose is not in front.
+- pressKey: Home
+- launchApp:
+    appId: com.rosewallet.app
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Receipts, 1 of 5'
+    timeout: 15000
 - back
 - extendedWaitUntil:
     visible:

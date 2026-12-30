@@ -1,6 +1,6 @@
 import { createDraftReceipts } from '@/services/receipts/receipt-drafts'
 import { deletePlainCopy } from '@/services/receipts/receipt-copies'
-import { discardStoredReceipt } from '@/services/receipts/store-receipt'
+import type { ReceiptPreview } from '@/types/receipt'
 import type { IncomingFile } from '@/types/receipt-file'
 import { hideToast, queueToast, showToast, type ToastRequest } from '@/ui/molecules/toast/toast-host'
 import { RECEIPT_TAKEN_OFF, receiptProblemToast } from '@/utils/receipt/receipt-words'
@@ -12,8 +12,8 @@ import { receiptToasts, toldTogether } from './tell-receipts'
 export type ReceiptDrafts = ReturnType<typeof useReceiptDrafts>
 
 /**
- * The receipts of an expense that is not saved yet. Each file has its place at once, and is stored encrypted without a
- * row. They go with the form, when the user leaves it or Android closes its window: nothing keeps them for later.
+ * The receipts of an expense that is not saved yet. Each file has its place at once, and is a plain copy until Save, which
+ * encrypts it. They go with the form, when the user leaves it or Android closes its window: nothing keeps them for later.
  */
 export function useReceiptDrafts() {
   const [form] = useState(createDraftReceipts)
@@ -58,7 +58,7 @@ export function useReceiptDrafts() {
 
   return {
     form,
-    receipts: drafts.map(({ preview }) => preview),
+    receipts: drafts.map(({ id, checked, image }): ReceiptPreview => ({ id, kind: checked.kind, image })),
     adding,
 
     /**
@@ -97,7 +97,7 @@ export function useReceiptDrafts() {
         },
         onGone: () => {
           if (takenOff.current === toast) takenOff.current = null
-          discardStoredReceipt(draft.stored)
+          form.forget(draft)
         },
       })
       takenOff.current = toast

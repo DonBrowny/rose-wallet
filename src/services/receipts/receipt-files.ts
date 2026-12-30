@@ -14,7 +14,7 @@ export interface ReceiptFiles {
   previewFile: string
 }
 
-/** Files whose row may still come: they are being written, or wait until their expense is saved. */
+/** Files whose row may still come: they are being written now. */
 const unfinished = new Set<string>()
 
 function folder(): Directory {

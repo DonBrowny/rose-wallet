@@ -7,14 +7,13 @@ import {
   type TypedSaveOutcome,
 } from '@/services/transaction-ingest/save-typed-with-receipts'
 import { MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
-import { keepingReceiptsLabel } from '@/utils/receipt/receipt-words'
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { AccessibilityInfo } from 'react-native'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
 import { addRestOfReceipts } from './use-add-receipts'
+import type { SavingOverlayControl } from './use-saving-overlay'
 
 /**
- * How long Save waits for a file that is still being stored. One on the phone takes a few seconds. One that takes longer
+ * How long Save waits for a file that is still on its way. One on the phone takes a few seconds. One that takes longer
  * waits for a cloud app, which may never give it: the expense is saved without it, and gets it when it comes.
  */
 export const SAVE_WAITS_FOR = 10 * 1000
@@ -32,17 +31,24 @@ interface TypedSave {
 }
 
 /**
- * Saves an expense the user typed in, with the receipts of its form; every list and total follows. Call startSaving() of
- * the form first. The callbacks run even if the screen has closed.
+ * Saves an expense the user typed in, with the receipts of its form, which are encrypted now; every list and total
+ * follows. `overlay` shows while that takes a while, and is gone before the callbacks run. Call startSaving() of the form
+ * first. The callbacks run even if the screen has closed.
  */
-export function useSaveTypedExpense(form: DraftReceipts, { onSuccess, onError }: SaveTypedExpenseCallbacks) {
+export function useSaveTypedExpense(
+  form: DraftReceipts,
+  overlay: SavingOverlayControl,
+  { onSuccess, onError }: SaveTypedExpenseCallbacks
+) {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: async ({ expense, answer }: TypedSave) => {
+      overlay.begin()
       try {
-        return await saveWithForm(queryClient, form, expense, answer)
+        return await saveWithForm(queryClient, form, overlay, expense, answer)
       } finally {
+        await overlay.end()
         // Not after a save that is done: the form is `done` then.
         form.stopSaving()
       }
@@ -58,14 +64,16 @@ export function useSaveTypedExpense(form: DraftReceipts, { onSuccess, onError }:
 async function saveWithForm(
   queryClient: QueryClient,
   form: DraftReceipts,
+  overlay: SavingOverlayControl,
   expense: TypedExpense,
   answer?: TypedAnswer
 ): Promise<TypedSaveOutcome> {
   const { adding } = form.store.getState()
   // The save that asked has waited already.
   if (adding > 0 && !answer) {
-    if (form.isHere()) AccessibilityInfo.announceForAccessibility(`Saving. ${keepingReceiptsLabel(adding)}.`)
+    overlay.show(adding)
     await form.settled(SAVE_WAITS_FOR)
+    overlay.show()
   }
 
   const now = form.store.getState()
@@ -76,21 +84,22 @@ async function saveWithForm(
   if (count === 0 && !answer) {
     const saved = await saveTypedExpense(db, expense)
     form.handOver([])
-    return { status: 'saved', ...saved, leftOver: 0 }
+    return { status: 'saved', ...saved, refused: [] }
   }
 
-  const receipts = now.drafts.map(({ stored }) => stored)
-  let outcome = await saveTypedWithReceipts(db, expense, receipts, answer)
+  const onSealing = () => overlay.show()
+  let outcome = await saveTypedWithReceipts(db, expense, now.drafts, { answer, onSealing })
   // The user has left after Save, so nobody can answer. They wanted it saved, and it is, as one without receipts would be.
   while (outcome.status === 'ask' && !form.isHere()) {
-    outcome = await saveTypedWithReceipts(db, expense, receipts, { recorded: outcome.recorded, isSame: false })
+    const asNew = { recorded: outcome.recorded, isSame: false }
+    outcome = await saveTypedWithReceipts(db, expense, now.drafts, { answer: asNew, onSealing })
   }
 
   if (outcome.status === 'stays-deleted') form.discard()
   if (outcome.status === 'saved' || outcome.status === 'joined') {
     // As the question said it, when the answer was given.
     const isRoomTold = outcome.status === 'joined' && (answer?.recorded.receiptCount ?? 0) + count > MAX_RECEIPTS
-    void addRestOfReceipts(queryClient, outcome.id, form.handOver(receipts), isRoomTold)
+    void addRestOfReceipts(queryClient, outcome.id, form.handOver(now.drafts), isRoomTold)
   }
   return outcome
 }

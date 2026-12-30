@@ -9,11 +9,13 @@ import { closePdf, drawPage, openPdf } from '@/services/pdf/pdf-pages'
 import { checkFile } from '@/services/receipts/check-file'
 import { chooseFiles } from '@/services/receipts/choose-files'
 import { ReceiptFileError } from '@/services/receipts/receipt-file-error'
+import { removeReceiptCopies } from '@/services/receipts/receipt-copies'
 import { keepCheckedFile } from '@/services/receipts/receipts'
 import { hasCamera, takePhoto, takeWaitingPhoto } from '@/services/receipts/take-photo'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { phoneFiles, resetPhone } from '@/test-utils/phone-files'
 import { chosenPdf, takenPhoto, workWithPapers } from '@/test-utils/receipt-papers'
+import { sealedFilesOnThisComputer } from '@/test-utils/sealed-files'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import type { ReceiptFileErrorCode } from '@/types/receipt-file'
 import { hideToast, ToastHost } from '@/ui/molecules/toast/toast-host'
@@ -21,7 +23,7 @@ import { generateSecret, setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { AccessibilityInfo, Text } from 'react-native'
+import { AccessibilityInfo, BackHandler, Text } from 'react-native'
 import { ManualEntryScreen } from './manual-entry-screen'
 
 // New expense with receipts, on a real database and with real files. Only the camera, the picker and what draws an image
@@ -48,6 +50,8 @@ let dbFile: string
 let local: LocalSqliteDb
 let client: QueryClient
 let announce: jest.SpyInstance
+let sealFile: jest.SpyInstance
+let sealBytes: jest.SpyInstance
 /** The files that wait here instead of arriving at once, by their names. */
 let held: Record<string, () => void>
 let isHeld: (name: string) => boolean
@@ -66,6 +70,8 @@ beforeEach(async () => {
   refusals = {}
   jest.spyOn(console, 'warn').mockImplementation(() => {})
   announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+  sealFile = jest.spyOn(sealedFilesOnThisComputer, 'sealFile')
+  sealBytes = jest.spyOn(sealedFilesOnThisComputer, 'sealBytes')
   jest.mocked(hasCamera).mockReturnValue(true)
   jest.mocked(takeWaitingPhoto).mockResolvedValue(null)
   jest.mocked(checkFile).mockImplementation(async ({ name = '' }) => {
@@ -147,6 +153,12 @@ const kept = async () =>
     kind,
   ])
 const files = () => phoneFiles().filter((file) => file.startsWith('no_backup/receipts/')).length
+/** Before Save: a plain copy of each in Rose's folder, and no other file. */
+const waiting = (count: number) => {
+  expect(files()).toBe(0)
+  expect(phoneFiles().filter((file) => file.startsWith('no_backup/receipt-copies/'))).toHaveLength(count)
+  expect(phoneFiles()).toHaveLength(count)
+}
 /** Every file belongs to a row, and there is no plain copy. */
 const nothingLeft = async (count: number) => {
   await waitFor(() => expect(phoneFiles()).toHaveLength(count * 2))
@@ -162,6 +174,9 @@ const record = (row: Partial<NewTransaction> = {}) =>
     occurredAt: new Date(),
     ...row,
   })
+/** How many files were encrypted so far. */
+const sealed = () => sealFile.mock.calls.length + sealBytes.mock.calls.length
+const overlay = () => screen.queryByTestId('entry-saving')
 const question = () => screen.queryByRole('header', { name: 'Already recorded?' })
 const asks = async () => {
   await waitFor(() => expect(question()).toBeTruthy())
@@ -179,15 +194,16 @@ it('saves an expense without a receipt as before, also one that Rose may have', 
   expect(await expenses()).toHaveLength(2)
 })
 
-it('stores each file encrypted at once, and Save gives them to the expense in their order', async () => {
+it('keeps a plain copy of each until Save, which encrypts them and gives them to the expense in their order', async () => {
   await openForm()
   await type('5539')
   await add('front.jpg')
-  // Stored before Save, with no plain copy and no row.
-  await nothingLeft(1)
-  expect(await kept()).toEqual([])
+  waiting(1)
   await add('warranty.pdf')
   await has(2)
+  // Its small picture is drawn from the copy, which is still there.
+  waiting(2)
+  expect(sealed()).toBe(0)
   expect(screen.getByLabelText('Receipt 2 of 2, PDF')).toBeTruthy()
   expect(announce).toHaveBeenLastCalledWith('1 receipt added. 2 of 5.')
 
@@ -261,7 +277,7 @@ describe('leaving without saving', () => {
     await wait(TAP_PAUSE)
     await press('Take off receipt 1')
     await said(/^Receipt taken off/)
-    expect(files()).toBe(4)
+    waiting(2)
     await leave()
     expect(phoneFiles()).toEqual([])
     expect(screen.queryByTestId('toast')).toBeNull()
@@ -282,7 +298,7 @@ describe('leaving without saving', () => {
 })
 
 describe('the cross', () => {
-  it('takes one off, Undo puts it back in its place, and its files go with the toast', async () => {
+  it('takes one off, Undo puts it back in its place, and its copy goes with the toast', async () => {
     await openForm()
     await add('a.pdf', 'b.jpg', 'c.pdf')
     await has(3)
@@ -295,9 +311,9 @@ describe('the cross', () => {
 
     await wait(TAP_PAUSE)
     await press('Take off receipt 2')
-    expect(files()).toBe(6)
+    waiting(3)
     await act(() => hideToast())
-    expect(files()).toBe(4)
+    waiting(2)
     expect(screen.getByLabelText('Receipt 2 of 2, PDF')).toBeTruthy()
   })
 
@@ -321,7 +337,7 @@ describe('the cross', () => {
     await add('f.jpg')
     await has(5)
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
-    expect(files()).toBe(10)
+    waiting(5)
   })
 
   it('is final once the sheet opens for the last place: Undo over it would make six', async () => {
@@ -364,7 +380,7 @@ describe('the cross', () => {
     )
     await has(5)
     await said('Five receipts is the most, so Rose couldn’t keep that one.')
-    await nothingLeft(5)
+    waiting(5)
   })
 
   it('is final once Save is tapped: there is no Undo any more', async () => {
@@ -384,6 +400,159 @@ describe('the cross', () => {
     expect(await kept()).toHaveLength(2)
     await leave()
     await nothingLeft(2)
+  })
+})
+
+describe('nothing is encrypted, and no copy is left, when nothing is saved', () => {
+  const twoFiles = async () => {
+    await openForm()
+    await type('312')
+    await add('a.jpg', 'b.pdf')
+  }
+  const ways: [string, () => Promise<void>][] = [
+    ['the user leaves', twoFiles],
+    [
+      'a file is refused, and another one taken off',
+      async () => {
+        refusals = { 'big.pdf': 'TOO_LARGE' }
+        await twoFiles()
+        await add('big.pdf')
+        await wait(TAP_PAUSE)
+        await press('Take off receipt 1')
+        await act(() => hideToast())
+      },
+    ],
+    [
+      'the user leaves while the small picture of a PDF is drawn',
+      async () => {
+        await openForm()
+        let drawn = () => {}
+        const draw = jest.mocked(drawPage).getMockImplementation()!
+        jest.mocked(drawPage).mockImplementationOnce(async (...asked) => {
+          await new Promise<void>((resolve) => (drawn = resolve))
+          return draw(...asked)
+        })
+        await choose(['a.pdf'])
+        await waitFor(() => expect(drawPage).toHaveBeenCalled())
+        await leave()
+        await act(async () => drawn())
+        await wait(50)
+      },
+    ],
+    [
+      'the question is closed',
+      async () => {
+        await record()
+        await twoFiles()
+        await save()
+        await asks()
+        await fireEvent.press(screen.getByTestId('same-expense-sheet-scrim', { includeHiddenElements: true }))
+        waiting(2)
+      },
+    ],
+    [
+      'the recorded one stays deleted',
+      async () => {
+        await record()
+        await deleteTransaction(local.db, 1)
+        await twoFiles()
+        await save()
+        await asks()
+        await press('Leave it deleted')
+        await wentHome()
+      },
+    ],
+  ]
+  it.each(ways)('%s', async (_, goThere) => {
+    await goThere()
+    await leave()
+    expect(phoneFiles()).toEqual([])
+    expect(sealed()).toBe(0)
+    expect(await kept()).toEqual([])
+  })
+})
+
+describe('a receipt that can’t be encrypted at Save', () => {
+  it('is left out, and said, and the expense is saved: the phone is full', async () => {
+    await openForm()
+    await type('90')
+    await add('a.jpg', 'b.jpg')
+    sealFile.mockRejectedValue(Object.assign(new Error('full'), { code: 'NO_SPACE' }))
+    await save()
+    await said('Expense saved')
+    expect(await expenses()).toHaveLength(1)
+    expect(await kept()).toEqual([])
+    await leave()
+    expect(phoneFiles()).toEqual([])
+    await act(() => hideToast())
+    await said('This phone is short of space, so Rose couldn’t keep 2 receipts.')
+  })
+
+  it('is left out when its copy is gone, as after a reset, and the others are kept', async () => {
+    await openForm()
+    await type('90')
+    await add('a.jpg')
+    removeReceiptCopies()
+    await add('b.jpg')
+    await save()
+    await said('Expense saved')
+    expect(await kept()).toHaveLength(1)
+    await act(() => hideToast())
+    await said('Rose couldn’t read that file. Try another copy of it.')
+  })
+})
+
+describe('the layer over the form while it is saved', () => {
+  const form = () => screen.getByTestId('entry-form', { includeHiddenElements: true })
+  /** Android asks the newest listener first. */
+  const pressBack = () => jest.mocked(BackHandler.addEventListener).mock.lastCall?.[1]({} as never)
+
+  it('shows while receipts are encrypted, hides the form from TalkBack, and is gone before what comes next', async () => {
+    jest.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove: jest.fn() })
+    await openForm()
+    await type('90')
+    await add('a.jpg')
+    let go = () => {}
+    sealFile.mockImplementationOnce(() => new Promise((_, reject) => (go = () => reject(new Error('no')))))
+    await save()
+    await waitFor(() => expect(overlay()).toBeTruthy())
+    expect(screen.getByLabelText('Saving your expense')).toBeTruthy()
+    expect(screen.getByText('Saving your expense…')).toBeTruthy()
+    expect(announce).toHaveBeenLastCalledWith('Saving your expense')
+    expect(form().props.importantForAccessibility).toBe('no-hide-descendants')
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    // Android's Back does nothing, as the cross under the layer.
+    expect(pressBack()).toBe(true)
+    expect(mockRouter.back).not.toHaveBeenCalled()
+
+    await act(async () => go())
+    await said('Expense saved')
+    expect(overlay()).toBeNull()
+    expect(form().props.importantForAccessibility).toBe('auto')
+    expect(await expenses()).toHaveLength(1)
+  })
+
+  it('does not show for an expense without a receipt', async () => {
+    await openForm()
+    await type('90')
+    await save()
+    await said('Expense saved')
+    expect(announce).not.toHaveBeenCalled()
+  })
+
+  it('is not over the question, and comes back after the answer', async () => {
+    await record()
+    await openForm()
+    await type('312')
+    await add('a.jpg')
+    await save()
+    await asks()
+    expect(overlay()).toBeNull()
+    await press('Add as new')
+    await waitFor(() => expect(overlay()).toBeTruthy())
+    expect(question()).toBeNull()
+    await said('Expense saved')
+    expect(overlay()).toBeNull()
   })
 })
 
@@ -432,15 +601,14 @@ describe('Save while a file is still being stored', () => {
 
   it('waits for it, is off, and saves once', async () => {
     await saveWithSlowOne()
-    await waitFor(() => expect(screen.getByText('Saving…')).toBeTruthy())
-    expect(saveButton()).toBeDisabled()
-    expect(announce).toHaveBeenLastCalledWith('Saving. Keeping 1 receipt.')
-    await save()
-    // What is saved is what was there at the tap.
-    await type('5')
-    await press('Shopping')
+    await waitFor(() => expect(screen.getByText('Saving your expense…')).toBeTruthy())
+    expect(screen.getByText('Waiting for a receipt to arrive')).toBeTruthy()
+    expect(announce).toHaveBeenLastCalledWith('Saving your expense. Waiting for a receipt to arrive')
+    // Under the layer, and a tap that is quicker than the layer changes nothing: what is saved is what was there.
+    const tapUnder = (id: string) => fireEvent.press(screen.getByTestId(id, { includeHiddenElements: true }))
+    expect(screen.getByTestId('entry-save', { includeHiddenElements: true })).toBeDisabled()
     await wait(TAP_PAUSE)
-    await press('Take off receipt 1')
+    for (const id of ['entry-save', 'keypad-5', 'entry-category-2', 'entry-receipts-1-off']) await tapUnder(id)
     expect(await expenses()).toEqual([])
 
     held['slow.jpg']()
@@ -628,7 +796,9 @@ it('keeps the form with its receipts when the save fails, and saves the next tim
   await said('Couldn’t save the expense')
   await has(1)
   expect(await expenses()).toEqual([])
-  expect(files()).toBe(2)
+  // What was encrypted for it is gone, and the copy is there for the next try.
+  waiting(1)
+  expect(overlay()).toBeNull()
   fail.mockRestore()
   await save()
   await wentHome()
@@ -745,7 +915,7 @@ describe('Already recorded?', () => {
     expect(await expenses()).toHaveLength(1)
   })
 
-  it('stays when the answer can’t be saved, and can be answered again', async () => {
+  it('is asked again when the answer can’t be saved: the form is as it was', async () => {
     await record()
     await openForm()
     await type('312')
@@ -755,7 +925,10 @@ describe('Already recorded?', () => {
     jest.spyOn(local.db, 'transaction').mockRejectedValueOnce(new Error('disk full'))
     await press('Add as new')
     await said('Couldn’t save the expense')
-    expect(question()).toBeTruthy()
+    await has(1)
+    waiting(1)
+    await save()
+    await asks()
     await press('Add as new')
     await wentHome()
     expect(await kept()).toEqual([[2, 'photo']])

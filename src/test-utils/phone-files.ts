@@ -90,6 +90,14 @@ class PhoneFile extends PhonePath {
     fs.writeFileSync(this.path, content)
   }
 
+  rename(name: string): void {
+    this.requireWritable()
+    const to = path.join(path.dirname(this.path), name)
+    if (fs.existsSync(to)) throw new Error(`${to} is there already`)
+    fs.renameSync(this.path, to)
+    this.uri = `file://${to}`
+  }
+
   async bytes(): Promise<Uint8Array> {
     await new Promise(setImmediate)
     return new Uint8Array(fs.readFileSync(this.path))

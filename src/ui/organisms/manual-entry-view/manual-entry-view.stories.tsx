@@ -9,7 +9,7 @@ import { styles as toastStyles } from '@/ui/molecules/toast/toast.styles'
 import { tokenLook } from '@/utils/category/category-look'
 import { typeAmount } from '@/utils/expense/type-amount'
 import { MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
-import { RECEIPT_TAKEN_OFF } from '@/utils/receipt/receipt-words'
+import { RECEIPT_TAKEN_OFF, waitingForReceiptsNote } from '@/utils/receipt/receipt-words'
 import type { Decorator, Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -206,15 +206,27 @@ export const AddReceipt: Story = {
 /** Two receipts (97). */
 export const WithReceipts: Story = { args: { ...MIXER, receipts: RECEIPTS }, decorators: [lifted] }
 
-/** Save waits for the second one, which is still being stored. */
+/** Save encrypts the receipts, or takes a while for another reason. */
 export const SavingReceipts: Story = {
+  args: { ...MIXER, receipts: RECEIPTS, isSaving: true, savingOverlay: {} },
+  decorators: [lifted],
+}
+
+/** Save waits for the second one, which a cloud app still fetches. */
+export const SavingWaits: Story = {
   args: {
     ...MIXER,
     receipts: { ...RECEIPTS, receipts: [FRONT.receipt], adding: 1 },
     isSaving: true,
-    isWaitingForReceipts: true,
+    savingOverlay: { note: waitingForReceiptsNote(1) },
   },
-  decorators: [lifted],
+  decorators: [
+    (Story) => (
+      <View style={[storyStyles.lifted, storyStyles.phone360]}>
+        <Story />
+      </View>
+    ),
+  ],
 }
 
 /** Five, on a phone 360 dp wide. */
