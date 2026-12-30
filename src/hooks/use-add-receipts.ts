@@ -1,8 +1,8 @@
 import { fetchExpenseDetail } from '@/services/database/transactions-repository'
 import { getDrizzleDb } from '@/services/database/db'
-import { addReceipts, addStoring } from '@/services/receipts/add-receipts'
+import { addComing, addReceipts } from '@/services/receipts/add-receipts'
 import { deletePlainCopy } from '@/services/receipts/receipt-copies'
-import type { StoreReceiptResult } from '@/services/receipts/receipts'
+import type { TakenInFile } from '@/services/receipts/receipts'
 import { takeWaitingPhoto } from '@/services/receipts/take-photo'
 import type { KeptReceipt } from '@/types/receipt'
 import type { IncomingFile } from '@/types/receipt-file'
@@ -94,22 +94,22 @@ function store(
 }
 
 /**
- * Keeps the files with an expense that were still being stored when it was saved on New expense. Its page shows a place for
+ * Keeps the files with an expense that were still on their way when it was saved on New expense. Its page shows a place for
  * each. Why one can't be kept is said wherever the user is by then. `isRoomTold`: they know that not all of them fit.
  */
 export async function addRestOfReceipts(
   queryClient: QueryClient,
   expenseId: number,
-  storing: readonly Promise<StoreReceiptResult>[],
+  coming: readonly Promise<TakenInFile>[],
   isRoomTold: boolean
 ): Promise<void> {
-  if (storing.length === 0) return
-  changeAddingReceipts(expenseId, storing.length)
-  const told = toldTogether({ count: storing.length }, (results, chosen) => {
+  if (coming.length === 0) return
+  changeAddingReceipts(expenseId, coming.length)
+  const told = toldTogether({ count: coming.length }, (results, chosen) => {
     const news = results.filter((result) => result.status === 'kept' || result.reason !== 'no-room' || !isRoomTold)
     receiptToasts(news, chosen, null).forEach(queueToast)
   })
-  await addStoring(getDrizzleDb(), expenseId, storing, async (result) => {
+  await addComing(getDrizzleDb(), expenseId, coming, async (result) => {
     await showAddedReceipt(queryClient, expenseId, result)
     told.add(result)
   })

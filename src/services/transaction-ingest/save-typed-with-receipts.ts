@@ -2,10 +2,13 @@ import { TRANSACTION_SOURCE, transactions } from '@/db/schema'
 import type { AppDb } from '@/services/database/app-db'
 import { countReceipts, insertReceipt, type StoredReceipt } from '@/services/database/receipts-repository'
 import { finishReceiptFiles } from '@/services/receipts/receipt-files'
-import { discardStoredReceipt } from '@/services/receipts/store-receipt'
+import type { WaitingFile } from '@/services/receipts/receipts'
+import { discardStoredReceipt, ReceiptStoreError, sealCopy } from '@/services/receipts/store-receipt'
 import { findRecorded, isSameRecorded } from '@/services/shared-payment/find-recorded'
+import type { RefusedReceipt } from '@/types/receipt-store'
 import type { RecordedPayment } from '@/types/shared-payment'
 import { expenseTitle, UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
+import { MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
 import { eq } from 'drizzle-orm'
 import {
   insertTypedExpense,
@@ -32,39 +35,84 @@ export interface TypedAnswer {
 }
 
 export type TypedSaveOutcome =
-  /** `leftOver`: how many receipts it had no room for. */
-  | ({ status: 'saved'; leftOver: number } & SavedTypedExpense)
+  /** `refused`: the receipts that could not be kept. The expense is saved all the same. */
+  | ({ status: 'saved'; refused: RefusedReceipt[] } & SavedTypedExpense)
   /** The recorded expense has the receipts now, as many as fit: `kept`. */
-  | { status: 'joined'; id: number; kept: number; title: string; amount: number }
-  /** The user leaves the match deleted. Nothing is saved, and the receipts are still the caller's. */
+  | { status: 'joined'; id: number; kept: number; refused: RefusedReceipt[]; title: string; amount: number }
+  /** The user leaves the match deleted. Nothing is saved. */
   | { status: 'stays-deleted' }
   /** The match to ask about first. Nothing is saved. `typedAs`: the merchant's own name when Rose knows the typed one. */
   | { status: 'ask'; recorded: RecordedMatch; typedAs: string }
 
+export interface SaveWithReceiptsOptions {
+  answer?: TypedAnswer
+  /** Called before the first receipt is encrypted, which can take some seconds. */
+  onSealing?: () => void
+}
+
 /**
- * Saves a typed expense with its receipts, all or nothing. When it may be one that Rose has, it writes nothing and gives
- * the match as the question: call it again with the answer. An answer about another match, because the ledger has changed
- * since, counts for nothing. The files of the receipts belong to their rows once it says `saved` or `joined`, and one
- * that did not fit is deleted; until then, and when this throws, they are the caller's.
+ * Encrypts the receipts of a typed expense, and saves it with them, all or nothing. When it may be one that Rose has, it
+ * does neither, and gives the match as the question: call it again with the answer. An answer about another match, because
+ * the ledger has changed since, counts for nothing.
+ *
+ * A receipt that can't be encrypted is `refused`, and the expense is saved without it. The plain copies stay the caller's,
+ * whatever this does. No encrypted file is left of one that got no row, also when this throws.
  */
 export async function saveTypedWithReceipts(
   db: AppDb,
   expense: TypedExpense,
-  receipts: readonly StoredReceipt[],
-  answer?: TypedAnswer
+  waiting: readonly WaitingFile[],
+  options: SaveWithReceiptsOptions = {}
 ): Promise<TypedSaveOutcome> {
+  const { answer, onSealing } = options
   const recorded = await findMatch(db, expense)
   if (recorded && !(answer && isSameMatch(answer.recorded, recorded))) {
     const { knownAs } = await lookUpTypedMerchant(db, expense)
     return { status: 'ask', recorded, typedAs: knownAs ?? expense.name.trim() }
   }
-  if (!recorded || !answer?.isSame) {
-    const { isKept, ...saved } = await insertTypedExpense(db, expense, receipts)
-    settle(receipts, isKept)
-    return { status: 'saved', ...saved, leftOver: isKept.filter((kept) => !kept).length }
+  const same = answer?.isSame ? recorded : null
+  if (same?.isDeleted) return { status: 'stays-deleted' }
+
+  if (waiting.length > 0) onSealing?.()
+  const { sealed, refused } = await seal(waiting, MAX_RECEIPTS - (same?.receiptCount ?? 0))
+  let isDone = false
+  try {
+    // Encrypting takes a while. When another expense may be it by now, the answer is about nothing.
+    if (sealed.length > 0 && !isSameMatch(await findMatch(db, expense), recorded)) {
+      sealed.splice(0).forEach(discardStoredReceipt)
+      return await saveTypedWithReceipts(db, expense, waiting, options)
+    }
+    const outcome = same ? await join(db, expense, same, sealed) : await insert(db, expense, sealed)
+    isDone = true
+    // The question has said it of the recorded one, before the answer.
+    const leftOut = same ? 0 : waiting.length - sealed.length - refused.length
+    return { ...outcome, refused: [...refused, ...outcome.refused, ...Array<RefusedReceipt>(leftOut).fill(NO_ROOM)] }
+  } finally {
+    if (!isDone) sealed.forEach(discardStoredReceipt)
   }
-  if (recorded.isDeleted) return { status: 'stays-deleted' }
-  return join(db, expense, recorded, receipts)
+}
+
+const NO_ROOM: RefusedReceipt = { status: 'refused', reason: 'no-room' }
+
+/** Encrypts them in their order, one after another, until `room` are done: what does not fit is not encrypted. */
+async function seal(waiting: readonly WaitingFile[], room: number) {
+  const sealed: StoredReceipt[] = []
+  const refused: RefusedReceipt[] = []
+  for (const { checked, name } of waiting) {
+    if (sealed.length >= room) break
+    try {
+      sealed.push(await sealCopy(checked, name))
+    } catch (error) {
+      if (!(error instanceof ReceiptStoreError)) console.warn('A receipt was not encrypted', error)
+      refused.push({ status: 'refused', reason: error instanceof ReceiptStoreError ? error.reason : 'unreadable' })
+    }
+  }
+  return { sealed, refused }
+}
+
+async function insert(db: AppDb, expense: TypedExpense, sealed: readonly StoredReceipt[]) {
+  const { isKept, ...saved } = await insertTypedExpense(db, expense, sealed)
+  return { status: 'saved' as const, ...saved, refused: settle(sealed, isKept) }
 }
 
 /** By the reconciler that messages, statements and screenshots go through. A typed expense has no reference. */
@@ -74,14 +122,16 @@ async function findMatch(db: AppDb, { amount, occurredAt, name }: TypedExpense):
   return recorded && { ...recorded, receiptCount: await countReceipts(db, [recorded.id]) }
 }
 
-const isSameMatch = (a: RecordedMatch, b: RecordedMatch) => isSameRecorded(a, b) && a.receiptCount === b.receiptCount
+const isSameMatch = (a: RecordedMatch | null, b: RecordedMatch | null) =>
+  isSameRecorded(a, b) && a?.receiptCount === b?.receiptCount
 
 /** After the writes: the files of a receipt with a row are finished, and those of one that got none go. */
-function settle(receipts: readonly StoredReceipt[], isKept: readonly boolean[]): void {
+function settle(receipts: readonly StoredReceipt[], isKept: readonly boolean[]): RefusedReceipt[] {
   receipts.forEach((receipt, index) => {
     if (isKept[index]) finishReceiptFiles([receipt.file, receipt.previewFile])
     else discardStoredReceipt(receipt)
   })
+  return isKept.filter((kept) => !kept).map(() => NO_ROOM)
 }
 
 /**
@@ -89,12 +139,7 @@ function settle(receipts: readonly StoredReceipt[], isKept: readonly boolean[]):
  * typed one as commitSmsSave() does it: when it has none, and the category also when the user picked one
  * (sameExpenseLine() says so).
  */
-async function join(
-  db: AppDb,
-  expense: TypedExpense,
-  recorded: RecordedMatch,
-  receipts: readonly StoredReceipt[]
-): Promise<TypedSaveOutcome> {
+async function join(db: AppDb, expense: TypedExpense, recorded: RecordedMatch, receipts: readonly StoredReceipt[]) {
   const { id } = recorded
   const [existing] = await db.select().from(transactions).where(eq(transactions.id, id))
   const name = expense.name.trim()
@@ -120,7 +165,7 @@ async function join(
     const kept = Promise.all(receipts.map((receipt) => insertReceipt(tx, id, receipt)))
     return Promise.all([kept, ...writes])
   })
-  settle(
+  const refused = settle(
     receipts,
     ids.map((kept) => kept !== null)
   )
@@ -130,5 +175,12 @@ async function join(
     merchantName: recorded.merchantName ?? named?.knownAs ?? (name || UNKNOWN_MERCHANT),
     categoryName: recorded.category?.name ?? 'Uncategorized',
   })
-  return { status: 'joined', id, kept: ids.filter((kept) => kept !== null).length, title, amount: recorded.amount }
+  return {
+    status: 'joined' as const,
+    id,
+    kept: receipts.length - refused.length,
+    refused,
+    title,
+    amount: recorded.amount,
+  }
 }

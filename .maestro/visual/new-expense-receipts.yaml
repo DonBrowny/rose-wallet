@@ -1,5 +1,5 @@
-# Visual test of receipts on a new expense (#256) against their baselines: Save while one is still being stored, and
-# "Already recorded?" for an expense that was typed in with receipts. The form with receipts is in receipt-screens.yaml.
+# Visual test of receipts on a new expense (#256) against their baselines: the layer over the form while it is saved,
+# and "Already recorded?" for an expense that was typed in with receipts. The form with receipts is in receipt-screens.yaml.
 #
 #   pnpm test:visual new-expense-receipts           compare
 #   pnpm test:visual:update new-expense-receipts    record the baselines again (after an intended change)
@@ -16,6 +16,7 @@ tags:
       STORY: organisms-manualentryview--saving-receipts
       THEME: light
       CROP: manual-entry-frame
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-manualentryview--saving-receipts in dark
@@ -23,6 +24,7 @@ tags:
       STORY: organisms-manualentryview--saving-receipts
       THEME: dark
       CROP: manual-entry-frame
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-manualentryview--saving-receipts in extraDark
@@ -30,6 +32,31 @@ tags:
       STORY: organisms-manualentryview--saving-receipts
       THEME: extraDark
       CROP: manual-entry-frame
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--saving-waits in light
+    env:
+      STORY: organisms-manualentryview--saving-waits
+      THEME: light
+      CROP: manual-entry-frame
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--saving-waits in dark
+    env:
+      STORY: organisms-manualentryview--saving-waits
+      THEME: dark
+      CROP: manual-entry-frame
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--saving-waits in extraDark
+    env:
+      STORY: organisms-manualentryview--saving-waits
+      THEME: extraDark
+      CROP: manual-entry-frame
+      STILL: '1'
 - runFlow:
     file: _check-story.yaml
     label: organisms-sameexpensesheet--with-receipts in light

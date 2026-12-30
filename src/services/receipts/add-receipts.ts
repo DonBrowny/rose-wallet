@@ -2,7 +2,7 @@ import type { AppDb } from '@/services/database/app-db'
 import type { IncomingFile } from '@/types/receipt-file'
 import type { KeepReceiptResult } from '@/types/receipt-store'
 import { MAX_RECEIPT_BYTES } from '@/utils/receipt/receipt-limits'
-import { keepReceipts, keepStoredReceipt, storeIncoming, type StoreReceiptResult } from './receipts'
+import { keepCheckedFile, keepReceipts, takeInFile, type TakenInFile } from './receipts'
 
 /**
  * How long a file may keep the next one waiting. One on the phone is stored in a few seconds, whatever its size; one that
@@ -53,31 +53,31 @@ export function addReceipts(
 }
 
 /**
- * Stores a file for an expense that is not saved yet, in the same queue. It has no row then. `isWanted` is asked before
- * the work starts and while it goes on. It never rejects.
+ * Takes in a file for an expense that is not saved yet, in the same queue: a plain copy, with nothing encrypted.
+ * `isWanted` is asked before the work starts and while it goes on. It never rejects.
  */
-export function storeInTurn(file: IncomingFile, isWanted: () => boolean): Promise<StoreReceiptResult> {
+export function takeInTurn(file: IncomingFile, isWanted: () => boolean): Promise<TakenInFile> {
   return inTurn(async () => {
     if (storedAfter > 0) await new Promise((resolve) => setTimeout(resolve, storedAfter))
-    return storeIncoming(file, { maxBytes, isWanted })
+    return takeInFile(file, { maxBytes, isWanted })
   })
 }
 
 /**
- * Keeps files with an expense that was saved while they were still being stored, each once it is. Until then they count as
- * under way, as those of addReceipts() do. It never rejects.
+ * Keeps files with an expense that was saved while they were still on their way, each once it is there. Until then they
+ * count as under way, as those of addReceipts() do. It never rejects.
  */
-export function addStoring(
+export function addComing(
   db: AppDb,
   expenseId: number,
-  storing: readonly Promise<StoreReceiptResult>[],
+  coming: readonly Promise<TakenInFile>[],
   onResult: (result: KeepReceiptResult) => void | Promise<void>
 ): Promise<KeepReceiptResult[]> {
   return Promise.all(
-    storing.map(async (file) => {
+    coming.map(async (file) => {
       const result = await remembered(
         expenseId,
-        file.then((one) => (one.status === 'stored' ? keepStoredReceipt(db, expenseId, one.stored) : one))
+        file.then((one) => (one.status === 'taken' ? keepCheckedFile(db, expenseId, one.checked, one.name) : one))
       )
       await onResult(result)
       return result

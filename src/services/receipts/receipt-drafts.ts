@@ -1,29 +1,30 @@
-import type { StoredReceipt } from '@/services/database/receipts-repository'
-import type { ReceiptPreview } from '@/types/receipt'
+import type { ReceiptImage } from '@/types/receipt'
 import type { IncomingFile } from '@/types/receipt-file'
 import type { RefusedReceipt } from '@/types/receipt-store'
 import { MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
 import { createStore } from 'zustand'
-import { storeInTurn } from './add-receipts'
+import { takeInTurn } from './add-receipts'
 import { deletePlainCopy } from './receipt-copies'
-import { readStoredPreview, type StoreReceiptResult } from './receipts'
-import { discardStoredReceipt } from './store-receipt'
+import type { TakenInFile, WaitingFile } from './receipts'
 
-// The receipts of a form whose expense is not saved yet (New expense). Their encrypted files are written as soon as one
-// is chosen, and have no row: they are this form's to give to an expense or to delete. When Rose ends first, the next
-// start deletes them (clean-up-receipts.ts), and as long as she runs it leaves them alone.
+// The receipts of a form whose expense is not saved yet (New expense). Each is a plain copy in Rose's own folder of
+// copies, and nothing is encrypted before Save: the user can still leave. The copies are this form's to give to a save or
+// to delete, and each way out of it does. When Rose ends first, the next start does (RoseCameraPackage.kt).
 
 /** A receipt that waits for its expense. */
-export interface ReceiptDraft {
-  /** Its id counts within the form. */
-  preview: ReceiptPreview
-  stored: StoredReceipt
+export interface ReceiptDraft extends WaitingFile {
+  /** Counts within the form. */
+  id: number
+  /** Small, in memory. */
+  image: ReceiptImage
 }
 
+const deleteCopy = ({ checked }: WaitingFile) => deletePlainCopy(checked.uri)
+
 export interface ReceiptDraftsState {
-  /** In the order in which they were stored. */
+  /** In the order in which they arrived. */
   drafts: ReceiptDraft[]
-  /** How many more are being stored. */
+  /** How many more are on their way. */
   adding: number
 }
 
@@ -36,7 +37,7 @@ type Phase = 'open' | 'saving' | 'done'
 
 /** A file that is on its way into the form. */
 interface Coming {
-  work: Promise<StoreReceiptResult>
+  work: Promise<TakenInFile>
   /** Resolves once its place in the form has become a receipt, or has gone. */
   done: Promise<unknown>
   /** An expense waits for it now, and no longer the form. */
@@ -64,18 +65,17 @@ export function createDraftReceipts() {
   }
 
   function discardDrafts() {
-    store.getState().drafts.forEach(({ stored }) => discardStoredReceipt(stored))
+    store.getState().drafts.forEach(deleteCopy)
     store.setState({ drafts: [] })
   }
 
-  /** The file is stored, or refused. Gives what to tell the user, if it is still for this form to tell. */
+  /** The file is there, or refused. Gives what to tell the user, if it is still for this form to tell. */
   async function arrive(file: Coming): Promise<DraftResult> {
     const result = await file.work
-    const image = result.status === 'stored' && isWanted() ? await readStoredPreview(result.stored) : null
     coming.delete(file)
     if (file.isHandedOver) return null
     if (!isWanted()) {
-      if (result.status === 'stored') discardStoredReceipt(result.stored)
+      if (result.status === 'taken') deleteCopy(result)
       return null
     }
     const { drafts, adding } = store.getState()
@@ -83,8 +83,8 @@ export function createDraftReceipts() {
       store.setState({ adding: adding - 1 })
       return result
     }
-    const { stored } = result
-    const draft = { preview: { id: ++lastId, kind: stored.kind, image }, stored }
+    const { checked, name, image } = result
+    const draft = { id: ++lastId, checked, name, image }
     store.setState({ drafts: [...drafts, draft], adding: adding - 1 })
     return { status: 'kept' }
   }
@@ -110,7 +110,7 @@ export function createDraftReceipts() {
     isSaving: () => phase !== 'open',
 
     /**
-     * Stores a file, which has its place at once. Resolves to what to tell the user: null when the form is gone, or when
+     * Takes in a file, which has its place at once. Resolves to what to tell the user: null when the form is gone, or when
      * an expense waits for the file by now, and `no-room` when the form has as many as it can. It never rejects.
      */
     async add(file: IncomingFile): Promise<DraftResult> {
@@ -121,7 +121,7 @@ export function createDraftReceipts() {
       }
       store.setState(({ adding }) => ({ adding: adding + 1 }))
       const one: Coming = {
-        work: storeInTurn(file, () => one.isHandedOver || isWanted()),
+        work: takeInTurn(file, () => one.isHandedOver || isWanted()),
         done: Promise.resolve(),
         isHandedOver: false,
       }
@@ -131,24 +131,27 @@ export function createDraftReceipts() {
       return told
     },
 
-    /** Takes a receipt out of the form. Its files stay until it is put back or discarded. */
+    /** Takes a receipt out of the form. Its copy stays until it is put back or discarded. */
     takeOff(id: number): ReceiptDraft | undefined {
       const { drafts } = store.getState()
-      const draft = drafts.find(({ preview }) => preview.id === id)
+      const draft = drafts.find((one) => one.id === id)
       if (draft) store.setState({ drafts: drafts.filter((one) => one !== draft) })
       return draft
     },
 
-    /** Puts one back where it was. False when it can't be, and its files are gone. */
+    /** Puts one back where it was. False when it can't be, and its copy is gone. */
     putBack(draft: ReceiptDraft): boolean {
       if (phase !== 'open' || !isHere || room() === 0) {
-        discardStoredReceipt(draft.stored)
+        deleteCopy(draft)
         return false
       }
-      const inOrder = (a: ReceiptDraft, b: ReceiptDraft) => a.preview.id - b.preview.id
+      const inOrder = (a: ReceiptDraft, b: ReceiptDraft) => a.id - b.id
       store.setState(({ drafts }) => ({ drafts: [...drafts, draft].sort(inOrder) }))
       return true
     },
+
+    /** For one that was taken off, once it can't come back. */
+    forget: deleteCopy,
 
     /** The user tapped Save. False when that was so already, or when everything is done. */
     startSaving(): boolean {
@@ -164,7 +167,7 @@ export function createDraftReceipts() {
       if (!isHere) discardDrafts()
     },
 
-    /** Resolves once each file is stored or refused, and after `ms` in any case: a cloud app may never give one. */
+    /** Resolves once each file is there or refused, and after `ms` in any case: a cloud app may never give one. */
     async settled(ms: number): Promise<void> {
       if (coming.size === 0) return
       let timer: ReturnType<typeof setTimeout> | undefined
@@ -174,17 +177,15 @@ export function createDraftReceipts() {
     },
 
     /**
-     * An expense has the receipts of `saved` now, each with its row or deleted. Gives the others, each of which it is to
-     * get once it is stored. What the form shows stays as it is while it slides away.
+     * An expense has what could be kept of `saved` now, so their copies go. Gives the others, each of which it is to get
+     * once it is there. What the form shows stays as it is while it slides away.
      */
-    handOver(saved: readonly StoredReceipt[]): Promise<StoreReceiptResult>[] {
+    handOver(saved: readonly ReceiptDraft[]): Promise<TakenInFile>[] {
       phase = 'done'
-      const others = store
-        .getState()
-        .drafts.filter(({ stored }) => !saved.includes(stored))
-        .map(({ stored }) => Promise.resolve({ status: 'stored' as const, stored }))
+      saved.forEach(deleteCopy)
+      const others = store.getState().drafts.filter((draft) => !saved.includes(draft))
       return [
-        ...others,
+        ...others.map(async ({ id: _, ...file }) => ({ status: 'taken' as const, ...file })),
         ...[...coming].map((file) => {
           file.isHandedOver = true
           return file.work
@@ -192,10 +193,10 @@ export function createDraftReceipts() {
       ]
     },
 
-    /** Nobody wants the receipts: their files go, also those that are still on their way. */
+    /** Nobody wants the receipts: their copies go, also those that are still on their way. */
     discard(): void {
       phase = 'done'
-      store.getState().drafts.forEach(({ stored }) => discardStoredReceipt(stored))
+      store.getState().drafts.forEach(deleteCopy)
     },
   }
 }

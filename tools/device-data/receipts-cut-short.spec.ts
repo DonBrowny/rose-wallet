@@ -156,11 +156,7 @@ describe('with a typed expense (#256)', () => {
     name: 'Kaveri',
     occurredAt: new Date(2026, 11, 12),
   }
-  const threePapers = async () => [
-    await storeReceipt(takenPhoto()),
-    await storeReceipt(chosenPdf()),
-    await storeReceipt(takenPhoto()),
-  ]
+  const threePapers = () => [takenPhoto(), chosenPdf(), takenPhoto()].map((checked) => ({ checked }))
   /** All that a save writes. */
   const ledger = () =>
     ['transactions', 'merchants', 'merchant_category_groups', 'receipts'].map((table) =>
@@ -185,25 +181,42 @@ describe('with a typed expense (#256)', () => {
   // The merchant, its category, the expense and three receipts.
   it.each([0, 1, 2, 3, 4, 5])('makes nothing at all when it ends after %d of its writes', async (stopAt) => {
     const before = ledger()
-    const stored = await threePapers()
+    const stored = threePapers()
     await expect(saveTypedWithReceipts(stopping(stopAt), TYPED, stored)).rejects.toThrow('killed')
     expect(ledger()).toEqual(before)
 
-    // The app went on: the form has its receipts, and Save can be tapped again.
-    expect(files()).toHaveLength(6)
+    // The app went on: nothing encrypted is left, the form has its plain copies, and Save can be tapped again.
+    expect(files()).toEqual([])
+    expect(phoneFiles()).toHaveLength(3)
     const saved = await saveTypedWithReceipts(stopping(6), TYPED, stored)
     expect(saved).toMatchObject({ status: 'saved', id: 3 })
     expect(rows()).toEqual([1, 2, 3].map((position) => expect.objectContaining({ transaction_id: 3, position })))
     expect((await fetchReceipts(open(), 3)).map(({ kind }) => kind)).toEqual(['photo', 'pdf', 'photo'])
   })
 
-  it('leaves no file at the next start when it ended before the save', async () => {
-    await expect(saveTypedWithReceipts(stopping(4), TYPED, await threePapers())).rejects.toThrow('killed')
+  it.each([1, 2, 3, 6])('leaves no file at the next start when it ended at encrypted file %d', async (last) => {
+    const { arrived, here } = ended()
+    let started = 0
+    const seal = sealedFilesOnThisComputer.sealFile
+    // The small picture of the PDF is sealed in another way.
+    const [sealFile, sealBytes] = [
+      jest.spyOn(sealedFilesOnThisComputer, 'sealFile'),
+      sealedFilesOnThisComputer.sealBytes,
+    ]
+    sealFile.mockImplementation((...asked) => (++started === last ? here() : seal(...asked)))
+    jest
+      .spyOn(sealedFilesOnThisComputer, 'sealBytes')
+      .mockImplementation((...asked) => (++started === last ? here() : sealBytes(...asked)))
+    const before = ledger()
+    void saveTypedWithReceipts(open(), TYPED, threePapers())
+    await arrived
+    expect(files().length).toBe(last - 1)
+    expect(ledger()).toEqual(before)
     await expectNothingLeft()
   })
 
   it('has all of them after the next start when it ended right after it', async () => {
-    await saveTypedWithReceipts(open(), TYPED, await threePapers())
+    await saveTypedWithReceipts(open(), TYPED, threePapers())
     await nextStart()
     expect(files()).toHaveLength(6)
     expect((await fetchReceipts(open(), 3)).map(({ image }) => image !== null)).toEqual([true, true, true])
@@ -214,15 +227,15 @@ describe('with a typed expense (#256)', () => {
     sqlite.exec(`INSERT INTO merchants (id, name) VALUES (1, 'Kaveri Electronics')`)
     const day = TYPED.occurredAt.getTime() / 1000
     sqlite.exec(`UPDATE transactions SET amount = 5539, merchant_id = 1, occurred_at = ${day} WHERE id = 1`)
-    const stored = await threePapers()
+    const stored = threePapers()
     const asked = await saveTypedWithReceipts(open(), TYPED, stored)
     if (asked.status !== 'ask') throw new Error('It has to ask')
-    const same = { recorded: asked.recorded, isSame: true }
+    const same = { answer: { recorded: asked.recorded, isSame: true } }
     const before = ledger()
 
     await expect(saveTypedWithReceipts(stopping(stopAt), TYPED, stored, same)).rejects.toThrow('killed')
     expect(ledger()).toEqual(before)
-    expect(files()).toHaveLength(6)
+    expect(files()).toEqual([])
     expect(await saveTypedWithReceipts(stopping(5), TYPED, stored, same)).toMatchObject({ status: 'joined', kept: 3 })
     expect(rows()).toHaveLength(3)
   })

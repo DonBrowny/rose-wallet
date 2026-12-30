@@ -2,13 +2,14 @@ import { categories, merchantCategoryGroups, merchants, receipts, transactions, 
 import { deleteTransaction } from '@/services/database/transactions-repository'
 import { shrinkImage } from '@/services/image-reader/image-reader'
 import { closePdf, drawPage, openPdf } from '@/services/pdf/pdf-pages'
+import { deletePlainCopy } from '@/services/receipts/receipt-copies'
 import { keepCheckedFile } from '@/services/receipts/receipts'
-import { storeReceipt } from '@/services/receipts/store-receipt'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { phoneFiles, resetPhone } from '@/test-utils/phone-files'
 import { takenPhoto, workWithPapers } from '@/test-utils/receipt-papers'
 import { sameExpenseLine } from '@/utils/expense/same-expense-line'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
+import { sealedFilesOnThisComputer } from '@/test-utils/sealed-files'
 import { generateSecret, setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { eq } from 'drizzle-orm'
 import type { TypedExpense } from './save-typed-expense'
@@ -67,7 +68,9 @@ const record = (row: Partial<NewTransaction> = {}) =>
     occurredAt: new Date(2026, 11, 12, 16, 5),
     ...row,
   })
-const papers = (count: number) => Promise.all(Array.from({ length: count }, () => storeReceipt(takenPhoto())))
+const papers = (count: number) => Array.from({ length: count }, () => ({ checked: takenPhoto() }))
+/** The plain copies, which are the form's. */
+const copies = () => phoneFiles().filter((file) => file.startsWith('no_backup/receipt-copies/')).length
 const files = () => phoneFiles().filter((file) => file.startsWith('no_backup/receipts/')).length
 const expenses = () => local.db.select().from(transactions).orderBy(transactions.id)
 const owners = async () => (await local.db.select().from(receipts)).map(({ transactionId }) => transactionId)
@@ -80,41 +83,44 @@ function asked(outcome: TypedSaveOutcome): RecordedMatch {
 /** Saves it, and answers the question. */
 async function saveAnswered(count: number, isSame: boolean, typed: Partial<TypedExpense> = {}) {
   const expense = { ...TYPED, ...typed }
-  const stored = await papers(count)
+  const stored = papers(count)
   const recorded = asked(await saveTypedWithReceipts(local.db, expense, stored))
-  return saveTypedWithReceipts(local.db, expense, stored, { recorded, isSame })
+  return saveTypedWithReceipts(local.db, expense, stored, { answer: { recorded, isSame } })
 }
 
 it('is saved with its receipts when nothing may be the same', async () => {
   await record({ amount: 5540 })
-  expect(await saveTypedWithReceipts(local.db, TYPED, await papers(2))).toEqual({
+  expect(await saveTypedWithReceipts(local.db, TYPED, papers(2))).toEqual({
     status: 'saved',
     id: 2,
     savedAs: null,
-    leftOver: 0,
+    refused: [],
   })
   expect(await owners()).toEqual([2, 2])
   expect(files()).toBe(4)
 })
 
 it('has five at most: the files of a sixth go, and it says so', async () => {
-  expect(await saveTypedWithReceipts(local.db, TYPED, await papers(6))).toMatchObject({ status: 'saved', leftOver: 1 })
+  expect(await saveTypedWithReceipts(local.db, TYPED, papers(6))).toMatchObject({
+    status: 'saved',
+    refused: [{ status: 'refused', reason: 'no-room' }],
+  })
   expect(await owners()).toHaveLength(5)
   expect(files()).toBe(10)
 })
 
 it('takes the answer also when no receipt is left', async () => {
   await record()
-  const recorded = asked(await saveTypedWithReceipts(local.db, TYPED, await papers(1)))
-  const answered = await saveTypedWithReceipts(local.db, TYPED, [], { recorded, isSame: true })
+  const recorded = asked(await saveTypedWithReceipts(local.db, TYPED, papers(1)))
+  const answered = await saveTypedWithReceipts(local.db, TYPED, [], { answer: { recorded, isSame: true } })
   expect(answered).toMatchObject({ status: 'joined', kept: 0 })
   expect(await expenses()).toHaveLength(1)
 })
 
-it('asks, writes nothing, and keeps the files', async () => {
+it('asks, writes nothing, encrypts nothing, and leaves the plain copies', async () => {
   await record()
   await keepCheckedFile(local.db, 1, takenPhoto())
-  const outcome = await saveTypedWithReceipts(local.db, TYPED, await papers(2))
+  const outcome = await saveTypedWithReceipts(local.db, TYPED, papers(2))
   expect(asked(outcome)).toMatchObject({
     id: 1,
     merchantName: 'Kaveri Electronics',
@@ -126,12 +132,13 @@ it('asks, writes nothing, and keeps the files', async () => {
   expect(outcome).toMatchObject({ typedAs: 'Mixer grinder' })
   expect(await expenses()).toHaveLength(1)
   expect(await owners()).toEqual([1])
-  expect(files()).toBe(6)
+  expect(files()).toBe(2)
+  expect(copies()).toBe(2)
 })
 
 it('names the merchant that Rose knows by the typed name', async () => {
   await record()
-  const outcome = await saveTypedWithReceipts(local.db, { ...TYPED, name: ' kaveri electronics' }, await papers(1))
+  const outcome = await saveTypedWithReceipts(local.db, { ...TYPED, name: ' kaveri electronics' }, papers(1))
   // Also with the same merchant: two papers of one day can be two purchases.
   expect(outcome).toMatchObject({ status: 'ask', typedAs: 'Kaveri Electronics' })
 })
@@ -152,6 +159,7 @@ describe('Same expense', () => {
       status: 'joined',
       id: 1,
       kept: 2,
+      refused: [],
       title: 'Kaveri Electronics',
       amount: 5539,
     })
@@ -186,7 +194,7 @@ describe('Same expense', () => {
     async (_, row, typed) => {
       await record(row)
       const expense = { ...TYPED, ...typed }
-      const stored = await papers(1)
+      const stored = papers(1)
       const outcome = await saveTypedWithReceipts(local.db, expense, stored)
       const recorded = asked(outcome)
       const line = sameExpenseLine({
@@ -197,7 +205,7 @@ describe('Same expense', () => {
         isCategoryPicked: expense.isCategoryPicked,
         recorded: { merchant: recorded.merchantName, category: recorded.category?.name ?? null },
       })
-      await saveTypedWithReceipts(local.db, expense, stored, { recorded, isSame: true })
+      await saveTypedWithReceipts(local.db, expense, stored, { answer: { recorded, isSame: true } })
 
       const [now] = await local.db
         .select({ merchant: merchants.name, category: categories.name })
@@ -227,8 +235,9 @@ describe('one that the user deleted', () => {
     await deleteTransaction(local.db, 1)
   })
 
-  it('stays deleted, with nothing saved: the files are the form’s to delete', async () => {
+  it('stays deleted, with nothing saved and nothing encrypted', async () => {
     expect(await saveAnswered(2, true)).toEqual({ status: 'stays-deleted' })
+    expect(files()).toBe(0)
     expect(await owners()).toEqual([])
     expect(await expenses()).toHaveLength(1)
   })
@@ -244,10 +253,10 @@ it.each([
   ['was deleted', () => deleteTransaction(local.db, 1)],
 ])('asks again when the recorded one %s before the answer', async (_, change) => {
   await record()
-  const stored = await papers(1)
+  const stored = papers(1)
   const recorded = asked(await saveTypedWithReceipts(local.db, TYPED, stored))
   await change()
-  expect(await saveTypedWithReceipts(local.db, TYPED, stored, { recorded, isSame: true })).toMatchObject({
+  expect(await saveTypedWithReceipts(local.db, TYPED, stored, { answer: { recorded, isSame: true } })).toMatchObject({
     status: 'ask',
   })
   expect(await expenses()).toHaveLength(1)
@@ -255,11 +264,77 @@ it.each([
 
 it('is saved when the one it was the same as is gone for good before the answer', async () => {
   await record()
-  const stored = await papers(1)
+  const stored = papers(1)
   const recorded = asked(await saveTypedWithReceipts(local.db, TYPED, stored))
   await local.db.delete(transactions)
-  expect(await saveTypedWithReceipts(local.db, TYPED, stored, { recorded, isSame: true })).toMatchObject({
+  expect(await saveTypedWithReceipts(local.db, TYPED, stored, { answer: { recorded, isSame: true } })).toMatchObject({
     status: 'saved',
   })
   expect(files()).toBe(2)
+})
+
+describe('encrypting', () => {
+  const seal = sealedFilesOnThisComputer.sealFile
+  const REFUSED = { status: 'refused' }
+  afterEach(() => jest.restoreAllMocks())
+
+  it('that fails for one leaves it out, says why, and the expense is saved with the others', async () => {
+    const papersOfThree = papers(3)
+    deletePlainCopy(papersOfThree[1].checked.uri)
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(await saveTypedWithReceipts(local.db, TYPED, papersOfThree)).toMatchObject({
+      status: 'saved',
+      refused: [{ ...REFUSED, reason: 'unreadable' }],
+    })
+    expect(await owners()).toHaveLength(2)
+    expect(files()).toBe(4)
+  })
+
+  it('that fails for all, as on a full phone, saves the expense alone', async () => {
+    jest
+      .spyOn(sealedFilesOnThisComputer, 'sealFile')
+      .mockRejectedValue(Object.assign(new Error('full'), { code: 'NO_SPACE' }))
+    expect(await saveTypedWithReceipts(local.db, TYPED, papers(2))).toMatchObject({
+      status: 'saved',
+      refused: [
+        { ...REFUSED, reason: 'phone-full' },
+        { ...REFUSED, reason: 'phone-full' },
+      ],
+    })
+    expect(await expenses()).toHaveLength(1)
+    expect(files()).toBe(0)
+  })
+
+  it('is told of before it starts, and not when there is nothing to encrypt', async () => {
+    const onSealing = jest.fn(() => expect(files()).toBe(0))
+    await saveTypedWithReceipts(local.db, TYPED, papers(1), { onSealing })
+    expect(onSealing).toHaveBeenCalledTimes(1)
+    await record({ id: 9, amount: 7 })
+    await saveTypedWithReceipts(local.db, { ...TYPED, amount: 7 }, papers(1), { onSealing })
+    await saveTypedWithReceipts(local.db, { ...TYPED, amount: 8 }, [], { onSealing })
+    expect(onSealing).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes so long that another expense may be it by then: it asks, and nothing encrypted is left', async () => {
+    let isFirst = true
+    jest.spyOn(sealedFilesOnThisComputer, 'sealFile').mockImplementation(async (...asked) => {
+      if (isFirst) await record()
+      isFirst = false
+      return seal(...asked)
+    })
+    expect(await saveTypedWithReceipts(local.db, TYPED, papers(1))).toMatchObject({ status: 'ask' })
+    expect(await expenses()).toHaveLength(1)
+    expect(files()).toBe(0)
+    expect(copies()).toBe(1)
+  })
+
+  it('and a save that fails after it leave the plain copies, to try again', async () => {
+    const waiting = papers(2)
+    jest.spyOn(local.db, 'transaction').mockRejectedValueOnce(new Error('disk full'))
+    await expect(saveTypedWithReceipts(local.db, TYPED, waiting)).rejects.toThrow('disk full')
+    expect(files()).toBe(0)
+    expect(copies()).toBe(2)
+    expect(await saveTypedWithReceipts(local.db, TYPED, waiting)).toMatchObject({ status: 'saved', refused: [] })
+    expect(await owners()).toHaveLength(2)
+  })
 })

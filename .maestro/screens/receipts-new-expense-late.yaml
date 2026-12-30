@@ -35,12 +35,13 @@ tags:
 - tapOn:
     id: 'entry-save'
     waitToSettleTimeoutMs: 100
+# A layer lies over the form, and says what Save waits for. Android's Back does nothing.
 - extendedWaitUntil:
-    visible: 'Saving…'
+    visible: 'Saving your expense\. Waiting for a receipt to arrive.*'
     timeout: 5000
-- assertVisible:
-    id: 'entry-save'
-    enabled: false
+- takeScreenshot: 'new-expense-saving'
+- back
+- assertVisible: 'Saving your expense\. Waiting for a receipt to arrive.*'
 - extendedWaitUntil:
     visible: 'Expense saved'
     timeout: 20000
