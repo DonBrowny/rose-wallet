@@ -1,0 +1,57 @@
+# The plain copy of a PDF that nobody closed, because the app was ended first, is gone after the next start (#253). One
+# that is closed leaves none.
+#
+#   pnpm test:screens draw-pdf-copy-left
+#
+# seed: empty changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: A copy of a PDF that was left behind goes away
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet://dev/draw-pdf'
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-copies'
+      text: 'Copies left: 0'
+    timeout: 30000
+- tapOn:
+    id: 'draw-pdf-choose'
+- runFlow:
+    file: _pick-statement.yaml
+    env: { FILE: rose-test-one-page.pdf }
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-told'
+      text: 'Opened'
+    timeout: 30000
+- tapOn:
+    id: 'draw-pdf-close'
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-told'
+      text: 'Closed'
+    timeout: 10000
+- assertVisible:
+    id: 'draw-pdf-copies'
+    text: 'Copies left: 0'
+- tapOn:
+    id: 'draw-pdf-choose'
+- runFlow:
+    file: _pick-statement.yaml
+    env: { FILE: rose-test-one-page.pdf }
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-copies'
+      text: 'Copies left: 1'
+    timeout: 30000
+- runFlow: ../common/restart-app.yaml
+- openLink: 'rosewallet://dev/draw-pdf'
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-copies'
+      text: 'Copies left: 0'
+    timeout: 30000

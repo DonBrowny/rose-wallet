@@ -79,9 +79,9 @@ class PhoneFile extends PhonePath {
     return fs.statSync(this.path).size
   }
 
-  create(): void {
+  create({ overwrite = false } = {}): void {
     this.requireWritable()
-    fs.writeFileSync(this.path, '', { flag: 'wx' })
+    fs.writeFileSync(this.path, '', { flag: overwrite ? 'w' : 'wx' })
   }
 
   async write(content: string | Uint8Array): Promise<void> {
