@@ -91,6 +91,7 @@ The app uses Drizzle ORM with expo-sqlite for local-first data storage. Database
 - **categories**: Spending categories, each with an icon and a colour slot
 - **merchantCategoryGroups**: Associates merchants with categories. It is only a suggestion, written by earlier Adds. What the user chose for a merchant's new spends in Settings › Merchants is on the merchant: `always_ask`, or `chosen_category_id`, or neither, which is Automatic (`merchantCategorySetting()`)
 - **screenshots**: The payment screenshot kept with a transaction, one at most, whatever brought the transaction (see "Payment screenshots")
+- **receipts**: The receipts kept with a transaction, five at most, each a photo or a PDF (see "Receipts on an expense")
 - **statementImports**, **statementTemplates**: Imported statements (so one can be undone), and the bank layouts the user made
 
 **Database access**: Use `getDrizzleDb()` from `src/services/database/db.ts` to get the Drizzle instance. Each entity has a repository in `src/services/database/*-repository.ts` for CRUD operations.
@@ -169,7 +170,7 @@ The decisions, with their alternatives, are on #223. Every build is in the share
 
 #### 2. Reading the text of an image (rose-text-reader)
 
-`src/services/image-reader/image-reader.ts`, on the native module `modules/rose-text-reader` (Kotlin, Android only): `readText(path)`, `shrinkImage(path, maxWidth)` and `isAvailable()`. The types are in `src/types/read-image.ts`; a spec mocks it with `jest.mock('@/services/image-reader/image-reader')`, which uses its `__mocks__`.
+`src/services/image-reader/image-reader.ts`, on the native module `modules/rose-text-reader` (Kotlin, Android only): `readText(path)`, `shrinkImage(path, { maxWidth, maxPixels, maxSide })` and `isAvailable()`. The types are in `src/types/read-image.ts`; a spec mocks it with `jest.mock('@/services/image-reader/image-reader')`, which uses its `__mocks__`.
 
 - **On the phone only.** The model for Latin script is inside the app (`com.google.mlkit:text-recognition`; never `play-services-mlkit-text-recognition`, which gets its model over the network). ML Kit's usage reporting (`com.google.android.datatransport`) is taken out of the manifest of every build by the module's `app.plugin.js`
 - **Release builds** run R8, which removes what ML Kit makes by name unless `modules/rose-text-reader/android/consumer-rules.pro` keeps it. Then every read fails, and only there: after an update of ML Kit, try a read in a release build
@@ -229,8 +230,8 @@ The decisions, with their alternatives, are on #223. Every build is in the share
 - **Out of Android's backup** (`noBackupDirectory()`): an app may back up 25 MB, and with more than that nothing is backed up, the database included. After a restore the expenses are there without their screenshots. Expo makes nothing new there by its address (`new File(…).create()` is refused): only with `createFile()` and `createDirectory()` of the folder that is there
 - **The file first, then the row; and the row goes first, then the file.** So what is cut short leaves a file without a row, which the next start deletes. Expo's `write()` resolves also when only a part of the bytes was written, so the file's size is compared before the row is made. To save a screenshot in one transaction with other writes, use `withStoredScreenshot()` with `insertScreenshot()`; `tools/device-data/screenshots-cut-short.spec.ts` shows it with a new expense
 - **In memory only**: it is read back as a `data:` address. What can't be read (gone, changed, another secret) is "no screenshot", never an error. A new one takes its place only when it can never be read again: its file is gone, or was read and can't be decrypted (`findUnreadableFile()`)
-- **When it goes**: `deleteTransaction()` leaves it, because Undo brings the expense back. It goes when the toast with Undo has gone (`onGone` of `showToast()`), or at the next start. **After deleting transactions for good, call `removeScreenshotsOfGone()`**: the app's connection does not enforce foreign keys, so nothing goes by itself. Reset deletes the three folders that can hold an image (`removeAllScreenshots()`)
-- **The clean-up at a start** (`screenshotCleanUp`, the last of the app migrations) runs once for as long as the app runs, and never keeps the user out
+- **When it goes**: `deleteTransaction()` leaves it, because Undo brings the expense back. It goes when the toast with Undo has gone (`onGone` of `showToast()`), or at the next start. **After deleting transactions for good, call `removeFilesOfGone()`** (`src/services/kept-files`), which takes the screenshots and the receipts: the app's connection does not enforce foreign keys, so nothing goes by itself. Reset deletes the three folders that can hold an image (`removeAllScreenshots()`)
+- **The clean-up at a start** (`screenshotCleanUp`, one of the last of the app migrations) runs once for as long as the app runs, and never keeps the user out
 - **A spec of code that keeps files** uses `src/test-utils/phone-files.ts`, a phone's folders in a temp folder, with Android's rules
 
 #### On a device
@@ -243,7 +244,7 @@ The decisions, with their alternatives, are on #223. Every build is in the share
 
 The paper that says what was bought: a shop's bill, an invoice, a warranty card, as a photo or a PDF, up to five for an expense. The decisions are on #258. "Receipt" in `src/dev/receipt*` and in the share flows is something else: a payment app's receipt, which Rose keeps as a payment screenshot.
 
-**Plain copies** of receipts are only in `no_backup/receipt-copies` (`src/services/receipts/receipt-copies.ts`), each until it is stored or closed again. Each start of the process empties the folder, before JavaScript runs, in one place: `RoseCameraPackage.kt`. It spares one file, the photo the camera was asked for when Android ended Rose: `takeWaitingPhoto()` gives that one, once, and has to be called each time the main window starts, never from the share sheet: Rose can start for a shared image while the camera is still open; after a week it goes with the rest (`Leftovers.kt`). A second place that empties the folder would lose that photo
+**Plain copies** of receipts are only in `no_backup/receipt-copies` (`src/services/receipts/receipt-copies.ts`), each until it is stored or closed again, and in `cache/shared-receipts` once one is shared (`makeShareCopy()`). Each start of the process empties the folder, before JavaScript runs, in one place: `RoseCameraPackage.kt`. It spares one file, the photo the camera was asked for when Android ended Rose: `takeWaitingPhoto()` gives that one, once, and has to be called each time the main window starts, never from the share sheet: Rose can start for a shared image while the camera is still open; after a week it goes with the rest (`Leftovers.kt`). A second place that empties the folder would lose that photo
 
 #### Taking a file in (rose-camera)
 
@@ -255,6 +256,18 @@ The paper that says what was bought: a shop's bill, an invoice, a warranty card,
 - **When Android destroys only the window** behind the camera, the `takePhoto()` that was called still resolves to the photo, but its screen is gone
 - **Unit tests in Kotlin**: `./gradlew :rose-camera:testDebugUnitTest` in `android/`, after a prebuild, and not on CI
 - **On a device**: `rosewallet://dev/receipt-files` (`?limit=1` sets the limit to 1 MB, `?room=2` has room for two) and the flows `.maestro/screens/receipt-*.yaml`, with the made-up files of `.maestro/files/receipts`
+
+#### Keeping them (rose-sealed-files)
+
+`src/services/receipts/receipts.ts`: `keepReceipts()` (several files, a result for each) or `keepCheckedFile()` (what `checkFile()` gave), `fetchReceipts()` (with the small pictures), `fetchReceiptPhoto()`, `openReceiptPdf()`, `removeReceipt()`. How many there are: `countReceipts()` and `countAllReceipts()` in the repository, and the list in `fetchExpensesWithReceipts()`. The results and the errors are in `src/types/receipt-store.ts`.
+
+- **A row and two files**: all of it, and a small picture, in `no_backup/receipts` under random names. An image is a JPEG of at most 4 megapixels and 4,096 px on its longer side, upright; a long one that would be under 720 px wide then may have 8,192. A PDF is kept byte for byte
+- **Encrypted in pieces of 1 MB** by the native module `modules/rose-sealed-files` (AES-256-GCM, the key of message text), so that 50 MB passes neither through JavaScript nor through memory as a whole. Each piece is bound to its file, its place and the number of pieces. **The format is written down in `SealedFormat.kt`**, and written a second time for the specs in `src/test-utils/sealed-files.ts`; both make and open `format/example.properties`. Files that are out there are the only copy of a paper: a change needs a new name in the head, and the old format stays readable
+- **Five at most** is part of the insert itself (`insertReceipt()`), so two at once can't both take the last place. It writes before its first await, for one transaction with the expense: name a new expense by `LAST_TRANSACTION`, not `last_insert_rowid()`. `tools/device-data/receipts-cut-short.spec.ts` shows it
+- **The files first, then the row; and the row goes first, then the files**, as for a screenshot. `storeReceipt()` makes the files only, for an expense that is not saved yet: they wait as long as the app runs, until `insertReceipt()` and `finishReceiptFiles()`, or `discardStoredReceipt()`
+- **LOST is not FAILED**: gone or impossible to decrypt, against a failure that passes (`ReceiptReadError`). Neither deletes anything. The clean-up (`clean-up-receipts.ts`) goes by which files are there, never by what can be read, and takes a row only when Android says that its file does not exist: Expo lists a folder it can't read as an empty one, and `File.exists` is false for every failure
+- **A small picture** that is lost is made again from the receipt (`fetchReceipts()`)
+- **On a device**: `rosewallet://dev/keep-receipt?expense=2`, the flows `receipt-kept`, `receipt-damaged`, `receipt-gone`, `receipt-reset`, `receipt-import-undone` and `receipt-scan-undone`, and the checks `receipts-kept`, `receipts-gone` and `receipts-update`. Unit tests in Kotlin: `./gradlew :rose-sealed-files:testDebugUnitTest`
 
 #### The screens of receipts
 

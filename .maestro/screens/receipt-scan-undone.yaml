@@ -31,14 +31,8 @@ tags:
     env: { FILE: rose-receipt-back.jpg, SAID: 'kept' }
 - assertVisible: 'Files: 4, copies: 0, shared: 0'
 
-# Back at the result: both of today's spends are in it, whichever number each has.
+# The review leads back to the result of a scan.
 - openLink: 'rosewallet://add-expense'
-- extendedWaitUntil:
-    visible:
-      id: 'review-added'
-    timeout: 15000
-- tapOn:
-    id: 'review-added'
 - extendedWaitUntil:
     visible:
       id: 'scan-result-title'

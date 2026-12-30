@@ -126,6 +126,7 @@ export async function fetchReceipts(db: AppDb, expenseId: number): Promise<KeptR
 
 type Previewed = Pick<Receipt, 'id' | 'kind' | 'file' | 'previewFile' | 'width' | 'height' | 'addedAt'>
 
+/** The size is that of the whole one, whose shape the small picture has. */
 async function withPreview(db: AppDb, receipt: Previewed): Promise<KeptReceipt> {
   const { id, kind, width, height, addedAt } = receipt
   const uri = await readPreview(db, receipt)

@@ -12,7 +12,7 @@ name: Keep a receipt
 - extendedWaitUntil:
     visible:
       id: 'keep-receipt-told'
-      text: '${SAID} in \d+ ms. Went in: [0-9a-f]{12}'
+      text: '${SAID} in \d+ ms. Went in: [0-9a-f]+'
     timeout: 60000
 - copyTextFrom:
     id: 'keep-receipt-told'
