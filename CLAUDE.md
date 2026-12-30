@@ -239,6 +239,23 @@ The decisions, with their alternatives, are on #223. Every build is in the share
 - **Keeping**: `rosewallet://dev/keep-screenshot?expense=2` keeps a picked image and reads it back, with the phone's own cipher and files. `screenshot-kept`, `screenshot-damaged`, `screenshot-gone` and `screenshot-reset` drive it, and the checks `screenshot-kept` and `screenshots-gone` read the files. `screenshot-in-expense`, `screenshot-expense-undone` and `screenshot-with-message` start from it too. A seed can't hold a screenshot: the secret is made on the phone
 - **A release build**: `.maestro/release/smoke.yaml` shares a receipt from Android's Files app through the share drawer, and `.maestro/release/share.yaml` one that starts Rose. Run both after a change to a native module, to ML Kit's version or to R8's rules
 
+### Receipts (#251 to #257, being built)
+
+A receipt is the paper that says what was bought: a photo or a PDF, kept with an expense. The decisions are on #258. "Receipt" in `src/dev/receipt*` and in the share flows is a payment app's receipt.
+
+**Plain copies** of receipts are only in `no_backup/receipt-copies` (`src/services/receipts/receipt-copies.ts`), each until it is stored or closed again. Each start of the app deletes the folder (`OnCreate` in `RosePdfModule.kt`), before JavaScript runs.
+
+#### Drawing a PDF (rose-pdf)
+
+`src/services/pdf/pdf-pages.ts`, on the native module `modules/rose-pdf` (Kotlin, Android's own `PdfRenderer`, no library): `openPdf(path)`, `drawPage(id, page, width)`, `closePdf(id)` and `isAvailable()`. The types are in `src/types/pdf.ts`; a spec mocks it with `jest.mock('@/services/pdf/pdf-pages')`, which uses its `__mocks__`.
+
+- **The file belongs to the module** once it is given to `openPdf()`: `closePdf()` deletes it, and so does an open that fails. So only a file in the folder of plain copies is taken, never the user's own or the encrypted one. Read its bytes before you close it
+- **A picture is a JPEG in memory**, on white, with no file: `pageAddress()` makes it an address for an `Image`. Ask for `sharpWidth(dp)`, twice the pixels it is shown with. Above 2,160 pixels of width, 8 million pixels (32 MB) or 16,384 on a side it is drawn smaller (`PageSize.kt`), so read the size from the result
+- **One page at a time**, for all PDFs together. A close lets the page that is being drawn finish, and those that wait throw `CLOSED`
+- **Everything or a `PdfError`**: `NEEDS_PASSWORD`, `DAMAGED`, `NO_SUCH_PAGE`, `CLOSED` or `READ_FAILED`. Android opens a file that was cut short and draws what is left, so `hasItsEnd()` (`PdfEnd.kt`) looks for the end first. A file that is locked against changes only opens as any other
+- **Unit tests in Kotlin** run with `./gradlew :rose-pdf:testDebugUnitTest` in `android/`, after a prebuild, and not on CI
+- **On a device**: `rosewallet://dev/draw-pdf`, with the flows `draw-pdf` and `draw-pdf-copy-left`. The made-up PDFs are in `.maestro/files/receipts`, made by `pnpm receipt-pdfs`, and the pictures their marks stand for in `tools/receipt-pdfs/drawn`
+
 ### Pattern Discovery System
 
 Groups similar transaction SMS into message formats and makes a template for each (`PatternDiscoveryService.scan()` in `src/services/sms-parsing/`; the helpers are in `src/utils/pattern/`):
