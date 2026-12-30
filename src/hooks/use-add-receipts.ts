@@ -1,22 +1,23 @@
 import { fetchExpenseDetail } from '@/services/database/transactions-repository'
 import { getDrizzleDb } from '@/services/database/db'
-import { addReceipts } from '@/services/receipts/add-receipts'
-import { chooseFiles } from '@/services/receipts/choose-files'
+import { addReceipts, addStoring } from '@/services/receipts/add-receipts'
 import { deletePlainCopy } from '@/services/receipts/receipt-copies'
-import { takePhoto, takeWaitingPhoto } from '@/services/receipts/take-photo'
+import type { StoreReceiptResult } from '@/services/receipts/receipts'
+import { takeWaitingPhoto } from '@/services/receipts/take-photo'
 import type { KeptReceipt } from '@/types/receipt'
 import type { IncomingFile } from '@/types/receipt-file'
 import type { KeepReceiptResult } from '@/types/receipt-store'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
-import { queueToast, showToast, type ToastRequest } from '@/ui/molecules/toast/toast-host'
+import { queueToast } from '@/ui/molecules/toast/toast-host'
 import { expenseTitle } from '@/utils/expense/expense-title'
 import { storage } from '@/utils/mmkv/storage'
 import { keptCount, receiptProblems } from '@/utils/receipt/receipt-problems'
-import { photoKeptMessage, receiptProblemToast, receiptsAddedLabel } from '@/utils/receipt/receipt-words'
+import { photoKeptMessage, receiptProblemToast } from '@/utils/receipt/receipt-words'
 import { RECEIPTS_ON } from '@/utils/receipt/receipts-on'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
-import { AccessibilityInfo } from 'react-native'
+import { askForFiles, askForPhoto } from './ask-for-receipts'
+import { receiptToasts, toldTogether } from './tell-receipts'
 import {
   changeAddingReceipts,
   EXPENSE_RECEIPTS_QUERY_KEY,
@@ -25,12 +26,6 @@ import {
   useAddingReceipts,
 } from './use-expense-receipts'
 import { useIsScreenFocused } from './use-is-screen-focused'
-
-/**
- * What became of the files of one choice is told together, but the first of it no later than this: a cloud file can take
- * minutes, and the reason why another one was refused must not wait for it.
- */
-export const TOLD_WITHIN = 3000
 
 /**
  * Takes a photo or chooses files, and keeps them with an expense. `kept` is how many receipts it has. Each file has its
@@ -57,56 +52,20 @@ export function useAddReceipts(expenseId: number, kept: number) {
   }, [isFocused])
 
   async function add(files: readonly IncomingFile[], leftOut = 0, room = files.length) {
-    let isLeftOutTold = leftOut === 0
-    let results: KeepReceiptResult[] = []
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const tellSoon = () => {
-      timer ??= setTimeout(tellNow, TOLD_WITHIN)
-    }
-    function tellNow() {
-      clearTimeout(timer)
-      timer = undefined
-      tell(results, { leftOut: isLeftOutTold ? 0 : leftOut, room })
-      results = []
-      isLeftOutTold = true
-    }
-
-    if (!isLeftOutTold) tellSoon()
-    await store(queryClient, expenseId, files, (result) => {
-      results.push(result)
-      tellSoon()
+    const told = toldTogether({ count: files.length, leftOut, room }, (results, chosen) => {
+      const total = queryClient.getQueryData<KeptReceipt[]>([EXPENSE_RECEIPTS_QUERY_KEY, expenseId])?.length
+      const heard = isInFront.current ? (total ?? keptCount(results)) : null
+      receiptToasts(results, chosen, heard).forEach(queueToast)
     })
-    tellNow()
-  }
-
-  function tell(results: readonly KeepReceiptResult[], chosen: { leftOut: number; room: number }) {
-    const toasts: ToastRequest[] = receiptProblems(results, chosen).map(receiptProblemToast)
-    const added = keptCount(results)
-    if (added > 0 && isInFront.current) {
-      // One announcement: TalkBack would break off the first of two.
-      const total = queryClient.getQueryData<KeptReceipt[]>([EXPENSE_RECEIPTS_QUERY_KEY, expenseId])?.length ?? added
-      const [first] = toasts
-      AccessibilityInfo.announceForAccessibility(
-        [receiptsAddedLabel(added, total), first?.message].filter(Boolean).join(' ')
-      )
-      if (first) first.isSpokenElsewhere = true
-    }
-    toasts.forEach(queueToast)
+    await store(queryClient, expenseId, files, told.add)
+    told.end()
   }
 
   return {
     adding,
 
     async takePhoto() {
-      // Before the camera opens: Android can end Rose from then on, and the photo waits for the next start.
-      storage.set(MMKV_KEYS.RECEIPTS.PHOTO_FOR, expenseId)
-      let photo: IncomingFile | null
-      try {
-        photo = await takePhoto()
-      } catch {
-        showToast(receiptProblemToast({ kind: 'no-camera' }))
-        return
-      }
+      const photo = await askForPhoto(expenseId)
       if (!photo) return
       // Android had closed only the window: Rose starts at Home again, and this screen is gone.
       if (isHere.current) await add([photo])
@@ -115,12 +74,8 @@ export function useAddReceipts(expenseId: number, kept: number) {
 
     async chooseFiles() {
       const room = roomForReceipts(kept, adding)
-      try {
-        const { files, leftOut } = await chooseFiles(room)
-        if (files.length > 0) await add(files, leftOut, room)
-      } catch {
-        showToast(receiptProblemToast({ kind: 'unreadable', count: 1 }))
-      }
+      const { files, leftOut } = await askForFiles(room)
+      if (files.length > 0) await add(files, leftOut, room)
     },
   }
 }
@@ -136,6 +91,29 @@ function store(
     await showAddedReceipt(queryClient, expenseId, result)
     onShown?.(result)
   })
+}
+
+/**
+ * Keeps the files with an expense that were still being stored when it was saved on New expense. Its page shows a place for
+ * each. Why one can't be kept is said wherever the user is by then. `isRoomTold`: they know that not all of them fit.
+ */
+export async function addRestOfReceipts(
+  queryClient: QueryClient,
+  expenseId: number,
+  storing: readonly Promise<StoreReceiptResult>[],
+  isRoomTold: boolean
+): Promise<void> {
+  if (storing.length === 0) return
+  changeAddingReceipts(expenseId, storing.length)
+  const told = toldTogether({ count: storing.length }, (results, chosen) => {
+    const news = results.filter((result) => result.status === 'kept' || result.reason !== 'no-room' || !isRoomTold)
+    receiptToasts(news, chosen, null).forEach(queueToast)
+  })
+  await addStoring(getDrizzleDb(), expenseId, storing, async (result) => {
+    await showAddedReceipt(queryClient, expenseId, result)
+    told.add(result)
+  })
+  told.end()
 }
 
 /**

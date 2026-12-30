@@ -13,6 +13,9 @@ import {
   RECEIPTS_FULL,
   receiptsAddedLabel,
   receiptsDeletedToo,
+  receiptsJoinedMessage,
+  receiptsNotKept,
+  receiptsThatFit,
   receiptsSettingLine,
   receiptTitle,
   removeReceiptQuestion,
@@ -98,8 +101,12 @@ it.each<[ReceiptProblem, string]>([
   [{ kind: 'unreadable', count: 2 }, 'Rose couldn’t read 2 files. Try other copies of them.'],
   [{ kind: 'too-many', room: 2, kept: 2 }, 'Only 2 more fit, so Rose kept the first 2.'],
   [{ kind: 'too-many', room: 2, kept: 1 }, 'Only 2 more fit, so Rose looked at the first 2.'],
+  [{ kind: 'too-many', room: 2, kept: 1, waiting: 1 }, 'Only 2 more fit, so Rose took the first 2.'],
+  [{ kind: 'too-many', room: 3, kept: 1, waiting: 1 }, 'Only 3 more fit, so Rose looked at the first 3.'],
   [{ kind: 'too-many', room: 1, kept: 0 }, 'Only 1 more fits, so Rose looked at the first one.'],
   [{ kind: 'too-many', room: 1, kept: 1 }, 'Only 1 more fits, so Rose kept the first one.'],
+  [{ kind: 'no-room', count: 1 }, 'Five receipts is the most, so Rose couldn’t keep that one.'],
+  [{ kind: 'no-room', count: 2 }, 'Five receipts is the most, so Rose couldn’t keep 2 more.'],
   [{ kind: 'phone-full', count: 1 }, 'This phone is short of space, so Rose couldn’t keep the receipt.'],
   [{ kind: 'phone-full', count: 2 }, 'This phone is short of space, so Rose couldn’t keep 2 receipts.'],
   [{ kind: 'no-camera' }, 'No camera app answered. Choose files instead.'],
@@ -107,4 +114,28 @@ it.each<[ReceiptProblem, string]>([
   [{ kind: 'not-shared' }, 'Couldn’t share the receipt'],
 ])('says why, as a warning: %j', (problem, message) => {
   expect(receiptProblemToast(problem)).toEqual({ message, tone: 'warning' })
+})
+
+describe('"Already recorded?" for a typed expense with receipts', () => {
+  it.each([
+    [0, 5, undefined],
+    [3, 2, undefined],
+    [4, 2, 'It has 4 receipts already, so only the first of your 2 will be kept.'],
+    [1, 5, 'It has 1 receipt already, so only the first 4 of your 5 will be kept.'],
+    [5, 1, 'It has 5 receipts already, so yours won’t be kept.'],
+    [5, 3, 'It has 5 receipts already, so your 3 won’t be kept.'],
+  ])('with %d on the recorded one and %d more', (recorded, added, line) => {
+    expect(receiptsThatFit({ recorded, added })).toBe(line)
+  })
+
+  it('says that nothing is kept with one that stays deleted', () => {
+    expect(receiptsNotKept(0)).toBeUndefined()
+    expect(receiptsNotKept(1)).toBe('If you leave it deleted, your receipt isn’t kept.')
+    expect(receiptsNotKept(2)).toBe('If you leave it deleted, your 2 receipts aren’t kept.')
+  })
+
+  it('says where they are after Same expense', () => {
+    expect(receiptsJoinedMessage(1, 'Uber', 312)).toBe('Your receipt is with Uber · ₹312')
+    expect(receiptsJoinedMessage(2, 'Uber', 1312.5)).toBe('Your 2 receipts are with Uber · ₹1,312.50')
+  })
 })

@@ -42,12 +42,14 @@ export type ReceiptPaper =
 /** Why a receipt could not be kept, removed or shared. */
 export type ReceiptProblem =
   /**
-   * How many files it is about. `too-large`: over MAX_RECEIPT_MB. `unsupported`: no image and no PDF. `locked`: a PDF that
-   * needs a password.
+   * How many files it is about. `too-large`: over MAX_RECEIPT_MB. `unsupported`: no image and no PDF. `locked`: a PDF
+   * that needs a password.
    */
   | { kind: 'too-large' | 'unsupported' | 'locked' | 'unreadable' | 'phone-full'; count: number }
-  /** More were chosen than fit: the first `room` were taken, and `kept` of them are kept. */
-  | { kind: 'too-many'; room: number; kept: number }
+  /** More were chosen than fit: the first `room` were taken. `kept` are kept by now, `waiting` are not stored yet. */
+  | { kind: 'too-many'; room: number; kept: number; waiting?: number }
+  /** The expense, or the form of a new one, had as many as it can by then: `count` are not kept. */
+  | { kind: 'no-room'; count: number }
   | { kind: 'no-camera' }
   | { kind: 'not-removed' }
   | { kind: 'not-shared' }

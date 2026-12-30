@@ -42,8 +42,8 @@ export interface MoreSpendsOffer {
 
 /** A spend beside the recorded expense it may be: "Already recorded?" */
 export interface SameExpenseQuestion {
-  spend: ReviewSpend
-  /** The user picked its category on the card. */
+  spend: Pick<ReviewSpend, 'merchant' | 'amount' | 'date' | 'category'>
+  /** The user picked its category on the card, or on New expense. */
   isCategoryPicked: boolean
   recorded: {
     id: number

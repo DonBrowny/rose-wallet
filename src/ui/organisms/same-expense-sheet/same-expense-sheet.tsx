@@ -12,6 +12,10 @@ import { styles } from './same-expense-sheet.styles'
 export interface SameExpenseSheetProps {
   /** Opens the sheet; null closes it. */
   question: SameExpenseQuestion | null
+  /** Where the spend is from. */
+  from?: 'This SMS' | 'You typed'
+  /** What else an answer does, under the question's own text. */
+  note?: string
   onAnswer: (choice: SameExpenseChoice) => void
   /** A swipe down, a tap outside or Android's Back: the spend is not added. */
   onClose: () => void
@@ -21,10 +25,12 @@ export interface SameExpenseSheetProps {
  * "Already recorded?": a spend the user adds beside the expense in Rose it may be. Each button answers, and nothing is
  * saved before that. One they deleted can stay deleted, or the spend is added as new.
  */
-export function SameExpenseSheet({ question, onAnswer, onClose }: SameExpenseSheetProps) {
+export function SameExpenseSheet({ question, from = 'This SMS', note, onAnswer, onClose }: SameExpenseSheetProps) {
   // What it asked stays in the sheet while it slides away.
   const [shown, setShown] = useState(question)
+  const [shownNote, setShownNote] = useState(note)
   if (question && question !== shown) setShown(question)
+  if (question && note !== shownNote) setShownNote(note)
   const isDeleted = shown?.recorded.isDeleted ?? false
   const isOpen = question !== null
 
@@ -54,7 +60,7 @@ export function SameExpenseSheet({ question, onAnswer, onClose }: SameExpenseShe
       {shown ? (
         <>
           <DuplicateSides
-            sides={comparedSides('This SMS', shown)}
+            sides={comparedSides(from, shown)}
             merchantLines={2}
           />
           {isDeleted ? null : (
@@ -68,6 +74,17 @@ export function SameExpenseSheet({ question, onAnswer, onClose }: SameExpenseShe
               {sameExpenseLine(shown)}
             </Text>
           )}
+          {shownNote ? (
+            <Text
+              testID='same-expense-note'
+              variant='caption'
+              tone='muted'
+              paragraph
+              style={styles.line}
+            >
+              {shownNote}
+            </Text>
+          ) : null}
         </>
       ) : null}
     </BottomSheet>

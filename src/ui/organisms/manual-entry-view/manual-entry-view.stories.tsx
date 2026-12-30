@@ -204,6 +204,17 @@ export const AddReceipt: Story = {
 /** Two receipts (97). */
 export const WithReceipts: Story = { args: { ...MIXER, receipts: RECEIPTS }, decorators: [lifted] }
 
+/** Save waits for the second one, which is still being stored. */
+export const SavingReceipts: Story = {
+  args: {
+    ...MIXER,
+    receipts: { ...RECEIPTS, receipts: [FRONT.receipt], adding: 1 },
+    isSaving: true,
+    isWaitingForReceipts: true,
+  },
+  decorators: [lifted],
+}
+
 /** Five, on a phone 360 dp wide. */
 export const FiveReceiptsNarrow: Story = {
   args: { ...MIXER, receipts: { ...RECEIPTS, receipts: FIVE_RECEIPTS } },

@@ -52,6 +52,13 @@ async function renderScreen() {
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
 
+/** What the phone's keyboard does. The sheets of the screen listen too. */
+const tell = (event: string) =>
+  act(() => {
+    const listeners = jest.mocked(KeyboardEvents.addListener).mock.calls.filter(([name]) => name === event)
+    listeners.forEach(([, listener]) => (listener as () => void)())
+  })
+
 async function save() {
   await press('Save expense')
   await act(async () => {})
@@ -157,20 +164,16 @@ describe('ManualEntryScreen', () => {
 
   it("hides the keypad while the phone's keyboard is up", async () => {
     await renderScreen()
-    const listener = (event: string) =>
-      jest.mocked(KeyboardEvents.addListener).mock.calls.find(([name]) => name === event)?.[1] as () => void
-
-    await act(() => listener('keyboardWillShow')())
+    await tell('keyboardWillShow')
     expect(screen.queryByTestId('keypad')).toBeNull()
-    await act(() => listener('keyboardWillHide')())
+    await tell('keyboardWillHide')
     expect(screen.getByTestId('keypad')).toBeTruthy()
   })
 
   it("closes the phone's keyboard with a tap on the amount", async () => {
     const dismiss = jest.spyOn(Keyboard, 'dismiss')
     await renderScreen()
-    const show = jest.mocked(KeyboardEvents.addListener).mock.calls.find(([name]) => name === 'keyboardWillShow')?.[1]
-    await act(() => (show as () => void)())
+    await tell('keyboardWillShow')
 
     await press('Amount, ₹0')
     expect(dismiss).toHaveBeenCalledTimes(1)

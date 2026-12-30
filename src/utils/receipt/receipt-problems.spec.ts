@@ -29,9 +29,18 @@ it('says first that more were chosen than fit, and how many of those are kept', 
   ])
 })
 
+it('says how many of the first ones are still being stored', () => {
+  expect(receiptProblems([KEPT], { leftOut: 1, room: 2, waiting: 1 })).toEqual([
+    { kind: 'too-many', room: 2, kept: 1, waiting: 1 },
+  ])
+})
+
 it('says that no more fit when another file took the last place meanwhile', () => {
-  expect(receiptProblems([KEPT, refused('no-room')], { leftOut: 0, room: 2 })).toEqual([
+  expect(receiptProblems([KEPT, refused('no-room')], { leftOut: 0, room: 2 })).toEqual([{ kind: 'no-room', count: 1 }])
+  expect(receiptProblems([], { leftOut: 2, room: 0 })).toEqual([{ kind: 'no-room', count: 2 }])
+  expect(receiptProblems([KEPT, refused('no-room')], { leftOut: 1, room: 2 })).toEqual([
     { kind: 'too-many', room: 2, kept: 1 },
+    { kind: 'no-room', count: 1 },
   ])
 })
 

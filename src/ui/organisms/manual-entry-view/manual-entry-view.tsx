@@ -37,6 +37,8 @@ export interface ManualEntryViewProps {
   isKeyboardShown?: boolean
   /** The save is under way or done: Save is off, so the expense is saved once. */
   isSaving?: boolean
+  /** The save waits for a receipt that is still being stored, which can take some seconds: Save says so. */
+  isWaitingForReceipts?: boolean
   onBack: () => void
   onSave: () => void
 }
@@ -55,6 +57,7 @@ export function ManualEntryView({
   receipts,
   isKeyboardShown = false,
   isSaving = false,
+  isWaitingForReceipts = false,
   onBack,
   onSave,
 }: ManualEntryViewProps) {
@@ -65,6 +68,14 @@ export function ManualEntryView({
   const room = useRef(0)
   const nameEnd = useRef(0)
   const keepToastsAbove = useToastFooter()
+  const hasReceipts = receipts !== undefined && receipts.receipts.length + (receipts.adding ?? 0) > 0
+  const hadReceipts = useRef(hasReceipts)
+
+  // On a small phone the first receipt comes below the fold, where the user has just tapped a lower row.
+  function showFirstReceipt() {
+    if (hasReceipts && !hadReceipts.current) scrollRef.current?.scrollToEnd({ animated: false })
+    hadReceipts.current = hasReceipts
+  }
 
   // On a small phone the keyboard leaves little room: the name must not end up below it, nor above it when receipts
   // come after it.
@@ -163,10 +174,15 @@ export function ManualEntryView({
           />
         </View>
         {receipts ? (
-          <ReceiptDrafts
-            testID='entry-receipts'
-            {...receipts}
-          />
+          <View
+            testID='entry-receipts-place'
+            onLayout={showFirstReceipt}
+          >
+            <ReceiptDrafts
+              testID='entry-receipts'
+              {...receipts}
+            />
+          </View>
         ) : null}
       </ScrollView>
       {isKeyboardShown ? null : (
@@ -182,7 +198,7 @@ export function ManualEntryView({
       >
         <Button
           testID='entry-save'
-          label='Save expense'
+          label={isWaitingForReceipts ? 'Saving…' : 'Save expense'}
           fullWidth
           disabled={!hasAmount || isSaving}
           onPress={onSave}

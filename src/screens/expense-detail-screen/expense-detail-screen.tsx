@@ -6,12 +6,12 @@ import { useGetExpenseDetail } from '@/hooks/use-get-expense-detail'
 import { useMerchantExpenseCount } from '@/hooks/use-merchant-expense-count'
 import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
 import { useRecategoriseExpense } from '@/hooks/use-recategorise-expense'
+import { useReceiptAddSheet } from '@/hooks/use-receipt-add-sheet'
 import { useRestoreExpense } from '@/hooks/use-restore-expense'
 import { useTapPause } from '@/hooks/use-tap-pause'
 import { getDrizzleDb } from '@/services/database/db'
 import { removeFilesOfDeleted } from '@/services/kept-files/kept-files'
 import { whenReceiptsAreStored } from '@/services/receipts/add-receipts'
-import { hasCamera } from '@/services/receipts/take-photo'
 import type { Expense } from '@/types/expense'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { ExpenseDetailView } from '@/ui/organisms/expense-detail-view/expense-detail-view'
@@ -40,7 +40,7 @@ export function ExpenseDetailScreen() {
   const addReceipts = useAddReceipts(id, receipts.data?.length ?? 0)
   // Each place that comes or goes moves the place to add, or takes it away.
   const canAdd = useTapPause(String((receipts.data?.length ?? 0) + addReceipts.adding))
-  const [addSheet, setAddSheet] = useState({ isOpen: false, hasCamera: true })
+  const { openAddSheet, sheetProps } = useReceiptAddSheet(addReceipts)
   const isReceiptOpening = useRef(false)
   const deleteExpense = useDeleteExpense()
   const restoreExpense = useRestoreExpense()
@@ -102,15 +102,6 @@ export function ExpenseDetailScreen() {
     )
   }
 
-  function openAddSheet() {
-    if (canAdd()) setAddSheet({ isOpen: true, hasCamera: hasCamera() })
-  }
-
-  /** The camera and the picker cover Rose: the sheet is gone when the user is back. */
-  function closeAddSheet() {
-    setAddSheet((sheet) => ({ ...sheet, isOpen: false }))
-  }
-
   function openReceipt(receiptId: number) {
     // The second tap of a double tap.
     if (isReceiptOpening.current) return
@@ -127,7 +118,9 @@ export function ExpenseDetailScreen() {
           receipts.data && {
             receipts: receipts.data,
             adding: addReceipts.adding,
-            onAdd: openAddSheet,
+            onAdd: () => {
+              if (canAdd()) openAddSheet()
+            },
             onOpen: openReceipt,
           }
         }
@@ -149,19 +142,7 @@ export function ExpenseDetailScreen() {
         }}
         onEdit={() => router.push({ pathname: '/(shared)/expense/[id]/edit', params: { id } })}
       />
-      <ReceiptAddSheet
-        visible={addSheet.isOpen}
-        hasCamera={addSheet.hasCamera}
-        onClose={closeAddSheet}
-        onTakePhoto={() => {
-          closeAddSheet()
-          void addReceipts.takePhoto()
-        }}
-        onChooseFiles={() => {
-          closeAddSheet()
-          void addReceipts.chooseFiles()
-        }}
-      />
+      <ReceiptAddSheet {...sheetProps} />
     </>
   )
 }

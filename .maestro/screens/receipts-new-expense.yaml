@@ -1,0 +1,147 @@
+# Receipts on New expense (#256): two are added, the first one is taken off and put back with Undo, and after Save the
+# expense has both, in their order. Then one is taken off and the expense saved without it; one is saved with five; and
+# one without a receipt is saved as ever, without a question, although Rose may have it.
+#
+#   pnpm test:screens receipts-new-expense
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: Receipts on a new expense
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '5,5,3,9' }
+- assertVisible: 'Add a receipt, optional'
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-test-two-pages.pdf, COUNT: 1 }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-receipt-front.jpg, COUNT: 2 }
+- assertVisible: 'Receipt 1 of 2, PDF'
+- assertVisible: 'Receipt 2 of 2, photo'
+# The category can still be changed.
+- tapOn:
+    id: 'entry-category-5'
+- takeScreenshot: 'new-expense-two'
+
+# The cross, and Undo
+- tapOn: 'Take off receipt 1'
+- extendedWaitUntil:
+    visible: 'Receipts, 1 of 5'
+    timeout: 5000
+- assertVisible: 'Receipt taken off'
+- takeScreenshot: 'new-expense-taken-off'
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    visible: 'Receipts, 2 of 5'
+    timeout: 5000
+- assertVisible: 'Receipt 1 of 2, PDF'
+- runFlow:
+    file: _save-new-expense.yaml
+    env: { SAID: 'Expense saved' }
+
+# The seed's last expense is 32.
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 33 }
+- assertVisible: 'Receipts, 2 of 5'
+- assertVisible: 'Receipt 1 of 2, PDF'
+- takeScreenshot: 'new-expense-saved'
+- tapOn: 'Receipt 2 of 2, photo'
+- extendedWaitUntil:
+    visible: 'Receipt 2 of 2, a photo, added .*'
+    timeout: 20000
+
+# One is taken off, and the expense saved while Undo still shows.
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '7,7' }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-receipt-front.jpg, COUNT: 1 }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-test-one-page.pdf, COUNT: 2 }
+- tapOn: 'Take off receipt 1'
+- extendedWaitUntil:
+    visible: 'Receipts, 1 of 5'
+    timeout: 5000
+- runFlow:
+    file: _save-new-expense.yaml
+    env: { SAID: 'Expense saved' }
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 34, COUNT: 1, FILES: 6 }
+
+# Five: the place to add is gone.
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '7,8' }
+- runFlow:
+    file: _add-draft.yaml
+    env: { WAY: choose-files }
+- runFlow: _pick-three-receipts.yaml
+- extendedWaitUntil:
+    visible: 'Receipts, 3 of 5'
+    timeout: 60000
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-receipt-turned.jpg, COUNT: 4 }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-test-one-page.pdf, COUNT: 5 }
+- assertNotVisible:
+    id: 'entry-receipts-add'
+- takeScreenshot: 'new-expense-five'
+# One is taken off, and the sheet opens for its place: there is no Undo over it, which would make six.
+- tapOn: 'Take off receipt 5'
+- extendedWaitUntil:
+    visible: 'Undo'
+    timeout: 5000
+- tapOn:
+    id: 'entry-receipts-add'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-choose-files'
+    timeout: 10000
+- assertNotVisible: 'Undo'
+- waitForAnimationToEnd:
+    timeout: 2000
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: 'receipt-choose-files'
+    timeout: 10000
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-test-one-page.pdf, COUNT: 5 }
+- runFlow:
+    file: _save-new-expense.yaml
+    env: { SAID: 'Expense saved' }
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 35, COUNT: 5, FILES: 16 }
+
+# Without a receipt, and with the amount of Uber today: nothing is asked.
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '3,1,2' }
+- runFlow:
+    file: _save-new-expense.yaml
+    env: { SAID: 'Expense saved' }
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 36, COUNT: 0, FILES: 16 }
+# All of it is still there after a start.
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 33, COUNT: 2, FILES: 16 }

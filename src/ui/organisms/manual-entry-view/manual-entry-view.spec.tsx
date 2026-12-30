@@ -1,7 +1,9 @@
+import { FIVE_RECEIPTS } from '@/gallery/sample-receipts'
 import { STORY_ENTRY_CATEGORIES } from '@/gallery/story-categories'
 import { getByHostType, getIcon } from '@/test-utils/host-queries'
 import { talkBackStops } from '@/test-utils/talkback'
 import { light } from '@/theme/light'
+import type { ReceiptPreview } from '@/types/receipt'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen, within } from '@testing-library/react-native'
@@ -24,6 +26,7 @@ const {
   NamingNarrow,
   Saving,
   SaveFailed,
+  SavingReceipts,
   AddReceipt,
   WithReceipts,
   FiveReceiptsNarrow,
@@ -221,6 +224,41 @@ describe('ManualEntryView', () => {
     expect(screen.getByRole('header', { name: 'Receipts, 3 of 5' })).toBeTruthy()
   })
 
+  it('brings the first receipt into view, and leaves the scroll alone for the next ones', async () => {
+    const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd')
+    scrollToEnd.mockClear()
+    const at = (receipts: ReceiptPreview[], adding = 0) => (
+      <SmallWithReceipts receipts={{ receipts, adding, onAdd: jest.fn(), onTakeOff: jest.fn() }} />
+    )
+    const layOutReceipts = (height: number) =>
+      fireEvent(screen.getByTestId('entry-receipts-place'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 220, width: 320, height } },
+      })
+    await render(at([]))
+    await layOutReceipts(48)
+    expect(scrollToEnd).not.toHaveBeenCalled()
+
+    // Its place is there before it is stored.
+    await screen.rerender(at([], 1))
+    await layOutReceipts(84)
+    expect(scrollToEnd).toHaveBeenCalledTimes(1)
+    await screen.rerender(at([FIVE_RECEIPTS[0]], 1))
+    await layOutReceipts(85)
+    expect(scrollToEnd).toHaveBeenCalledTimes(1)
+
+    // The first one again, after all were taken off.
+    await screen.rerender(at([]))
+    await layOutReceipts(48)
+    await screen.rerender(at([FIVE_RECEIPTS[0]]))
+    await layOutReceipts(84)
+    expect(scrollToEnd).toHaveBeenCalledTimes(2)
+  })
+
+  it('says on Save that it waits for a receipt', async () => {
+    await render(<SavingReceipts />)
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+  })
+
   it('never lets the scroll shrink to nothing, where Android would take the focus from the name', async () => {
     await renderView()
     expect(screen.getByTestId('entry-scroll')).toHaveStyle({ minHeight: 1 })
@@ -293,6 +331,7 @@ describe('ManualEntryView', () => {
     ['NamingNarrow', NamingNarrow, '₹9,99,99,999.99'],
     ['Saving', Saving, '₹480'],
     ['SaveFailed', SaveFailed, '₹480'],
+    ['SavingReceipts', SavingReceipts, '₹5,539'],
     ['FiveReceiptsNarrow', FiveReceiptsNarrow, '₹5,539'],
     ['SmallWithReceipts', SmallWithReceipts, '₹5,539'],
     ['NamingWithReceipts', NamingWithReceipts, '₹5,539'],
