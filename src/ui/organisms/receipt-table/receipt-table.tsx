@@ -199,6 +199,9 @@ function Paper({ pages, size, onPagesInView, startPlace, testID }: PaperProps) {
   const gestures = Gesture.Race(Gesture.Simultaneous(pinch, pan), doubleTap)
 
   const placeStyle = useAnimatedStyle(() => ({
+    // From the top left corner, as paper-place.ts counts. Here and not in the stylesheet: Unistyles does not hand it on to
+    // Android, which then zooms from the middle, and the left side of the paper can't be reached.
+    transformOrigin: [0, 0, 0],
     transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: scale.get() }],
   }))
 
