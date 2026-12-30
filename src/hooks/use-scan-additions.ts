@@ -4,7 +4,6 @@ import type { ScanLink } from '@/services/database/scan-links-repository'
 import { fetchScanAdditions, fetchScanLinks } from '@/services/database/transactions-repository'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import type { Expense } from '@/types/expense'
-import { RECEIPTS_ON } from '@/utils/receipt/receipts-on'
 import { storage } from '@/utils/mmkv/storage'
 import { useQuery } from '@tanstack/react-query'
 import { useMMKVNumber } from 'react-native-mmkv'
@@ -22,8 +21,8 @@ export const NO_ADDITIONS: ScanAdditions = { added: [], linked: [], receiptCount
 
 /**
  * What the last scan that did something without asking did, and when it started: the expenses it `added`, as they are
- * now, the messages it `linked` to payments Rose already had, and how many receipts each expense has (`receiptCounts`). With all of it deleted or taken back there is none:
- * an earlier scan never takes its place.
+ * now, the messages it `linked` to payments Rose already had, and how many receipts each expense has (`receiptCounts`).
+ * With all of it deleted or taken back there is none: an earlier scan never takes its place.
  */
 export function useScanAdditions() {
   const [scanAt] = useMMKVNumber(MMKV_KEYS.SMS.LAST_ADDING_SCAN_AT, storage)
@@ -36,7 +35,7 @@ export function useScanAdditions() {
         fetchScanLinks(getDrizzleDb(), new Date(scanAt)),
       ])
       const ids = added.map(({ id }) => id)
-      const receiptCounts = RECEIPTS_ON ? await countReceiptsByExpense(getDrizzleDb(), ids) : NO_ADDITIONS.receiptCounts
+      const receiptCounts = await countReceiptsByExpense(getDrizzleDb(), ids)
       return { added, linked, receiptCounts }
     },
     staleTime: 0,

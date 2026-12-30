@@ -1,6 +1,6 @@
 import { receipts, TRANSACTION_SOURCE, transactions, type NewReceipt, type Receipt } from '@/db/schema'
 import { MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
-import { and, asc, count, eq, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNotNull, notInArray, or, sql, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
 // The rows only. Each has two files (src/services/receipts), which these functions know nothing of, so that they run
@@ -137,15 +137,5 @@ export async function countReceiptsOfImport(db: AppDb, importId: number): Promis
     .from(receipts)
     .innerJoin(transactions, eq(receipts.transactionId, transactions.id))
     .where(and(eq(transactions.source, TRANSACTION_SOURCE.Statement), eq(transactions.sourceId, importId)))
-  return row.count
-}
-
-/** How many receipts there are in all. Those of an expense that the user has deleted don't count. */
-export async function countAllReceipts(db: AppDb): Promise<number> {
-  const [row] = await db
-    .select({ count: count() })
-    .from(receipts)
-    .innerJoin(transactions, eq(receipts.transactionId, transactions.id))
-    .where(isNull(transactions.deletedAt))
   return row.count
 }

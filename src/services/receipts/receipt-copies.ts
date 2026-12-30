@@ -3,9 +3,10 @@ import { Directory, File } from 'expo-file-system'
 import crypto from 'react-native-quick-crypto'
 
 /**
- * The plain files of receipts, each only until it is stored encrypted or closed again: a photo from the camera, the copy
- * of a chosen file, and a PDF that is drawn from. Those of New expense wait here until Save (receipt-drafts.ts). Android's backup leaves the folder out, and each start of the app
- * empties it, before JavaScript runs: RoseCameraPackage.kt. It spares a photo that waits for takeWaitingPhoto().
+ * The plain files of receipts, each only until it is stored encrypted or closed again: a photo from the camera, the
+ * copy of a chosen file, and a PDF that is drawn from. Those of New expense wait here until Save (receipt-drafts.ts).
+ * Android's backup leaves the folder out, and each start of the app empties it, before JavaScript runs:
+ * RoseCameraPackage.kt. It spares a photo that waits for takeWaitingPhoto().
  */
 export const RECEIPT_COPIES_FOLDER = 'receipt-copies'
 
@@ -25,7 +26,10 @@ export function newReceiptCopyAddress(): string {
   return new File(folder(), crypto.randomBytes(16).toString('hex')).uri
 }
 
-/** Gives a plain copy another name in the folder, and resolves to its new address. The bytes stay where they are. */
+/**
+ * Gives a plain copy another name in the folder, and returns its new address. The bytes stay where they are. Before
+ * Android 8 they don't: Expo copies the file there, and deletes the old one.
+ */
 export function renamePlainCopy(address: string, name: string): string {
   const file = new File(address)
   file.rename(name)

@@ -52,8 +52,7 @@ export interface SettingsViewProps {
   onBudget: () => void
   onCategories: () => void
   onMerchants: () => void
-  /** Opens the list of receipts (99). Left out, there is no row for it. */
-  onReceipts?: () => void
+  onReceipts: () => void
   onMessageFormats: () => void
   onSmsAccess: () => void
   onImport: () => void
@@ -71,7 +70,7 @@ export interface SettingsViewProps {
 }
 
 export const PRIVACY_NOTE =
-  'Rose Wallet has no account, no server and no internet permission. Message text and payment screenshots are stored encrypted, and nothing you see here can leave the phone.'
+  'Rose Wallet has no account, no server and no internet permission. Message text, payment screenshots and receipts are stored encrypted, and Rose sends nothing off the phone unless you share it.'
 
 function budgetLine(budget?: number): string {
   return budget ? `${formatCurrency(budget)} · resets on the 1st` : 'Not set · tap to set one'
@@ -197,17 +196,13 @@ export function SettingsView({
               subtitle: 'Set a category, rename or combine',
               onPress: onMerchants,
             },
-            ...(onReceipts
-              ? [
-                  {
-                    testID: 'settings-receipts',
-                    icon: Paperclip,
-                    title: 'Receipts',
-                    subtitle: receiptsSettingLine(receiptCount),
-                    onPress: onReceipts,
-                  },
-                ]
-              : []),
+            {
+              testID: 'settings-receipts',
+              icon: Paperclip,
+              title: 'Receipts',
+              subtitle: receiptsSettingLine(receiptCount),
+              onPress: onReceipts,
+            },
           ]}
         />
         <Group
@@ -316,7 +311,7 @@ export function SettingsView({
         destructive
         icon={TriangleAlert}
         title='Reset app?'
-        message='This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.'
+        message='This deletes all your data on this phone: transactions with their screenshots and receipts, message formats, categories and settings. It can’t be undone.'
         confirmLabel='Reset'
       />
     </View>

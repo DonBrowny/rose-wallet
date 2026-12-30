@@ -1,6 +1,5 @@
 import { merchants, receipts, smsMessages, statementImports, transactions } from '@/db/schema'
 import {
-  countAllReceipts,
   countReceipts,
   countReceiptsByExpense,
   countReceiptsOfImport,
@@ -904,14 +903,13 @@ describe('how many there are', () => {
     for (const id of [1, 1, 3, 4]) await keep(id)
   })
 
-  it('of one expense, of several, and in all', async () => {
+  it('of one expense and of several', async () => {
     expect(await countReceipts(local.db, [1])).toBe(2)
     expect(await countReceipts(local.db, [2])).toBe(0)
     expect(await countReceipts(local.db, [1, 2, 3])).toBe(3)
     expect(await countReceipts(local.db, [])).toBe(0)
     // More than a query can have values.
     expect(await countReceipts(local.db, [1, ...Array.from({ length: 40_000 }, (_, id) => id + 1000)])).toBe(2)
-    expect(await countAllReceipts(local.db)).toBe(4)
   })
 
   it('of each expense by itself, without those that have none', async () => {
@@ -948,7 +946,6 @@ describe('how many there are', () => {
       [1, 2],
       [3, 1],
     ])
-    expect(await countAllReceipts(local.db)).toBe(3)
   })
 
   it('has the rows of a receipt by its id', async () => {

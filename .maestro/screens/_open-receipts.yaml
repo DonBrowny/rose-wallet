@@ -1,0 +1,22 @@
+# From anywhere: Home, Settings, and then the list of receipts, whose row in Settings says LINE.
+appId: com.rosewallet.app
+name: Open the list of receipts
+---
+- runFlow: ../common/open-home.yaml
+- scrollUntilVisible:
+    element: 'Settings'
+    direction: UP
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-receipts'
+    direction: DOWN
+- extendedWaitUntil:
+    visible:
+      id: 'settings-receipts'
+      text: 'Receipts, ${LINE}'
+    timeout: 10000
+- tapOn:
+    id: 'settings-receipts'
+- assertNotVisible:
+    id: 'settings-list'

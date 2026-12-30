@@ -13,7 +13,6 @@ import { expenseTitle } from '@/utils/expense/expense-title'
 import { storage } from '@/utils/mmkv/storage'
 import { keptCount, receiptProblems } from '@/utils/receipt/receipt-problems'
 import { photoKeptMessage, receiptProblemToast } from '@/utils/receipt/receipt-words'
-import { RECEIPTS_ON } from '@/utils/receipt/receipts-on'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { askForFiles, askForPhoto } from './ask-for-receipts'
@@ -138,7 +137,6 @@ export function useWaitingPhoto(): void {
   const queryClient = useQueryClient()
 
   useEffect(() => {
-    if (!RECEIPTS_ON) return
     takeWaitingPhoto()
       .then((photo) => photo && keepPhotoLater(queryClient, storage.getNumber(MMKV_KEYS.RECEIPTS.PHOTO_FOR), photo))
       .catch((error) => console.warn('A photo that waited was not kept', error))

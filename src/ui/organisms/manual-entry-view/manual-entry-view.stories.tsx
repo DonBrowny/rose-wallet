@@ -18,6 +18,8 @@ import { ManualEntryView } from './manual-entry-view'
 
 const noop = () => {}
 
+const RECEIPTS = { receipts: [FRONT.receipt, WARRANTY.receipt], onAdd: noop, onTakeOff: noop }
+
 const FRAME_HEIGHT = 750
 /** As high as the app bar. */
 const LIFT = 54
@@ -35,6 +37,7 @@ const meta = {
     onSelectCategory: noop,
     name: '',
     onChangeName: noop,
+    receipts: { ...RECEIPTS, receipts: [] },
     onBack: noop,
     onSave: noop,
   },
@@ -186,7 +189,6 @@ const MIXER = {
   ),
   categoryId: 4,
 }
-const RECEIPTS = { receipts: [FRONT.receipt, WARRANTY.receipt], onAdd: noop, onTakeOff: noop }
 
 /** The gallery has less room than a phone: the view is higher than the frame, which leaves its bar out. */
 const lifted: Decorator = (Story) => (
@@ -197,7 +199,7 @@ const lifted: Decorator = (Story) => (
 
 /** The place to add a receipt (96). */
 export const AddReceipt: Story = {
-  args: { ...MIXER, receipts: { ...RECEIPTS, receipts: [] } },
+  args: MIXER,
   decorators: [lifted],
 }
 

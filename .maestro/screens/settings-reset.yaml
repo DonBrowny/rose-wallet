@@ -22,7 +22,7 @@ tags:
 - tapOn:
     id: 'settings-reset'
 - assertVisible: 'Reset app\?'
-- assertVisible: 'This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.'
+- assertVisible: 'This deletes all your data on this phone: transactions with their screenshots and receipts, message formats, categories and settings. It can’t be undone.'
 - tapOn: 'Cancel'
 - assertNotVisible: 'Reset app\?'
 - tapOn:

@@ -3,10 +3,11 @@ import type { Category, StatementImport } from '@/db/schema'
 import { getFavoriteCategories } from '@/services/database/categories-repository'
 import { fetchMessageFormats } from '@/services/database/message-formats-repository'
 import { getStatementImports } from '@/services/database/statement-imports-repository'
-import { fetchExpensesByMonth } from '@/services/database/transactions-repository'
+import { fetchExpensesByMonth, fetchExpensesWithReceipts } from '@/services/database/transactions-repository'
 import { resetApp } from '@/services/reset-app-service'
 import { allowSmsAccess } from '@/services/sms-parsing/allow-sms-access'
 import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-service'
+import type { ExpenseWithReceipts } from '@/types/receipt'
 import type { MessageFormat } from '@/types/message-format'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { showToast } from '@/ui/molecules/toast/toast-host'
@@ -63,12 +64,20 @@ beforeEach(() => {
     .mockResolvedValue([format(1, 'needs-review'), format(2, 'approved'), format(3, 'needs-review')])
   jest.mocked(getStatementImports).mockResolvedValue([{ id: 1 }, { id: 2 }] as StatementImport[])
   jest.mocked(fetchExpensesByMonth).mockResolvedValue([])
+  setReceipts(3, 1)
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
 })
 
 afterEach(() => {
   queryClient.clear()
 })
+
+/** Each number is an expense with that many receipts. */
+function setReceipts(...counts: number[]) {
+  jest
+    .mocked(fetchExpensesWithReceipts)
+    .mockResolvedValue(counts.map((receiptCount, id) => ({ id, receiptCount }) as ExpenseWithReceipts))
+}
 
 function setSmsAccess(granted: boolean) {
   jest.mocked(SMSPermissionService.checkPermission).mockResolvedValue({ granted, canAskAgain: true, message: '' })
@@ -96,6 +105,7 @@ describe('SettingsScreen', () => {
 
     expect(screen.getByLabelText('Monthly budget, ₹60,000 · resets on the 1st')).toBeTruthy()
     expect(screen.getByLabelText('Categories, 4 on your home strip · add your own')).toBeTruthy()
+    expect(screen.getByLabelText('Receipts, 4 · kept with their expenses')).toBeTruthy()
     expect(screen.getByLabelText('Message formats, How each bank’s SMS is read, 2 to review')).toBeTruthy()
     expect(screen.getByLabelText('SMS access, On · tap to manage in Android settings, On')).toBeTruthy()
     expect(screen.getByLabelText('Past imports, 2 files · undo any of them')).toBeTruthy()
@@ -104,6 +114,7 @@ describe('SettingsScreen', () => {
 
   it.each([
     ['settings-categories', '/(shared)/settings/categories'],
+    ['settings-receipts', '/(shared)/settings/receipts'],
     ['settings-formats', '/(shared)/patterns'],
     ['settings-import', '/(shared)/import-statement'],
     ['settings-templates', '/(shared)/statement-templates'],
@@ -115,6 +126,27 @@ describe('SettingsScreen', () => {
     await fireEvent.press(screen.getByTestId(testID))
 
     expect(mockRouter.push).toHaveBeenCalledWith(href)
+  })
+
+  it.each([
+    ['Receipts, None yet · add one from an expense', []],
+    ['Receipts, 1 · kept with its expense', [1]],
+  ])('says how many receipts are kept: %s', async (label, counts) => {
+    setReceipts(...counts)
+    await renderSettings()
+    expect(screen.getByLabelText(label)).toBeTruthy()
+  })
+
+  it('has no second line under Receipts until they are counted, nor when that fails', async () => {
+    jest.mocked(fetchExpensesWithReceipts).mockReturnValue(new Promise(() => {}))
+    await renderSettings()
+    expect(screen.getByLabelText('Receipts')).toBeTruthy()
+
+    jest.mocked(fetchExpensesWithReceipts).mockRejectedValue(new Error('disk'))
+    queryClient.clear()
+    await screen.unmount()
+    await renderSettings()
+    expect(screen.getByLabelText('Receipts')).toBeTruthy()
   })
 
   it('marks System while no theme is chosen, whichever one the phone gives, and saves none', async () => {

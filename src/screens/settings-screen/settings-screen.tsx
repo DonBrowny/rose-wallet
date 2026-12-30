@@ -4,6 +4,7 @@ import { useGetMonthSummary } from '@/hooks/use-get-expenses-by-month'
 import { restartGettingStarted } from '@/hooks/use-getting-started'
 import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
+import { useReceiptCount } from '@/hooks/use-receipts-list'
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus'
 import { useSmsAccess } from '@/hooks/use-sms-access'
 import { useStatementImports } from '@/hooks/use-statement-imports'
@@ -29,6 +30,7 @@ export function SettingsScreen() {
   const strip = useGetFavoriteCategories()
   const formats = useMessageFormats()
   const imports = useStatementImports()
+  const receiptCount = useReceiptCount()
   const sms = useSmsAccess(now)
   const [open, setOpen] = useState<'budget' | 'reset' | null>(null)
   useRefetchOnFocus(formats.refetch)
@@ -74,6 +76,7 @@ export function SettingsScreen() {
         formatsToReview={formats.data?.filter((format) => format.status === PATTERN_STATUS.NeedsReview).length}
         smsAccess={sms.granted}
         pastImports={imports.data?.length}
+        receiptCount={receiptCount.data}
         version={Constants.expoConfig?.version ?? ''}
         resetOpen={open === 'reset'}
         onBack={() => router.back()}
@@ -81,6 +84,7 @@ export function SettingsScreen() {
         onBudget={() => setOpen('budget')}
         onCategories={() => router.push('/(shared)/settings/categories')}
         onMerchants={() => router.push('/(shared)/settings/merchants')}
+        onReceipts={() => router.push('/(shared)/settings/receipts')}
         onMessageFormats={() => router.push('/(shared)/patterns')}
         onSmsAccess={manageSms}
         onImport={() => router.push('/(shared)/import-statement')}

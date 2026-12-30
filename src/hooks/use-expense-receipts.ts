@@ -5,17 +5,11 @@ import { fetchReceipts, removeReceipt } from '@/services/receipts/receipts'
 import type { KeptReceipt } from '@/types/receipt'
 import type { KeepReceiptResult } from '@/types/receipt-store'
 import { MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
-import { RECEIPTS_ON } from '@/utils/receipt/receipts-on'
-import {
-  notifyManager,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type Query,
-  type QueryClient,
-} from '@tanstack/react-query'
+import { notifyManager, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { create } from 'zustand'
+import { firstReadsEnd, refreshQueries } from './refresh-queries'
+import { RECEIPTS_LIST_QUERY_KEY } from './use-receipts-list'
 import { SCAN_ADDITIONS_QUERY_KEY, type ScanAdditions } from './use-scan-additions'
 
 export const EXPENSE_RECEIPTS_QUERY_KEY = 'expense-receipts'
@@ -30,7 +24,7 @@ export function useExpenseReceipts(expenseId: number) {
   return useQuery({
     queryKey: keyOf(expenseId),
     queryFn: () => fetchReceipts(getDrizzleDb(), expenseId),
-    enabled: RECEIPTS_ON && Number.isInteger(expenseId),
+    enabled: Number.isInteger(expenseId),
     staleTime: 0,
     gcTime: 0,
     // The expense waits for it, and shows without receipts when they can't be read.
@@ -72,7 +66,6 @@ function withAdding(kept: ReadonlyMap<number, number>, adding: Record<number, nu
 
 /** The same for a statement import, counted now. */
 export async function countReceiptsToLose(importId: number): Promise<number> {
-  if (!RECEIPTS_ON) return 0
   // First: a file that is stored in between is then counted twice, and never left out.
   const adding = useAddingStore.getState()
   const ids = Object.keys(adding).map(Number)
@@ -89,7 +82,7 @@ export async function showAddedReceipt(
   expenseId: number,
   result: KeepReceiptResult
 ): Promise<void> {
-  await firstReadsEnd(queryClient)
+  await firstReadsEnd(queryClient, [EXPENSE_RECEIPTS_QUERY_KEY], SCAN_ADDITIONS_QUERY_KEY)
   // The query tells its screens a moment later, and the store at once. In one batch, or the place would be gone between.
   notifyManager.batch(() => {
     if (result.status === 'kept') {
@@ -99,20 +92,6 @@ export async function showAddedReceipt(
     }
     notifyManager.schedule(() => changeAddingReceipts(expenseId, -1))
   })
-}
-
-/**
- * Resolves once no query that a receipt changes is being read for the first time. Such a read can have started before the
- * change. It has no data yet that could be changed, and invalidateQueries() does not start it again: it takes it for the
- * new one.
- */
-async function firstReadsEnd(queryClient: QueryClient): Promise<void> {
-  const isFirstRead = ({ state }: Query) => state.fetchStatus === 'fetching' && state.data === undefined
-  const queries = [[EXPENSE_RECEIPTS_QUERY_KEY], SCAN_ADDITIONS_QUERY_KEY].flatMap((queryKey) =>
-    queryClient.getQueryCache().findAll({ queryKey, predicate: isFirstRead })
-  )
-  // Of a query that is being read, fetch() gives that read. One that fails is the screen's to tell.
-  await Promise.all(queries.map((query) => query.fetch().catch(() => {})))
 }
 
 /** Changes what the open screens show, without decrypting every small picture again. `by`: one more, or one less. */
@@ -136,6 +115,7 @@ function changeReceipts(
     return { ...additions, receiptCounts }
   })
   queryClient.invalidateQueries({ queryKey: SCAN_ADDITIONS_QUERY_KEY })
+  refreshQueries(queryClient, RECEIPTS_LIST_QUERY_KEY)
 }
 
 /** Takes a receipt off its expense, for good. */
@@ -145,7 +125,7 @@ export function useRemoveReceipt(expenseId: number) {
   return useMutation({
     mutationFn: (id: number) => removeReceipt(getDrizzleDb(), id),
     onSuccess: async (_, removedId) => {
-      await firstReadsEnd(queryClient)
+      await firstReadsEnd(queryClient, [EXPENSE_RECEIPTS_QUERY_KEY], SCAN_ADDITIONS_QUERY_KEY)
       changeReceipts(queryClient, expenseId, (receipts) => receipts.filter(({ id }) => id !== removedId), -1)
     },
   })

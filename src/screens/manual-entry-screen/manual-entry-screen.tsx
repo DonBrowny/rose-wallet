@@ -24,7 +24,6 @@ import {
   receiptsThatFit,
   waitingForReceiptsNote,
 } from '@/utils/receipt/receipt-words'
-import { RECEIPTS_ON } from '@/utils/receipt/receipts-on'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Keyboard } from 'react-native'
@@ -134,23 +133,19 @@ export function ManualEntryScreen() {
         onSelectCategory={whileOpen(setPickedId)}
         name={name}
         onChangeName={whileOpen(setName)}
-        receipts={
-          RECEIPTS_ON
-            ? {
-                receipts: drafts.receipts,
-                adding: drafts.adding,
-                onAdd: whileOpen(() => {
-                  if (!canTapReceipts()) return
-                  Keyboard.dismiss()
-                  drafts.startAdding()
-                  openAddSheet()
-                }),
-                onTakeOff: whileOpen((id) => {
-                  if (canTapReceipts()) drafts.takeOff(id)
-                }),
-              }
-            : undefined
-        }
+        receipts={{
+          receipts: drafts.receipts,
+          adding: drafts.adding,
+          onAdd: whileOpen(() => {
+            if (!canTapReceipts()) return
+            Keyboard.dismiss()
+            drafts.startAdding()
+            openAddSheet()
+          }),
+          onTakeOff: whileOpen((id) => {
+            if (canTapReceipts()) drafts.takeOff(id)
+          }),
+        }}
         isKeyboardShown={isKeyboardShown}
         isSaving={isSaving}
         savingOverlay={
