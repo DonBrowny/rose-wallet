@@ -1,0 +1,17 @@
+# The dev screen receipt-files is in front, with one photo, and there are COPIES plain copies. No second camera comes.
+appId: com.rosewallet.app
+name: One photo came
+---
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-files-look-0'
+      text: 'photo, \d{4,} bytes, [0-9a-f]{12}'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'A photo'
+- assertVisible: 'Copies: ${COPIES}'
+- assertNotVisible:
+    id: 'com.android.camera2:id/shutter_button'
+- assertNotVisible:
+    id: 'receipt-files-look-1'

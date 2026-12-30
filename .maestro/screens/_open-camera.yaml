@@ -4,20 +4,4 @@ name: Open the camera app
 ---
 - tapOn:
     id: 'receipt-files-photo'
-- extendedWaitUntil:
-    visible:
-      id: 'com.android.camera2:id/(shutter_button|confirm_button)'
-    timeout: 20000
-# Its first start asks whether photos have a place.
-- runFlow:
-    when:
-      visible:
-        id: 'com.android.camera2:id/confirm_button'
-    commands:
-      - tapOn:
-          id: 'com.android.camera2:id/confirm_button'
-- extendedWaitUntil:
-    visible:
-      id: 'com.android.camera2:id/shutter_button'
-      enabled: true
-    timeout: 20000
+- runFlow: _camera-is-open.yaml
