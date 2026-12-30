@@ -1,0 +1,4 @@
+<!-- FileProvider has no name for the folder without a backup. It is beside `files`, and FileProvider works out the real path. -->
+<paths>
+  <files-path name="copies" path="../no_backup/receipt-copies/" />
+</paths>

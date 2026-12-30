@@ -121,11 +121,6 @@ internal class OpenPdfs(private val copies: File, private val read: (File) -> Pd
     }
   }
 
-  /** What a start of the app does: a copy that is left then belongs to nobody. */
-  fun deleteCopies() {
-    copies.deleteRecursively()
-  }
-
   private fun sizeOf(pages: PdfPages, page: Int): Size {
     val size = pages.sizeOf(page)
     if (size.width < 1 || size.height < 1) throw DamagedPdfException("Page $page can't be read")

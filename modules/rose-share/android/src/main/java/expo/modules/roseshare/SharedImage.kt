@@ -127,8 +127,10 @@ private fun sharedImageUri(context: Context, intent: Intent): Uri? {
  *
  * Android takes what is before the last "@" of the authority for a user of the phone, and looks up the rest, after it has
  * decoded the address: so this does the same. `Uri.getHost()` would miss an encoded "@".
+ *
+ * Public: rose-camera asks it about a chosen file.
  */
-private fun isReadByRight(context: Context, uri: Uri): Boolean {
+fun isReadByRight(context: Context, uri: Uri): Boolean {
   val authority = uri.authority?.substringAfterLast('@') ?: return false
   val provider = context.packageManager.resolveContentProvider(authority, PackageManager.GET_URI_PERMISSION_PATTERNS)
     ?: return false

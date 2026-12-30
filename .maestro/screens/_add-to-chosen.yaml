@@ -1,0 +1,14 @@
+# Adds FILE to what is selected in Android's file picker: it is above or below what is in view.
+appId: com.rosewallet.app
+name: Select one more file
+---
+- scrollUntilVisible:
+    element: ${FILE}
+    direction: UP
+    timeout: 5000
+    optional: true
+- scrollUntilVisible:
+    element: ${FILE}
+    direction: DOWN
+    timeout: 15000
+- tapOn: ${FILE}

@@ -268,3 +268,57 @@ describe('withDeviceSettingsRestored', () => {
     expect(shell.mock.calls).toEqual([['cmd uimode night']])
   })
 })
+
+describe('the camera setting', () => {
+  const READ = 'pm list packages -d com.android.camera2; pm list packages -e com.android.camera2'
+
+  it('turns the emulator’s camera app off, and always puts it back on', () => {
+    const shell = phone({ [READ]: 'package:com.android.camera2\n' })
+
+    expect(readDeviceSettings(shell, ['camera'])).toEqual({ camera: 'on' })
+    writeDeviceSettings(shell, { camera: 'off' })
+    writeDeviceSettings(shell, { camera: 'on' })
+    expect(shell.mock.calls.slice(1)).toEqual([
+      ['pm disable-user --user 0 com.android.camera2'],
+      ['pm enable com.android.camera2'],
+    ])
+  })
+
+  it('refuses a phone that has no such app', () => {
+    expect(() => readDeviceSettings(phone(), ['camera'])).toThrow("Could not read the device's camera setting")
+  })
+})
+
+describe('the windows setting', () => {
+  const READ = 'settings get global always_finish_activities'
+  const ANDROID_15 = '[ "$(getprop ro.build.version.sdk)" = 35 ]'
+
+  it.each([
+    ['null\n', 'kept'],
+    ['0\n', 'kept'],
+    ['1\n', 'dropped'],
+  ])('knows whether Android keeps windows: %j', (answer, windows) => {
+    expect(readDeviceSettings(phone({ [READ]: answer }), ['windows'])).toEqual({ windows })
+  })
+
+  it('makes the call in the Android it was tried on only, and fails when the setting did not change', () => {
+    const shell = phone()
+
+    writeDeviceSettings(shell, { windows: 'dropped' })
+    writeDeviceSettings(shell, { windows: 'kept' })
+    expect(shell.mock.calls).toEqual([
+      [`${ANDROID_15} && service call activity 43 i32 1 && [ "$(${READ})" = 1 ]`],
+      [`${ANDROID_15} && service call activity 43 i32 0 && [ "$(${READ})" = 0 ]`],
+    ])
+  })
+})
+
+it('ends the app behind another one, with nothing to put back', () => {
+  const shell = phone()
+
+  const before = readDeviceSettings(shell, ['app'])
+  writeDeviceSettings(shell, parseDeviceSettings('app=ended'))
+  writeDeviceSettings(shell, before)
+  expect(shell.mock.calls).toEqual([['echo running'], ['am kill com.rosewallet.app'], ['true']])
+  expect(() => parseDeviceSettings('app=running')).toThrow('Unknown device setting')
+})

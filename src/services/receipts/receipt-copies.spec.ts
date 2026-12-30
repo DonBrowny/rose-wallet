@@ -18,14 +18,29 @@ it('makes a copy in the folder that no backup takes, on a new phone too', async 
   expect(listReceiptCopies().sort()).toEqual(['a.pdf', 'b.pdf'])
 })
 
-it('has the name of the folder that the native module takes copies from, and deletes when the app starts', () => {
-  const source = path.join(
-    __dirname,
-    '../../../modules/rose-pdf/android/src/main/java/expo/modules/rosepdf/RosePdfModule.kt'
-  )
-  const kotlin = fs.readFileSync(source, 'utf8')
+const MODULES = path.join(__dirname, '../../../modules')
+const read = (file: string) => fs.readFileSync(path.join(MODULES, file), 'utf8')
+const CAMERA = 'rose-camera/android/src/main'
 
-  expect(kotlin).toContain(`const val COPIES_FOLDER = "${RECEIPT_COPIES_FOLDER}"`)
-  expect(kotlin).toContain('File(context.noBackupFilesDir, COPIES_FOLDER)')
-  expect(kotlin).toMatch(/OnCreate \{\s+runCatching \{ pdfs\.deleteCopies\(\) \}/)
+it.each([
+  ['rose-camera', `${CAMERA}/java/expo/modules/rosecamera/ReceiptCopies.kt`, 'RECEIPT_COPIES_FOLDER'],
+  ['rose-pdf', 'rose-pdf/android/src/main/java/expo/modules/rosepdf/RosePdfModule.kt', 'COPIES_FOLDER'],
+])('has the name that %s gives the folder', (_, file, constant) => {
+  expect(read(file)).toContain(`const val ${constant} = "${RECEIPT_COPIES_FOLDER}"`)
+  expect(read(file)).toContain(`File(context.noBackupFilesDir, ${constant})`)
+})
+
+it('is the folder that the camera app may write into', () => {
+  expect(read(`${CAMERA}/res/xml/receipt_copies.xml`)).toContain(`path="../no_backup/${RECEIPT_COPIES_FOLDER}/"`)
+})
+
+// Emptying it in rose-pdf too would take the photo that waits after Android ended Rose behind the camera.
+it('is emptied at each start of the app by rose-camera, which knows of the photo that waits, and only there', () => {
+  expect(read(`${CAMERA}/java/expo/modules/rosecamera/RoseCameraPackage.kt`)).toMatch(
+    /onCreate\(.*\) = ReceiptCopies\(application\)\.deleteLeftovers\(\)/
+  )
+  const pdf = 'rose-pdf/android/src/main/java/expo/modules/rosepdf'
+  for (const file of fs.readdirSync(path.join(MODULES, pdf))) {
+    expect(read(`${pdf}/${file}`)).not.toMatch(/OnCreate|deleteRecursively/)
+  }
 })

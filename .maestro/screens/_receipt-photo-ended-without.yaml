@@ -1,0 +1,18 @@
+# The rest of receipt-photo-ended-without.yaml: Rose's process has ended behind the camera, and the user comes back
+# without a photo. Nothing waits after the next start, and no file is left.
+appId: com.rosewallet.app
+name: Back without a photo after Rose was ended
+---
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: 'com.android.camera2:id/shutter_button'
+    timeout: 10000
+- runFlow: ../common/restart-app.yaml
+- runFlow: _open-receipt-files.yaml
+- assertVisible: 'Copies: 0'
+- tapOn:
+    id: 'receipt-files-waiting-photo'
+- extendedWaitUntil:
+    visible: 'No photo'
+    timeout: 10000

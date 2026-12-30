@@ -14,7 +14,7 @@ import java.io.File
 
 /**
  * The plain copies of receipts, in the app's storage that is never backed up. Not in its cache: when the phone is short
- * of space, Android empties that at any moment.
+ * of space, Android empties that at any moment. Each start of the app empties the folder: RoseCameraPackage.kt.
  */
 private const val COPIES_FOLDER = "receipt-copies"
 
@@ -47,12 +47,6 @@ class RosePdfModule : Module() {
 
     AsyncFunction("closePdf") Coroutine { id: String ->
       orReject { pdfs.close(id) }
-    }
-
-    // A copy that is left, because the app was ended first, would stay for good: an invoice that can be read. Not in
-    // the background: JavaScript starts after this, so it can't delete a copy that was just made.
-    OnCreate {
-      runCatching { pdfs.deleteCopies() }
     }
 
     OnDestroy {

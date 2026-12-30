@@ -1,0 +1,31 @@
+# A double tap on Take a photo (#252) opens the camera once: the second tap does nothing, whether it comes before Rose
+# goes behind the camera or after. The photo of the first one arrives, and Rose is in front with it.
+#
+#   pnpm test:screens receipt-photo-double-tap
+#
+# It needs a dev build made since #252.
+#
+# seed: empty changes-data
+appId: com.rosewallet.app
+name: Tap twice on Take a photo
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-receipt-files.yaml
+- doubleTapOn:
+    id: 'receipt-files-photo'
+    delay: 40
+- runFlow: _shoot.yaml
+- runFlow:
+    file: _one-photo-came.yaml
+    env: { COPIES: 1 }
+# The next one is a request of its own.
+- doubleTapOn:
+    id: 'receipt-files-photo'
+    delay: 150
+- runFlow: _shoot.yaml
+- runFlow:
+    file: _one-photo-came.yaml
+    env: { COPIES: 2 }

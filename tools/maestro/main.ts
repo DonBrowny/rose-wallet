@@ -225,9 +225,14 @@ async function runThen(
 ): Promise<number> {
   const pid = appPid(serial)
   writeDeviceSettings(emulatorShell(serial), settings)
+  const isEndMeant = settings.app === 'ended'
+  if (isEndMeant && appPid(serial) === pid) {
+    console.error(`${flow} would prove nothing: Android did not end the app's process.`)
+    return 1
+  }
   console.log(`Running ${flow} next`)
   const status = await runScreenFlows(jobDir, [flow], outputDir, { serial, port })
-  if (pid && appPid(serial) === pid) return status
+  if (isEndMeant || (pid && appPid(serial) === pid)) return status
   console.error(`${flow} proves nothing: the app's process ended while it was in the background.`)
   return status || 1
 }

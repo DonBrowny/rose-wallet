@@ -1,0 +1,17 @@
+# Has the dev screen receipt-files take in FILE, which the runner copied to the Downloads folder (`# files: receipts`),
+# and waits for what it says of it.
+appId: com.rosewallet.app
+name: Look at a chosen receipt
+---
+- tapOn:
+    id: 'receipt-files-choose'
+- runFlow:
+    file: _pick-receipt.yaml
+    env:
+      FILE: ${FILE}
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-files-look-0'
+      text: ${LOOK}
+    timeout: 30000
+- assertVisible: 'Chosen 1, left out 0'

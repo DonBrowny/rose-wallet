@@ -1,0 +1,25 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.rosecamera'
+version = '0.1.0'
+
+android {
+  namespace = "expo.modules.rosecamera"
+  defaultConfig {
+    versionCode = 1
+    versionName = "0.1.0"
+  }
+  lint {
+    abortOnError = false
+  }
+}
+
+dependencies {
+  // isReadByRight: a chosen file is checked as a shared one is.
+  implementation project(':rose-share')
+
+  testImplementation 'junit:junit:4.13.2'
+}

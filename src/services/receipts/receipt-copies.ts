@@ -2,8 +2,9 @@ import { noBackupDirectory } from '@/services/screenshots/screenshot-folders'
 import { Directory, type File } from 'expo-file-system'
 
 /**
- * The plain copies of receipts, each only until it is stored encrypted or closed again. Android's backup leaves the
- * folder out, and each start of the app deletes it: COPIES_FOLDER in RosePdfModule.kt.
+ * The plain files of receipts, each only until it is stored encrypted or closed again: a photo from the camera, the copy
+ * of a chosen file, and a PDF that is drawn from. Android's backup leaves the folder out, and each start of the app
+ * empties it, before JavaScript runs: RoseCameraPackage.kt. It spares a photo that waits for takeWaitingPhoto().
  */
 export const RECEIPT_COPIES_FOLDER = 'receipt-copies'
 

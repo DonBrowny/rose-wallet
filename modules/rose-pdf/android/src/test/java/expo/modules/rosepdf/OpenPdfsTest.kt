@@ -315,18 +315,11 @@ class OpenPdfsTest {
   }
 
   @Test
-  fun `closing all leaves no copy, and a start of the app leaves none that nobody closed`() = run {
+  fun `closing all leaves no copy`() = run {
     val pdfs = OpenPdfs(copies) { FakePages() }
     pdfs.open(copy("a.pdf"))
     pdfs.open(copy("b.pdf"))
     pdfs.closeAll()
     assertEquals(emptyList<String>(), left())
-
-    copy("left.pdf")
-    File(copies, "folder").mkdirs()
-    pdfs.deleteCopies()
-    assertEquals(emptyList<String>(), left())
-    // And with no folder at all, as on a new phone.
-    pdfs.deleteCopies()
   }
 }

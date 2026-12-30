@@ -15,7 +15,7 @@ import crypto from 'react-native-quick-crypto'
 import { copiesLeft, leaveCopy } from './read-image-file'
 
 /** Short, and another one when one byte differs. */
-function digest(bytes: Uint8Array): string {
+export function digest(bytes: Uint8Array): string {
   return crypto.createHash('sha256').update(Buffer.from(bytes)).digest('hex').slice(0, 12)
 }
 
