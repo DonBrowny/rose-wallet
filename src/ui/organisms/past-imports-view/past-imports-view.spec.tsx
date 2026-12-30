@@ -74,7 +74,9 @@ describe('PastImportsView', () => {
     expect(undoImportMessage(ODD_IMPORTS[1])).toBe(
       'This removes the 1 transaction it added. Transactions Rose already had stay. You can import the file again later.'
     )
-    expect(undoImportMessage(ODD_IMPORTS[1], 2)).toMatch(/ later\. The 2 receipts kept with it are deleted too\.$/)
+    expect(undoImportMessage(ODD_IMPORTS[1], 2)).toMatch(
+      / later\. The 2 receipts kept with that transaction are deleted too\.$/
+    )
     await render(<UndoNothingAdded />)
     expect(
       screen.getByText(

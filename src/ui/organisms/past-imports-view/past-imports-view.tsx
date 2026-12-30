@@ -45,7 +45,9 @@ export function undoImportMessage({ insertedCount }: StatementImport, receiptCou
       : insertedCount === 1
         ? 'This removes the 1 transaction it added. Transactions Rose already had stay.'
         : `This removes the ${insertedCount} transactions it added. Transactions Rose already had stay.`
-  return `${removes} You can import the file again later.${receiptsDeletedToo(receiptCount, insertedCount === 1 ? 'it' : 'them')}`
+  // "It" would be the file, which the sentence before is about.
+  const keptWith = insertedCount === 1 ? 'that transaction' : 'them'
+  return `${removes} You can import the file again later.${receiptsDeletedToo(receiptCount, keptWith)}`
 }
 
 /** Past imports (52): a card for each statement imported, with Undo import; No imports yet (54) without any. */

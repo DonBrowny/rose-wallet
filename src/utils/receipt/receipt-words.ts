@@ -99,7 +99,7 @@ export function deletedWithReceipts(count: number): string {
 }
 
 /** What a question about taking expenses out of the ledger for good calls them, after its own text. */
-export type KeptWith = 'it' | 'them' | 'what Rose added'
+export type KeptWith = 'it' | 'them' | 'what Rose added' | 'that transaction'
 
 /** The end of such a question: " The 2 receipts kept with them are deleted too." Nothing when there are none. */
 export function receiptsDeletedToo(count: number, keptWith: KeptWith): string {
