@@ -289,6 +289,30 @@ describe('the camera setting', () => {
   })
 })
 
+describe('the windows setting', () => {
+  const READ = 'settings get global always_finish_activities'
+  const ANDROID_15 = '[ "$(getprop ro.build.version.sdk)" = 35 ]'
+
+  it.each([
+    ['null\n', 'kept'],
+    ['0\n', 'kept'],
+    ['1\n', 'dropped'],
+  ])('knows whether Android keeps windows: %j', (answer, windows) => {
+    expect(readDeviceSettings(phone({ [READ]: answer }), ['windows'])).toEqual({ windows })
+  })
+
+  it('makes the call in the Android it was tried on only, and fails when the setting did not change', () => {
+    const shell = phone()
+
+    writeDeviceSettings(shell, { windows: 'dropped' })
+    writeDeviceSettings(shell, { windows: 'kept' })
+    expect(shell.mock.calls).toEqual([
+      [`${ANDROID_15} && service call activity 43 i32 1 && [ "$(${READ})" = 1 ]`],
+      [`${ANDROID_15} && service call activity 43 i32 0 && [ "$(${READ})" = 0 ]`],
+    ])
+  })
+})
+
 it('ends the app behind another one, with nothing to put back', () => {
   const shell = phone()
 
