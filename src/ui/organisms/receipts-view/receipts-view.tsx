@@ -79,6 +79,8 @@ export function ReceiptsView({
         look={expenseCategoryLook(expense)}
         source={expense.source === 'email' ? 'sms' : expense.source}
         detail={`${formatDayMonthYear(expense.occurredAt, false)} · ${receiptCountLabel(expense.receiptCount)}`}
+        // With large text and a large amount the count would be cut.
+        detailLines={2}
         onPress={() => onOpenExpense(expense.id)}
       />
     )

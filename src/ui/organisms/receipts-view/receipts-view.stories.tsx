@@ -1,4 +1,5 @@
 import { RECEIPT_EXPENSES } from '@/gallery/sample-receipts'
+import { screenFrame } from '@/gallery/story-layout.styles'
 import { groupExpensesByMonth } from '@/utils/receipt/group-expenses-by-month'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
@@ -11,13 +12,13 @@ const meta = {
   title: 'Organisms/ReceiptsView',
   component: ReceiptsView,
   args: { months: groupExpensesByMonth(RECEIPT_EXPENSES), onBack: noop, onOpenExpense: noop, onRetry: noop },
-  parameters: { controls: { include: ['failed'] } },
+  parameters: { controls: { include: ['failed'] }, hideFullScreenButton: true },
   // A fixed height: the room Storybook leaves can change between two screenshots.
   decorators: [
     (Story) => (
       <View
         testID='receipts-frame'
-        style={{ height: 780 }}
+        style={storyStyles.frame}
       >
         <Story />
       </View>
@@ -67,9 +68,12 @@ export const LongNarrow: Story = {
   ],
 }
 
-const storyStyles = StyleSheet.create({
+const storyStyles = StyleSheet.create((_theme, rt) => ({
+  frame: {
+    height: screenFrame(735, rt.screen.height),
+  },
   narrow: {
     flex: 1,
     width: 360,
   },
-})
+}))

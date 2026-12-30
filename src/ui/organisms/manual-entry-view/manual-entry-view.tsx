@@ -11,7 +11,7 @@ import { formatExpenseDay } from '@/utils/date/format-expense-day'
 import { formatTypedAmount, type AmountKey } from '@/utils/expense/type-amount'
 import { X } from 'lucide-react-native'
 import { useRef, type ComponentRef } from 'react'
-import { Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native'
+import { Pressable, ScrollView, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { NAME_ROOM, styles } from './manual-entry-view.styles'
 import { NAME_FIELD } from './name-field'
@@ -61,17 +61,18 @@ export function ManualEntryView({
   const hasAmount = Number(amount) > 0
   const shownAmount = formatTypedAmount(amount)
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
-  /** Where the name's field ends in the scroll. */
+  /** How high the scroll is, and where the name's field ends in it. Android tells the two in either order. */
+  const room = useRef(0)
   const nameEnd = useRef(0)
   const keepToastsAbove = useToastFooter()
 
   // On a small phone the keyboard leaves little room: the name must not end up below it, nor above it when receipts
   // come after it.
-  function keepNameInView({ nativeEvent }: LayoutChangeEvent) {
+  function keepNameInView() {
     if (!isKeyboardShown) return
     if (!receipts) scrollRef.current?.scrollToEnd({ animated: false })
-    else {
-      const y = Math.max(0, nameEnd.current + NAME_ROOM - nativeEvent.layout.height)
+    else if (room.current > 0 && nameEnd.current > 0) {
+      const y = Math.max(0, nameEnd.current + NAME_ROOM - room.current)
       scrollRef.current?.scrollTo({ y, animated: false })
     }
   }
@@ -130,7 +131,10 @@ export function ManualEntryView({
       <ScrollView
         ref={scrollRef}
         testID='entry-scroll'
-        onLayout={keepNameInView}
+        onLayout={({ nativeEvent }) => {
+          room.current = nativeEvent.layout.height
+          keepNameInView()
+        }}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps='handled'
@@ -148,6 +152,7 @@ export function ManualEntryView({
           testID='entry-name-place'
           onLayout={({ nativeEvent: { layout } }) => {
             nameEnd.current = layout.y + layout.height
+            if (receipts) keepNameInView()
           }}
         >
           <TextField

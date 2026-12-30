@@ -186,12 +186,12 @@ const WITH_BILL: ExpenseDetail = {
 const RECEIPTS = { receipts: THREE_RECEIPTS, onAdd: noop, onOpen: noop }
 
 /** The view is higher than the frame, which shows its end: the receipts and the buttons. */
-const END = { frameHeight: 780, lift: 160 }
+const END = { frameHeight: 735, lift: 230, hideFullScreenButton: true }
 
 /** No receipt yet (86): the place to add one, under the message. */
 export const AddReceipt: Story = {
   args: { expense: WITH_BILL, receipts: { ...RECEIPTS, receipts: [] } },
-  parameters: { frameHeight: 780, lift: 60 },
+  parameters: { ...END, lift: 114 },
 }
 
 /** On a typed expense it comes after the facts. */
@@ -217,7 +217,7 @@ export const FiveReceipts: Story = {
 /** A file that is too large (91): a toast says so, and the others are kept. */
 export const ReceiptTooLarge: Story = {
   args: { expense: WITH_BILL, receipts: RECEIPTS },
-  parameters: { frameHeight: 780, lift: 230 },
+  parameters: { ...END, lift: 300 },
   render: (args, { parameters }) => (
     <>
       <ExpenseDetailView {...args} />
@@ -242,7 +242,7 @@ export const ReceiptsLong: Story = {
     },
     receipts: { ...RECEIPTS, receipts: FIVE_RECEIPTS },
   },
-  parameters: { frameHeight: 780 },
+  parameters: END,
   decorators: [
     (Story) => (
       <View style={storyStyles.narrow}>
@@ -250,6 +250,13 @@ export const ReceiptsLong: Story = {
       </View>
     ),
   ],
+}
+
+/** The same as the phone shows it, from its top: scroll to the receipts. */
+export const ReceiptsLongPhone: Story = {
+  args: ReceiptsLong.args,
+  parameters: { frameHeight: 620, hideFullScreenButton: true },
+  decorators: ReceiptsLong.decorators,
 }
 
 /** The bin asks first, and says that the receipts go too (101): the question without its layer, at 360 dp. */

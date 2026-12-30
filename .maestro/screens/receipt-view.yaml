@@ -1,7 +1,8 @@
 # Screen test of one receipt, opened (#251), on its stories. Maestro has no pinch: Jest has it.
 # - On a PDF whose two pages are on the table together, a double tap on the second one zooms in: the line then names
 #   that page. A drag brings the first one, and a double tap puts the paper back.
-# - The small pictures switch between the receipts. A page is drawn when it comes into view, and a drag goes on to it.
+# - The small pictures switch between the receipts, and a drag goes on to the second page. Look at the image: that page
+#   is drawn once it is in view.
 # - The bin asks: Cancel and Back keep the receipt, Remove takes it away.
 # - Share is off while the copy is made ready.
 #
@@ -21,8 +22,9 @@ tags:
     id: 'receipt-what'
     text: 'PDF · page 1 of 2 · added 12 Dec 2026'
 - takeScreenshot: 'receipt-before-double-tap'
+# The middle of the second page. The pages have no place of their own in Android's tree: the paper is one image.
 - doubleTapOn:
-    id: 'receipt-page-2'
+    point: '50%,54%'
 - extendedWaitUntil:
     visible:
       id: 'receipt-what'
@@ -72,10 +74,6 @@ tags:
 - assertVisible:
     id: 'receipt-what'
     text: 'PDF · page 1 of 2 · added 12 Dec 2026'
-- extendedWaitUntil:
-    visible:
-      id: 'receipt-page-1-image'
-    timeout: 5000
 - swipe:
     from:
       id: 'receipt'
@@ -85,10 +83,8 @@ tags:
       id: 'receipt-what'
       text: 'PDF · page 2 of 2 · added 12 Dec 2026'
     timeout: 5000
-- extendedWaitUntil:
-    visible:
-      id: 'receipt-page-2-image'
-    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: 'receipt-second-page'
 
 - tapOn: 'Remove this receipt'

@@ -176,11 +176,15 @@ describe('ManualEntryView', () => {
     scrollTo.mockClear()
     scrollToEnd.mockClear()
     await render(<WithReceipts isKeyboardShown />)
+    // The scroll is laid out first: nothing is known of the name yet.
+    await layOut(120)
+    expect(scrollTo).not.toHaveBeenCalled()
     await fireEvent(screen.getByTestId('entry-name-place'), 'layout', {
       nativeEvent: { layout: { x: 20, y: 150, width: 320, height: 70 } },
     })
 
     // The field ends at 220, and 16 of the room under it.
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 116, animated: false })
     await layOut(100)
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 136, animated: false })
     await layOut(400)

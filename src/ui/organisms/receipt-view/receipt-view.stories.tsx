@@ -9,6 +9,7 @@ import {
   WIDE_TICKET,
   WIDE_TICKETS,
 } from '@/gallery/sample-receipts'
+import { screenFrame } from '@/gallery/story-layout.styles'
 import type { ReceiptPaper } from '@/types/receipt'
 import { Text } from '@/ui/atoms/text/text'
 import { ConfirmCard } from '@/ui/organisms/confirm-dialog/confirm-dialog'
@@ -227,7 +228,7 @@ const storyStyles = StyleSheet.create((theme, rt) => ({
   // The whole screen at the phone's width: over the canvas's padding, with the view's insets cut off (the gallery is
   // already below the status bar). A fixed height: the room Storybook leaves can change.
   frame: {
-    height: 750,
+    height: screenFrame(750, rt.screen.height),
     margin: -16,
     overflow: 'hidden',
   },

@@ -63,6 +63,11 @@ it('goes back', async () => {
   expect(onBack).toHaveBeenCalledTimes(1)
 })
 
+it('lets the day and the count go on to a second line, so that large text does not cut them', async () => {
+  await render(<LongNarrow />)
+  expect(screen.getByText('28 Sep · 5 receipts', { includeHiddenElements: true }).props.numberOfLines).toBe(2)
+})
+
 it('names a typed expense with no name by its category, and shows paise', async () => {
   await render(<LongNarrow />)
   expect(heard()).toEqual(

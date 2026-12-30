@@ -50,7 +50,7 @@ tags:
 - runFlow:
     file: ../common/show-story.yaml
     env:
-      STORY: organisms-expensedetailview--receipts-long
+      STORY: organisms-expensedetailview--receipts-long-phone
       THEME: light
 - scrollUntilVisible:
     element:

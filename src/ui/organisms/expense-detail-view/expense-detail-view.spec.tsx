@@ -23,6 +23,7 @@ const {
   FiveReceipts,
   ReceiptTooLarge,
   ReceiptsLong,
+  ReceiptsLongPhone,
   DeleteQuestion,
 } = composeStories(stories)
 
@@ -275,6 +276,7 @@ describe('ExpenseDetailView', () => {
     ['FiveReceipts', FiveReceipts],
     ['ReceiptTooLarge', ReceiptTooLarge],
     ['ReceiptsLong', ReceiptsLong],
+    ['ReceiptsLongPhone', ReceiptsLongPhone],
     ['DeleteQuestion', DeleteQuestion],
   ])('renders the %s story', async (_, Story) => {
     await render(<Story />)
