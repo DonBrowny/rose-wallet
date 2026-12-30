@@ -2,6 +2,8 @@ import { merchants, receipts, smsMessages, statementImports, transactions } from
 import {
   countAllReceipts,
   countReceipts,
+  countReceiptsByExpense,
+  countReceiptsOfImport,
   fetchReceiptRow,
   insertReceipt,
   type StoredReceipt,
@@ -36,6 +38,7 @@ import { removeReceiptCopies } from './receipt-copies'
 import { ReceiptFileError } from './receipt-file-error'
 import { finishReceiptFiles, removeAllReceipts } from './receipt-files'
 import {
+  FILE_ARRIVES_WITHIN,
   fetchReceiptPhoto,
   fetchReceipts,
   keepCheckedFile,
@@ -356,6 +359,22 @@ describe('keepReceipts', () => {
       onResult: (_, index) => steps.push(`done ${index}`),
     })
     expect(steps).toEqual(['look at a', 'done 0', 'look at b', 'done 1'])
+  })
+
+  it('refuses a file that never arrives, and deletes one that comes after that', async () => {
+    let arrive = (_: CheckedFile) => {}
+    jest.mocked(checkFile).mockImplementationOnce(() => new Promise((resolve) => (arrive = resolve)))
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] })
+    const result = keepReceipts(local.db, 1, [{ uri: 'content://cloud/1', name: 'a.jpg' }])
+    await jest.advanceTimersByTimeAsync(FILE_ARRIVES_WITHIN - 1)
+    expect(jest.getTimerCount()).toBe(1)
+    await jest.advanceTimersByTimeAsync(1)
+    jest.useRealTimers()
+    expect(await result).toEqual([{ status: 'refused', reason: 'unreadable' }])
+
+    arrive(takenPhoto())
+    await new Promise(setImmediate)
+    expect(phoneFiles()).toEqual([])
   })
 
   it('has a result also for what nobody foresaw', async () => {
@@ -837,6 +856,23 @@ describe('how many there are', () => {
     // More than a query can have values.
     expect(await countReceipts(local.db, [1, ...Array.from({ length: 40_000 }, (_, id) => id + 1000)])).toBe(2)
     expect(await countAllReceipts(local.db)).toBe(4)
+  })
+
+  it('of each expense by itself, without those that have none', async () => {
+    const counts = await countReceiptsByExpense(local.db, [1, 2, 3])
+    expect([...counts]).toEqual([
+      [1, 2],
+      [3, 1],
+    ])
+    expect((await countReceiptsByExpense(local.db, [])).size).toBe(0)
+  })
+
+  it('of what an import added, and not of what it found in Rose', async () => {
+    // Statement 7 added the third one. The fourth came with a message whose id is 7 too.
+    await local.db.update(transactions).set({ source: 'statement', sourceId: 7 }).where(eq(transactions.id, 3))
+    await local.db.update(transactions).set({ source: 'sms', sourceId: 7 }).where(eq(transactions.id, 4))
+    expect(await countReceiptsOfImport(local.db, 7)).toBe(1)
+    expect(await countReceiptsOfImport(local.db, 8)).toBe(0)
   })
 
   it('and which expenses have any, the latest first, whatever their age, without the deleted ones', async () => {

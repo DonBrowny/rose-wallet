@@ -52,11 +52,14 @@ export interface KeepReceiptsOptions {
 }
 
 /**
+ * How long a chosen file may take to arrive. A cloud app fetches it first, and may never give it: Android sets no limit
+ * and says nothing. A file of 50 MB comes in this time at 3.5 Mbit/s.
+ */
+export const FILE_ARRIVES_WITHIN = 2 * 60 * 1000
+
+/**
  * Keeps photos and chosen files with an expense, whatever brought it, one after another and in this order. It never
- * throws: each file has a result, and one that is refused stops no other.
- *
- * A file of a cloud app that never comes leaves its own check waiting, and with it the ones after it. A caller that
- * can't have that calls checkFile() itself, and keepCheckedFile() with what it gives.
+ * throws: each file has a result, and one that is refused stops no other. One that does not arrive in time can't be read.
  */
 export async function keepReceipts(
   db: AppDb,
@@ -81,12 +84,35 @@ async function keepIncoming(
 ): Promise<KeepReceiptResult> {
   let checked: CheckedFile
   try {
-    checked = await checkFile(file, maxBytes)
+    checked = await inTime(checkFile(file, maxBytes))
   } catch (error) {
     if (!(error instanceof ReceiptFileError)) console.warn('A file was not checked', error)
     return refused(error instanceof ReceiptFileError ? REFUSALS[error.code] : 'unreadable')
   }
   return keepCheckedFile(db, expenseId, checked, file.name)
+}
+
+/** The file, or UNREADABLE when it takes too long. One that comes after that is deleted: its place is gone. */
+async function inTime(arrival: Promise<CheckedFile>): Promise<CheckedFile> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let isLate = false
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      isLate = true
+      reject(new ReceiptFileError('UNREADABLE', 'The file did not arrive'))
+    }, FILE_ARRIVES_WITHIN)
+  })
+  arrival.then(
+    ({ uri }) => {
+      if (isLate) deletePlainCopy(uri)
+    },
+    () => {}
+  )
+  try {
+    return await Promise.race([arrival, deadline])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /** Keeps what checkFile() gave, with the name it was chosen by. The plain copy is gone after it, kept or not. */

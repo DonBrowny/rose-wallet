@@ -32,6 +32,10 @@ export const MMKV_KEYS = {
     /** Shared payments that weren't saved after the sheet had gone, encrypted, until Rose has said so (unsaved-payments). */
     UNSAVED_PAYMENTS: 'share.unsaved_payments',
   },
+  RECEIPTS: {
+    /** The expense that the camera app was last opened for, by its id: the one of a photo that waits after a restart. */
+    PHOTO_FOR: 'receipts.photo_for',
+  },
   PATTERNS: {
     /** Up to when messages were read for message formats, in ms. */
     LAST_SCANNED_AT: 'patterns.last_scanned_at',
