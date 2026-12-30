@@ -102,7 +102,7 @@ describe('the wording of the app', () => {
     'Six months of history, held on this phone.',
     'Export as CSV',
     'Message text stays encrypted on this phone.',
-    'no internet permission. Message text, payment screenshots and receipts are stored encrypted, and nothing leaves the phone unless you share it.',
+    'no internet permission. Message text, payment screenshots and receipts are stored encrypted, and Rose sends nothing off the phone unless you share it.',
     'Teach Rose to read one',
     'This deletes all your data on this phone: transactions with their screenshots and receipts, message formats, categories and settings. It can’t be undone.',
     'Review … message formats',

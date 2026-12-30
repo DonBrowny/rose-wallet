@@ -70,7 +70,7 @@ export interface SettingsViewProps {
 }
 
 export const PRIVACY_NOTE =
-  'Rose Wallet has no account, no server and no internet permission. Message text, payment screenshots and receipts are stored encrypted, and nothing leaves the phone unless you share it.'
+  'Rose Wallet has no account, no server and no internet permission. Message text, payment screenshots and receipts are stored encrypted, and Rose sends nothing off the phone unless you share it.'
 
 function budgetLine(budget?: number): string {
   return budget ? `${formatCurrency(budget)} · resets on the 1st` : 'Not set · tap to set one'

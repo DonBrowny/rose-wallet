@@ -303,7 +303,7 @@ Settings › Receipts (`receipts-screen`, route `settings/receipts`) lists every
 
 - **One query** (`use-receipts-list.ts`) for the list and for the count in Settings, so the two always agree. No file is read for it. It is read again after each change to an expense (`invalidateExpenseQueries()`) or to its receipts (`changeReceipts()`)
 - **A link opens it over Settings** (`useSettingsBelow()`), so Back leads to Settings and then Home. Every other link has Home right under it
-- **What Rose says it keeps** names receipts wherever something is "stored encrypted" or out of the backup, and no line says that Rose reads one: she keeps it and shows it (`src/wording.spec.ts`). Nothing leaves the phone "unless you share it": Share and the CSV export are the two ways
+- **What Rose says it keeps** names receipts wherever something is "stored encrypted" or out of the backup, and no line says that Rose reads one: she keeps it and shows it (`src/wording.spec.ts`). Rose "sends nothing off the phone unless you share it", with Share or the CSV export. Never say that nothing leaves it: Android's own backup takes the database
 - **On a device**: the flows `receipts-list` and `receipts-many` on the seeds `receipts` and `many-receipts`. A seed can't hold a receipt: `rosewallet://dev/make-receipts?of=2:3,5,101-400` keeps a made-up bill three times with expense 2, once with 5 and once with each from 101 to 400
 
 #### The screens of receipts
@@ -531,7 +531,7 @@ Permissions:
 
 - `beta` and `production` builds declare only `READ_SMS` (and AndroidX's own `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`): `android.blockedPermissions` in `app.config.ts` removes the network, storage, overlay and vibrate permissions that Expo and the libraries add, when `EAS_BUILD_PROFILE` is one of them. Other builds keep them, because a development build loads its code from Metro. Check a build with `aapt2 dump permissions <apk>`.
 - `.maestro/release/splash.yaml` records the splash screen in each theme, on a release build made without a store profile (its header has the steps).
-- `.maestro/release/receipts.yaml` keeps, opens and removes receipts on a release build made **without** a store profile (its header has the steps): a store build has none until #257.
+- `.maestro/release/receipts.yaml` keeps, opens and removes receipts on a release build made with a store profile, as `smoke.yaml` says. It also saves a new expense with one, and opens the list by a link that starts Rose (its header has the steps).
 - `.maestro/release/share.yaml` shares a receipt that starts a release build: it is read, added and taken back (its header has the steps). Run it after a change to a native module or to R8's rules: the reader once failed in a release build only.
 - `.maestro/release/smoke.yaml` smoke-tests an installed release build (onboarding, SMS reading, statement import, a payment screenshot shared from Android's Files app through the share drawer). Its header says how to build one locally, what to put on the device first, and to prebuild again without the profile afterwards. Never run `eas build` for this: a store profile raises the version and submits it.
 

@@ -34,7 +34,7 @@ const FEATURES = [
 
 // 55 ends with "Export it as a CSV file or delete it at any moment"; the app says where each is.
 export const ABOUT_PRIVACY =
-  'Rose has no internet permission. The payment screenshots you share are read on this phone. They and your receipts are left out of Android’s backup, and deleted with their expense. Everything is stored on this phone. Message text, statement descriptions and payment screenshots are stored encrypted and never leave it. Receipts are stored encrypted too, and leave it only when you share one. Export it as a CSV file from History, or delete it at any moment from Settings.'
+  'Rose has no internet permission. The payment screenshots you share are read on this phone. They and your receipts are left out of Android’s backup, and deleted with their expense. Everything is stored on this phone. Message text, statement descriptions and payment screenshots are stored encrypted and never leave it. Receipts are stored encrypted too, and leave it only when you share one. Export your expenses as a CSV file from History, or delete everything at any moment from Settings.'
 
 /** About Rose Wallet (55): the app's name and version, what it does, and how it keeps the data private. */
 export function AboutView({ version, onBack }: AboutViewProps) {
