@@ -11,8 +11,8 @@ private const val END_LENGTH = 1024
 private val END = Regex("""startxref\s+(\d+)\s+%%EOF""")
 
 /**
- * Whether the file has the end of a PDF. Android opens one that was cut short, and draws what is there: half an invoice
- * would pass for all of it. A PDF made for the web has an end mark near its start too, with 0 for the place.
+ * Whether the file has the end of a PDF. Readers rebuild one that was cut short and may show what is there: half an
+ * invoice would pass for all of it. A PDF made for the web has an end mark near its start too, with 0 for the place.
  */
 internal fun hasItsEnd(file: File): Boolean {
   val end = RandomAccessFile(file, "r").use { opened ->

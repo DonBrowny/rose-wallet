@@ -252,7 +252,7 @@ A receipt is the paper that says what was bought: a photo or a PDF, kept with an
 - **The file belongs to the module** once it is given to `openPdf()`: `closePdf()` deletes it, and so does an open that fails. So only a file in the folder of plain copies is taken, never the user's own or the encrypted one. Read its bytes before you close it
 - **A picture is a JPEG in memory**, on white, with no file: `pageAddress()` makes it an address for an `Image`. Ask for `sharpWidth(dp)`, twice the pixels it is shown with. Above 2,160 pixels of width, 8 million pixels (32 MB) or 16,384 on a side it is drawn smaller (`PageSize.kt`), so read the size from the result
 - **One page at a time**, for all PDFs together. A close lets the page that is being drawn finish, and those that wait throw `CLOSED`
-- **Everything or a `PdfError`**: `NEEDS_PASSWORD`, `DAMAGED`, `NO_SUCH_PAGE`, `CLOSED` or `READ_FAILED`. Android opens a file that was cut short and draws what is left, so `hasItsEnd()` (`PdfEnd.kt`) looks for the end first. A file that is locked against changes only opens as any other
+- **Everything or a `PdfError`**: `NEEDS_PASSWORD`, `DAMAGED`, `NO_SUCH_PAGE`, `CLOSED` or `READ_FAILED`. PDF readers rebuild a file that was cut short and may show what is left, so `hasItsEnd()` (`PdfEnd.kt`) looks for the end before Android gets it. A file that is locked against changes only opens as any other
 - **Unit tests in Kotlin** run with `./gradlew :rose-pdf:testDebugUnitTest` in `android/`, after a prebuild, and not on CI
 - **On a device**: `rosewallet://dev/draw-pdf`, with the flows `draw-pdf` and `draw-pdf-copy-left`. The made-up PDFs are in `.maestro/files/receipts`, made by `pnpm receipt-pdfs`, and the pictures their marks stand for in `tools/receipt-pdfs/drawn`
 
