@@ -1,11 +1,10 @@
-# Receipts on a release build (#255): a photo from the camera app, an image and a PDF from Android's file picker are kept
-# with an expense, opened and removed. No other flow runs the three native modules (rose-camera, rose-pdf and
-# rose-sealed-files) with R8, and R8 once stripped what ML Kit needs in a release build only.
+# Receipts on a release build (#255, #257): a photo from the camera app, an image and a PDF from Android's file picker are
+# kept with an expense, opened and removed; a new expense is saved with a receipt; and the list of receipts, opened by a link
+# that starts Rose, leads to it. No other flow runs the three native modules (rose-camera, rose-pdf and rose-sealed-files)
+# with R8, and R8 once stripped what ML Kit needs in a release build only.
 #
 # Not run by `pnpm test:screens`. Before it, on the Pixel_9:
-#   1. build and install the release APK WITHOUT a store profile: until #257 receipts are off with one.
-#        npx expo prebuild --platform android --clean
-#        cd android && ./gradlew :app:assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
+#   1. build and install the release APK, as smoke.yaml says (EAS_BUILD_PROFILE=beta, as in the store).
 #   2. set Rose up: MAESTRO_CLI_NO_ANALYTICS=1 maestro test .maestro/release/_onboard.yaml
 #   3. push two made-up receipts:
 #        adb push .maestro/files/receipts/rose-receipt-front.jpg .maestro/files/receipts/rose-test-two-pages.pdf /sdcard/Download/
@@ -112,3 +111,57 @@ tags:
 - extendedWaitUntil:
     visible: 'Add a receipt'
     timeout: 15000
+
+# A new expense, saved with a receipt
+- openLink: 'rosewallet:///'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+- runFlow:
+    file: ../screens/_new-expense.yaml
+    env: { AMOUNT: '7,1' }
+- runFlow:
+    file: ../screens/_choose-draft.yaml
+    env: { FILE: rose-receipt-front.jpg, COUNT: 1 }
+- runFlow:
+    file: ../screens/_save-new-expense.yaml
+    env: { SAID: 'Expense saved' }
+
+# The list of receipts, by a link that starts Rose: Settings and then Home are under it.
+- stopApp
+- openLink: 'rosewallet:///settings/receipts'
+- extendedWaitUntil:
+    visible:
+      id: 'receipts-row-0'
+      text: '.*₹71,.* · 1 receipt'
+    timeout: 60000
+- assertNotVisible:
+    id: 'receipts-row-1'
+- takeScreenshot: release-receipts-4-list
+- tapOn:
+    id: 'receipts-row-0'
+- extendedWaitUntil:
+    visible: 'Receipt, photo'
+    timeout: 15000
+- tapOn: 'Receipt, photo'
+- extendedWaitUntil:
+    visible: 'Receipt, a photo, added .*'
+    timeout: 30000
+- back
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'receipts-row-0'
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'settings-list'
+    timeout: 10000
+- assertVisible: 'Receipts, 1 · kept with its expense'
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 10000

@@ -1,7 +1,8 @@
 import { expensesToGive } from './make-receipts'
 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
-jest.mock('@/services/receipts/receipts', () => ({ keepCheckedFile: jest.fn() }))
+jest.mock('@/services/receipts/receipts', () => ({ keepStoredReceipt: jest.fn() }))
+jest.mock('@/services/receipts/store-receipt', () => ({ storeReceipt: jest.fn() }))
 jest.mock('@/services/receipts/receipt-copies', () => ({ createReceiptCopy: jest.fn() }))
 
 it.each([

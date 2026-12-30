@@ -1,6 +1,6 @@
 import { receipts, TRANSACTION_SOURCE, transactions, type NewReceipt, type Receipt } from '@/db/schema'
 import { MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
-import { and, asc, count, eq, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNotNull, notInArray, or, sql, type SQL } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 
 // The rows only. Each has two files (src/services/receipts), which these functions know nothing of, so that they run
