@@ -47,7 +47,9 @@ env:
 - launchApp:
     permissions:
       sms: deny
-- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+# As in common/restart-app.yaml: a build that was just installed has a floating button, over Settings here.
+- stopApp
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}&__expo_disable_onboarding=1&__expo_disable_fab=1'
 - extendedWaitUntil:
     visible: 'Rose isn.t reading your bank SMS, .* 1 more notice'
     timeout: 120000
@@ -69,7 +71,8 @@ env:
 - launchApp:
     permissions:
       sms: allow
-- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- stopApp
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}&__expo_disable_onboarding=1&__expo_disable_fab=1'
 - extendedWaitUntil:
     visible: '\w+’s budget is used up, ₹6,170 over, with .*, Adjust'
     timeout: 120000
