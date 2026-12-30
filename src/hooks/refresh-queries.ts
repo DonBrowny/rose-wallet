@@ -23,8 +23,10 @@ export function firstReadsEnd(queryClient: QueryClient, ...queryKeys: QueryKey[]
 /** invalidateQueries() for a change that can come during the first read: what that gives is then read again too. */
 export async function refreshQueries(queryClient: QueryClient, queryKey: QueryKey): Promise<void> {
   const reads = firstReads(queryClient, [queryKey])
+  // Asked for before invalidateQueries(), which waits for them too: once a read is over, fetch() would start another.
+  const done = ended(reads)
   await queryClient.invalidateQueries({ queryKey })
   if (reads.length === 0) return
-  await ended(reads)
+  await done
   await queryClient.invalidateQueries({ queryKey })
 }

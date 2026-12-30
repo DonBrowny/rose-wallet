@@ -99,6 +99,8 @@ it.each(CHANGES)('are right after %s, while they are read for the first time', a
   await settle()
 
   expect(shown.current.list.data).toEqual(rows())
+  // The first read, and one after the change.
+  expect(fetchExpensesWithReceipts).toHaveBeenCalledTimes(2)
 })
 
 it('go on when that first read fails', async () => {
