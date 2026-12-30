@@ -244,7 +244,7 @@ The decisions, with their alternatives, are on #223. Every build is in the share
 
 The paper that says what was bought: a shop's bill, an invoice, a warranty card, as a photo or a PDF, up to five for an expense. The decisions are on #258. "Receipt" in `src/dev/receipt*` and in the share flows is something else: a payment app's receipt, which Rose keeps as a payment screenshot.
 
-**Plain copies** of receipts are only in `no_backup/receipt-copies` (`src/services/receipts/receipt-copies.ts`), each until it is stored or closed again, and in `cache/shared-receipts` once one is shared (`makeShareCopy()`). Each start of the process empties the folder, before JavaScript runs, in one place: `RoseCameraPackage.kt`. It spares one file, the photo the camera was asked for when Android ended Rose: `takeWaitingPhoto()` gives that one, once, and has to be called each time the main window starts, never from the share sheet: Rose can start for a shared image while the camera is still open; after a week it goes with the rest (`Leftovers.kt`). A second place that empties the folder would lose that photo
+**Plain copies** of receipts are only in `no_backup/receipt-copies` (`src/services/receipts/receipt-copies.ts`), each until it is stored or closed again, and in `cache/shared-receipts` once one is shared (`makeShareCopy()`). Each start of the process empties the folder, before JavaScript runs, in one place: `RoseCameraPackage.kt`. It spares one file, the photo the camera was asked for when Android ended Rose: `takeWaitingPhoto()` gives that one, once, and is called each time the main window starts, never from the share sheet: Rose can start for a shared image while the camera is still open; after a week it goes with the rest (`Leftovers.kt`). A second place that empties the folder would lose that photo
 
 #### Taking a file in (rose-camera)
 
@@ -269,13 +269,26 @@ The paper that says what was bought: a shop's bill, an invoice, a warranty card,
 - **A small picture** that is lost is made again from the receipt (`fetchReceipts()`)
 - **On a device**: `rosewallet://dev/keep-receipt?expense=2`, the flows `receipt-kept`, `receipt-damaged`, `receipt-gone`, `receipt-reset`, `receipt-import-undone` and `receipt-scan-undone`, and the checks `receipts-kept`, `receipts-gone` and `receipts-update`. Unit tests in Kotlin: `./gradlew :rose-sealed-files:testDebugUnitTest`
 
-#### The screens of receipts
+#### On an expense
 
-So far there are the views, with everything as props (#251); no build shows them.
+Expense detail (`expense-detail-screen`) adds them, and `receipt-screen` (route `expense/[id]/receipt/[receiptId]`) shows one, as the payment screenshot's screen does.
+
+- **The switch**: `RECEIPTS_ON` (`src/utils/receipt/receipts-on.ts`), from `extra.receipts` in `app.config.ts`. It is off in a store build, until #257 takes it out, and then nothing of receipts shows, runs or is asked. In Jest it is off too: a spec that needs them mocks that file
+- **Adding goes on without the screen** (`useAddReceipts()`, `addReceipts()`): the files of all expenses have one queue, so one is copied at a time. After 10 s the next file starts, and a file that has not arrived after 2 minutes can't be read (`FILE_ARRIVES_WITHIN`): a cloud app may never give it. How many are under way is in a store by expense, and Expense detail shows a place for each. **Before you delete the files of an expense, wait for `whenReceiptsAreStored()`**
+- **A stored file and its place change in one render** (`showAddedReceipt()`): the receipt goes into the query, and the small pictures of the others are not decrypted again
+- **When Android ends Rose behind the camera**, the expense is noted in MMKV (`RECEIPTS.PHOTO_FOR`), and `useWaitingPhoto()` in the root layout keeps the photo at the next start of the main window, with a toast. When only the window went ("Don't keep activities"), `takePhoto()` still gives the photo, and the same toast says so
+- **Toasts wait for each other** (`queueToast()`): each reason why a file can't be kept is one toast, and none takes the Undo of a deleted expense away
+- **The opened paper** (`useReceiptPaper()`): a photo is decrypted in memory. A PDF is a plain copy as long as it is open; the pages in view and the next one are drawn, one at a time, and the others are dropped
+- **Share** (`useShareReceipt()`) ignores a second tap until Android's share sheet has taken the copy, because the next copy deletes it
+- **Before a scan or an import is undone, or a spend is moved to review**, the question names the receipts that go (`receiptsDeletedToo()`), and one spend is asked about only when it has any
+- **On a device**: the flows `receipts-*` and `receipt-photo-*`, `rosewallet://dev/receipt-limit?mb=1` for a lower limit, and `.maestro/release/receipts.yaml` on a release build. Run that one after a change to `rose-camera`, `rose-pdf`, `rose-sealed-files` or R8's rules
+
+#### The screens of receipts
 
 - **Words**: "receipt", never "bill" (a category) and never "upload". Everything Rose says of a receipt is in `src/utils/receipt/receipt-words.ts` or in its view, also why one can't be kept (`receiptProblemToast()`). The limits are in `receipt-limits.ts`. Only files whose name starts with "receipt" may say "PDF" (`src/wording.spec.ts`): a statement never is one
 - **The views**: `ReceiptsCard` on an expense and `ReceiptDrafts` on a new one (both are the dashed row while there is none), `ReceiptAddSheet`, `ReceiptView` (one, opened), `ReceiptsView` (the list), and the row in Settings. In Expense detail, New expense and Settings a prop that is left out hides them
 - **The opened paper** (`ReceiptTable`) moves by its own gestures, not in a ScrollView: a drag with a fling, a pinch, a double tap. Where it may lie is `src/utils/receipt/paper-place.ts`, in worklets with a spec. A photo is a PDF of one page to it. It draws only the pages in view and the ones beside them, and tells which those are (`onPagesInView`)
+- **An image that can be zoomed needs `resizeMethod='none'`**: with any other value React Native has Fresco halve a JPEG until its longer side is at most 2,048 px, and a long receipt can't be read. The story `FinePrint` shows it
 - **The papers of the stories** are drawn, and made up: `pnpm receipt-papers` (`tools/receipt-papers`) writes them to `src/gallery/papers`
 
 #### Drawing a PDF (rose-pdf)
@@ -495,6 +508,7 @@ Permissions:
 
 - `beta` and `production` builds declare only `READ_SMS` (and AndroidX's own `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`): `android.blockedPermissions` in `app.config.ts` removes the network, storage, overlay and vibrate permissions that Expo and the libraries add, when `EAS_BUILD_PROFILE` is one of them. Other builds keep them, because a development build loads its code from Metro. Check a build with `aapt2 dump permissions <apk>`.
 - `.maestro/release/splash.yaml` records the splash screen in each theme, on a release build made without a store profile (its header has the steps).
+- `.maestro/release/receipts.yaml` keeps, opens and removes receipts on a release build made **without** a store profile (its header has the steps): a store build has none until #257.
 - `.maestro/release/share.yaml` shares a receipt that starts a release build: it is read, added and taken back (its header has the steps). Run it after a change to a native module or to R8's rules: the reader once failed in a release build only.
 - `.maestro/release/smoke.yaml` smoke-tests an installed release build (onboarding, SMS reading, statement import, a payment screenshot shared from Android's Files app through the share drawer). Its header says how to build one locally, what to put on the device first, and to prebuild again without the profile afterwards. Never run `eas build` for this: a store profile raises the version and submits it.
 
