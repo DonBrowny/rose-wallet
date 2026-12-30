@@ -25,10 +25,20 @@ tags:
     file: _keep-receipt.yaml
     env: { FILE: rose-test-two-pages.pdf, SAID: 'kept' }
 
-# Deleted and undone: they are still there.
-- runFlow:
-    file: _delete-expense.yaml
-    env: { EXPENSE: 2 }
+# Deleted and undone: they are still there. The question names them (#255).
+- openLink: 'rosewallet://expense/2'
+- extendedWaitUntil:
+    visible: 'Receipts, 2 of 5'
+    timeout: 15000
+- tapOn:
+    id: 'expense-detail-delete'
+- extendedWaitUntil:
+    visible: '.*, and its 2 receipts are deleted with it\.'
+    timeout: 5000
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible: 'Expense deleted'
+    timeout: 5000
 - tapOn: 'Undo'
 - assertNotVisible: 'Expense deleted'
 - runFlow:

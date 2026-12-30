@@ -1,0 +1,14 @@
+# Opens EXPENSE by its link, and waits for it.
+appId: com.rosewallet.app
+name: Open an expense
+---
+- openLink: 'rosewallet://expense/${EXPENSE}'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-detail-back'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-edit'
+    direction: DOWN
+    timeout: 15000

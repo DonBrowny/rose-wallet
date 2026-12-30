@@ -1,0 +1,113 @@
+# What can happen around a receipt (#255): a double tap on Add, on Choose files and on a small picture; leaving Rose while
+# the picker is open; a link to a receipt that is not there; a receipt whose file is gone; and the expense deleted on
+# another screen while the receipt is open.
+#
+#   pnpm test:screens receipts-edge-cases
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: Around a receipt
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet://expense/2/receipt/9'
+- extendedWaitUntil:
+    visible: 'Add a receipt'
+    timeout: 30000
+
+# Two fast taps on Add open one sheet, and two on Choose files one picker. Leaving Rose with it open changes nothing.
+- doubleTapOn:
+    id: 'expense-receipts-add'
+    delay: 80
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-choose-files'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 2000
+- doubleTapOn:
+    id: 'receipt-choose-files'
+    delay: 80
+- extendedWaitUntil:
+    visible: 'Search'
+    timeout: 15000
+- pressKey: Home
+- launchApp:
+    appId: com.rosewallet.app
+    stopApp: false
+- runFlow:
+    file: _pick-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg }
+- extendedWaitUntil:
+    visible: 'Receipt, photo'
+    timeout: 60000
+- assertNotVisible:
+    id: 'receipt-add-sheet'
+
+# Two fast taps open it once: one Back is the expense.
+- doubleTapOn:
+    text: 'Receipt, photo'
+    delay: 80
+- extendedWaitUntil:
+    visible: 'Receipt, a photo, added .*'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 2000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'expense-detail-edit'
+    timeout: 10000
+
+# Its file goes while the app is open.
+- openLink: 'rosewallet://dev/keep-receipt?expense=2'
+- extendedWaitUntil:
+    visible: 'Receipts: 1'
+    timeout: 30000
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: lose-file, SAID: 'Lost' }
+- openLink: 'rosewallet://expense/2/receipt/1'
+- extendedWaitUntil:
+    visible: 'Rose can’t show this receipt right now.'
+    timeout: 20000
+- tapOn:
+    id: 'receipt-retry'
+- extendedWaitUntil:
+    visible: 'Rose can’t show this receipt right now.'
+    timeout: 10000
+- takeScreenshot: 'receipts-can-not-be-shown'
+- runFlow: _remove-receipt.yaml
+- extendedWaitUntil:
+    visible: 'Add a receipt'
+    timeout: 10000
+
+# The expense is deleted on another screen, over an opened receipt.
+- runFlow:
+    file: _choose-receipt.yaml
+    env: { FILE: rose-receipt-back.jpg, COUNT: 1 }
+- tapOn: 'Receipt, photo'
+- extendedWaitUntil:
+    visible: 'Receipt, a photo, added .*'
+    timeout: 20000
+- openLink: 'rosewallet://expenses'
+- extendedWaitUntil:
+    visible: 'Uber, ₹312, .*'
+    timeout: 15000
+- tapOn: 'Uber, ₹312, .*'
+- tapOn:
+    id: 'expense-detail-delete'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible: 'Expense deleted'
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 15000

@@ -1,12 +1,12 @@
-# "Don't keep activities" of Android's developer options is on (#252): Rose's window is destroyed as soon as the camera
-# is in front, while its process lives on, and it is made again when the user comes back. The call that asked for the
-# photo still gets it, once.
+# "Don't keep activities" of Android's developer options is on (#252, #255): Rose's window is destroyed as soon as the
+# camera is in front, while its process lives on, and the user comes back to a new one, at Home. The photo is with the
+# expense it was taken for, and Rose says so.
 #
 #   pnpm test:screens receipt-photo-windows-dropped
 #
-# It needs a dev build made since #252.
+# It needs a dev build made since #254.
 #
-# seed: empty changes-data
+# seed: standard changes-data
 # device: windows=dropped
 appId: com.rosewallet.app
 name: A photo while Android keeps no window
@@ -15,23 +15,18 @@ tags:
   - seeded
 ---
 - runFlow: ../common/open-home.yaml
-- runFlow: _open-receipt-files.yaml
-- runFlow: _take-photo.yaml
-# The new window starts at Home.
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 2 }
+- runFlow:
+    file: _add-receipt.yaml
+    env: { WAY: take-photo }
+- runFlow: _shoot.yaml
 - extendedWaitUntil:
-    visible:
-      id: 'home-add'
+    visible: 'Your photo is with Uber · ₹312'
     timeout: 60000
-- runFlow: _open-receipt-files.yaml
-- extendedWaitUntil:
-    visible: 'A photo'
-    timeout: 20000
 - assertVisible:
-    id: 'receipt-files-look-0'
-    text: 'photo, \d{4,} bytes, [0-9a-f]{12}'
-- assertVisible: 'Copies: 1'
-- tapOn:
-    id: 'receipt-files-waiting-photo'
-- extendedWaitUntil:
-    visible: 'No photo'
-    timeout: 10000
+    id: 'home-add'
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 1, FILES: 2 }
