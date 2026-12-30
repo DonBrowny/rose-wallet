@@ -1,8 +1,12 @@
+import { FIVE_RECEIPTS, FRONT, THREE_RECEIPTS, WARRANTY } from '@/gallery/sample-receipts'
 import { STORY_ENTRY_CATEGORIES, STORY_OWN_CATEGORIES } from '@/gallery/story-categories'
 import { Toast } from '@/ui/molecules/toast/toast'
 import { useFooterHeight } from '@/ui/molecules/toast/toast-footer'
+import { showToast } from '@/ui/molecules/toast/toast-host'
 import { styles as toastStyles } from '@/ui/molecules/toast/toast.styles'
 import { typeAmount } from '@/utils/expense/type-amount'
+import { MAX_RECEIPTS } from '@/utils/receipt/receipt-limits'
+import { RECEIPT_TAKEN_OFF } from '@/utils/receipt/receipt-words'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -163,6 +167,62 @@ export const SaveFailed: Story = {
           />
         ) : null}
       </>
+    )
+  },
+}
+
+// 97-New-expense-receipts.
+const MIXER = {
+  amount: '5539',
+  name: 'Mixer grinder',
+  now: new Date(2026, 11, 12, 18, 42),
+  categoryId: 3,
+} as const
+const RECEIPTS = { receipts: [FRONT.receipt, WARRANTY.receipt], onAdd: noop, onTakeOff: noop }
+
+/** The place to add a receipt (96). */
+export const AddReceipt: Story = { args: { ...MIXER, receipts: { ...RECEIPTS, receipts: [] } } }
+
+/** Two receipts (97). */
+export const WithReceipts: Story = { args: { ...MIXER, receipts: RECEIPTS } }
+
+/** Five, on a phone 360 dp wide. */
+export const FiveReceiptsNarrow: Story = {
+  args: { ...MIXER, receipts: { ...RECEIPTS, receipts: FIVE_RECEIPTS } },
+  decorators: Narrow.decorators,
+}
+
+/** On a small phone, 360 by 640 dp, the receipts are below the fold, and can be scrolled to. */
+export const SmallWithReceipts: Story = { args: WithReceipts.args, decorators: Small.decorators }
+
+/** The same with the keyboard up: the name comes into view, and the receipts can be scrolled to. */
+export const NamingWithReceipts: Story = {
+  args: { ...WithReceipts.args, isKeyboardShown: true },
+  decorators: NamingNarrow.decorators,
+}
+
+/** Add one, take one off, and Undo. */
+export const TakeOffReceipts: Story = {
+  args: MIXER,
+  render: function TakeOffStory(args) {
+    const [receipts, setReceipts] = useState(THREE_RECEIPTS)
+
+    function takeOff(id: number) {
+      const before = receipts
+      setReceipts(receipts.filter((receipt) => receipt.id !== id))
+      showToast({ message: RECEIPT_TAKEN_OFF, action: { label: 'Undo', onPress: () => setReceipts(before) } })
+    }
+
+    function add() {
+      const next = FIVE_RECEIPTS.find(({ id }) => receipts.every((receipt) => receipt.id !== id))
+      if (next && receipts.length < MAX_RECEIPTS) setReceipts([...receipts, next])
+    }
+
+    return (
+      <ManualEntryView
+        {...args}
+        receipts={{ receipts, onAdd: add, onTakeOff: takeOff }}
+      />
     )
   },
 }

@@ -115,6 +115,22 @@ export const LargeNarrow: Story = {
   decorators: [narrow],
 }
 
+/** The row of the receipts (98), as #257 turns it on. */
+export const WithReceipts: Story = { args: { onReceipts: noop, receiptCount: 14 } }
+
+export const NoReceiptsYet: Story = { args: { onReceipts: noop, receiptCount: 0 } }
+
+export const OneReceipt: Story = { args: { onReceipts: noop, receiptCount: 1 } }
+
+/** They are not counted yet. */
+export const ReceiptsLoading: Story = { args: { onReceipts: noop } }
+
+/** Many receipts, on a phone 360 dp wide. */
+export const ManyReceiptsNarrow: Story = {
+  args: { onReceipts: noop, receiptCount: 1204 },
+  decorators: [narrow],
+}
+
 /** The Reset app dialog over Settings (56). */
 export const ResetDialog: Story = { args: { resetOpen: true } }
 

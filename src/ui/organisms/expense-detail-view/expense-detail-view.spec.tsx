@@ -16,6 +16,14 @@ const {
   LongContent,
   DeleteDialog,
   Recategorise,
+  AddReceipt,
+  AddReceiptTyped,
+  WithReceipts,
+  KeepingReceipts,
+  FiveReceipts,
+  ReceiptTooLarge,
+  ReceiptsLong,
+  DeleteQuestion,
 } = composeStories(stories)
 
 describe('ExpenseDetailView', () => {
@@ -131,6 +139,51 @@ describe('ExpenseDetailView', () => {
     expect(screen.queryByText('UPI reference')).toBeNull()
   })
 
+  it('has no receipts and no place to add one when their prop is left out', async () => {
+    for (const Story of [FromSms, Typed, FromScreenshot]) {
+      await render(<Story />)
+      expect(screen.queryByTestId(/^expense-receipts/)).toBeNull()
+      await screen.unmount()
+    }
+  })
+
+  it.each([
+    ['the message (86)', AddReceipt, 'Kept encrypted on this phone'],
+    ['the facts of a typed expense', AddReceiptTyped, 'Share of August, 0.3%'],
+  ])('has the place to add a receipt after %s, and before the buttons', async (_, Story, before) => {
+    const onAdd = jest.fn()
+    await render(<Story receipts={{ receipts: [], onAdd, onOpen: jest.fn() }} />)
+
+    const heard = talkBackStops(screen.container).map(({ name }) => name)
+    expect(heard.slice(-4)).toEqual([before, 'Add a receipt', 'Recategorise', 'Edit'])
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a receipt' }))
+    expect(onAdd).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the receipt that is tapped (88)', async () => {
+    const onOpen = jest.fn()
+    await render(<WithReceipts receipts={{ ...WithReceipts.args.receipts!, onOpen }} />)
+
+    expect(screen.getByRole('header', { name: 'Receipts, 3 of 5' })).toBeTruthy()
+    await fireEvent.press(screen.getByRole('button', { name: 'Receipt 2 of 3, PDF' }))
+    expect(onOpen).toHaveBeenCalledWith(2)
+  })
+
+  it.each([
+    [0, 'It comes off your totals straight away.'],
+    [1, 'It comes off your totals straight away, and its receipt is deleted with it.'],
+    [3, 'It comes off your totals straight away, and its 3 receipts are deleted with it.'],
+  ])('says in the delete question what goes with %i receipts (101)', async (count, end) => {
+    const receipts = WithReceipts.args.receipts!
+    await render(
+      <WithReceipts
+        confirmingDelete
+        receipts={{ ...receipts, receipts: receipts.receipts.slice(0, count) }}
+      />
+    )
+    expect(screen.getByText(`Delete this expense of ₹5,539 from Kaveri Electronics? ${end}`)).toBeTruthy()
+  })
+
   it('calls back for Back, the bin and Edit', async () => {
     const onBack = jest.fn()
     const onDelete = jest.fn()
@@ -218,6 +271,11 @@ describe('ExpenseDetailView', () => {
     ['BankOnly', BankOnly],
     ['LongContent', LongContent],
     ['DeleteDialog', DeleteDialog],
+    ['KeepingReceipts', KeepingReceipts],
+    ['FiveReceipts', FiveReceipts],
+    ['ReceiptTooLarge', ReceiptTooLarge],
+    ['ReceiptsLong', ReceiptsLong],
+    ['DeleteQuestion', DeleteQuestion],
   ])('renders the %s story', async (_, Story) => {
     await render(<Story />)
 

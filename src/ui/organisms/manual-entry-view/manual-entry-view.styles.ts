@@ -4,6 +4,8 @@ import { StyleSheet } from 'react-native-unistyles'
 // under it, the keypad 12 from the sides, and Save 10 under the keypad and 18 from the foot.
 const FOOTER_PADDING_TOP = 10
 const FOOTER_PADDING_BOTTOM = 18
+/** Under the name's field, when the keyboard comes up: a little less than what is between it and the receipts. */
+export const NAME_ROOM = 16
 
 export const styles = StyleSheet.create((theme, rt) => ({
   container: {
