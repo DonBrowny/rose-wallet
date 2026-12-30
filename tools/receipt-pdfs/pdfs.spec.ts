@@ -55,6 +55,7 @@ it('has an expected picture or a named error for every PDF', () => {
     'rose-test-password': 'NEEDS_PASSWORD',
     'rose-test-cut-short': 'DAMAGED',
     'rose-test-damaged': 'DAMAGED',
+    'rose-test-lost-page': 'DAMAGED',
     'rose-test-no-pages': 'DAMAGED',
   })
   expect([...refused.map(([name]) => name), ...Object.keys(FIRST_PAGES)].sort()).toEqual(

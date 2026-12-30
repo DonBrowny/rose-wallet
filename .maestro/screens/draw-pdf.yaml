@@ -62,6 +62,10 @@ tags:
 - runFlow:
     file: _draw-pdf-refused.yaml
     env: { FILE: rose-test-damaged.pdf, ERROR: 'DAMAGED' }
+# Only its second page is lost
+- runFlow:
+    file: _draw-pdf-refused.yaml
+    env: { FILE: rose-test-lost-page.pdf, ERROR: 'DAMAGED' }
 - runFlow:
     file: _draw-pdf-refused.yaml
     env: { FILE: rose-test-no-pages.pdf, ERROR: 'DAMAGED' }

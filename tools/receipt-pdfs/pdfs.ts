@@ -147,6 +147,7 @@ function formAndNotes(): Buffer {
   })
 }
 
+const twoPages = writePdf([invoice('Page 1 of 2'), numbered(2, 2)])
 const onePage = writePdf([invoice('A made-up invoice for the tests of Rose Wallet.')])
 
 /** The right end, and nothing between that and the start that is an object. */
@@ -156,9 +157,16 @@ function damaged(): Buffer {
   return Buffer.concat([onePage.subarray(0, start), noise(end - start, 7), onePage.subarray(end)])
 }
 
+/** Two pages by its list, and spaces where the second one is. Android 15 opens it, with a page of 0 by 0. */
+function lostPage(): Buffer {
+  const start = twoPages.lastIndexOf('<< /Type /Page /Parent')
+  const end = twoPages.indexOf('endobj', start)
+  return Buffer.concat([twoPages.subarray(0, start), Buffer.alloc(end - start, ' '), twoPages.subarray(end)])
+}
+
 export const PDFS: Record<string, Buffer> = {
   'rose-test-one-page.pdf': onePage,
-  'rose-test-two-pages.pdf': writePdf([invoice('Page 1 of 2'), numbered(2, 2)]),
+  'rose-test-two-pages.pdf': twoPages,
   'rose-test-40-pages.pdf': manyPages(40),
   'rose-test-very-long.pdf': longRoll(),
   'rose-test-turned.pdf': turnedPage(),
@@ -169,5 +177,6 @@ export const PDFS: Record<string, Buffer> = {
   }),
   'rose-test-cut-short.pdf': onePage.subarray(0, Math.floor(onePage.length / 2)),
   'rose-test-damaged.pdf': damaged(),
+  'rose-test-lost-page.pdf': lostPage(),
   'rose-test-no-pages.pdf': writePdf([]),
 }

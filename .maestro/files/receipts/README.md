@@ -20,6 +20,7 @@ Files that can't be opened:
 - `rose-test-password.pdf`: needs the password `rose-test-password`.
 - `rose-test-cut-short.pdf`: the first half of the invoice's file, as a copy that stopped halfway leaves it.
 - `rose-test-damaged.pdf`: the right start and end, and noise between them.
+- `rose-test-lost-page.pdf`: two pages by its list, and nothing where the second one is.
 - `rose-test-no-pages.pdf`: a PDF of no pages.
 
 What Android draws of each first page is in `tools/receipt-pdfs/drawn`, 480 pixels wide, and `pdfs.spec.ts` there ties
