@@ -105,9 +105,10 @@ internal object Reminders {
   /** At a reminder's moment (ReminderReceiver). A reminder of a plan that was replaced shows nothing. */
   fun show(context: Context, planId: String?, index: Int) {
     synchronized(lock) {
-      alarmIntent(context, index, PendingIntent.FLAG_NO_CREATE)?.cancel()
+      // An alarm of a plan that was replaced while it was on its way: the alarm at its place is the new plan's now.
       val plan = PlanFile.read(context) ?: return
       if (plan.id != planId) return
+      alarmIntent(context, index, PendingIntent.FLAG_NO_CREATE)?.cancel()
       val reminder = plan.reminders.getOrNull(index) ?: return
       PlanFile.write(
         context,

@@ -27,6 +27,9 @@ class NewReminder : Record {
 }
 
 class RoseRemindersModule : Module() {
+  /** Closes the time picker that is open, as Cancel does. */
+  private var closeOpenPicker: (() -> Unit)? = null
+
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
@@ -87,6 +90,7 @@ class RoseRemindersModule : Module() {
     AsyncFunction("pickTime") { hour: Int, minute: Int, promise: Promise ->
       if (hour !in 0..23 || minute !in 0..59) throw NotATimeException(hour, minute)
       val activity = appContext.currentActivity ?: throw Exceptions.MissingActivity()
+      closeOpenPicker?.invoke()
       var isAnswered = false
       val dialog = TimePickerDialog(
         activity,
@@ -99,13 +103,22 @@ class RoseRemindersModule : Module() {
         minute,
         DateFormat.is24HourFormat(activity)
       )
-      dialog.setOnDismissListener {
-        if (isAnswered) return@setOnDismissListener
+      fun close() {
+        closeOpenPicker = null
+        if (isAnswered) return
         isAnswered = true
         promise.resolve(null)
       }
+      dialog.setOnDismissListener { close() }
+      // A window that goes with the picker open never calls the listener: the answer is "closed" then too.
+      closeOpenPicker = {
+        close()
+        dialog.dismiss()
+      }
       dialog.show()
     }.runOnQueue(Queues.MAIN)
+
+    OnActivityDestroys { closeOpenPicker?.invoke() }
   }
 }
 

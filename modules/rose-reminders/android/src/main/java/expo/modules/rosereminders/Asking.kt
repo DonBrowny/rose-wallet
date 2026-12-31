@@ -17,7 +17,13 @@ internal object Asking {
   private const val PREFERENCES = "rose-reminders"
   private const val ASKED = "asked"
 
+  /**
+   * Read while Rose is in front: without an activity Android can't say whether it would still ask, and a state that
+   * could be asked reads "blocked".
+   */
   fun state(context: Context, activity: Activity?): String {
+    // Before Android 13 an app needs no permission to notify, so a store build would otherwise read "allowed".
+    if (!Reminders.isDeclared(context)) return "blocked"
     if (!isGranted(context)) return if (canAsk(context, activity)) "ask" else "blocked"
     // Allowed, by an answer or in Android's settings: from now on Android's silence is a refusal.
     markAsked(context)
