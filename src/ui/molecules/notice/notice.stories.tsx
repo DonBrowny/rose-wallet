@@ -20,6 +20,7 @@ const meta = {
     ],
   },
   argTypes: { title: { control: 'text' }, text: { control: 'text' }, icon: { control: false } },
+  parameters: { hideFullScreenButton: true },
 } satisfies Meta<typeof Notice>
 
 export default meta

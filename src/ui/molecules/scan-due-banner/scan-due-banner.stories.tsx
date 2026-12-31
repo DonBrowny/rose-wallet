@@ -10,6 +10,7 @@ const meta = {
   component: ScanDueBanner,
   args: { ago: '5 days ago', onScan: noop, onLater: noop },
   argTypes: { ago: { control: 'text' } },
+  parameters: { hideFullScreenButton: true },
 } satisfies Meta<typeof ScanDueBanner>
 
 export default meta
@@ -19,11 +20,11 @@ type Story = StoryObj<typeof meta>
 /** 102: the last scan was 5 days ago. */
 export const Playground: Story = {}
 
-/** The counts in days, weeks and months, and the longest one, on a phone 360 dp wide: the title wraps. */
+/** The counts in days and weeks, and the longest one, on a phone 360 dp wide: the title wraps. */
 export const Counts: Story = {
   render: () => (
     <StoryScroll>
-      {['3 days ago', '2 weeks ago', '3 months ago', 'over a year ago'].map((ago) => (
+      {['3 days ago', '2 weeks ago', 'over a year ago'].map((ago) => (
         <StorySection
           key={ago}
           title={ago}
