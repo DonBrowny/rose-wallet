@@ -1,0 +1,93 @@
+# Screen test of Scan reminders (#290) on a phone 360 dp wide with the text at 1.3 times its size: the longest states,
+# where nothing may be cut, every action can be reached, and the screen scrolls. Look at the images. It runs on the
+# gallery; the seed is there for the settings of the phone, which need one.
+#
+#   pnpm test:screens scan-reminders-large-text
+#
+# seed: empty changes-data
+# device: font=1.3 density=480
+appId: com.rosewallet.app
+name: Scan reminders at 360 dp with large text
+tags:
+  - screens
+  - seeded
+---
+# 118: blocked, with Every day chosen. The notice keeps its button under the text, and the note is at the end.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-scanremindersview--blocked-every-day-narrow
+      THEME: light
+- assertVisible:
+    id: 'scan-reminders-blocked-open'
+    below: 'Allow them in Android settings to get reminders.'
+- takeScreenshot: 'scan-reminders-large-text-top'
+- scrollUntilVisible:
+    element:
+      id: 'scan-reminders-time'
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      id: 'scan-reminders-promise'
+    direction: DOWN
+    centerElement: true
+- assertVisible:
+    id: 'scan-reminders-when-every-day'
+    checked: true
+- takeScreenshot: 'scan-reminders-large-text-end'
+
+# 104: the longest count on Home. The title wraps, and both buttons can be reached.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--scan-due-narrow
+      THEME: light
+- scrollUntilVisible:
+    element:
+      id: 'home-scan-due-later'
+    direction: DOWN
+    centerElement: true
+- assertVisible: 'Last scan was over a year ago'
+- assertVisible:
+    id: 'home-scan-due-scan'
+- takeScreenshot: 'scan-reminders-large-text-home'
+
+# The counts of the banner.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-scanduebanner--counts
+      THEME: light
+- scrollUntilVisible:
+    element: 'Last scan was over a year ago'
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: 'scan-reminders-large-text-counts'
+
+# 109: the five states of the row in Settings. The second line wraps beside the badge.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-settingsview--scan-reminder-rows-narrow
+      THEME: light
+- assertVisible:
+    id: 'scan-reminders-row-off'
+- scrollUntilVisible:
+    element:
+      id: 'scan-reminders-row-paused'
+    direction: DOWN
+    centerElement: true
+- assertVisible: 'Paused'
+- takeScreenshot: 'scan-reminders-large-text-rows'
+
+# The line on the result of a late scan, with the longest count.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-scanresultview--offers-reminders-narrow
+      THEME: light
+- assertVisible:
+    id: 'scan-result-reminders-link'
+- assertVisible: 'Your scan before this one was over a year ago.*'
+- takeScreenshot: 'scan-reminders-large-text-result'
