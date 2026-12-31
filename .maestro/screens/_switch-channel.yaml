@@ -8,9 +8,12 @@ name: Flip the channel of scan reminders
 - extendedWaitUntil:
     visible: 'Scan reminders'
     timeout: 10000
+# The channel's own switch, between the switch of all of Rose's notifications (which takes the permission away, and
+# ends Rose) and the notification dot's.
 - tapOn:
-    id: '.*switch_widget'
-    rightOf: 'Scan reminders'
+    id: 'com.android.settings:id/switchWidget'
+    below: 'All Rose Wallet notifications'
+    above: 'Allow notification dot'
 - back
 - extendedWaitUntil:
     visible:
