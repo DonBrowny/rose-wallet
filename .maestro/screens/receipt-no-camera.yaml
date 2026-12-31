@@ -1,0 +1,34 @@
+# A phone without a camera app (#252, #255): Rose knows beforehand, and the sheet of an expense has only Choose files.
+# Asking all the same ends in a named error. The runner turns the emulator's camera app off, and on again after it.
+#
+#   pnpm test:screens receipt-no-camera
+#
+# It needs a dev build made since #252.
+#
+# seed: standard changes-data
+# device: camera=off
+appId: com.rosewallet.app
+name: A phone without a camera app
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-receipt-files.yaml
+- assertVisible: 'It has no camera'
+- tapOn:
+    id: 'receipt-files-photo'
+- extendedWaitUntil:
+    visible: 'NO_CAMERA_APP'
+    timeout: 10000
+- assertVisible: 'Copies: 0'
+
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 2 }
+- tapOn:
+    id: 'expense-receipts-add'
+- extendedWaitUntil:
+    visible: 'Choose files'
+    timeout: 10000
+- assertNotVisible: 'Take a photo'

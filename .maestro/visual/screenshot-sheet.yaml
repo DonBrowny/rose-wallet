@@ -618,3 +618,100 @@ tags:
       THEME: extraDark
       CROP: screenshot-sheet-background
       STILL: '1'
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--added-name-offer in light
+    env:
+      STORY: organisms-screenshotsheet--added-name-offer
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--added-name-offer in dark
+    env:
+      STORY: organisms-screenshotsheet--added-name-offer
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--added-name-offer in extraDark
+    env:
+      STORY: organisms-screenshotsheet--added-name-offer
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--added-name-offer-long in light
+    env:
+      STORY: organisms-screenshotsheet--added-name-offer-long
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--added-name-offer-long in dark
+    env:
+      STORY: organisms-screenshotsheet--added-name-offer-long
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--added-name-offer-long in extraDark
+    env:
+      STORY: organisms-screenshotsheet--added-name-offer-long
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--added-name-remembered in light
+    env:
+      STORY: organisms-screenshotsheet--added-name-remembered
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--added-name-remembered in dark
+    env:
+      STORY: organisms-screenshotsheet--added-name-remembered
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--added-name-remembered in extraDark
+    env:
+      STORY: organisms-screenshotsheet--added-name-remembered
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--added-name-not-remembered in light
+    env:
+      STORY: organisms-screenshotsheet--added-name-not-remembered
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--added-name-not-remembered in dark
+    env:
+      STORY: organisms-screenshotsheet--added-name-not-remembered
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--added-name-not-remembered in extraDark
+    env:
+      STORY: organisms-screenshotsheet--added-name-not-remembered
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'

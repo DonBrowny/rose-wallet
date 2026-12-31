@@ -26,6 +26,18 @@ describe('invalidateExpenseQueries', () => {
     queryClient.clear()
   })
 
+  it('makes an open expense’s receipts stale, and what the result of a scan says of them', () => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['expense-receipts', 5], [])
+    queryClient.setQueryData(['scan-additions', 1], [])
+
+    invalidateExpenseQueries(queryClient)
+
+    expect(queryClient.getQueryState(['expense-receipts', 5])?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(['scan-additions', 1])?.isInvalidated).toBe(true)
+    queryClient.clear()
+  })
+
   it('makes an open expense’s screenshot stale, for one that a share has just brought', () => {
     const queryClient = new QueryClient()
     queryClient.setQueryData(['expense-screenshot', 5], null)

@@ -15,7 +15,7 @@ import {
 } from '@gorhom/bottom-sheet'
 import type { LucideIcon } from 'lucide-react-native'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { AccessibilityInfo, BackHandler, View } from 'react-native'
+import { AccessibilityInfo, BackHandler, View, type StyleProp, type TextStyle } from 'react-native'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { UnistylesRuntime } from 'react-native-unistyles'
 import { createStore, useStore, type StoreApi } from 'zustand'
@@ -29,6 +29,8 @@ export interface BottomSheetProps {
   onClose: () => void
   /** The small capitals label at the top: "Add an expense", "August budget". */
   label?: string
+  /** A few words at the end of the label's line: "Up to 50 MB each" (87). Only with a label. */
+  labelEnd?: string
   /** A display heading under the label: "Move to a category". */
   title?: string
   /** An icon before the title, which is then a line of text (75 to 81), not a display heading. */
@@ -65,6 +67,7 @@ export function BottomSheet({
   visible,
   onClose,
   label,
+  labelEnd,
   title,
   titleIcon,
   children,
@@ -217,16 +220,26 @@ export function BottomSheet({
       onLayout={isAllFoot ? keepToastsAbove : undefined}
       style={[styles.sheet, actions ? undefined : styles.foot(isKeyboardShown)]}
     >
-      {label ? (
-        <Text
-          ref={headingRef}
-          variant='label'
-          tone='subtle'
-          accessibilityRole='header'
+      {label && labelEnd ? (
+        <View style={[styles.label, styles.labelRow]}>
+          <SheetLabel
+            label={label}
+            headingRef={headingRef}
+            style={styles.labelText}
+          />
+          <Text
+            variant='meta'
+            tone='subtle'
+          >
+            {labelEnd}
+          </Text>
+        </View>
+      ) : label ? (
+        <SheetLabel
+          label={label}
+          headingRef={headingRef}
           style={styles.label}
-        >
-          {label}
-        </Text>
+        />
       ) : null}
       {title ? (
         <SheetTitle
@@ -284,6 +297,26 @@ interface PinnedFooter {
 
 function PinnedActions({ footer }: { footer: StoreApi<PinnedFooter> }) {
   return useStore(footer, ({ actions }) => actions)
+}
+
+interface SheetLabelProps {
+  label: string
+  headingRef: RefObject<TextRef | null>
+  style: StyleProp<TextStyle>
+}
+
+function SheetLabel({ label, headingRef, style }: SheetLabelProps) {
+  return (
+    <Text
+      ref={headingRef}
+      variant='label'
+      tone='subtle'
+      accessibilityRole='header'
+      style={style}
+    >
+      {label}
+    </Text>
+  )
 }
 
 interface SheetTitleProps {

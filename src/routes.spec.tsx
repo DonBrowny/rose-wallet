@@ -1,4 +1,5 @@
 import { applySettingWrites } from '@/dev/seed-settings'
+import { takeWaitingPhoto } from '@/services/receipts/take-photo'
 import { chosenTheme } from '@/theme/saved-theme'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
@@ -43,6 +44,8 @@ jest.mock('@/screens/merchant-screen/merchant-screen', () => ({ MerchantScreen: 
 jest.mock('@/screens/merchant-combine-screen/merchant-combine-screen', () => ({
   MerchantCombineScreen: mockScreen('Combine'),
 }))
+// The real one: Settings is under it, also when a link opens it.
+jest.mock('@/hooks/use-receipts-list', () => ({ useReceiptsList: () => ({ data: [] }) }))
 jest.mock('@/screens/about-screen/about-screen', () => ({ AboutScreen: mockScreen('About') }))
 jest.mock('@/screens/history-screen/history-screen', () => ({ HistoryScreen: mockScreen('History') }))
 jest.mock('@/screens/categories-screen/categories-screen', () => ({ CategoriesScreen: mockScreen('Categories') }))
@@ -56,6 +59,8 @@ jest.mock('@/screens/expense-edit-screen/expense-edit-screen', () => ({
 jest.mock('@/screens/expense-screenshot-screen/expense-screenshot-screen', () => ({
   ExpenseScreenshotScreen: mockScreen('Expense screenshot'),
 }))
+jest.mock('@/screens/receipt-screen/receipt-screen', () => ({ ReceiptScreen: mockScreen('Receipt') }))
+jest.mock('@/services/receipts/take-photo', () => ({ takeWaitingPhoto: jest.fn(async () => null) }))
 jest.mock('@/screens/sms-review-screen/sms-review-screen', () => ({ SmsReviewScreen: mockScreen('SMS review') }))
 jest.mock('@/screens/skipped-spends-screen/skipped-spends-screen', () => ({
   SkippedSpendsScreen: mockScreen('Skipped spends'),
@@ -113,6 +118,14 @@ describe('routes', () => {
     expect(testRouter.canGoBack()).toBe(false)
   })
 
+  it('takes in a photo that waits since Android ended Rose, once each time the main window starts', async () => {
+    jest.mocked(takeWaitingPhoto).mockClear()
+    await open('/settings')
+    await screen.findByText('Settings')
+
+    expect(takeWaitingPhoto).toHaveBeenCalledTimes(1)
+  })
+
   it('draws the screens inside ThemeRoot, which gives the theme to what is around them', async () => {
     await open('/')
     await screen.findByText('Home')
@@ -166,6 +179,7 @@ describe('routes', () => {
     ['/expense/7', 'Expense detail'],
     ['/expense/7/edit', 'Expense edit'],
     ['/expense/7/screenshot', 'Expense screenshot'],
+    ['/expense/7/receipt/2', 'Receipt'],
     ['/add-expense', 'SMS review'],
     ['/skipped-spends', 'Skipped spends'],
     ['/manual-entry', 'Manual entry'],
@@ -185,6 +199,47 @@ describe('routes', () => {
     await act(() => router.back())
     expect(await screen.findByText('Home')).toBeOnTheScreen()
     expect(app.getPathname()).toBe('/')
+  })
+
+  describe('the list of receipts', () => {
+    const onList = () => screen.findByText('No receipts yet')
+    async function goBack(to: string, name: string, app: { getPathname: () => string }) {
+      await act(() => router.back())
+      expect(await screen.findByText(name)).toBeOnTheScreen()
+      expect(app.getPathname()).toBe(to)
+    }
+
+    it('is opened by a link, and Back leads to Settings and then Home', async () => {
+      const app = await open('/settings/receipts')
+      expect(await onList()).toBeOnTheScreen()
+      expect(app.getPathname()).toBe('/settings/receipts')
+
+      await goBack('/settings', 'Settings', app)
+      await goBack('/', 'Home', app)
+      expect(testRouter.canGoBack()).toBe(false)
+    })
+
+    it.each(['/', '/history', '/settings/about'])('does so too when Rose is open at %s', async (path) => {
+      const app = await open(path)
+      await testRouter.push('/settings/receipts')
+      expect(await onList()).toBeOnTheScreen()
+
+      await goBack('/settings', 'Settings', app)
+      await act(() => router.back())
+      expect(app.getPathname()).toBe(path)
+    })
+
+    it('has one Settings under it when it is opened from there', async () => {
+      const app = await open('/')
+      await screen.findByText('Home')
+      await testRouter.push('/settings')
+      await testRouter.push('/settings/receipts')
+      expect(await onList()).toBeOnTheScreen()
+
+      await goBack('/settings', 'Settings', app)
+      await goBack('/', 'Home', app)
+      expect(testRouter.canGoBack()).toBe(false)
+    })
   })
 
   it('reads the first-run setting again when Home under a linked screen is focused', async () => {

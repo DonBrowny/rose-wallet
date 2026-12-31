@@ -1,7 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo, Dimensions, StyleSheet, Text, View } from 'react-native'
 import { useToastFooter } from './toast-footer'
-import { hideToast, showToast, TOAST_ACTION_DURATION, TOAST_DURATION, ToastHost, useToastInset } from './toast-host'
+import {
+  hideToast,
+  queueToast,
+  showToast,
+  TOAST_ACTION_DURATION,
+  TOAST_DURATION,
+  ToastHost,
+  useToastInset,
+} from './toast-host'
 
 function Inset() {
   return <Text>{`inset ${useToastInset()}`}</Text>
@@ -137,6 +145,46 @@ describe('ToastHost', () => {
     expect(screen.getByText('Second')).toBeTruthy()
     await advance(1000)
     expect(screen.queryByText('Second')).toBeNull()
+  })
+
+  describe('has some wait for the one that shows', () => {
+    const wait = (message: string) => act(async () => queueToast({ message }))
+
+    it('at once when none does, and one after the other', async () => {
+      await renderHost()
+      await wait('That file is larger than 50 MB.')
+      await wait('That PDF needs a password.')
+      expect(screen.getByText('That file is larger than 50 MB.')).toBeTruthy()
+
+      await advance(TOAST_DURATION)
+      await settle()
+      expect(screen.getByText('That PDF needs a password.')).toBeTruthy()
+      await advance(TOAST_DURATION)
+      expect(screen.queryByTestId('toast')).toBeNull()
+    })
+
+    it('and none takes the Undo of another away', async () => {
+      const onPress = jest.fn()
+      await renderHost()
+      await show({ message: 'Expense deleted', action: { label: 'Undo', onPress } })
+      await wait('That PDF needs a password.')
+      expect(screen.getByText('Expense deleted')).toBeTruthy()
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Undo' }))
+      expect(onPress).toHaveBeenCalledTimes(1)
+      expect(screen.getByText('That PDF needs a password.')).toBeTruthy()
+    })
+
+    it('and they wait on when another one takes the place', async () => {
+      await renderHost()
+      await show({ message: 'Expense deleted', action: { label: 'Undo', onPress: jest.fn() } })
+      await wait('That PDF needs a password.')
+      await show({ message: 'Couldn’t move the expense' })
+      expect(screen.getByText('Couldn’t move the expense')).toBeTruthy()
+
+      await advance(TOAST_DURATION)
+      expect(screen.getByText('That PDF needs a password.')).toBeTruthy()
+    })
   })
 
   it('stays while a finger is on it, and starts its time again when the finger lifts', async () => {

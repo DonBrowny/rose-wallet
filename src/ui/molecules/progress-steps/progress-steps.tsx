@@ -1,17 +1,8 @@
 import { Icon } from '@/ui/atoms/icon/icon'
+import { Spinner } from '@/ui/atoms/spinner/spinner'
 import { Text } from '@/ui/atoms/text/text'
 import { Check } from 'lucide-react-native'
-import { useEffect } from 'react'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated'
 import { DONE_ICON_SIZE, styles, type StepState } from './progress-steps.styles'
 
 export interface ProgressStep {
@@ -28,21 +19,6 @@ export interface ProgressStepsProps {
   animate?: boolean
   testID?: string
   style?: StyleProp<ViewStyle>
-}
-
-function Spinner({ animate }: { animate: boolean }) {
-  const reduceMotion = useReducedMotion()
-  const turn = useSharedValue(0)
-  const spinning = animate && !reduceMotion
-
-  useEffect(() => {
-    if (!spinning) return
-    turn.value = withRepeat(withTiming(360, { duration: 900, easing: Easing.linear }), -1)
-    return () => cancelAnimation(turn)
-  }, [spinning, turn])
-
-  const turning = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }))
-  return <Animated.View style={[styles.marker('now'), turning]} />
 }
 
 function Marker({ state, animate }: { state: StepState; animate: boolean }) {

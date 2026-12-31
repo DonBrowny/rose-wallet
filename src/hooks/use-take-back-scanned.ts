@@ -1,6 +1,6 @@
 import { getDrizzleDb } from '@/services/database/db'
 import { takeBackScanned } from '@/services/database/transactions-repository'
-import { removeScreenshotsOfGone } from '@/services/screenshots/clean-up-screenshots'
+import { removeFilesOfGone } from '@/services/kept-files/kept-files'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
@@ -22,7 +22,7 @@ export function useTakeBackScanned(): (ids: number[], linkedSmsIds?: number[]) =
     isBusy.current = true
     try {
       await takeBackScanned(getDrizzleDb(), ids, linkedSmsIds)
-      await removeScreenshotsOfGone(getDrizzleDb())
+      await removeFilesOfGone(getDrizzleDb())
       return true
     } catch (error) {
       console.warn('Taking back what a scan added failed', error)

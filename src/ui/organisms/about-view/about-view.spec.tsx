@@ -38,8 +38,12 @@ describe('AboutView', () => {
 
     expect(screen.getByRole('header', { name: 'Privacy' })).toBeTruthy()
     expect(screen.getByText(ABOUT_PRIVACY)).toBeTruthy()
-    expect(ABOUT_PRIVACY).toContain('left out of Android’s backup, and deleted with their expense.')
-    expect(ABOUT_PRIVACY).toMatch(/Export it as a CSV file from History, or delete it at any moment from Settings\.$/)
+    expect(ABOUT_PRIVACY).toContain(
+      'They and your receipts are left out of Android’s backup, and deleted with their expense.'
+    )
+    expect(ABOUT_PRIVACY).toMatch(
+      /Export your expenses as a CSV file from History, or delete everything at any moment from Settings\.$/
+    )
     expect(getIcon(ShieldCheck)).toBeTruthy()
   })
 

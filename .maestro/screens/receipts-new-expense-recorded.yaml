@@ -1,0 +1,191 @@
+# A typed expense with receipts that Rose may have already (#256): "Already recorded?". Closed, the form is as it was.
+# "Same expense" gives the receipts to the recorded one, and says before that when only the first one fits, or none.
+# "Add as new" saves it with them. Beside one that the user deleted, "Leave it deleted" keeps nothing.
+#
+#   pnpm test:screens receipts-new-expense-recorded
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: A new expense with receipts is recorded already
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '3,1,2' }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-test-one-page.pdf, COUNT: 1 }
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'Already recorded\?'
+    timeout: 15000
+- assertVisible: 'You typed: No merchant, ₹312, \d+ \w+, \d+:\d+ [AP]M'
+- assertVisible: 'In Rose: Uber, ₹312, \d+ \w+, Typed in'
+- assertVisible: 'Same expense keeps “Uber” under Transportation\.'
+- assertNotVisible:
+    id: 'same-expense-note'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'new-expense-recorded'
+# Closed: nothing is saved.
+- back
+- extendedWaitUntil:
+    notVisible: 'Already recorded\?'
+    timeout: 10000
+- assertVisible: 'Receipts, 1 of 5'
+- assertVisible:
+    id: 'entry-amount'
+    text: 'Amount, ₹312'
+- waitForAnimationToEnd:
+    timeout: 3000
+
+# Same expense, with room
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'Already recorded\?'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'same-expense-same'
+- extendedWaitUntil:
+    visible: 'Your receipt is with Uber · ₹312'
+    timeout: 15000
+- assertVisible:
+    id: 'home-add'
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '3,1,2' }
+- runFlow:
+    file: _add-draft.yaml
+    env: { WAY: choose-files }
+- runFlow: _pick-three-receipts.yaml
+- extendedWaitUntil:
+    visible: 'Receipts, 3 of 5'
+    timeout: 60000
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'Already recorded\?'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'same-expense-same'
+- extendedWaitUntil:
+    visible: 'Your 3 receipts are with Uber · ₹312'
+    timeout: 15000
+
+# With room for only one
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '3,1,2' }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-test-two-pages.pdf, COUNT: 1 }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-receipt-turned.jpg, COUNT: 2 }
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'It has 4 receipts already, so only the first of your 2 will be kept\.'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'new-expense-recorded-one-fits'
+- tapOn:
+    id: 'same-expense-same'
+- extendedWaitUntil:
+    visible: 'Your receipt is with Uber · ₹312'
+    timeout: 15000
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 5, FILES: 10 }
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 2 }
+- assertVisible: 'Receipt 5 of 5, PDF'
+
+# With no room left: the recorded one keeps its five, and the new one goes.
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '3,1,2' }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-receipt-front.jpg, COUNT: 1 }
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'It has 5 receipts already, so yours won’t be kept\.'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'same-expense-same'
+- extendedWaitUntil:
+    visible: 'Already recorded'
+    timeout: 15000
+- assertVisible:
+    id: 'home-add'
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 5, FILES: 10 }
+
+# Add as new
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '8,9,9' }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-receipt-front.jpg, COUNT: 1 }
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'In Rose: Pet Planet, ₹899, .*'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'same-expense-new'
+- extendedWaitUntil:
+    visible: 'Expense saved'
+    timeout: 15000
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 33, COUNT: 1, FILES: 12 }
+
+# One that the user deleted
+- runFlow:
+    file: _delete-expense.yaml
+    env: { EXPENSE: 3 }
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '1,2,4,0' }
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-receipt-front.jpg, COUNT: 1 }
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'Deleted in Rose: BigBasket, ₹1,240, .*'
+    timeout: 15000
+- assertVisible: 'If you leave it deleted, your receipt isn’t kept\.'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'new-expense-recorded-deleted'
+- tapOn: 'Leave it deleted'
+- extendedWaitUntil:
+    visible: 'It stays deleted'
+    timeout: 15000
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 33, COUNT: 1, FILES: 12 }

@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- From Android 11 on, an app sees only the other apps it names. This is no permission. -->
+  <queries>
+    <intent>
+      <action android:name="android.media.action.IMAGE_CAPTURE" />
+    </intent>
+  </queries>
+
+  <application>
+    <!-- Nobody can ask it for a file: each right to one is given by Rose, for one address. -->
+    <provider
+      android:name="expo.modules.rosecamera.ReceiptCopiesProvider"
+      android:authorities="${applicationId}.receiptcopies"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/receipt_copies" />
+    </provider>
+  </application>
+</manifest>

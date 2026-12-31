@@ -8,6 +8,7 @@ import { ThemePicker } from '@/ui/molecules/theme-picker/theme-picker'
 import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { formatCurrency } from '@/utils/formatter/format-currency'
+import { receiptsSettingLine } from '@/utils/receipt/receipt-words'
 import {
   Braces,
   FileUp,
@@ -17,6 +18,7 @@ import {
   LayoutGrid,
   Lightbulb,
   MessageCircleText,
+  Paperclip,
   RotateCcw,
   Sheet,
   Sparkles,
@@ -39,6 +41,8 @@ export interface SettingsViewProps {
   smsAccess?: boolean
   /** How many statements were imported; undefined while they load. */
   pastImports?: number
+  /** How many receipts are kept; undefined while they load. */
+  receiptCount?: number
   /** The app's version: "1.3.0". */
   version: string
   /** Shows the Reset app dialog (56). */
@@ -48,6 +52,7 @@ export interface SettingsViewProps {
   onBudget: () => void
   onCategories: () => void
   onMerchants: () => void
+  onReceipts: () => void
   onMessageFormats: () => void
   onSmsAccess: () => void
   onImport: () => void
@@ -65,7 +70,7 @@ export interface SettingsViewProps {
 }
 
 export const PRIVACY_NOTE =
-  'Rose Wallet has no account, no server and no internet permission. Message text and payment screenshots are stored encrypted, and nothing you see here can leave the phone.'
+  'Rose Wallet has no account, no server and no internet permission. Message text, payment screenshots and receipts are stored encrypted, and Rose sends nothing off the phone unless you share it.'
 
 function budgetLine(budget?: number): string {
   return budget ? `${formatCurrency(budget)} · resets on the 1st` : 'Not set · tap to set one'
@@ -123,6 +128,7 @@ export function SettingsView({
   formatsToReview,
   smsAccess,
   pastImports,
+  receiptCount,
   version,
   resetOpen = false,
   onBack,
@@ -130,6 +136,7 @@ export function SettingsView({
   onBudget,
   onCategories,
   onMerchants,
+  onReceipts,
   onMessageFormats,
   onSmsAccess,
   onImport,
@@ -188,6 +195,13 @@ export function SettingsView({
               title: 'Merchants',
               subtitle: 'Set a category, rename or combine',
               onPress: onMerchants,
+            },
+            {
+              testID: 'settings-receipts',
+              icon: Paperclip,
+              title: 'Receipts',
+              subtitle: receiptsSettingLine(receiptCount),
+              onPress: onReceipts,
             },
           ]}
         />
@@ -297,7 +311,7 @@ export function SettingsView({
         destructive
         icon={TriangleAlert}
         title='Reset app?'
-        message='This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.'
+        message='This deletes all your data on this phone: transactions with their screenshots and receipts, message formats, categories and settings. It can’t be undone.'
         confirmLabel='Reset'
       />
     </View>

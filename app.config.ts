@@ -20,7 +20,11 @@ const STORE_BLOCKED_PERMISSIONS = [
 
 /** The permissions removed from the merged manifest of a build made with the given EAS profile. */
 export function blockedPermissions(profile: string | undefined): string[] {
-  return profile && STORE_PROFILES.includes(profile) ? STORE_BLOCKED_PERMISSIONS : []
+  return isStoreBuild(profile) ? STORE_BLOCKED_PERMISSIONS : []
+}
+
+function isStoreBuild(profile: string | undefined): boolean {
+  return profile !== undefined && STORE_PROFILES.includes(profile)
 }
 
 /**
@@ -78,6 +82,8 @@ const config: ExpoConfig = {
     ['./modules/rose-share/app.plugin.js', { scrims: SHARE_SCRIMS }],
     // ML Kit reads images on the phone. It brings Google's usage reporting, which is left out of every build.
     './modules/rose-text-reader/app.plugin.js',
+    // The phone's camera app takes a photo of a receipt. No build of Rose has the camera permission.
+    './modules/rose-camera/app.plugin.js',
     [
       'expo-font',
       {

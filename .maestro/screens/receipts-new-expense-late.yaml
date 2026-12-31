@@ -1,0 +1,84 @@
+# Save while a receipt is still being stored (#256), with files that arrive late as those of a slow cloud app do
+# (rosewallet://dev/receipt-limit?wait=…). Save waits for one that takes 14 seconds. One that takes 40 doesn't hold it:
+# after 10 seconds the expense is saved, and its page has a place for the receipt until it comes.
+#
+#   pnpm test:screens receipts-new-expense-late
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: Save before a receipt is stored
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet://dev/receipt-limit?mb=50&wait=14'
+- extendedWaitUntil:
+    visible: 'On New expense it arrives after 14 s'
+    timeout: 30000
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '7,7' }
+- runFlow:
+    file: _add-draft.yaml
+    env: { WAY: choose-files }
+- runFlow:
+    file: _pick-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg }
+# Android says of it that it is busy.
+- extendedWaitUntil:
+    visible: 'Keeping 1 receipt.*'
+    timeout: 10000
+- tapOn:
+    id: 'entry-save'
+    waitToSettleTimeoutMs: 100
+# A layer lies over the form, and says what Save waits for. Android's Back does nothing.
+- extendedWaitUntil:
+    visible: 'Saving your expense\. Waiting for a receipt to arrive.*'
+    timeout: 5000
+- takeScreenshot: 'new-expense-saving'
+- back
+- assertVisible: 'Saving your expense\. Waiting for a receipt to arrive.*'
+- extendedWaitUntil:
+    visible: 'Expense saved'
+    timeout: 20000
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 33, COUNT: 1, FILES: 2 }
+
+# One that comes too late for the save
+- openLink: 'rosewallet://dev/receipt-limit?mb=50&wait=40'
+- extendedWaitUntil:
+    visible: 'On New expense it arrives after 40 s'
+    timeout: 30000
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '7,8' }
+- runFlow:
+    file: _add-draft.yaml
+    env: { WAY: choose-files }
+- runFlow:
+    file: _pick-receipt.yaml
+    env: { FILE: rose-test-one-page.pdf }
+- extendedWaitUntil:
+    visible: 'Keeping 1 receipt.*'
+    timeout: 10000
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'Expense saved'
+    timeout: 20000
+- openLink: 'rosewallet://expense/34'
+- extendedWaitUntil:
+    visible: 'Keeping 1 receipt.*'
+    timeout: 10000
+- takeScreenshot: 'new-expense-receipt-still-comes'
+- extendedWaitUntil:
+    visible: 'Receipt, PDF'
+    timeout: 60000
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 34, COUNT: 1, FILES: 4 }

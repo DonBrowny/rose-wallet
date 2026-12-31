@@ -1,0 +1,13 @@
+# Takes the photo in the emulator's camera app (com.android.camera2), and gives it to Rose.
+appId: com.rosewallet.app
+name: Take the photo and keep it
+---
+- runFlow: _camera-is-open.yaml
+- tapOn:
+    id: 'com.android.camera2:id/shutter_button'
+- extendedWaitUntil:
+    visible:
+      id: 'com.android.camera2:id/done_button'
+    timeout: 20000
+- tapOn:
+    id: 'com.android.camera2:id/done_button'

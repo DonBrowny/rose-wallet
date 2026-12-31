@@ -1,0 +1,13 @@
+# Picks FILE in Android's file picker, wherever the runner's copy is in its list (`# files: receipts`): it is searched for
+# by its name. Downloads holds the files of the other flows too, and a scroll through all of them takes too long.
+appId: com.rosewallet.app
+name: Pick a receipt in the system file picker
+---
+- runFlow:
+    file: _search-files.yaml
+    # Without its ending: the field that is typed in would else be found, and not the file.
+    env: { NAME: "${FILE.split('.')[0]}" }
+- extendedWaitUntil:
+    visible: ${FILE}
+    timeout: 15000
+- tapOn: ${FILE}

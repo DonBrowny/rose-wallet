@@ -1,0 +1,57 @@
+# Take a photo of a receipt (#252) with the emulator's own camera app, on the dev screen rosewallet://dev/receipt-files.
+# Rose has no camera permission: the camera app writes the photo into a file of Rose's. Coming back without a photo, by
+# Android's Back and by the camera's own button, leaves no file.
+#
+#   pnpm test:screens receipt-photo
+#
+# It needs a dev build made since #252.
+#
+# seed: empty changes-data
+appId: com.rosewallet.app
+name: Take a photo of a receipt
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-receipt-files.yaml
+- assertVisible: 'It has a camera'
+- assertVisible: 'Copies: 0'
+
+- runFlow: _take-photo.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-files-look-0'
+      text: 'photo, \d{4,} bytes, [0-9a-f]{12}'
+    timeout: 20000
+- assertVisible: 'A photo'
+- assertVisible: 'Copies: 1'
+
+# Back without a photo
+- runFlow: _open-camera.yaml
+- back
+- extendedWaitUntil:
+    visible: 'No photo'
+    timeout: 10000
+- assertVisible: 'Copies: 1'
+# And after a photo that the user does not want: the camera offers to leave it out
+- runFlow: _open-camera.yaml
+- tapOn:
+    id: 'com.android.camera2:id/shutter_button'
+- extendedWaitUntil:
+    visible:
+      id: 'com.android.camera2:id/cancel_button'
+    timeout: 20000
+- tapOn:
+    id: 'com.android.camera2:id/cancel_button'
+- extendedWaitUntil:
+    visible: 'No photo'
+    timeout: 10000
+- assertNotVisible:
+    id: 'receipt-files-look-0'
+- assertVisible: 'Copies: 1'
+
+# A photo that nobody took is gone after the next start
+- runFlow: ../common/restart-app.yaml
+- runFlow: _open-receipt-files.yaml
+- assertVisible: 'Copies: 0'

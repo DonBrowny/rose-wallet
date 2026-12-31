@@ -1,0 +1,152 @@
+# Receipts on an expense (#255), from the first one to the last: one is added with Choose files, then three at once, then
+# the fifth, and the place to add is gone. One is opened, zoomed with a double tap, and switched in the strip; a PDF's second
+# page names itself; Share reaches Android's share sheet. The middle one, the last one and in the end the only one are
+# removed, and the expense has its dashed row again.
+#
+#   pnpm test:screens receipts-on-an-expense
+#   pnpm device:data check receipts-gone
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: Receipts on an expense
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 2 }
+- assertVisible: 'Add a receipt'
+- runFlow:
+    file: _choose-receipt.yaml
+    env: { FILE: rose-test-two-pages.pdf, COUNT: 1 }
+- assertVisible: 'Receipt, PDF'
+
+# Three at once
+- runFlow:
+    file: _add-receipt.yaml
+    env: { WAY: choose-files }
+- runFlow: _pick-three-receipts.yaml
+- extendedWaitUntil:
+    visible: 'Receipts, 4 of 5'
+    timeout: 60000
+- assertVisible: 'Add a receipt. 1 more fits.'
+- assertVisible: 'Kept encrypted on this phone'
+
+# The fifth, and the place to add is gone
+- runFlow:
+    file: _choose-receipt.yaml
+    env: { FILE: rose-receipt-turned.jpg, COUNT: 5 }
+- assertNotVisible:
+    id: 'expense-receipts-add'
+- assertVisible: 'Kept encrypted on this phone. Five is the most.'
+- takeScreenshot: 'receipts-five'
+
+# One, opened
+- tapOn: 'Receipt 5 of 5, photo'
+- extendedWaitUntil:
+    visible: 'Receipt 5 of 5, a photo, added .*'
+    timeout: 20000
+- assertVisible:
+    id: 'receipt-what'
+    text: 'Photo · added \d+ [A-Z][a-z]{2} 20\d\d'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'receipts-opened'
+- doubleTapOn:
+    id: 'receipt'
+    delay: 100
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'receipts-zoomed'
+
+# The strip, and a PDF
+- tapOn: 'Receipt 1 of 5, PDF'
+- extendedWaitUntil:
+    visible: 'Receipt 1 of 5, a PDF of 2 pages, added .*'
+    timeout: 20000
+- assertVisible:
+    id: 'receipt-what'
+    text: 'PDF · page 1 of 2 · added .*'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'receipts-pdf-first-page'
+- swipe:
+    start: '50%,60%'
+    end: '50%,15%'
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-what'
+      text: 'PDF · page 2 of 2 · added .*'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'receipts-pdf-second-page'
+
+# Android's share sheet, with the name of the file, and back
+- tapOn:
+    id: 'receipt-share'
+- extendedWaitUntil:
+    visible: '.*rose-test-two-pages\.pdf.*'
+    timeout: 20000
+- takeScreenshot: 'receipts-share'
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-share'
+      text: 'Share'
+    timeout: 10000
+
+# The question: Cancel keeps it
+- tapOn: 'Receipt 3 of 5, .*'
+- extendedWaitUntil:
+    visible: 'Receipt 3 of 5, a .*, added .*'
+    timeout: 20000
+- tapOn:
+    id: 'receipt-remove'
+- extendedWaitUntil:
+    visible: '.*The ₹312 expense stays\..*'
+    timeout: 5000
+- tapOn:
+    id: 'receipt-remove-dialog-cancel'
+- assertVisible: 'Receipt 3 of 5'
+# The middle one: the next one takes its place
+- runFlow: _remove-receipt.yaml
+- extendedWaitUntil:
+    visible: 'Receipt 3 of 4, a .*, added .*'
+    timeout: 20000
+# The last one: the one before it
+- tapOn: 'Receipt 4 of 4, photo'
+- extendedWaitUntil:
+    visible: 'Receipt 4 of 4, a photo, added .*'
+    timeout: 20000
+- runFlow: _remove-receipt.yaml
+- extendedWaitUntil:
+    visible: 'Receipt 3 of 3, a .*, added .*'
+    timeout: 20000
+# Back is the expense, with the three that are left
+- back
+- extendedWaitUntil:
+    visible: 'Receipts, 3 of 5'
+    timeout: 10000
+- tapOn: 'Receipt 1 of 3, PDF'
+- runFlow: _remove-receipt.yaml
+- runFlow: _remove-receipt.yaml
+# The only one has no number and no strip
+- extendedWaitUntil:
+    visible: 'Receipt, a .*, added .*'
+    timeout: 20000
+- runFlow: _remove-receipt.yaml
+- extendedWaitUntil:
+    visible: 'Add a receipt'
+    timeout: 10000
+- assertVisible:
+    id: 'expense-detail-edit'
+
+# The copy that was shared goes with the next start.
+- runFlow: ../common/restart-app.yaml

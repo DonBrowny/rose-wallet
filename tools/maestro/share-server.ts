@@ -9,8 +9,19 @@ export type ShareRequest =
   | ({ do: 'share'; file: string } & ShareOptions)
   /** Take a picture of the screen, to share later: a receipt of rosewallet://dev/receipt, for one. */
   | { do: 'picture' }
+  /** Tap, and leave the sheet in the same moment: a flow's own steps are too far apart for that. */
+  | TapRequest
   /** Only the state. */
   | { do: 'look' }
+
+export interface TapRequest {
+  do: 'tap'
+  /** Where, in parts of the screen, as Maestro has it: `75%,90%`. */
+  at: string
+  /** For the home screen, or by sharing `file`. */
+  leaveFor: 'home' | 'share'
+  file?: string
+}
 
 export interface ShareOptions {
   /** Close Rose first, so that the share is what starts it. */
@@ -41,6 +52,8 @@ export type OwnFile = 'plain' | 'user' | 'encoded-user'
 export interface ShareState {
   /** Copies of shared images in Rose's files. */
   copies: number
+  /** Rose has a process. Android can end it for memory once the user has left, and then nothing is left to delete a copy. */
+  isRunning: boolean
   /** The app in front: its package. */
   front: string
   /** Whether the app that shared can still be seen, darker, over the upper half of the screen. null before a share. */

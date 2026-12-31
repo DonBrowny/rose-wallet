@@ -1,0 +1,9 @@
+# Opens the dev screen receipt-files with QUERY (`?limit=1`), or without.
+appId: com.rosewallet.app
+name: Open the dev screen receipt-files
+---
+- openLink: "rosewallet://dev/receipt-files${typeof QUERY === 'undefined' ? '' : QUERY}"
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-files-photo'
+    timeout: 30000

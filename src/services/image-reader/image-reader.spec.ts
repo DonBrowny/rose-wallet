@@ -110,13 +110,24 @@ describe('readText', () => {
 
 describe('shrinkImage', () => {
   it('gives the copy', async () => {
-    expect(await shrinkImage(PATH, 540)).toEqual({ path: '/copy.jpg', width: 540, height: 1200 })
-    expect(native.shrinkImage).toHaveBeenCalledWith(PATH, 540)
+    expect(await shrinkImage(PATH, { maxWidth: 540 })).toEqual({ path: '/copy.jpg', width: 540, height: 1200 })
+    expect(native.shrinkImage).toHaveBeenCalledWith(PATH, 540, null, null)
+
+    await shrinkImage(PATH, { maxPixels: 4_000_000, maxSide: 4096 })
+    expect(native.shrinkImage).toHaveBeenLastCalledWith(PATH, null, 4_000_000, 4096)
   })
 
   it('throws the same errors as a read', async () => {
     native.shrinkImage.mockRejectedValue(nativeError('NOT_AN_IMAGE'))
-    await expect(shrinkImage(PATH, 540)).rejects.toMatchObject({ name: 'ImageReadError', code: 'NOT_AN_IMAGE' })
+    await expect(shrinkImage(PATH, { maxWidth: 540 })).rejects.toMatchObject({
+      name: 'ImageReadError',
+      code: 'NOT_AN_IMAGE',
+    })
+  })
+
+  it('says when the phone has no room for the copy', async () => {
+    native.shrinkImage.mockRejectedValue(nativeError('NO_SPACE'))
+    await expect(shrinkImage(PATH, { maxWidth: 540 })).rejects.toMatchObject({ code: 'NO_SPACE' })
   })
 })
 
@@ -127,6 +138,6 @@ describe('a build without the native module', () => {
 
     expect(isAvailable()).toBe(false)
     await expect(readText(PATH)).rejects.toMatchObject({ code: 'READ_FAILED' })
-    await expect(shrinkImage(PATH, 540)).rejects.toMatchObject({ code: 'READ_FAILED' })
+    await expect(shrinkImage(PATH, { maxWidth: 540 })).rejects.toMatchObject({ code: 'READ_FAILED' })
   })
 })

@@ -28,6 +28,10 @@ class ShareActivity : ReactActivity() {
   private var isSheetShown = false
   private var resumedAt = 0L
 
+  /** Read by JavaScript's thread. */
+  @Volatile
+  private var isInFront = false
+
   override fun getMainComponentName() = COMPONENT
 
   override fun createReactActivityDelegate(): ReactActivityDelegate = DefaultReactActivityDelegate(this, COMPONENT)
@@ -60,6 +64,12 @@ class ShareActivity : ReactActivity() {
   override fun onResume() {
     super.onResume()
     resumedAt = SystemClock.uptimeMillis()
+    isInFront = !isFinishing
+  }
+
+  override fun onPause() {
+    isInFront = false
+    super.onPause()
   }
 
   /** Until the sheet is up, a tap anywhere is a tap on the scrim. */
@@ -86,7 +96,8 @@ class ShareActivity : ReactActivity() {
   }
 
   override fun finish() {
-    image?.delete()
+    isInFront = false
+    image?.leave()
     super.finish()
   }
 
@@ -98,7 +109,7 @@ class ShareActivity : ReactActivity() {
   private fun drawScrim() = window.setBackgroundDrawable(ColorDrawable(scrimColor(this)))
 
   private fun open(intent: Intent) {
-    image?.delete()
+    image?.leave()
     image = SharedImage(applicationContext, intent)
   }
 
@@ -115,6 +126,9 @@ class ShareActivity : ReactActivity() {
 
     /** Told of Android's Back once the sheet is up. */
     var onBack: (() -> Unit)? = null
+
+    /** Whether the user sees the sheet of this share: its window is open, nothing covers it, and it shows no other share. */
+    fun isInFront(id: String): Boolean = current.get()?.isInFront == true && image?.id == id
 
     /** The open sheet, when it is still about this share. */
     fun forShare(id: String): ShareActivity? = current.get()?.takeIf { image?.id == id && !it.isFinishing }

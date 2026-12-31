@@ -6,6 +6,9 @@ import { cleaningUp } from './clean-up'
 import { DB_PATH } from './device-data-cli'
 
 const READ_SMS = 'android.permission.READ_SMS'
+/** SCREENSHOTS_FOLDER in src/services/screenshots/screenshot-folders.ts. */
+const SCREENSHOTS = 'no_backup/screenshots'
+const CAMERA_APP = 'com.android.camera2'
 const NAVBAR_OVERLAY = 'com.android.internal.systemui.navbar'
 
 interface DeviceSetting {
@@ -93,6 +96,54 @@ const DEVICE_SETTINGS = {
     // Always put back as `open`, whatever a run that was killed has left: no seed can be loaded into a locked one.
     parse: (answer) => (/^\d+$/.test(answer.trim()) ? 'open' : undefined),
     write: (value) => `run-as ${APP_ID} chmod ${value === 'locked' ? '000' : '600'} ${DB_PATH}`,
+  },
+  /**
+   * Whether the app can store a screenshot. With `locked` nothing new can be made in its folder, so an expense from one
+   * can't be saved, as on a phone with no room. Needs a debug build (`run-as`).
+   */
+  screenshots: {
+    values: /^(open|locked)$/,
+    afterSeed: true,
+    read: `run-as ${APP_ID} id -u`,
+    parse: (answer) => (/^\d+$/.test(answer.trim()) ? 'open' : undefined),
+    write: (value) =>
+      `run-as ${APP_ID} mkdir -p ${SCREENSHOTS} && run-as ${APP_ID} chmod ${value === 'locked' ? '500' : '700'} ${SCREENSHOTS}`,
+  },
+  /** The emulator's camera app. With `off` no app answers when Rose asks for a photo, as on a phone without one. */
+  camera: {
+    values: /^(on|off)$/,
+    read: `pm list packages -d ${CAMERA_APP}; pm list packages -e ${CAMERA_APP}`,
+    // Always put back as `on`, whatever a run that was killed has left.
+    parse: (answer) => (answer.includes(`package:${CAMERA_APP}`) ? 'on' : undefined),
+    write: (value) => (value === 'off' ? `pm disable-user --user 0 ${CAMERA_APP}` : `pm enable ${CAMERA_APP}`),
+  },
+  /**
+   * "Don't keep activities" of Android's developer options: with `dropped`, a window that is not in front is destroyed at
+   * once, and made again when the user comes back to it. The app's process lives on.
+   *
+   * Tried on Android 15: the setting alone does nothing before the next start of the phone, so this calls what the
+   * developer options call. Its number is another one in another Android, so it is called in this one only, and then the
+   * setting says whether it was the right call.
+   */
+  windows: {
+    values: /^(kept|dropped)$/,
+    read: 'settings get global always_finish_activities',
+    parse: (answer) => ({ null: 'kept', '0': 'kept', '1': 'dropped' })[answer.trim()],
+    write: (value) => {
+      const on = value === 'dropped' ? 1 : 0
+      const isAndroid15 = '[ "$(getprop ro.build.version.sdk)" = 35 ]'
+      return `${isAndroid15} && service call activity 43 i32 ${on} && [ "$(settings get global always_finish_activities)" = ${on} ]`
+    },
+  },
+  /**
+   * `ended`: Android ends the app's process behind another app, as it does when the phone is short of memory. What is on
+   * the screen stays, and so does the app's place under it. Only for a `# then:` line. There is nothing to put back.
+   */
+  app: {
+    values: /^ended$/,
+    read: 'echo running',
+    parse: () => 'running',
+    write: (value) => (value === 'ended' ? `am kill ${APP_ID}` : 'true'),
   },
 } satisfies Record<string, DeviceSetting>
 

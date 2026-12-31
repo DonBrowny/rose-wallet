@@ -1,0 +1,64 @@
+# An expense with a payment screenshot gets a receipt too (#255), and each opens by itself. Deleting the expense takes both,
+# once Undo has gone.
+#
+#   pnpm test:screens receipts-with-screenshot
+#   pnpm device:data check receipts-gone
+#
+# It needs a dev build made since #254.
+#
+# seed: screenshots changes-data
+# files: screenshots
+appId: com.rosewallet.app
+name: A receipt beside a payment screenshot
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _keep-screenshot.yaml
+    env: { EXPENSE: 1, FILE: rose-test-gpay-person.png, SIZE: '1080 x 2529' }
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 1 }
+- runFlow:
+    file: _choose-receipt.yaml
+    env: { FILE: rose-test-gpay-person.png, COUNT: 1 }
+- assertVisible:
+    id: 'expense-detail-screenshot'
+- takeScreenshot: 'receipts-with-screenshot'
+- tapOn: 'Receipt, photo'
+- extendedWaitUntil:
+    visible: 'Receipt, a photo, added .*'
+    timeout: 20000
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: 'expense-detail-screenshot'
+    timeout: 10000
+- tapOn:
+    id: 'expense-detail-screenshot'
+- extendedWaitUntil:
+    visible: 'The whole screenshot: .*'
+    timeout: 15000
+- back
+
+- extendedWaitUntil:
+    visible: 'Receipt, photo'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-delete'
+    direction: UP
+- tapOn:
+    id: 'expense-detail-delete'
+- extendedWaitUntil:
+    visible: '.*, and its receipt is deleted with it\.'
+    timeout: 5000
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible: 'Expense deleted'
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible: 'Expense deleted'
+    timeout: 20000

@@ -1,0 +1,23 @@
+# After the user went to the home screen: no copy of a shared image is left. It goes once Android has destroyed the window,
+# which waits until the launcher has nothing to do: half a second, or more while the launcher itself starts (10 s at most).
+appId: com.rosewallet.app
+name: No copy of a shared image is left
+# SHARE_URL comes from runFlow's env.
+---
+- evalScript: ${output.looks = 0}
+- repeat:
+    while:
+      true: ${output.looks === 0 || (output.share.copies > 0 && output.share.isRunning && output.looks < 30)}
+    commands:
+      - evalScript: ${output.looks = output.looks + 1}
+      - runScript:
+          file: ../common/share.js
+          env:
+            DO: look
+            SHARE_URL: ${SHARE_URL}
+# With a copy left and no process, Android ended Rose for memory (`dumpsys activity exit-info` says LOW_MEMORY): it is the
+# known limit of #246, and says nothing about the code. The next start deletes the copy. Run the flow again.
+- assertTrue:
+    condition: ${output.share.copies === 0 || output.share.isRunning}
+    label: 'Android has not ended Rose for memory'
+- assertTrue: ${output.share.copies === 0}

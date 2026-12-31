@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.io.InputStream
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 private const val TAG = "RoseShare"
 private const val FOLDER = "shared-images"
@@ -34,6 +35,8 @@ internal class SharedImage(private val context: Context, intent: Intent) {
   private val file = File(folder(context), id)
   private val copied = CompletableDeferred<Uri?>()
   private var isDeleted = false
+  private var isKept = false
+  private var hasLeft = false
 
   init {
     val source = sharedImageUri(context, intent)
@@ -43,9 +46,29 @@ internal class SharedImage(private val context: Context, intent: Intent) {
   /** The copy, once it is whole. None when what was shared is no image that Rose can open. */
   suspend fun uri(): Uri? = copied.await()
 
-  /** Also while the copy is still being made: what is there of it goes, and it ends without one. */
+  /** Its window has closed, or shows another share. The copy goes, now or when JavaScript lets go of it. */
   @Synchronized
-  fun delete() {
+  fun leave() {
+    hasLeft = true
+    if (isKept) kept[id] = this else delete()
+  }
+
+  /** JavaScript needs the copy, also when the window goes: the user can have asked to save it. */
+  @Synchronized
+  fun keep() {
+    isKept = true
+  }
+
+  /** JavaScript is done with the copy. */
+  @Synchronized
+  fun letGo() {
+    isKept = false
+    kept.remove(id)
+    if (hasLeft) delete()
+  }
+
+  /** Also while the copy is still being made: what is there of it goes, and it ends without one. */
+  private fun delete() {
     isDeleted = true
     file.delete()
   }
@@ -68,6 +91,14 @@ internal class SharedImage(private val context: Context, intent: Intent) {
   }
 
   companion object {
+    /** Those that have left and that JavaScript still needs. When the app ends first, deleteLeftovers takes them. */
+    private val kept = ConcurrentHashMap<String, SharedImage>()
+
+    /** The share with this id: one that has left, or the one in the window. */
+    fun find(id: String): SharedImage? =
+      // The window first: a share that leaves it in between is among the kept ones before the next one takes its place.
+      ShareActivity.image?.takeIf { it.id == id } ?: kept[id]
+
     private fun folder(context: Context) = File(context.noBackupFilesDir, FOLDER)
 
     /** What an app that was killed left behind. Before the first activity, so no share of this start is among it. */
@@ -104,8 +135,10 @@ private fun sharedImageUri(context: Context, intent: Intent): Uri? {
  *
  * Android takes what is before the last "@" of the authority for a user of the phone, and looks up the rest, after it has
  * decoded the address: so this does the same. `Uri.getHost()` would miss an encoded "@".
+ *
+ * Public: rose-camera asks it about a chosen file.
  */
-private fun isReadByRight(context: Context, uri: Uri): Boolean {
+fun isReadByRight(context: Context, uri: Uri): Boolean {
   val authority = uri.authority?.substringAfterLast('@') ?: return false
   val provider = context.packageManager.resolveContentProvider(authority, PackageManager.GET_URI_PERMISSION_PATTERNS)
     ?: return false

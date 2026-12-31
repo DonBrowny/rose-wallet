@@ -21,7 +21,7 @@ export const styles = StyleSheet.create((theme) => ({
   markerFrame: {
     paddingTop: 1,
   },
-  marker: (state: StepState) => ({
+  marker: (state: Exclude<StepState, 'now'>) => ({
     width: 20,
     height: 20,
     borderRadius: theme.radius.chip,
@@ -29,13 +29,7 @@ export const styles = StyleSheet.create((theme) => ({
     justifyContent: 'center',
     ...(state === 'done'
       ? { backgroundColor: theme.colors.positive }
-      : state === 'now'
-        ? {
-            borderWidth: 2.5,
-            borderColor: theme.colors.gaugeTrack,
-            borderTopColor: theme.colors.brand,
-          }
-        : { borderWidth: 2, borderColor: theme.colors.lineDefault }),
+      : { borderWidth: 2, borderColor: theme.colors.lineDefault }),
   }),
   text: {
     flex: 1,

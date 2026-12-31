@@ -1,0 +1,102 @@
+# A receipt that can't be read any more says so and stays with its expense (#254), on the phone's own cipher: with another
+# secret, after one byte changed, and with half of the file. A small picture that is gone is made again. A receipt whose
+# file is gone, as after a restore from a backup, goes at the next start.
+#
+#   pnpm test:screens receipt-damaged
+#   pnpm device:data check receipts-gone
+#
+# seed: standard changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: A damaged receipt
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 0 }
+# Two pieces.
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-large.pdf, SAID: 'kept' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: other-secret, SAID: 'LOST' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: open, SAID: 'Opened 1 pages in \d+ ms' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: one-byte, SAID: 'Changed' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: open, SAID: 'LOST' }
+# It keeps its place and its small picture, also after a start.
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 1, FILES: 2 }
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-0-small'
+      text: 'Drawn'
+    timeout: 10000
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: remove, SAID: 'Removed' }
+
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg, SAID: 'kept' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: cut-short, SAID: 'Cut short' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: open, SAID: 'LOST' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: remove, SAID: 'Removed' }
+
+# The small picture alone, of each kind
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-turned.jpg, SAID: 'kept' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: lose-small, SAID: 'Lost' }
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-0-small'
+      text: 'Drawn'
+    timeout: 10000
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-test-two-pages.pdf, SAID: 'kept' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: lose-small, SAID: 'Lost' }
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-1-small'
+      text: 'Drawn'
+    timeout: 10000
+- assertVisible: 'Files: 4, copies: 0, shared: 0'
+
+# The file is gone: the other one stays
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: lose-file, SAID: 'Lost' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: open, SAID: 'LOST' }
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 1, FILES: 2 }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: remove, SAID: 'Removed' }
+- assertVisible: 'Files: 0, copies: 0, shared: 0'

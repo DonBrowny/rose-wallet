@@ -18,6 +18,9 @@ const {
   NothingYet,
   LargeNarrow,
   ResetDialog,
+  NoReceiptsYet,
+  OneReceipt,
+  ManyReceiptsNarrow,
 } = composeStories(stories)
 
 function rowLabels() {
@@ -69,6 +72,7 @@ describe('SettingsView', () => {
       'Monthly budget, ₹60,000 · resets on the 1st',
       'Categories, 4 on your home strip · add your own',
       'Merchants, Set a category, rename or combine',
+      'Receipts, 14 · kept with their expenses',
       'Message formats, How each bank’s SMS is read, 3 to review',
       'SMS access, On · tap to manage in Android settings, On',
       'Import a statement, Add expenses from an Excel or CSV statement',
@@ -104,6 +108,7 @@ describe('SettingsView', () => {
     expect(screen.getByLabelText('Message formats, How each bank’s SMS is read')).toBeTruthy()
     expect(screen.getByLabelText('SMS access')).toBeTruthy()
     expect(screen.getByLabelText('Past imports')).toBeTruthy()
+    expect(screen.getByLabelText('Receipts')).toBeTruthy()
   })
 
   it('offers to set a budget, and says nothing is imported or waiting', async () => {
@@ -126,6 +131,7 @@ describe('SettingsView', () => {
     ['settings-budget', 'onBudget'],
     ['settings-categories', 'onCategories'],
     ['settings-merchants', 'onMerchants'],
+    ['settings-receipts', 'onReceipts'],
     ['settings-formats', 'onMessageFormats'],
     ['settings-sms', 'onSmsAccess'],
     ['settings-import', 'onImport'],
@@ -144,6 +150,17 @@ describe('SettingsView', () => {
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['OneReceipt', OneReceipt, 'Receipts, 1 · kept with its expense'],
+    ['NoReceiptsYet', NoReceiptsYet, 'Receipts, None yet · add one from an expense'],
+    ['ManyReceiptsNarrow', ManyReceiptsNarrow, 'Receipts, 1,204 · kept with their expenses'],
+  ])('has the receipts last under Spending: %s (98)', async (_, Story, label) => {
+    await render(<Story />)
+
+    expect(rowLabels()[2]).toMatch(/^Merchants/)
+    expect(rowLabels()[3]).toBe(label)
+  })
+
   it('goes back', async () => {
     const onBack = jest.fn()
     await render(<SmsOn onBack={onBack} />)
@@ -159,7 +176,7 @@ describe('SettingsView', () => {
     expect(screen.getByText('Reset app?')).toBeTruthy()
     expect(
       screen.getByText(
-        'This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.'
+        'This deletes all your data on this phone: transactions with their screenshots and receipts, message formats, categories and settings. It can’t be undone.'
       )
     ).toBeTruthy()
     expect(getIcon(TriangleAlert, screen.getByTestId('reset-dialog-tile'))).toBeTruthy()

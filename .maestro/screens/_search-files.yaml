@@ -1,0 +1,10 @@
+# Has Android's file picker list the files with NAME in their name.
+appId: com.rosewallet.app
+name: Search in the system file picker
+---
+- extendedWaitUntil:
+    visible: 'Search'
+    timeout: 15000
+- tapOn: 'Search'
+- inputText: ${NAME}
+- pressKey: Enter

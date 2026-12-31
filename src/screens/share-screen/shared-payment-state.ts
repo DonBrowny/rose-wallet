@@ -81,6 +81,11 @@ export function sheetStateOf(
           name: UNCATEGORIZED,
           look: UNCATEGORIZED_LOOK,
         },
+        nameOffer: view.nameOffer && {
+          merchant: view.nameOffer.merchantName,
+          readName: view.nameOffer.read,
+          status: view.nameOffer.status,
+        },
         screenshot,
       }
     case 'already-in-rose':

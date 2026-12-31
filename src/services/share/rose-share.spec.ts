@@ -3,6 +3,8 @@ import {
   closeShare,
   getSharedImage,
   isShareInFront,
+  isSheetInFront,
+  keepSharedImage,
   onShareEvent,
   openRoseFromShare,
   rememberShareTheme,
@@ -14,8 +16,11 @@ jest.mock('expo', () => ({ ...jest.requireActual('expo'), requireOptionalNativeM
 const native = {
   addListener: jest.fn(),
   isShareInFront: jest.fn(),
+  isInFront: jest.fn(),
   getShare: jest.fn(),
   sheetShown: jest.fn(),
+  keep: jest.fn(),
+  letGo: jest.fn(),
   close: jest.fn(),
   openApp: jest.fn(),
   setTheme: jest.fn(),
@@ -44,6 +49,29 @@ describe('with the native module', () => {
     expect(native.sheetShown).toHaveBeenCalledWith('a')
     expect(native.close).toHaveBeenCalledWith('b')
     expect(native.openApp).toHaveBeenCalledWith('c')
+  })
+
+  it('keeps an image until the last one that needs it lets go, each once', () => {
+    const letSheetGo = keepSharedImage('a')
+    const letSaveGo = keepSharedImage('a')
+    keepSharedImage('b')()
+    expect(native.keep.mock.calls).toEqual([['a'], ['b']])
+    expect(native.letGo.mock.calls).toEqual([['b']])
+
+    letSheetGo()
+    letSheetGo()
+    expect(native.letGo).toHaveBeenCalledTimes(1)
+    letSaveGo()
+    expect(native.letGo).toHaveBeenLastCalledWith('a')
+
+    // As after the ErrorBoundary: the sheet is there again.
+    keepSharedImage('a')
+    expect(native.keep).toHaveBeenCalledTimes(3)
+  })
+
+  it('asks whether the sheet of this one share is in front', () => {
+    native.isInFront.mockImplementation((id) => id === 'b')
+    expect([isSheetInFront('a'), isSheetInFront('b')]).toEqual([false, true])
   })
 
   it('stops listening', () => {
@@ -82,9 +110,11 @@ it('does nothing in a build without the native module, and does not crash it', a
 
   expect(await getSharedImage()).toBeNull()
   expect(isShareInFront()).toBe(false)
+  expect(isSheetInFront('a')).toBe(false)
   expect(() => {
     onShareEvent('onShare', jest.fn())()
     shareSheetShown('a')
+    keepSharedImage('c')()
     closeShare('a')
     openRoseFromShare('a')
     rememberShareTheme('dark')

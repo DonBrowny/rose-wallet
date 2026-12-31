@@ -27,7 +27,7 @@ import { formatExpenseDay } from '@/utils/date/format-expense-day'
 import { monthDays } from '@/utils/date/month-days'
 import type { MonthSummary } from '@/utils/expense/summarize-month'
 import { formatCurrency } from '@/utils/formatter/format-currency'
-import { CircleAlert, RotateCw } from 'lucide-react-native'
+import { CircleAlert, ImageOff, RotateCw } from 'lucide-react-native'
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { AccessibilityInfo, ScrollView, View } from 'react-native'
 import { styles } from './home-view.styles'
@@ -44,7 +44,12 @@ export interface HomeViewProps {
   categories: (CategoryLookSource & { id: number })[]
   /** The newest expenses, of any month. With none at all, Home shows the ways to add one. */
   recent: Expense[]
-  /** Rose has no SMS access. Its banner is the front one of the stack. */
+  /**
+   * Shared payments that weren't saved once the user had left the share sheet. Their banners come before all others.
+   * `isRecorded`: the expense is in Rose, and only its screenshot isn't.
+   */
+  unsavedPayments?: { receipt: string; merchant: string; amount: number; isRecorded?: boolean }[]
+  /** Rose has no SMS access. */
   smsOff?: boolean
   /** The getting-started card, until the user skips or closes it. */
   gettingStarted?: Omit<GettingStartedCardProps, 'testID' | 'style'>
@@ -61,6 +66,7 @@ export interface HomeViewProps {
   onOpenExpense: (id: number) => void
   onAdd: () => void
   onRetry: () => void
+  onCloseUnsaved: (receipt: string) => void
   onAllowSms: () => void
   onDismissSms: () => void
   onScanMessages: () => void
@@ -82,6 +88,7 @@ export function HomeView({
   failed = false,
   categories,
   recent,
+  unsavedPayments = [],
   smsOff = false,
   gettingStarted,
   tour,
@@ -93,6 +100,7 @@ export function HomeView({
   onOpenExpense,
   onAdd,
   onRetry,
+  onCloseUnsaved,
   onAllowSms,
   onDismissSms,
   onScanMessages,
@@ -113,10 +121,34 @@ export function HomeView({
     if (hasCard) scrollRef.current?.scrollTo({ y: 0, animated: false })
   }, [hasCard])
 
-  // The order of the stack, the front one first. SMS access comes before the budget's, which cannot be closed and would
+  // The order of the stack, the front one first. A payment that isn't in Rose comes before all: the user believes it is,
+  // and one tap closes it. SMS access comes before the budget's, which cannot be closed and would
   // hide it for the rest of the month; the gauge says it too.
   function banners(overBy: string | undefined): StackedBanner[] {
-    const stack: StackedBanner[] = []
+    const stack: StackedBanner[] = unsavedPayments.map(({ receipt, merchant, amount, isRecorded }) => {
+      const payment = `${formatCurrency(amount, !Number.isInteger(amount))}${merchant && ` to ${merchant}`}`
+      return {
+        key: receipt,
+        tone: 'danger',
+        draw: (moreNotices) => (
+          <Banner
+            testID='home-unsaved-banner'
+            tone='danger'
+            icon={ImageOff}
+            title={isRecorded ? 'A screenshot wasn’t added' : 'A payment wasn’t saved'}
+            // An expense that is in Rose must not be typed in, or shared as a new one, because of this.
+            text={
+              isRecorded
+                ? `${payment} is in Rose without it. Share the screenshot again to add it.`
+                : `${payment}. Rose couldn’t save it after you left the screenshot. Share it again to add it.`
+            }
+            actionLabel='Close'
+            moreNotices={moreNotices}
+            onPress={() => onCloseUnsaved(receipt)}
+          />
+        ),
+      }
+    })
     if (smsOff) {
       stack.push({
         key: 'sms',

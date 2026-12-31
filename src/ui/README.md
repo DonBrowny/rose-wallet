@@ -129,10 +129,12 @@ padding or frame. Nest only `Text` from `src/ui`, not React Native's.
 (see TextField). Colours a component takes as props (placeholder, cursor) come from
 `withUnistyles(Component, (theme) => props)`, with the mapping in the styles file.
 Use `TextField`, `ChipInput`, or `ThemedTextInput` / `ThemedSheetTextInput` from TextField, not React Native's
-`TextInput`: they end the keyboard's session when the input is removed, and when another screen opens over it (the field
-then loses the focus, and keeps its text). Without that, Android's Back can be lost on the screen the user sees
-(`KeyboardSessionEnd` in `atoms/text-field/keyboard-session.tsx`, mounted at the app root).
-`style-rules.spec.ts` checks this. Two limits:
+`TextInput`: they close the keyboard and end its session when the input is removed, and when another screen opens over
+it (the field then loses the focus, and keeps its text). Without that, Android's Back can be lost on the screen the user
+sees (`KeyboardSessionEnd` in `atoms/text-field/keyboard-session.tsx`, mounted at the app root), and the keyboard can stay
+open with no field to type into (`blur-now.ts`). `style-rules.spec.ts` checks that no other input is used, and
+`keyboard-closes.spec.tsx` has the places that take a field away while the user can be typing in it: add a new one there.
+Two limits:
 
 - Do not remove a field from its own `onBlur`. When the user taps another field, the view that ends the session could
   take the focus from it.
@@ -225,6 +227,9 @@ A bar, tile or mark that only repeats what text beside it says is hidden from Ta
   every touch. With `onPress` it is a button labelled "Close" (change it with `accessibilityLabel`).
   `hiddenFromTalkBack` keeps the tap but hides it from TalkBack, for a layer with its own way out
   (ModalLayer: a dialog has Cancel and Back).
+- `<Spinner size='m' | 'l' />`: a ring that turns while something runs, still with Reduce Motion. TalkBack skips it: say in
+  words what runs. For a save that takes a while, `<SavingOverlay title='Saving your expense…' />` (a molecule) lies over the
+  form with one: render it last in a view that fills the screen, and hide the form from TalkBack meanwhile.
 
 ## Drawings (SVG)
 

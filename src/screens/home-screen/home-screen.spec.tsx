@@ -15,8 +15,11 @@ import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-serv
 import { SmsSyncService, type SyncResult } from '@/services/sms-parsing/sms-sync-service'
 import { findSureSpends } from '@/services/transaction-ingest/find-sure-spends'
 import { answerMeasure } from '@/test-utils/answer-measure'
+import { forgetUnsaved, noteUnsaved } from '@/services/shared-payment/unsaved-payments'
+import * as roseShare from '@/services/share/rose-share'
 import type { Expense } from '@/types/expense'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { generateSecret, setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
@@ -33,6 +36,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }))
+jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/categories-repository')
 jest.mock('@/services/database/patterns-repository')
@@ -285,6 +289,68 @@ describe('HomeScreen', () => {
     expect(screen.queryByTestId('home-sms-banner')).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: /^August’s budget is used up, .* Adjust$/ }))
     expect(screen.getByText('August budget')).toBeTruthy()
+  })
+
+  describe('a shared payment that was not saved after the user had left', () => {
+    const KEY = MMKV_KEYS.SHARE.UNSAVED_PAYMENTS
+    const banner = () => screen.queryByTestId('home-unsaved-banner')
+    let isCovered: boolean
+    const setInFront = (state: AppStateStatus) => {
+      AppState.currentState = state
+    }
+
+    beforeEach(() => {
+      AppState.currentState = 'active'
+      isCovered = false
+      jest.spyOn(roseShare, 'isShareInFront').mockImplementation(() => isCovered)
+      setEncryptionSecret(generateSecret())
+      noteUnsaved({ receipt: 'a', merchant: 'Book Nook', amount: 640 })
+    })
+
+    afterEach(async () => {
+      await act(async () => forgetUnsaved('a'))
+      jest.mocked(roseShare.isShareInFront).mockRestore()
+    })
+
+    it('is told once: nothing of it stays on the phone, and Close takes the banner away', async () => {
+      await renderHome([expense(1, 1000, EARLIER)])
+      expect(screen.getByText(/^₹640 to Book Nook\. /)).toBeTruthy()
+      expect(storage.contains(KEY)).toBe(false)
+
+      await fireEvent.press(screen.getByRole('button', { name: /^A payment wasn’t saved, .* Close$/ }))
+      expect(banner()).toBeNull()
+    })
+
+    it.each([
+      ['Home is not on top', () => (mockIsFocused = false), () => (mockIsFocused = true)],
+      ['Rose is behind', () => setInFront('background'), () => setInFront('active')],
+      ['the share sheet is in front', () => (isCovered = true), () => (isCovered = false)],
+    ])('waits while %s', async (_, cover, uncover) => {
+      cover()
+      await renderHome([expense(1, 1000, EARLIER)])
+      expect(banner()).toBeNull()
+      expect(storage.contains(KEY)).toBe(true)
+
+      uncover()
+      jest.setSystemTime(new Date(2026, 7, 18, 9, 31))
+      await act(() => changeAppState('active'))
+      expect(banner()).toBeTruthy()
+      expect(storage.contains(KEY)).toBe(false)
+    })
+
+    it('waits while Home cannot show it', async () => {
+      jest.mocked(getFavoriteCategories).mockRejectedValue(new Error('disk I/O error'))
+      await renderHome([expense(1, 1000, EARLIER)])
+      expect(storage.contains(KEY)).toBe(true)
+    })
+
+    it('shows at once when the save fails with Rose open already', async () => {
+      await act(async () => forgetUnsaved('a'))
+      await renderHome([expense(1, 1000, EARLIER)])
+      expect(banner()).toBeNull()
+      await act(async () => noteUnsaved({ receipt: 'a', merchant: 'Book Nook', amount: 640 }))
+      expect(banner()).toBeTruthy()
+    })
   })
 
   it('moves to the new month when the app comes back after midnight', async () => {

@@ -17,6 +17,7 @@ const meta = {
     formatsToReview: 3,
     smsAccess: true,
     pastImports: 4,
+    receiptCount: 14,
     version: '1.3.0',
     resetOpen: false,
     onBack: noop,
@@ -24,6 +25,7 @@ const meta = {
     onBudget: noop,
     onCategories: noop,
     onMerchants: noop,
+    onReceipts: noop,
     onMessageFormats: noop,
     onSmsAccess: noop,
     onImport: noop,
@@ -46,6 +48,7 @@ const meta = {
         'formatsToReview',
         'smsAccess',
         'pastImports',
+        'receiptCount',
         'version',
         'resetOpen',
       ],
@@ -103,15 +106,32 @@ export const End: Story = { decorators: [lowerHalf] }
 
 /** Before the counts and SMS access are known: the rows without them. */
 export const Loading: Story = {
-  args: { homeStripCount: undefined, formatsToReview: undefined, smsAccess: undefined, pastImports: undefined },
+  args: {
+    homeStripCount: undefined,
+    formatsToReview: undefined,
+    smsAccess: undefined,
+    pastImports: undefined,
+    receiptCount: undefined,
+  },
 }
 
-/** A new user: no budget, nothing to review, nothing imported. */
-export const NothingYet: Story = { args: { budget: undefined, formatsToReview: 0, pastImports: 0 } }
+/** A new user: no budget, nothing to review, nothing imported, no receipt. */
+export const NothingYet: Story = { args: { budget: undefined, formatsToReview: 0, pastImports: 0, receiptCount: 0 } }
 
 /** One import, and large numbers on a phone 360 dp wide. */
 export const LargeNarrow: Story = {
   args: { budget: 99999999, formatsToReview: 128, pastImports: 1, smsAccess: false },
+  decorators: [narrow],
+}
+
+/** No receipt is kept yet, and one is (98). */
+export const NoReceiptsYet: Story = { args: { receiptCount: 0 } }
+
+export const OneReceipt: Story = { args: { receiptCount: 1 } }
+
+/** Many receipts, on a phone 360 dp wide. */
+export const ManyReceiptsNarrow: Story = {
+  args: { receiptCount: 1204 },
   decorators: [narrow],
 }
 
@@ -129,7 +149,7 @@ const storyStyles = StyleSheet.create({
   },
   // Taller than the list, so nothing scrolls, and lifted so the frame shows its last 700 dp.
   lower: {
-    height: 1480,
-    marginTop: -780,
+    height: 1560,
+    marginTop: -860,
   },
 })

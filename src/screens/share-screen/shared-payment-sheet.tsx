@@ -9,6 +9,8 @@ import { useShareBack } from './use-share-back'
 import { useSharedPayment } from './use-shared-payment'
 
 interface SharedPaymentSheetProps {
+  /** The share. */
+  id: string
   uri: string
   visible: boolean
   isReady: boolean
@@ -34,8 +36,8 @@ const CHOOSE: Pick<RecategoriseWording, 'title' | 'action' | 'create'> = {
 
 /** A shared screenshot, from reading it to what became of it (75 to 81). */
 export function SharedPaymentSheet(props: SharedPaymentSheetProps) {
-  const { uri, visible, isReady, canActAlone, onActedAlone, onTouched, onHide, onLeft, onFailed } = props
-  const payment = useSharedPayment({ uri, isReady, canActAlone, onActedAlone, onTouched, onFailed })
+  const { id, uri, visible, isReady, canActAlone, onActedAlone, onTouched, onHide, onLeft, onFailed } = props
+  const payment = useSharedPayment({ id, uri, isReady, canActAlone, onActedAlone, onTouched, onFailed })
   const { view, facts, form } = payment
   const state = sheetStateOf(view, facts, form)
   // The categories. A new sheet for each time they open: it keeps what was chosen in it until it is closed from inside.
@@ -95,6 +97,7 @@ export function SharedPaymentSheet(props: SharedPaymentSheetProps) {
         }
         onAddAsNew={payment.addAsNew}
         onAddAnyway={payment.addAnyway}
+        onRememberName={payment.rememberName}
       />
       <RecategoriseSheet
         key={picker.key}

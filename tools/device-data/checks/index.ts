@@ -8,9 +8,10 @@ import { manageCategories } from './manage-categories'
 import { merchantsCombined } from './merchants-combined'
 import { newCategory } from './new-category'
 import { onboardingNewUser } from './onboarding-new-user'
+import { receiptsGone, receiptsKept, receiptsUpdate } from './receipts'
 import { recategoriseMerchant } from './recategorise-merchant'
 import { screenshotKept, screenshotsGone, screenshotsUpdate } from './screenshots'
-import { sharedAdded } from './shared-payments'
+import { sharedAdded, sharedLeftAfterTap } from './shared-payments'
 import { statementImport } from './statement-import'
 import { pastImportsUndo, statementTemplatesDeleted } from './statement-lists'
 import { templateBuilder } from './template-builder'
@@ -31,8 +32,12 @@ export const CHECKS: readonly Check[] = [
   screenshotKept,
   screenshotsGone,
   screenshotsUpdate,
+  receiptsKept,
+  receiptsGone,
+  receiptsUpdate,
   knownPaymentUndone,
   sharedAdded,
+  sharedLeftAfterTap,
 ]
 
 export function findCheck(name: string): Check {

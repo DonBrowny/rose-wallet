@@ -1,3 +1,4 @@
+import { takeWaitingPhoto } from '@/services/receipts/take-photo'
 import { queryClient } from '@/app-start/query-client'
 import { getDrizzleDb } from '@/services/database/db'
 import { readText } from '@/services/image-reader/image-reader'
@@ -20,6 +21,7 @@ jest.mock('@/services/share/rose-share')
 // What becomes of an image that is read: shared-payment.spec.tsx.
 jest.mock('@/services/image-reader/image-reader')
 jest.mock('rose-sms-reader', () => ({}))
+jest.mock('@/services/receipts/take-photo', () => ({ takeWaitingPhoto: jest.fn(async () => null) }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/migrations', () => ({ appMigrations: [], runMigrations: jest.fn() }))
 jest.mock('drizzle-orm/expo-sqlite/migrator', () => ({ useMigrations: jest.fn() }))
@@ -34,15 +36,16 @@ const share = jest.mocked(roseShare)
 beforeAll(() => configure({ defaultIncludeHiddenElements: true }))
 
 type Event = Parameters<typeof roseShare.onShareEvent>[0]
-let listeners: Partial<Record<Event, () => void>>
+let listeners: { event: Event; listener: () => void }[]
+const tell = (sent: Event) => listeners.filter(({ event }) => event === sent).forEach(({ listener }) => listener())
 
 /** Another app shares this with Rose. */
 async function shares(image: SharedImage) {
   share.getSharedImage.mockResolvedValue(image)
-  await act(async () => listeners.onShare?.())
+  await act(async () => tell('onShare'))
 }
 
-const send = (event: Event) => act(async () => listeners[event]?.())
+const send = (event: Event) => act(async () => tell(event))
 
 async function open(image: SharedImage | null = { id: 'first', uri: 'file:///files/first' }) {
   share.getSharedImage.mockResolvedValue(image)
@@ -52,11 +55,13 @@ async function open(image: SharedImage | null = { id: 'first', uri: 'file:///fil
 
 beforeEach(() => {
   jest.clearAllMocks()
-  listeners = {}
+  listeners = []
+  share.keepSharedImage.mockReturnValue(() => {})
   share.onShareEvent.mockImplementation((event, listener) => {
-    listeners[event] = listener
+    const added = { event, listener }
+    listeners.push(added)
     return () => {
-      if (listeners[event] === listener) delete listeners[event]
+      listeners = listeners.filter((each) => each !== added)
     }
   })
   storage.clearAll()
@@ -219,6 +224,12 @@ describe('the root', () => {
 
     expect(useMigrations).toHaveBeenCalled()
     expect(runMigrations).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves a photo of a receipt that waits alone: the camera can still be open behind the sheet', async () => {
+    await open()
+
+    expect(takeWaitingPhoto).not.toHaveBeenCalled()
   })
 
   it('takes the theme for the sheet and the buttons on it, and paints nothing of the other app’s', async () => {

@@ -1,0 +1,107 @@
+# Screen test of leaving the share sheet right after the tap that saves the payment (#246): Add, Add as new and Same expense,
+# each with the home screen in the same moment, and Add with another share that takes the place of the first. Each payment
+# is in Rose once, with its screenshot. leave-after-add.spec.tsx holds the save back; here Android decides who is first.
+#
+#   pnpm test:screens shared-leave-after-tap    then    pnpm device:data check shared-leave-after-tap
+#
+# seed: shared-payments changes-data
+# share: rose-test-bhim-person.png,rose-test-bhim-shop.png,rose-test-gpay-person.png,screen
+appId: com.rosewallet.app
+name: Leave the share sheet right after the tap
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-bhim-person.png
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- takeScreenshot: 'shared-leave-after-tap-add'
+- runFlow:
+    file: _share-tap-and-leave.yaml
+    env:
+      AT: '72%,93%'
+      SHARE_URL: ${SHARE_URL}
+
+# Another image takes the place of the first one, and is read as usual.
+- runFlow: _share-other-app.yaml
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: rose-test-bhim-shop.png
+      TITLE: 'Check and add'
+      SHARE_URL: ${SHARE_URL}
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: tap
+      AT: '72%,93%'
+      LEAVE_FOR: share
+      FILE: rose-test-gpay-person.png
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-amount'
+      text: '₹1,375.*'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Added'
+- tapOn: 'Done'
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+# ₹480 was typed in today, for another merchant.
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: gpay
+      LINK: 'to=Meenakshi%20Sundaram&amount=480&ref=612345678906&time=00:00'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Already recorded\?'
+      SHARE_URL: ${SHARE_URL}
+- takeScreenshot: 'shared-leave-after-tap-question'
+- runFlow:
+    file: _share-tap-and-leave.yaml
+    env:
+      AT: '28%,93%'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-receipt.yaml
+    env:
+      APP: bhim
+      LINK: 'to=Happy%20Tails&amount=480&ref=612345678907'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-image.yaml
+    env:
+      FILE: screen
+      TITLE: 'Already recorded\?'
+      SHARE_URL: ${SHARE_URL}
+- assertVisible: 'In Rose: Dog food, ₹480, .*Typed in'
+- runFlow:
+    file: _share-tap-and-leave.yaml
+    env:
+      AT: '72%,93%'
+      SHARE_URL: ${SHARE_URL}
+
+- launchApp:
+    stopApp: false
+- openLink: 'rosewallet:///'
+- extendedWaitUntil:
+    visible: 'Meenakshi Sundaram, ₹480, Read from screenshot, Today.*'
+    timeout: 20000
+- assertNotVisible:
+    id: 'home-unsaved-banner'
+- takeScreenshot: 'shared-leave-after-tap-home'

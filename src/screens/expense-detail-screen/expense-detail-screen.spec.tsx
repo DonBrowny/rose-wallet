@@ -8,7 +8,8 @@ import {
   fetchExpenseDetail,
   restoreTransaction,
 } from '@/services/database/transactions-repository'
-import { fetchScreenshot, removeScreenshotOfDeleted } from '@/services/screenshots/screenshots'
+import { removeFilesOfDeleted } from '@/services/kept-files/kept-files'
+import { fetchScreenshot } from '@/services/screenshots/screenshots'
 import { talkBackStops } from '@/test-utils/talkback'
 import type { ExpenseDetail } from '@/types/expense'
 import type { ReadScreenshot } from '@/types/screenshot'
@@ -28,10 +29,8 @@ jest.mock('expo-router', () => ({
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/database/transactions-repository')
 jest.mock('@/services/database/merchants-repository')
-jest.mock('@/services/screenshots/screenshots', () => ({
-  fetchScreenshot: jest.fn(),
-  removeScreenshotOfDeleted: jest.fn(),
-}))
+jest.mock('@/services/screenshots/screenshots', () => ({ fetchScreenshot: jest.fn() }))
+jest.mock('@/services/kept-files/kept-files', () => ({ removeFilesOfDeleted: jest.fn() }))
 jest.mock('@/services/database/categories-repository')
 jest.mock('@/services/database/merchant-category-groups-repository')
 
@@ -72,7 +71,7 @@ beforeEach(() => {
   jest.mocked(fetchExpenseDetail).mockResolvedValue(EXPENSE)
   jest.mocked(deleteTransaction).mockResolvedValue()
   jest.mocked(restoreTransaction).mockResolvedValue()
-  jest.mocked(removeScreenshotOfDeleted).mockResolvedValue()
+  jest.mocked(removeFilesOfDeleted).mockResolvedValue()
   jest.mocked(fetchScreenshot).mockResolvedValue(null)
   jest.mocked(getAllCategories).mockResolvedValue(CATEGORIES)
   jest.mocked(countMerchantExpenses).mockResolvedValue(6)
@@ -221,10 +220,10 @@ describe('ExpenseDetailScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Delete expense' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Delete' }))
     await act(async () => {})
-    expect(removeScreenshotOfDeleted).not.toHaveBeenCalled()
+    expect(removeFilesOfDeleted).not.toHaveBeenCalled()
 
     await act(() => hideToast())
-    expect(removeScreenshotOfDeleted).toHaveBeenCalledWith(undefined, 5)
+    expect(removeFilesOfDeleted).toHaveBeenCalledWith(undefined, 5)
   })
 
   it('keeps the screenshot when the delete is undone', async () => {
@@ -236,7 +235,7 @@ describe('ExpenseDetailScreen', () => {
     await act(async () => {})
 
     expect(restoreTransaction).toHaveBeenCalled()
-    expect(removeScreenshotOfDeleted).not.toHaveBeenCalled()
+    expect(removeFilesOfDeleted).not.toHaveBeenCalled()
   })
 
   it('says so when Undo fails', async () => {

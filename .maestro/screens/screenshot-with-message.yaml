@@ -16,7 +16,7 @@ tags:
 - runFlow: _scan.yaml
 - assertVisible:
     id: 'scan-result-title'
-    text: 'Added \d+ · \d+ need you'
+    text: 'Added [\d,]+ · [\d,]+ need you'
 - runFlow:
     file: _keep-screenshot.yaml
     env: { EXPENSE: 8, FILE: rose-test-gpay-person.png, SIZE: '1080 x 2529' }

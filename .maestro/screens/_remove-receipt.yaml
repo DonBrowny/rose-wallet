@@ -1,0 +1,15 @@
+# On an opened receipt: removes it, after its question.
+appId: com.rosewallet.app
+name: Remove the opened receipt
+---
+- tapOn:
+    id: 'receipt-remove'
+- extendedWaitUntil:
+    visible: '.*The receipt is deleted from Rose and can’t be brought back\.'
+    timeout: 5000
+- tapOn:
+    id: 'receipt-remove-dialog-confirm'
+- extendedWaitUntil:
+    notVisible:
+      id: 'receipt-remove-dialog'
+    timeout: 10000

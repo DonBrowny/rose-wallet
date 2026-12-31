@@ -1,0 +1,138 @@
+# Screen test of adding receipts (#251), on the stories: nothing is taken, chosen or stored yet.
+# - The card on an expense goes from one row to five previews, and then has no place to add. A preview opens its receipt.
+# - The sheet has two ways in, and one on a phone with no camera app. A swipe down and Back close it.
+# - On New expense a cross takes a receipt off at once, and Undo brings it back. On a small phone the receipts are below
+#   the fold: they can be scrolled to, with the keypad up and with the keyboard up.
+#
+#   pnpm test:screens receipt-add
+appId: com.rosewallet.app
+name: Adding receipts
+tags:
+  - screens
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-receiptscard--playground
+      THEME: light
+- tapOn: 'Add a receipt'
+- assertVisible: 'Receipts, 1 of 5'
+- tapOn: 'Add a receipt\. 4 more fit\.'
+- tapOn: 'Add a receipt\. 3 more fit\.'
+- tapOn: 'Add a receipt\. 2 more fit\.'
+- tapOn: 'Add a receipt\. 1 more fits\.'
+- assertVisible: 'Receipts, 5 of 5'
+- assertVisible: 'Kept encrypted on this phone\. Five is the most\.'
+- assertNotVisible: 'Add a receipt.*'
+- tapOn: 'Receipt 3 of 5, PDF.*'
+- assertVisible:
+    id: 'receipts-story-opened'
+    text: 'Opened 2'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-receiptaddsheet--playground
+      THEME: light
+- tapOn: 'Open the sheet'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-add-sheet'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: 'Up to 50 MB each'
+- tapOn: 'Take a photo'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-story-last'
+      text: 'A photo'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Open the sheet'
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Choose files'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-story-last'
+      text: 'Files'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Open the sheet'
+- waitForAnimationToEnd:
+    timeout: 3000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-story-last'
+      text: 'Closed'
+    timeout: 5000
+- assertNotVisible:
+    id: 'receipt-add-sheet'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-receiptaddsheet--no-camera
+      THEME: light
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-choose-files'
+    timeout: 10000
+- assertNotVisible: 'Take a photo'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-manualentryview--take-off-receipts
+      THEME: light
+- assertVisible: 'Receipts, 3 of 5'
+- tapOn: 'Take off receipt 2'
+- assertVisible: 'Receipts, 2 of 5'
+- assertVisible: 'Receipt taken off'
+- tapOn: 'Undo'
+- assertVisible: 'Receipts, 3 of 5'
+- assertVisible: 'Receipt 2 of 3, PDF'
+- tapOn: 'Add a receipt\. 2 more fit\.'
+- assertVisible: 'Receipts, 4 of 5'
+
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-manualentryview--small-with-receipts
+      THEME: light
+- assertVisible:
+    id: 'keypad-1'
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          from:
+            id: 'entry-scroll'
+          direction: UP
+- assertVisible: 'Take off receipt 2'
+- takeScreenshot: 'receipt-small-phone-keypad'
+- assertVisible:
+    id: 'entry-save'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-manualentryview--naming-with-receipts
+      THEME: light
+- assertVisible:
+    id: 'entry-name'
+- takeScreenshot: 'receipt-small-phone-naming'
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          from:
+            id: 'entry-scroll'
+          direction: UP
+- assertVisible: 'Take off receipt 2'
+- takeScreenshot: 'receipt-small-phone-naming-end'
+- assertVisible:
+    id: 'entry-save'

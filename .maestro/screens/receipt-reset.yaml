@@ -1,0 +1,27 @@
+# Reset app deletes every receipt (#254): the kept ones with their small pictures, a plain copy that was left, and one that
+# was made for sharing.
+#
+#   pnpm test:screens receipt-reset
+#   pnpm device:data check receipts-gone
+#
+# seed: standard changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: Reset app deletes the receipts
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 0 }
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-test-two-pages.pdf, SAID: 'kept' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: leave-copies, SAID: 'Left' }
+- assertVisible: 'Files: 2, copies: 1, shared: 1'
+- runFlow: ../common/open-home.yaml
+- runFlow: _reset-app.yaml

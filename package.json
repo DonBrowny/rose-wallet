@@ -1,7 +1,7 @@
 {
   "name": "rose-wallet",
   "main": "index.ts",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "packageManager": "pnpm@9.14.2",
   "scripts": {
     "db:generate": "drizzle-kit generate",
@@ -14,6 +14,8 @@
     "device:data": "tsx --disable-warning=ExperimentalWarning --tsconfig tsconfig.json tools/device-data/main.ts",
     "device:read-image": "tsx --disable-warning=ExperimentalWarning --tsconfig tsconfig.json tools/read-image/main.ts",
     "receipt-images": "tsx tools/receipt-images/main.ts",
+    "receipt-papers": "tsx tools/receipt-papers/main.ts",
+    "receipt-pdfs": "tsx --tsconfig tsconfig.json tools/receipt-pdfs/main.ts",
     "mask-reading": "tsx --tsconfig tsconfig.json tools/read-image/mask-main.ts",
     "test:screens": "node --disable-warning=ExperimentalWarning --import tsx tools/maestro/main.ts screens",
     "test:visual": "node --disable-warning=ExperimentalWarning --import tsx tools/maestro/main.ts visual",
