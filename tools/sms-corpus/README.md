@@ -29,7 +29,7 @@ The spec prints one table: each count, its total, its limit and the count for ea
 
 ## No personal data
 
-`personal-data.spec.ts` reads the public messages, Rose's own corpus (`src/services/sms-parsing/sms-extraction-corpus.spec.ts`) and every file in `.maestro/sms`. It fails on a mobile number (ten digits, the first 6 to 9, with or without +91, 91 or 0), also inside a UPI ID, and on an e-mail address. `example.com` is allowed, a UPI ID is no e-mail address, and there is no other exception. Use the short code `5676700` for a bank's line, and `@example.com` for an address.
+`personal-data.spec.ts` reads the public messages, Rose's own corpus (`src/services/sms-parsing/sms-extraction-corpus.spec.ts`) and every file in `.maestro/sms`. It fails on a mobile number (ten digits, the first 6 to 9, with or without +91, 91 or 0), also inside a UPI ID, and on an e-mail address. `example.com` is allowed, a UPI ID is no e-mail address, and there is no other exception. Use the short code `5676700` for a bank's line, and `@example.com` for an address. A bare `91` before ten digits counts as a prefix, so an invented 12-digit reference must not start with 916, 917, 918 or 919.
 
 ## The private replay
 
@@ -39,7 +39,7 @@ The spec prints one table: each count, its total, its limit and the count for ea
 ROSE_LABELLED_INBOX=/path/outside/the/repository pnpm test -- tools/sms-corpus/private-replay.spec.ts
 ```
 
-- **A labelled inbox never enters the repository**, nor does anything made from it. The spec refuses a folder inside the repository, also through a link.
+- **A labelled inbox never enters the repository**, nor does anything made from it. The spec refuses a folder inside the repository, also through a link, a path typed in another case or a `messages.json` or `limits.json` that links into it, and a folder in any other git checkout (`.git` in it or above it).
 - It prints counts only: no text, no sender, no merchant, no bank, no id, also when it fails.
 - The folder holds `messages.json`: an array of labelled messages, the shape of `LabelledMessage` (`bank` may be left out, and is never printed). For example (made up):
 
