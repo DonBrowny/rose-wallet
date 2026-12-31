@@ -183,4 +183,36 @@ describe('extractWithTemplate', () => {
       merchantRaw: 'Zomato',
     })
   })
+
+  describe('a template that reads a limit or a balance (#268)', () => {
+    const LIMIT_TEMPLATE =
+      'Transaction Successful! INR 370.80 spent on your IDFC FIRST Bank Credit Card ending XX0000 at <MERCHANT> on 05 JUL 2026 at 11:54 AM Avbl Limit: INR <AMT> If not done by you, call 180010888'
+
+    it('reads nothing, also from a foreign spend', () => {
+      const rupees =
+        'Transaction Successful! INR 120.00 spent on your IDFC FIRST Bank Credit Card ending XX0000 at SAMPLE CAFE on 06 JUL 2026 at 10:02 AM Avbl Limit: INR 99,879.80 If not done by you, call 180010888'
+      expect(extractWithTemplate(LIMIT_TEMPLATE, rupees)).toBeNull()
+      expect(
+        extractWithTemplate(
+          'Txn of Rs 500 at <MERCHANT>. Avl Bal: Rs.<AMT>',
+          'Txn of Rs 500 at SHOP. Avl Bal: Rs.9,000'
+        )
+      ).toBeNull()
+      expect(
+        extractWithTemplate('Paid at <MERCHANT>. New Bal :INR <AMT>', 'Paid at SHOP. New Bal :INR 9,000.00')
+      ).toBeNull()
+    })
+
+    it('still reads a template with a limit further on', () => {
+      const sms =
+        'INR 548.00 spent using ICICI Bank Card XX9004 on 29-May-26 on WWW AIRTEL. Avl Limit: INR 2,31,752.16. If not you, call 1800 2662/SMS BLOCK 9004 to 9215676766.'
+      expect(extractWithTemplate(ICICI_TEMPLATE, sms)).toEqual({ amount: 548, merchantRaw: 'WWW AIRTEL' })
+    })
+
+    it('reads the amount of a shop called NEW BALANCE', () => {
+      const template = 'INR <AMT> spent on your card at <MERCHANT> on 12-05-26. Avl Lmt: INR 50,000.00'
+      const sms = 'INR 2,999.00 spent on your card at NEW BALANCE on 14-05-26. Avl Lmt: INR 47,001.00'
+      expect(extractWithTemplate(template, sms)).toEqual({ amount: 2999, merchantRaw: 'NEW BALANCE' })
+    })
+  })
 })
