@@ -27,9 +27,6 @@ class NewReminder : Record {
 }
 
 class RoseRemindersModule : Module() {
-  /** The intent of the last time Rose was brought to the front while it ran. */
-  private var newIntent: Intent? = null
-
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
@@ -84,8 +81,8 @@ class RoseRemindersModule : Module() {
 
     // Once: whether Rose was opened by a tap on its own reminder, since this was last asked.
     AsyncFunction("openedByReminder") {
-      val opened = Reminders.takeOpenedByReminder(context, listOf(newIntent, appContext.currentActivity?.intent))
-      if (opened) newIntent = null
+      val opened = Reminders.takeOpenedByReminder(context, listOf(Openings.last, appContext.currentActivity?.intent))
+      if (opened) Openings.forget()
       opened
     }
 
@@ -113,8 +110,6 @@ class RoseRemindersModule : Module() {
       }
       dialog.show()
     }.runOnQueue(Queues.MAIN)
-
-    OnNewIntent { intent -> newIntent = intent }
   }
 }
 

@@ -137,11 +137,10 @@ internal object Reminders {
 
   fun makeChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-    // The phone's notification sound, and no pop-up over other apps. In full on the lock screen: it says no amount and
-    // no name. Android keeps what the user changes; making it again changes nothing.
-    val channel = NotificationChannel(CHANNEL, CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT).apply {
-      lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-    }
+    // The phone's notification sound, and no pop-up over other apps. Android keeps what the user changes; making it
+    // again changes nothing. How it shows on the lock screen is the notification's own (setVisibility below): Android
+    // takes no lock screen setting of a channel from an app.
+    val channel = NotificationChannel(CHANNEL, CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT)
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
   }
 
@@ -174,6 +173,7 @@ internal object Reminders {
       .setContentIntent(tap)
       .setAutoCancel(true)
       .setCategory(Notification.CATEGORY_REMINDER)
+      // In full on the lock screen, also where it hides what notifications say: it says no amount and no name.
       .setVisibility(Notification.VISIBILITY_PUBLIC)
       .setShowWhen(true)
       .build()
