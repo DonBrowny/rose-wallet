@@ -375,6 +375,27 @@ describe('a read of the inbox that fails', () => {
     expect(storage.getNumber(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)).toBe(NOW)
   })
 
+  // Home's "Last scan was …" counts its Not nows from the last scan that read the inbox (useScanDue).
+  it('clears the Not nows of the scan-due banner on a good read only, and not on a scan for formats', async () => {
+    const putOff = () => {
+      storage.set(MMKV_KEYS.SMS.SCAN_DUE_DISMISSED_AT, NOW - DAY)
+      storage.set(MMKV_KEYS.SMS.SCAN_DUE_DISMISS_COUNT, 2)
+    }
+    const isPutOff = () => storage.contains(MMKV_KEYS.SMS.SCAN_DUE_DISMISS_COUNT)
+    putOff()
+
+    failNextRead()
+    expect(await scanned()).toEqual({ spends: [], inbox: 'failed' })
+    expect(isPutOff()).toBe(true)
+
+    await PatternDiscoveryService.scan()
+    expect(isPutOff()).toBe(true)
+
+    expect(await scanned()).toEqual({ spends: [], inbox: 'read' })
+    expect(isPutOff()).toBe(false)
+    expect(storage.contains(MMKV_KEYS.SMS.SCAN_DUE_DISMISSED_AT)).toBe(false)
+  })
+
   // Asking would open a dialog over whatever is on the screen.
   it('asks for nothing when SMS access was taken away after it was checked', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
