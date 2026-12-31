@@ -138,6 +138,44 @@ describe('the private replay', () => {
     expect(failure(() => replayPrivateInbox(join(outside, 'inbox'), repository))).toMatch(/inside the repository/)
   })
 
+  // macOS and Windows ignore case: a path typed in another case is the same folder.
+  const ignoresCase = existsSync(ROOT.toUpperCase()) && existsSync(ROOT.toLowerCase())
+  ;(ignoresCase ? it : it.skip)('refuses the repository typed in another case', () => {
+    expect(failure(() => replayPrivateInbox(ROOT.toLowerCase(), ROOT))).toMatch(/inside the repository/)
+    expect(failure(() => replayPrivateInbox(join(ROOT.toUpperCase(), 'tools'), ROOT))).toMatch(/inside the repository/)
+  })
+
+  it('refuses a folder whose messages.json is a link into the repository', () => {
+    const repository = mkdtempSync(join(tmpdir(), 'rose-repository-'))
+    folders.push(repository)
+    writeFileSync(join(repository, INBOX_FILE), JSON.stringify(MADE_UP))
+    const outside = mkdtempSync(join(tmpdir(), 'rose-link-'))
+    folders.push(outside)
+    symlinkSync(join(repository, INBOX_FILE), join(outside, INBOX_FILE))
+    expect(failure(() => replayPrivateInbox(outside, repository))).toMatch(/inside the repository/)
+  })
+
+  it('refuses a folder whose limits.json is a link into the repository', () => {
+    const repository = mkdtempSync(join(tmpdir(), 'rose-repository-'))
+    folders.push(repository)
+    writeFileSync(join(repository, LIMITS_FILE), '{}')
+    const outside = inboxFolder(MADE_UP)
+    symlinkSync(join(repository, LIMITS_FILE), join(outside, LIMITS_FILE))
+    expect(failure(() => replayPrivateInbox(outside, repository))).toMatch(/inside the repository/)
+  })
+
+  it('refuses a folder in another checkout: one with .git in itself or above it', () => {
+    const clone = mkdtempSync(join(tmpdir(), 'rose-clone-'))
+    folders.push(clone)
+    mkdirSync(join(clone, '.git'))
+    mkdirSync(join(clone, 'inbox'))
+    writeFileSync(join(clone, 'inbox', INBOX_FILE), JSON.stringify(MADE_UP))
+    const repository = mkdtempSync(join(tmpdir(), 'rose-repository-'))
+    folders.push(repository)
+    expect(failure(() => replayPrivateInbox(join(clone, 'inbox'), repository))).toMatch(/git checkout/)
+    expect(failure(() => replayPrivateInbox(clone, repository))).toMatch(/git checkout/)
+  })
+
   it('says no text of a message when a count is worse than its limit', () => {
     const output = failure(() => replayPrivateInbox(inboxFolder(MADE_UP, { paymentsShown: 3, inShown: 0 }), ROOT))
     expect(output).toContain('paymentsShown: 2 of 2, limit at least 3')

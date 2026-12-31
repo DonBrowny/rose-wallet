@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
-import { join, sep } from 'node:path'
+import { dirname, join, sep } from 'node:path'
 import { COUNT_RULES, countReadings, readMessages, type Count, type CountKey } from './count-reading'
 import { MESSAGE_CLASSES, type LabelledMessage } from './labelled-message'
 import { countTable } from './report'
@@ -23,6 +23,39 @@ export class ReplayError extends Error {
 
 function isInside(folder: string, root: string): boolean {
   return folder === root || folder.startsWith(root + sep)
+}
+
+/** The path as the file system has it: links followed, and each name in its stored case (macOS ignores case). */
+function realPath(path: string): string {
+  return realpathSync.native(path)
+}
+
+/** A folder that is in a git checkout: itself or a folder above it has `.git`. */
+function isInCheckout(folder: string): boolean {
+  for (let at = folder; ; at = dirname(at)) {
+    if (existsSync(join(at, '.git'))) return true
+    if (dirname(at) === at) return false
+  }
+}
+
+/**
+ * Refuses a labelled inbox that lies in this repository or any other checkout, also through a link, another case of
+ * its path, or a file of it that is a link into the repository.
+ */
+function refuseInsideRepository(folder: string, repositoryRoot: string) {
+  const root = realPath(repositoryRoot)
+  const real = realPath(folder)
+  const files = [INBOX_FILE, LIMITS_FILE].map((name) => join(folder, name)).filter((path) => existsSync(path))
+  if (isInside(real, root) || files.some((path) => isInside(realPath(path), root))) {
+    throw new ReplayError(
+      `The folder in ${INBOX_VARIABLE} is inside the repository. A labelled inbox stays outside it.`
+    )
+  }
+  if (isInCheckout(real)) {
+    throw new ReplayError(
+      `The folder in ${INBOX_VARIABLE} is in a git checkout. A labelled inbox stays outside every one.`
+    )
+  }
 }
 
 function isLabelledMessage(value: unknown): value is LabelledMessage {
@@ -83,16 +116,12 @@ function countsOnly(counts: readonly Count[]): Count[] {
 
 /**
  * Runs the public count over a labelled inbox outside the repository, and gives counts only. Skipped when `folder` is
- * not given or not there. Refuses a folder inside `repositoryRoot`.
+ * not given or not there. Refuses a folder inside `repositoryRoot` or any git checkout.
  */
 export function replayPrivateInbox(folder: string | undefined, repositoryRoot: string): ReplayResult {
   if (!folder) return { status: 'skipped', why: `${INBOX_VARIABLE} is not set` }
   if (!existsSync(folder)) return { status: 'skipped', why: `the folder in ${INBOX_VARIABLE} is not there` }
-  if (isInside(realpathSync(folder), realpathSync(repositoryRoot))) {
-    throw new ReplayError(
-      `The folder in ${INBOX_VARIABLE} is inside the repository. A labelled inbox stays outside it.`
-    )
-  }
+  refuseInsideRepository(folder, repositoryRoot)
   const messages = readInbox(folder)
   const limits = readLimits(folder)
 
