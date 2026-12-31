@@ -1,4 +1,9 @@
 import { SYSTEM, themeChoices } from '@/theme/themes'
+import { StoryScroll, StorySection } from '@/gallery/story-layout'
+import { Surface } from '@/ui/atoms/surface/surface'
+import { SettingsRow } from '@/ui/molecules/settings-row/settings-row'
+import { formatReminderTime, scanReminderRow, type ScanReminderRowState } from '@/utils/reminder/scan-reminder-words'
+import { Bell } from 'lucide-react-native'
 import type { Decorator, Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
@@ -135,6 +140,60 @@ export const ManyReceiptsNarrow: Story = {
   decorators: [narrow],
 }
 
+const TIME = formatReminderTime(21, 0)
+
+/**
+ * 107: Scan reminders, a third row under Messages, off. The list is scrolled to Messages, as in the picture: the frame
+ * shows it from the Spending group on.
+ */
+export const ScanReminders: Story = {
+  args: { scanReminders: { state: 'off', time: TIME, onPress: noop } },
+  decorators: [
+    (Story) => (
+      <View style={storyStyles.messages}>
+        <Story />
+      </View>
+    ),
+  ],
+}
+
+const ROW_STATES: [string, ScanReminderRowState][] = [
+  ['Off', 'off'],
+  ['On, after 3 days', 'after-3-days'],
+  ['On, every day', 'every-day'],
+  ['Blocked by Android', 'blocked'],
+  ['On, without SMS access', 'paused'],
+]
+
+function RowStates() {
+  return (
+    <StoryScroll>
+      {ROW_STATES.map(([title, state]) => (
+        <StorySection
+          key={state}
+          title={title}
+        >
+          <Surface>
+            <SettingsRow
+              testID={`scan-reminders-row-${state}`}
+              icon={Bell}
+              title='Scan reminders'
+              {...scanReminderRow(state, TIME)}
+              onPress={noop}
+            />
+          </Surface>
+        </StorySection>
+      ))}
+    </StoryScroll>
+  )
+}
+
+/** 108: the row of Scan reminders in each of its five states. */
+export const ScanReminderRows: Story = { render: () => <RowStates /> }
+
+/** 109: the same, 360 dp wide: the second line wraps beside the badge. */
+export const ScanReminderRowsNarrow: Story = { render: () => <RowStates />, decorators: [narrow] }
+
 /** The Reset app dialog over Settings (56). */
 export const ResetDialog: Story = { args: { resetOpen: true } }
 
@@ -146,6 +205,11 @@ const storyStyles = StyleSheet.create({
   narrow: {
     flex: 1,
     width: 360,
+  },
+  // Taller than the list, so nothing scrolls, and lifted to the Spending group, so that Messages shows in full.
+  messages: {
+    height: 1560,
+    marginTop: -160,
   },
   // Taller than the list, so nothing scrolls, and lifted so the frame shows its last 700 dp.
   lower: {

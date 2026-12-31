@@ -9,7 +9,9 @@ import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { receiptsSettingLine } from '@/utils/receipt/receipt-words'
+import { scanReminderRow, type ScanReminderRowState } from '@/utils/reminder/scan-reminder-words'
 import {
+  Bell,
   Braces,
   FileUp,
   Goal,
@@ -39,6 +41,11 @@ export interface SettingsViewProps {
   formatsToReview?: number
   /** Whether Rose may read SMS; undefined until it is known. */
   smsAccess?: boolean
+  /**
+   * The row of Scan reminders (107, 108): what is set, and the time from formatReminderTime(). Left out, Settings has
+   * no such row.
+   */
+  scanReminders?: { state: ScanReminderRowState; time: string; onPress: () => void }
   /** How many statements were imported; undefined while they load. */
   pastImports?: number
   /** How many receipts are kept; undefined while they load. */
@@ -127,6 +134,7 @@ export function SettingsView({
   homeStripCount,
   formatsToReview,
   smsAccess,
+  scanReminders,
   pastImports,
   receiptCount,
   version,
@@ -223,6 +231,17 @@ export function SettingsView({
               ...smsRow(smsAccess),
               onPress: onSmsAccess,
             },
+            ...(scanReminders
+              ? [
+                  {
+                    testID: 'settings-scan-reminders',
+                    icon: Bell,
+                    title: 'Scan reminders',
+                    ...scanReminderRow(scanReminders.state, scanReminders.time),
+                    onPress: scanReminders.onPress,
+                  },
+                ]
+              : []),
           ]}
         />
         <Group
