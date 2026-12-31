@@ -18,7 +18,9 @@ name: The columns of rose-test-known-headings.csv are marked
     visible:
       id: 'builder-step-columns'
     timeout: 5000
-# Marked by Rose, from the template's headings and the fixed word for Date
+# Marked by Rose, all from the headings of the user's own templates: Payee, Paid out and Money in from Union Bank
+# savings, and Date from the seed's copy of HDFC savings account, which ranks before the built-in templates and the
+# fixed words
 - assertVisible: 'Date: Date. Change'
 - assertVisible: 'Payee: Description. Change'
 - assertVisible: 'Paid out: Debit · money out. Change'

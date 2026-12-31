@@ -1,7 +1,8 @@
 // For Statement templates and Past imports (#120): two templates of the user's own, one a copy of the built-in HDFC
 // savings account, and two past imports, with an SMS and a manual expense that undoing an import leaves alone.
-// statement-templates-seeded.yaml, past-imports-seeded.yaml and template-builder-known-headings.yaml run on it; the past-imports-undo and
-// statement-templates checks read the database afterwards. Every name, file and number is invented.
+// statement-templates-seeded.yaml, past-imports-seeded.yaml and template-builder-known-headings.yaml run on it; the
+// past-imports-undo and statement-templates checks read the database afterwards. Every name, file and number is
+// invented.
 import { defaultTemplates } from '@/utils/statement/default-templates'
 import { lastMonth, recent } from '../relative-date'
 import type { Seed, SeedTemplate } from '../seed-types'
