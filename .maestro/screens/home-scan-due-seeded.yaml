@@ -1,0 +1,39 @@
+# Screen test of Home when a scan is due (#291), on the `scan-due` seed: its last scan was five days before the load.
+# The banner says so, with the count as a pattern; Scan SMS on it opens the review, and back on Home it is gone. Leaving
+# Home and coming back reads no message: the banner is still there before the tap. What the scan finds depends on the
+# emulator's inbox. Jest has the rule in full (use-scan-due.spec.ts, home-screen.spec.tsx).
+#
+#   pnpm test:screens home-scan-due-seeded
+#
+# seed: scan-due changes-data
+appId: com.rosewallet.app
+name: Home says when a scan is due
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-scan-due'
+    timeout: 15000
+- assertVisible: 'Last scan was \d+ days ago, Spends in your bank messages since then aren’t counted yet\..*'
+- assertVisible:
+    id: 'home-scan-due-scan'
+    text: 'Scan SMS'
+- assertVisible:
+    id: 'home-scan-due-later'
+    text: 'Not now'
+- assertNotVisible:
+    id: 'home-sms-banner'
+- takeScreenshot: 'home-scan-due'
+
+# Opening Home again reads nothing, so it is still due.
+- runFlow: _leave-home-and-back.yaml
+- assertVisible:
+    id: 'home-scan-due'
+
+- runFlow: _scan-from-banner.yaml
+- assertNotVisible:
+    id: 'home-scan-due'
+- assertNotVisible: 'Last scan was .*'

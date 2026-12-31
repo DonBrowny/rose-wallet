@@ -1,0 +1,47 @@
+# Screen test of Home with SMS access off and a last scan five days old (#291), on the `scan-due-sms-off` seed: the SMS
+# access banner shows, and not the scan-due one, also after its own Not now. Once access is allowed the scan-due banner
+# shows; Scan SMS on it reads the inbox, and it is gone.
+#
+#   pnpm test:screens home-scan-due-sms-off
+#
+# seed: scan-due-sms-off changes-data
+appId: com.rosewallet.app
+name: Home with SMS access off and a scan due
+tags:
+  - screens
+  - seeded
+env:
+  METRO_PORT: '8081'
+---
+- runFlow: ../common/open-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-sms-banner'
+    timeout: 15000
+- assertNotVisible:
+    id: 'home-scan-due'
+- assertNotVisible: 'Last scan was .*'
+
+# Put off, the SMS access banner goes, and the scan-due one does not take its place.
+- tapOn: 'Not now'
+- assertNotVisible:
+    id: 'home-sms-banner'
+- assertNotVisible:
+    id: 'home-scan-due'
+
+# Allowed, it is due.
+- launchApp:
+    permissions:
+      sms: allow
+# As in common/restart-app.yaml: a build that was just installed has a floating button.
+- stopApp
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}&__expo_disable_onboarding=1&__expo_disable_fab=1'
+- extendedWaitUntil:
+    visible:
+      id: 'home-scan-due'
+    timeout: 120000
+- assertVisible: 'Last scan was \d+ days ago, .*'
+
+- runFlow: _scan-from-banner.yaml
+- assertNotVisible:
+    id: 'home-scan-due'
