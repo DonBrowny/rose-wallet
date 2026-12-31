@@ -9,6 +9,7 @@ import { CategoryCard } from '@/ui/molecules/category-card/category-card'
 import { DailyStrip } from '@/ui/molecules/daily-strip/daily-strip'
 import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
 import { ExpenseRow } from '@/ui/molecules/expense-row/expense-row'
+import { ScanDueBanner } from '@/ui/molecules/scan-due-banner/scan-due-banner'
 import { SectionLabel } from '@/ui/molecules/section-label/section-label'
 import { SmsAccessBanner } from '@/ui/molecules/sms-access-banner/sms-access-banner'
 import { BudgetGauge } from '@/ui/organisms/budget-gauge/budget-gauge'
@@ -51,6 +52,11 @@ export interface HomeViewProps {
   unsavedPayments?: { receipt: string; merchant: string; amount: number; isRecorded?: boolean }[]
   /** Rose has no SMS access. */
   smsOff?: boolean
+  /**
+   * A scan is due (102): the words of the count from scanAgo() ("5 days ago"), and what its two buttons do. Left out,
+   * no banner says so.
+   */
+  scanDue?: { ago: string; onScan: () => void; onLater: () => void }
   /** The getting-started card, until the user skips or closes it. */
   gettingStarted?: Omit<GettingStartedCardProps, 'testID' | 'style'>
   /** The tour's tip at the add button shows (64). */
@@ -79,7 +85,8 @@ export interface HomeViewProps {
 /**
  * Home (04-Home): the month's budget meter, the daily strip, the top categories and recent expenses. Also its
  * states: no expenses yet, no budget, over budget, loading, SMS access off and an error (23 to 28), and the
- * getting-started card with the tour's tip at the add button (62, 64, 65). More than one banner make a stack.
+ * getting-started card with the tour's tip at the add button (62, 64, 65), and a scan that is due (102 to 104). More
+ * than one banner make a stack.
  */
 export function HomeView({
   now,
@@ -90,6 +97,7 @@ export function HomeView({
   recent,
   unsavedPayments = [],
   smsOff = false,
+  scanDue,
   gettingStarted,
   tour,
   onHistory,
@@ -122,8 +130,8 @@ export function HomeView({
   }, [hasCard])
 
   // The order of the stack, the front one first. A payment that isn't in Rose comes before all: the user believes it is,
-  // and one tap closes it. SMS access comes before the budget's, which cannot be closed and would
-  // hide it for the rest of the month; the gauge says it too.
+  // and one tap closes it. SMS access, then a scan that is due, come before the budget's, which cannot be closed and
+  // would hide them for the rest of the month; the gauge says it too.
   function banners(overBy: string | undefined): StackedBanner[] {
     const stack: StackedBanner[] = unsavedPayments.map(({ receipt, merchant, amount, isRecorded }) => {
       const payment = `${formatCurrency(amount, !Number.isInteger(amount))}${merchant && ` to ${merchant}`}`
@@ -159,6 +167,22 @@ export function HomeView({
             moreNotices={moreNotices}
             onAllow={onAllowSms}
             onDismiss={onDismissSms}
+          />
+        ),
+      })
+    }
+    // After SMS access, which has to be allowed before a scan can read anything.
+    if (scanDue) {
+      stack.push({
+        key: 'scan-due',
+        tone: 'info',
+        draw: (moreNotices) => (
+          <ScanDueBanner
+            testID='home-scan-due'
+            ago={scanDue.ago}
+            onScan={scanDue.onScan}
+            onLater={scanDue.onLater}
+            moreNotices={moreNotices}
           />
         ),
       })
