@@ -14,5 +14,13 @@
     <receiver
       android:name="expo.modules.rosereminders.ReminderReceiver"
       android:exported="false" />
+    <!-- What a tap on a reminder opens: it notes the tap and opens Rose. Only the notification's own intent reaches it. -->
+    <activity
+      android:name="expo.modules.rosereminders.ReminderTapActivity"
+      android:exported="false"
+      android:excludeFromRecents="true"
+      android:noHistory="true"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.NoDisplay" />
   </application>
 </manifest>

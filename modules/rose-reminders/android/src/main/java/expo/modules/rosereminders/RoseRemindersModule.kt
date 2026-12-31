@@ -80,11 +80,7 @@ class RoseRemindersModule : Module() {
     AsyncFunction("clear") { Reminders.clear(context) }
 
     // Once: whether Rose was opened by a tap on its own reminder, since this was last asked.
-    AsyncFunction("openedByReminder") {
-      val opened = Reminders.takeOpenedByReminder(context, listOf(Openings.last, appContext.currentActivity?.intent))
-      if (opened) Openings.forget()
-      opened
-    }
+    AsyncFunction("openedByReminder") { Reminders.takeOpenedByReminder() }
 
     // Android's own time picker, in 12 or 24 hours as the phone is set, and in the app's theme (Appearance, which
     // ThemeRoot sets, gives the activity its night mode). Resolves to the time, or to null when it is closed.

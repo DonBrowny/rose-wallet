@@ -40,6 +40,15 @@ it('has one receiver, which no other app can reach', () => {
   expect(receivers[0]).not.toContain('<intent-filter')
 })
 
+it('has one window, the tap’s, which no other app can open', () => {
+  const activities = manifest.match(/<activity[\s\S]*?\/>/g) ?? []
+
+  expect(activities).toHaveLength(1)
+  expect(activities[0]).toContain('ReminderTapActivity')
+  expect(activities[0]).toContain('android:exported="false"')
+  expect(activities[0]).not.toContain('<intent-filter')
+})
+
 it('asks Android for no exact alarm in the code either', () => {
   expect(code).not.toMatch(/setExact|setAlarmClock|canScheduleExactAlarms/)
   expect(code).toContain('setAndAllowWhileIdle')

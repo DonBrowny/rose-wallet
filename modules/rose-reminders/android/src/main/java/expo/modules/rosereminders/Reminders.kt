@@ -122,17 +122,28 @@ internal object Reminders {
     }
   }
 
+  /** Whether a tap on Rose's reminder opened Rose since this was last asked. In memory: a new process has no tap. */
+  @Volatile private var isTapped = false
+
   /**
-   * Whether one of these intents opened Rose from the reminder in the shade. Said once: the token is forgotten. Nobody
-   * else has it, so neither a link nor another app's intent with the same extras can make this true.
+   * A tap on the reminder in the shade (ReminderTapActivity). It counts when it carries the token of that reminder,
+   * which is then forgotten: a reminder opens Rose "by its reminder" once.
    */
-  fun takeOpenedByReminder(context: Context, intents: List<Intent?>): Boolean =
+  fun noteTap(context: Context, token: String?) {
     synchronized(lock) {
-      val plan = PlanFile.read(context) ?: return false
-      val shown = plan.shownToken ?: return false
-      val isOurs = intents.any { it?.action == ACTION_OPEN && it.getStringExtra(EXTRA_TOKEN) == shown }
-      if (isOurs) PlanFile.write(context, plan.copy(shownToken = null))
-      isOurs
+      val plan = PlanFile.read(context) ?: return
+      if (token == null || plan.shownToken != token) return
+      PlanFile.write(context, plan.copy(shownToken = null))
+      isTapped = true
+    }
+  }
+
+  /** Once: whether Rose's own reminder opened Rose since this was last asked. Nothing another app sends makes it so. */
+  fun takeOpenedByReminder(): Boolean =
+    synchronized(lock) {
+      val was = isTapped
+      isTapped = false
+      was
     }
 
   fun makeChannel(context: Context) {
@@ -145,11 +156,8 @@ internal object Reminders {
   }
 
   private fun notification(context: Context, reminder: PlannedReminder, color: String): Notification {
-    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-    // Its own action, so Android hands it to the open app (onNewIntent) and does not only bring Rose to the front.
-    val open = Intent(ACTION_OPEN)
-      .setComponent(launch?.component)
-      .setPackage(context.packageName)
+    val open = Intent(context, ReminderTapActivity::class.java)
+      .setAction(ACTION_OPEN)
       .putExtra(EXTRA_TOKEN, reminder.token)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val tap = PendingIntent.getActivity(
