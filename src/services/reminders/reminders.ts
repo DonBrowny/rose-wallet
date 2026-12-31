@@ -35,10 +35,10 @@ export function canRemind(): boolean {
   return nativeReminders()?.isAvailable() ?? false
 }
 
-/** Whether Rose may notify now. A build that can't remind is blocked. */
+/** Whether Rose may notify now. A build that can't remind is blocked, also before Android 13, where none asks. */
 export async function notificationState(): Promise<NotificationState> {
   const reminders = nativeReminders()
-  return reminders ? toState(await reminders.state()) : 'blocked'
+  return reminders?.isAvailable() ? toState(await reminders.state()) : 'blocked'
 }
 
 /**
@@ -47,7 +47,7 @@ export async function notificationState(): Promise<NotificationState> {
  */
 export async function askToNotify(): Promise<NotificationState> {
   const reminders = nativeReminders()
-  return reminders ? toState(await reminders.ask()) : 'blocked'
+  return reminders?.isAvailable() ? toState(await reminders.ask()) : 'blocked'
 }
 
 /** Opens Android's settings of Rose's notifications. Does nothing in a build without the module. */

@@ -109,6 +109,16 @@ describe('planning', () => {
     expect(await plannedReminders()).toEqual([reminder(5)])
   })
 
+  it('is blocked in a build that does not declare the permission, also where Android would say allowed', async () => {
+    // Before Android 13 an app needs no permission to notify, so Android alone would say "allowed" in a store build.
+    fakePhone.isAvailable = false
+    fakePhone.state = 'allowed'
+
+    expect(await notificationState()).toBe('blocked')
+    expect(await askToNotify()).toBe('blocked')
+    expect(fakeReminders.ask).not.toHaveBeenCalled()
+  })
+
   it('plans nothing in a build that does not declare the permission, as a store build until #295', async () => {
     fakePhone.isAvailable = false
 
