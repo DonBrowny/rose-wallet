@@ -21,6 +21,9 @@ private const val TAG = "RoseShare"
 private const val FOLDER = "shared-images"
 private const val MAX_BYTES = 20L * 1024 * 1024
 
+/** A file of no known type. BHIM most likely shares its image as one (app.plugin.js). */
+private const val UNTYPED = "application/octet-stream"
+
 /**
  * One share: the image another app gave, copied into Rose's own files. The right to read the original can end before
  * Rose has read it, so the copy is made as soon as the share arrives. Not in the cache, which Android empties when the
@@ -105,12 +108,17 @@ internal class SharedImage(private val context: Context, intent: Intent) {
   }
 }
 
+/** What the sender calls it, and no more than that: whether it is an image, `isImage()` finds out from the copy. */
+private fun canBeImage(type: String?) = type?.startsWith("image/") == true || type == UNTYPED
+
 /**
  * Only a `content://` image that the sender may read itself. Rose reads a `file://` address with its own rights, and an
  * address of some providers too: a sender could name an image there that it may not open.
+ *
+ * Nothing else of the share is read: a text beside the image, as BHIM's promotion, is not about the payment.
  */
 private fun sharedImageUri(context: Context, intent: Intent): Uri? {
-  if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("image/") != true) return null
+  if (intent.action != Intent.ACTION_SEND || !canBeImage(intent.type)) return null
   val uri = try {
     IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
   } catch (e: RuntimeException) {

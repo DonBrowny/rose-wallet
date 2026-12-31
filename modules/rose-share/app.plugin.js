@@ -4,6 +4,13 @@ const { AndroidConfig, withAndroidManifest, withDangerousMod, XML } = require('e
 const ACTIVITY = 'expo.modules.roseshare.ShareActivity'
 
 /**
+ * What Rose is offered for. With `image/*` alone Rose is not in BHIM's drawer: it most likely shares its PNG as
+ * a file of no known type (#242). Android can't look into a file, so Rose is also offered for one of that type that is
+ * no image, and SharedImage.kt, which takes the same types, refuses it.
+ */
+const MIME_TYPES = ['image/*', 'application/octet-stream']
+
+/**
  * One image, from any app. Its label and icon in the share drawer are the app's own, because it names none.
  *
  * - Its own task (`singleTask` with no affinity): Rose's main screen stays where it is, and a second share comes to
@@ -28,7 +35,7 @@ const shareActivity = {
     {
       action: [{ $: { 'android:name': 'android.intent.action.SEND' } }],
       category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
-      data: [{ $: { 'android:mimeType': 'image/*' } }],
+      data: MIME_TYPES.map((type) => ({ $: { 'android:mimeType': type } })),
     },
   ],
 }

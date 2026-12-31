@@ -7,7 +7,7 @@ const STATE: ShareState = {
   front: 'com.rosewallet.app',
   isSeenBehind: true,
   recents: ['MainActivity'],
-  offeredFor: ['image'],
+  offeredFor: ['image', 'untyped'],
   pendingMigrations: 0,
 }
 
