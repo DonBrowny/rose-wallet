@@ -46,12 +46,24 @@ export const Narrow: Story = {
     <StoryScroll>
       <StorySection title='280 dp: side by side'>
         <View style={{ width: 280 }}>
-          <Notice {...args} />
+          <Notice
+            {...args}
+            actions={[
+              { label: 'Scan SMS', onPress: noop, testID: 'notice-wide-scan' },
+              { label: 'Not now', onPress: noop, testID: 'notice-wide-later' },
+            ]}
+          />
         </View>
       </StorySection>
       <StorySection title='200 dp: under each other'>
         <View style={{ width: 200 }}>
-          <Notice {...args} />
+          <Notice
+            {...args}
+            actions={[
+              { label: 'Scan SMS', onPress: noop, testID: 'notice-narrow-scan' },
+              { label: 'Not now', onPress: noop, testID: 'notice-narrow-later' },
+            ]}
+          />
         </View>
       </StorySection>
     </StoryScroll>

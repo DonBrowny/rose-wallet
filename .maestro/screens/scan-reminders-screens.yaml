@@ -140,17 +140,13 @@ tags:
       STORY: molecules-notice--narrow
       THEME: light
 - assertVisible:
-    text: 'Not now'
-    index: 0
+    id: 'notice-wide-later'
     rightOf:
-      text: 'Scan SMS'
-      index: 0
+      id: 'notice-wide-scan'
 - assertVisible:
-    text: 'Not now'
-    index: 1
+    id: 'notice-narrow-later'
     below:
-      text: 'Scan SMS'
-      index: 1
+      id: 'notice-narrow-scan'
 
 # Settings: the third row under Messages.
 - runFlow:

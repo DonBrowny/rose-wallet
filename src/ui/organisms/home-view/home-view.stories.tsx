@@ -217,10 +217,19 @@ export const TourAddNarrow: Story = { args: TourAdd.args, decorators: narrow }
 
 export const OverBudgetSmsOffNarrow: Story = { args: OverBudgetSmsOff.args, decorators: narrow }
 
+/** At most 360 dp wide: as narrow, and on a phone that is narrower still it fits the screen. */
+const upTo360: Story['decorators'] = [
+  (Story) => (
+    <View style={{ flex: 1, maxWidth: 360 }}>
+      <Story />
+    </View>
+  ),
+]
+
 /** 104: the longest count, on a phone 360 dp wide: the title wraps, and nothing is shortened. */
 export const ScanDueNarrow: Story = {
   args: { ...ScanDue.args, scanDue: { ...SCAN_DUE, ago: 'over a year ago' } },
-  decorators: narrow,
+  decorators: upTo360,
 }
 
 /** The card keeps its place under the banners. */

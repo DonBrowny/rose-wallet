@@ -83,6 +83,13 @@ const narrow: Decorator = (Story) => (
   </View>
 )
 
+/** At most 360 dp wide: as narrow, and on a phone that is narrower still it fits the screen. */
+const upTo360: Decorator = (Story) => (
+  <View style={storyStyles.upTo360}>
+    <Story />
+  </View>
+)
+
 /** The whole list laid out at once, and the frame showing its end: Help, Privacy and the Danger zone. */
 const lowerHalf: Decorator = (Story) => (
   <View style={storyStyles.lower}>
@@ -192,7 +199,7 @@ function RowStates() {
 export const ScanReminderRows: Story = { render: () => <RowStates /> }
 
 /** 109: the same, 360 dp wide: the second line wraps beside the badge. */
-export const ScanReminderRowsNarrow: Story = { render: () => <RowStates />, decorators: [narrow] }
+export const ScanReminderRowsNarrow: Story = { render: () => <RowStates />, decorators: [upTo360] }
 
 /** The Reset app dialog over Settings (56). */
 export const ResetDialog: Story = { args: { resetOpen: true } }
@@ -205,6 +212,10 @@ const storyStyles = StyleSheet.create({
   narrow: {
     flex: 1,
     width: 360,
+  },
+  upTo360: {
+    flex: 1,
+    maxWidth: 360,
   },
   // Taller than the list, so nothing scrolls, and lifted to the Spending group, so that Messages shows in full.
   messages: {

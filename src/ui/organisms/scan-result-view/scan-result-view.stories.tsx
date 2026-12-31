@@ -92,5 +92,11 @@ export const Narrow: Story = {
 /** The line with the longest count, 360 dp wide. */
 export const OffersRemindersNarrow: Story = {
   args: { ...Narrow.args, remindersOffer: { ago: 'over a year ago', onTurnOn: noop } },
-  decorators: Narrow.decorators,
+  decorators: [
+    (Story) => (
+      <View style={{ flex: 1, maxWidth: 360 }}>
+        <Story />
+      </View>
+    ),
+  ],
 }

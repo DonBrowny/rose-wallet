@@ -26,10 +26,12 @@ tags:
     element:
       id: 'scan-reminders-time'
     direction: DOWN
+    centerElement: true
 - scrollUntilVisible:
     element:
       id: 'scan-reminders-promise'
     direction: DOWN
+    centerElement: true
 - assertVisible:
     id: 'scan-reminders-when-every-day'
     checked: true
@@ -45,6 +47,7 @@ tags:
     element:
       id: 'home-scan-due-later'
     direction: DOWN
+    centerElement: true
 - assertVisible: 'Last scan was over a year ago'
 - assertVisible:
     id: 'home-scan-due-scan'
@@ -59,6 +62,7 @@ tags:
 - scrollUntilVisible:
     element: 'Last scan was over a year ago'
     direction: DOWN
+    centerElement: true
 - takeScreenshot: 'scan-reminders-large-text-counts'
 
 # 109: the five states of the row in Settings. The second line wraps beside the badge.
@@ -73,6 +77,7 @@ tags:
     element:
       id: 'scan-reminders-row-paused'
     direction: DOWN
+    centerElement: true
 - assertVisible: 'Paused'
 - takeScreenshot: 'scan-reminders-large-text-rows'
 

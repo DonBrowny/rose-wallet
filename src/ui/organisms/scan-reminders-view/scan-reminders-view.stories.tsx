@@ -45,7 +45,7 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A phone 360 dp wide. */
+/** A phone 360 dp wide; on one narrower still it fits the screen. */
 const narrow: Decorator = (Story) => (
   <View style={storyStyles.narrow}>
     <Story />
@@ -114,6 +114,6 @@ const storyStyles = StyleSheet.create({
   },
   narrow: {
     flex: 1,
-    width: 360,
+    maxWidth: 360,
   },
 })
