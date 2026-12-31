@@ -1,0 +1,74 @@
+# Visual test of the Scan reminders row of Settings (#290, 107 to 109): in the list, and in each of its five states at
+# 412 and 360 dp, against their baselines. The rest of Settings is in settings-view.yaml.
+#
+#   pnpm test:visual settings-scan-reminders           compare
+#   pnpm test:visual:update settings-scan-reminders    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Settings looks with Scan reminders
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--scan-reminders in light
+    env:
+      STORY: organisms-settingsview--scan-reminders
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--scan-reminders in dark
+    env:
+      STORY: organisms-settingsview--scan-reminders
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--scan-reminders in extraDark
+    env:
+      STORY: organisms-settingsview--scan-reminders
+      THEME: extraDark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--scan-reminder-rows in light
+    env:
+      STORY: organisms-settingsview--scan-reminder-rows
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--scan-reminder-rows in dark
+    env:
+      STORY: organisms-settingsview--scan-reminder-rows
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--scan-reminder-rows in extraDark
+    env:
+      STORY: organisms-settingsview--scan-reminder-rows
+      THEME: extraDark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--scan-reminder-rows-narrow in light
+    env:
+      STORY: organisms-settingsview--scan-reminder-rows-narrow
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--scan-reminder-rows-narrow in dark
+    env:
+      STORY: organisms-settingsview--scan-reminder-rows-narrow
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--scan-reminder-rows-narrow in extraDark
+    env:
+      STORY: organisms-settingsview--scan-reminder-rows-narrow
+      THEME: extraDark
+      CROP: settings-frame
