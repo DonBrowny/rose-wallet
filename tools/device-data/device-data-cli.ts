@@ -19,6 +19,8 @@ export function seedSettingsUrl(settings: SeedSettings): string {
     'formatsScanned=0',
     // Nor does a share that a flow left unanswered.
     'shared=0',
+    // Nor does the last scan of an earlier run, which can make Home say that a scan is due.
+    `lastScan=${settings.lastScanDaysAgo === null ? 'none' : (settings.lastScanDaysAgo ?? 0)}`,
     `budget=${settings.monthlyBudget ?? 'none'}`,
     // Whatever theme an earlier flow chose, or left behind when it failed.
     'theme=light',

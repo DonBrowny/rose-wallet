@@ -9,7 +9,15 @@ import { Text } from 'react-native'
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const seedSettings: typeof import('@/dev/seed-settings') | null = __DEV__ ? require('@/dev/seed-settings') : null
 
-type Params = { onboarding?: string; gettingStarted?: string; formatsScanned?: string; budget?: string; theme?: string }
+type Params = {
+  onboarding?: string
+  gettingStarted?: string
+  formatsScanned?: string
+  shared?: string
+  lastScan?: string
+  budget?: string
+  theme?: string
+}
 
 /** Saves the settings the link asks for. Saving them twice (Strict Mode) does no harm. */
 function save(params: Params): { done: boolean; error?: string } {

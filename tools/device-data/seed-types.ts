@@ -74,6 +74,12 @@ export interface SeedSettings {
   gettingStartedSeen: boolean
   /** null removes the saved budget: Home then asks for one (the budget prompt). */
   monthlyBudget: number | null
+  /**
+   * The last scan that read the inbox, in whole days before the load (Home's "Last scan was 5 days ago" from 3). null:
+   * never scanned. Default 0, a scan at load time: no banner, and the next scan reads from three days back, whatever an
+   * earlier run left.
+   */
+  lastScanDaysAgo?: number | null
 }
 
 export interface SeedData {
