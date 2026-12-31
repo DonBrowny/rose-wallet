@@ -17,7 +17,8 @@ tags:
     visible:
       id: 'home-scan-due'
     timeout: 15000
-- assertVisible: 'Last scan was \d+ days ago, Spends in your bank messages since then aren’t counted yet\..*'
+- assertVisible: 'Last scan was \d+ days ago'
+- assertVisible: 'Spends in your bank messages since then aren’t counted yet.'
 - assertVisible:
     id: 'home-scan-due-scan'
     text: 'Scan SMS'

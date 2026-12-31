@@ -10,8 +10,6 @@ name: Not now on the scan-due banner
 tags:
   - screens
   - seeded
-env:
-  METRO_PORT: '8081'
 ---
 - runFlow: ../common/open-home.yaml
 - extendedWaitUntil:
