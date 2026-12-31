@@ -5,8 +5,7 @@
 #
 # It needs a dev build made since #292.
 #
-# seed: empty changes-data
-# device: notify=allowed
+# seed: empty
 appId: com.rosewallet.app
 name: A reminder in the shade, and a second in its place
 tags:
@@ -15,6 +14,7 @@ tags:
 ---
 - runFlow: ../common/open-home.yaml
 - runFlow: _open-reminders.yaml
+- runFlow: _allow-notifications.yaml
 - runFlow:
     file: _reminders-do.yaml
     env: { DO: clear, TOLD: 'Cleared' }

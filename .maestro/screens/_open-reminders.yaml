@@ -5,8 +5,8 @@ env:
   IN: '5'
 ---
 - openLink: 'rosewallet://dev/reminders?in=${IN}'
+# The label, and not only the button: a link to the screen that is open already gives it the new seconds a moment later.
 - extendedWaitUntil:
-    visible:
-      id: 'reminders-plan-one'
+    visible: 'Plan one in ${IN} s'
     timeout: 30000
 - assertVisible: 'This build can remind'

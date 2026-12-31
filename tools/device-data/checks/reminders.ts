@@ -27,10 +27,11 @@ export interface ShadeNotification {
 
 /** Rose's notifications on the channel of scan reminders, in the shade now. Not the ones that were there before. */
 export function remindersInShade(dump = ''): ShadeNotification[] {
-  const [, list = ''] = dump.split(/^\s*Notification List:\s*$/m)
-  // The list ends where the next part of the dump starts, at a line with less indent than its records.
+  // Android leaves the list out when the shade is empty. It ends where the next part of the dump starts, at a line with
+  // less indent than its records.
+  const [, list = ''] = dump.split(/^ *Notification List:$/m)
   const records = list
-    .split(/^(?=\s{0,4}\S)(?!\s*NotificationRecord)/m)[0]
+    .split(/^ {0,3}\S/m)[0]
     .split('NotificationRecord(')
     .slice(1)
   return records

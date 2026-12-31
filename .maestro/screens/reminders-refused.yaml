@@ -1,5 +1,5 @@
 # Scan reminders (#292): the user says "Don't allow". Android asks once more, and after a second "Don't allow" it asks
-# no more: the state is "blocked", Ask shows no question, and a planned reminder never shows.
+# no more (its second question has a button of another id): the state is "blocked", Ask shows no question, and a planned reminder never shows.
 #
 #   pnpm test:screens reminders-refused
 #
@@ -17,8 +17,7 @@ tags:
 - runFlow: _open-reminders.yaml
 - tapOn:
     id: 'reminders-ask'
-- tapOn:
-    id: 'com.android.permissioncontroller:id/permission_deny_button'
+- tapOn: 'Don.t allow'
 - extendedWaitUntil:
     visible:
       id: 'reminders-told'
@@ -26,8 +25,7 @@ tags:
     timeout: 10000
 - tapOn:
     id: 'reminders-ask'
-- tapOn:
-    id: 'com.android.permissioncontroller:id/permission_deny_button'
+- tapOn: 'Don.t allow'
 - extendedWaitUntil:
     visible:
       id: 'reminders-told'
@@ -36,6 +34,5 @@ tags:
 - runFlow:
     file: _reminders-do.yaml
     env: { DO: ask, TOLD: 'State: blocked' }
-- assertNotVisible:
-    id: 'com.android.permissioncontroller:id/permission_deny_button'
+- assertNotVisible: 'Don.t allow'
 - runFlow: _nothing-shows.yaml
