@@ -24,4 +24,9 @@ export const styles = StyleSheet.create((theme, rt) => ({
   totalText: {
     flexShrink: 1,
   },
+  // 14 under the total and 6 over the list, as 119 draws it.
+  offer: {
+    marginTop: 14,
+    marginBottom: 6,
+  },
 }))
