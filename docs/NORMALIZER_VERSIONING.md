@@ -1,6 +1,9 @@
 # Normalizer Versioning & Pattern Recompute
 
-**Status:** not implemented — this document is the implementation spec.
+**Status:** built. The recompute is the app migration `normalizer-recompute`
+(`src/services/migrations/normalizer-recompute-migration.ts`), and inserts stamp the version. The
+v2 → v3 bump (#273, banking words protect a name only as whole words) is the first that ships
+with it.
 **Prerequisite reading:** none beyond the file pointers below; this doc is self-contained.
 
 ## Problem
@@ -9,7 +12,7 @@
 **identity** of every pattern:
 
 - `src/utils/pattern/normalize-sms-template.ts` — the normalizer and the exported
-  `NORMALIZER_VERSION` constant (currently `2`; nothing reads it yet).
+  `NORMALIZER_VERSION` constant (currently `3`).
 - `src/services/database/patterns-repository.ts` → `insertNewPatterns()` — a pattern
   row's `name` is `murmurHash32(groupingTemplate)`. A row whose `name` exists already is kept as it is.
 - `src/utils/mmkv/pattern-samples.ts` — review samples are stored in MMKV **keyed by that
@@ -96,7 +99,11 @@ For this guard to hold, **every swept row must end the sweep stamped** — inclu
 rows the routine chooses not to recompute (see step 2). A row left unstamped would
 re-trigger the sweep on every launch forever.
 
-Algorithm, inside one transaction, for each row with `normalizerVersion < NORMALIZER_VERSION`:
+Algorithm, for each row with `normalizerVersion < NORMALIZER_VERSION`, one transaction per
+row whose writes are all made before its first await (Expo's driver commits a transaction
+once its callback returns, so that is what keeps a merge whole when the app is killed).
+Samples for `newName` are written before it and old keys deleted after it, so a sweep cut
+short anywhere ends the same when the next start runs it again:
 
 1. **Load source bodies**: MMKV samples via `getPatternSamplesByName(row.name)` — each
    sample carries the original SMS `body`.
@@ -114,16 +121,23 @@ Algorithm, inside one transaction, for each row with `normalizerVersion < NORMAL
    majority string (samples of one pattern should agree; if they tie, take the first).
 4. `newName = murmurHash32(newTemplate)`.
 5. **No collision** (no other row named `newName`): update the row's `name`,
-   `groupingPattern`, `normalizerVersion`, `updatedAt`; move MMKV samples from the old key
-   to `newName` (write new key, delete old).
+   `groupingPattern`, `normalizerVersion`; move MMKV samples from the old key to `newName`
+   (write new key, delete old). `updatedAt` stays: it says when the user reviewed the format
+   (`countReviewedFormats()` counts by it), and the recompute is no review.
 6. **Collision** (another row already has `newName` — two old formats now normalize
    identically): merge into the surviving row:
-   - Status: if statuses differ, keep the row with the **latest `updatedAt`** (most recent
-     user decision wins — matters when approved and rejected collide); log the conflict.
-   - `usageCount`: sum. `createdAt`: earliest.
-   - MMKV samples: deduped by `smsId`, unioned, capped at 3 (`SAMPLES_PER_PATTERN` in
-     `src/types/constants.ts` — shared with `pattern-discovery-service.ts`, not
-     redeclared), keyed under `newName`; delete both old keys.
+   - The winner (`winningFormat()`, #273): a format the user decided about (approved or
+     rejected) beats one that needs review, whichever is newer: a draft found in December
+     never takes "in use" away from a format approved in October. Between two of a kind,
+     the **latest `updatedAt`** wins (the most recent decision), and on a tie the row that
+     holds `newName` already. Log the merge.
+   - The status goes with its template: `status`, `extractionPattern`, `type`, `isActive`,
+     `sender` and `updatedAt` are the winner's, so a draft's template never comes into use
+     without an approval.
+   - `usageCount`: sum. `createdAt`: earliest. `lastUsedAt`: latest.
+   - MMKV samples: the winner's, capped at 3 (`SAMPLES_PER_PATTERN` in
+     `src/types/constants.ts`), keyed under `newName`; the loser's key is deleted. Only a
+     winner without samples takes the loser's, so that it can still be reviewed.
    - `patternSmsGroup` rows (check the FK — it references pattern **id**, so renames are
      free; merges must repoint the losing pattern's rows to the surviving id, then dedupe).
    - Delete the losing row.
@@ -171,10 +185,13 @@ Cases:
 
 1. Stale row + samples → renamed, restamped, MMKV re-keyed; a subsequent discovery run
    finds the same row and leaves it as it is (no duplicate).
-2. Two stale rows whose samples now normalize identically → merged; latest-`updatedAt`
-   status survives; usage summed; one MMKV key with ≤ 3 samples; losing row's
+2. Two stale rows whose samples now normalize identically → merged; the winner's status,
+   template, samples and `updatedAt` survive; usage summed; losing row's
    `patternSmsGroup` rows repointed to the survivor and deduped.
-3. Approved-vs-rejected collision → latest decision wins, warning logged.
+3. Approved-vs-rejected collision → latest decision wins, warning logged. A decision with a
+   newer draft → the decision wins, with its own template (#273), in either order of the
+   rows. A sweep cut short at any row (the database refuses a write, or MMKV does) and run
+   again ends as an uncut one did.
 4. Stale `needs-review` row without samples → deleted (with its `patternSmsGroup` rows);
    approved row without samples → data untouched, **stamped current**, warning logged.
 5. **First-run sweep (the stamping-gap case from §2):** a row whose `groupingPattern` is
@@ -204,10 +221,10 @@ Cases:
 - [ ] `Migration.shouldRun` widened to `boolean | Promise<boolean>`; runner awaits checks
       sequentially; existing sync migration unchanged.
 - [ ] Startup recompute runs only when stale rows exist; idempotent (every swept row ends
-      stamped, including sample-less approved/rejected rows); single transaction.
+      stamped, including sample-less approved/rejected rows); one transaction per row.
 - [ ] Renames preserve MMKV samples and `patternSmsGroup` links; merges repoint and dedupe
       the losing row's links; deletes remove them.
-- [ ] Collisions merge with latest-decision-wins status policy, logged.
+- [ ] Collisions merge: a decision beats a draft, then the latest decision wins, with its template and samples; logged.
 - [ ] First-run sweep behavior (whole table at default `1`) covered by an explicit test.
 - [ ] All tests above pass; `pnpm test`, `pnpm type-check`, `pnpm lint` clean.
 - [ ] A future `NORMALIZER_VERSION` bump requires **no data clearing** — verify by bumping
