@@ -3,7 +3,7 @@
 #
 #   pnpm test:screens restart-plans-reminders     then  pnpm device:data check reminders-planned
 #   adb reboot, and once the phone has started:
-#   pnpm device:data check reminders-none          then  pnpm test:screens restart-forgets-reminders
+#   pnpm device:data check reminders-none (the proof)  then  pnpm test:screens restart-forgets-reminders
 #
 # It needs a dev build made since #292.
 #

@@ -1,5 +1,7 @@
-# Scan reminders (#292): after restart-plans-reminders.yaml and a restart of the phone, Rose has nothing planned (the
-# steps are in that flow).
+# Scan reminders (#292): after restart-plans-reminders.yaml and a restart of the phone, Rose's own list says nothing is
+# planned (the steps are in that flow). This flow alone proves nothing about the restart: loading its seed force-stops
+# the app, which drops Rose's alarms by itself. The proof is `pnpm device:data check reminders-none` right after
+# `adb reboot`, before any flow runs; this one shows that the list then agrees with Android.
 #
 # It needs a dev build made since #292.
 #
