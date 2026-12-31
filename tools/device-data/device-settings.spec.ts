@@ -322,3 +322,55 @@ it('ends the app behind another one, with nothing to put back', () => {
   expect(shell.mock.calls).toEqual([['echo running'], ['am kill com.rosewallet.app'], ['true']])
   expect(() => parseDeviceSettings('app=running')).toThrow('Unknown device setting')
 })
+
+describe('the notify setting', () => {
+  const READ = "dumpsys package com.rosewallet.app | grep -m1 'android.permission.POST_NOTIFICATIONS: granted='"
+
+  it.each([
+    ['android.permission.POST_NOTIFICATIONS: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED]', 'allowed'],
+    ['android.permission.POST_NOTIFICATIONS: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED]', 'ask'],
+    ['android.permission.POST_NOTIFICATIONS: granted=false, flags=[ USER_SET|USER_FIXED]', 'blocked'],
+  ])('knows whether Rose may notify: %s', (answer, notify) => {
+    expect(readDeviceSettings(phone({ [READ]: answer }), ['notify'])).toEqual({ notify })
+  })
+
+  it('stops when the build has no notification permission, as one made before #292', () => {
+    expect(() => readDeviceSettings(phone(), ['notify'])).toThrow("Could not read the device's notify setting")
+  })
+
+  it('grants it, makes Android ask again, and blocks it', () => {
+    const shell = phone()
+    writeDeviceSettings(shell, { notify: 'allowed' })
+    writeDeviceSettings(shell, { notify: 'ask' })
+    writeDeviceSettings(shell, { notify: 'blocked' })
+
+    expect(shell.mock.calls).toEqual([
+      ['pm grant com.rosewallet.app android.permission.POST_NOTIFICATIONS'],
+      [
+        'pm revoke com.rosewallet.app android.permission.POST_NOTIFICATIONS; pm clear-permission-flags com.rosewallet.app android.permission.POST_NOTIFICATIONS user-set user-fixed && run-as com.rosewallet.app rm -f shared_prefs/rose-reminders.xml',
+      ],
+      [
+        'pm revoke com.rosewallet.app android.permission.POST_NOTIFICATIONS; pm set-permission-flags com.rosewallet.app android.permission.POST_NOTIFICATIONS user-set user-fixed',
+      ],
+    ])
+  })
+
+  it('is made before the seed is loaded: taking the permission away ends the app', () => {
+    expect(settingsForStage({ notify: 'ask' }, 'before-seed')).toEqual({ notify: 'ask' })
+  })
+})
+
+describe('the clock setting', () => {
+  it('sets 24 hours, and puts back the language’s own', () => {
+    const shell = phone({ 'settings get system time_12_24': 'null\n' })
+    const before = readDeviceSettings(shell, ['clock'])
+    writeDeviceSettings(shell, { clock: '24' })
+    writeDeviceSettings(shell, before)
+
+    expect(before).toEqual({ clock: 'null' })
+    expect(shell.mock.calls.slice(1)).toEqual([
+      ['settings put system time_12_24 24'],
+      ['settings delete system time_12_24'],
+    ])
+  })
+})
