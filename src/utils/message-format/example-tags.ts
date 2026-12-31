@@ -1,4 +1,5 @@
 import { parseAmount } from '@/utils/pattern/parse-amount'
+import { flatName } from '@/utils/pattern/same-name'
 
 /** What the user tags in an example message. */
 export type TagField = 'amount' | 'merchant'
@@ -113,12 +114,13 @@ export function tapWord(tags: ExampleTags, field: TagField, index: number): Exam
 export function prefillTags(body: string, words: readonly MessageWord[], values: TagValues): ExampleTags {
   const amountAt = words.findIndex(({ text }) => values.amount !== undefined && wordAmount(text) === values.amount)
   const amount = amountAt < 0 ? undefined : amountAt
-  const wanted = values.merchant?.trim().toLowerCase()
+  // A name read as "DEMO CAFE" tags "DEMO  CAFE": the spaces between its words don't count.
+  const wanted = flatName(values.merchant ?? '')
   if (!wanted || wanted === 'unknown') return { amount }
 
   for (let from = 0; from < words.length; from++) {
     for (let to = from; to < words.length && !isInRange(amountAt, { from, to }); to++) {
-      const text = merchantText(body, words, { from, to }).toLowerCase()
+      const text = flatName(merchantText(body, words, { from, to }))
       if (text === wanted) return { amount, merchant: { from, to } }
       if (text.length > wanted.length) break
     }
