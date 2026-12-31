@@ -1,0 +1,34 @@
+# On the builder's header row step with rose-test-known-headings.csv: picks its header row and checks, on the columns
+# step, that Rose marked every column from the headings the statements seed's template knows (#286).
+appId: com.rosewallet.app
+name: The columns of rose-test-known-headings.csv are marked
+---
+- extendedWaitUntil:
+    visible:
+      id: 'builder-step-header'
+    timeout: 20000
+- assertVisible: '5 columns'
+- tapOn: 'Payee'
+- assertVisible:
+    id: 'builder-grid-row-3'
+    selected: true
+- tapOn:
+    id: 'builder-next'
+- extendedWaitUntil:
+    visible:
+      id: 'builder-step-columns'
+    timeout: 5000
+# Marked by Rose, from the template's headings and the fixed word for Date
+- assertVisible: 'Date: Date. Change'
+- assertVisible: 'Payee: Description. Change'
+- assertVisible: 'Paid out: Debit · money out. Change'
+- assertVisible: 'Money in: Credit · money in. Change'
+- assertVisible: 'Detected'
+- assertVisible: 'Date, done, Date'
+- assertVisible: 'Description, done, Payee'
+- assertVisible: 'Money in and out, done, Paid out · Money in'
+- assertNotVisible:
+    id: 'builder-problem'
+- assertVisible:
+    id: 'builder-next'
+    enabled: true
