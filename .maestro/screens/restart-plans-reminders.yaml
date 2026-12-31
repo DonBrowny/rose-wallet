@@ -1,0 +1,27 @@
+# Scan reminders (#292): two reminders planned an hour ahead, before a restart of the phone. Not among the flows
+# reminders-*, because they stay planned until the phone restarts:
+#
+#   pnpm test:screens restart-plans-reminders     then  pnpm device:data check reminders-planned
+#   adb reboot, and once the phone has started:
+#   pnpm device:data check reminders-none          then  pnpm test:screens restart-forgets-reminders
+#
+# It needs a dev build made since #292.
+#
+# seed: empty changes-data
+# device: notify=allowed
+appId: com.rosewallet.app
+name: Two reminders planned an hour ahead
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '3600' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: plan-two, TOLD: 'Planned 2' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: list, TOLD: 'Planned: Test reminder one, Test reminder two' }

@@ -1,0 +1,17 @@
+# Scan reminders (#292): after restart-plans-reminders.yaml and a restart of the phone, Rose has nothing planned (the
+# steps are in that flow).
+#
+# It needs a dev build made since #292.
+#
+# seed: empty
+appId: com.rosewallet.app
+name: Nothing planned after a restart
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-reminders.yaml
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: list, TOLD: 'Planned: nothing' }

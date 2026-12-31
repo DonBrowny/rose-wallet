@@ -1,0 +1,12 @@
+# Opens the dev screen of scan reminders (#292), rosewallet://dev/reminders, with its first reminder IN seconds ahead.
+appId: com.rosewallet.app
+name: Open the dev screen of reminders
+env:
+  IN: '5'
+---
+- openLink: 'rosewallet://dev/reminders?in=${IN}'
+- extendedWaitUntil:
+    visible:
+      id: 'reminders-plan-one'
+    timeout: 30000
+- assertVisible: 'This build can remind'
