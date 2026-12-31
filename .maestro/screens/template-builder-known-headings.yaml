@@ -1,0 +1,55 @@
+# Screen test of the template builder's marks from the headings the templates know (#286), with the made-up
+# .maestro/files/statements/rose-test-known-headings.csv, on the `statements` seed. Its Union Bank savings template
+# has Payee, Paid out and Money in, which no fixed word knows; the file has those and Date, not the template's Txn
+# Date, so no template reads it and the builder opens:
+# - In the import: the header row picked, every column needed is marked and Detected, so Next can be tapped without
+#   marking one, and the preview reads the three rows. Nothing is saved: the flow leaves before Save.
+# - From Settings › Statement templates › New template: the same marks.
+#
+#   pnpm test:screens template-builder-known-headings
+#
+# seed: statements
+# files: statements
+appId: com.rosewallet.app
+name: A new layout is marked with the headings of a template
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-import.yaml
+- tapOn:
+    id: 'import-choose-file'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: rose-test-known-headings.csv
+- runFlow: _known-headings-marked.yaml
+# Next without marking anything: the preview
+- tapOn:
+    id: 'builder-next'
+- extendedWaitUntil:
+    visible: 'Rose read 3 transactions'
+    timeout: 5000
+- assertVisible: 'NEFT SAMPLE EMPLOYER SALARY'
+- assertVisible: '+₹42,000.00'
+- assertVisible: '−₹180.00'
+
+# From Settings › Statement templates: a new template from the same file
+- runFlow: ../common/restart-app.yaml
+- openLink: 'rosewallet:///settings'
+- tapOn:
+    id: 'settings-templates'
+- tapOn:
+    id: 'templates-new'
+- extendedWaitUntil:
+    visible:
+      id: 'import-step-start'
+    timeout: 10000
+- tapOn:
+    id: 'import-choose-file'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: rose-test-known-headings.csv
+- runFlow: _known-headings-marked.yaml

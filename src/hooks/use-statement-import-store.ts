@@ -24,6 +24,7 @@ import { prepareStatement } from '@/services/statement-import/prepare-statement'
 import { carryReviewAnswers, getReviewPairs, type ReviewPair } from '@/services/statement-import/review-pairs'
 import {
   listStatementTemplates,
+  loadKnownHeadings,
   loadStatementTemplates,
   saveUserTemplate,
 } from '@/services/statement-import/statement-templates'
@@ -226,11 +227,13 @@ export const useStatementImportStore = create<StatementImportState>()((set, get)
     const rows = await readFirstSheet(id)
     if (!rows) return
     pending = null
+    const known = await loadKnownHeadings(getDrizzleDb())
+    if (id !== run) return
     const target = templateTarget ?? get().templateTarget
     set({
       sheetRows: rows,
       step: { kind: 'build-template' },
-      builder: initTemplateBuilder(rows, target?.base ?? null),
+      builder: initTemplateBuilder(rows, target?.base ?? null, 'header', known),
       ...(templateTarget ? { templateTarget } : {}),
     })
   }
@@ -273,15 +276,18 @@ export const useStatementImportStore = create<StatementImportState>()((set, get)
             })),
           },
         })
-      case 'no-template':
+      case 'no-template': {
         // The sheet is all the builder needs; the file and password are dropped now
         pending = null
+        const known = await loadKnownHeadings(getDrizzleDb())
+        if (id !== run) return
         return set({
           sheetRows: result.rows,
           templateTarget: { base: null, rowId: null },
           step: { kind: 'build-template' },
-          builder: initTemplateBuilder(result.rows, null),
+          builder: initTemplateBuilder(result.rows, null, 'header', known),
         })
+      }
       case 'unknown-template':
         pending = null
         return set({ step: { kind: 'error', message: TEMPLATE_GONE } })
@@ -414,10 +420,12 @@ export const useStatementImportStore = create<StatementImportState>()((set, get)
         const templateTarget = await resolveTemplateTarget(step.templateId)
         if (id !== run) return
         if (!templateTarget) return set({ step: { kind: 'error', message: TEMPLATE_GONE } })
+        const known = await loadKnownHeadings(getDrizzleDb())
+        if (id !== run) return
         set({
           templateTarget,
           step: { kind: 'build-template', startAt: 'columns' },
-          builder: initTemplateBuilder(sheetRows, templateTarget.base, 'columns'),
+          builder: initTemplateBuilder(sheetRows, templateTarget.base, 'columns', known),
         })
       }, undefined),
 
