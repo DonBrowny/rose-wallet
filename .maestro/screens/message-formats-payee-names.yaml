@@ -1,0 +1,42 @@
+# Screen test of a scan for message formats with payees whose names hold the letters of a banking word (#273):
+# "RAVI SINGH" holds SI and "HILLSIDE DINER" too, and both stay in the format of "ASHA MEHTA". A card spend at
+# "HDFC ATM" keeps a format apart from one at "DEMO STORES".
+#
+# Messages stay in the emulator's inbox and later runs add them again, so the flow looks at the newest message of
+# each format: the payees' format shows Ravi Singh's (sent last), and no format shows Asha Mehta's or Hillside
+# Diner's as its newest, which a format of their own would.
+#
+#   pnpm test:screens message-formats-payee-names
+#
+# seed: empty changes-data
+# sms: payee-names
+appId: com.rosewallet.app
+name: Payees with banking letters in their names stay in one format
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet:///patterns'
+- runFlow: _scan-formats.yaml
+- runFlow:
+    file: _find-format.yaml
+    env:
+      TEXT: 'to RAVI SINGH'
+- scrollUntilVisible:
+    element: '.*, Needs review, .*at HDFC ATM.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '.*, Needs review, .*at DEMO STORES.*'
+    direction: DOWN
+# Back at the top, then through the whole list: no format has Asha Mehta's or Hillside Diner's as its newest message.
+- scrollUntilVisible:
+    element:
+      id: 'formats-summary'
+    direction: UP
+- repeat:
+    times: 6
+    commands:
+      - assertNotVisible: '.*, Needs review, .*to ASHA MEHTA.*'
+      - assertNotVisible: '.*, Needs review, .*to HILLSIDE DINER.*'
+      - scroll
