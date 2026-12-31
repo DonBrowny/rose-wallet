@@ -108,4 +108,132 @@ describe('SMSDataExtractorService', () => {
     expect(res1.confidence).toBeLessThan(0.9)
     expect(res2.confidence).toBeLessThan(0.9)
   })
+
+  describe('a balance or a limit is never the amount (#268)', () => {
+    const WORDS = [
+      'Avl Lmt: INR',
+      'Avbl Limit: INR',
+      'Available limit is INR.',
+      'Available credit limit is Rs',
+      'Limit Rs',
+      'your passbook balance against ABCD00000000 is Rs.',
+      'Avl Bal Rs',
+      'New Bal :INR',
+      'Current outstanding is Rs',
+    ]
+
+    it.each(WORDS)('"%s" after the spend', (words) => {
+      const res = SMSDataExtractor.extract(`INR 500.00 spent on your card at SHOP. ${words} 99,999.00`, 'expense')
+      expect(res.amount?.value).toBe(500)
+    })
+
+    it.each(WORDS)('"%s" before the spend', (words) => {
+      const res = SMSDataExtractor.extract(`${words} 99,999.00. INR 500.00 spent on your card at SHOP`, 'expense')
+      expect(res.amount?.value).toBe(500)
+    })
+
+    it.each(WORDS)('"%s" alone gives no amount', (words) => {
+      const res = SMSDataExtractor.extract(`Transaction successful on your card at SHOP. ${words} 99,999.00`, 'expense')
+      expect(res.amount).toBeUndefined()
+      expect(res.raw.amounts).toEqual([])
+    })
+
+    it.each([
+      [
+        'INR 1,604.00 spent using ICICI Bank Card XX0000 on 01-May-26 on ONYX BAR. Avl Limit: INR 99,99,999.99. If not you, call 1800 2662/SMS BLOCK 0000 to 5676700.',
+        1604,
+        undefined,
+      ],
+      [
+        'Spent INR 1234 using Axis Bank Credit Card no. XX0000 on 16-11-26 01:17:02 IST at SAMPLE MERCHANT. Avl limit: INR 99999. Not you? SMS BLOCK 0000 to +910000000000.',
+        1234,
+        'SAMPLE MERCHANT',
+      ],
+      [
+        'HSBC creditcard xxxxx0000 used at SampleMerchant Store for INR 100.00 on 01/07/26.Limit Rs 99999.99 Due Rs 5000.00.Report fraud on +910000000000',
+        100,
+        'SampleMerchant Store',
+      ],
+      [
+        'ALERT: INR 1,000.00 is spent on your BOBCARD ending 0000 at Samplestore on 30-09-2026. Available credit limit is Rs 99,000.00, Current outstanding is Rs 0.00. Not you?',
+        1000,
+        'Samplestore',
+      ],
+      [
+        'Rs.500 spent on HDFC Bank Card x5432 at BPCL FUEL POINT on 2024-01-31:17:24:52 Avl bal: Rs.1269999.05.Not You?',
+        500,
+        'BPCL FUEL POINT',
+      ],
+      [
+        'Your A/C XXXXX000 is debited by INR 1,234.00 on 16/05/26 09:30. New Bal :INR 0.00. Call us on 180010888 for dispute.',
+        1234,
+        undefined,
+      ],
+    ])('an ordinary spend reads as before: %s', (sms, amount, merchant) => {
+      const res = SMSDataExtractor.extract(sms, 'expense')
+      expect(res.amount?.value).toBe(amount)
+      expect(res.merchant).toBe(merchant)
+    })
+
+    it('keeps a spend whose figure equals the balance', () => {
+      const res = SMSDataExtractor.extract('Avl Bal Rs 500.00. Rs 500.00 debited at SHOP', 'expense')
+      expect(res.amount?.value).toBe(500)
+    })
+
+    it('never gives a passbook balance as the amount of a contribution', () => {
+      const sms =
+        'Dear 0XXXXXXXX000, your passbook balance against ABCDE0000000000000000 is Rs. 1,23,456/-. Contribution of Rs. 4,567/- for due month 112026 has been received.'
+      const res = SMSDataExtractor.extract(sms, 'income')
+      expect(res.amount?.value).toBe(4567)
+      expect(res.raw.balances.map((b) => b.value)).toEqual([123456])
+      expect(res.raw.amounts.map((a) => a.value)).toEqual([4567])
+    })
+
+    it('keeps a shop called NEW BALANCE, with the amount of the spend', () => {
+      const res = SMSDataExtractor.extract(
+        'INR 2,999.00 spent on your card at NEW BALANCE on 12-05-26. Avl Lmt: INR 50,000.00',
+        'expense'
+      )
+      expect(res.amount?.value).toBe(2999)
+      expect(res.merchant).toBe('NEW BALANCE')
+    })
+
+    it('keeps a shop with Limit in its name', () => {
+      const res = SMSDataExtractor.extract(
+        'Rs 450.00 paid at SPEED LIMIT CAFE on 12-05-26. Avl bal Rs 9,000',
+        'expense'
+      )
+      expect(res.amount?.value).toBe(450)
+      expect(res.merchant).toBe('SPEED LIMIT CAFE')
+    })
+
+    it('ends a merchant where a balance begins', () => {
+      const res = SMSDataExtractor.extract('Rs 450.00 paid to RAVI KUMAR New bal: Rs 9,000', 'expense')
+      expect(res.merchant).toBe('RAVI KUMAR')
+    })
+  })
+
+  describe('a spend in another currency has no rupee amount but its own (#268)', () => {
+    it.each([
+      'Transaction Successful! SGD 100.00 spent on your IDFC FIRST Bank Credit Card ending XX0000 at SAMPLE MERCHANT on 01 SEP 2026 at 11:38 AM Avbl Limit: INR 99999.9 If not done by you, call 180010888',
+      'HSBC Credit Card xx0000 used at SampleMerchant Store for EUR 100.00 on 01/09/26. Avl limit INR 99999.99; due INR 50.00. Call +910000000000 to report fraud.',
+      'USD 5.90 spent on your card at SAMPLE CLOUD on 02-09-26. Limit Rs 99999.99 Due Rs 5000.00',
+      'Transaction Successful! SGD 0.00 has been spent on your IDFC FIRST Bank Credit Card ending in XXXX0000 at BUS/MRT via Google Pay. Available limit: INR 99999.9.',
+      "You've paid USD 42.50 at SampleCloud with your Credit Card xxXX0000 and earned reward points.",
+    ])('no amount: %s', (sms) => {
+      expect(SMSDataExtractor.extract(sms, 'expense').amount).toBeUndefined()
+    })
+
+    it('reads the rupees the message gives for the same spend', () => {
+      expect(
+        SMSDataExtractor.extract('USD 10.00 (INR 850.00) spent at SHOP. Avl Lmt: INR 50,000', 'expense').amount?.value
+      ).toBe(850)
+    })
+
+    it('reads no rupees that are not plainly for the spend', () => {
+      expect(
+        SMSDataExtractor.extract('USD 10.00 spent at SHOP, debited as INR 850.00', 'expense').amount
+      ).toBeUndefined()
+    })
+  })
 })

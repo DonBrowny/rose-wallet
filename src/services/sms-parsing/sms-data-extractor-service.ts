@@ -1,6 +1,12 @@
 // Brain-2: Transaction Fields (rule-based)
 
 import type { Intent } from '@/types/sms/transaction'
+import {
+  canBeSpendAmount,
+  findForeignAmounts,
+  isBalanceOrLimitAt,
+  startsBalanceOrLimit,
+} from '@/utils/pattern/never-the-amount'
 
 export interface TxnFields {
   isTransaction: boolean
@@ -74,8 +80,6 @@ export class SMSDataExtractorService {
     'upi',
     'vpa',
     'avl',
-    'bal',
-    'balance',
     'available',
     'ledger',
     'ac',
@@ -155,6 +159,8 @@ export class SMSDataExtractorService {
       if (tildeAt !== -1) word = word.slice(0, tildeAt)
       if (!word || !/^[A-Za-z]/.test(word) || word.includes('/')) break
       if (this.RX_MASKED_ACCOUNT.test(word) || this.MERCHANT_STOP.has(word.toLowerCase())) break
+      // "at SHOP New bal: Rs 10" ends before "New"; a shop called NEW BALANCE keeps its name
+      if (count > 0 && startsBalanceOrLimit(raw, match.index)) break
       if (nameStart === -1) nameStart = match.index + offset
       end = match.index + offset + word.length
       if (offset + word.length !== token.length) break // token was cut short: the name ends here
@@ -214,9 +220,12 @@ export class SMSDataExtractorService {
     //   }
     // }
 
-    // txn intents
-    const amounts = this.findAmounts(raw)
-    const balances = this.findBalances(raw)
+    // txn intents: a balance or a limit is never the amount, nor, in a spend in another currency, a rupee figure
+    // that is not given for it (#268)
+    const found = this.findAmounts(raw)
+    const foreign = findForeignAmounts(raw)
+    const amounts = this.dedupeAmounts(found.filter((a) => canBeSpendAmount(raw, a, foreign)))
+    const balances = this.dedupeAmounts(found.filter((a) => isBalanceOrLimitAt(raw, a.start)))
     const refs = Array.from(raw.matchAll(this.RX_UTR_RRN), (m) => m[0]).filter((x) => x.length >= 12)
     const bank = this.BANK_WORDS.find((b) => lower.includes(b))
     const datetime = raw.match(this.RX_DATETIME)?.[0] || undefined
@@ -283,24 +292,7 @@ export class SMSDataExtractorService {
         end: (m.index ?? 0) + text.length,
       })
     }
-    return this.dedupeAmounts(out)
-  }
-  private findBalances(raw: string) {
-    const out: { text: string; value: number; currency: string; start: number; end: number }[] = []
-    if (this.RX_BALANCE_CUE.test(raw)) {
-      for (const m of raw.matchAll(this.RX_AMOUNT)) {
-        const idx = m.index ?? 0
-        const cueBefore = this.RX_BALANCE_CUE.exec(raw.slice(Math.max(0, idx - 25), idx + 5))
-        if (!cueBefore) continue
-        const text = m[0]
-        // Handle capture group for verb-based amounts
-        const num = m[1] || text.match(this.RX_ANYNUM)?.[0] || ''
-        const value = this.toNumber(num)
-        if (!Number.isFinite(value)) continue
-        out.push({ text, value, currency: this.pickCurrency(text), start: idx, end: idx + text.length })
-      }
-    }
-    return this.dedupeAmounts(out)
+    return out
   }
   private dedupeAmounts(list: { text: string; value: number; currency: string; start: number; end: number }[]) {
     const seen = new Set<string>()
