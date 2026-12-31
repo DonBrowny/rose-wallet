@@ -9,6 +9,7 @@ import { legacyCategories } from './legacy-categories'
 import { manyCategories } from './many-categories'
 import { merchants } from './merchants'
 import { messageFormats } from './message-formats'
+import { moneyInFormats } from './money-in-formats'
 import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
 import { manyReceipts, receipts } from './receipts'
@@ -31,6 +32,7 @@ export const SEEDS: readonly Seed[] = [
   paceAhead,
   legacyCategories,
   messageFormats,
+  moneyInFormats,
   manyCategories,
   csvExport,
   freshInstall,
