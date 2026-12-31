@@ -55,6 +55,9 @@ export const Playground: Story = {
 
 export const AddedAndWaiting: Story = {}
 
+/** 119: the scan came 12 days after the one before, and a line says that Rose can remind. */
+export const OffersReminders: Story = { args: { remindersOffer: { ago: '12 days ago', onTurnOn: noop } } }
+
 /** One of each. */
 export const One: Story = { args: { added: ADDED.slice(0, 1), waiting: 1 } }
 
@@ -80,6 +83,18 @@ export const Narrow: Story = {
   decorators: [
     (Story) => (
       <View style={{ flex: 1, width: 360 }}>
+        <Story />
+      </View>
+    ),
+  ],
+}
+
+/** The line with the longest count, 360 dp wide. */
+export const OffersRemindersNarrow: Story = {
+  args: { ...Narrow.args, remindersOffer: { ago: 'over a year ago', onTurnOn: noop } },
+  decorators: [
+    (Story) => (
+      <View style={{ flex: 1, maxWidth: 360 }}>
         <Story />
       </View>
     ),

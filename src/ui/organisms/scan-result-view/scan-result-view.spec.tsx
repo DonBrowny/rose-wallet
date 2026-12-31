@@ -1,4 +1,5 @@
 import { ADDED } from '@/gallery/sample-scan'
+import { talkBackStops } from '@/test-utils/talkback'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo } from 'react-native'
@@ -13,6 +14,8 @@ const {
   One,
   NothingWaits,
   Narrow,
+  OffersReminders,
+  OffersRemindersNarrow,
 } = composeStories(stories)
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
@@ -205,4 +208,39 @@ it('opens an expense, and goes back', async () => {
   expect(onOpenExpense).toHaveBeenCalledWith(10)
   await press('Back')
   expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+describe('the line that says reminders exist', () => {
+  const LINE = 'Your scan before this one was 12 days ago. Rose can remind you sooner.'
+
+  it('is not there when the prop is left out', async () => {
+    await render(<AddedAndWaiting />)
+
+    expect(screen.queryByTestId('scan-result-reminders')).toBeNull()
+    expect(screen.queryByText(/Rose can remind you/)).toBeNull()
+  })
+
+  it('says when the scan before was, and its link calls onTurnOn', async () => {
+    const onTurnOn = jest.fn()
+    await render(<OffersReminders remindersOffer={{ ago: '12 days ago', onTurnOn }} />)
+
+    await fireEvent.press(screen.getByRole('link', { name: `${LINE} Turn on reminders` }))
+    expect(onTurnOn).toHaveBeenCalledTimes(1)
+  })
+
+  it('lies between the total and the list, for TalkBack too', async () => {
+    await render(<OffersReminders />)
+    const names = talkBackStops(screen.container).map(({ name }) => name)
+    const link = names.indexOf(`${LINE} Turn on reminders`)
+
+    expect(names[link - 1]).toBe('Undo all')
+    expect(names.indexOf('₹4,210 in total')).toBeLessThan(link)
+    expect(names.indexOf('Review 3')).toBeGreaterThan(link)
+  })
+
+  it('renders the longest count 360 dp wide', async () => {
+    await render(<OffersRemindersNarrow />)
+
+    expect(screen.getByText(/^Your scan before this one was over a year ago\./)).toBeTruthy()
+  })
 })

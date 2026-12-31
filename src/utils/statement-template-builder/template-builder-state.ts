@@ -9,6 +9,7 @@ import type {
   StatementTemplate,
 } from '@/utils/statement/types'
 import { inferAmountMarkers } from './infer-amount-markers'
+import { NO_KNOWN_HEADINGS, type KnownHeadings } from './known-headings'
 import { suggestColumnRoles } from './suggest-column-roles'
 
 export type TemplateBuilderStep = 'header' | 'columns' | 'save'
@@ -18,6 +19,8 @@ export interface TemplateBuilderState {
   rows: StatementCell[][]
   /** The template being edited, or null for a new one. */
   base: StatementTemplate | null
+  /** The headings the templates there are know, which mark each header row the user picks (#286). Never changed. */
+  known: KnownHeadings
   step: TemplateBuilderStep
   headerRowIndex: number | null
   roles: StatementColumnIndex
@@ -50,15 +53,15 @@ function headerRow(state: TemplateBuilderState): StatementCell[] {
   return state.headerRowIndex === null ? [] : Array.from(state.rows[state.headerRowIndex] ?? [])
 }
 
-/** The base template's columns found in the row by label, or suggestions when none is. */
-function rolesForRow(row: StatementCell[], base: StatementTemplate | null): StatementColumnIndex {
+/** The base template's columns found in the row by label, or suggestions from the known headings when none is. */
+function rolesForRow(row: StatementCell[], base: StatementTemplate | null, known: KnownHeadings): StatementColumnIndex {
   const labels = row.map(normalizeLabel)
   const roles: StatementColumnIndex = {}
   for (const column of base?.columns ?? []) {
     const columnIndex = labels.indexOf(normalizeLabel(column.header))
     if (columnIndex >= 0) roles[column.role] = columnIndex
   }
-  return Object.keys(roles).length > 0 ? roles : suggestColumnRoles(row)
+  return Object.keys(roles).length > 0 ? roles : suggestColumnRoles(row, known)
 }
 
 /** Markers for the amount column: the base template's when it is the same column, else read from its values. */
@@ -76,7 +79,7 @@ function chooseHeaderRow(state: TemplateBuilderState, rowIndex: number): Templat
   // The row already chosen keeps the marks; another row starts them again from its labels
   if (rowIndex === state.headerRowIndex) return state
   const row = Array.from(state.rows[rowIndex] ?? [])
-  const roles = rolesForRow(row, state.base)
+  const roles = rolesForRow(row, state.base, state.known)
   return withAmountMarkers({ ...state, headerRowIndex: rowIndex, roles, detected: roles })
 }
 
@@ -105,15 +108,18 @@ function assignRole(
 /**
  * The builder's first state. With `startAt: 'columns'` it opens at the columns step when the base template's
  * header row is in the file, to fix the template that could not read it; otherwise at the header row step.
+ * `known` marks the columns of a row whose headings the templates there are know (`loadKnownHeadings()`).
  */
 export function initTemplateBuilder(
   rows: StatementCell[][],
   base: StatementTemplate | null,
-  startAt: 'header' | 'columns' = 'header'
+  startAt: 'header' | 'columns' = 'header',
+  known: KnownHeadings = NO_KNOWN_HEADINGS
 ): TemplateBuilderState {
   const state: TemplateBuilderState = {
     rows,
     base,
+    known,
     step: 'header',
     headerRowIndex: null,
     roles: {},

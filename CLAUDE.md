@@ -470,6 +470,10 @@ Use absolute imports: `import { getDrizzleDb } from '@/services/database/db'`
   pnpm test -- path/to/file.spec.ts
   ```
 
+### Counting how Rose reads bank SMS
+
+`tools/sms-corpus` counts what Rose's own functions make of 263 public bank messages (two MIT libraries), in every Jest run: shown as a spend, amount, merchant, reference, account, `isCompletedSpend()`, `saysMoneyLeft()`, after a scan for formats, and whether a format from one message reads the next. Each count has a limit in `limits.ts`. A change that makes a count better sets its limit in the same pull request (the spec says to what); one that makes it worse says why, and the owner decides. `personal-data.spec.ts` keeps mobile numbers and e-mail addresses out of every test message, `.maestro/sms` included. A labelled inbox of a real phone never enters the repository: `ROSE_LABELLED_INBOX` replays one from outside it, counts only (`tools/sms-corpus/README.md`).
+
 ### Three test jobs
 
 | Job             | What it checks                                             | Command                     | Where it runs            |
