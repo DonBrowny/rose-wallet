@@ -39,4 +39,6 @@ tags:
     file: _shade-shows.yaml
     env: { TITLE: 'Test reminder two' }
 - assertNotVisible: 'Test reminder one'
+# For the pull request: the icon and the colour in the shade.
+- takeScreenshot: 'reminders-in-shade'
 - runFlow: _close-shade.yaml

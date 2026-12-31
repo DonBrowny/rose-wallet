@@ -1,0 +1,18 @@
+# Opens Android's settings of Rose's notifications from the dev screen of reminders, flips the switch of the channel
+# "Scan reminders", and comes back.
+appId: com.rosewallet.app
+name: Flip the channel of scan reminders
+---
+- tapOn:
+    id: 'reminders-settings'
+- extendedWaitUntil:
+    visible: 'Scan reminders'
+    timeout: 10000
+- tapOn:
+    id: '.*switch_widget'
+    rightOf: 'Scan reminders'
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'reminders-told'
+    timeout: 10000
