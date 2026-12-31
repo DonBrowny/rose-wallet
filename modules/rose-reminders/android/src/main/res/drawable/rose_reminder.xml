@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Rose's head for the status bar: one colour, as Android draws such an icon by its shape alone. A stand-in until the
+  owner says yes to it (#292). Android tints it; the colour of the notification is Light's brand, given by the app.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <!-- The bun -->
+  <path
+    android:fillColor="@android:color/white"
+    android:pathData="M9.4,4.2a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0z" />
+  <!-- The head, with the eyes and the smile left out -->
+  <path
+    android:fillColor="@android:color/white"
+    android:fillType="evenOdd"
+    android:pathData="M4.5,14a7.5,7.5 0,1 0,15 0a7.5,7.5 0,1 0,-15 0z M8.2,13.4a1.15,1.15 0,1 0,2.3 0a1.15,1.15 0,1 0,-2.3 0z M13.5,13.4a1.15,1.15 0,1 0,2.3 0a1.15,1.15 0,1 0,-2.3 0z M9,16.3Q12,19.4 15,16.3Q12,17.7 9,16.3z" />
+</vector>
