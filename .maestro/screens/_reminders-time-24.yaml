@@ -1,0 +1,18 @@
+# The rest of reminders-time.yaml: the phone is in 24 hours now. The picker shows 21, with no AM or PM.
+appId: com.rosewallet.app
+name: Pick a time in 24 hours
+---
+- tapOn:
+    id: 'reminders-pick'
+- extendedWaitUntil:
+    visible: 'OK'
+    timeout: 10000
+- assertVisible: '21'
+- assertNotVisible: 'PM'
+- assertNotVisible: 'AM'
+- tapOn: 'OK'
+- extendedWaitUntil:
+    visible:
+      id: 'reminders-told'
+      text: 'Picked 21:00'
+    timeout: 10000

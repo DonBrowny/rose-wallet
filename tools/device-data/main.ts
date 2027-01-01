@@ -12,7 +12,7 @@ import { parseArgs } from 'util'
 import { parsePort } from '../gallery/gallery-cli'
 import { runCheck } from './check-runner'
 import { CHECKS, findCheck } from './checks'
-import { copyDatabaseOut, copyFilesOut, deviceClock, loadSeed, resolveSerial } from './device'
+import { copyDatabaseOut, copyFilesOut, deviceClock, loadSeed, readDumps, resolveSerial } from './device'
 import { readJournal } from './migrations'
 import { findSeed, SEEDS } from './seeds'
 
@@ -57,9 +57,10 @@ function check(name: string | undefined, serial: string): number {
   deviceClock(serial)
   const file = copyDatabaseOut(serial)
   const files = found.files ? copyFilesOut(serial, ...found.files) : {}
+  const dumps = found.dumps ? readDumps(serial, found.dumps) : {}
   const db = new DatabaseSync(file)
   try {
-    const { lines, passed } = runCheck(found, db, files)
+    const { lines, passed } = runCheck(found, db, files, dumps)
     for (const line of lines) console.log(line)
     return passed ? 0 : 1
   } finally {

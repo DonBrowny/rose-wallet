@@ -1,0 +1,20 @@
+# Plans a reminder 5 s ahead and sees that the shade has none of Rose's 15 s later, then clears it.
+appId: com.rosewallet.app
+name: A planned reminder does not show
+---
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: plan-one, TOLD: 'Planned 1' }
+- swipe:
+    start: '50%, 1%'
+    end: '50%, 70%'
+# Android may bring it late, but by no more than this when it is planned under 10 s ahead.
+- extendedWaitUntil:
+    visible: 'Test reminder one'
+    timeout: 20000
+    optional: true
+- assertNotVisible: 'Test reminder one'
+- runFlow: _close-shade.yaml
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: clear, TOLD: 'Cleared' }

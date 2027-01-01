@@ -1,0 +1,28 @@
+# Scan reminders (#292): a reminder is planned 20 s ahead and the user leaves Rose; then Android ends Rose's process, as
+# when it is swiped away (the runner's app=ended). _reminders-app-ended.yaml sees the reminder come all the same, and its
+# tap start Rose cold.
+#
+#   pnpm test:screens reminders-app-ended
+#
+# It needs a dev build made since #292.
+#
+# seed: empty changes-data
+# device: notify=allowed
+# then: app=ended _reminders-app-ended.yaml
+appId: com.rosewallet.app
+name: A reminder planned before Rose is ended
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '20' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: clear, TOLD: 'Cleared' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: plan-one, TOLD: 'Planned 1' }
+- pressKey: Home

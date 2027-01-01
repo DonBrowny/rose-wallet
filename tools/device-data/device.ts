@@ -8,6 +8,7 @@ import * as path from 'path'
 import { APP_ID, chooseSerial, deepLinkAdbArgs, devClientUrl, onlineSerials } from '../gallery/gallery-cli'
 import { buildDatabase } from './build-db'
 import { DB_DIR, DB_PATH, DB_SIDE_FILES, seedSettingsUrl, settingsApplied, settingsProblem } from './device-data-cli'
+import type { DeviceDumpName, DeviceDumps } from './check-runner'
 import type { Shell } from './device-settings'
 import type { Seed } from './seed-types'
 
@@ -312,4 +313,15 @@ export function copyFilesOut(serial: string, ...folders: string[]): Record<strin
       return [name, stdout]
     })
   )
+}
+
+/** The `dumpsys` command for each thing a check can ask Android about. --noredact: the notifications' own words. */
+const DUMPS: Record<DeviceDumpName, string> = {
+  alarms: 'dumpsys alarm',
+  notifications: 'dumpsys notification --noredact',
+}
+
+/** What Android says of its alarms and of the notifications in the shade, as text. */
+export function readDumps(serial: string, names: readonly DeviceDumpName[]): DeviceDumps {
+  return Object.fromEntries(names.map((name) => [name, adb(serial, ['shell', DUMPS[name]])]))
 }
