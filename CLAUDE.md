@@ -114,6 +114,7 @@ The SMS parsing system is the core of the app, consisting of several services:
 3. **SMSDataExtractor** (`src/services/sms-parsing/sms-data-extractor-service.ts`):
    - Extracts transaction details (amount, merchant, bank) from SMS body
    - Rule-based (in-house regex heuristics) — used as the bootstrap path for messages with no approved pattern
+   - The merchant is the name after "at", "to" or "from", else a UPI ID. Only when those find none, it looks where some banks put it (#272): after the "on" that follows a date, in "; NAME credited" (money out), between slashes after a payment rail ("UPI/P2M/<ref>/NAME"), after "Info:", and after "by" (money in only). `raw.merchantPlace` says which. A wrong name is worse than none, so each place refuses what is plainly no name; `NOT_A_PAYEE_WORDS` (`says-money-left.ts`) is one list for it and `saysMoneyLeft()`
 
 4. **SMSService** (`src/services/sms-parsing/sms-service.ts`):
    - Orchestrates the full pipeline: permission → read → classify → extract. It only checks the permission; the screens ask for it
