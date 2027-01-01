@@ -1,3 +1,4 @@
+import type { ApprovalProblem } from '@/types/format-approval'
 import type { MessageFormatDetail } from '@/types/message-format'
 import { Icon } from '@/ui/atoms/icon/icon'
 import { SkeletonBlock, SkeletonGroup } from '@/ui/atoms/skeleton-block/skeleton-block'
@@ -12,6 +13,7 @@ import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
 import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-bar'
 import { formatExpenseDay } from '@/utils/date/format-expense-day'
 import { formatCurrency } from '@/utils/formatter/format-currency'
+import { approvalBanner } from '@/utils/message-format/approval-words'
 import {
   canTag,
   isInRange,
@@ -65,8 +67,11 @@ export interface FormatTaggingViewProps {
   now: Date
   /** Approval is running. */
   saving?: boolean
-  /** The last approval failed: the taps stay, and the screen says so. */
-  approveFailed?: boolean
+  /**
+   * Why the last approval failed: the taps stay, and the banner says so. A refusal names the example Rose would read
+   * wrong, or can't read (#278); 'failed' is any other failure, such as a failed save.
+   */
+  approveProblem?: ApprovalProblem | 'failed'
   /** Back: the example before, or out of the screen from the first. Android Back does the same. */
   onBack: () => void
   /** A word of the message, by its place in `messageWords`. */
@@ -162,7 +167,7 @@ function Tagging({
   active,
   now,
   saving = false,
-  approveFailed = false,
+  approveProblem,
   onBack,
   onTapWord,
   onPick,
@@ -222,8 +227,9 @@ function Tagging({
             testID: 'tagging-next',
           }}
         >
-          {approveFailed ? (
+          {approveProblem ? (
             <View
+              testID='tagging-approve-error-region'
               accessibilityLiveRegion='polite'
               style={styles.error}
             >
@@ -231,8 +237,7 @@ function Tagging({
                 testID='tagging-approve-error'
                 tone='danger'
                 icon={CircleAlert}
-                title='Rose couldn’t learn this format'
-                text='Check the amount and merchant in each example, then approve again.'
+                {...approvalBanner(approveProblem)}
               />
             </View>
           ) : null}

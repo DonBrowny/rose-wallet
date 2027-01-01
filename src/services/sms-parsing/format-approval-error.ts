@@ -1,11 +1,5 @@
 import type { ApprovalProblem } from '@/types/format-approval'
-
-/** The example numbers as the user counts them: "example 2", "examples 2 and 3". */
-export function exampleNumbers(examples: readonly number[]): string {
-  const numbers = examples.map((at) => String(at + 1))
-  if (numbers.length === 1) return `example ${numbers[0]}`
-  return `examples ${numbers.slice(0, -1).join(', ')} and ${numbers[numbers.length - 1]}`
-}
+import { exampleNumbers } from '@/utils/message-format/approval-words'
 
 /** Approve refused the tags: `problem` says which example, and what Rose would read there. */
 export class FormatApprovalError extends Error {
