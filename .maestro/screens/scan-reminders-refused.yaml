@@ -1,0 +1,39 @@
+# Settings › Scan reminders (#293) on the `standard` seed, where Android has not asked yet (notify=ask): "Don't allow"
+# leaves the switch off, and the toast says why. Settings still says Off.
+#
+#   pnpm test:screens scan-reminders-refused
+#
+# It needs a dev build made since #292.
+#
+# seed: standard changes-data
+# device: notify=ask
+appId: com.rosewallet.app
+name: Scan reminders, not allowed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _scan-reminders-open.yaml
+    env: { ROW: 'Scan reminders, A notification when a scan is due, Off' }
+- tapOn:
+    id: 'scan-reminders-switch'
+- extendedWaitUntil:
+    visible: 'Don.t allow'
+    timeout: 10000
+- tapOn: 'Don.t allow'
+- extendedWaitUntil:
+    visible: 'Notifications weren’t allowed, so reminders stay off.'
+    timeout: 10000
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: false
+- assertNotVisible:
+    id: 'scan-reminders-when'
+- assertNotVisible:
+    id: 'scan-reminders-blocked'
+- tapOn: 'Back'
+- runFlow:
+    file: _scan-reminders-row.yaml
+    env: { ROW: 'Scan reminders, A notification when a scan is due, Off' }

@@ -1,0 +1,96 @@
+# Settings › Scan reminders (#293) on the `standard` seed, where Android has not asked yet (notify=ask). The row says
+# Off; the switch asks Android, and Allow turns it on. Every day is chosen, and the row says so. The time picker opens
+# at 9:00 PM: Cancel changes nothing, 10 PM is kept. After the app is closed and opened, the screen shows what was
+# chosen. Then the runner blocks notifications in Android's settings (which ends the app's process), and
+# _scan-reminders-blocked-later.yaml finds it in Settings and on the screen.
+#
+#   pnpm test:screens scan-reminders-allow
+#
+# It needs a dev build made since #292.
+#
+# seed: standard changes-data
+# device: notify=ask
+# then: notify=blocked app=ended _scan-reminders-blocked-later.yaml
+appId: com.rosewallet.app
+name: Scan reminders, allowed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _scan-reminders-open.yaml
+    env: { ROW: 'Scan reminders, A notification when a scan is due, Off' }
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: false
+- assertNotVisible:
+    id: 'scan-reminders-when'
+
+# On: Android's question, and Allow.
+- tapOn:
+    id: 'scan-reminders-switch'
+- extendedWaitUntil:
+    visible:
+      id: 'com.android.permissioncontroller:id/permission_allow_button'
+    timeout: 10000
+- assertVisible: '.*Rose Wallet.*notifications.*'
+- tapOn:
+    id: 'com.android.permissioncontroller:id/permission_allow_button'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-reminders-switch'
+      checked: true
+    timeout: 10000
+- assertNotVisible:
+    id: 'scan-reminders-blocked'
+- assertVisible:
+    id: 'scan-reminders-when-after-3-days'
+    checked: true
+- assertVisible: 'Around 9:00.PM'
+
+# Every day, and the row says it.
+- tapOn:
+    id: 'scan-reminders-when-every-day'
+- assertVisible:
+    id: 'scan-reminders-when-every-day'
+    checked: true
+- tapOn: 'Back'
+- runFlow:
+    file: _scan-reminders-row.yaml
+    env: { ROW: 'Scan reminders, Every day, around 9:00.PM, On' }
+
+# The time: Android's picker at the kept time. Cancel changes nothing.
+- tapOn:
+    id: 'settings-scan-reminders'
+- tapOn:
+    id: 'scan-reminders-time'
+- extendedWaitUntil:
+    visible: 'PM'
+    timeout: 10000
+- tapOn: 'Cancel'
+- assertVisible: 'Around 9:00.PM'
+# 10 PM on the dial is kept.
+- tapOn:
+    id: 'scan-reminders-time'
+- extendedWaitUntil:
+    visible: 'PM'
+    timeout: 10000
+- tapOn: '10'
+- tapOn: 'OK'
+- extendedWaitUntil:
+    visible: 'Around 10:00.PM'
+    timeout: 10000
+
+# Closed and opened again: what was chosen is there.
+- runFlow: _start-again.yaml
+- runFlow:
+    file: _scan-reminders-open.yaml
+    env: { ROW: 'Scan reminders, Every day, around 10:00.PM, On' }
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: true
+- assertVisible:
+    id: 'scan-reminders-when-every-day'
+    checked: true
+- assertVisible: 'Around 10:00.PM'

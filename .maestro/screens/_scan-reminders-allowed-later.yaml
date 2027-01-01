@@ -1,0 +1,38 @@
+# The rest of scan-reminders-blocked.yaml: notifications are allowed for Rose now. Back in Rose, the notice is gone and
+# the choice is as it was. Turned off, Settings says Off.
+appId: com.rosewallet.app
+name: Notifications allowed in Android's settings
+---
+# Leave Rose and come back to it, as after Android's settings.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    notVisible:
+      id: 'scan-reminders-blocked'
+    timeout: 10000
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: true
+- assertVisible:
+    id: 'scan-reminders-when-after-3-days'
+    checked: true
+- tapOn: 'Back'
+- runFlow:
+    file: _scan-reminders-row.yaml
+    env: { ROW: 'Scan reminders, After 3 days without a scan, around 9:00.PM, On' }
+
+# Off.
+- tapOn:
+    id: 'settings-scan-reminders'
+- tapOn:
+    id: 'scan-reminders-switch'
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: false
+- assertNotVisible:
+    id: 'scan-reminders-when'
+- tapOn: 'Back'
+- runFlow:
+    file: _scan-reminders-row.yaml
+    env: { ROW: 'Scan reminders, A notification when a scan is due, Off' }

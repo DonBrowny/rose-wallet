@@ -346,6 +346,18 @@ describe('extractWithTemplate', () => {
       expect(extractWithTemplate(ICICI_TEMPLATE, sms)).toEqual({ amount: 548, merchantRaw: 'WWW AIRTEL' })
     })
 
+    it('reads no card spend abroad with a rupee template (#269)', () => {
+      const abroad = 'Card xx0000 used at SHOP for EUR 100.00 on 01/09/26. Avl limit INR 99999.99; due INR 50.00.'
+      expect(extractWithTemplate('Card xx0000 used at <MERCHANT> for INR <AMT> on 01/08/26.', abroad)).toBeNull()
+      expect(extractWithTemplate('Card xx0000 used at <MERCHANT> for <AMT> on 01/08/26.', abroad)).toBeNull()
+      expect(
+        extractWithTemplate(
+          'Card xx0000 used at <MERCHANT> for INR 100.00 on 01/08/26. Avl limit INR 99999.99; due INR <AMT>.',
+          abroad
+        )
+      ).toBeNull()
+    })
+
     it('reads the amount of a shop called NEW BALANCE', () => {
       const template = 'INR <AMT> spent on your card at <MERCHANT> on 12-05-26. Avl Lmt: INR 50,000.00'
       const sms = 'INR 2,999.00 spent on your card at NEW BALANCE on 14-05-26. Avl Lmt: INR 47,001.00'

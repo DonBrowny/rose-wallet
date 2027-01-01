@@ -1,0 +1,59 @@
+# Settings › Scan reminders (#293) on the `standard` seed, where Android no longer asks (notify=blocked): the switch
+# turns on with no question, the notice shows, and Settings says Blocked. "Open Android settings" opens Rose's
+# notification settings. Then the runner allows notifications, and _scan-reminders-allowed-later.yaml comes back to
+# Rose: the notice is gone. Turned off, Settings says Off.
+#
+#   pnpm test:screens scan-reminders-blocked
+#
+# It needs a dev build made since #292.
+#
+# seed: standard changes-data
+# device: notify=blocked
+# then: notify=allowed _scan-reminders-allowed-later.yaml
+appId: com.rosewallet.app
+name: Scan reminders, blocked by Android
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _scan-reminders-open.yaml
+    env: { ROW: 'Scan reminders, A notification when a scan is due, Off' }
+- tapOn:
+    id: 'scan-reminders-switch'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-reminders-blocked'
+    timeout: 10000
+- assertNotVisible:
+    id: 'com.android.permissioncontroller:id/permission_allow_button'
+- assertNotVisible: 'Notifications weren’t allowed, so reminders stay off.'
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: true
+    below:
+      id: 'scan-reminders-blocked-open'
+- assertVisible:
+    id: 'scan-reminders-when-after-3-days'
+    checked: true
+- tapOn: 'Back'
+- runFlow:
+    file: _scan-reminders-row.yaml
+    env: { ROW: 'Scan reminders, Android is blocking Rose’s notifications, Blocked' }
+
+# Open Android settings: Rose's notification settings, over Rose.
+- tapOn:
+    id: 'settings-scan-reminders'
+- tapOn:
+    id: 'scan-reminders-blocked-open'
+- extendedWaitUntil:
+    visible: '.*Rose Wallet.*'
+    timeout: 10000
+- assertNotVisible:
+    id: 'scan-reminders-switch'
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'scan-reminders-blocked'
+    timeout: 10000
