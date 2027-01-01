@@ -19,3 +19,9 @@ tags:
     env: { WHEN: 'every-day' }
 - runFlow: ../common/open-home.yaml
 - runFlow: _scan.yaml
+# The plan is made after the scan, at its own pace. The dev screen lists it once it is made: only then may the runner
+# put the notification setting back, which ends Rose's process.
+- runFlow: _open-reminders.yaml
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: list, TOLD: 'Planned: Last scan was on .*' }
