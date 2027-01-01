@@ -23,6 +23,7 @@ describe('AboutView', () => {
 
     for (const feature of [
       'Reads bank SMS when you ask',
+      'Reminds you to scan, when you turn it on',
       'Imports Excel and CSV statements',
       'Reads payment screenshots you share',
       'Monthly budget with a daily pace',

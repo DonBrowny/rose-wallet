@@ -159,6 +159,7 @@ describe('the wording of the app', () => {
     'Notifications weren’t allowed, so reminders stay off.',
     'Your scan before this one was …. Rose can remind you sooner.',
     'Turn on reminders',
+    'Reminds you to scan, when you turn it on',
   ])('has “%s”', (wanted) => {
     expect(texts.some(({ text }) => text.includes(wanted))).toBe(true)
   })
@@ -205,6 +206,26 @@ describe('the wording of the app', () => {
     ['utils/screenshot/read-receipts.ts', 'Images and PDFs', true],
   ])('in %s, for “%s”: wrong is %s', (name, text, wrong) => {
     expect(isWrong({ name, text, inJsx: false })).toBe(wrong)
+  })
+
+  // Since #295 a store build declares SMS and notifications (app.config.spec.ts). "No internet permission" stays true.
+  const ONE_PERMISSION =
+    /\b(only|one|single|just) (android )?permission\b|\bonly (asks|asked|needs|wants) (for )?(sms|read_sms|your messages)\b|\bonly read_sms\b/i
+
+  it('never says that Rose has only one permission', () => {
+    expect(said.filter((text) => ONE_PERMISSION.test(text))).toEqual([])
+  })
+
+  it.each([
+    ['Rose asks for one permission: SMS.', true],
+    ['The only permission Rose has is SMS', true],
+    ['Rose only asks for SMS access', true],
+    ['Store builds declare only READ_SMS', true],
+    ['Rose has no internet permission.', false],
+    ['No internet permission requested', false],
+    ['Rose reads your bank messages on this phone, only when you ask.', false],
+  ])('finds one permission in “%s”: %s', (text, found) => {
+    expect(ONE_PERMISSION.test(text)).toBe(found)
   })
 
   it('says nothing of an upload: a receipt stays on the phone', () => {
