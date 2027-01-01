@@ -8,9 +8,11 @@ import {
 } from '@/services/database/patterns-repository'
 import { getSmsOfPattern, getUnlinkedSms, type QueuedSms } from '@/services/database/sms-messages-repository'
 import { SAMPLES_PER_PATTERN } from '@/types/constants'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
 import type { DistinctPattern } from '@/types/sms/transaction'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { setPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
+import { storage } from '@/utils/mmkv/storage'
 import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { MERCHANT_PLACEHOLDER } from '@/utils/pattern/placeholders'
@@ -84,6 +86,9 @@ async function redraftStoredDrafts(): Promise<void> {
     const redrafted = redraftPattern(toCandidates(await getSmsOfPattern(draft.id), draft.type))
     if (!redrafted?.template.includes(MERCHANT_PLACEHOLDER)) continue
     setPatternSamplesByName(draft.name, redrafted.transactions.slice(0, SAMPLES_PER_PATTERN))
+    // The links of its messages were checked against the old template (format-links): they are checked again at the
+    // next start. Before the template changes, so a stop in between still has them checked.
+    storage.remove(MMKV_KEYS.PATTERNS.LINK_RULES)
     await updateDraftTemplate(draft.id, redrafted.template)
   }
 }
