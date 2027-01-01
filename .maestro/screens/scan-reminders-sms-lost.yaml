@@ -1,6 +1,6 @@
 # Settings › Scan reminders (#293) on the `standard` seed, with Rose allowed to notify: reminders are turned on, and
 # then SMS access is taken away. Settings says "Waiting for SMS access", and the screen keeps the switch on, disabled.
-# "Allow SMS access" and Allow: reminders are on again as they were chosen.
+# "Allow SMS access" asks for it (_sms-asked.yaml); with access given, reminders are on again as they were chosen.
 # It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
 #
 #   pnpm test:screens scan-reminders-sms-lost
@@ -48,22 +48,25 @@ tags:
     id: 'scan-reminders-blocked'
 - tapOn:
     id: 'scan-reminders-no-sms-link'
+- runFlow: _sms-asked.yaml
 - extendedWaitUntil:
     visible:
-      id: 'com.android.permissioncontroller:id/permission_allow_button'
+      id: 'scan-reminders-no-sms'
     timeout: 10000
-- tapOn:
-    id: 'com.android.permissioncontroller:id/permission_allow_button'
-- extendedWaitUntil:
-    visible:
-      id: 'scan-reminders-switch'
-      checked: true
-      enabled: true
-    timeout: 10000
+
+# Access given in Android's settings: back in Rose, reminders are on again as they were chosen.
+- launchApp:
+    permissions:
+      sms: allow
+      notifications: allow
+- runFlow: _start-again.yaml
+- runFlow:
+    file: _scan-reminders-open.yaml
+    env: { ROW: 'Scan reminders, Every day, around 9:00.PM, On' }
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: true
+    enabled: true
 - assertVisible:
     id: 'scan-reminders-when-every-day'
     checked: true
-- tapOn: 'Back'
-- runFlow:
-    file: _scan-reminders-row.yaml
-    env: { ROW: 'Scan reminders, Every day, around 9:00.PM, On' }

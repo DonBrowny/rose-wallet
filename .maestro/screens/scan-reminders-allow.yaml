@@ -10,7 +10,7 @@
 #
 # seed: standard changes-data
 # device: notify=ask
-# then: notify=blocked _scan-reminders-blocked-later.yaml
+# then: notify=blocked app=ended _scan-reminders-blocked-later.yaml
 appId: com.rosewallet.app
 name: Scan reminders, allowed
 tags:

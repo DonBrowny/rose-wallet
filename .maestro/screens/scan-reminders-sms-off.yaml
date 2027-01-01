@@ -1,7 +1,8 @@
 # Settings › Scan reminders (#293) on the `sms-off` seed (SMS access off since the start; Rose may notify): the row
 # says Off, the switch is disabled and a tap changes nothing. "Allow SMS access" leads where the SMS access row of
-# Settings leads: Android's question. Refused there, the row leads to the same question again; allowed, the switch can
-# be changed.
+# Settings leads: Android's question, or Rose's page in Android's settings once Android no longer asks
+# (_sms-asked.yaml). With access given, the switch can be changed.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
 #
 #   pnpm test:screens scan-reminders-sms-off
 #
@@ -31,20 +32,14 @@ tags:
 - assertNotVisible:
     id: 'scan-reminders-when'
 
-# The link: Android's question for SMS. Refused.
+# The link asks for SMS access, as the SMS access row does.
 - tapOn:
     id: 'scan-reminders-no-sms-link'
-- extendedWaitUntil:
-    visible: 'Don.t allow'
-    timeout: 10000
-- assertVisible: '.*Rose Wallet.*SMS.*'
-- tapOn: 'Don.t allow'
+- runFlow: _sms-asked.yaml
 - extendedWaitUntil:
     visible:
       id: 'scan-reminders-no-sms'
     timeout: 10000
-
-# The SMS access row of Settings: the same question. Allowed.
 - tapOn: 'Back'
 - scrollUntilVisible:
     element:
@@ -52,22 +47,24 @@ tags:
     direction: DOWN
 - tapOn:
     id: 'settings-sms'
-- extendedWaitUntil:
-    visible: 'Don.t allow'
-    timeout: 10000
-- assertVisible: '.*Rose Wallet.*SMS.*'
-- tapOn:
-    id: 'com.android.permissioncontroller:id/permission_allow_button'
-- extendedWaitUntil:
-    visible: 'SMS access, On · tap to manage in Android settings, On'
-    timeout: 10000
-- tapOn:
-    id: 'settings-scan-reminders'
+- runFlow: _sms-asked.yaml
 - extendedWaitUntil:
     visible:
-      id: 'scan-reminders-switch'
-      enabled: true
-      checked: false
+      id: 'settings-sms'
     timeout: 10000
+
+# With access given, the switch can be changed.
+- launchApp:
+    permissions:
+      sms: allow
+      notifications: allow
+- runFlow: _start-again.yaml
+- runFlow:
+    file: _scan-reminders-open.yaml
+    env: { ROW: 'Scan reminders, A notification when a scan is due, Off' }
+- assertVisible:
+    id: 'scan-reminders-switch'
+    enabled: true
+    checked: false
 - assertVisible:
     id: 'scan-reminders-promise'
