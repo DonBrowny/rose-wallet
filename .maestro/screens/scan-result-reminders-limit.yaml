@@ -1,0 +1,22 @@
+# Scan reminders (#294, part 4): three earlier scans had the line on their result (made up by the dev link of the
+# seeds), so a fourth late scan has none. The third one still has it: a Jest spec of the review screen.
+#
+#   pnpm test:screens scan-result-reminders-limit
+#
+# seed: late-scan changes-data
+# sms: sure-spends
+appId: com.rosewallet.app
+name: The fourth late scan does not offer reminders
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet://dev/seed-settings?remindersOffered=3'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+- runFlow: _late-scan.yaml
+- assertNotVisible:
+    id: 'scan-result-reminders'

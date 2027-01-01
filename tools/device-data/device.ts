@@ -316,10 +316,11 @@ export function copyFilesOut(serial: string, ...folders: string[]): Record<strin
   )
 }
 
-/** The `dumpsys` command for each thing a check can ask Android about. --noredact: the notifications' own words. */
+/** The command for each thing a check can ask Android about. --noredact: the notifications' own words. */
 const DUMPS: Record<DeviceDumpName, string> = {
   alarms: 'dumpsys alarm',
   notifications: 'dumpsys notification --noredact',
+  zone: 'date +%z',
 }
 
 /** What Android says of its alarms and of the notifications in the shade, as text. */

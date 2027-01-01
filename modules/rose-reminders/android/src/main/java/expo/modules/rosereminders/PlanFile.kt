@@ -12,13 +12,15 @@ internal data class PlannedReminder(val at: Long, val title: String, val text: S
 /**
  * What Rose has planned, kept in one small file outside Android's backup: a restored phone has no alarms, so it has no
  * plan either. `reminders` keeps each reminder at the place it was planned at, which is the request code of its alarm;
- * a reminder that has been shown is null there. `shownToken` is the token of the notification in the shade, if any.
+ * a reminder that has been shown is null there. `shownToken` is the token of the notification in the shade, if any, and
+ * `shownAt` the moment of the last reminder that was shown.
  */
 internal data class Plan(
   val id: String,
   val color: String,
   val reminders: List<PlannedReminder?>,
   val shownToken: String?,
+  val shownAt: Long? = null,
 )
 
 internal object PlanFile {
@@ -55,7 +57,8 @@ internal object PlanFile {
       }
     }
     val shown = if (json.isNull("shownToken")) null else json.getString("shownToken")
-    return Plan(json.getString("id"), json.getString("color"), reminders, shown)
+    val shownAt = if (json.isNull("shownAt")) null else json.getLong("shownAt")
+    return Plan(json.getString("id"), json.getString("color"), reminders, shown, shownAt)
   }
 
   private fun toJson(plan: Plan): JSONObject {
@@ -72,6 +75,7 @@ internal object PlanFile {
       .put("color", plan.color)
       .put("reminders", list)
       .put("shownToken", plan.shownToken ?: JSONObject.NULL)
+      .put("shownAt", plan.shownAt ?: JSONObject.NULL)
   }
 }
 

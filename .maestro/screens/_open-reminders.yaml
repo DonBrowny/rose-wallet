@@ -1,8 +1,7 @@
 # Opens the dev screen of scan reminders (#292), rosewallet://dev/reminders, with its first reminder IN seconds ahead.
+# Every caller passes IN: a default here would win over the caller's value.
 appId: com.rosewallet.app
 name: Open the dev screen of reminders
-env:
-  IN: '5'
 ---
 - openLink: 'rosewallet://dev/reminders?in=${IN}'
 # The label, and not only the button: a link to the screen that is open already gives it the new seconds a moment later.
