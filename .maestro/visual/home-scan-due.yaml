@@ -1,5 +1,7 @@
 # Visual test of Home when a scan is due (#290, 102 to 104): alone, before the budget’s, behind a payment that wasn’t
 # saved, and the longest count 360 dp wide, against their baselines. The rest of Home is in home-view.yaml.
+# The narrow baselines are at normal text size: large text is covered only by the screen flow
+# scan-reminders-large-text (.maestro/screens).
 #
 #   pnpm test:visual home-scan-due           compare
 #   pnpm test:visual:update home-scan-due    record the baselines again (after an intended change)

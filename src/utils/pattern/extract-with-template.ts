@@ -1,4 +1,5 @@
 import { diffArrays } from 'diff'
+import { isBalanceOrLimitAt } from './never-the-amount'
 import { parseAmount } from './parse-amount'
 import { AMT_PLACEHOLDER, isPlaceholderToken, MERCHANT_PLACEHOLDER } from './placeholders'
 
@@ -66,7 +67,9 @@ function stripAffixes(smsBody: string, span: ValueSpan, templateToken: string, p
  * aligned gaps. Returns null when the message doesn't share the template's
  * structure: any word-token mismatch, an ambiguous placeholder alignment, or
  * a placeholder that yields no valid value rejects the whole message — a
- * matched pattern must never produce a garbage amount or merchant.
+ * matched pattern must never produce a garbage amount or merchant. A template
+ * whose amount stands right behind a balance or a limit ("Avbl Limit: INR
+ * <AMT>") reads nothing, whatever the format's status (#268).
  */
 export function extractWithTemplate(template: string, smsBody: string): PatternExtraction | null {
   return readWithTemplate(template, smsBody)?.values ?? null
@@ -136,6 +139,7 @@ export function readWithTemplate(template: string, smsBody: string): TemplateRea
   if (template.includes(AMT_PLACEHOLDER)) {
     const amount = parseAmount(textAt(amountAt))
     if (amount === null) return null
+    if (amountAt && isBalanceOrLimitAt(smsBody, amountAt.start)) return null
     values.amount = amount
   }
 
