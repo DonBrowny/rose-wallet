@@ -107,7 +107,12 @@ tags:
     id: 'scan-result-title'
 # The other ₹61 may be the same payment as the one skipped: it waits too, though Rose is sure of its merchant.
 - assertVisible: '₹61'
-- assertNotVisible: '₹65'
+# On the top card only: a ₹65 of an earlier run, still in the inbox, may wait behind it. The list below shows this
+# run's ₹65 among the skipped.
+- assertNotVisible:
+    text: '₹65'
+    childOf:
+      id: 'review-top'
 - copyTextFrom:
     id: 'review-count'
 - evalScript: ${output.waiting = parseInt(maestro.copiedText)}
