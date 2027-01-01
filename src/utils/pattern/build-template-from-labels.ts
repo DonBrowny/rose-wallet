@@ -1,6 +1,7 @@
 import { extractWithTemplate } from './extract-with-template'
 import { AMT_PLACEHOLDER, isPlaceholderToken } from './placeholders'
 import { proposeSlots } from './propose-slots'
+import { isSameName } from './same-name'
 
 export interface LabeledSample {
   body: string
@@ -50,7 +51,7 @@ export function buildTemplateFromLabels(samples: LabeledSample[]): BuiltTemplate
     const correct = samples.filter((sample) => {
       const extraction = extractWithTemplate(template, sample.body)
       if (!extraction || extraction.amount !== sample.amount) return false
-      if (sample.merchant && extraction.merchantRaw?.toLowerCase() !== sample.merchant.trim().toLowerCase()) {
+      if (sample.merchant && !isSameName(extraction.merchantRaw ?? '', sample.merchant)) {
         return false
       }
       return true

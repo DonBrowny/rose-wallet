@@ -55,6 +55,49 @@ describe('buildTemplateFromLabels', () => {
     })
   })
 
+  describe('a merchant the bank writes with more spaces', () => {
+    const wording = (amount: string, name: string, ref: string) =>
+      `Rs.${amount} spent on card XX4412 at ${name} on 18-08-26. Ref ${ref}. Avl Lmt Rs.52,000.00`
+
+    it.each([
+      ['two spaces', 'DEMO  CAFE'],
+      ['eight spaces', 'DEMO        CAFE'],
+      ['a line break', 'DEMO\nCAFE'],
+    ])('approves a name with %s, and reads its example and the next message', (_, name) => {
+      const body = wording('480.00', name, '55210934')
+      const built = buildTemplateFromLabels([{ body, amount: 480, merchant: name }])
+
+      expect(built?.accuracy).toBe(1)
+      expect(built!.template).toBe(
+        'Rs.<AMT> spent on card XX4412 at <MERCHANT> on 18-08-26. Ref 55210934. Avl Lmt Rs.52,000.00'
+      )
+      expect(extractWithTemplate(built!.template, body)).toEqual({ amount: 480, merchantRaw: 'DEMO CAFE' })
+      expect(extractWithTemplate(built!.template, wording('1,250.50', 'DEMO VENDOR  INC', '77120045'))).toEqual({
+        amount: 1250.5,
+        merchantRaw: 'DEMO VENDOR INC',
+      })
+    })
+
+    it('approves a name tagged with its spaces and one read without them', () => {
+      const built = buildTemplateFromLabels([
+        { body: wording('480.00', 'DEMO  CAFE', '55210934'), amount: 480, merchant: 'DEMO  CAFE' },
+        { body: wording('90.00', 'DEMO  CAFE', '55210935'), amount: 90, merchant: 'DEMO CAFE' },
+      ])
+      expect(built?.accuracy).toBe(1)
+    })
+
+    it.each([
+      ['a letter', 'DEMO CAFF'],
+      ['a word', 'DEMO CAFE 2'],
+      ['a missing space', 'DEMOCAFE'],
+    ])('still counts a label that differs by %s as a miss', (_, label) => {
+      const reads = { body: wording('480.00', 'DEMO  CAFE', '55210934'), amount: 480, merchant: 'DEMO  CAFE' }
+      const differs = { body: wording('90.00', 'DEMO  CAFE', '55210935'), amount: 90, merchant: label }
+      expect(buildTemplateFromLabels([reads, differs])?.accuracy).toBe(0.5)
+      expect(buildTemplateFromLabels([differs])?.accuracy).toBe(0)
+    })
+  })
+
   it('returns null for no samples', () => {
     expect(buildTemplateFromLabels([])).toBeNull()
   })

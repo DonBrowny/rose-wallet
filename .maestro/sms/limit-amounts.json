@@ -1,0 +1,14 @@
+[
+  {
+    "sender": "VM-ICICIT-T",
+    "body": "INR 2,345.00 spent on ICICI Bank Card XX0000 on 01-Dec-26 at BOOK HAVEN. Avl Lmt: INR 88,888.00. To dispute,call 00000000/SMS BLOCK 0000 to 0000000000"
+  },
+  {
+    "sender": "AD-IDFCFB-S",
+    "body": "Transaction Successful! INR 370.80 spent on your IDFC FIRST Bank Credit Card ending XX0000 at SKY TERRACE on 01 DEC 2026 at 11:54 AM Avbl Limit: INR 99999.9 If not done by you, call 0000000000 for dispute or to block"
+  },
+  {
+    "sender": "AD-IDFCFB-S",
+    "body": "Transaction Successful! SGD 100.00 spent on your IDFC FIRST Bank Credit Card ending XX0000 at FAR AWAY CAFE on 01 DEC 2026 at 12:38 PM Avbl Limit: INR 99629.1 If not done by you, call 0000000000 for dispute or to block"
+  }
+]
