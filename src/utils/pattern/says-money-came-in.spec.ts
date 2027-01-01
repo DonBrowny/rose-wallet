@@ -53,6 +53,9 @@ describe('saysMoneyCameIn', () => {
     'Rs.500.00 paid to PhonePe Wallet. Rs.500.00 credited to your PhonePe wallet.',
     'You have sent Rs.500.00. Rs.500.00 credited to your wallet.',
     'Rs.2,000 withdrawn at DEMO ATM on 01-01-27. Avl bal credited to your a/c is Rs.5,000.00',
+    // Wordings of #269: "Dr. … and Cr. to", and a debit whose payee "will be credited".
+    'Rs.230.00 Dr. from A/C XXXXXX1234 and Cr. to example@okbank. Ref:400000000002. AvlBal:Rs618.85',
+    'Your account XXXXXXX0000 debited with Rs. 12345 on 03-05-26 and account XXXXXXX0001/Customer will be credited.',
     // An investment, as a PPF account.
     'Rs 5,000.00 transferred to your Mutual Fund A/c via NACH on 01-01-27.',
     'Rs 5,000.00 transferred to your demat account on 01-01-27.',

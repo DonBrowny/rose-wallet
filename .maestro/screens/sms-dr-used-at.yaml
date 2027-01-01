@@ -1,0 +1,47 @@
+# Screen test of payments worded as "Dr", "used at" or "Rs:151.00" (#269). The runner sends the messages of
+# .maestro/sms/dr-used-at.json to the emulator: Canara's "Acct XXXX0000 Dr. INR 1,357.00", Union Bank's
+# "Debited Rs:369.00" and HSBC's "Credit Card xx0000 used at Lantern Books for INR 2,468.00". Each shows in the review
+# with its amount. A card's due reminder ("Total Amount Due INR 5,555.00 … Ignore if paid"), a mandate that "will be
+# deducted" (₹941) and, newest, HSBC's "used at Faraway Bistro for EUR 100.00" with its limit in rupees show nowhere:
+# no card has their amounts, nor the limits or the due amounts.
+# Older messages of the emulator's inbox may follow these; the flow leaves them.
+#
+#   pnpm test:screens sms-dr-used-at
+#
+# seed: empty changes-data
+# sms: dr-used-at
+appId: com.rosewallet.app
+name: Payments worded as Dr, used at or Rs:151.00 show in the review
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 60000
+
+# Newest first: the card spend in euros has no card, so HSBC's rupee spend is on top.
+- assertVisible: '₹2,468'
+- assertNotVisible: '(?i)faraway bistro'
+
+- tapOn: 'List view'
+- extendedWaitUntil:
+    visible: '(?i)Add .*, ₹2,468'
+    timeout: 15000
+- scrollUntilVisible:
+    element: '(?i)Add .*, ₹369'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?i)Add .*, ₹1,357'
+    direction: DOWN
+- assertNotVisible: '(?i)Add .*, ₹5,555'
+- assertNotVisible: '(?i)Add .*, ₹941'
+- assertNotVisible: '(?i)Add .*, ₹100'
+- assertNotVisible: '(?i)Add .*, ₹66,666'
+- assertNotVisible: '(?i)Add .*, ₹77,777'
+- assertNotVisible: '(?i)Add .*, ₹50'
+- assertNotVisible: '(?i)Add .*, ₹5,000'
+- assertNotVisible: '(?i)Add .*faraway bistro.*'
