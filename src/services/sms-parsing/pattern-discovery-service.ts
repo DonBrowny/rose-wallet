@@ -128,7 +128,7 @@ async function redraftStoredDrafts(): Promise<void> {
       await updateDraftTemplate(draft.id, redrafted.template)
     } catch (error) {
       // One draft that can't be drafted again stays as it is; the scan and the other drafts go on.
-      console.warn(`pattern-discovery: draft ${draft.id} was not drafted again`, error)
+      console.warn(`format scan: draft ${draft.id} was not drafted again`, error)
     }
   }
   storage.set(MMKV_KEYS.PATTERNS.REDRAFT_TRIED, JSON.stringify(tried))
