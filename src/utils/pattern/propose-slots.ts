@@ -1,5 +1,6 @@
 import { amountToPattern } from './amount-to-pattern'
 import { AMT_PLACEHOLDER, MERCHANT_PLACEHOLDER } from './placeholders'
+import { findName } from './same-name'
 
 export interface SlotProposal {
   template: string
@@ -39,9 +40,10 @@ export function proposeSlots(smsBody: string, amount?: number, merchant?: string
   }
 
   if (merchant && merchant !== 'Unknown') {
-    const index = template.toLowerCase().indexOf(merchant.toLowerCase())
-    if (index !== -1) {
-      template = template.slice(0, index) + MERCHANT_PLACEHOLDER + template.slice(index + merchant.length)
+    // A bank may write the name with more spaces than it is read with: "DEMO  CAFE" for "DEMO CAFE".
+    const found = findName(template, merchant)
+    if (found) {
+      template = template.slice(0, found.index) + MERCHANT_PLACEHOLDER + template.slice(found.index + found.length)
       merchantPlaced = true
     }
   }
