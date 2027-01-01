@@ -446,6 +446,58 @@ describe('SMSDataExtractorService', () => {
     })
 
     it.each([
+      // After a date's "on".
+      ['INR 500.00 spent on 09-May-26 on E-commerce txn.', 'expense'],
+      ['INR 500.00 spent on 09-May-26 on Contactless txn.', 'expense'],
+      ['INR 500.00 spent on 09-May-26 on International txn.', 'expense'],
+      ['INR 500.00 debited on 09-May-26 on Online transaction.', 'expense'],
+      ['INR 500.00 debited on 09-May-26 on ATM withdrawal.', 'expense'],
+      ['INR 500.00 debited on 09-May-26 on Successful transaction.', 'expense'],
+      ['INR 500.00 debited on 09-May-26 on request.', 'expense'],
+      ['INR 500.00 debited on 09-May-26 on behalf of DEMO.', 'expense'],
+      // "; NAME credited".
+      ['INR 500.00 debited from A/c XX0000 on 09-May-26; Interest credited.', 'expense'],
+      ['INR 500.00 debited from A/c XX0000 on 09-May-26; Salary credited.', 'expense'],
+      ['INR 500.00 debited from A/c XX0000 on 09-May-26; Self credited.', 'expense'],
+      ['INR 500.00 debited from A/c XX0000 on 09-May-26; Wallet credited.', 'expense'],
+      ['INR 500.00 debited from A/c XX0000 on 09-May-26; Reward points credited.', 'expense'],
+      // Between slashes.
+      ['INR 500.00 debited A/c XX0000 UPI/000000000001/NA', 'expense'],
+      ['INR 500.00 debited A/c XX0000 UPI/000000000001/Payment', 'expense'],
+      ['INR 500.00 debited A/c XX0000 UPI/000000000001/Collect request', 'expense'],
+      ['INR 500.00 debited A/c XX0000 UPI/000000000001/Sent using Demo App', 'expense'],
+      ['INR 500.00 debited A/c XX0000 NEFT/DEMO0000001/Self', 'expense'],
+      ['INR 500.00 debited A/c XX0000 IMPS/000000000001/Transfer', 'expense'],
+      ['INR 500.00 debited A/c XX0000 NEFT/000000000001/SBIN', 'expense'],
+      // After "Info:".
+      ['INR 500.00 debited from A/c XX0000. Info: Online payment', 'expense'],
+      ['INR 500.00 debited from A/c XX0000. Info: ATM WDL', 'expense'],
+      ['INR 500.00 debited from A/c XX0000. Info: Self transfer', 'expense'],
+      ['INR 500.00 debited from A/c XX0000. Info: Transfer', 'expense'],
+      ['INR 500.00 debited from A/c XX0000. Info: Annual fee', 'expense'],
+      ['INR 500.00 debited from A/c XX0000. Info: Debit Card charges', 'expense'],
+      // After "by", money in.
+      ['A/c XX0000 credited with Rs 500.00 by Salary.', 'income'],
+      ['A/c XX0000 credited with Rs 500.00 by deposit.', 'income'],
+      ['A/c XX0000 credited with Rs 500.00 by reversal.', 'income'],
+      ['A/c XX0000 credited with Rs 500.00 by refund of txn.', 'income'],
+      ['A/c XX0000 credited with Rs 500.00 by Interest.', 'income'],
+      ['A/c XX0000 credited with Rs 500.00 by IFT.', 'income'],
+      ['A/c XX0000 credited with Rs 500.00. Pay by due date 09-Jun-26.', 'income'],
+      ['A/c XX0000 credited with Rs 500.00. Know more by clicking the link.', 'income'],
+    ] as const)('refuses words that name no shop, in every new place: %s', (sms, intent) => {
+      expect(read(sms, intent).merchant).toBeUndefined()
+    })
+
+    it.each([
+      ['INR 500.00 debited A/c XX0000 UPI/000000000001/NA/DEMO CAFE', 'DEMO CAFE'],
+      ['INR 500.00 debited A/c XX0000 UPI/DR/000000000001/SBIN/DEMO CAFE', 'DEMO CAFE'],
+      ['INR 500.00 debited A/c XX0000 UPI/DR/000000000001/PAYMENT FROM PHONE/DEMO CAFE', 'DEMO CAFE'],
+    ])('skips a placeholder, a remark or the payee bank in a run of slashes: %s', (sms, merchant) => {
+      expect(read(sms).merchant).toBe(merchant)
+    })
+
+    it.each([
       ['INR 250.00 spent on card XX0000 at DEMO CAFE on 09-May-26 on DEMO BAKERY.', 'DEMO CAFE'],
       ['INR 250.00 debited on 09-May-26; DEMO METRO credited. Paid to demometro@upi', 'demometro@upi'],
     ])('leaves a name that at, to, from or a UPI ID reads as it was: %s', (sms, merchant) => {

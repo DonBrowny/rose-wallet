@@ -58,6 +58,141 @@ const RX_RAIL_RUN = /(?<![\w/.@-])(?:upi|imps|neft|rtgs)\s*[/:]/gi
 // Pieces of the run that are no name: the kind of payment, its direction.
 const RAIL_PIECES = new Set(['upi', 'imps', 'neft', 'rtgs', 'p2a', 'p2m', 'p2p', 'dr', 'cr', 'debit', 'credit'])
 
+// Words that name no shop: a placeholder, a remark, a kind of payment, money that is not a spend (#272 review). A name
+// made only of these, with "of" or "the" between them, is no name: "NA", "Payment", "Collect request", "Reward points",
+// "Online payment", "Self transfer", "Salary", "behalf".
+const NO_SHOP_WORDS = new Set([
+  'na',
+  'nil',
+  'null',
+  'none',
+  'others',
+  'other',
+  'remark',
+  'remarks',
+  'request',
+  'behalf',
+  'collect',
+  'payment',
+  'payments',
+  'pay',
+  'paid',
+  'sent',
+  'received',
+  'self',
+  'transfer',
+  'transferred',
+  'trf',
+  'ift',
+  'fund',
+  'funds',
+  'online',
+  'offline',
+  'ecommerce',
+  'e-commerce',
+  'contactless',
+  'international',
+  'domestic',
+  'successful',
+  'success',
+  'transaction',
+  'transactions',
+  'txn',
+  'purchase',
+  'withdrawal',
+  'wdl',
+  'atm',
+  'pos',
+  'cash',
+  'deposit',
+  'debit',
+  'credit',
+  'interest',
+  'int',
+  'salary',
+  'sal',
+  'wallet',
+  'points',
+  'point',
+  'reward',
+  'rewards',
+  'cashback',
+  'refund',
+  'reversal',
+  'reversed',
+  'annual',
+  'fee',
+  'fees',
+  'charge',
+  'charges',
+  'bill',
+  'due',
+  'amount',
+  'upi',
+  'imps',
+  'neft',
+  'rtgs',
+  'of',
+  'the',
+  'for',
+])
+// The last word of a name that is a kind of payment: "E-commerce txn", "Debit Card charges", "ATM withdrawal".
+const RX_ENDS_AS_NO_SHOP = /\b(?:txn|transactions?|withdrawal|wdl|fees?|charges?|transfer)$/i
+// The bank codes that start an IFSC: a piece of a slash run that is one of them is the payee's bank, not the payee.
+const IFSC_BANKS = new Set([
+  'sbin',
+  'hdfc',
+  'icic',
+  'utib',
+  'kkbk',
+  'yesb',
+  'idfb',
+  'punb',
+  'barb',
+  'cnrb',
+  'ubin',
+  'bkid',
+  'indb',
+  'fdrl',
+  'ioba',
+  'mahb',
+  'cbin',
+  'idib',
+  'ucba',
+  'psib',
+  'aubl',
+  'sibl',
+  'karb',
+  'kvbl',
+  'ciub',
+  'dbss',
+  'scbl',
+  'citi',
+  'hsbc',
+  'ratn',
+  'esfb',
+  'ibkl',
+  'jaka',
+  'tmbl',
+  'dlxb',
+  'airp',
+  'pytm',
+  'fino',
+  'jsfb',
+  'utks',
+  'nesf',
+  'ujvn',
+])
+
+// A piece of a slash run that starts as a remark of the payer's: "PAYMENT FROM PHONE", "Sent using Paytm".
+const RX_REMARK = /^(?:payment|paid|pay|sent|transfer|trf|collect|remarks?|note)\b/i
+
+/** Whether a name names no shop: only words of NO_SHOP_WORDS, or ending in a kind of payment. */
+function namesNoShop(name: string): boolean {
+  const words = name.toLowerCase().replace(/[.,]/g, ' ').split(/\s+/).filter(Boolean)
+  return words.every((word) => NO_SHOP_WORDS.has(word)) || RX_ENDS_AS_NO_SHOP.test(name.trim())
+}
+
 // What is never a name by itself: an article, a title.
 const RX_NOT_A_NAME_ALONE = /^(?:an?|the|mr|mrs|ms|miss|dr|shri|smt|m\/s)$/i
 
@@ -74,7 +209,7 @@ const RX_NOT_A_SHOP_INFO = /^(?:emi|chq|cheque|ach|nach|si|ecs|int|interest|tax|
 // "by SBI Debit Card", "if not done by you".
 const RX_BY = /\bby\s+/gi
 const RX_NOT_A_SHOP_BY =
-  /^(?:you|yourself|self|cheque|chq|cash|transfer|neft|imps|rtgs|upi|mobile|mob|branch|net\s*banking|netbanking|internet|atm|debit|credit|a\/c|ac|acct|account|rs|inr)\b/i
+  /^(?:you|yourself|self|cheque|chq|cash|transfer|neft|imps|rtgs|upi|mobile|mob|branch|net\s*banking|netbanking|internet|atm|debit|credit|a\/c|ac|acct|account|rs|inr|due|click\w*|tap\w*|visit\w*|log\w*|using|sending|replying|calling)\b/i
 
 export class SMSDataExtractorService {
   private static _instance: SMSDataExtractorService | null = null
@@ -234,13 +369,15 @@ export class SMSDataExtractorService {
   /**
    * A name from a place of #272, or undefined when it is plainly none: it starts with a letter, holds no colon ("From:Mr"),
    * is not an amount ("Rs.100.00"), a word such as "an", a title alone ("Mr", cut off at "Mr. SAMPLE NAME") or a payment
-   * rail's word ("P2A", "DR"), and is no bank.
+   * rail's word ("P2A", "DR"), names no shop ("Payment", "Reward points", "ATM withdrawal": namesNoShop()), and is no
+   * bank.
    */
   private checkedName(name: string | undefined): string | undefined {
     if (!name || name.length < 2 || !/^[A-Za-z]/.test(name) || name.includes(':')) return undefined
     if (RX_NOT_A_NAME_ALONE.test(name) || RAIL_PIECES.has(name.toLowerCase()) || /^(?:rs|inr)\b/i.test(name)) {
       return undefined
     }
+    if (namesNoShop(name) || IFSC_BANKS.has(name.toLowerCase())) return undefined
     return this.isPlausibleName(name) ? name : undefined
   }
 
@@ -350,6 +487,9 @@ export class SMSDataExtractorService {
       if (!trimmed) return undefined
       if (RAIL_PIECES.has(lower) || this.BANK_WORDS.includes(lower) || lower.includes('bank')) {
         // The kind of payment ("P2M"), its direction or a bank: no name, and no reference.
+      } else if (IFSC_BANKS.has(lower) || (!/\d/.test(trimmed) && (namesNoShop(trimmed) || RX_REMARK.test(trimmed)))) {
+        // The payee's bank ("SBIN"), a placeholder or a remark ("NA", "PAYMENT FROM PHONE"): the name may come after it.
+        // A city ("MUMBAI") can't be told from a name, and is taken.
       } else if (/\d/.test(trimmed) && !/\s/.test(trimmed)) {
         // The reference, or a code such as an IFSC: the name comes after it.
         sawReference = true
