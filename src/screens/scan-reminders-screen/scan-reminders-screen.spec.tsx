@@ -5,6 +5,7 @@ import { SMSPermissionService } from '@/services/sms-parsing/sms-permission-serv
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { NOT_ALLOWED_TOAST } from '@/ui/organisms/scan-reminders-view/scan-reminders-view'
+import { forgetLastPlan } from '@/services/reminders/plan-scan-reminders'
 import { storage } from '@/utils/mmkv/storage'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { AppState, type AppStateStatus } from 'react-native'
@@ -43,6 +44,7 @@ let appStateListener: ((state: AppStateStatus) => void) | undefined
 
 beforeEach(() => {
   jest.clearAllMocks()
+  forgetLastPlan()
   storage.clearAll()
   mockIsOn = true
   resetFakeReminders()
@@ -206,7 +208,11 @@ describe('the switch', () => {
 })
 
 describe('the rhythm and the time', () => {
-  beforeEach(() => storage.set(MMKV_KEYS.REMINDERS.ON, true))
+  beforeEach(() => {
+    storage.set(MMKV_KEYS.REMINDERS.ON, true)
+    // A scan two days ago: a change of the rhythm or the time changes what is planned.
+    storage.set(MMKV_KEYS.SMS.LAST_READ_AT, Date.now() - 2 * 24 * 60 * 60 * 1000)
+  })
 
   it('chooses a rhythm with a tap, keeps it, and plans again', async () => {
     await open()
