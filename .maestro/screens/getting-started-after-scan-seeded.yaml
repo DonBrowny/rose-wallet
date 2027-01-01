@@ -1,0 +1,42 @@
+# Screen test of getting started after a Scan SMS (#281), with real SMS: the scan drafts the formats of its messages,
+# a drafted format is no reviewed one ("0/2 reviewed"), and Start opens a list that has them, not "Scan your messages".
+#
+#   pnpm test:screens getting-started-after-scan
+#
+# seed: getting-started changes-data
+# sms: two-formats
+appId: com.rosewallet.app
+name: Getting started after Scan SMS
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'getting-started-formats-start'
+    direction: DOWN
+    centerElement: true
+- assertVisible: '.*0/2 reviewed'
+- tapOn:
+    id: 'getting-started-formats-start'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-summary'
+    timeout: 15000
+- assertNotVisible: 'Scan your messages'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-tour-tip'
+    timeout: 15000
+- tapOn: 'Skip'
+- runFlow:
+    file: _find-format.yaml
+    env:
+      TEXT: 'Rose Test'

@@ -1,0 +1,99 @@
+# Screen test of a message format that approves itself (#282), with messages that arrive through Android on the `empty`
+# seed: five payments at one merchant, new in each run, and one at another, in a wording no other set has. Scan SMS
+# drafts their format, to review. The teaching screen is never opened.
+# - Two Adds bring nothing; the third, as Rose read it, approves the format, and the offer of the 2 more comes at once.
+# - Undo of the third takes the offer with it; the next Add brings it back.
+# - Message formats shows the format "In use". Its page says how it came into use, and has "Ask me again" in place of
+#   "Stop using": that sends it back to review.
+#
+#   pnpm test:screens format-approves-itself
+#
+# seed: empty changes-data
+# sms: approves-itself
+appId: com.rosewallet.app
+name: A message format approves itself after three Adds
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- extendedWaitUntil:
+    visible: '₹140'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Food & dining'
+    direction: DOWN
+- tapOn: 'Food & dining'
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: '₹130'
+    timeout: 15000
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: '₹120'
+    timeout: 15000
+- assertNotVisible:
+    id: 'review-more'
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible:
+      id: 'review-more'
+    timeout: 15000
+- assertVisible: '2 more from \w+GROCER'
+- assertVisible: '₹136 in total · Food & dining'
+
+# Undo of the third Add takes the approval and the offer back; the Add brings them again.
+- tapOn:
+    id: 'review-undo'
+- extendedWaitUntil:
+    visible: '₹120'
+    timeout: 15000
+- assertNotVisible:
+    id: 'review-more'
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: 'review-add'
+- extendedWaitUntil:
+    visible: '2 more from \w+GROCER'
+    timeout: 15000
+
+# In use, without the teaching screen.
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 15000
+- openLink: 'rosewallet:///patterns'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-summary'
+    timeout: 15000
+- tapOn:
+    id: 'formats-filter-inUse'
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element: '.*, In use, .*Rose Own Pay.*'
+    direction: DOWN
+- tapOn: '.*, In use, .*Rose Own Pay.*'
+- extendedWaitUntil:
+    visible: 'Rose uses this format because you added 3 expenses that it had read right.'
+    timeout: 15000
+- assertNotVisible: 'Stop using'
+- tapOn:
+    id: 'format-ask-again'
+- extendedWaitUntil:
+    visible: 'Format is back in Needs review'
+    timeout: 15000
+- tapOn:
+    id: 'formats-filter-needsReview'
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element: '.*, Needs review, .*Rose Own Pay.*'
+    direction: DOWN

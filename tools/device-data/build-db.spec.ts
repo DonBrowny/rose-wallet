@@ -23,7 +23,11 @@ import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { findFormat, formatQueryOf, toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
 import { matchPattern } from '@/utils/pattern/match-pattern'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
-import { redraftPattern } from '@/services/sms-parsing/draft-patterns'
+import { draftPatterns, redraftPattern } from '@/services/sms-parsing/draft-patterns'
+import { approvesItself } from '@/utils/pattern/approves-itself'
+import { candidateTemplates, mostRight } from '@/utils/pattern/build-template-from-labels'
+import { extractWithTemplate } from '@/utils/pattern/extract-with-template'
+import { hasStoppedReading } from '@/utils/pattern/stopped-reading'
 import { drizzle } from 'drizzle-orm/expo-sqlite/driver'
 import * as fs from 'fs'
 import { DatabaseSync } from 'node:sqlite'
@@ -48,6 +52,7 @@ import { sureSpends } from './seeds/sure-spends'
 import { merchantBesideDate } from './seeds/merchant-beside-date'
 import { alikeFormats } from './seeds/alike-formats'
 import { oldDrafts } from './seeds/old-drafts'
+import { stoppedFormat } from './seeds/stopped-format'
 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 
@@ -480,5 +485,70 @@ describe('review seed, read by the app', () => {
       [732, expect.stringMatching(/^[A-Z]{4}TAILOR$/)],
       [731, expect.stringMatching(/^[A-Z]{4}LAUNDRY$/)],
     ])
+  })
+})
+
+describe('stopped-format seed, read by the app (#283)', () => {
+  it('links the new words to the format in use, which reads none of them, and Approve of them as Rose reads them mends it', async () => {
+    const now = MID_MONTH
+    asAppDb(build(stoppedFormat, now))
+    const file = path.join(__dirname, '../../.maestro/sms/stopped-format.json')
+    const bodies = (JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]).map(({ body }) =>
+      fillIn(body, now.getTime())
+    )
+    const { active, rejected } = await getPatterns()
+    const context = { activeCandidates: toMatchCandidates(active), rejectedCandidates: toMatchCandidates(rejected) }
+
+    const matches = bodies.map((body) => findFormat(formatQueryOf(body), context))
+    expect(matches.map((match) => [match?.value.id, match?.reading])).toEqual([
+      [1, null],
+      [1, null],
+      [1, null],
+    ])
+    expect(hasStoppedReading([...bodies].reverse(), context)).toBe(true)
+
+    // Redo tags what Rose's first reading finds: the right amount and merchant, so Approve needs no tap.
+    const tagged = bodies.map((body) => {
+      const fields = SMSDataExtractor.extract(body, 'expense')
+      return { body, amount: fields.amount?.value ?? 0, merchant: fields.merchant }
+    })
+    expect(tagged.map(({ amount, merchant }) => [amount, merchant])).toEqual([
+      [75, 'DEMO TEA'],
+      [120, 'DEMO BOOKS'],
+      [64, 'DEMO GROCER'],
+    ])
+    const built = mostRight(candidateTemplates(tagged))!
+    expect(built.accuracy).toBe(1)
+    const mended = toMatchCandidates(active.map((format) => ({ ...format, extractionPattern: built.template })))
+    expect(hasStoppedReading(bodies, { activeCandidates: mended, rejectedCandidates: [] })).toBe(false)
+  })
+})
+
+describe('approves-itself messages, drafted by a scan (#282)', () => {
+  it('make one format of spends with a place for the merchant, which reads each payment right', () => {
+    const now = MID_MONTH
+    const file = path.join(__dirname, '../../.maestro/sms/approves-itself.json')
+    const bodies = (JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]).map(({ body }) =>
+      fillIn(body, now.getTime())
+    )
+    const drafts = draftPatterns(
+      bodies.map((body, index) => ({
+        sms: { id: String(index + 1), body, address: 'AD-ROSEBK-S', date: now.getTime() + index, read: true, type: 1 },
+        normalized: normalizeSMSTemplate(body),
+        type: 'debit' as const,
+      }))
+    )
+
+    expect(drafts).toHaveLength(1)
+    const [{ template }] = drafts
+    expect(template).toContain('<MERCHANT>')
+    const grocer = bodies.slice(1).map((body) => {
+      const read = extractWithTemplate(template, body)!
+      return { body, amount: read.amount!, merchant: { name: read.merchantRaw!, aliasKeys: [] } }
+    })
+    expect(grocer.map(({ amount }) => amount)).toEqual([64, 72, 120, 130, 140])
+    expect(grocer.every(({ merchant }) => merchant.name.endsWith('GROCER'))).toBe(true)
+    expect(approvesItself(template, grocer.slice(0, 2))).toBe(false)
+    expect(approvesItself(template, grocer.slice(0, 3))).toBe(true)
   })
 })

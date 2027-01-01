@@ -1,6 +1,7 @@
 # Screen test of the end of the review (#212): once nothing is left, it leads to the message formats that need review. To
 # get there whatever the emulator's inbox holds, every format but the seed's "Rose Test Bill" is set aside first, on
-# Message formats, and what then still waits is skipped.
+# Message formats, and what then still waits is skipped. Scan SMS drafts the formats (#281), so Message formats has
+# them without a scan of its own.
 # - While spends wait, in the cards and in the list, the review says nothing of the formats.
 # - "Queue clear" has "Back to home", then the one format to review, then the link to what was skipped. The banner opens
 #   Message formats, and Android Back returns to it.
@@ -20,12 +21,13 @@ tags:
 - runFlow: _scan.yaml
 - back
 - openLink: 'rosewallet:///patterns'
-- tapOn:
-    id: 'formats-not-scanned'
+# Scan SMS drafted the formats of its messages (#281): the list has them, and the time of that scan.
 - extendedWaitUntil:
-    notVisible:
-      id: 'formats-not-scanned'
-    timeout: 60000
+    visible:
+      id: 'formats-summary'
+    timeout: 15000
+- assertNotVisible:
+    id: 'formats-not-scanned'
 - tapOn:
     id: 'formats-filter-inUse'
 - waitForAnimationToEnd:

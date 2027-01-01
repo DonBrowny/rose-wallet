@@ -1,0 +1,26 @@
+# The time of a first Scan SMS (#281) on the `never-scanned` seed: it reads a month of the emulator's inbox, drafts the
+# formats of what it read and shows the review. It prints the time from the tap to the review, in milliseconds, as
+# "First scan: <ms> ms". It checks nothing else.
+#
+#   pnpm test:screens scan-first-time
+#
+# seed: never-scanned changes-data
+appId: com.rosewallet.app
+name: The time of a first scan
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- tapOn:
+    id: 'home-add'
+- evalScript: ${output.scanStart = Date.now()}
+- tapOn: 'Scan SMS.*'
+- extendedWaitUntil:
+    visible: 'Review detected spends'
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: 'review-loading'
+    timeout: 300000
+- evalScript: ${console.log('First scan: ' + (Date.now() - output.scanStart) + ' ms')}

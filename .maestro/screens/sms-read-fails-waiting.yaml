@@ -1,5 +1,5 @@
 # Screen test of a read of the inbox that fails while spends wait for review (#186).
-# The app first scans the messages of .maestro/sms/bank-messages.json as ever, and finds their formats. Then the runner
+# The app first scans the messages of .maestro/sms/bank-messages.json as ever, and Scan SMS finds their formats (#281). Then the runner
 # has Android block the reading of messages, and _sms-read-fails-waiting.yaml goes on in the same process.
 #
 #   pnpm test:screens sms-read-fails-waiting
@@ -23,5 +23,9 @@ tags:
     id: 'review-card'
 - back
 - openLink: 'rosewallet:///patterns'
-- runFlow: _scan-formats.yaml
+# Scan SMS drafted their formats (#281).
+- extendedWaitUntil:
+    visible:
+      id: 'formats-summary'
+    timeout: 15000
 # It ends here, on the formats: the second flow scans again.

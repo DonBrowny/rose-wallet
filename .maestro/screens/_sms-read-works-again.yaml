@@ -1,5 +1,5 @@
 # After sms-read-fails.yaml, on the review's error, once Android lets the app read messages again: "Try again" brings
-# the messages that arrived meanwhile, and the scan finds their formats.
+# the messages that arrived meanwhile, and that scan drafts their formats (#281).
 appId: com.rosewallet.app
 name: The inbox can be read again
 ---
@@ -17,5 +17,10 @@ name: The inbox can be read again
       id: 'home-add'
     timeout: 30000
 - openLink: 'rosewallet:///patterns'
-- runFlow: _scan-formats.yaml
+# "Try again" is a Scan SMS: it drafted their formats (#281).
+- extendedWaitUntil:
+    visible:
+      id: 'formats-summary'
+    timeout: 15000
+- assertVisible: 'Last scanned .*'
 - assertNotVisible: 'Something went wrong'
