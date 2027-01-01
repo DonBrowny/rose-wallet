@@ -4,7 +4,9 @@ import {
   fetchMessageFormats,
   setMessageFormatStatus,
 } from '@/services/database/message-formats-repository'
+import * as smsRepository from '@/services/database/sms-messages-repository'
 import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
+import { updateDraftTemplate } from '@/services/database/patterns-repository'
 import { formatDirectionMigration } from '@/services/migrations/format-direction-migration'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
@@ -450,6 +452,47 @@ describe('a draft without a place for the merchant (#277)', () => {
     expect(after[0].extractionPattern).toContain('<MERCHANT>')
     expect(after.slice(1)).toEqual(before.slice(1))
     expect([approved, ignored].map(({ name }) => getPatternSamplesByName(name))).toEqual(samples)
+  })
+
+  it.each([PATTERN_STATUS.Approved, PATTERN_STATUS.Rejected])(
+    'keeps what the user did when it is %s while the scan reads its messages',
+    async (status) => {
+      const [draft] = await rows()
+      const old = await asBefore277(draft.id)
+      const tagged = getPatternSamplesByName(draft.name).map((sample) => ({ ...sample, merchantRaw: 'TAGGED' }))
+      const read = smsRepository.getSmsOfPattern
+      const spy = jest.spyOn(smsRepository, 'getSmsOfPattern').mockImplementation(async (id) => {
+        const messages = await read(id)
+        // The user's review lands between the scan's read of the draft and its write.
+        await setMessageFormatStatus(draft.id, status)
+        setPatternSamplesByName(draft.name, tagged)
+        return messages
+      })
+      const [reviewed] = await rows()
+
+      jest.setSystemTime(NOW + DAY)
+      await scan()
+      spy.mockRestore()
+
+      const [after] = await rows()
+      expect(after.status).toBe(status)
+      expect(after.extractionPattern).toBe(old)
+      expect(after.updatedAt).toEqual((await rows())[0].updatedAt)
+      expect(reviewed.extractionPattern).toBe(old)
+      expect(getPatternSamplesByName(draft.name)).toEqual(tagged)
+    }
+  )
+
+  it('updateDraftTemplate() changes no format that is in use or ignored', async () => {
+    const [, approved, ignored] = await rows()
+    await local.db.update(patterns).set({ status: PATTERN_STATUS.Approved }).where(eq(patterns.id, approved.id))
+    await setMessageFormatStatus(ignored.id, PATTERN_STATUS.Rejected)
+    const before = await rows()
+
+    await updateDraftTemplate(approved.id, 'changed <AMT> <MERCHANT>')
+    await updateDraftTemplate(ignored.id, 'changed <AMT> <MERCHANT>')
+
+    expect(await rows()).toEqual(before)
   })
 
   it('stays as it is when its messages give no place: it is tried again at each scan, and nothing changes', async () => {

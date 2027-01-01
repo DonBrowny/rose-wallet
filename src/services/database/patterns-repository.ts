@@ -37,16 +37,18 @@ export async function insertNewPatterns(distinct: DistinctPattern[]): Promise<Pi
     .returning({ id: patterns.id, name: patterns.name })
 }
 
+/** A draft without a place for the merchant, with how many messages are linked to it. */
+export type DraftWithoutPlace = Pick<Pattern, 'id' | 'name' | 'type' | 'extractionPattern'> & { links: number }
+
 /** The formats that still need review and have no place for the merchant in their template (#277). */
-export async function getDraftsWithoutMerchantPlace(): Promise<
-  Pick<Pattern, 'id' | 'name' | 'type' | 'extractionPattern'>[]
-> {
+export async function getDraftsWithoutMerchantPlace(): Promise<DraftWithoutPlace[]> {
   return getDrizzleDb()
     .select({
       id: patterns.id,
       name: patterns.name,
       type: patterns.type,
       extractionPattern: patterns.extractionPattern,
+      links: sql<number>`(SELECT COUNT(*) FROM ${patternSmsGroup} WHERE ${patternSmsGroup.patternId} = ${patterns.id})`,
     })
     .from(patterns)
     .where(
@@ -55,6 +57,12 @@ export async function getDraftsWithoutMerchantPlace(): Promise<
         notLike(patterns.extractionPattern, `%${MERCHANT_PLACEHOLDER}%`)
       )
     )
+}
+
+/** A format's status now, or undefined when it is gone. */
+export async function getPatternStatusById(id: number): Promise<PatternStatus | undefined> {
+  const [row] = await getDrizzleDb().select({ status: patterns.status }).from(patterns).where(eq(patterns.id, id))
+  return row?.status
 }
 
 /**

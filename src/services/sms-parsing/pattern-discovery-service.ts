@@ -1,6 +1,13 @@
-import { SMS_MATCH_STATUS, TRANSACTION_TYPE, type NewPatternSmsGroup, type TransactionType } from '@/db/schema'
+import {
+  PATTERN_STATUS,
+  SMS_MATCH_STATUS,
+  TRANSACTION_TYPE,
+  type NewPatternSmsGroup,
+  type TransactionType,
+} from '@/db/schema'
 import {
   getDraftsWithoutMerchantPlace,
+  getPatternStatusById,
   getPatterns,
   insertNewPatterns,
   insertPatternSmsLinks,
@@ -100,14 +107,39 @@ async function storeDrafts(drafts: DistinctPattern[]): Promise<number> {
  * its samples. The samples are written first: a scan stopped in between drafts it again the next time.
  */
 async function redraftStoredDrafts(): Promise<void> {
+  const tried = readRedraftTried()
   for (const draft of await getDraftsWithoutMerchantPlace()) {
-    const redrafted = redraftPattern(toCandidates(await getSmsOfPattern(draft.id), draft.type))
-    if (!redrafted?.template.includes(MERCHANT_PLACEHOLDER)) continue
-    setPatternSamplesByName(draft.name, redrafted.transactions.slice(0, SAMPLES_PER_PATTERN))
-    // The links of its messages were checked against the old template (format-links): they are checked again at the
-    // next start. Before the template changes, so a stop in between still has them checked.
-    storage.remove(MMKV_KEYS.PATTERNS.LINK_RULES)
-    await updateDraftTemplate(draft.id, redrafted.template)
+    // Drafted again only when messages were linked to it since the last try: each try decrypts all of them.
+    if (tried[draft.name] === draft.links) continue
+    try {
+      const redrafted = redraftPattern(toCandidates(await getSmsOfPattern(draft.id), draft.type))
+      if (!redrafted?.template.includes(MERCHANT_PLACEHOLDER)) {
+        tried[draft.name] = draft.links
+        continue
+      }
+      // The user may have approved or ignored it meanwhile, with the samples they tagged: those stay.
+      if ((await getPatternStatusById(draft.id)) !== PATTERN_STATUS.NeedsReview) continue
+      // No await from here to the update, so no review comes in between.
+      setPatternSamplesByName(draft.name, redrafted.transactions.slice(0, SAMPLES_PER_PATTERN))
+      // The links of its messages were checked against the old template (format-links): they are checked again at the
+      // next start. Before the template changes, so a stop in between still has them checked.
+      storage.remove(MMKV_KEYS.PATTERNS.LINK_RULES)
+      delete tried[draft.name]
+      await updateDraftTemplate(draft.id, redrafted.template)
+    } catch (error) {
+      // One draft that can't be drafted again stays as it is; the scan and the other drafts go on.
+      console.warn(`pattern-discovery: draft ${draft.id} was not drafted again`, error)
+    }
+  }
+  storage.set(MMKV_KEYS.PATTERNS.REDRAFT_TRIED, JSON.stringify(tried))
+}
+
+function readRedraftTried(): Record<string, number> {
+  try {
+    const stored = JSON.parse(storage.getString(MMKV_KEYS.PATTERNS.REDRAFT_TRIED) ?? '{}')
+    return stored && typeof stored === 'object' ? stored : {}
+  } catch {
+    return {}
   }
 }
 
