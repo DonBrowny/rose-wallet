@@ -39,8 +39,8 @@ tags:
       DO: look
       SHARE_URL: ${SHARE_URL}
 - assertTrue: ${output.share.copies === 1}
-# In the share drawer for one image and for one file of no known type; not for a text, a video or several of them.
-- assertTrue: ${output.share.offeredFor.join() === 'image,untyped'}
+# In the share drawer for one image or several, also as files of no known type (#285); not for a text or a video.
+- assertTrue: ${output.share.offeredFor.join() === 'image,untyped,images,untypedFiles'}
 - tapOn: 'Close'
 - runFlow:
     file: _share-closed.yaml

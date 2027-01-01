@@ -1,6 +1,8 @@
+import type { SharePlace } from '@/types/share-place'
 import { Text } from '@/ui/atoms/text/text'
 import type { ActionPairProps } from '@/ui/molecules/action-pair/action-pair'
 import { BottomSheet } from '@/ui/organisms/bottom-sheet/bottom-sheet'
+import { leftOutNote, sharePlaceLabel } from '@/utils/screenshot/share-place-words'
 import { styles } from './share-entry-sheet.styles'
 
 export type ShareEntryState =
@@ -14,6 +16,8 @@ export type ShareEntryState =
 export interface ShareEntrySheetProps {
   visible: boolean
   state: ShareEntryState
+  /** Which image of several shared at once, as in ScreenshotSheet. */
+  place?: SharePlace
   /** Close, a swipe down, a tap outside, or Android's Back. */
   onClose: () => void
   /** Rose itself, to finish setting it up. */
@@ -36,8 +40,9 @@ const WORDS: Record<ShareEntryState['kind'], { title: string; text: string }> = 
 }
 
 /** Why a shared screenshot can't be read. What becomes of one that can is in ScreenshotSheet. */
-export function ShareEntrySheet({ visible, state, onClose, onOpenRose }: ShareEntrySheetProps) {
+export function ShareEntrySheet({ visible, state, place, onClose, onOpenRose }: ShareEntrySheetProps) {
   const { title, text } = WORDS[state.kind]
+  const note = leftOutNote(place)
   const close = { testID: 'share-entry-close', label: 'Close', onPress: onClose }
   const actions: Record<ShareEntryState['kind'], Pick<ActionPairProps, 'primary' | 'secondary'>> = {
     'not-set-up': {
@@ -53,9 +58,21 @@ export function ShareEntrySheet({ visible, state, onClose, onOpenRose }: ShareEn
       testID='share-entry-sheet'
       visible={visible}
       onClose={onClose}
+      label={sharePlaceLabel(place)}
       title={title}
       actions={actions[state.kind]}
     >
+      {note ? (
+        <Text
+          testID='share-entry-left-out'
+          variant='caption'
+          tone='muted'
+          paragraph
+          style={styles.note}
+        >
+          {note}
+        </Text>
+      ) : null}
       <Text
         testID={`share-entry-${state.kind}`}
         tone='muted'

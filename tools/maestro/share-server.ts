@@ -9,10 +9,25 @@ export type ShareRequest =
   | ({ do: 'share'; file: string } & ShareOptions)
   /** Take a picture of the screen, to share later: a receipt of rosewallet://dev/receipt, for one. */
   | { do: 'picture' }
+  /** Put several files where Android's Files app shows them, for the flow to share them from there at once. */
+  | PlaceRequest
   /** Tap, and leave the sheet in the same moment: a flow's own steps are too far apart for that. */
   | TapRequest
   /** Only the state. */
   | { do: 'look' }
+
+/**
+ * Several files at once (#285): `am` can't send a list of addresses, and an app can. The flow shares them from Android's
+ * Files app (`.maestro/screens/_share-from-files.yaml`), as a user does from a gallery. Each file is named for its place,
+ * `01-rose-test-bhim-person.png`, so the Files app lists them in the order given, also from ten on, the same file twice too.
+ */
+export interface PlaceRequest {
+  do: 'place'
+  /** Files of .maestro/files/screenshots. */
+  files: string[]
+  /** Without their extension, so the Files app shares them as `application/octet-stream`, as BHIM most likely does. */
+  isUntyped?: boolean
+}
 
 export interface TapRequest {
   do: 'tap'
