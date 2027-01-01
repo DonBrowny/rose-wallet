@@ -1,0 +1,80 @@
+# Visual test of the sheets of one of several screenshots shared at once (#285): "Screenshot 2 of 4" above the title, and
+# on the first of more than ten the line that says only ten are read, in ScreenshotSheet and ShareEntrySheet.
+#
+#   pnpm test:visual screenshot-sheet-several           compare
+#   pnpm test:visual:update screenshot-sheet-several    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Sheets of several screenshots look
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--second-of-four in light
+    env:
+      STORY: organisms-screenshotsheet--second-of-four
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--second-of-four in dark
+    env:
+      STORY: organisms-screenshotsheet--second-of-four
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--second-of-four in extraDark
+    env:
+      STORY: organisms-screenshotsheet--second-of-four
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--first-of-many in light
+    env:
+      STORY: organisms-screenshotsheet--first-of-many
+      THEME: light
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--first-of-many in dark
+    env:
+      STORY: organisms-screenshotsheet--first-of-many
+      THEME: dark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-screenshotsheet--first-of-many in extraDark
+    env:
+      STORY: organisms-screenshotsheet--first-of-many
+      THEME: extraDark
+      CROP: screenshot-sheet-background
+      STILL: '1'
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--not-opened-of-several in light
+    env:
+      STORY: organisms-shareentrysheet--not-opened-of-several
+      THEME: light
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--not-opened-of-several in dark
+    env:
+      STORY: organisms-shareentrysheet--not-opened-of-several
+      THEME: dark
+      CROP: share-entry-sheet
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-shareentrysheet--not-opened-of-several in extraDark
+    env:
+      STORY: organisms-shareentrysheet--not-opened-of-several
+      THEME: extraDark
+      CROP: share-entry-sheet

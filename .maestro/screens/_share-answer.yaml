@@ -1,0 +1,58 @@
+# Answers the sheet of one of several screenshots, whatever Rose made of it: Add and then Done where it has to be checked,
+# Done where it was added or is in Rose, Close where there is nothing to add or it couldn't be opened. LABEL is what the
+# sheet has to say above its title first: `Screenshot 2 of 3`. Each sheet is answered once: the next can come up at once.
+appId: com.rosewallet.app
+name: Answer one sheet of several
+---
+- extendedWaitUntil:
+    visible: '${LABEL}'
+    timeout: 60000
+- extendedWaitUntil:
+    visible: 'Added|Check and add|Already in Rose|Nothing to add|Couldn.t open the screenshot'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- evalScript: ${output.answered = false}
+- runFlow:
+    when:
+      visible: 'Check and add'
+    commands:
+      - evalScript: ${output.answered = true}
+      - tapOn: 'Add'
+      - extendedWaitUntil:
+          visible: 'Added'
+          timeout: 30000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - tapOn:
+          id: 'screenshot-done'
+- runFlow:
+    when:
+      true: ${!output.answered}
+      visible:
+        id: 'screenshot-done'
+    commands:
+      - evalScript: ${output.answered = true}
+      - tapOn:
+          id: 'screenshot-done'
+- runFlow:
+    when:
+      true: ${!output.answered}
+      visible:
+        id: 'screenshot-close'
+    commands:
+      - evalScript: ${output.answered = true}
+      - tapOn:
+          id: 'screenshot-close'
+- runFlow:
+    when:
+      true: ${!output.answered}
+      visible:
+        id: 'share-entry-close'
+    commands:
+      - evalScript: ${output.answered = true}
+      - tapOn:
+          id: 'share-entry-close'
+- assertTrue:
+    condition: ${output.answered}
+    label: 'The sheet was answered'
