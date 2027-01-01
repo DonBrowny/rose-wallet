@@ -59,7 +59,8 @@ function pickerStyles(themes) {
         ],
       },
       {
-        $: { name: `TextAppearance.Rose.TimePicker.${name}` },
+        // No parent: the picker reads only the colour of it. Without parent="" Android would look for one by the name.
+        $: { name: `TextAppearance.Rose.TimePicker.${name}`, parent: '' },
         item: [item('android:textColor', `@color/${colorFile('header', name)}`)],
       },
     ]

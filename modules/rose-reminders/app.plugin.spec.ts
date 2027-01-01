@@ -60,7 +60,7 @@ it('makes a dialog style for each theme, on the Material dialog of its mode', as
     '<style name="Theme.Rose.TimePicker.extraDark" parent="android:Theme.Material.Dialog.Alert">'
   )
   expect(styles).toContain(
-    '<style name="TextAppearance.Rose.TimePicker.extraDark"> ' +
+    '<style name="TextAppearance.Rose.TimePicker.extraDark" parent=""> ' +
       '<item name="android:textColor">@color/rose_time_picker_header_extra_dark</item> </style>'
   )
 })
