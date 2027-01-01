@@ -40,6 +40,14 @@ export const MMKV_KEYS = {
     /** The expense that the camera app was last opened for, by its id: the one of a photo that waits after a restart. */
     PHOTO_FOR: 'receipts.photo_for',
   },
+  REMINDERS: {
+    /** Whether Settings › Scan reminders is on (a boolean). Off until the user turns it on. */
+    ON: 'reminders.on',
+    /** Which reminders: a ScanReminderRhythm. "after-3-days" when not set. */
+    RHYTHM: 'reminders.rhythm',
+    /** The time of day, in minutes after midnight (21 × 60 for 9:00 PM, when not set). */
+    TIME: 'reminders.time',
+  },
   PATTERNS: {
     /** Up to when messages were read for message formats, in ms. */
     LAST_SCANNED_AT: 'patterns.last_scanned_at',

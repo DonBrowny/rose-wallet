@@ -23,6 +23,8 @@ export function seedSettingsUrl(settings: SeedSettings): string {
     `lastScan=${settings.lastScanDaysAgo === null ? 'none' : (settings.lastScanDaysAgo ?? 0)}`,
     // Nor a Not now on the SMS access banner, which would hide it for seven days.
     'smsBanner=0',
+    // Nor Scan reminders that an earlier flow turned on.
+    'reminders=0',
     `budget=${settings.monthlyBudget ?? 'none'}`,
     // Whatever theme an earlier flow chose, or left behind when it failed.
     'theme=light',

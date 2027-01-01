@@ -1,0 +1,11 @@
+# Closes the app and starts it again on Metro (METRO_PORT), without Maestro's launchApp: that would allow every
+# permission, the notifications too. Waits for Home.
+appId: com.rosewallet.app
+name: Close the app and start it again
+---
+- stopApp
+- openLink: "rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${typeof METRO_PORT === 'undefined' ? '8081' : METRO_PORT}&__expo_disable_onboarding=1&__expo_disable_fab=1"
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000

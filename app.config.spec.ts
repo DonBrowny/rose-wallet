@@ -72,6 +72,18 @@ describe('app config', () => {
   })
 })
 
+describe('scan reminders', () => {
+  const isOn = (buildProfile?: string) => loadConfig(buildProfile).extra?.scanReminders
+
+  it.each(Object.keys(eas.submit))('are off in %s, which goes to the Play Store', (buildProfile) => {
+    expect(isOn(buildProfile)).toBe(false)
+  })
+
+  it.each([undefined, ...Object.keys(eas.build).filter((name) => !(name in eas.submit))])('are on for %s', (name) => {
+    expect(isOn(name)).toBe(true)
+  })
+})
+
 describe('share drawer', () => {
   const plugins = (loaded: typeof config) => (loaded.plugins ?? []).map((entry) => [entry].flat()[0])
   const RoseShare = './modules/rose-share/app.plugin.js'

@@ -1,0 +1,26 @@
+[
+  {
+    "sender": "AD-CANBNK-S",
+    "body": "Dear Customer, Acct XXXX0000 Dr. INR 1,357.00 on 01/12/26 to MAPLE BAKERY; UPI: 000000000011; Bal INR 8,018.54.Not you?SMS BLOCKUPI to 0000000-CanaraBank"
+  },
+  {
+    "sender": "AD-UNIONB-S",
+    "body": "Union Bank of India A/c *0000 Debited Rs:369.00 on 01-12-2026 09:50:01 by Mob Bk ref no 000000000012, Fvg: RIVER SIDE STORE Avl Bal Rs:7138.46. Not you?Call 00000000/SMS BLOCK 0000 to 0000000"
+  },
+  {
+    "sender": "AD-HSBCIN-S",
+    "body": "HSBC Credit Card xx0000 used at Lantern Books for INR 2,468.00 on 01/12/26. Avl limit INR 77,777.00; due INR 5,000.00. Call 0000000000 to report fraud."
+  },
+  {
+    "sender": "AD-HSBCIN-S",
+    "body": "Your HSBC Credit Card xx0000 statement: Total Amount Due INR 5,555.00, Minimum Amount Due INR 278.00, due by 20/12/26. Ignore if paid."
+  },
+  {
+    "sender": "AD-HDFCBK-S",
+    "body": "E-Mandate!\nRs.941.00 will be deducted on 04/12/26, 00:00:00\nFor DEMO FINANCE mandate\nUMN demo@okbank\nMaintain Balance\n-HDFC Bank"
+  },
+  {
+    "sender": "AD-HSBCIN-S",
+    "body": "HSBC Credit Card xx0000 used at Faraway Bistro for EUR 100.00 on 01/12/26. Avl limit INR 66,666.00; due INR 50.00. Call 0000000000 to report fraud."
+  }
+]

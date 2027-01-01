@@ -1,0 +1,13 @@
+# Opens Settings and finds the row of Scan reminders (#293), which must say ROW (a pattern of its TalkBack label:
+# "Scan reminders, <second line>, <badge>").
+appId: com.rosewallet.app
+name: The row of Scan reminders in Settings
+---
+- openLink: 'rosewallet:///settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-scan-reminders'
+    direction: DOWN
+- extendedWaitUntil:
+    visible: '${ROW}'
+    timeout: 10000
