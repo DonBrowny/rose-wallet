@@ -25,7 +25,7 @@ const RX_NOT_THE_MONEY = new RegExp(
 // paid to DEMO GROCER" in a refund: no amount stands before that "paid". Nor "Sent by AMAZON: refund …" or "Rs.345.00
 // paid to you by AMAZON": the money came to the user.
 const RX_USER_PAID = new RegExp(
-  String.raw`^\s*(?:[\w ]{1,30}:\s*)?(?:paid|sent)\b(?!\s+by\b)|\byou(?:[’']ve|\s+have)?\s+(?:paid|sent)\b|(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d+)?\s+(?:has\s+been\s+|was\s+|successfully\s+)?(?:paid|sent)\s+to\b(?!\s+you\b)`,
+  String.raw`^\s*(?:[\w ]{1,30}:\s*)?(?:paid|sent)\b(?!\s+by\b)|\byou(?:[’']ve|\s+have)?\s+(?:paid|sent)\b|(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d+)?\s+(?:has\s+been\s+|was\s+|successfully\s+)?(?:paid|sent)\s+to\b(?!\s+you\s+by\b)`,
   'i'
 )
 // A sentence about what may happen, not what did: "Refunds, if any, are credited to the card within 7 days", "Refunds

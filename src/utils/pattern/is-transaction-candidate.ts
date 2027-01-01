@@ -55,6 +55,16 @@ const RX_DEBIT_WORDING = new RegExp(
 const RX_CAME_BACK = /\b(?:revers(?:ed|al)|refund\w*|credited\s+back|deposited)\b/i
 
 /**
+ * #269's wording of money out comes before any word of money in: "Rs.500 Dr. on card 0000 at NAME. Rs.5 cashback
+ * credited". A message that begins with the money in is about that: "Rs.500 cashback credited for Card XX0000 used at
+ * NAME".
+ */
+function saysDebitFirst(body: string): boolean {
+  const credit = body.search(RX_CREDIT_VERB)
+  return credit < 0 || body.search(RX_DEBIT_WORDING) < credit
+}
+
+/**
  * Cheap rule-based triage: does this SMS look like a completed transaction?
  * Returns the transaction direction, or null for OTPs, promos, balance alerts,
  * failures, and future/scheduled payments. An auto debit to come does not count
@@ -62,8 +72,8 @@ const RX_CAME_BACK = /\b(?:revers(?:ed|al)|refund\w*|credited\s+back|deposited)\
  * due" under a finished debit of the user (#269). Money that plainly came in to the user is money in, also when the
  * message says "debited" too ("credited back to A/c … for UPI txn debited"), and a message that tells only that the
  * payee got it is neither (says-money-came-in.ts, #271). Otherwise a money-out word first; then #269's wordings of money
- * out, unless the money came back ("reversal", "refund"): a word for money in alone, as "Rs.5 cashback credited", does
- * not outweigh them; then a money-in word.
+ * out, unless the money came back ("reversal", "refund") or a word for money in comes first: a word for money in
+ * after them, as "Rs.5 cashback credited", does not outweigh them; then a money-in word.
  * Deliberately permissive — a false positive becomes a pattern the user rejects once; a false negative is invisible.
  */
 export function isTransactionCandidate(smsBody: string): TransactionType | null {
@@ -79,7 +89,7 @@ export function isTransactionCandidate(smsBody: string): TransactionType | null 
   if (saysMoneyCameIn(body)) return TRANSACTION_TYPE.Credit
   if (RX_DEBIT_VERB.test(body)) return TRANSACTION_TYPE.Debit
   const saysDebit = RX_DEBIT_WORDING.test(body) && !RX_OTP.test(body)
-  if (saysDebit && !RX_CAME_BACK.test(body)) return TRANSACTION_TYPE.Debit
+  if (saysDebit && !RX_CAME_BACK.test(body) && saysDebitFirst(body)) return TRANSACTION_TYPE.Debit
   if (RX_CREDIT_VERB.test(body)) return TRANSACTION_TYPE.Credit
   return saysDebit ? TRANSACTION_TYPE.Debit : null
 }
@@ -115,5 +125,8 @@ function withoutMerchant(body: string, merchantName: string): string {
  */
 export function isCompletedSpend(smsBody: string, merchantName = ''): boolean {
   const said = RX_FOOTER.reduce((text, footer) => text.replace(footer, ' '), withoutMerchant(smsBody, merchantName))
-  return isTransactionCandidate(said) === TRANSACTION_TYPE.Debit && !RX_NOT_SPENT.test(said) && !RX_LATER.test(said)
+  if (isTransactionCandidate(said) !== TRANSACTION_TYPE.Debit) return false
+  if (RX_NOT_SPENT.test(said) || RX_LATER.test(said)) return false
+  // A spend told only in #269's wordings beside a word of money in may be money in after all: it waits for the user.
+  return RX_DEBIT_VERB.test(said) || !RX_CREDIT_VERB.test(said)
 }

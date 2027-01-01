@@ -14,6 +14,7 @@ describe('saysMoneyCameIn', () => {
     `Received Rs.345.00 in your A/c XX1111 sent by DEMO USER on 18-08-26. ${REF}`,
     'Rs. 345.00 has been received in your account XX1111 from DEMO USER.',
     'Dear Customer, we have received a payment of INR 15000.00 for credit card ending 0000 on 02-JUL-26. Thank you for using DEMO credit card.',
+    'Rs.500 credited to your A/c XX1234 on 01-12-26. Available balance in your overdraft account: Rs 50,000.00 Dr',
     // Sent or paid to the user (#307 review).
     'Sent by AMAZON: refund Rs.345 credited to your A/c XX1111 on 01-01-27.',
     'Rs.345.00 paid to you by AMAZON, credited to your A/c XX1111.',
@@ -64,6 +65,7 @@ describe('saysMoneyCameIn', () => {
     'Card XX1234 used at DEMO MART for Rs.800. Rs.5 credited to your account as cashback',
     'A/c XX1234 has a debit by transfer of Rs.300; credited to your A/c XX9999',
     'Acct XX1234 Dr. INR 500.00 on 01/12/26; credited to your A/c XX9999',
+    'Rs.500 paid to YOU AND ME CAFE on 01-01-27. Rs.5 credited to your wallet.',
     // An investment, as a PPF account.
     'Rs 5,000.00 transferred to your Mutual Fund A/c via NACH on 01-01-27.',
     'Rs 5,000.00 transferred to your demat account on 01-01-27.',

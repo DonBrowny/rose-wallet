@@ -96,6 +96,22 @@ describe('isTransactionCandidate', () => {
     })
 
     it.each([
+      'Rs.500 Dr. on card 1234 at AMAZON. Rs.5 cashback credited to your account',
+      'Card XX1234 used at DEMO MART for Rs.800. Reward of Rs.5 credited to your account',
+      'A/c XX1234 Dr with Rs.500; credited to beneficiary A/c XX9999',
+    ])('takes %p as a spend that waits for the user: it also says "credited"', (body) => {
+      expect(isCompletedSpend(body)).toBe(false)
+    })
+
+    it.each([
+      'Rs.500 cashback credited for Card XX1234 used at AMAZON',
+      'Rs.500 credited to your A/c XX1234 on 01-12-26. Available balance in your overdraft account: Rs 50,000.00 Dr',
+    ])('keeps %p as money in, and no completed spend', (body) => {
+      expect(isTransactionCandidate(body)).toBe('credit')
+      expect(isCompletedSpend(body)).toBe(false)
+    })
+
+    it.each([
       'Refund of Rs.500 for your Card XX1234 used at AMAZON has been credited to your card.',
       'Your txn of Rs.500 on Card XX1234 used at AMAZON is reversed and credited to your card.',
       'Rs.500 Dr. on card 1234 at AMAZON has been refunded to your account.',
@@ -234,6 +250,7 @@ describe('isTransactionCandidate', () => {
       'Paid Rs.500.00 to PhonePe Wallet on 01-01-27. Rs.500.00 credited to your PhonePe wallet.',
       'Rs.500.00 paid to PhonePe Wallet. Rs.500.00 credited to your PhonePe wallet.',
       'Rs.2,000 withdrawn at DEMO ATM on 01-01-27. Avl bal credited to your a/c is Rs.5,000.00',
+      'Rs.500 paid to YOU AND ME CAFE on 01-01-27. Rs.5 credited to your wallet.',
     ])('is still a spend when the money-in words are not plain: %s', (body) => {
       expect(isTransactionCandidate(body)).toBe('debit')
     })

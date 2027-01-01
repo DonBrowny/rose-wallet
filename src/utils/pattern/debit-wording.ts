@@ -6,8 +6,9 @@ export const AMOUNT = String.raw`(?:(?:₹|\b(?:rs|inr))\s*[.:]?\s*\d[\d,]*(?:\.
 // A card's or an account's mask: "XX0000", "xxxxx0000", "X0000", "*0000", "0000".
 export const MASK = String.raw`(?:no\.?\s*)?[x*]*\d{3,}`
 // No balance word shortly before: "Bal INR 8,018.54 Dr." or "outstanding Rs 2,50,000.00 Dr" is a balance of an
-// overdraft or a loan, and "Total Amount Due: Rs 5,000.00 Dr" a bill, not money out.
-const NO_BALANCE_BEFORE = String.raw`(?<!\b(?:bal(?:ance)?|outstanding|o\/s|due)\b[^.;]{0,25})`
+// overdraft or a loan, "Available balance in your overdraft account: Rs 50,000.00 Dr" too, and "Total Amount Due: Rs
+// 5,000.00 Dr" a bill, not money out.
+const NO_BALANCE_BEFORE = String.raw`(?<!\b(?:bal(?:ance)?|outstanding|o\/s|due)\b[^.;]{0,40})`
 // "Rs.230.00 Dr. from A/C", "has been Dr with INR 12,345.00", "Dr INR 1,234.00 - AU A/c"
 export const DR_BESIDE_AMOUNT = [
   String.raw`${NO_BALANCE_BEFORE}${AMOUNT}\s*\bDr\b`,
