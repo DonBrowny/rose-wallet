@@ -1,0 +1,21 @@
+# Scan reminders (#294): with "After 3 days without a scan" at 9:00 PM, a scan plans one reminder, three days ahead at
+# 9:00 PM, as the check then reads it from Android:
+#
+#   pnpm test:screens reminders-after-scan   then  pnpm device:data check reminders-after-scan
+#
+# It needs a dev build made since #294.
+#
+# seed: standard changes-data
+# device: notify=allowed
+appId: com.rosewallet.app
+name: A scan plans the reminder of a gap
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _reminders-turn-on.yaml
+    env: { WHEN: 'after-3-days' }
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml

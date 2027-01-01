@@ -1,0 +1,23 @@
+# Turns Settings › Scan reminders on (#293), where Android lets Rose notify already (notify=allowed), and chooses WHEN
+# (after-3-days or every-day). Ends on the screen.
+appId: com.rosewallet.app
+name: Turn scan reminders on
+env:
+  WHEN: 'after-3-days'
+---
+- runFlow:
+    file: _scan-reminders-open.yaml
+    env: { ROW: 'Scan reminders, A notification when a scan is due, Off' }
+- tapOn:
+    id: 'scan-reminders-switch'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-reminders-switch'
+      checked: true
+    timeout: 10000
+- tapOn:
+    id: 'scan-reminders-when-${WHEN}'
+- assertVisible:
+    id: 'scan-reminders-when-${WHEN}'
+    checked: true
+- assertVisible: 'Around 9:00.PM'

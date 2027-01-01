@@ -1,0 +1,21 @@
+# Scan reminders (#294): with "Every day" at 9:00 PM, a scan plans fourteen reminders, one at 9:00 PM on each day from
+# tomorrow, as the check then reads them from Android:
+#
+#   pnpm test:screens reminders-every-day   then  pnpm device:data check reminders-every-day
+#
+# It needs a dev build made since #294.
+#
+# seed: standard changes-data
+# device: notify=allowed
+appId: com.rosewallet.app
+name: A scan plans fourteen daily reminders
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _reminders-turn-on.yaml
+    env: { WHEN: 'every-day' }
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
