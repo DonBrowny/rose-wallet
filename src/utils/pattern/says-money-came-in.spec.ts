@@ -45,6 +45,14 @@ describe('saysMoneyCameIn', () => {
     'Thank you for using HDFC Bank Card XX1234 for Rs.500.00 at AMAZON on 01-01-27. Any refund shall be credited to your card.',
     'Rs.500.00 spent at AMAZON. Refunds, if any, are credited to your account within 7 days.',
     'Rs.500.00 spent at AMAZON. As per our refund policy, refunds are credited to your account.',
+    'Rs.500 spent at ZOMATO with card XX1234. Refunds are credited to your card in 5-7 working days.',
+    'Rs.500 spent at ZOMATO with card XX1234. Refunds get credited to your account in 5-7 days.',
+    'Rs.500 spent at ZOMATO. Refunds are credited to your card in 5 to 7 business days.',
+    // The user paid, or a balance.
+    'Paid Rs.500.00 to PhonePe Wallet on 01-01-27. Rs.500.00 credited to your PhonePe wallet.',
+    'Rs.500.00 paid to PhonePe Wallet. Rs.500.00 credited to your PhonePe wallet.',
+    'You have sent Rs.500.00. Rs.500.00 credited to your wallet.',
+    'Rs.2,000 withdrawn at DEMO ATM on 01-01-27. Avl bal credited to your a/c is Rs.5,000.00',
     // An investment, as a PPF account.
     'Rs 5,000.00 transferred to your Mutual Fund A/c via NACH on 01-01-27.',
     'Rs 5,000.00 transferred to your demat account on 01-01-27.',

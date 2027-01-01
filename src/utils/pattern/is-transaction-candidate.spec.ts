@@ -100,6 +100,12 @@ describe('isTransactionCandidate', () => {
       'Thank you for using HDFC Bank Card XX1234 for Rs.500.00 at AMAZON on 01-01-27. Any refund shall be credited to your card.',
       'Rs 10000.00 transferred to your Savings A/c XX5678 from A/c XX1234 on 01-01-27',
       'Rs 5,000.00 transferred to your Mutual Fund A/c via NACH on 01-01-27.',
+      // From round 2 of that review.
+      'Rs.500 spent at ZOMATO with card XX1234. Refunds are credited to your card in 5-7 working days.',
+      'Rs.500 spent at ZOMATO with card XX1234. Refunds get credited to your account in 5-7 days.',
+      'Paid Rs.500.00 to PhonePe Wallet on 01-01-27. Rs.500.00 credited to your PhonePe wallet.',
+      'Rs.500.00 paid to PhonePe Wallet. Rs.500.00 credited to your PhonePe wallet.',
+      'Rs.2,000 withdrawn at DEMO ATM on 01-01-27. Avl bal credited to your a/c is Rs.5,000.00',
     ])('is still a spend when the money-in words are not plain: %s', (body) => {
       expect(isTransactionCandidate(body)).toBe('debit')
     })

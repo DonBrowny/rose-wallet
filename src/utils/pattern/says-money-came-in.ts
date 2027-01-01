@@ -14,11 +14,21 @@ const RX_CREDITED_TO = new RegExp(
   'i'
 )
 // What is credited in a spend's message, and is not the money: "10 reward points credited to your account",
-// "Cashback of Rs.5 credited to your account".
-const RX_NOT_THE_MONEY = new RegExp(String.raw`\b(?:points?|cash\s?back|rewards?|coins?)\b${SAID}{0,30}$`, 'i')
-// A sentence about what may happen, not what did: "Refunds, if any, are credited to the card within 7 days", "Any
-// refund shall be credited to your card", the refund policy.
-const RX_MAY_HAPPEN = /\b(?:if\s+any|if\s+applicable|shall|within\s+\d+\s+(?:working\s+)?days?|polic(?:y|ies))\b/i
+// "Cashback of Rs.5 credited to your account", "Avl bal credited to your a/c".
+const RX_NOT_THE_MONEY = new RegExp(
+  String.raw`\b(?:points?|cash\s?back|rewards?|coins?|bal|balance)\b${SAID}{0,30}$`,
+  'i'
+)
+// The user paid: "Paid Rs.500 to PhonePe Wallet", "You have sent Rs.500", "Rs.500 paid to PhonePe Wallet". Not "UPI txn
+// paid to DEMO GROCER" in a refund: no amount stands before that "paid".
+const RX_USER_PAID = new RegExp(
+  String.raw`^\s*(?:[\w ]{1,30}:\s*)?(?:paid|sent)\b|\byou(?:[’']ve|\s+have)?\s+(?:paid|sent)\b|(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d+)?\s+(?:has\s+been\s+|was\s+|successfully\s+)?(?:paid|sent)\s+to\b`,
+  'i'
+)
+// A sentence about what may happen, not what did: "Refunds, if any, are credited to the card within 7 days", "Refunds
+// are credited to your card in 5-7 working days", "Any refund shall be credited to your card", the refund policy.
+const RX_MAY_HAPPEN =
+  /\b(?:if\s+any|if\s+applicable|shall|(?:within|in)\s+\d+(?:\s*(?:-|to)\s*\d+)?\s+(?:working\s+|business\s+)?days?|polic(?:y|ies))\b/i
 // "transferred to your A/c", "transferred to your registered bank account". Not "to your PPF A/c … via Online Banking":
 // the user sent it there from their bank account, so it left one of theirs. The same for other deposits and investments.
 const RX_TRANSFERRED_TO_YOU = new RegExp(
@@ -77,7 +87,8 @@ function saysItCameIn(sentence: string): boolean {
  * The message plainly says that money came in to the user, and nothing that it left an account of theirs: "credited to
  * your A/c", "credited back to A/c", "transferred to your A/c", "received in your A/c", "we have received a payment …
  * credit card". Not plain when an account was debited in it ("A/c XX0000 debited …; NAME credited"), when money left
- * an account or card ("sent from a/c XX1234, credited to a/c XX5678 of RAMESH", "Thank you for using … Card"), or
+ * an account or card ("sent from a/c XX1234, credited to a/c XX5678 of RAMESH", "Thank you for using … Card"), when
+ * the user paid ("Paid Rs.500 to PhonePe Wallet … credited to your PhonePe wallet"), or
  * when what is credited is points, cashback, or what may happen ("Refunds, if any, are credited…"). Then
  * isTransactionCandidate() keeps its order. When in doubt it is false: a spend that leaves the review is never seen.
  */
@@ -86,6 +97,7 @@ export function saysMoneyCameIn(smsBody: string): boolean {
   if (RX_OWN_DEBITED.test(body)) return false
   if (RX_CARD_PAYMENT_RECEIVED.test(body)) return true
   if (RX_FROM_AN_ACCOUNT.test(body)) return false
+  if (RX_USER_PAID.test(body)) return false
   return sentencesOf(body).some(saysItCameIn)
 }
 
