@@ -36,6 +36,6 @@ export const LIMITS: Record<CountKey, number> = {
   noneShownAfterFormats: 0,
   readsOwnOut: 104,
   readsOwnIn: 100,
-  readsNextOut: 82,
-  readsNextIn: 80,
+  readsNextOut: 104,
+  readsNextIn: 100,
 }

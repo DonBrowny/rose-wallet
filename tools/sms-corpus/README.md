@@ -2,15 +2,16 @@
 
 A count of what Rose's own functions make of 263 public bank messages of 24 banks, cards and wallets, in every test run (`pnpm test`). A change to the reading proves itself with these counts. Where the messages come from, and what was changed in them, is in `SOURCES.md`.
 
-| File                     | What                                                                                                       |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `public-messages.json`   | The messages, each with its class and the values its library expects (`labelled-message.ts` has the shape) |
-| `count-reading.ts`       | Reads each message as the app does, and every count with its rule (`COUNT_RULES`)                          |
-| `limits.ts`              | The limit of each count: one list of constants                                                             |
-| `next-message.ts`        | The next message of a wording, with fixed values, for "reads the next of its wording"                      |
-| `public-count.spec.ts`   | Prints the table, and fails when a count is worse than its limit, naming the messages by their ids         |
-| `personal-data.spec.ts`  | Fails when a test message holds a mobile number or an e-mail address                                       |
-| `private-replay.spec.ts` | The same count over a labelled inbox outside the repository                                                |
+| File                     | What                                                                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `public-messages.json`   | The messages, each with its class and the values its library expects (`labelled-message.ts` has the shape)        |
+| `count-reading.ts`       | Reads each message as the app does, and every count with its rule (`COUNT_RULES`)                                 |
+| `limits.ts`              | The limit of each count: one list of constants                                                                    |
+| `next-message.ts`        | The next message of a wording, with fixed values, for "reads the next of its wording"                             |
+| `public-count.spec.ts`   | Prints the table, and fails when a count is worse than its limit, naming the messages by their ids                |
+| `neighbours.spec.ts`     | A template on the other messages of its group (`neighbours.ts`): never a wrong amount, never another bank or kind |
+| `personal-data.spec.ts`  | Fails when a test message holds a mobile number or an e-mail address                                              |
+| `private-replay.spec.ts` | The same count over a labelled inbox outside the repository                                                       |
 
 ## What is read, and how
 

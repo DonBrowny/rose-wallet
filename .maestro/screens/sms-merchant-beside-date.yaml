@@ -1,0 +1,38 @@
+# Screen test of a message format whose merchant stands right beside the date (#275), with messages that arrive through
+# Android. The seed's format was taught on a message of 9 May, in the wording of ICICI's UPI debit:
+#   "… on 09-May-26; <MERCHANT> credited. UPI:…"
+# - "Scan SMS" adds the ₹140 of 28 December under Demo Tiffin, which was always food: the format reads a message of
+#   another day, with another reference.
+# - The ₹141 that says "has been reversed" beside the merchant is not added, though its format is approved.
+# The messages of earlier runs may be read too. They are from other accounts, so they are added as well: the flow counts on
+# the order (newest first), not on a number.
+#
+#   pnpm test:screens sms-merchant-beside-date
+#
+# seed: merchant-beside-date changes-data
+# sms: merchant-beside-date
+appId: com.rosewallet.app
+name: A format reads a merchant that stands beside a date
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'scan-result-title'
+    text: 'Added [\d,]+ · [\d,]+ need you'
+- assertVisible:
+    id: 'scan-added-0-open'
+    text: 'Demo Tiffin, ₹140, Food & dining, Today'
+- assertNotVisible: '.*₹141.*'
+- takeScreenshot: 'merchant-beside-date-result'
+
+# It is an expense like any other, under its merchant.
+- tapOn:
+    id: 'scan-added-0-open'
+- assertVisible: 'Category, Food & dining'
+- assertVisible: 'Demo Tiffin'
+- back
+- assertVisible:
+    id: 'scan-result-title'
