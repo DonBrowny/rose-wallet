@@ -73,7 +73,7 @@ pnpm android
 
 ### Android
 
-- This app targets Android. It asks for SMS access to read transaction messages, and works without it: typed expenses and statement imports still count.
+- This app targets Android. It asks for SMS access to read transaction messages and, only if you turn on Scan reminders, to show notifications. It works without either: typed expenses and statement imports still count.
 - Tested with modern Android SDKs via Expo. Device-specific OEM restrictions may affect background behavior.
 - The `android/` project is generated via `expo prebuild` (Continuous Native Generation) and is gitignored, not committed. Run `pnpm android` (or `npx expo prebuild --platform android`) to generate it locally; EAS Build regenerates it automatically for cloud builds.
 

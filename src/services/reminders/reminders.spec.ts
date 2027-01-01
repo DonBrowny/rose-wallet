@@ -120,7 +120,7 @@ describe('planning', () => {
     expect(fakeReminders.ask).not.toHaveBeenCalled()
   })
 
-  it('plans nothing in a build that does not declare the permission, as a store build until #295', async () => {
+  it('plans nothing in a build that does not declare the permission', async () => {
     fakePhone.isAvailable = false
 
     expect(canRemind()).toBe(false)
