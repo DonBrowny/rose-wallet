@@ -29,8 +29,8 @@ export type AddReading = 'right' | 'wrong' | 'not counted'
  * of its names. `wrong`: it reads another amount or another merchant, also a merchant when the expense has none: the
  * user corrected what Rose read, then or later. A message that is no completed spend, or that the template reads no
  * amount in, is not counted: the template may not be the one that read it (linking gives a message to the most alike).
- * Nor is one whose merchant, as the template reads it, is another name than Rose's first reading finds: the template's
- * place may stand on a city, and the user may have kept that.
+ * Nor is one read right whose merchant is another name than Rose's first reading finds (neither starts the other):
+ * the template's place may stand on a city, and the user may have kept that.
  */
 export function readAdd(template: string, { body, amount, merchant, firstMerchant }: AddOfFormat): AddReading {
   const read = extractWithTemplate(template, body)
@@ -39,16 +39,22 @@ export function readAdd(template: string, { body, amount, merchant, firstMerchan
   const name = read.merchantRaw?.trim() ?? ''
   if (!merchant) return name ? 'wrong' : 'right'
   if (!name) return 'wrong'
-  if (firstMerchant?.trim() && !isAlike(name, firstMerchant)) return 'not counted'
   const key = merchantLookupKey(name)
   const isTheirs = isSameName(name, merchant.name) || (key !== null && merchant.aliasKeys.includes(key))
-  return isTheirs ? 'right' : 'wrong'
+  // A name the user changed is a wrong reading, whatever the first reading says: one wrong read stops the format.
+  if (!isTheirs) return 'wrong'
+  // Only a reading that would count is checked against the first reading: a city the user kept proves nothing.
+  if (firstMerchant?.trim() && !isAlike(name, firstMerchant)) return 'not counted'
+  return 'right'
 }
 
-/** The same name, or one inside the other: the first reading may take a word more or less ("DEMO CAFE HSR"). */
+/**
+ * The same name, or one that starts the other: the first reading may take a word more at the end ("DEMO CAFE HSR").
+ * Not one inside the other: "MUMBAI" is inside "DEMO CAFE in MUMBAI".
+ */
 function isAlike(read: string, first: string): boolean {
   const [a, b] = [flatName(read), flatName(first)]
-  return a === b || a.includes(b) || b.includes(a)
+  return a === b || a.startsWith(b) || b.startsWith(a)
 }
 
 /**

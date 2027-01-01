@@ -131,7 +131,7 @@ export async function settleFormatsByAdds(db: AppDb, ids?: readonly number[]): P
     const wasApproved = format.status === PATTERN_STATUS.Approved
     if (isApproved === wasApproved) continue
     if (wasApproved && format.decidedBy !== FORMAT_DECIDER.Rose) continue
-    await db
+    const updated = await db
       .update(patterns)
       .set(
         isApproved
@@ -146,7 +146,9 @@ export async function settleFormatsByAdds(db: AppDb, ids?: readonly number[]): P
           format.decidedBy === null ? isNull(patterns.decidedBy) : eq(patterns.decidedBy, format.decidedBy)
         )
       )
-    changed.push(format.id)
+      .returning({ id: patterns.id })
+    // Only a row that changed: a review in between leaves it, and then nothing needs reading again.
+    if (updated.length > 0) changed.push(format.id)
   }
   return changed
 }

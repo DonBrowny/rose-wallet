@@ -1,3 +1,4 @@
+import { SMSDataExtractor } from '@/services/sms-parsing/sms-data-extractor-service'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { approvesItself, readAdd, type AddOfFormat } from './approves-itself'
 
@@ -77,30 +78,43 @@ describe('approvesItself', () => {
     )
   })
 
-  it('never on a place that holds a city the user kept, when Rose’s first reading finds the shop elsewhere', () => {
+  describe('against Rose’s first reading of the message, as settleFormatsByAdds() gives it', () => {
     const city = (amount: string, town: string) =>
       `INR ${amount} spent at DEMO CAFE in ${town} on 18-Aug-26. Avl Lmt: INR 50,000.00.`
     const template = city('<AMT>', '<MERCHANT>')
-    const kept = [
-      ['120.00', 'MUMBAI'],
-      ['310.00', 'PUNE'],
-      ['95.00', 'MUMBAI'],
-    ].map(([amount, town]) => ({
-      body: city(amount, town),
-      amount: Number(amount),
-      merchant: { name: town, aliasKeys: [] },
-      firstMerchant: 'DEMO CAFE',
-    }))
+    const asAdded = (amount: string, town: string, kept: string) => {
+      const body = city(amount, town)
+      return {
+        body,
+        amount: Number(amount),
+        merchant: { name: kept, aliasKeys: [] },
+        firstMerchant: SMSDataExtractor.extract(body, 'expense').merchant ?? null,
+      }
+    }
 
-    expect(kept.map((each) => readAdd(template, each))).toEqual(['not counted', 'not counted', 'not counted'])
-    expect(approvesItself(template, kept)).toBe(false)
-    // With no first reading, or one that agrees, the Adds count.
-    expect(
-      approvesItself(
-        template,
-        kept.map((each) => ({ ...each, firstMerchant: null }))
-      )
-    ).toBe(true)
-    expect(readAdd(template, { ...kept[0], firstMerchant: 'MUMBAI CENTRAL' })).toBe('right')
+    it('never approves a place that holds a city the user kept', () => {
+      const kept = [
+        asAdded('120.00', 'MUMBAI', 'MUMBAI'),
+        asAdded('310.00', 'PUNE', 'PUNE'),
+        asAdded('95.00', 'MUMBAI', 'MUMBAI'),
+      ]
+
+      expect(kept.map((each) => readAdd(template, each))).toEqual(['not counted', 'not counted', 'not counted'])
+      expect(approvesItself(template, kept)).toBe(false)
+    })
+
+    it('reads a name the user corrected as wrong, whatever the first reading, so it stops the format', () => {
+      const corrected = asAdded('120.00', 'MUMBAI', 'Demo Cafe')
+      expect(readAdd(template, corrected)).toBe('wrong')
+
+      const right = [120, 310, 95].map((amount) => {
+        const body = card(amount.toFixed(2), 'DEMO CAFE')
+        return { ...add(amount, 'DEMO CAFE', body), firstMerchant: SMSDataExtractor.extract(body, 'expense').merchant }
+      })
+      expect(approvesItself(TEMPLATE, right)).toBe(true)
+      const wrongOne = { ...right[2], merchant: { name: 'Someone Else', aliasKeys: [] } }
+      expect(approvesItself(TEMPLATE, [...right, wrongOne])).toBe(false)
+      expect(readAdd(TEMPLATE, wrongOne)).toBe('wrong')
+    })
   })
 })
