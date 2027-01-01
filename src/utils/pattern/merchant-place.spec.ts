@@ -96,6 +96,40 @@ describe('findMerchantPlace', () => {
         'the run is a bank’s own name',
         [towards('250.00', 'DEMO CAFE'), towards('99.00', 'DEMO CAFE', '02-12-26').replace('-DEMO BANK', '-HDFC')],
       ],
+      [
+        'the run is a payment channel',
+        ['UPI', 'IMPS', 'NEFT'].map(
+          (via, at) => `Rs.${at + 1}50.00 debited via ${via} from A/c XX1234 on 0${at + 1}-12-26. Avl Bal Rs.9,750.00`
+        ),
+      ],
+      [
+        'the run is a channel at the end of the message',
+        ['UPI', 'NACH'].map((via, at) => `Rs.${at + 1}50.00 debited from A/c XX1234 on 0${at + 1}-12-26 via ${via}.`),
+      ],
+      [
+        'the run says where the payment stands',
+        ['initiated', 'completed', 'approved', 'authorised'].map(
+          (status, at) => `Your payment of Rs.${at + 1}50.00 from A/c XX1234 is ${status} on 0${at + 1}-12-26.`
+        ),
+      ],
+      [
+        'the run is the kind of purchase',
+        ['online', 'offline'].map(
+          (kind, at) => `Rs.${at + 1}50.00 debited from A/c XX1234 on 0${at + 1}-12-26 for ${kind} purchase.`
+        ),
+      ],
+      [
+        'the run is a day of the week, though the shop is the same',
+        ['Monday', 'Tuesday'].map(
+          (day, at) => `Rs.${at + 1}50.00 debited from A/c XX1234 on ${day} towards DEMO CAFE. Avl Bal Rs.9,750.00`
+        ),
+      ],
+      [
+        'the run is a reference of letters only, though the shop is the same',
+        ['ABCDEF', 'GHIJKL'].map(
+          (ref, at) => `Rs.${at + 1}50.00 debited from A/c XX1234 on 0${at + 1}-12-26 towards DEMO CAFE. Ref ${ref}.`
+        ),
+      ],
     ]
 
     it.each(cases)('%s', (_, bodies) => {

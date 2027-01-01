@@ -40,6 +40,17 @@ const CHANGING_KEY = '\u0000changing'
 /** Words that say what happened to the money, or what kind of payment it was: a wording of its own, never a merchant. */
 const MONEY_WORDS =
   /^(?:debit(?:ed)?|credit(?:ed)?|dr|cr|revers(?:ed|al)|refund(?:ed)?|fail(?:ed|ure)?|declined|spent|paid|received|sent|withdrawn|withdrawal|deposit(?:ed)?|transfer(?:red)?|charged|purchased?|cancel+ed|rejected|blocked|pending|success(?:ful)?|txn|transaction|payment|interest)$/i
+/** How the money went: a channel or a kind of purchase, never a shop (#318 review). */
+const CHANNEL_WORDS =
+  /^(?:upi|imps|neft|rtgs|nach|ecs|ach|pos|ecom|atm|online|offline|netbanking|autopay|mandate|emi|si)$/i
+/** Where the payment stands. */
+const STATUS_WORDS =
+  /^(?:initiated|completed|processed|approved|authori[sz]ed|hold|requested|scheduled|due|overdue|successfully)$/i
+/** A day of the week, in full or in three letters. */
+const WEEKDAYS =
+  /^(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)$/i
+/** Words after which a changing code stands: a reference, never a name. */
+const REFERENCE_WORDS = /^(?:ref|reference|rrn|utr|id|no|refno|txnid)$/i
 /** The user's own account or card. */
 const ACCOUNT_WORDS = /^(?:a\/c|ac|acc|acct|account|card|creditcard|debitcard|wallet)$/i
 /** A bank's own name. */
@@ -114,7 +125,11 @@ function holdsNoName(keys: readonly string[], tokens: readonly Token[]): boolean
     if (keys[index] === AMOUNT_KEY) return true
     const bare = text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
     if (ACCOUNT_WORDS.test(bare)) return true
-    return bare.split(/[^\p{L}\p{N}]+/u).some((word) => MONEY_WORDS.test(word) || BANK_WORDS.test(word))
+    return bare
+      .split(/[^\p{L}\p{N}]+/u)
+      .some((word) =>
+        [MONEY_WORDS, BANK_WORDS, CHANNEL_WORDS, STATUS_WORDS, WEEKDAYS].some((words) => words.test(word))
+      )
   })
 }
 
@@ -147,6 +162,9 @@ interface Place {
 function mayBeName(message: Message, start: number, end: number): boolean {
   const keys = message.keys.slice(start, end)
   if (keys.length === 0 || keys[0] === CHANGING_KEY || keys[keys.length - 1] === CHANGING_KEY) return false
+  // A code that changes right after "Ref" or "UTR" is a reference, also when it has no digit.
+  const before = message.tokens[start - 1]?.text.replace(/[^\p{L}\p{N}]+/gu, '') ?? ''
+  if (REFERENCE_WORDS.test(before)) return false
   return !holdsNoName(keys, message.tokens.slice(start, end))
 }
 
