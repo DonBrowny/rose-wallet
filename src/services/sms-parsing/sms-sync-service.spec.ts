@@ -2,6 +2,7 @@ import type { Pattern } from '@/db/schema'
 import { getPatterns } from '@/services/database/patterns-repository'
 import {
   areSmsStored,
+  freeHeldBackSms,
   getHeldBackSms,
   getUnmatchedSms,
   storeSms,
@@ -21,6 +22,7 @@ jest.mock('@/services/database/sms-messages-repository', () => ({
   storeSms: jest.fn(),
   getUnmatchedSms: jest.fn(),
   getHeldBackSms: jest.fn(async () => []),
+  freeHeldBackSms: jest.fn(),
   updateSmsMatchStatusByIds: jest.fn(),
 }))
 
@@ -292,7 +294,7 @@ describe('SmsSyncService', () => {
 
       await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
 
-      expect(mockUpdateStatus.mock.calls[0]).toEqual([[41], 'unmatched'])
+      expect(jest.mocked(freeHeldBackSms).mock.calls).toEqual([[[41]]])
     })
 
     it('keeps both when no approved format reads them', async () => {
@@ -300,20 +302,17 @@ describe('SmsSyncService', () => {
 
       await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
 
-      expect(mockUpdateStatus.mock.calls[0]).toEqual([[], 'unmatched'])
+      expect(jest.mocked(freeHeldBackSms).mock.calls).toEqual([[[]]])
     })
 
     it('frees the same when a scan cut short is run again', async () => {
       mockGetPatterns.mockResolvedValue({ active: [approved], rejected: [ignored] })
-      mockUpdateStatus.mockRejectedValueOnce(new Error('killed'))
+      jest.mocked(freeHeldBackSms).mockRejectedValueOnce(new Error('killed'))
 
       await expect(SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })).rejects.toThrow('killed')
       await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
 
-      expect(mockUpdateStatus.mock.calls.slice(0, 2)).toEqual([
-        [[41], 'unmatched'],
-        [[41], 'unmatched'],
-      ])
+      expect(jest.mocked(freeHeldBackSms).mock.calls).toEqual([[[41]], [[41]]])
     })
   })
 })

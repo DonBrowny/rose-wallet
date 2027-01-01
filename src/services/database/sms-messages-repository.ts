@@ -145,6 +145,18 @@ export async function updateSmsMatchStatusByIds(ids: number[], status: SmsMatchS
 }
 
 /**
+ * Gives messages held back with an ignored format back to the queue, to wait for the user: they can be months old, so a
+ * scan never adds them itself (`taken_back`, #279).
+ */
+export async function freeHeldBackSms(ids: number[]): Promise<void> {
+  if (ids.length === 0) return
+  await getDrizzleDb()
+    .update(smsMessages)
+    .set({ matchStatus: SMS_MATCH_STATUS.Unmatched, takenBack: true })
+    .where(inArray(smsMessages.id, ids))
+}
+
+/**
  * Puts SMS whose expense the user took back, or that they had skipped, in the queue again, for the user to decide: a
  * scan never adds them itself. Not an async function: Expo's driver has written it, or thrown, when this returns, so
  * that it can be one with another write (takeBackSpends).

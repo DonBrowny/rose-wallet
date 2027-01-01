@@ -657,23 +657,25 @@ describe('messages an ignored format held back before #279', () => {
     expect(await heldBack()).toBe(3)
   })
 
-  it('come back once an approved format reads them, as any other spend, and a second scan frees nothing', async () => {
+  it('come back to wait once an approved format reads them, never added by a scan though Rose is sure, and a second scan frees nothing', async () => {
     await heldBackByTheOldRule()
     await knowSwiggy()
     await addFormat(UPI_FORMAT)
+    const before = await local.db.select().from(transactions)
 
-    expect(await scan()).toEqual({ added: [[263, 'Food']], waiting: [410] })
+    expect(await scan()).toEqual({ added: [], waiting: [410, 263] })
     expect(await heldBack()).toBe(1)
-    const ledgerAfter = await local.db.select().from(transactions)
-    expect((await scan()).waiting).toEqual([410])
+    const swiggy = (await fetchReviewQueue()).find(({ amount }) => amount === 263)
+    expect(swiggy?.sure).toMatchObject({ categoryId: FOOD })
+    expect((await scan()).waiting).toEqual([410, 263])
     expect(await heldBack()).toBe(1)
-    expect(await local.db.select().from(transactions)).toEqual(ledgerAfter)
+    expect(await local.db.select().from(transactions)).toEqual(before)
   })
 
   it('are freed the same by a scan that was cut short and run again', async () => {
     await heldBackByTheOldRule()
     await addFormat(UPI_FORMAT)
-    jest.spyOn(smsRepository, 'updateSmsMatchStatusByIds').mockRejectedValueOnce(new Error('killed'))
+    jest.spyOn(smsRepository, 'freeHeldBackSms').mockRejectedValueOnce(new Error('killed'))
 
     await expect(scanMessages()).rejects.toThrow('killed')
     expect(await heldBack()).toBe(3)

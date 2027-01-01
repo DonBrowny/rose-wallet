@@ -2,6 +2,7 @@ import { SMS_MATCH_STATUS } from '@/db/schema'
 import { getPatterns } from '@/services/database/patterns-repository'
 import {
   areSmsStored,
+  freeHeldBackSms,
   getHeldBackSms,
   getUnmatchedSms,
   storeSms,
@@ -92,7 +93,8 @@ export class SmsSyncService {
 
   /**
    * Gives the messages back to the queue that an ignored format held back by the old rule and no longer holds back
-   * (isFreedFromIgnored, #279). One write, and it asks the messages what is left: a scan cut short frees the rest the
+   * (isFreedFromIgnored, #279), to wait for the user: a scan never adds them itself, since they can be months old
+   * (`taken_back`). One write, and it asks the messages what is left: a scan cut short frees the rest the
    * next time, and a second scan finds nothing to free.
    */
   static async freeHeldBack(context?: TriageContext): Promise<number[]> {
@@ -100,7 +102,7 @@ export class SmsSyncService {
     if (held.length === 0) return []
     const formats = context ?? (await this.buildContext())
     const freed = held.filter(({ body }) => isFreedFromIgnored(formatQueryOf(body), formats)).map(({ id }) => id)
-    await updateSmsMatchStatusByIds(freed, SMS_MATCH_STATUS.Unmatched)
+    await freeHeldBackSms(freed)
     return freed
   }
 
