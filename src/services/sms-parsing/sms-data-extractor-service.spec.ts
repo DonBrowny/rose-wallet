@@ -109,6 +109,29 @@ describe('SMSDataExtractorService', () => {
     expect(res2.confidence).toBeLessThan(0.9)
   })
 
+  describe('other wordings of money out (#269)', () => {
+    it.each([
+      ['Quokka Bank A/c *0000 Debited Rs:151.00 on 25-08-2026 by Mob Bk ref 400000000005. Avl Bal Rs:7138.46.', 151],
+      ['INR.1,000.00 debited from A/c XX0000 to SWIGGY on 18-Aug-26. Avl Bal INR.5,000.00', 1000],
+      ['Acct XXXX0000 Dr. INR 7.00 on 13/09/26 to ASHA RAO; UPI: 400000000001; Bal INR 8,018.54.', 7],
+      ['Rs.230.00 Dr. from A/C XXXXXX1234 and Cr. to example@okbank. AvlBal:Rs618.85', 230],
+      [
+        'Card xx0000 used at SampleMerchant Store for INR 100.00 on 01/08/26. Avl limit INR 99999.99; due INR 50.00.',
+        100,
+      ],
+      ['Txn Rs.100.00 On Quokka Bank Card 0000 At sample.vpa@okbank by UPI 400000000004', 100],
+      ['Your A/c XX0000 has a debit by transfer of Rs 500.00 on 12-05-26. Avl Bal Rs 1,000.00', 500],
+    ])('reads the amount of %p', (sms, amount) => {
+      expect(SMSDataExtractor.extract(sms, 'expense').amount?.value).toBe(amount)
+    })
+
+    it('reads no rupee amount in a card spend abroad that names the limit in rupees', () => {
+      const sms =
+        'Quokka Credit Card xx0000 used at SampleMerchant Store for EUR 100.00 on 01/09/26. Avl limit INR 99999.99; due INR 50.00.'
+      expect(SMSDataExtractor.extract(sms, 'expense').amount).toBeUndefined()
+    })
+  })
+
   describe('a balance or a limit is never the amount (#268)', () => {
     const WORDS = [
       'Avl Lmt: INR',
