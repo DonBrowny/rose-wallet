@@ -13,6 +13,10 @@ tags:
 ---
 - runFlow: ../common/open-home.yaml
 - openLink: 'rosewallet:///settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-past-imports'
+    direction: DOWN
 - tapOn:
     id: 'settings-past-imports'
 - extendedWaitUntil:
