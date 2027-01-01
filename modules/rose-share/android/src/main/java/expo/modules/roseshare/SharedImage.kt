@@ -25,11 +25,23 @@ private const val MAX_BYTES = 20L * 1024 * 1024
 private const val UNTYPED = "application/octet-stream"
 
 /**
- * One share: the image another app gave, copied into Rose's own files. The right to read the original can end before
- * Rose has read it, so the copy is made as soon as the share arrives. Not in the cache, which Android empties when the
- * phone is full, also while the sheet is open; and in the folder that no backup takes.
+ * One image of a share, copied into Rose's own files. The right to read the original can end before Rose has read it, so
+ * the copy is made as soon as the share arrives: of each image of several at once too, not when its sheet comes. Not in
+ * the cache, which Android empties when the phone is full, also while the sheet is open; and in the folder that no backup
+ * takes.
+ *
+ * @param source The address the other app gave, once it has passed every check of sharedImages(). None: Rose won't open it.
+ * @property position Which one of the share it is, from 1.
+ * @property count How many of the share Rose reads (at most MAX_IMAGES).
+ * @property shared How many the other app gave.
  */
-internal class SharedImage(private val context: Context, intent: Intent) {
+internal class SharedImage(
+  private val context: Context,
+  source: Uri?,
+  val position: Int = 1,
+  val count: Int = 1,
+  val shared: Int = 1,
+) {
   val id: String = UUID.randomUUID().toString()
 
   private val file = File(folder(context), id)
@@ -39,7 +51,6 @@ internal class SharedImage(private val context: Context, intent: Intent) {
   private var hasLeft = false
 
   init {
-    val source = sharedImageUri(context, intent)
     CoroutineScope(Dispatchers.IO).launch { copied.complete(copy(source)) }
   }
 
@@ -112,21 +123,32 @@ internal class SharedImage(private val context: Context, intent: Intent) {
 private fun canBeImage(type: String?) = type?.startsWith("image/") == true || type == UNTYPED
 
 /**
- * Only a `content://` image that the sender may read itself. Rose reads a `file://` address with its own rights, and an
- * address of some providers too: a sender could name an image there that it may not open.
+ * The images of a share: one (`ACTION_SEND`) or several (`ACTION_SEND_MULTIPLE`, #285), of which Rose takes the first
+ * ten (chooseShared()). Each passes the same checks: only a `content://` image that the sender may read itself. Rose reads
+ * a `file://` address with its own rights, and an address of some providers too: a sender could name an image there that
+ * it may not open. One that fails them keeps its place, and its sheet says it couldn't be opened.
  *
  * Nothing else of the share is read: a text beside the image, as BHIM's promotion, is not about the payment.
  */
-private fun sharedImageUri(context: Context, intent: Intent): Uri? {
-  if (intent.action != Intent.ACTION_SEND || !canBeImage(intent.type)) return null
-  val uri = try {
-    IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-  } catch (e: RuntimeException) {
-    // The sender put something among the extras that Rose has no class for (BadParcelableException).
-    Log.w(TAG, "The share could not be read: ${e.javaClass.simpleName}")
-    null
+internal fun sharedImages(context: Context, intent: Intent): ShareChoice<Uri> {
+  val given: List<Uri?> = when {
+    !canBeImage(intent.type) -> emptyList()
+    intent.action == Intent.ACTION_SEND ->
+      listOf(readExtra { IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) })
+    intent.action == Intent.ACTION_SEND_MULTIPLE ->
+      readExtra { IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) }.orEmpty()
+    else -> emptyList()
   }
-  return uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT && !isReadByRight(context, it) }
+  return chooseShared(given) { it.scheme == ContentResolver.SCHEME_CONTENT && !isReadByRight(context, it) }
+}
+
+private fun <T> readExtra(read: () -> T?): T? = try {
+  read()
+} catch (e: RuntimeException) {
+  // The sender put something among the extras that Rose has no class for (BadParcelableException), or a list of
+  // something else than addresses.
+  Log.w(TAG, "The share could not be read: ${e.javaClass.simpleName}")
+  null
 }
 
 /**

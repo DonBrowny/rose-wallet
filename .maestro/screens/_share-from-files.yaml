@@ -1,0 +1,24 @@
+# Shares every file that share.js placed (DO: place) at once, as a user does: selected in Android's Files app, then Share,
+# then Rose Wallet in the drawer. The Files app sends them in one intent, ACTION_SEND_MULTIPLE, each with the right to
+# read it. The runner has opened the Files app at their folder. FIRST is the name of the first file
+# (`01-rose-test-bhim-person.png`).
+appId: com.rosewallet.app
+name: Share several files from the Files app
+---
+- extendedWaitUntil:
+    visible: '${FIRST}'
+    timeout: 20000
+- longPressOn: '${FIRST}'
+- runFlow:
+    when:
+      notVisible: 'Select all'
+    commands:
+      - tapOn: 'More options'
+- tapOn: 'Select all'
+- tapOn: 'Share'
+# The drawer opens at half height, and Rose can be under its fold.
+- scrollUntilVisible:
+    element: 'Rose Wallet'
+    direction: DOWN
+    timeout: 20000
+- tapOn: 'Rose Wallet'

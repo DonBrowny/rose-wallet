@@ -32,7 +32,8 @@ class RoseShareModule : Module() {
     // Not async either: it is asked right before and after a write.
     Function("isInFront") { id: String -> ShareActivity.isInFront(id) }
 
-    // The share the sheet is about, once its image is copied. No `uri` when Rose could not open the image.
+    // The image the sheet is about, once it is copied, and which one of the share it is. No `uri` when Rose could not
+    // open the image.
     AsyncFunction("getShare") Coroutine { ->
       var share = ShareActivity.image
       var uri = share?.uri()
@@ -41,7 +42,15 @@ class RoseShareModule : Module() {
         share = ShareActivity.image
         uri = share?.uri()
       }
-      share?.let { mapOf("id" to it.id, "uri" to uri?.toString()) }
+      share?.let {
+        mapOf(
+          "id" to it.id,
+          "uri" to uri?.toString(),
+          "position" to it.position,
+          "count" to it.count,
+          "shared" to it.shared,
+        )
+      }
     }
 
     // From here on JavaScript answers Back and taps.
@@ -54,9 +63,15 @@ class RoseShareModule : Module() {
     Function("keep") { id: String -> SharedImage.find(id)?.keep() }
     Function("letGo") { id: String -> SharedImage.find(id)?.letGo() }
 
-    // Shows the app that shared again, and leaves the image. Nothing when another share has taken its place.
+    // Shows the app that shared again, and leaves every image of the share. Nothing when another share has taken its
+    // place.
     AsyncFunction("close") { id: String ->
       ShareActivity.forShare(id)?.finish()
+    }.runOnQueue(Queues.MAIN)
+
+    // The user answered this image's sheet: the next image of the share, or the window closes after the last.
+    AsyncFunction("next") { id: String ->
+      ShareActivity.forShare(id)?.showNext()
     }.runOnQueue(Queues.MAIN)
 
     // Rose itself, in place of the sheet.

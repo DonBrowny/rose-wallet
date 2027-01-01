@@ -11,9 +11,14 @@ import { MIGRATIONS_TABLE, readJournal } from '../device-data/migrations'
 import type { Seed } from '../device-data/seed-types'
 import { APP_ID, deviceShellQuote } from '../gallery/gallery-cli'
 import { parseStatusBarHeight } from './status-bar'
-import type { OwnFile, ShareOptions, ShareRequest, ShareState, TapRequest } from './share-server'
+import type { OwnFile, PlaceRequest, ShareOptions, ShareRequest, ShareState, TapRequest } from './share-server'
 
 const FOLDER = '/sdcard/Pictures/rose-wallet-test'
+/** Where the Files app finds several files to share at once: a folder of its own in Downloads. */
+export const PLACED = '/sdcard/Download/rose-wallet-share'
+const PLACED_URI = 'content://com.android.externalstorage.documents/document/primary%3ADownload%2Frose-wallet-share'
+const FILES_APP = 'com.google.android.documentsui'
+const FOLDER_TYPE = 'vnd.android.document/directory'
 const IMAGES = 'content://media/external/images/media'
 const SHARE_ACTIVITY = `${APP_ID}/expo.modules.roseshare.ShareActivity`
 /** SharedImage.kt keeps its copies there. */
@@ -46,6 +51,15 @@ const USER_PREFIX: Record<OwnFile, string> = { plain: '', user: '0@', 'encoded-u
 /** The address of that image, by Rose's own provider. */
 export function ownFileUri(form: OwnFile): string {
   return `content://${USER_PREFIX[form]}${APP_ID}.FileSystemFileProvider/cached_expo_files/${OWN_FILE}`
+}
+
+/**
+ * The name of the file at this place (from 0) of several: `01-rose-test-bhim-person.png`, without its extension for BHIM.
+ * Two digits, so `10-` comes after `09-` in the Files app, as it would not after `9-`.
+ */
+export function placedName(file: string, index: number, isUntyped = false): string {
+  const name = path.basename(file)
+  return `${String(index + 1).padStart(2, '0')}-${isUntyped ? name.replace(/\.[^.]+$/, '') : name}`
 }
 
 /** The intent of an app that names an image it may not read itself, so it can give no right to it. */
@@ -281,6 +295,20 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
     adb(serial, ['shell', backAtOnce ? `${command}; input keyevent BACK` : command])
   }
 
+  /** Only these, in their order: what an earlier flow left goes first. */
+  function place({ files, isUntyped }: PlaceRequest) {
+    adb(serial, ['shell', `rm -rf ${PLACED} && mkdir -p ${PLACED}`])
+    files.forEach((file, index) => {
+      const source = file === SCREEN ? picture : path.join(imagesDir, file)
+      adb(serial, ['push', source, `${PLACED}/${placedName(file, index, isUntyped)}`])
+    })
+    // The Files app, open at that folder: a flow finds no way there through its drawer that holds in every start.
+    adb(serial, [
+      'shell',
+      `am force-stop ${FILES_APP}; am start -a android.intent.action.VIEW -t ${FOLDER_TYPE} -d '${PLACED_URI}'`,
+    ])
+  }
+
   /** One command for both, so that nothing but Android's own time lies between them. */
   async function tapAndLeave({ at, leaveFor, file }: TapRequest) {
     const tap = tapCommand(at, adb(serial, ['shell', 'wm size']))
@@ -297,6 +325,7 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
     answer: async (request) => {
       if (request.do === 'tap') await tapAndLeave(request)
       if (request.do === 'share') await share(request.file, request)
+      if (request.do === 'place') place(request)
       // The image that a payment app shares has no clock at its top, as the phone's own screenshot does.
       if (request.do === 'picture') {
         const statusBar = parseStatusBarHeight(adb(serial, ['shell', 'dumpsys window'])) ?? 0
@@ -307,7 +336,7 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
     cleanUp: () => {
       fs.rmSync(workDir, { recursive: true, force: true })
       adb(serial, ['shell', `content delete --uri ${IMAGES} --where "_data LIKE '%/rose-wallet-test/%'"`])
-      adb(serial, ['shell', `rm -rf ${FOLDER}`])
+      adb(serial, ['shell', `rm -rf ${FOLDER} ${PLACED}`])
       runAs(serial, `rm -f cache/${OWN_FILE}`)
       if (hasMessage) removeMessages(serial)
     },

@@ -1,0 +1,50 @@
+# Screen test of more than ten screenshots shared at once (#285): of eleven, Rose copies and reads the first ten, and the
+# first sheet says so. Nothing crashes, and Home ends all of it with no copy left.
+#
+#   pnpm test:screens share-several-more
+#
+# seed: shared-payments changes-data
+# share: rose-test-bhim-person.png
+appId: com.rosewallet.app
+name: Share eleven screenshots at once
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: place
+      FILES: rose-test-bhim-person.png,rose-test-bhim-person.png,rose-test-bhim-person.png,rose-test-bhim-person.png,rose-test-bhim-person.png,rose-test-bhim-person.png,rose-test-bhim-person.png,rose-test-bhim-person.png,rose-test-bhim-person.png,rose-test-bhim-person.png,rose-test-bhim-person.png
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-from-files.yaml
+    env:
+      FIRST: 01-rose-test-bhim-person.png
+- extendedWaitUntil:
+    visible: 'Screenshot 1 of 10'
+    timeout: 60000
+- extendedWaitUntil:
+    visible: 'Only the first 10 of 11 are read.'
+    timeout: 30000
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 10}
+- takeScreenshot: 'share-several-more'
+- runFlow:
+    file: _share-answer.yaml
+    env:
+      LABEL: 'Screenshot 1 of 10'
+- extendedWaitUntil:
+    visible: 'Screenshot 2 of 10'
+    timeout: 60000
+- assertNotVisible: 'Only the first.*'
+- pressKey: Home
+- runFlow:
+    file: _share-no-copies.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

@@ -38,6 +38,8 @@ const {
   Received,
   NoPayment,
   Unreadable,
+  SecondOfFour,
+  FirstOfMany,
 } = composeStories(stories)
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
@@ -603,4 +605,26 @@ it('goes from Reading to each result in the gallery, and says how it was closed'
   } finally {
     jest.useRealTimers()
   }
+})
+
+describe('one of several screenshots shared at once', () => {
+  it('says which one it is before the title, and TalkBack reads it first', async () => {
+    await render(<SecondOfFour />)
+
+    expect(heard().slice(0, 2)).toEqual(['Screenshot 2 of 4', 'Added'])
+    expect(screen.getByRole('header', { name: 'Screenshot 2 of 4' })).toBeTruthy()
+  })
+
+  it('says on the first of more than ten that only ten are read', async () => {
+    await render(<FirstOfMany />)
+
+    expect(heard().slice(0, 3)).toEqual(['Screenshot 1 of 10', 'Check and add', 'Only the first 10 of 14 are read.'])
+  })
+
+  it('has no label for one image shared alone, as before', async () => {
+    await render(<Added place={{ position: 1, count: 1, shared: 1 }} />)
+
+    expect(heard()[0]).toBe('Added')
+    expect(screen.queryByText(/Screenshot \d of/)).toBeNull()
+  })
 })

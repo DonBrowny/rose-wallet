@@ -20,6 +20,11 @@ export const NotSetUp: Story = {}
 /** No image, one Rose can't open, or one that is too large. */
 export const NotOpened: Story = { args: { state: { kind: 'not-opened' } } }
 
+/** The third of several, which Rose can't open: the others go on. */
+export const NotOpenedOfSeveral: Story = {
+  args: { state: { kind: 'not-opened' }, place: { position: 3, count: 4, shared: 4 } },
+}
+
 /** The database or a migration failed, with the reason in full. */
 export const NotStarted: Story = {
   args: {

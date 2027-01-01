@@ -2,6 +2,7 @@ import type { StartState } from '@/app-start/app-start'
 import {
   closeShare,
   keepSharedImage,
+  nextShare,
   openRoseFromShare,
   shareSheetShown,
   type SharedImage,
@@ -19,13 +20,16 @@ interface ShareScreenProps {
   start: StartState
 }
 
-/** The sheet over the app that shared, from the moment Rose has its copy of the image. */
+/**
+ * The sheet over the app that shared, from the moment Rose has its copy of the image. Of several images, each has a sheet
+ * of its own, in the same window: an answer to one brings the next (#285), and Rose reads none before it is in front.
+ */
 export function ShareScreen({ start }: ShareScreenProps) {
   const share = useSharedImage()
   useEffect(() => windowGone, [])
   if (!share) return null
   return (
-    // A second share starts a new sheet, with nothing left of the first.
+    // A second share starts a new sheet, with nothing left of the first, and so does the next image of the same share.
     <ShareSheet
       key={share.id}
       share={share}
@@ -48,7 +52,8 @@ function ShareSheet({ share, start }: ShareScreenProps & { share: SharedImage })
   const [failure, setFailure] = useState<string | null>(null)
   // Asked before this sheet is there itself.
   const [isLeftToUser] = useState(followsUnanswered)
-  const { id, uri } = share
+  const { id, uri, position, count, shared } = share
+  const place = { position, count, shared }
   const problem: ShareEntryState | null =
     entryProblem(share, start) ?? (failure === null ? null : { kind: 'not-started', reason: failure })
 
@@ -60,14 +65,19 @@ function ShareSheet({ share, start }: ShareScreenProps & { share: SharedImage })
     sheetAnswered()
     setIsOpen(false)
   }, [])
+  // Every answer goes on to the next image of the share, if there is one.
   const left = useCallback(() => {
     letImageGo.current()
-    closeShare(id)
+    nextShare(id)
   }, [id])
+  // The next image would only say the same: Rose is not set up, or can't start.
+  const isForAll = problem !== null && problem.kind !== 'not-opened'
   const close = useCallback(() => {
     hide()
-    left()
-  }, [hide, left])
+    if (!isForAll) return left()
+    letImageGo.current()
+    closeShare(id)
+  }, [hide, left, isForAll, id])
   const openRose = useCallback(() => {
     hide()
     letImageGo.current()
@@ -90,6 +100,7 @@ function ShareSheet({ share, start }: ShareScreenProps & { share: SharedImage })
         <SharedPaymentSheet
           id={id}
           uri={uri}
+          place={place}
           visible={isOpen && problem === null}
           isReady={start.status === 'ready'}
           canActAlone={!isLeftToUser}
@@ -104,6 +115,7 @@ function ShareSheet({ share, start }: ShareScreenProps & { share: SharedImage })
         <ShareEntrySheet
           visible={isOpen}
           state={problem}
+          place={isForAll ? undefined : place}
           onClose={close}
           onOpenRose={openRose}
         />
