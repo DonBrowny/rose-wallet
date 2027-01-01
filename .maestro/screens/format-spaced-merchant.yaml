@@ -1,5 +1,6 @@
 # Screen test of a message format whose merchant the bank writes with more spaces than one (#274), with messages that
-# arrive through Android: "SPACED  CAFE" and "SPACED        BOOKS". The examples open with the merchant tagged, Approve
+# arrive through Android: "SPACED  CAFE" and "SPACED        BOOKS", in a wording no other set has, so no other
+# messages join their format. The examples open with the merchant tagged, Approve
 # puts the format in use (before #274: "Rose couldn’t learn this format"), and a scan then reads the spend with the
 # name's words joined by one space.
 #
@@ -19,8 +20,8 @@ tags:
 - runFlow:
     file: _find-format.yaml
     env:
-      TEXT: 'Rose Spaced Card'
-- tapOn: '.*, Needs review, .*Rose Spaced Card.*'
+      TEXT: 'Rose Spaced Bank alert'
+- tapOn: '.*, Needs review, .*Rose Spaced Bank alert.*'
 
 # Each example opens with its merchant tagged, spaces and all, so Approve needs no tap.
 - extendedWaitUntil:
@@ -53,4 +54,4 @@ tags:
 - extendedWaitUntil:
     visible: 'SPACED BOOKS'
     timeout: 30000
-- assertVisible: '₹1,299'
+- assertVisible: '₹2,460'
