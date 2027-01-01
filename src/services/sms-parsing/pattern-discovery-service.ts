@@ -108,12 +108,33 @@ async function redraftStoredDrafts(): Promise<void> {
   }
 }
 
+/** The drafting under way, or the last one: each call waits for the one before it (draftFormats). */
+let drafting: Promise<unknown> = Promise.resolve()
+
+/**
+ * Links every stored message without a format to its known one, drafts a stored draft again when it has no place for
+ * the merchant, and turns the transactions that match none into formats that need review. It reads no inbox: it works
+ * on the messages a scan stored (#281). Scan SMS and the scan on Message formats both call it, one after the other and
+ * never at the same time, so no message is linked twice. Resolves to how many formats of spends it found.
+ */
+export function draftFormats(): Promise<{ formatsFound: number }> {
+  const run = drafting.then(draftStoredMessages, draftStoredMessages)
+  drafting = run.catch(() => undefined)
+  return run
+}
+
+async function draftStoredMessages(): Promise<{ formatsFound: number }> {
+  const unknown = await linkKnownPatterns()
+  await redraftStoredDrafts()
+  return { formatsFound: await storeDrafts(draftPatterns(toCandidates(unknown))) }
+}
+
 let running: Promise<{ formatsFound: number }> | undefined
 
 export class PatternDiscoveryService {
   /**
    * Reads the SMS that arrived since the last scan, links each to its pattern, and turns the
-   * transactions that match none into needs-review patterns (see draftPatterns).
+   * transactions that match none into needs-review patterns (draftFormats).
    * A pattern that exists already is never changed, but for a draft without a place for the merchant, which is drafted
    * again while it needs review (redraftStoredDrafts). A call while a scan runs joins that scan.
    */
@@ -128,11 +149,9 @@ export class PatternDiscoveryService {
     const endTimestamp = Date.now()
     await SmsSyncService.syncWithQueue({ startTimestamp: await scanStart(endTimestamp), endTimestamp })
 
-    const unknown = await linkKnownPatterns()
-    await redraftStoredDrafts()
-    const formatsFound = await storeDrafts(draftPatterns(toCandidates(unknown)))
+    const result = await draftFormats()
 
     storage.set(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT, endTimestamp)
-    return { formatsFound }
+    return result
   }
 }

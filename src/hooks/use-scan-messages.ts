@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 import { create } from 'zustand'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
 import { refreshQueries } from './refresh-queries'
+import { invalidateFormatQueries } from './use-message-formats'
 import { SCAN_ADDITIONS_QUERY_KEY } from './use-scan-additions'
 import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
 
@@ -42,6 +43,8 @@ export function useScanMessages(): () => Promise<void> {
     }
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: [SMS_TRANSACTIONS_QUERY_KEY] }),
+      // The scan drafts message formats too (#281).
+      invalidateFormatQueries(queryClient),
       // The scan says which one it is before it writes, so its result can be read for the first time too early.
       refreshQueries(queryClient, SCAN_ADDITIONS_QUERY_KEY),
     ])
