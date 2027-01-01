@@ -224,10 +224,25 @@ describe('the rhythm and the time', () => {
 
     await fireEvent.press(screen.getByTestId('scan-reminders-time'))
 
-    expect(fakeReminders.pickTime).toHaveBeenCalledWith(21, 0)
+    expect(fakeReminders.pickTime).toHaveBeenCalledWith(21, 0, 'light')
     expect(await screen.findByText(`Around 7:05${NBSP}AM`)).toBeOnTheScreen()
     expect(storage.getNumber(MMKV_KEYS.REMINDERS.TIME)).toBe(7 * 60 + 5)
     await waitFor(() => expect(fakeReminders.plan).toHaveBeenCalledTimes(2))
+  })
+
+  it('keeps the time, and says why in the log, when the time picker can’t open', async () => {
+    fakeReminders.pickTime
+      .mockRejectedValueOnce(new Error('No activity'))
+      .mockRejectedValueOnce(new Error('No activity'))
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    await open()
+
+    await fireEvent.press(screen.getByTestId('scan-reminders-time'))
+
+    await waitFor(() => expect(warn).toHaveBeenCalledWith('The time picker did not open', expect.any(Error)))
+    expect(screen.getByText(`Around 9:00${NBSP}PM`)).toBeOnTheScreen()
+    expect(storage.getNumber(MMKV_KEYS.REMINDERS.TIME)).toBeUndefined()
+    warn.mockRestore()
   })
 
   it('changes nothing when the time picker is closed', async () => {
@@ -236,7 +251,7 @@ describe('the rhythm and the time', () => {
 
     await fireEvent.press(screen.getByTestId('scan-reminders-time'))
 
-    expect(fakeReminders.pickTime).toHaveBeenCalledWith(22, 30)
+    expect(fakeReminders.pickTime).toHaveBeenCalledWith(22, 30, 'light')
     expect(screen.getByText(`Around 10:30${NBSP}PM`)).toBeOnTheScreen()
     expect(storage.getNumber(MMKV_KEYS.REMINDERS.TIME)).toBe(22 * 60 + 30)
     expect(fakeReminders.plan).toHaveBeenCalledTimes(1)

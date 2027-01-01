@@ -1,7 +1,7 @@
 import { storage } from '@/utils/mmkv/storage'
 import { Appearance } from 'react-native'
 import { UnistylesRuntime } from 'react-native-unistyles'
-import { applyChosenTheme, showTheme } from './active-theme'
+import { applyChosenTheme, showTheme, themeInUse } from './active-theme'
 import { saveTheme } from './saved-theme'
 
 const calls: unknown[][] = []
@@ -48,5 +48,36 @@ describe('applyChosenTheme', () => {
       ['adaptive', true],
     ])
     expect(storage.getAllKeys()).toEqual([])
+  })
+})
+
+describe('themeInUse', () => {
+  // The mock of Unistyles has no themeName: the phone's runtime names the theme it draws.
+  beforeEach(() => Object.assign(UnistylesRuntime, { themeName: undefined }))
+  afterEach(() => {
+    jest.restoreAllMocks()
+    delete (UnistylesRuntime as { themeName?: string }).themeName
+  })
+
+  it.each(['light', 'dark', 'extraDark'] as const)('is %s while the app is drawn in it', (name) => {
+    jest.replaceProperty(UnistylesRuntime, 'themeName', name)
+    expect(themeInUse()).toBe(name)
+  })
+
+  // With System, Unistyles draws Light or Dark by the phone's mode, and names that one.
+  it('is the phone’s Dark while the app follows a phone in dark mode', () => {
+    jest.replaceProperty(UnistylesRuntime, 'hasAdaptiveThemes', true)
+    jest.replaceProperty(UnistylesRuntime, 'themeName', 'dark')
+    expect(themeInUse()).toBe('dark')
+  })
+
+  it('is Light when Unistyles names no theme of the app', () => {
+    jest.replaceProperty(UnistylesRuntime, 'themeName', undefined)
+    expect(themeInUse()).toBe('light')
+    jest.replaceProperty(UnistylesRuntime, 'themeName', 'sepia' as never)
+    expect(themeInUse()).toBe('light')
+    // A name every object has, not a theme.
+    jest.replaceProperty(UnistylesRuntime, 'themeName', 'toString' as never)
+    expect(themeInUse()).toBe('light')
   })
 })

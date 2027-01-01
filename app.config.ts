@@ -41,6 +41,48 @@ const SPLASH_GROUNDS = { light: '#f6f1e7', dark: '#010d1e', extraDark: '#0a0a0a'
 /** Each theme's overlayScrim, as Android writes a colour: #AARRGGBB. Written out for the same reason, and checked too. */
 const SHARE_SCRIMS = { light: '#6b14211f', dark: '#bd000814', extraDark: '#b8000000' }
 
+/**
+ * The colours of Android's time picker of Scan reminders in each theme, by token: ground surface2 (the dial's header
+ * too), face surfaceInset (the dial), accent actionPrimaryBg (the hand and the chosen number's circle), onAccent
+ * actionPrimaryFg (the chosen number), text textPrimary, muted textMuted, subtle textSubtle (the hour or the minutes
+ * not being chosen), link brandLink (Cancel, OK, and the hour or the minutes being chosen). Written out, and checked.
+ */
+const TIME_PICKER_COLORS = {
+  light: {
+    mode: 'light',
+    ground: '#ffffff',
+    face: '#efe8da',
+    accent: '#234e4b',
+    onAccent: '#f6f1e7',
+    text: '#14211f',
+    muted: '#4c5856',
+    subtle: '#57605e',
+    link: '#1f5f59',
+  },
+  dark: {
+    mode: 'dark',
+    ground: '#0a1f3d',
+    face: '#000f24',
+    accent: '#1c6cff',
+    onAccent: '#ffffff',
+    text: '#ffffff',
+    muted: '#ccced0',
+    subtle: '#999ca1',
+    link: '#6fa2ff',
+  },
+  extraDark: {
+    mode: 'dark',
+    ground: '#1f2226',
+    face: '#111315',
+    accent: '#ffffff',
+    onAccent: '#000000',
+    text: '#ffffff',
+    muted: '#b8b9bb',
+    subtle: '#8d969e',
+    link: '#8f94f5',
+  },
+}
+
 const config: ExpoConfig = {
   name: 'Rose Wallet',
   slug: 'rose-wallet',
@@ -88,6 +130,8 @@ const config: ExpoConfig = {
     './modules/rose-text-reader/app.plugin.js',
     // The phone's camera app takes a photo of a receipt. No build of Rose has the camera permission.
     './modules/rose-camera/app.plugin.js',
+    // The time picker of Scan reminders, in the colours of the theme the app is drawn in.
+    ['./modules/rose-reminders/app.plugin.js', { colors: TIME_PICKER_COLORS }],
     [
       'expo-font',
       {

@@ -1,0 +1,37 @@
+# The time picker of Settings › Scan reminders with System in Appearance: on a phone in dark mode it has Dark's colours,
+# and once the phone is in light mode (_scan-reminders-time-system-light.yaml) Light's. The pictures are
+# scan-reminders-time-system-dark.png and scan-reminders-time-system-light.png in the run's folder.
+#
+#   pnpm test:screens scan-reminders-time-system
+#
+# It needs a dev build made since the picker took the theme's colours (modules/rose-reminders/app.plugin.js).
+#
+# seed: standard changes-data
+# device: notify=allowed night=yes
+# then: night=no _scan-reminders-time-system-light.yaml
+appId: com.rosewallet.app
+name: The time picker follows the phone with System
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _choose-system.yaml
+    env: { THEME: dark }
+- runFlow:
+    file: _scan-reminders-open.yaml
+    env: { ROW: 'Scan reminders, A notification when a scan is due, Off' }
+- tapOn:
+    id: 'scan-reminders-switch'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-reminders-time'
+    timeout: 10000
+- tapOn:
+    id: 'scan-reminders-time'
+- extendedWaitUntil:
+    visible: 'PM'
+    timeout: 10000
+- takeScreenshot: 'scan-reminders-time-system-dark'
+- tapOn: 'Cancel'
