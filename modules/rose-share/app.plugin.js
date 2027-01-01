@@ -10,8 +10,11 @@ const ACTIVITY = 'expo.modules.roseshare.ShareActivity'
  */
 const MIME_TYPES = ['image/*', 'application/octet-stream']
 
+/** Of one image, and of several at once (#285): Rose reads the first ten of those, one sheet after another. */
+const ACTIONS = ['android.intent.action.SEND', 'android.intent.action.SEND_MULTIPLE']
+
 /**
- * One image, from any app. Its label and icon in the share drawer are the app's own, because it names none.
+ * One image or several, from any app. Its label and icon in the share drawer are the app's own, because it names none.
  *
  * - Its own task (`singleTask` with no affinity): Rose's main screen stays where it is, and a second share comes to
  *   the sheet that is open. Android does not list it in Recents.
@@ -31,13 +34,11 @@ const shareActivity = {
       'keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize|assetsPaths',
     'android:windowSoftInputMode': 'adjustResize',
   },
-  'intent-filter': [
-    {
-      action: [{ $: { 'android:name': 'android.intent.action.SEND' } }],
-      category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
-      data: MIME_TYPES.map((type) => ({ $: { 'android:mimeType': type } })),
-    },
-  ],
+  'intent-filter': ACTIONS.map((action) => ({
+    action: [{ $: { 'android:name': action } }],
+    category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
+    data: MIME_TYPES.map((type) => ({ $: { 'android:mimeType': type } })),
+  })),
 }
 
 function color(name, value) {
