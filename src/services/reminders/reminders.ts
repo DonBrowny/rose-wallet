@@ -4,6 +4,7 @@
 // Rose plans while it is open, and nothing of Rose works in the background: at a reminder's moment Android wakes one
 // small receiver, which shows the prepared notification. Android forgets the plan when the phone restarts, until Rose
 // is opened again.
+import { themeInUse } from '@/theme/active-theme'
 import { light } from '@/theme/light'
 import type { NotificationState, Reminder, TimeOfDay } from '@/types/reminders'
 import { nativeReminders } from './rose-reminders'
@@ -93,7 +94,8 @@ export async function wasOpenedByReminder(): Promise<boolean> {
 }
 
 /**
- * Android's own time picker, set to `time`, in 12 or 24 hours as the phone is set. The chosen time, or null when it is
+ * Android's own time picker, set to `time`, in 12 or 24 hours as the phone is set, and in the colours of the theme the
+ * app is drawn in (while it follows the phone, Light or Dark by the phone's mode). The chosen time, or null when it is
  * closed (and in a build without the module).
  */
 export async function pickTime(time: TimeOfDay): Promise<TimeOfDay | null> {
@@ -101,5 +103,5 @@ export async function pickTime(time: TimeOfDay): Promise<TimeOfDay | null> {
   if (!Number.isInteger(hour) || !Number.isInteger(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
     throw new Error(`${hour}:${minute} is no time of day`)
   }
-  return (await nativeReminders()?.pickTime(hour, minute)) ?? null
+  return (await nativeReminders()?.pickTime(hour, minute, themeInUse())) ?? null
 }

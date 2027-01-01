@@ -231,7 +231,7 @@ describe('the rhythm and the time', () => {
 
     await fireEvent.press(screen.getByTestId('scan-reminders-time'))
 
-    expect(fakeReminders.pickTime).toHaveBeenCalledWith(21, 0)
+    expect(fakeReminders.pickTime).toHaveBeenCalledWith(21, 0, 'light')
     expect(await screen.findByText(`Around 7:05${NBSP}AM`)).toBeOnTheScreen()
     expect(storage.getNumber(MMKV_KEYS.REMINDERS.TIME)).toBe(7 * 60 + 5)
     await waitFor(() => expect(fakeReminders.plan).toHaveBeenCalledTimes(2))
@@ -243,7 +243,7 @@ describe('the rhythm and the time', () => {
 
     await fireEvent.press(screen.getByTestId('scan-reminders-time'))
 
-    expect(fakeReminders.pickTime).toHaveBeenCalledWith(22, 30)
+    expect(fakeReminders.pickTime).toHaveBeenCalledWith(22, 30, 'light')
     expect(screen.getByText(`Around 10:30${NBSP}PM`)).toBeOnTheScreen()
     expect(storage.getNumber(MMKV_KEYS.REMINDERS.TIME)).toBe(22 * 60 + 30)
     expect(fakeReminders.plan).toHaveBeenCalledTimes(1)

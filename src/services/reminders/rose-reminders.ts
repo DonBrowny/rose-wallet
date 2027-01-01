@@ -1,3 +1,4 @@
+import type { ThemeName } from '@/theme/themes'
 import type { Reminder, TimeOfDay } from '@/types/reminders'
 import { requireOptionalNativeModule } from 'expo'
 
@@ -11,7 +12,8 @@ export interface RoseReminders {
   planned: () => Promise<Reminder[]>
   clear: () => Promise<void>
   openedByReminder: () => Promise<boolean>
-  pickTime: (hour: number, minute: number) => Promise<TimeOfDay | null>
+  /** In the colours of `theme`: a style of app.plugin.js. A build without that style draws Android's own. */
+  pickTime: (hour: number, minute: number, theme: ThemeName) => Promise<TimeOfDay | null>
 }
 
 /** Android only, and only in a build made since #292. A spec mocks it with jest.mock() of this file. */

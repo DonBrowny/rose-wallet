@@ -85,15 +85,17 @@ class RoseRemindersModule : Module() {
     // Once: whether Rose was opened by a tap on its own reminder, since this was last asked.
     AsyncFunction("openedByReminder") { Reminders.takeOpenedByReminder() }
 
-    // Android's own time picker, in 12 or 24 hours as the phone is set, and in the app's theme (Appearance, which
-    // ThemeRoot sets, gives the activity its night mode). Resolves to the time, or to null when it is closed.
-    AsyncFunction("pickTime") { hour: Int, minute: Int, promise: Promise ->
+    // Android's own time picker, in 12 or 24 hours as the phone is set, and in the colours of the theme the app is
+    // drawn in: its style from app.plugin.js. A build without that style draws Android's own picker, in the night mode
+    // that ThemeRoot gives the activity. Resolves to the time, or to null when it is closed.
+    AsyncFunction("pickTime") { hour: Int, minute: Int, theme: String?, promise: Promise ->
       if (hour !in 0..23 || minute !in 0..59) throw NotATimeException(hour, minute)
       val activity = appContext.currentActivity ?: throw Exceptions.MissingActivity()
       closeOpenPicker?.invoke()
       var isAnswered = false
       val dialog = TimePickerDialog(
         activity,
+        pickerStyle(activity, theme),
         { _, pickedHour, pickedMinute ->
           if (isAnswered) return@TimePickerDialog
           isAnswered = true
@@ -123,6 +125,12 @@ class RoseRemindersModule : Module() {
 
     OnActivityDestroys { closeOpenPicker?.invoke() }
   }
+}
+
+/** The style of the theme, made by app.plugin.js, or 0 (Android's own) when this build has none of that name. */
+private fun pickerStyle(context: Context, theme: String?): Int {
+  if (theme == null) return 0
+  return context.resources.getIdentifier("Theme.Rose.TimePicker.$theme", "style", context.packageName)
 }
 
 private class NotInThisBuildException :

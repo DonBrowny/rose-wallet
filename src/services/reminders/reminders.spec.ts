@@ -1,5 +1,6 @@
 import { fakePhone, fakeReminders, passTime, resetFakeReminders } from '@/services/reminders/__mocks__/rose-reminders'
 import { nativeReminders } from '@/services/reminders/rose-reminders'
+import { UnistylesRuntime } from 'react-native-unistyles'
 import { light } from '@/theme/light'
 import {
   askToNotify,
@@ -138,11 +139,24 @@ describe('the tap', () => {
 })
 
 describe('the time picker', () => {
+  // The mock of Unistyles has no themeName: the phone's runtime names the theme it draws.
+  beforeEach(() => Object.assign(UnistylesRuntime, { themeName: undefined }))
+  afterEach(() => {
+    jest.restoreAllMocks()
+    delete (UnistylesRuntime as { themeName?: string }).themeName
+  })
+
   it('gives the chosen time', async () => {
     fakePhone.picked = { hour: 21, minute: 30 }
 
     expect(await pickTime({ hour: 21, minute: 0 })).toEqual({ hour: 21, minute: 30 })
-    expect(fakeReminders.pickTime).toHaveBeenCalledWith(21, 0)
+    expect(fakeReminders.pickTime).toHaveBeenCalledWith(21, 0, 'light')
+  })
+
+  it.each(['light', 'dark', 'extraDark'] as const)('is drawn in %s while the app is', async (name) => {
+    jest.replaceProperty(UnistylesRuntime, 'themeName', name)
+    await pickTime({ hour: 21, minute: 0 })
+    expect(fakeReminders.pickTime).toHaveBeenCalledWith(21, 0, name)
   })
 
   it('gives nothing when it is closed', async () => {
