@@ -49,10 +49,11 @@ export class SMSDataExtractorService {
     'au small finance',
   ]
 
+  // The currency may be followed by a point or a colon: "Rs:151.00", "INR.1,000.00" (#269).
   // Numbers accept Indian comma grouping ("1,23,456") or plain digit runs ("10000") —
   // requiring the comma branch to have at least one group keeps plain runs whole.
   private RX_AMOUNT =
-    /(?:(?:inr|rs\.?|₹)\s*)(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?|\b(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?\s*(?:inr|rs)\b|(?:debited|credited|paid|received|transferred|spent|withdrawn|deposited)\s+(?:by|of|for|to|from)?\s*((?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?)/gi
+    /(?:(?:\b(?:inr|rs)\s*[.:]\s*|inr\s*|rs\.?\s*|₹\s*))(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?|\b(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?\s*(?:inr|rs)\b|(?:debited|credited|paid|received|transferred|spent|withdrawn|deposited)\s+(?:by|of|for|to|from)?\s*((?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?)/gi
   private RX_ANYNUM = /(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?/
   private RX_BALANCE_CUE = /\b(avl\.?\s*bal|available\s*balance|ledger\s*balance|bal\.?)\b/i
   private RX_UTR_RRN = /\b[0-9A-Z]{10,22}\b/g
@@ -65,7 +66,10 @@ export class SMSDataExtractorService {
   private RX_VPA = /\b[a-z0-9][a-z0-9._-]+@[a-z]{2,}\b(?!\.[a-z])/
   private RX_LAST4 = /(?:\*{2,}|x{2,})\s?(\d{3,6})\b|\b(\d{4})\b/gi // internal only
 
-  private VERBS_DEBIT = /\b(debited|paid|spent|withdrawn|purchased?|sent|transferred|charged)\b/i
+  // With the other wordings of money out of #269: "Dr. INR 7.00", "used at NAME for INR 100.00", "Txn Rs.100.00",
+  // "has a debit … of Rs 500.00"
+  private VERBS_DEBIT =
+    /\b(debited|paid|spent|withdrawn|purchased?|sent|transferred|charged|dr|txn|debit|used\s+at|done\s+at)\b/i
   private VERBS_CREDIT = /\b(credited|received|deposited|reversed|refund(?:ed)?)\b/i
 
   private RX_MERCH_CUE = /\b(?:at|to|from)\s+/gi

@@ -11,17 +11,19 @@ import type { CountKey } from './count-reading'
 export const LIMITS: Record<CountKey, number> = {
   // 81 before #268: three foreign IDFC spends showed the card's limit as the amount. #268 shows them not at all, as
   // its "Settle first" decided (no card for a spend in another currency; #289 row 2).
-  paymentsShown: 78,
-  paymentsShownAfterFormats: 78,
-  rupeePaymentsShown: 78,
+  // 89 after #269: payments worded as "Dr", "used at", "Txn … Card … At" or "Rs:151.00", and a debit that also says
+  // "will be credited", show in the review.
+  paymentsShown: 89,
+  paymentsShownAfterFormats: 89,
+  rupeePaymentsShown: 89,
   rupeeAmountWrong: 0,
   foreignShown: 0,
-  merchantRightOut: 37,
+  merchantRightOut: 44,
   referenceRight: 72,
   referenceWrong: 0,
   accountRight: 157,
   accountWrong: 2,
-  completedOut: 81,
+  completedOut: 92,
   completedIn: 2,
   completedSecond: 1,
   completedNone: 1,
@@ -30,8 +32,8 @@ export const LIMITS: Record<CountKey, number> = {
   inShownAfterFormats: 2,
   secondShown: 1,
   secondShownAfterFormats: 1,
-  noneShown: 1,
-  noneShownAfterFormats: 1,
-  readsNextOut: 79,
+  noneShown: 0,
+  noneShownAfterFormats: 0,
+  readsNextOut: 82,
   readsNextIn: 80,
 }
