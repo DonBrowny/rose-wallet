@@ -1,0 +1,29 @@
+# Chooses THEME in Settings › Appearance, opens Settings › Scan reminders (on already) and takes a picture of Android's
+# time picker over it: scan-reminders-time-THEME.
+appId: com.rosewallet.app
+name: The time picker in a theme
+---
+- openLink: 'rosewallet:///settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-theme-${THEME}'
+    direction: DOWN
+- tapOn:
+    id: 'settings-theme-${THEME}'
+- assertVisible:
+    id: 'settings-theme-${THEME}'
+    checked: true
+- scrollUntilVisible:
+    element:
+      id: 'settings-scan-reminders'
+    direction: DOWN
+- tapOn:
+    id: 'settings-scan-reminders'
+- tapOn:
+    id: 'scan-reminders-time'
+- extendedWaitUntil:
+    visible: 'PM'
+    timeout: 10000
+- takeScreenshot: 'scan-reminders-time-${THEME}'
+- tapOn: 'Cancel'
+- tapOn: 'Back'
