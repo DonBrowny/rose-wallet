@@ -1,0 +1,50 @@
+# Scan reminders (#294, part 4): the result of a scan that came twelve days after the one before says so, with a link to
+# Scan reminders, while reminders are off and were never on. The link opens the screen and turns nothing on; the line
+# stays with its result when Back leads to it again, and when the review leads back to it. scan-result-reminders-limit
+# has the fourth late scan, which has no line.
+#
+#   pnpm test:screens scan-result-reminders
+#
+# seed: late-scan changes-data
+# sms: sure-spends
+appId: com.rosewallet.app
+name: The result of a late scan offers reminders
+tags:
+  - screens
+  - seeded
+---
+- runFlow: _late-scan.yaml
+- assertVisible:
+    id: 'scan-result-reminders'
+- assertVisible: 'Your scan before this one was 12 days ago\. Rose can remind you sooner\. Turn on reminders'
+- tapOn:
+    id: 'scan-result-reminders-link'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-reminders-switch'
+    timeout: 10000
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: false
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-result-reminders'
+    timeout: 10000
+# The review, and Back to the result: the line is still there.
+- runFlow:
+    when:
+      visible:
+        id: 'scan-result-review'
+    commands:
+      - tapOn:
+          id: 'scan-result-review'
+      - extendedWaitUntil:
+          visible:
+            id: 'review-card'
+          timeout: 15000
+      - tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-result-reminders'
+    timeout: 10000

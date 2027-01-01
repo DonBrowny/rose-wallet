@@ -13,6 +13,7 @@ import type { ExpenseWithReceipts } from '@/types/receipt'
 import type { MessageFormat } from '@/types/message-format'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { showToast } from '@/ui/molecules/toast/toast-host'
+import { forgetLastPlan } from '@/services/reminders/plan-scan-reminders'
 import { storage } from '@/utils/mmkv/storage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
@@ -65,6 +66,7 @@ let queryClient: QueryClient
 
 beforeEach(() => {
   jest.clearAllMocks()
+  forgetLastPlan()
   storage.clearAll()
   mockRemindersOn = false
   resetFakeReminders()
@@ -325,6 +327,18 @@ describe('SettingsScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Reset' }))
 
     expect(reloadAppAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('starts again after two seconds when clearing the reminders never ends', async () => {
+    const clear = fakeReminders.clear.getMockImplementation()
+    await renderSettings()
+    await fireEvent.press(screen.getByTestId('settings-reset'))
+    fakeReminders.clear.mockImplementation(() => new Promise<void>(() => {}))
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Reset' }))
+
+    await waitFor(() => expect(reloadAppAsync).toHaveBeenCalledTimes(1), { timeout: 3000 })
+    fakeReminders.clear.mockImplementation(clear)
   })
 
   it('says so when the reset fails, and does not restart', async () => {

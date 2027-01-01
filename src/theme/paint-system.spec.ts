@@ -3,6 +3,8 @@ import { Appearance } from 'react-native'
 import { paintSystem } from './paint-system'
 import { themes, type ThemeName } from './themes'
 
+// Reads SMS access and Android's reminders, which need native modules: use-reminder-start.spec.ts has it.
+jest.mock('@/hooks/use-reminder-start', () => ({ useReminderStart: () => {} }))
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: jest.fn().mockResolvedValue(undefined) }))
 
 beforeEach(() => jest.clearAllMocks())

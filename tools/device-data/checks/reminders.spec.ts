@@ -1,8 +1,13 @@
 import { DatabaseSync } from 'node:sqlite'
 import { runCheck } from '../check-runner'
 import {
+  ALARM_EARLY_BY,
   BRAND_ARGB,
+  checkAfterScan,
+  checkEveryDay,
+  onPhoneClock,
   plannedAlarms,
+  plannedTriggers,
   reminderShown,
   remindersInShade,
   remindersNone,
@@ -131,5 +136,48 @@ describe('the checks', () => {
       ).passed
     ).toBe(false)
     expect(runCheck(reminderShown, db, {}, { ...dumps, alarms: alarms(alarm('a')) }).passed).toBe(false)
+  })
+})
+
+describe('the plan of #294', () => {
+  const HOUR = 60 * 60 * 1000
+  // 2027-01-01 10:00 in India (+0530).
+  const NOW = Date.UTC(2027, 0, 1, 4, 30)
+  const NINE_PM = (day: number) => Date.UTC(2027, 0, day, 15, 30)
+  const pending = (moment: number) =>
+    `    RTC_WAKEUP #2: Alarm{c9dfb5a type 0 origWhen ${moment - ALARM_EARLY_BY} whenElapsed 1429264 com.rosewallet.app}
+      tag=*walarm*:expo.modules.rosereminders.SHOW
+      type=RTC_WAKEUP origWhen=2027-01-04 20:00:00.000 window=-1 repeatInterval=0 count=0 flags=0x20`
+  const dumps = (...moments: number[]) => ({
+    alarms: alarms(...moments.map(pending)),
+    notifications: shade(),
+    zone: '+0530\n',
+  })
+  const passes = (assertions: { pass: boolean }[]) => assertions.map(({ pass }) => pass)
+
+  it('reads when each of Rose’s alarms goes off, and only Rose’s', () => {
+    expect(plannedTriggers(dumps(NINE_PM(5), NINE_PM(4)).alarms)).toEqual([
+      NINE_PM(4) - ALARM_EARLY_BY,
+      NINE_PM(5) - ALARM_EARLY_BY,
+    ])
+    expect(onPhoneClock(NINE_PM(4), '+0530')).toBe('2027-01-04 21:00')
+    expect(onPhoneClock(NINE_PM(4), '-0800')).toBe('2027-01-04 07:30')
+  })
+
+  it('passes one reminder three days after the scan, at 9:00 PM', () => {
+    expect(passes(checkAfterScan(dumps(NINE_PM(4)), NOW))).toEqual([true, true, true])
+  })
+
+  it('fails a reminder at another time, or too soon, or two', () => {
+    expect(passes(checkAfterScan(dumps(NINE_PM(4) - HOUR), NOW))[1]).toBe(false)
+    expect(passes(checkAfterScan(dumps(NINE_PM(3)), NOW))[2]).toBe(false)
+    expect(passes(checkAfterScan(dumps(NINE_PM(4), NINE_PM(5)), NOW))[0]).toBe(false)
+  })
+
+  it('passes fourteen at 9:00 PM on fourteen days from tomorrow, and fails thirteen or a day left out', () => {
+    const days = Array.from({ length: 14 }, (_, i) => NINE_PM(2 + i))
+    expect(passes(checkEveryDay(dumps(...days), NOW))).toEqual([true, true, true, true])
+    expect(passes(checkEveryDay(dumps(...days.slice(1)), NOW))[0]).toBe(false)
+    expect(passes(checkEveryDay(dumps(...days.slice(0, 13), NINE_PM(17)), NOW))[2]).toBe(false)
   })
 })

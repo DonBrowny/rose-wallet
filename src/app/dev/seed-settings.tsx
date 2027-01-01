@@ -17,6 +17,7 @@ type Params = {
   lastScan?: string
   smsBanner?: string
   reminders?: string
+  remindersOffered?: string
   budget?: string
   theme?: string
 }

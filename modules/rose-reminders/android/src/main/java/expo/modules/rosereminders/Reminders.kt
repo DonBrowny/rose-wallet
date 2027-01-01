@@ -17,11 +17,13 @@ import android.util.Log
 internal data class NewReminderData(val at: Long, val title: String, val text: String)
 
 /**
- * Plans, shows and clears the reminders. Everything here runs while Rose is open, except show(), which Android calls
- * through ReminderReceiver at a reminder's moment: it shows what was prepared, and does nothing else.
+ * Plans, shows and clears the reminders. Everything here runs while Rose is open, except arrive(), which Android calls
+ * through ReminderReceiver when a reminder's alarm comes: it sets the alarm again closer to the moment, or shows what was
+ * prepared, and does nothing else.
  *
  * Each reminder is one alarm that Android may bring late, also while the phone rests (setAndAllowWhileIdle). No exact
- * alarm: that permission is meant for alarm clocks. Android forgets every alarm when the phone restarts, and nothing here
+ * alarm: that permission is meant for alarm clocks. It is set early enough for Android's window to end at the reminder's
+ * moment, and set again when it comes too early (AlarmTime), so a reminder comes close to its time. Android forgets every alarm when the phone restarts, and nothing here
  * plans them again (the open question on #296). The plan file outlives a restart, so a receiver of BOOT_COMPLETED that
  * sets the alarms of its reminders again, as plan() does, would be all it takes.
  */
@@ -60,21 +62,32 @@ internal object Reminders {
     synchronized(lock) {
       val before = PlanFile.read(context)
       cancelAlarms(context, before)
+      // A reminder that came a little before its moment is not shown a second time by a plan made before that moment.
+      val shownAt = before?.shownAt
       val plan = Plan(
         id = randomToken(),
         color = color,
-        reminders = reminders.map { PlannedReminder(it.at, it.title, it.text, randomToken()) },
+        reminders = reminders.filter { it.at != shownAt }.map { PlannedReminder(it.at, it.title, it.text, randomToken()) },
         shownToken = before?.shownToken,
+        shownAt = shownAt,
       )
       PlanFile.write(context, plan)
       makeChannel(context)
-      val alarms = context.getSystemService(AlarmManager::class.java)
+      val now = System.currentTimeMillis()
       plan.reminders.forEachIndexed { index, reminder ->
-        if (reminder == null) return@forEachIndexed
-        val alarm = alarmIntent(context, index, PendingIntent.FLAG_UPDATE_CURRENT, plan.id)!!
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder.at, alarm)
+        if (reminder != null) arm(context, plan.id, index, reminder.at, now)
       }
     }
+  }
+
+  /**
+   * The one place that sets an alarm: early enough for the window Android gives it to end at the reminder's moment
+   * (AlarmTime.triggerFor()). Setting it again for the same place replaces the one before.
+   */
+  private fun arm(context: Context, planId: String, index: Int, at: Long, now: Long) {
+    val alarm = alarmIntent(context, index, PendingIntent.FLAG_UPDATE_CURRENT, planId)!!
+    context.getSystemService(AlarmManager::class.java)
+      .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, AlarmTime.triggerFor(at, now), alarm)
   }
 
   /**
@@ -102,20 +115,32 @@ internal object Reminders {
     }
   }
 
-  /** At a reminder's moment (ReminderReceiver). A reminder of a plan that was replaced shows nothing. */
-  fun show(context: Context, planId: String?, index: Int) {
+  /**
+   * A reminder's alarm came (ReminderReceiver). More than a few minutes before its moment it is set again, closer to it;
+   * else the reminder shows. A reminder of a plan that was replaced shows nothing.
+   */
+  fun arrive(context: Context, planId: String?, index: Int) {
     synchronized(lock) {
       // An alarm of a plan that was replaced while it was on its way: the alarm at its place is the new plan's now.
       val plan = PlanFile.read(context) ?: return
       if (plan.id != planId) return
-      alarmIntent(context, index, PendingIntent.FLAG_NO_CREATE)?.cancel()
       val reminder = plan.reminders.getOrNull(index) ?: return
+      val now = System.currentTimeMillis()
+      if (!AlarmTime.isTimeToShow(reminder.at, now)) {
+        arm(context, plan.id, index, reminder.at, now)
+        return
+      }
+      alarmIntent(context, index, PendingIntent.FLAG_NO_CREATE)?.cancel()
       PlanFile.write(
         context,
-        plan.copy(reminders = plan.reminders.mapIndexed { at, it -> if (at == index) null else it }, shownToken = reminder.token)
+        plan.copy(
+          reminders = plan.reminders.mapIndexed { at, it -> if (at == index) null else it },
+          shownToken = reminder.token,
+          shownAt = reminder.at,
+        )
       )
       // No title, no text and no amount in the log: only how late Android brought it.
-      Log.i(TAG, "A reminder came ${System.currentTimeMillis() - reminder.at} ms after its moment")
+      Log.i(TAG, "A reminder came ${now - reminder.at} ms after its moment")
       makeChannel(context)
       // The same tag and id each time: a new one takes the place of the one that is still there.
       context.getSystemService(NotificationManager::class.java)

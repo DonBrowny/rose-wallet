@@ -7,6 +7,7 @@ import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
 import { NOT_NEW, useReviewActions, type AddOutcome, type MoreOffer } from '@/hooks/use-review-actions'
 import { NO_ADDITIONS, useScanAdditions } from '@/hooks/use-scan-additions'
+import { useRemindersOffer } from '@/hooks/use-reminders-offer'
 import { forgetScan, useScanMessages, useScanStore } from '@/hooks/use-scan-messages'
 import { useSmsAccess } from '@/hooks/use-sms-access'
 import { useSkippedSpends } from '@/hooks/use-skipped-spends'
@@ -306,6 +307,9 @@ export function SmsReviewScreen() {
     hasDataOrFailed(merchants) &&
     hasDataOrFailed(usage)
 
+  // The line on the result of a late scan that says reminders exist: it counts once the result is on the screen.
+  const remindersOffer = useRemindersOffer(additions.scanAt, Boolean(isReady) && step === 'result')
+
   if (isReady && step === 'result') {
     return (
       <ScanResultView
@@ -313,6 +317,11 @@ export function SmsReviewScreen() {
         alreadyInRose={alreadyInRose}
         receiptCounts={receiptsToLose}
         waiting={queue.length}
+        remindersOffer={
+          remindersOffer
+            ? { ago: remindersOffer, onTurnOn: () => router.push('/(shared)/settings/reminders') }
+            : undefined
+        }
         now={now}
         onOpenExpense={(id) => router.push({ pathname: '/(shared)/expense/[id]', params: { id } })}
         onMoveToReview={(id) => takeBack([id])}
