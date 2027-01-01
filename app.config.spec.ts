@@ -15,15 +15,35 @@ const STORE_BUILD_DECLARES = [
   'com.rosewallet.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
 ]
 
-/** The permissions Rose's own native modules ask for, in their manifests. */
-function modulePermissions(): string[] {
-  return readdirSync('modules')
-    .map((module) => `modules/${module}/android/src/main/AndroidManifest.xml`)
-    .filter((manifest) => existsSync(manifest))
-    .flatMap((manifest) =>
-      [...readFileSync(manifest, 'utf8').matchAll(/<uses-permission android:name="([^"]+)"/g)].map(([, name]) => name)
-    )
+/** The permissions a manifest asks for, also for API 23 and later only; a commented-out one is not asked for. */
+function permissionsIn(manifest: string): string[] {
+  const live = manifest.replace(/<!--[\s\S]*?-->/g, '')
+  return [...live.matchAll(/<uses-permission(?:-sdk-23)?\b[^>]*?\bandroid:name="([^"]+)"/g)].map(([, name]) => name)
 }
+
+/**
+ * The manifests of source that reach the build: Rose's own modules and every dependency in package.json that has an
+ * Android library of its own. A library that comes from Gradle as an AAR (ML Kit, AndroidX) is not in node_modules:
+ * only `aapt2 dump permissions` of a built APK sees what it adds, and the list in the pull request of #295 is the check
+ * for those (CLAUDE.md, "Release Configuration (EAS)").
+ */
+function sourceManifests(): string[] {
+  const dependencies = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies ?? {})
+  const paths = [
+    ...readdirSync('modules').map((module) => `modules/${module}/android/src/main/AndroidManifest.xml`),
+    ...dependencies.map((name) => `node_modules/${name}/android/src/main/AndroidManifest.xml`),
+  ]
+  return paths.filter((path) => existsSync(path)).map((path) => readFileSync(path, 'utf8'))
+}
+
+/** What a build made with the profile keeps of what the manifests and the app config ask for. */
+function keptPermissions(profile: string, manifests = sourceManifests()): string[] {
+  const asked = [...manifests.flatMap(permissionsIn), ...(loadConfig(profile).android?.permissions ?? [])]
+  return [...new Set(asked)].filter((name) => !blockedPermissions(profile).includes(name))
+}
+
+/** Nothing for scan reminders beyond notifications: run at startup, keep the phone awake, an exact alarm, a service. */
+const NOT_FOR_REMINDERS = /BOOT_COMPLETED|WAKE_LOCK|EXACT_ALARM|FOREGROUND_SERVICE/
 
 describe('blockedPermissions', () => {
   it.each(['beta', 'production'])(
@@ -43,7 +63,7 @@ describe('blockedPermissions', () => {
   it.each(Object.keys(eas.submit))(
     'leaves %s, which eas.json submits to the Play Store, SMS, notifications and AndroidX’s own',
     (profile) => {
-      const kept = modulePermissions().filter((name) => !blockedPermissions(profile).includes(name))
+      const kept = keptPermissions(profile)
 
       expect([...kept, 'com.rosewallet.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'].sort()).toEqual(
         [...STORE_BUILD_DECLARES].sort()
@@ -55,11 +75,23 @@ describe('blockedPermissions', () => {
   // Scan reminders in a store build (#295): notifications only. Nothing that runs at startup, keeps the phone awake or
   // sets an exact alarm (the owner's decision on #296, 1 January 2027).
   it.each(Object.keys(eas.submit))('has no other permission for scan reminders in %s', (profile) => {
-    const kept = modulePermissions().filter((name) => !blockedPermissions(profile).includes(name))
+    expect(keptPermissions(profile).filter((name) => NOT_FOR_REMINDERS.test(name))).toEqual([])
+  })
 
-    expect(kept).not.toEqual(
-      expect.arrayContaining([expect.stringMatching(/BOOT_COMPLETED|WAKE_LOCK|EXACT_ALARM|FOREGROUND_SERVICE/)])
-    )
+  it('would see a dependency that starts asking to keep the phone awake', () => {
+    const library = `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" /> -->
+  <uses-permission
+      tools:ignore="ProtectedPermissions" android:name="android.permission.WAKE_LOCK" />
+  <uses-permission-sdk-23 android:name="android.permission.FOREGROUND_SERVICE" />
+</manifest>`
+
+    const kept = keptPermissions('production', [...sourceManifests(), library])
+
+    expect(kept.filter((name) => NOT_FOR_REMINDERS.test(name))).toEqual([
+      'android.permission.WAKE_LOCK',
+      'android.permission.FOREGROUND_SERVICE',
+    ])
   })
 
   it.each(Object.keys(eas.submit))(
