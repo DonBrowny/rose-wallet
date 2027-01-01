@@ -143,6 +143,24 @@ describe('prefillTags', () => {
     })
   })
 
+  it('tags every word of a name the bank writes with more spaces', () => {
+    const body = 'Rs.480.00 spent at DEMO  CAFE on 18-08-26'
+    expect(prefillTags(body, messageWords(body), { amount: 480, merchant: 'DEMO CAFE' })).toEqual({
+      amount: 0,
+      merchant: { from: 3, to: 4 },
+    })
+    const broken = 'Rs.480.00 spent at DEMO\nCAFE on 18-08-26'
+    expect(prefillTags(broken, messageWords(broken), { amount: 480, merchant: 'demo  cafe' }).merchant).toEqual({
+      from: 3,
+      to: 4,
+    })
+  })
+
+  it('tags nothing in a message without the name', () => {
+    const body = 'Rs.480.00 spent at DEMOCAFE on 18-08-26'
+    expect(prefillTags(body, messageWords(body), { amount: 480, merchant: 'DEMO CAFE' })).toEqual({ amount: 0 })
+  })
+
   it('never makes the amount part of the merchant', () => {
     const body = 'Paid 480 480 STORE'
     expect(prefillTags(body, messageWords(body), { amount: 480, merchant: '480 STORE' })).toEqual({

@@ -21,6 +21,20 @@ describe('reconcileGroupSamples', () => {
     expect(reconciled.map((s) => s.merchantRaw)).toEqual(['AMAZON', 'FLIPKART', 'SWIGGY'])
   })
 
+  it('keeps the amounts of a group whose merchant the bank writes with more spaces, and gives every sample its merchant', () => {
+    const samples = [
+      sample('Rs.120.00 spent at DEMO  CAFE on 10-07-26. Avl Lmt Rs.4,000.00', 120, 'DEMO  CAFE'),
+      sample('Rs.240.00 spent at DEMO  CAFE on 11-07-26. Avl Lmt Rs.3,760.00', 240, 'DEMO CAFE'),
+      sample('Rs.75.00 spent at DEMO        CAFE on 12-07-26. Avl Lmt Rs.3,685.00', 75, ''),
+    ]
+
+    const { template, samples: reconciled } = reconcileGroupSamples(samples)
+
+    expect(template).toContain('<MERCHANT>')
+    expect(reconciled.map((s) => s.amount)).toEqual([120, 240, 75])
+    expect(reconciled.map((s) => s.merchantRaw)).toEqual(['DEMO CAFE', 'DEMO CAFE', 'DEMO CAFE'])
+  })
+
   it('fills a merchant the bootstrap missed from the aligned gap', () => {
     const samples = [
       sample('Rs.120.00 paid at STORE via UPI on 10-07-26. Avl Bal Rs.4,000.00', 120, 'STORE'),
