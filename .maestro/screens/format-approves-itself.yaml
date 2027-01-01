@@ -78,9 +78,9 @@ tags:
 - waitForAnimationToEnd:
     timeout: 3000
 - scrollUntilVisible:
-    element: '.*, In use, .*Rose Own Pay.*'
+    element: '.*, In use, .*Rose Own Purse.*'
     direction: DOWN
-- tapOn: '.*, In use, .*Rose Own Pay.*'
+- tapOn: '.*, In use, .*Rose Own Purse.*'
 - extendedWaitUntil:
     visible: 'Rose uses this format because you added 3 expenses that it had read right.'
     timeout: 15000
@@ -95,5 +95,5 @@ tags:
 - waitForAnimationToEnd:
     timeout: 3000
 - scrollUntilVisible:
-    element: '.*, Needs review, .*Rose Own Pay.*'
+    element: '.*, Needs review, .*Rose Own Purse.*'
     direction: DOWN

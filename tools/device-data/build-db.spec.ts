@@ -25,6 +25,7 @@ import { matchPattern } from '@/utils/pattern/match-pattern'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { draftPatterns, redraftPattern } from '@/services/sms-parsing/draft-patterns'
 import { approvesItself } from '@/utils/pattern/approves-itself'
+import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
 import { candidateTemplates, mostRight } from '@/utils/pattern/build-template-from-labels'
 import { extractWithTemplate } from '@/utils/pattern/extract-with-template'
 import { hasStoppedReading } from '@/utils/pattern/stopped-reading'
@@ -550,5 +551,43 @@ describe('approves-itself messages, drafted by a scan (#282)', () => {
     expect(grocer.every(({ merchant }) => merchant.name.endsWith('GROCER'))).toBe(true)
     expect(approvesItself(template, grocer.slice(0, 2))).toBe(false)
     expect(approvesItself(template, grocer.slice(0, 3))).toBe(true)
+  })
+
+  it('keep a format of their own among the messages of every other set in the inbox, and it approves itself', () => {
+    const now = MID_MONTH
+    const dir = path.join(__dirname, '../../.maestro/sms')
+    const all = fs
+      .readdirSync(dir)
+      .filter((name) => name.endsWith('.json'))
+      .flatMap((name) =>
+        (JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) as TestSms[]).map(({ body }) => ({
+          name,
+          body: fillIn(body, now.getTime()),
+        }))
+      )
+    const candidates = all.flatMap(({ body }, index) => {
+      const type = isTransactionCandidate(body)
+      return type
+        ? [
+            {
+              sms: { id: String(index + 1), body, address: 'AD-ROSEBK-S', date: index, read: true, type: 1 },
+              normalized: normalizeSMSTemplate(body),
+              type,
+            },
+          ]
+        : []
+    })
+    const drafts = draftPatterns(candidates)
+    const own = all.flatMap((each, index) =>
+      each.name === 'approves-itself.json' && !each.body.includes('STATIONERY') ? [index + 1] : []
+    )
+    const draft = drafts.find(({ transactions }) => transactions.some(({ smsId }) => own.includes(smsId)))!
+    const grocer = own.map((id) => {
+      const body = all[id - 1].body
+      const read = extractWithTemplate(draft.template, body)
+      return { body, amount: read?.amount ?? 0, merchant: { name: read?.merchantRaw ?? '', aliasKeys: [] } }
+    })
+    expect(grocer.map(({ amount }) => amount)).toEqual([64, 72, 120, 130, 140])
+    expect(approvesItself(draft.template, grocer.slice(2))).toBe(true)
   })
 })
