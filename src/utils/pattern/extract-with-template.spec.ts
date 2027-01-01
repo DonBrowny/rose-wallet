@@ -378,3 +378,33 @@ describe('extractWithTemplate', () => {
     })
   })
 })
+
+describe('the stray words a reading takes into the merchant (#276)', () => {
+  // Synthetic: a payee's credit, with a time in the message that the template hasn't.
+  const TEMPLATE = 'Rs.<AMT> debited from A/c XX1234 on 09-May-26; <MERCHANT> credited. -DEMO BANK'
+
+  it('counts a changing word with a separator at the merchant’s start', () => {
+    const read = readWithTemplate(
+      TEMPLATE,
+      'Rs.480.00 debited from A/c XX1234 on 12-Jun-26; 10:30; ASHA credited. -DEMO BANK'
+    )
+    expect(read).toMatchObject({ values: { amount: 480, merchantRaw: '10:30; ASHA' }, strayWords: 1 })
+  })
+
+  it('counts none in a name that has a number in it, or without a merchant', () => {
+    const read = readWithTemplate(
+      TEMPLATE,
+      'Rs.480.00 debited from A/c XX1234 on 12-Jun-26; 7 ELEVEN credited. -DEMO BANK'
+    )
+    expect(read).toMatchObject({ values: { merchantRaw: '7 ELEVEN' }, strayWords: 0 })
+    expect(readWithTemplate('Rs.<AMT> spent', 'Rs.5 spent')?.strayWords).toBe(0)
+  })
+
+  it('never counts the last word of the merchant', () => {
+    const read = readWithTemplate(
+      TEMPLATE,
+      'Rs.480.00 debited from A/c XX1234 on 12-Jun-26; 10:30; credited. -DEMO BANK'
+    )
+    expect(read?.strayWords ?? 0).toBe(0)
+  })
+})
