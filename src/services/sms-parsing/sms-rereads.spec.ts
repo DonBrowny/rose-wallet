@@ -1,4 +1,4 @@
-import { PATTERN_STATUS, smsMessages, transactions } from '@/db/schema'
+import { PATTERN_STATUS, patternSmsGroup, smsMessages, transactions } from '@/db/schema'
 import { fetchMessageFormats, setMessageFormatStatus } from '@/services/database/message-formats-repository'
 import { undoSaveExpense } from '@/services/database/save-expense'
 import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
@@ -237,6 +237,8 @@ describe('a message that is read again', () => {
 
   // Version 1.2.4 and older stored no hash, and the date is kept without its milliseconds.
   it('stays out of the review when an old version of the app stored it', async () => {
+    // Scan SMS linked it to the format it drafted (#281).
+    await local.db.delete(patternSmsGroup)
     await local.db.delete(smsMessages)
     await local.db.insert(smsMessages).values({
       sender: encryptText(txn.sender),
@@ -259,7 +261,9 @@ it('reads past a message with no text or no sender, and stores neither', async (
 
   expect(await amounts()).toEqual([250])
   expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW)
-  expect(await PatternDiscoveryService.scan()).toEqual({ formatsFound: 1 })
+  // Scan SMS drafted its format (#281): the scan for formats finds none more.
+  expect(await PatternDiscoveryService.scan()).toEqual({ formatsFound: 0 })
+  expect(await fetchMessageFormats()).toEqual([expect.objectContaining({ messages: 1 })])
   expect(await local.db.select().from(smsMessages)).toHaveLength(1)
 })
 
@@ -342,7 +346,9 @@ describe('a read of the inbox that fails', () => {
 
     at(NOW + 11 * DAY)
     expect(await amounts()).toEqual([250])
-    expect(await PatternDiscoveryService.scan()).toEqual({ formatsFound: 1 })
+    // Scan SMS drafted its format (#281).
+    expect(await fetchMessageFormats()).toEqual([expect.objectContaining({ messages: 1 })])
+    expect(await PatternDiscoveryService.scan()).toEqual({ formatsFound: 0 })
   })
 
   // The permission stays granted then, so there is nothing for the user to allow.
