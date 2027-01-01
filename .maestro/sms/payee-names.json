@@ -1,0 +1,22 @@
+[
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Payee Bank: Rs.1,500.00 debited from A/c XX0000 to ASHA MEHTA on 12-12-26. Ref 987654321001"
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Payee Bank: Rs.640.00 debited from A/c XX0000 to HILLSIDE DINER on 13-12-26. Ref 987654321002"
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Payee Bank: Rs.300.00 debited from A/c XX0000 to RAVI SINGH on 14-12-26. Ref 987654321003"
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Payee Card XX0000 charged INR 500.00 at HDFC ATM on 15-12-26. Made-up charge for a test."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Payee Card XX0000 charged INR 480.00 at DEMO STORES on 16-12-26. Made-up charge for a test."
+  }
+]

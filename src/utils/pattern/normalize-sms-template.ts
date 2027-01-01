@@ -1,14 +1,17 @@
 /**
  * Bump whenever the normalization rules below change: stored grouping patterns were
- * computed with the version recorded on their row and must be recomputed to keep
- * exact-match lookups working.
+ * computed with the version recorded on their row, and the app migration
+ * `normalizer-recompute` computes them again from their saved examples at the next start
+ * (see docs/NORMALIZER_VERSIONING.md).
  *
  * v2: numbers keep whole plain digit runs ("10000" no longer splits), and only
  * currency-adjacent numbers become <CUR><AMT> — dates and bare numbers now reach
- * their own <DATE>/<NUM> tags. Recompute machinery is not built yet (see
- * docs/NORMALIZER_VERSIONING.md); shipped during closed beta on clean-state basis.
+ * their own <DATE>/<NUM> tags.
+ * v3: a name after "at / to / from" is kept only when it holds a banking word as a whole
+ * word ("HDFC ATM", "VPA"), no longer when the letters are inside another word
+ * ("RAVI SINGH", "HILLSIDE DINER") (#273).
  */
-export const NORMALIZER_VERSION = 2
+export const NORMALIZER_VERSION = 3
 
 const PROTECTED = [
   'UPI',
@@ -25,6 +28,9 @@ const PROTECTED = [
   'AUTO-PAY',
   'AUTOPAY',
 ]
+
+// A banking word as a whole word, capitals or not: "HDFC ATM" holds ATM, "RAVI SINGH" holds no SI.
+const RX_PROTECTED = new RegExp(`(?<![A-Za-z0-9])(?:${PROTECTED.join('|')})(?![A-Za-z0-9])`, 'i')
 
 const RX_CUR = /(?:₹|rs\.?|inr)/i
 // Indian comma grouping (at least one group) or a whole plain run — never a 3-digit prefix.
@@ -87,8 +93,7 @@ export function normalizeSMSTemplate(sms: string): string {
   // 6) Contextual merchant replacement (protect banking keywords)
   s = s.replace(RX_MERCH_CTX, (m, name) => {
     const token = String(name).trim()
-    const isProtected = PROTECTED.some((p) => token.toUpperCase().includes(p))
-    return isProtected ? m : m.replace(token, '<MERCH>')
+    return RX_PROTECTED.test(token) ? m : m.replace(token, '<MERCH>')
   })
 
   // 7) Reference IDs
