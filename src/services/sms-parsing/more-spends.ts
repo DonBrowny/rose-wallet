@@ -18,7 +18,7 @@ export interface MoreSpends {
 
 /**
  * For each spend the user added, the waiting spends of its merchant that a scan would add now, when there are two or
- * more. When Rose is sure of one amount only, those of that amount.
+ * more, all in one category. When Rose is sure of one amount only, those of that amount.
  */
 export async function findMoreSpends(
   queue: readonly QueuedSpend[],
@@ -31,7 +31,10 @@ export async function findMoreSpends(
 
   const addable = (await addableSpends(queue)).reverse()
   return added.map((spend) => {
-    const spends = addable.filter(({ spend: other, sure }) => isLike(spend, { ...other, sure, guessId: null }))
+    const alike = addable.filter(({ spend: other, sure }) => isLike(spend, { ...other, sure, guessId: null }))
+    // One offer has one category: a wallet's bill is not offered with its shopping. That of the amount added, if any.
+    const lead = alike.find(({ spend: other }) => isSameAmount(other.amount, spend.amount)) ?? alike[0]
+    const spends = alike.filter(({ sure }) => sure.categoryId === lead?.sure.categoryId)
     if (spends.length < 2) return null
     const [{ sure }] = spends
     return { spends, categoryId: sure.categoryId, amount: sure.isAnyAmount ? undefined : spend.amount }

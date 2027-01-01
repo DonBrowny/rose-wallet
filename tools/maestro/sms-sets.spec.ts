@@ -1,14 +1,20 @@
 import { smsMessages, TRANSACTION_TYPE } from '@/db/schema'
 import { draftPatterns } from '@/services/sms-parsing/draft-patterns'
+import { SMSDataExtractor } from '@/services/sms-parsing/sms-data-extractor-service'
+import { spendsIn } from '@/services/sms-parsing/review-queue'
 import { saveSmsAnswered } from '@/test-utils/save-answered'
 import { openLocalSqliteDb, removeDbFile, tempDbPath } from '@/test-utils/local-sqlite-db'
 import { buildTemplateFromLabels } from '@/utils/pattern/build-template-from-labels'
-import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
+import { isCompletedSpend, isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
+import { triageSms } from '@/utils/pattern/triage-sms'
 import { isTransactionalSender } from '@/utils/sms/is-transactional-sender'
 import * as fs from 'fs'
 import * as path from 'path'
 import type { TestSms } from '../device-data/device'
+
+// The review's module reads the phone's messages through it; these specs call only its pure spendsIn().
+jest.mock('@/services/sms-parsing/sms-sync-service', () => ({ SmsSyncService: {} }))
 
 // What the flows that get these messages as real SMS rely on: the app's own reading of each set.
 const SETS_DIR = path.join(__dirname, '../../.maestro/sms')
@@ -33,6 +39,22 @@ describe('the message sets', () => {
       expect(sender).toMatch(/^\S+$/)
       expect(body.length).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('payee-names (#273)', () => {
+  it('comes from a sender the app reads', () => {
+    for (const { sender } of readSet('payee-names.json')) expect(isTransactionalSender(sender)).toBe(true)
+  })
+
+  // A payee with banking letters inside its name (RAVI SINGH holds SI) stays in the format of the others, and an
+  // ATM stays apart from a shop.
+  it('is one format for the three payees, and two for the card', () => {
+    const formats = formatsIn(readSet('payee-names.json'))
+
+    expect(
+      formats.map(({ transactions }) => transactions.map((sms) => sms.body.match(/(?:to|at) ([A-Z ]+) on/)?.[1]))
+    ).toEqual([['ASHA MEHTA', 'HILLSIDE DINER', 'RAVI SINGH'], ['HDFC ATM'], ['DEMO STORES']])
   })
 })
 
@@ -149,5 +171,60 @@ describe('bank-messages', () => {
       [1, 'debit', 215, 'HAPPY TAILS'], // HDFC UPI
       [1, 'credit', 99, 'DEMO SENDER'], // SBI, money in: a format that is kept, and not offered (#270)
     ])
+  })
+})
+
+// sms-shop-wordings: each card names its shop, found where at, to and from name none (#272).
+describe('shop-wordings', () => {
+  it('is four spends from senders the app reads, each with its shop and amount, in the order sent', () => {
+    const read = readSet('shop-wordings.json').map(({ sender, body }) => {
+      expect(isTransactionalSender(sender)).toBe(true)
+      expect(isCompletedSpend(body)).toBe(true)
+      const fields = SMSDataExtractor.extract(body, 'expense')
+      return [fields.amount?.value, fields.merchant, fields.raw.merchantPlace]
+    })
+
+    expect(read).toEqual([
+      [1234, 'DEMO BAKERY', 'after-date'],
+      [214, 'DR. LOTUS CLINIC', 'credited'],
+      [726, 'MOONLIGHT CAFE', 'slashes'],
+      [3456, 'CEDAR STORES', 'info'],
+    ])
+  })
+
+  it('is four message formats of their own, so no card waits behind another', () => {
+    expect(formatsIn(readSet('shop-wordings.json'))).toHaveLength(4)
+  })
+})
+
+/** The spends the review shows for these messages before any format exists, as [amount, merchant], newest first. */
+function reviewOf(messages: readonly TestSms[]) {
+  const sms = messages.map(({ sender, body }, index) => ({
+    id: String(index + 1),
+    body: body.replaceAll('<ACCOUNT>', '4321').replaceAll('<RUN>', 'QZX'),
+    address: sender,
+    date: index + 1,
+    read: true,
+    type: 1,
+  }))
+  return spendsIn(triageSms(sms, { activeCandidates: [], rejectedCandidates: [] })).map(({ amount, merchantRaw }) => [
+    amount,
+    merchantRaw,
+  ])
+}
+
+describe('money-in-debited', () => {
+  // What sms-money-in-debited.yaml looks for (#271): the four spends, and none of the money that came in or reached a payee.
+  it('is four spends in the review, and no money in', () => {
+    const messages = readSet('money-in-debited.json')
+    for (const { sender } of messages) expect(isTransactionalSender(sender)).toBe(true)
+    expect(reviewOf(messages).map(([amount]) => amount)).toEqual([2719, 2718, 2717, 2716])
+  })
+})
+
+describe('known-payment', () => {
+  // The ₹212 that came back is money in (#271): sms-known-payment.yaml checks that it is not in the review.
+  it('has the ₹345 and ₹346 in the review, and not the ₹212 that came back', () => {
+    expect(reviewOf(readSet('known-payment.json')).map(([amount]) => amount)).toEqual([346, 345])
   })
 })

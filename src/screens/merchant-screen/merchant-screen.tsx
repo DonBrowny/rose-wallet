@@ -19,7 +19,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { GitMerge } from 'lucide-react-native'
 import { useState } from 'react'
 
-export function toMerchantDetails(merchant: MerchantOverview, categories: readonly CategoryLine[]): MerchantDetails {
+export function toMerchantDetails(
+  merchant: MerchantOverview,
+  categories: readonly CategoryLine[],
+  now = new Date()
+): MerchantDetails {
   const { name, count, total, setting, otherNames } = merchant
   return {
     name,
@@ -28,7 +32,7 @@ export function toMerchantDetails(merchant: MerchantOverview, categories: readon
     setting,
     otherNames,
     look: merchantCategoryLine(merchant, categories).look,
-    learned: learnedCategory(merchant, categories),
+    learned: learnedCategory(merchant, categories, now),
   }
 }
 

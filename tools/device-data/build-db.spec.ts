@@ -40,7 +40,9 @@ import { PACE_BUDGET, paceAhead, paceOn, paceUnder, splitAmount } from './seeds/
 import { screenshots } from './seeds/screenshots'
 import { sixMonths } from './seeds/six-months'
 import { standard } from './seeds/standard'
+import { recentCategory } from './seeds/recent-category'
 import { sureSpends } from './seeds/sure-spends'
+import { merchantBesideDate } from './seeds/merchant-beside-date'
 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 
@@ -260,6 +262,66 @@ describe('sure-spends seed, read by the app', () => {
       expect(await fetchExpensesByMonth(app, now.getFullYear(), now.getMonth())).toEqual([])
     }
   )
+})
+
+describe('recent-category seed, read by the app', () => {
+  it.each(DAYS.map((day) => [day.toString(), day] as const))(
+    'makes Rose sure of a new amount at the bakery by its recent expenses, and not of ₹450, on %s',
+    async (_, now) => {
+      const app = asAppDb(build(recentCategory, now))
+      const file = path.join(__dirname, '../../.maestro/sms/recent-category.json')
+      const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+      const sms = messages.map(({ sender, body }, index) => ({
+        id: String(index),
+        body: body.replace('<ACCOUNT>', '4821'),
+        address: sender,
+        date: now.getTime(),
+        read: true,
+        type: 1,
+      }))
+      const { active } = await getPatterns()
+      const { extracted } = triageSms(sms, { activeCandidates: toMatchCandidates(active), rejectedCandidates: [] })
+      const spends = extracted.map(({ amount, merchantRaw = '' }) => ({ amount, merchantRaw }))
+
+      expect(spends).toEqual([
+        { amount: 450, merchantRaw: 'DEMO BAKERY' },
+        { amount: 230, merchantRaw: 'DEMO BAKERY' },
+      ])
+      expect((await findSureSpends(app, spends, undefined, now)).map(({ sure }) => sure)).toEqual([
+        null,
+        { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
+      ])
+    }
+  )
+})
+
+describe('merchant-beside-date seed, read by the app', () => {
+  it('reads the merchant beside another date in its messages, and is sure of the food only (#275)', async () => {
+    const now = MID_MONTH
+    const app = asAppDb(build(merchantBesideDate, now))
+    const file = path.join(__dirname, '../../.maestro/sms/merchant-beside-date.json')
+    const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+    const sms = messages.map(({ sender, body }, index) => ({
+      id: String(index),
+      body: fillIn(body, now.getTime()),
+      address: sender,
+      date: now.getTime() + index,
+      read: true,
+      type: 1,
+    }))
+    const { active } = await getPatterns()
+    const { extracted } = triageSms(sms, { activeCandidates: toMatchCandidates(active), rejectedCandidates: [] })
+    const spends = extracted.map(({ amount, merchantRaw = '' }) => ({ amount, merchantRaw }))
+
+    expect(spends).toEqual([
+      { amount: 141, merchantRaw: 'has been reversed DEMO TIFFIN' },
+      { amount: 140, merchantRaw: 'DEMO TIFFIN' },
+    ])
+    expect((await findSureSpends(app, spends)).map(({ sure }) => sure)).toEqual([
+      null,
+      { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
+    ])
+  })
 })
 
 describe('review seed, read by the app', () => {

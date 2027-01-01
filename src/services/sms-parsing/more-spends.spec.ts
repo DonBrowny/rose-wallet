@@ -165,6 +165,28 @@ describe('what is offered', () => {
     expect(await offer(added(310, PAYTM))).toBeNull()
   })
 
+  it('has one category: a bill of a merchant Rose knows by its recent expenses is not offered with the rest (#284)', async () => {
+    await past(PAYTM, [
+      [120, FOOD],
+      [799, BILLS],
+      [130, FOOD],
+      [799, BILLS],
+      [140, FOOD],
+    ])
+    for (const [amount, days] of [
+      ['799.00', 12],
+      ['250.00', 10],
+      ['799.00', 8],
+      ['260.00', 6],
+    ] as const) {
+      await card(amount, days * 24 * 60, 'PAYTM')
+    }
+    expect((await fetchReviewQueue()).map(({ sure }) => sure?.categoryId)).toEqual([FOOD, BILLS, FOOD, BILLS])
+    expect(await offer(added(799, PAYTM))).toMatchObject({ amount: 799, categoryId: BILLS, spends: { length: 2 } })
+    expect(await offer(added(150, PAYTM))).toMatchObject({ amount: undefined, categoryId: FOOD })
+    expect(await amounts(added(150, PAYTM))).toEqual([260, 250])
+  })
+
   it.each([
     [
       'its format is not approved',

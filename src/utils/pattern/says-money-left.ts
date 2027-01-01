@@ -24,9 +24,46 @@ const RX_ARRIVED = new RegExp(
 )
 const RX_CAME_BACK =
   /credited|\b(?:received|deposited|cash\s?back|back|reverted|restored|reimbursed|adjusted|released|settled)\b/i
+/**
+ * Words that say the text before "credited" is no payee: the money itself, the user's own account, a verb. One list for
+ * `saysMoneyLeft()` and for the generic reader's "; NAME credited" (`SMSDataExtractor`, #272). Each is matched as a
+ * whole word; "a/c" is written for a regular expression.
+ */
+export const NOT_A_PAYEE_WORDS = [
+  'is',
+  'was',
+  'are',
+  'has',
+  'have',
+  'been',
+  'being',
+  'now',
+  'you',
+  'your',
+  'ur',
+  'a\\/c',
+  'ac',
+  'acct',
+  'account',
+  'amount',
+  'amt',
+  'money',
+  'it',
+  'same',
+  'sum',
+  'rs',
+  'inr',
+  'back',
+  'cashback',
+  'refund',
+  'reversal',
+] as const
+
 // The one place where "credited" is about the other side: "debited for Rs 345.00 on 18-Aug-26; DEMO GROCER credited."
-const RX_PAYEE_CREDITED =
-  /;\s*(?!(?:[^;.\d]*\b)?(?:is|was|are|has|have|been|being|now|you|your|ur|a\/c|ac|acct|account|amount|amt|money|it|same|sum|rs|inr|back|cashback|refund|reversal)\b)[^;.\d₹]+\scredited(?=\s*(?:[.;]|$))/gi
+const RX_PAYEE_CREDITED = new RegExp(
+  String.raw`;\s*(?!(?:[^;.\d]*\b)?(?:${NOT_A_PAYEE_WORDS.join('|')})\b)[^;.\d₹]+\scredited(?=\s*(?:[.;]|$))`,
+  'gi'
+)
 
 /**
  * The message plainly says that money left the user's account, and nothing that sounds as if it came in or came back:
