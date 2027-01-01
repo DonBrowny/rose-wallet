@@ -75,4 +75,8 @@ export const styles = StyleSheet.create((theme) => ({
   problem: {
     marginBottom: 14,
   },
+  // "Only the first 10 of 14 are read.", under the title of the first of several.
+  note: {
+    marginBottom: 14,
+  },
 }))

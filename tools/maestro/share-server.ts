@@ -19,7 +19,7 @@ export type ShareRequest =
 /**
  * Several files at once (#285): `am` can't send a list of addresses, and an app can. The flow shares them from Android's
  * Files app (`.maestro/screens/_share-from-files.yaml`), as a user does from a gallery. Each file is named for its place,
- * `1-rose-test-bhim-person.png`, so the Files app lists them in the order given, the same file twice too.
+ * `01-rose-test-bhim-person.png`, so the Files app lists them in the order given, also from ten on, the same file twice too.
  */
 export interface PlaceRequest {
   do: 'place'

@@ -135,7 +135,7 @@ export function ScreenshotSheet({ visible, state, place, onClose, ...rest }: Scr
           variant='caption'
           tone='muted'
           paragraph
-          style={styles.problem}
+          style={styles.note}
         >
           {note}
         </Text>

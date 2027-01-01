@@ -53,10 +53,13 @@ export function ownFileUri(form: OwnFile): string {
   return `content://${USER_PREFIX[form]}${APP_ID}.FileSystemFileProvider/cached_expo_files/${OWN_FILE}`
 }
 
-/** The name of the file at this place (from 0) of several: `1-rose-test-bhim-person.png`, without its extension for BHIM. */
+/**
+ * The name of the file at this place (from 0) of several: `01-rose-test-bhim-person.png`, without its extension for BHIM.
+ * Two digits, so `10-` comes after `09-` in the Files app, as it would not after `9-`.
+ */
 export function placedName(file: string, index: number, isUntyped = false): string {
   const name = path.basename(file)
-  return `${index + 1}-${isUntyped ? name.replace(/\.[^.]+$/, '') : name}`
+  return `${String(index + 1).padStart(2, '0')}-${isUntyped ? name.replace(/\.[^.]+$/, '') : name}`
 }
 
 /** The intent of an app that names an image it may not read itself, so it can give no right to it. */

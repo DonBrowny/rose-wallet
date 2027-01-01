@@ -22,7 +22,7 @@ tags:
 - runFlow:
     file: _share-from-files.yaml
     env:
-      FIRST: 1-rose-test-bhim-person.png
+      FIRST: 01-rose-test-bhim-person.png
 - runFlow:
     file: _share-answer.yaml
     env:

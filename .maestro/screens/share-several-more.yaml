@@ -21,7 +21,7 @@ tags:
 - runFlow:
     file: _share-from-files.yaml
     env:
-      FIRST: 1-rose-test-bhim-person.png
+      FIRST: 01-rose-test-bhim-person.png
 - extendedWaitUntil:
     visible: 'Screenshot 1 of 10'
     timeout: 60000

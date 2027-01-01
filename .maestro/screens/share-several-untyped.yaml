@@ -23,7 +23,7 @@ tags:
 - runFlow:
     file: _share-from-files.yaml
     env:
-      FIRST: 1-rose-test-bhim-person
+      FIRST: 01-rose-test-bhim-person
 - evalScript: ${output.unopened = 0}
 - repeat:
     times: 3

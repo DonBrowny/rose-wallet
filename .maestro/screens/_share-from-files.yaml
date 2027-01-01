@@ -1,7 +1,7 @@
 # Shares every file that share.js placed (DO: place) at once, as a user does: selected in Android's Files app, then Share,
 # then Rose Wallet in the drawer. The Files app sends them in one intent, ACTION_SEND_MULTIPLE, each with the right to
 # read it. The runner has opened the Files app at their folder. FIRST is the name of the first file
-# (`1-rose-test-bhim-person.png`).
+# (`01-rose-test-bhim-person.png`).
 appId: com.rosewallet.app
 name: Share several files from the Files app
 ---

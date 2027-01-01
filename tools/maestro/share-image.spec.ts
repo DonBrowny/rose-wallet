@@ -24,9 +24,9 @@ it('shares as an app does: one image, by its address, with the right to read it'
 })
 
 it('names several files for their place, so the Files app lists them in their order, the same one twice too', () => {
-  expect(placedName('rose-test-bhim-person.png', 0)).toBe('1-rose-test-bhim-person.png')
+  expect(placedName('rose-test-bhim-person.png', 0)).toBe('01-rose-test-bhim-person.png')
   expect(placedName('rose-test-bhim-person.png', 10)).toBe('11-rose-test-bhim-person.png')
-  expect(placedName('rose-test-turned.jpg', 1, true)).toBe('2-rose-test-turned')
+  expect(placedName('rose-test-turned.jpg', 1, true)).toBe('02-rose-test-turned')
 })
 
 it('shares an image as a file of no known type', () => {
