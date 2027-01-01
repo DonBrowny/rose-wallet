@@ -1,10 +1,11 @@
-import { PATTERN_STATUS, type Pattern, type TransactionType } from '@/db/schema'
+import { PATTERN_STATUS, TRANSACTION_TYPE, type Pattern, type TransactionType } from '@/db/schema'
 import type { SMSMessage } from 'rose-sms-reader'
 import { bigrams } from './bigrams'
 import { readWithTemplate, type PatternExtraction } from './extract-with-template'
 import { isTransactionCandidate } from './is-transaction-candidate'
-import { matchPattern, matchPatterns, type MatchCandidate, type PatternMatch } from './match-pattern'
+import { matchPatterns, type MatchCandidate, type PatternMatch } from './match-pattern'
 import { normalizeSMSTemplate } from './normalize-sms-template'
+import { MERCHANT_PLACEHOLDER } from './placeholders'
 
 /** The pattern fields triage reads. The status, when given, decides between two formats that are equally alike. */
 export type TriagePattern = Pick<Pattern, 'id' | 'name' | 'type' | 'groupingPattern' | 'extractionPattern'> &
@@ -93,25 +94,11 @@ function saysMoreThanAName(merchant: string | undefined): boolean {
   return !!merchant && NOT_A_NAME.some((rule) => rule.test(merchant))
 }
 
-/**
- * The known format of a message. An ignored one first, by likeness alone (until #279). Then, of the formats in use
- * that are alike enough, the most alike whose template reads an amount in it (#276): an identical format that can't
- * read it doesn't end the search. Whatever its status: an approved one goes first only when both are equally alike.
- * A reading that takes a stray changing word into the merchant ("10:30; ASHA") comes after every one that takes
- * none. A less alike format reads nothing whose merchant holds a date, an amount or a word of a status or a balance:
- * its open merchant took in what the more alike one refused. When none reads it, the most alike, with no reading: linking gives the message to it, and triage passes it on.
- *
- * A message whose direction is known (`isTransactionCandidate()`) meets only the formats of that direction, so a
- * money-in format never reads or holds back a spend, and a spend format never reads money in. One without a direction
- * of its own meets them all. Triage and linking share this choice.
- */
-export function findFormat<P extends TriagePattern>(
+/** The format in use that reads a message (#276), or the most alike one with no reading, or null. */
+function formatInUse<P extends TriagePattern>(
   { body, normalized, direction }: FormatQuery,
   context: TriageContext<P>
 ): FormatMatch<P> | null {
-  const ignored = matchPattern(normalized, ofDirection(context.rejectedCandidates, direction))
-  if (ignored) return { ...ignored, ignored: true, reading: null }
-
   const alike = matchPatterns(normalized, ofDirection(context.activeCandidates, direction), approvedFirst)
   let firstReader: FormatMatch<P> | null = null
   for (const [at, match] of alike.entries()) {
@@ -125,6 +112,60 @@ export function findFormat<P extends TriagePattern>(
   }
   if (firstReader) return firstReader
   return alike[0] ? { ...alike[0], ignored: false, reading: null } : null
+}
+
+/**
+ * Whether an ignored format that is alike enough holds a message back (#279): its normalized text is the same, or
+ * its own template reads an amount, and a merchant that holds no date, amount or status. One with no place for the
+ * merchant reads only the shop it was drafted from, so it also holds back what is alike, unless a format in use
+ * reads the message.
+ */
+function holdsBack(match: PatternMatch<TriagePattern>, body: string, readInUse: boolean): boolean {
+  if (match.score === 1) return true
+  const { extractionPattern } = match.value
+  const reading = readWithTemplate(extractionPattern, body)?.values
+  if (reading?.amount && !saysMoreThanAName(reading.merchantRaw)) return true
+  return !readInUse && !extractionPattern.includes(MERCHANT_PLACEHOLDER)
+}
+
+/**
+ * The known format of a message. Of the formats in use that are alike enough, the most alike whose template reads an
+ * amount in it (#276): an identical format that can't read it doesn't end the search. Whatever its status: an approved
+ * one goes first only when both are equally alike. A reading that takes a stray changing word into the merchant
+ * ("10:30; ASHA") comes after every one that takes none. A less alike format reads nothing whose merchant holds a date,
+ * an amount or a word of a status or a balance: its open merchant took in what the more alike one refused. When none
+ * reads it, the most alike, with no reading: linking gives the message to it, and triage passes it on.
+ *
+ * An ignored format takes the message only when it holds it back (holdsBack(), #279), and no format in use that reads
+ * it is more alike. Equally alike, the ignored one wins: the user said so. Being alike alone is not enough.
+ *
+ * A message whose direction is known (`isTransactionCandidate()`) meets only the formats of that direction, so a
+ * money-in format never reads or holds back a spend, and a spend format never reads money in. One without a direction
+ * of its own meets them all. Triage and linking share this choice.
+ */
+export function findFormat<P extends TriagePattern>(
+  query: FormatQuery,
+  context: TriageContext<P>
+): FormatMatch<P> | null {
+  const inUse = formatInUse(query, context)
+  const readInUse = !!inUse?.reading
+  const holder = matchPatterns(query.normalized, ofDirection(context.rejectedCandidates, query.direction)).find(
+    (match) => holdsBack(match, query.body, readInUse)
+  )
+  if (holder && (!readInUse || holder.score >= (inUse?.score ?? 0))) return { ...holder, ignored: true, reading: null }
+  return inUse
+}
+
+/**
+ * Whether a message held back before #279 comes back into the queue: no ignored format holds it back by the rule of
+ * today, and an approved format reads it, or it is money in, which the review never shows. One that is only alike to
+ * an ignored format stays held back: the user was glad to be rid of it ("Settle first" of #279).
+ */
+export function isFreedFromIgnored<P extends TriagePattern>(query: FormatQuery, context: TriageContext<P>): boolean {
+  const match = findFormat(query, context)
+  if (match?.ignored) return false
+  if (query.direction === TRANSACTION_TYPE.Credit) return true
+  return !!match?.reading && match.value.status === PATTERN_STATUS.Approved
 }
 
 /**
