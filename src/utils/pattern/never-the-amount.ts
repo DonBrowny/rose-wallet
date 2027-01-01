@@ -108,12 +108,16 @@ export function isRupeesOfForeignSpend(body: string, figure: FigureSpan, foreign
 }
 
 /**
- * Whether a rupee figure can be the amount of a spend at all: it is no balance or limit, and in a message that names
- * a figure in another currency, it is the rupees given for that figure. `foreign` is `findForeignAmounts(body)`.
+ * Whether a rupee figure can be the amount of a spend at all: it is no balance or limit, and it is no other figure of
+ * a spend in another currency. A message is such a spend for a rupee figure when a foreign figure stands before it
+ * ("SGD 100.00 spent … Avbl Limit: INR 99999.9"); then only the rupees given plainly for it count. A foreign figure
+ * after the rupees is what they bought or a promotion: "Rs.8,500 debited to load your Forex Card with USD 100",
+ * "charged INR 1,234.56 for USD 14.99", "Get $5 off". `foreign` is `findForeignAmounts(body)`.
  */
 export function canBeSpendAmount(body: string, figure: FigureSpan, foreign = findForeignAmounts(body)): boolean {
   if (isBalanceOrLimitAt(body, figure.start)) return false
-  return foreign.length === 0 || isRupeesOfForeignSpend(body, figure, foreign)
+  if (isRupeesOfForeignSpend(body, figure, foreign)) return true
+  return !foreign.some((each) => each.start < figure.start)
 }
 
 // A merchant's name ends where a balance or a limit begins: "at SHOP Avl Lmt INR 5,000", "to SHOP New bal: Rs 10".

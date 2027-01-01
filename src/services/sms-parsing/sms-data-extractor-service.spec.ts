@@ -230,6 +230,32 @@ describe('SMSDataExtractorService', () => {
       ).toBe(850)
     })
 
+    it.each([
+      [
+        'INR 1,250.00 spent on your ICICI Bank Card XX0000 at BOOK HAVEN on 01-Dec-26. Get $5 off on your next order at example.invalid',
+        'expense',
+        1250,
+      ],
+      [
+        'Rs.8,500.00 debited from A/c XX0000 on 01-Dec-26 to load your Forex Card with USD 100.00. Avl Bal Rs.20,000.00',
+        'expense',
+        8500,
+      ],
+      [
+        'INR 85,000.00 debited from A/c XX0000 on 01-Dec-26 towards outward remittance of USD 1,000.00. Ref 000000000000',
+        'expense',
+        85000,
+      ],
+      ['Your card XX0000 was charged INR 1,234.56 for USD 14.99 at NETFLIX on 01-Dec-26.', 'expense', 1234.56],
+      [
+        'Rs 8,300.00 credited to A/c XX0000 on 01-Dec-26 for inward remittance of USD 100.00. Avl Bal Rs 30,000.00',
+        'income',
+        8300,
+      ],
+    ] as const)('reads a rupee spend with a foreign figure after it: %s', (sms, intent, amount) => {
+      expect(SMSDataExtractor.extract(sms, intent).amount?.value).toBe(amount)
+    })
+
     it('reads no rupees that are not plainly for the spend', () => {
       expect(
         SMSDataExtractor.extract('USD 10.00 spent at SHOP, debited as INR 850.00', 'expense').amount

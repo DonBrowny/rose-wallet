@@ -112,6 +112,21 @@ describe('canBeSpendAmount', () => {
   })
 })
 
+describe('canBeSpendAmount with a foreign figure after the rupees', () => {
+  it('keeps the rupees: what they bought, or a promotion, is no foreign spend', () => {
+    const bought = 'charged INR 1,234.56 for USD 14.99 at NETFLIX'
+    expect(canBeSpendAmount(bought, spanOf(bought, 'INR 1,234.56'))).toBe(true)
+
+    const promotion = 'INR 1,250.00 spent at BOOK HAVEN. Get $5 off on your next order'
+    expect(canBeSpendAmount(promotion, spanOf(promotion, 'INR 1,250.00'))).toBe(true)
+  })
+
+  it('still refuses a rupee figure after the foreign spend', () => {
+    const body = 'SGD 100.00 spent at SHOP. Avl Lmt INR 99,999.90; due INR 50.00'
+    expect(canBeSpendAmount(body, spanOf(body, 'INR 50.00'))).toBe(false)
+  })
+})
+
 describe('startsBalanceOrLimit', () => {
   it('starts at the words of a balance or a limit followed by its figure', () => {
     const body = 'to SHOP New bal: Rs 10. Or Avl Lmt INR 5,000'
