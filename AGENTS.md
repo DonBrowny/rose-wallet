@@ -25,6 +25,11 @@ For an agent that picks up a ticket in this repository. `CLAUDE.md` holds the pr
 - **One emulator per agent.** An AVD can't run twice. If the Pixel_9 is taken, use the Pixel_4a with Metro on your own port (`--port`). Set the 4a to font scale 1.0 first (`adb -s <serial> shell settings put system font_scale 1.0`), because flows are written for the reference emulator. Leave other agents' emulators and Metro running.
 - **Baselines change on purpose.** After an intended visual change, record again (`pnpm test:visual:update <flow>`), commit the new baselines with the change, and list them in the report: the user reviews them in the pull request.
 - Before reporting, run `pnpm type-check`, `pnpm lint`, `pnpm format:check`, the full `pnpm test`, and the Maestro screen and visual flows of everything the change touches.
+- **Which Maestro flows, and how** (a full pass takes hours; "Three test jobs" in `CLAUDE.md` has the details):
+  1. `pnpm test:screens --changed --list` and `pnpm test:visual --changed --list` say which flows the change touches, and why. They need no device.
+  2. Run them with the same commands without `--list`: **one command for all flows of a job, never a loop over single flows**. Each command starts Maestro again, and each screen flow alone loads its seed again. For flows you choose yourself, give one list: `pnpm test:visual home-view,toast`.
+  3. After a failure, fix it and run only what failed: the runner ends with the command for that. Then run step 2 again only if the fix touches more flows.
+  4. A full pass (no names, no `--changed`) is for a release. `--changed` picks every flow by itself when a change reaches all of them.
 
 ## Design questions
 

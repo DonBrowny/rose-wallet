@@ -34,12 +34,19 @@ export interface SeedSettingsParams {
   remindersOffered?: string
   budget?: string
   theme?: string
+  /** Which link this is, when the loader sends more than one. It comes back in the log, and saves nothing. */
+  link?: string
 }
 
 export type SettingWrite = { key: string; value: boolean | number | string } | { key: string; remove: true }
 
 /** What `tools/device-data` greps the device log for once the settings are saved. */
 export const SEED_SETTINGS_LOG = '[seed-settings] applied'
+
+/** The line for the device log. `link` is the one of the link. */
+export function seedSettingsLogLine(writes: readonly SettingWrite[], link?: string): string {
+  return `${SEED_SETTINGS_LOG}${link ? ` link=${link}` : ''} ${JSON.stringify(writes)}`
+}
 
 function flag(name: string, value: string): boolean {
   if (value === '1' || value === 'true') return true

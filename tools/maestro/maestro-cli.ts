@@ -9,7 +9,8 @@ export type MaestroJob = (typeof MAESTRO_JOBS)[number]
 
 /**
  * The flows of a job to run: top-level `.yaml` files whose name starts with one of the comma-separated
- * prefixes ("all" or none for every flow). Files that start with "_" are subflows, run only by other flows.
+ * prefixes ("all" or none for every flow). A whole file name is that flow alone: "home" is also home-seeded.yaml, and
+ * "home.yaml" is not. Files that start with "_" are subflows, run only by other flows.
  */
 export function selectFlows(fileNames: readonly string[], filter?: string): string[] {
   const flows = fileNames.filter((name) => name.endsWith('.yaml') && !name.startsWith('_')).sort()
@@ -20,6 +21,23 @@ export function selectFlows(fileNames: readonly string[], filter?: string): stri
     .map((prefix) => prefix.trim())
     .filter(Boolean)
   return flows.filter((name) => prefixes.some((prefix) => name.startsWith(prefix)))
+}
+
+/** The command that runs just these flows again. Whole file names: a prefix could match more flows. */
+export function rerunCommand(options: {
+  job: MaestroJob
+  flows: readonly string[]
+  record?: boolean
+  serial?: string
+  port?: number
+}): string {
+  const { job, flows, record, serial, port } = options
+  return [
+    `pnpm test:${job}${record ? ':update' : ''}`,
+    flows.join(','),
+    ...(serial ? ['-s', serial] : []),
+    ...(port ? ['--port', String(port)] : []),
+  ].join(' ')
 }
 
 export interface MaestroRun {

@@ -11,11 +11,6 @@ tags:
   - seeded
 ---
 - openLink: 'rosewallet:///'
-- runFlow:
-    when:
-      visible: 'Toggle element inspector'
-    commands:
-      - back
 - extendedWaitUntil:
     visible:
       id: 'onboarding-start'

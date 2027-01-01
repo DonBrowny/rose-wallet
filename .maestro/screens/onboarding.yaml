@@ -34,10 +34,13 @@ tags:
     id: 'onboarding-sms-note'
 - tapOn:
     id: 'onboarding-start'
-# Refused. Android may no longer show the prompt after an earlier run refused it twice.
+# Refused. Android may no longer show the prompt after an earlier run refused it twice: then the next step is there. Its
+# text says which: "when: visible" would wait 7 s for a prompt that does not come.
+- copyTextFrom:
+    text: 'Don.t allow|STEP 1 OF 2'
 - runFlow:
     when:
-      visible: 'Don.t allow'
+      true: ${maestro.copiedText !== 'STEP 1 OF 2'}
     commands:
       - tapOn: 'Don.t allow'
 
@@ -58,9 +61,11 @@ tags:
     id: 'onboarding-start'
 - tapOn:
     id: 'onboarding-start'
+- copyTextFrom:
+    text: 'Don.t allow|STEP 1 OF 2'
 - runFlow:
     when:
-      visible: 'Don.t allow'
+      true: ${maestro.copiedText !== 'STEP 1 OF 2'}
     commands:
       - tapOn: 'Don.t allow'
 - extendedWaitUntil:

@@ -28,9 +28,11 @@ env:
       notVisible: 'App info'
     commands:
       - tapOn: 'Allow SMS access'
+      - copyTextFrom:
+          text: 'Don.t allow|App info'
       - runFlow:
           when:
-            visible: 'Don.t allow'
+            true: ${maestro.copiedText !== 'App info'}
           commands:
             - tapOn: 'Don.t allow'
             - assertVisible:

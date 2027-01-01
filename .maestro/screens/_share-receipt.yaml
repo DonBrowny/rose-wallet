@@ -6,10 +6,17 @@ name: Draw a receipt of today
 ---
 - openLink: 'rosewallet://dev/receipt?app=${APP}&${LINK}'
 # Android can end Rose for memory while it is behind another app. The link then starts it, and is lost in the dev client.
+# Asked this way round, because "when: notVisible" waits 7 s for a receipt that is there to go away.
+- evalScript: ${output.isDrawn = false}
 - runFlow:
     when:
-      notVisible:
+      visible:
         id: 'receipt:${APP}'
+    commands:
+      - evalScript: ${output.isDrawn = true}
+- runFlow:
+    when:
+      true: ${!output.isDrawn}
     commands:
       - extendedWaitUntil:
           visible:

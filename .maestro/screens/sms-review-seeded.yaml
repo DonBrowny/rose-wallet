@@ -39,14 +39,17 @@ tags:
 - assertNotVisible: 'Something went wrong'
 - assertNotVisible: '.*[Ee]rror.*'
 - tapOn: 'Allow SMS access'
+# Android asks, or no longer does and the app's settings open. Whichever comes: no wait for the other.
+- copyTextFrom:
+    text: 'Don.t allow|App info'
 - runFlow:
     when:
-      visible: 'Don.t allow'
+      true: ${maestro.copiedText !== 'App info'}
     commands:
       - tapOn: 'Don.t allow'
 - runFlow:
     when:
-      visible: 'App info'
+      true: ${maestro.copiedText === 'App info'}
     commands:
       - back
 - assertVisible:
@@ -86,11 +89,20 @@ tags:
     id: 'review-sms-off'
 - assertNotVisible:
     id: 'review-error'
+# "notVisible" is true at once with a card, which is what most inboxes give; "visible" would wait 7 s for the other.
+- evalScript: ${output.isClear = true}
 - runFlow:
     when:
-      visible:
+      notVisible:
         id: 'review-clear'
     commands:
+      - evalScript: ${output.isClear = false}
+- runFlow:
+    when:
+      true: ${output.isClear}
+    commands:
+      - assertVisible:
+          id: 'review-clear'
       - assertVisible: 'Nothing new'
       - assertVisible: 'Rose found no new spends in your messages.'
       - tapOn: 'List view'
@@ -102,9 +114,10 @@ tags:
           id: 'home-add'
 - runFlow:
     when:
-      visible:
-        id: 'review-card'
+      true: ${!output.isClear}
     commands:
+      - assertVisible:
+          id: 'review-card'
       - assertVisible: '[\d,]+ left'
       - copyTextFrom:
           id: 'review-count'

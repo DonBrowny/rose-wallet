@@ -1,20 +1,23 @@
 # After a tap that asks for SMS access (allowSmsAccess()): Android's question, where it still asks, which is refused; or
 # Rose's page in Android's settings, where it no longer asks, which is left with Back. Either way Rose is in front again.
+# The text that came says which: "when: visible" would wait 7 s for the one that does not come.
 appId: com.rosewallet.app
 name: SMS access asked, and not given
 ---
 - extendedWaitUntil:
     visible: 'Don.t allow|App info'
     timeout: 10000
+- copyTextFrom:
+    text: 'Don.t allow|App info'
 - runFlow:
     when:
-      visible: 'Don.t allow'
+      true: ${maestro.copiedText !== 'App info'}
     commands:
       - assertVisible: '.*Rose Wallet.*SMS.*'
       - tapOn: 'Don.t allow'
 - runFlow:
     when:
-      visible: 'App info'
+      true: ${maestro.copiedText === 'App info'}
     commands:
       - assertVisible: 'Rose Wallet'
       - back

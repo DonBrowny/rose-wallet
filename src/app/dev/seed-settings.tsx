@@ -20,6 +20,7 @@ type Params = {
   remindersOffered?: string
   budget?: string
   theme?: string
+  link?: string
 }
 
 /** Saves the settings the link asks for. Saving them twice (Strict Mode) does no harm. */
@@ -28,7 +29,7 @@ function save(params: Params): { done: boolean; error?: string } {
   try {
     const writes = seedSettings.seedSettingsWrites(params)
     seedSettings.applySettingWrites(storage, writes)
-    console.log(`${seedSettings.SEED_SETTINGS_LOG} ${JSON.stringify(writes)}`)
+    console.log(seedSettings.seedSettingsLogLine(writes, params.link))
     return { done: true }
   } catch (error) {
     console.warn(`[seed-settings] ${(error as Error).message}`)

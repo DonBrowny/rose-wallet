@@ -28,14 +28,17 @@ tags:
 - assertNotVisible: 'Error.*'
 - assertNotVisible: 'Something went wrong'
 - tapOn: 'Allow SMS access'
+# Android asks, or no longer does and the app's settings open. Whichever comes: no wait for the other.
+- copyTextFrom:
+    text: 'Don.t allow|App info'
 - runFlow:
     when:
-      visible: 'Don.t allow'
+      true: ${maestro.copiedText !== 'App info'}
     commands:
       - tapOn: 'Don.t allow'
 - runFlow:
     when:
-      visible: 'App info'
+      true: ${maestro.copiedText === 'App info'}
     commands:
       - back
 - assertVisible: 'SMS access is off'
