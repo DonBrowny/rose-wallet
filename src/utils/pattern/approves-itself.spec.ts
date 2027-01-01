@@ -76,4 +76,31 @@ describe('approvesItself', () => {
       false
     )
   })
+
+  it('never on a place that holds a city the user kept, when Rose’s first reading finds the shop elsewhere', () => {
+    const city = (amount: string, town: string) =>
+      `INR ${amount} spent at DEMO CAFE in ${town} on 18-Aug-26. Avl Lmt: INR 50,000.00.`
+    const template = city('<AMT>', '<MERCHANT>')
+    const kept = [
+      ['120.00', 'MUMBAI'],
+      ['310.00', 'PUNE'],
+      ['95.00', 'MUMBAI'],
+    ].map(([amount, town]) => ({
+      body: city(amount, town),
+      amount: Number(amount),
+      merchant: { name: town, aliasKeys: [] },
+      firstMerchant: 'DEMO CAFE',
+    }))
+
+    expect(kept.map((each) => readAdd(template, each))).toEqual(['not counted', 'not counted', 'not counted'])
+    expect(approvesItself(template, kept)).toBe(false)
+    // With no first reading, or one that agrees, the Adds count.
+    expect(
+      approvesItself(
+        template,
+        kept.map((each) => ({ ...each, firstMerchant: null }))
+      )
+    ).toBe(true)
+    expect(readAdd(template, { ...kept[0], firstMerchant: 'MUMBAI CENTRAL' })).toBe('right')
+  })
 })

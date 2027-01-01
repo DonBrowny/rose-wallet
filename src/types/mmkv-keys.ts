@@ -67,6 +67,8 @@ export const MMKV_KEYS = {
     LAST_SCANNED_AT: 'patterns.last_scanned_at',
     /** The version of the rules the stored messages were last linked to their formats by (FORMAT_LINK_RULES). */
     LINK_RULES: 'patterns.link_rules',
+    /** By draft name: how many messages a draft without a place for the merchant had when it was last drafted again (#277). */
+    REDRAFT_TRIED: 'patterns.redraft_tried',
     // V2: samples stored as ReviewTxn (flat sms fields); V1 held the legacy Transaction shape.
     DISCOVERY_SAMPLES_V2: 'patterns.discovery_samples_v2',
   },

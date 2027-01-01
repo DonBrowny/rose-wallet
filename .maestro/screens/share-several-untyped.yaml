@@ -1,0 +1,53 @@
+# Screen test of several files of no known type shared at once (#242, #285), as BHIM most likely sends them, with one
+# that is no image among them: each image is read in its sheet, the one that is no image says it couldn't be opened in
+# its own sheet, and the others go on. After the last, no copy is left.
+#
+#   pnpm test:screens share-several-untyped
+#
+# seed: shared-payments changes-data
+# share: rose-test-bhim-person.png,rose-test-not-an-image.png,rose-test-bhim-shop.png
+appId: com.rosewallet.app
+name: Share several files of no known type
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: place
+      FILES: rose-test-bhim-person.png,rose-test-not-an-image.png,rose-test-bhim-shop.png
+      IS_UNTYPED: 'true'
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-from-files.yaml
+    env:
+      FIRST: 01-rose-test-bhim-person
+- evalScript: ${output.unopened = 0}
+- repeat:
+    times: 3
+    commands:
+      - evalScript: ${output.place = (output.place || 0) + 1}
+      - extendedWaitUntil:
+          visible: 'Screenshot ${output.place} of 3'
+          timeout: 60000
+      - extendedWaitUntil:
+          visible: 'Check and add|Added|Already in Rose|Couldn.t open the screenshot'
+          timeout: 60000
+      - runFlow:
+          when:
+            visible: 'Couldn.t open the screenshot'
+          commands:
+            - evalScript: ${output.unopened = output.unopened + 1}
+      - runFlow:
+          file: _share-answer.yaml
+          env:
+            LABEL: 'Screenshot ${output.place} of 3'
+- assertTrue:
+    condition: ${output.unopened === 1}
+    label: 'Only the file that is no image could not be opened'
+- runFlow:
+    file: _share-no-copies.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

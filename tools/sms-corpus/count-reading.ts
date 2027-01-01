@@ -283,7 +283,10 @@ function draftFormats(messages: readonly LabelledMessage[], sms: readonly SMSMes
 function asLabelledAdd(message: LabelledMessage): AddOfFormat[] {
   if (typeof message.amount !== 'number' || message.class !== 'out') return []
   const name = merchantWords(message)
-  return [{ body: message.body, amount: message.amount, merchant: name ? { name, aliasKeys: [] } : null }]
+  const firstMerchant = SMSDataExtractor.extract(message.body, 'expense').merchant ?? null
+  return [
+    { body: message.body, amount: message.amount, merchant: name ? { name, aliasKeys: [] } : null, firstMerchant },
+  ]
 }
 
 /** The next message of a message's wording, made from a drafted template that reads it right. */

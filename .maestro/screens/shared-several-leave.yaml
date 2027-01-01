@@ -1,0 +1,42 @@
+# Screen test of going to the home screen at the second of three screenshots shared at once (#285): the first is
+# answered, the second sheet is up, and Home ends all of it. Its sheet goes, and no copy of any image is left, of the one
+# not reached either. What is in the database then (one expense) is in several-images.spec.tsx.
+#
+#   pnpm test:screens shared-several-leave
+#
+# seed: shared-payments changes-data
+# share: rose-test-bhim-person.png,rose-test-bhim-shop.png,rose-test-gpay-business.png
+appId: com.rosewallet.app
+name: Leave at the second of three screenshots
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: place
+      FILES: rose-test-bhim-person.png,rose-test-bhim-shop.png,rose-test-gpay-business.png
+      SHARE_URL: ${SHARE_URL}
+- runFlow:
+    file: _share-from-files.yaml
+    env:
+      FIRST: 01-rose-test-bhim-person.png
+- runFlow:
+    file: _share-answer.yaml
+    env:
+      LABEL: 'Screenshot 1 of 3'
+- extendedWaitUntil:
+    visible: 'Screenshot 2 of 3'
+    timeout: 60000
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: 'Screenshot 2 of 3'
+- assertNotVisible:
+    id: 'screenshot-sheet'
+- runFlow:
+    file: _share-no-copies.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}

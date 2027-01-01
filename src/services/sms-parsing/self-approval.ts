@@ -16,6 +16,7 @@ import type { AppDb } from '@/services/database/app-db'
 import { getDrizzleDb } from '@/services/database/db'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { approvesItself, type AddOfFormat } from '@/utils/pattern/approves-itself'
+import { SMSDataExtractor } from './sms-data-extractor-service'
 import { and, eq, inArray, isNull, ne, or } from 'drizzle-orm'
 
 interface OpenFormat {
@@ -99,7 +100,8 @@ async function addsOf(db: AppDb, formatIds: readonly number[]): Promise<Map<numb
       row.merchantId === null || row.merchantName === null
         ? null
         : { name: row.merchantName, aliasKeys: keysOf.get(row.merchantId) ?? [] }
-    adds.set(row.patternId, [...(adds.get(row.patternId) ?? []), { body, amount: row.amount, merchant }])
+    const firstMerchant = SMSDataExtractor.extract(body, 'expense').merchant ?? null
+    adds.set(row.patternId, [...(adds.get(row.patternId) ?? []), { body, amount: row.amount, merchant, firstMerchant }])
   }
   return adds
 }

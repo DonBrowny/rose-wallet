@@ -46,6 +46,8 @@ let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => mockDb }))
 
 const share = jest.mocked(roseShare)
+/** One image shared alone. */
+const ALONE = { position: 1, count: 1, shared: 1 }
 
 // The library's Jest mock draws a sheet where it stands and not in its host, so inside what an open sheet hides.
 beforeAll(() => configure({ defaultIncludeHiddenElements: true }))
@@ -96,7 +98,7 @@ beforeEach(async () => {
   storage.set(MMKV_KEYS.APP.ONBOARDING_COMPLETED, true)
   setEncryptionSecret(generateSecret())
   warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
-  share.getSharedImage.mockResolvedValue({ id: 'first', uri: 'file:///shared' })
+  share.getSharedImage.mockResolvedValue({ id: 'first', uri: 'file:///shared', ...ALONE })
   // What the copy of the image goes through is in leave-after-add.spec.tsx.
   share.keepSharedImage.mockReturnValue(() => {})
   share.isSheetInFront.mockImplementation(() => isInFront)
@@ -172,7 +174,7 @@ async function shareImage(image: ReadImage | Error, title?: string) {
 
 const sheetSays = (title: string) => waitFor(() => expect(screen.getByRole('header', { name: title })).toBeTruthy())
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }))
-const closed = () => waitFor(() => expect(share.closeShare.mock.calls).toEqual([['first']]))
+const closed = () => waitFor(() => expect(share.nextShare.mock.calls).toEqual([['first']]))
 const newest = async () => (await local.db.select().from(transactions)).at(-1)!
 const heard = () => talkBackStops(screen.container).map(({ name }) => name)
 /** Holds the next call of a mock back until it is let go. */
@@ -219,7 +221,7 @@ describe('Added', () => {
       learned: before.learned,
     })
     expect((await fetchScreenshot(local.db, rows.at(-1)!.id))?.reading.amount).toBe(1375)
-    expect(share.closeShare).not.toHaveBeenCalled()
+    expect(share.nextShare).not.toHaveBeenCalled()
 
     await press('Undo')
     await closed()
@@ -535,7 +537,7 @@ describe('a name the user corrected', () => {
     await press(YES)
     await act(async () => yes.reached)
     await press('Done')
-    expect(share.closeShare).not.toHaveBeenCalled()
+    expect(share.nextShare).not.toHaveBeenCalled()
     yes.letGo()
     await closed()
     expect(await aliases()).toEqual(['temple flowers', 'raghunathan'])
@@ -608,7 +610,7 @@ describe('Rose does nothing by itself', () => {
   /** Another image takes the place of the one in the sheet. */
   async function shares(id: string, image: ReadImage = SURE) {
     jest.mocked(readText).mockResolvedValue(image)
-    share.getSharedImage.mockResolvedValue({ id, uri: `file:///${id}` })
+    share.getSharedImage.mockResolvedValue({ id, uri: `file:///${id}`, ...ALONE })
     await act(async () => shareAgain())
   }
   const count = async () => (await everything()).stats.count
@@ -994,7 +996,7 @@ describe('leaving', () => {
     await act(async () => image.reached)
     await act(async () => goBack())
     expect(screen.queryByTestId('screenshot-sheet')).toBeNull()
-    expect(share.closeShare).not.toHaveBeenCalled()
+    expect(share.nextShare).not.toHaveBeenCalled()
 
     image.letGo()
     await settle()
@@ -1027,7 +1029,7 @@ it('Back closes the categories first, then the sheet', async () => {
   await act(async () => goBack())
   expect(screen.queryByText('Choose a category')).toBeNull()
   expect(screen.getByRole('header', { name: 'Check and add' })).toBeTruthy()
-  expect(share.closeShare).not.toHaveBeenCalled()
+  expect(share.nextShare).not.toHaveBeenCalled()
   await act(async () => goBack())
   await closed()
 })

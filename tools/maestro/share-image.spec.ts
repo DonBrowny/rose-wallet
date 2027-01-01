@@ -4,6 +4,7 @@ import {
   frontPackage,
   isSeenBehind,
   ownFileUri,
+  placedName,
   pngWithoutTop,
   recentsOfRose,
   shareCommand,
@@ -20,6 +21,12 @@ it('shares as an app does: one image, by its address, with the right to read it'
   expect(command).toMatch(/--eu android\.intent\.extra\.STREAM '?content:\/\/media\/external\/images\/media\/47'? /)
   expect(command).toContain('--grant-read-uri-permission')
   expect(command).toMatch(/-n com\.rosewallet\.app\/expo\.modules\.roseshare\.ShareActivity$/)
+})
+
+it('names several files for their place, so the Files app lists them in their order, the same one twice too', () => {
+  expect(placedName('rose-test-bhim-person.png', 0)).toBe('01-rose-test-bhim-person.png')
+  expect(placedName('rose-test-bhim-person.png', 10)).toBe('11-rose-test-bhim-person.png')
+  expect(placedName('rose-test-turned.jpg', 1, true)).toBe('02-rose-test-turned')
 })
 
 it('shares an image as a file of no known type', () => {
