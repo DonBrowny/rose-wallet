@@ -43,14 +43,45 @@ describe('fetchMerchantOverviews', () => {
         count: 3,
         total: 300.35,
         categoryIds: [null, 1, 2],
+        latest: [
+          { id: 3, amount: 100, categoryId: null, occurredAt: null },
+          { id: 2, amount: 80.1, categoryId: 2, occurredAt: null },
+          { id: 1, amount: 120.25, categoryId: 1, occurredAt: null },
+        ],
       },
     ])
+  })
+
+  it('gives the five newest expenses of each merchant, by their date and then by id, without deleted ones', async () => {
+    const day = (n: number) => new Date(2026, 11, n, 12)
+    const swiggy = await addMerchant('Swiggy', [
+      { occurredAt: day(1) },
+      { occurredAt: day(9), categoryId: 2 },
+      { occurredAt: day(5) },
+      { occurredAt: day(5) },
+      { occurredAt: day(20), deletedAt: new Date() },
+      { occurredAt: day(3) },
+      { occurredAt: day(7) },
+      { occurredAt: null },
+    ])
+    await addMerchant('Zepto', [{ occurredAt: day(2) }])
+
+    const overviews = await fetchMerchantOverviews(db)
+    const latest = (id: number) => overviews.find((overview) => overview.id === id)?.latest
+    expect(latest(swiggy)).toEqual([
+      { id: 2, amount: 100, categoryId: 2, occurredAt: day(9) },
+      { id: 7, amount: 100, categoryId: 1, occurredAt: day(7) },
+      { id: 4, amount: 100, categoryId: 1, occurredAt: day(5) },
+      { id: 3, amount: 100, categoryId: 1, occurredAt: day(5) },
+      { id: 6, amount: 100, categoryId: 1, occurredAt: day(3) },
+    ])
+    expect(latest(swiggy + 1)).toEqual([{ id: 9, amount: 100, categoryId: 1, occurredAt: day(2) }])
   })
 
   it('counts no deleted expense, transfer or money in, and still lists the merchant', async () => {
     await addMerchant('Acme Payroll', [{ deletedAt: new Date() }, { isTransfer: true }, { type: 'credit' }])
     expect(await fetchMerchantOverviews(db)).toMatchObject([
-      { name: 'Acme Payroll', count: 0, total: 0, categoryIds: [] },
+      { name: 'Acme Payroll', count: 0, total: 0, categoryIds: [], latest: [] },
     ])
   })
 
