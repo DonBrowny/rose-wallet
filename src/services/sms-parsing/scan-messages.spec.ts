@@ -1038,13 +1038,17 @@ describe('the message of a payment Rose already has', () => {
     `Dear Customer, Rs.345.00 is credited back to A/c XX4321 for UPI txn debited on 18-08-26. UPI Ref ${REF}`,
     `Rs.345.00 transferred to your A/c XX1111 on 18-08-26 from DEMO USER. UPI Ref ${REF}`,
     `Received Rs.345.00 in your A/c XX1111 sent by DEMO USER on 18-08-26. UPI Ref ${REF}`,
-  ])('waits when it says that the money came back, or came in: %s', async (message) => {
+  ])('is no spend when it says that the money came back, or came in (#271): %s', async (message) => {
     await record()
     arrive(message, 2)
     const before = await ledger()
-    expect(await scan()).toEqual({ added: [], waiting: [345] })
+    expect(await scan()).toEqual({ added: [], waiting: [] })
     expect(await ledger()).toEqual(before)
     expect(await linked()).toEqual([])
+    // It stays stored as money in, for taking a refund off its spend (#288).
+    expect(await local.db.select({ matchStatus: smsMessages.matchStatus }).from(smsMessages)).toEqual([
+      { matchStatus: 'unmatched' },
+    ])
   })
 
   it('is linked when it says that the payee was credited', async () => {
