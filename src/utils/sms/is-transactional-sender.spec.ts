@@ -1,4 +1,4 @@
-import { isTransactionalSender } from './is-transactional-sender'
+import { isSenderWithoutSuffix, isTransactionalSender } from './is-transactional-sender'
 
 describe('isTransactionalSender', () => {
   describe('transactional suffix (-T)', () => {
@@ -40,9 +40,11 @@ describe('isTransactionalSender', () => {
   })
 
   describe('invalid formats', () => {
-    it('returns false for wrong length entity code', () => {
-      expect(isTransactionalSender('AD-HDFC-T')).toBe(false) // 4 chars
-      expect(isTransactionalSender('AD-HDFCBANK-T')).toBe(false) // 8 chars
+    it('returns false for a code of 2 or of 10 characters', () => {
+      expect(isTransactionalSender('AD-HD-T')).toBe(false)
+      expect(isTransactionalSender('AD-HDFCBANKIN-T')).toBe(false)
+      expect(isTransactionalSender('AD-HD')).toBe(false)
+      expect(isTransactionalSender('AD-HDFCBANKIN')).toBe(false)
     })
 
     it('returns false for wrong length circle code', () => {
@@ -50,9 +52,15 @@ describe('isTransactionalSender', () => {
       expect(isTransactionalSender('ADD-HDFCBK-T')).toBe(false) // 3 chars
     })
 
-    it('returns false for missing suffix', () => {
-      expect(isTransactionalSender('AD-HDFCBK')).toBe(false)
+    it('returns false for a hyphen with no suffix after it, or another suffix', () => {
       expect(isTransactionalSender('AD-HDFCBK-')).toBe(false)
+      expect(isTransactionalSender('AD-HDFCBK-X')).toBe(false)
+      expect(isTransactionalSender('AD-HDFCBK-ST')).toBe(false)
+    })
+
+    it('returns false for a code of digits only without a suffix', () => {
+      expect(isTransactionalSender('AD-600000')).toBe(false)
+      expect(isTransactionalSender('VM-123')).toBe(false)
     })
 
     it('returns false for old format without circle code', () => {
@@ -60,9 +68,20 @@ describe('isTransactionalSender', () => {
       expect(isTransactionalSender('SBIINB-S')).toBe(false)
     })
 
-    it('returns false for other invalid formats', () => {
+    it('returns false for a phone number, a short code, a contact or a bare word', () => {
       expect(isTransactionalSender('+919876543210')).toBe(false)
+      expect(isTransactionalSender('+910000000000')).toBe(false)
+      expect(isTransactionalSender('9876543210')).toBe(false)
+      expect(isTransactionalSender('56767')).toBe(false)
       expect(isTransactionalSender('SPAM')).toBe(false)
+      expect(isTransactionalSender('HDFCBK')).toBe(false)
+      expect(isTransactionalSender('Mom')).toBe(false)
+      expect(isTransactionalSender('Ravi Kumar')).toBe(false)
+      expect(isTransactionalSender('Ravi-Office')).toBe(false)
+      expect(isTransactionalSender('Al-Amin')).toBe(false)
+      expect(isTransactionalSender('Jo-Anne')).toBe(false)
+      expect(isTransactionalSender('ad-hdfcbk')).toBe(false)
+      expect(isTransactionalSender('HDFCBK-S(smsft)')).toBe(false)
     })
 
     it('handles edge cases', () => {
@@ -70,6 +89,36 @@ describe('isTransactionalSender', () => {
       expect(isTransactionalSender('   ')).toBe(false)
       expect(isTransactionalSender(null as unknown as string)).toBe(false)
       expect(isTransactionalSender(undefined as unknown as string)).toBe(false)
+    })
+  })
+
+  describe('codes of 3 to 9 characters (#280)', () => {
+    it.each(['AD-SBI-S', 'AD-AXIOF-S', 'AD-HDFCBK-S', 'JD-ICICIBANK-T', 'VM-HDFCBANKS-T'])('passes %s', (sender) => {
+      expect(isTransactionalSender(sender)).toBe(true)
+    })
+
+    it.each(['AD-SBI', 'AD-AXIOF', 'AD-HDFCBK', 'JD-ICICIBANK', 'VM-HDFCBANKS', 'VM-HDFC', 'AD-600000-S'])(
+      'passes %s',
+      (sender) => {
+        expect(isTransactionalSender(sender)).toBe(true)
+      }
+    )
+
+    it('passes the shapes it refused before', () => {
+      expect(isTransactionalSender('AD-HDFC-T')).toBe(true)
+      expect(isTransactionalSender('AD-HDFCBANK-T')).toBe(true)
+      expect(isTransactionalSender('AD-HDFCBK')).toBe(true)
+    })
+  })
+
+  describe('isSenderWithoutSuffix', () => {
+    it('is true only for a sender that passes without a suffix', () => {
+      expect(isSenderWithoutSuffix('AD-HDFCBK')).toBe(true)
+      expect(isSenderWithoutSuffix(' VM-HDFC ')).toBe(true)
+      expect(isSenderWithoutSuffix('AD-HDFCBK-S')).toBe(false)
+      expect(isSenderWithoutSuffix('AD-600000')).toBe(false)
+      expect(isSenderWithoutSuffix('+919876543210')).toBe(false)
+      expect(isSenderWithoutSuffix('')).toBe(false)
     })
   })
 
