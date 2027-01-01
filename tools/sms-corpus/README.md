@@ -17,6 +17,8 @@ A count of what Rose's own functions make of 263 public bank messages of 24 bank
 
 As the app calls them: `triageSms()` with no message format known, then `spendsIn()` (the review); `isTransactionCandidate()` and `SMSDataExtractor` (the first reading); `isCompletedSpend()` and `saysMoneyLeft()`; `referenceFromRow()` and `extractAccountHint()`. "After a scan for message formats" gives every draft of `draftPatterns()` to `triageSms()` as a format in use. "Reads that same message" builds a template with `buildTemplateFromLabels()` from the message tagged right, and reads that message back with it. "Reads the next of its wording" builds a template with `buildTemplateFromLabels()` from the message tagged right, and reads with it the message `nextMessage()` makes: other dates, references, balances, amount and merchant, in the same shape.
 
+"With a format from each other message in use" makes a format of every other message, rightly tagged, and gives the message to `findFormat()` as triage does (#276): whether an alike format reads it right, whether the one it picks does, and whether the most alike one alone did.
+
 These are rates over wordings, not over a user's messages: each wording counts once, however common it is.
 
 ## When a count changes

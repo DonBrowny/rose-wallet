@@ -21,6 +21,8 @@ import { monthDays } from '@/utils/date/month-days'
 import { summarizeMonth } from '@/utils/expense/summarize-month'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
 import { toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
+import { matchPattern } from '@/utils/pattern/match-pattern'
+import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { drizzle } from 'drizzle-orm/expo-sqlite/driver'
 import * as fs from 'fs'
 import { DatabaseSync } from 'node:sqlite'
@@ -43,6 +45,7 @@ import { standard } from './seeds/standard'
 import { recentCategory } from './seeds/recent-category'
 import { sureSpends } from './seeds/sure-spends'
 import { merchantBesideDate } from './seeds/merchant-beside-date'
+import { alikeFormats } from './seeds/alike-formats'
 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 
@@ -320,6 +323,38 @@ describe('merchant-beside-date seed, read by the app', () => {
     expect((await findSureSpends(app, spends)).map(({ sure }) => sure)).toEqual([
       null,
       { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
+    ])
+  })
+})
+
+describe('alike-formats seed, read by the app', () => {
+  it('reads each wording with the format that can read it, though the other is more alike, and is sure of both (#276)', async () => {
+    const now = MID_MONTH
+    const app = asAppDb(build(alikeFormats, now))
+    const file = path.join(__dirname, '../../.maestro/sms/alike-formats.json')
+    const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+    const sms = messages.map(({ sender, body }, index) => ({
+      id: String(index),
+      body: fillIn(body, now.getTime()),
+      address: sender,
+      date: now.getTime() + index,
+      read: true,
+      type: 1,
+    }))
+    const { active } = await getPatterns()
+    const candidates = toMatchCandidates(active)
+    const { extracted } = triageSms(sms, { activeCandidates: candidates, rejectedCandidates: [] })
+
+    // The "spent using" message is more alike to the "spent on" format, which can't read it.
+    expect(matchPattern(normalizeSMSTemplate(sms[1].body), candidates)?.value.id).toBe(1)
+    expect(extracted.map(({ patternId, amount, merchantRaw }) => ({ patternId, amount, merchantRaw }))).toEqual([
+      { patternId: 1, amount: 140, merchantRaw: 'DEMO TIFFIN' },
+      { patternId: 2, amount: 350, merchantRaw: 'DEMO BOOKS' },
+    ])
+    const spends = extracted.map(({ amount, merchantRaw = '' }) => ({ amount, merchantRaw }))
+    expect((await findSureSpends(app, spends)).map(({ sure }) => sure)).toEqual([
+      { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
+      { merchantId: 2, namesakeIds: [2], categoryId: 2, isAnyAmount: true },
     ])
   })
 })

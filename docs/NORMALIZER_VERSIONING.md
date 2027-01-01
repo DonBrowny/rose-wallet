@@ -235,3 +235,11 @@ Cases:
 - [ ] All tests above pass; `pnpm test`, `pnpm type-check`, `pnpm lint` clean.
 - [ ] A future `NORMALIZER_VERSION` bump requires **no data clearing** — verify by bumping
       the constant in a test and asserting stored patterns keep matching after recompute.
+
+## The links of messages to formats (#276)
+
+A stored message is linked to the format `findFormat()` picks. When the recompute changes any format (renames, merges,
+deletes), or the format-direction migration turns one, it calls `checkFormatLinksAgain()`, which deletes
+`MMKV_KEYS.PATTERNS.LINK_RULES`: the `format-links` migration then checks every link again at the next start. A change
+to how a message is linked (`findFormat()`, the direction rules) raises `FORMAT_LINK_RULES` in
+`src/services/migrations/format-links-migration.ts` instead.

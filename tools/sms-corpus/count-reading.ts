@@ -4,11 +4,20 @@ import { draftPatterns } from '@/services/sms-parsing/draft-patterns'
 import { spendsIn } from '@/services/sms-parsing/review-queue'
 import { SMSDataExtractor } from '@/services/sms-parsing/sms-data-extractor-service'
 import { buildTemplateFromLabels } from '@/utils/pattern/build-template-from-labels'
-import { extractWithTemplate } from '@/utils/pattern/extract-with-template'
+import { extractWithTemplate, type PatternExtraction } from '@/utils/pattern/extract-with-template'
+import { formatDirection } from '@/utils/pattern/format-direction'
+import { matchPattern } from '@/utils/pattern/match-pattern'
 import { isCompletedSpend, isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { saysMoneyLeft } from '@/utils/pattern/says-money-left'
-import { toMatchCandidates, triageSms, type CandidateSms } from '@/utils/pattern/triage-sms'
+import {
+  findFormat,
+  formatQueryOf,
+  toMatchCandidates,
+  triageSms,
+  type CandidateSms,
+  type TriagePattern,
+} from '@/utils/pattern/triage-sms'
 import { extractAccountHint } from '@/utils/transaction-identity/extract-account-hint'
 import { referenceFromRow } from '@/utils/transaction-identity/reference-from-row'
 import type { LabelledMessage, MessageClass } from './labelled-message'
@@ -32,6 +41,21 @@ export interface Reading {
   readsOwn: boolean | null
   /** A template from this message, rightly tagged, reads the next message of its wording right. Null: not counted. */
   readsNext: boolean | null
+  /** With a format from each other message rightly tagged in use (#276). Null: not counted (no amount, or no money). */
+  alike: AlikeReading | null
+}
+
+/** How a format read a message: right, with a wrong amount, with another merchant, or not at all (null). */
+export type FormatRead = 'right' | 'wrong amount' | 'other merchant' | null
+
+/** A message among the formats of all the other messages, each made from its message rightly tagged. */
+export interface AlikeReading {
+  /** At least one format that is alike enough (`matchPatterns()`) reads it right. */
+  readable: boolean
+  /** What the format that findFormat() picks reads: the choice triage and linking make. */
+  picked: FormatRead
+  /** What the most alike format alone reads: the choice before #276. */
+  mostAlike: FormatRead
 }
 
 const FALLBACK_SENDER = 'AD-TESTBK-S'
@@ -83,9 +107,65 @@ export function lastDigits(value: string | null | undefined): string {
 }
 
 function readsBack(template: string, body: string, amount: number, merchant: string | undefined): boolean {
-  const read = extractWithTemplate(template, body)
-  if (read?.amount !== amount) return false
-  return merchant === undefined ? read.merchantRaw === undefined : flat(read.merchantRaw ?? '') === flat(merchant)
+  return howRead(extractWithTemplate(template, body), amount, merchant) === 'right'
+}
+
+function howRead(read: PatternExtraction | null, amount: number, merchant: string | undefined): FormatRead {
+  if (!read?.amount) return null
+  if (read.amount !== amount) return 'wrong amount'
+  const sameMerchant =
+    merchant === undefined ? read.merchantRaw === undefined : flat(read.merchantRaw ?? '') === flat(merchant)
+  return sameMerchant ? 'right' : 'other merchant'
+}
+
+/** A format from each message that has an amount and moved money, made from it rightly tagged, as the app stores it. */
+function formatsOfMessages(messages: readonly LabelledMessage[]): Map<LabelledMessage, TriagePattern> {
+  const formats = new Map<LabelledMessage, TriagePattern>()
+  messages.forEach((message, id) => {
+    const { amount, body } = message
+    if (typeof amount !== 'number' || message.class === 'none') return
+    const built = buildTemplateFromLabels([{ body, amount, merchant: merchantWords(message) }])
+    if (!built || built.accuracy !== 1 || !built.template.includes('<AMT>')) return
+    const type = formatDirection(built.template) ?? (message.class === 'in' ? 'credit' : 'debit')
+    const groupingPattern = normalizeSMSTemplate(body)
+    formats.set(message, { id, name: String(id), type, groupingPattern, extractionPattern: built.template })
+  })
+  return formats
+}
+
+/**
+ * Each message with the formats of all the others in use, none ignored: what the format Rose picks reads in it, what
+ * the most alike one alone read before #276, and whether any alike one reads it right. The message's own format is
+ * left out: it would be identical, and read it.
+ */
+function readAmongFormats(messages: readonly LabelledMessage[]): Map<LabelledMessage, AlikeReading> {
+  const formats = formatsOfMessages(messages)
+  const candidates = toMatchCandidates([...formats.values()])
+  const readings = new Map<LabelledMessage, AlikeReading>()
+  for (const message of messages) {
+    const { amount, body } = message
+    if (typeof amount !== 'number' || message.class === 'none') continue
+    const own = formats.get(message)
+    const merchant = merchantWords(message)
+    const query = formatQueryOf(body)
+    const others = candidates.filter(
+      ({ value }) => value !== own && (!query.direction || value.type === query.direction)
+    )
+
+    const readable = others.some(
+      (candidate) =>
+        matchPattern(query.normalized, [candidate]) !== null &&
+        howRead(extractWithTemplate(candidate.value.extractionPattern, body), amount, merchant) === 'right'
+    )
+    const picked = findFormat(query, { activeCandidates: others, rejectedCandidates: [] })
+    const mostAlike = matchPattern(query.normalized, others)
+    readings.set(message, {
+      readable,
+      picked: howRead(picked?.reading ?? null, amount, merchant),
+      mostAlike: mostAlike && howRead(extractWithTemplate(mostAlike.value.extractionPattern, body), amount, merchant),
+    })
+  }
+  return readings
 }
 
 /** A template from the message tagged right: whether it reads that same message right, and the next of its wording. */
@@ -129,6 +209,7 @@ export function readMessages(messages: readonly LabelledMessage[]): Reading[] {
   const triaged = triageSms([...sms], { activeCandidates: [], rejectedCandidates: [] })
   const shown = new Map(spendsIn(triaged).map((spend) => [spend.smsId, spend]))
   const afterFormats = shownAfterFormats(messages, sms)
+  const amongFormats = readAmongFormats(messages)
 
   return messages.map((message, at) => {
     const smsId = at + 1
@@ -155,6 +236,7 @@ export function readMessages(messages: readonly LabelledMessage[]): Reading[] {
       reference: referenceFromRow(null, message.body) ?? undefined,
       account: extractAccountHint(message.body),
       ...readsWithOwnTemplate(message),
+      alike: amongFormats.get(message) ?? null,
     }
   })
 }
@@ -329,6 +411,24 @@ export const COUNT_RULES = {
     side: 'at least',
     of: isClass('in'),
     counts: (r) => r.readsNext === true,
+  },
+  readByAlikeFormat: {
+    label: 'With a format from each other message in use: a message an alike one reads right is read right',
+    side: 'at least',
+    of: (r) => r.alike?.readable === true,
+    counts: (r) => r.alike?.picked === 'right',
+  },
+  alikeReadLost: {
+    label: '… one the most alike format alone read right, read otherwise',
+    side: 'at most',
+    of: (r) => r.alike?.mostAlike === 'right',
+    counts: (r) => r.alike?.picked !== 'right',
+  },
+  alikeAmountWrong: {
+    label: '… read with a wrong amount',
+    side: 'at most',
+    of: (r) => r.alike !== null,
+    counts: (r) => r.alike?.picked === 'wrong amount',
   },
 } satisfies Record<string, CountRule>
 

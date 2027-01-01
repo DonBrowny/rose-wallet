@@ -1,5 +1,6 @@
 // Every seed, by name. To add one: write it in this folder (see seed-types.ts) and list it here.
 import type { Seed } from '../seed-types'
+import { alikeFormats } from './alike-formats'
 import { csvExport } from './csv-export'
 import { empty } from './empty'
 import { freshInstall } from './fresh-install'
@@ -45,6 +46,7 @@ export const SEEDS: readonly Seed[] = [
   sureSpends,
   recentCategory,
   merchantBesideDate,
+  alikeFormats,
   merchants,
   review,
   knownPayment,
