@@ -110,6 +110,15 @@ export async function repairFormatLinks(db: RecomputeCapableDb): Promise<LinkRep
   return repairs
 }
 
+/**
+ * Has the link repair run again at the next start: for a change to the stored formats that can make their links wrong
+ * (a format turned to the other direction, formats grouped again by a new normalizer). Before the formats change, so a
+ * stop right after the change still repairs.
+ */
+export function checkFormatLinksAgain(): void {
+  storage.remove(MMKV_KEYS.PATTERNS.LINK_RULES)
+}
+
 export const formatLinksMigration: Migration = {
   id: 'format-links',
   name: 'Messages linked to the format that reads them',
