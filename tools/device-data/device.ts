@@ -89,7 +89,8 @@ export interface TestSms {
   sender: string
   /**
    * `<ACCOUNT>` becomes other digits each minute, so Rose never takes one for the same payment of an earlier run, and
-   * `<RUN>` other letters: a merchant with it in its name is new in each run, whatever the inbox still holds.
+   * `<RUN>` other letters: a merchant with it in its name is new in each run, whatever the inbox still holds. Each
+   * place a placeholder stands gets the same value, so an account and a reference can both change.
    */
   body: string
 }
@@ -100,7 +101,7 @@ export function fillIn(body: string, now: number): string {
   const account = String(minute % 10_000).padStart(4, '0')
   // The letter that changes each minute comes first: two runs then start differently.
   const run = [0, 1, 2, 3].map((place) => String.fromCharCode(65 + (Math.floor(minute / 26 ** place) % 26))).join('')
-  return body.replace('<ACCOUNT>', account).replace('<RUN>', run)
+  return body.replaceAll('<ACCOUNT>', account).replaceAll('<RUN>', run)
 }
 
 /** How many messages the inbox holds. Reads their ids only, never their text. */
