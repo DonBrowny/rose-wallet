@@ -2,6 +2,7 @@ import {
   PATTERN_STATUS,
   patterns,
   patternSmsGroup,
+  SMS_MATCH_STATUS,
   smsMessages,
   TRANSACTION_TYPE,
   type NewPattern,
@@ -20,10 +21,12 @@ import {
 import { bigrams } from '@/utils/pattern/bigrams'
 import { buildTemplateFromLabels } from '@/utils/pattern/build-template-from-labels'
 import { matchPattern } from '@/utils/pattern/match-pattern'
+import { formatDirection } from '@/utils/pattern/format-direction'
 import { toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
 import { NORMALIZER_VERSION, normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { eq } from 'drizzle-orm'
+import { turnFormatDirections } from './format-direction-migration'
 import { recomputeStaleGroupingPatterns, winningFormat } from './normalizer-recompute-migration'
 
 jest.mock('@/utils/mmkv/pattern-samples', () => ({
@@ -162,7 +165,7 @@ describe('recomputeStaleGroupingPatterns', () => {
     const rowA = await insertPattern({
       name: 'legacy-a',
       groupingPattern: '<CUR><AMT>00.00 legacy a',
-      status: PATTERN_STATUS.Approved,
+      status: PATTERN_STATUS.Rejected,
       usageCount: 5,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-10T00:00:00Z'),
@@ -173,7 +176,7 @@ describe('recomputeStaleGroupingPatterns', () => {
       status: PATTERN_STATUS.Rejected,
       usageCount: 2,
       createdAt: new Date('2026-01-05T00:00:00Z'),
-      updatedAt: new Date('2026-01-20T00:00:00Z'), // later than A — B's status should win
+      updatedAt: new Date('2026-01-20T00:00:00Z'), // later than A, of the same kind — B wins
     })
     const sms201 = await insertSms()
     const sms202 = await insertSms()
@@ -205,7 +208,7 @@ describe('recomputeStaleGroupingPatterns', () => {
     expect(rows).toHaveLength(1)
     const survivor = rows[0]
     expect(survivor.name).toBe(CURRENT_NAME)
-    expect(survivor.status).toBe(PATTERN_STATUS.Rejected) // B's status — B.updatedAt is later
+    expect(survivor.status).toBe(PATTERN_STATUS.Rejected) // B's: both ignored, B.updatedAt is later
     expect(survivor.usageCount).toBe(7) // 5 + 2
     expect(survivor.createdAt.getTime()).toBe(new Date('2026-01-01T00:00:00Z').getTime()) // earliest of the two
     expect(survivor.normalizerVersion).toBe(NORMALIZER_VERSION)
@@ -268,20 +271,20 @@ describe('recomputeStaleGroupingPatterns', () => {
     expect(rows[0].usageCount).toBe(10 + 100 + 1 + 1000)
   })
 
-  it('resolves an approved-vs-rejected collision by latest updatedAt and logs a warning', async () => {
+  it('resolves an approved-vs-rejected collision for the approved one and logs a warning', async () => {
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {})
 
     await insertPattern({
       name: 'legacy-approved',
       groupingPattern: '<CUR><AMT>00.00 legacy approved',
       status: PATTERN_STATUS.Approved,
-      updatedAt: new Date('2026-02-01T00:00:00Z'), // newer than the rejected row below
+      updatedAt: new Date('2026-01-01T00:00:00Z'), // older than the rejected row below: it wins all the same
     })
     await insertPattern({
       name: 'legacy-rejected',
       groupingPattern: '<CUR> <AMT> legacy rejected',
       status: PATTERN_STATUS.Rejected,
-      updatedAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-02-01T00:00:00Z'),
     })
     sampleStore['legacy-approved'] = [makeSample({ body: CURRENT_BODIES[0] })]
     sampleStore['legacy-rejected'] = [makeSample({ body: CURRENT_BODIES[1] })]
@@ -290,7 +293,7 @@ describe('recomputeStaleGroupingPatterns', () => {
 
     const rows = await allRows()
     expect(rows).toHaveLength(1)
-    expect(rows[0].status).toBe(PATTERN_STATUS.Approved) // approved row is the newer decision
+    expect(rows[0].status).toBe(PATTERN_STATUS.Approved) // in use beats ignored, whatever the dates
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('merged pattern'))
 
     warnSpy.mockRestore()
@@ -637,13 +640,13 @@ describe('recomputeStaleGroupingPatterns', () => {
         winner: 'older',
       },
       {
-        title: 'between an approved and a later ignored format, the later decision wins',
+        title: 'an approved format with a later ignored one stays approved',
         older: { status: approved, updatedAt: OCTOBER },
         newer: { status: ignored, updatedAt: DECEMBER },
-        winner: 'newer',
+        winner: 'older',
       },
       {
-        title: 'between an ignored and a later approved format, the later decision wins',
+        title: 'an ignored format with a later approved one becomes approved',
         older: { status: ignored, updatedAt: OCTOBER },
         newer: { status: approved, updatedAt: DECEMBER },
         winner: 'newer',
@@ -770,6 +773,83 @@ describe('recomputeStaleGroupingPatterns', () => {
       expect(result.heldBack.map((sms) => sms.id)).toEqual(['hillside'])
     })
 
+    describe('messages an ignored format held back', () => {
+      async function heldBack() {
+        return db.select().from(smsMessages).where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.FormatIgnored))
+      }
+
+      it.each([
+        { title: 'return when the merged format is in use', ravi: ignored, ordinary: approved, held: 0 },
+        { title: 'stay held back when an ignored format wins over a draft', ravi: ignored, ordinary: draft, held: 2 },
+        { title: 'stay held back when both were ignored', ravi: ignored, ordinary: ignored, held: 2 },
+        { title: 'stay held back when neither was ignored', ravi: draft, ordinary: approved, held: 2 },
+      ])('$title', async ({ ravi, ordinary, held }) => {
+        await seedOrdinary({ status: ordinary, updatedAt: OCTOBER })
+        await seedRavi({ status: ravi, updatedAt: DECEMBER })
+        await insertSms({ matchStatus: SMS_MATCH_STATUS.FormatIgnored })
+        await insertSms({ matchStatus: SMS_MATCH_STATUS.FormatIgnored })
+        const other = await insertSms({ matchStatus: SMS_MATCH_STATUS.Skipped })
+
+        await recomputeStaleGroupingPatterns(db)
+
+        expect(await heldBack()).toHaveLength(held)
+        const [skipped] = await db.select().from(smsMessages).where(eq(smsMessages.id, other.id))
+        expect(skipped.matchStatus).toBe(SMS_MATCH_STATUS.Skipped)
+      })
+
+      it('of Ravi Singh come back to be read by the approved format', async () => {
+        await seedOrdinary({ status: approved, updatedAt: OCTOBER })
+        await seedRavi({ status: ignored, updatedAt: DECEMBER })
+        const held = await insertSms({ body: RAVI_BODIES[0], matchStatus: SMS_MATCH_STATUS.FormatIgnored })
+
+        await recomputeStaleGroupingPatterns(db)
+
+        const [back] = await db.select().from(smsMessages).where(eq(smsMessages.id, held.id))
+        expect(back.matchStatus).toBe(SMS_MATCH_STATUS.Unmatched)
+      })
+    })
+
+    it('gives the merged format the direction of its template when format-direction runs after it', async () => {
+      // A money-in draft, stored as money out before #270, goes into a money-in format the user approved.
+      const creditBody = (name: string, amount: string) =>
+        `Rs.${amount} credited to A/c XX0000 from ${name} on 05-04-26. Ref 987654321010`
+      const ordinary = creditBody('ASHA MEHTA', '900.00')
+      const creditTemplate = buildTemplateFromLabels([
+        { body: ordinary, amount: 900, merchant: 'ASHA MEHTA' },
+      ])!.template
+      const text = normalizeSMSTemplate(ordinary)
+      expect(formatDirection(creditTemplate)).toBe(TRANSACTION_TYPE.Credit)
+      await insertPattern({
+        name: murmurHash32(text),
+        groupingPattern: text,
+        extractionPattern: creditTemplate,
+        normalizerVersion: 2,
+        status: approved,
+        type: TRANSACTION_TYPE.Debit,
+        updatedAt: OCTOBER,
+      })
+      sampleStore[murmurHash32(text)] = [makeSample({ body: ordinary, smsId: 600 })]
+      const raviV2 = '<CUR><AMT> credited to A/c <LAST4> from RAVI SINGH on <DATE>. Ref <REF>'
+      await insertPattern({
+        name: murmurHash32(raviV2),
+        groupingPattern: raviV2,
+        extractionPattern: RAVI_TEMPLATE,
+        normalizerVersion: 2,
+        status: draft,
+        type: TRANSACTION_TYPE.Debit,
+        updatedAt: DECEMBER,
+      })
+      sampleStore[murmurHash32(raviV2)] = [makeSample({ body: creditBody('RAVI SINGH', '150.00'), smsId: 601 })]
+
+      await recomputeStaleGroupingPatterns(db)
+      await turnFormatDirections(db)
+
+      const rows = await allRows()
+      expect(rows).toHaveLength(1)
+      expect(rows[0].extractionPattern).toBe(creditTemplate)
+      expect(rows[0].type).toBe(formatDirection(rows[0].extractionPattern))
+    })
+
     describe('cut short and run again', () => {
       // Every kind of step: a rename, merges both ways, a deletion and a format stamped without examples.
       async function seedMany() {
@@ -826,10 +906,10 @@ describe('recomputeStaleGroupingPatterns', () => {
       afterEach(() => jest.restoreAllMocks())
 
       it('ends as an uncut sweep did', () => {
-        // Ravi Singh's and Hillside Diner's formats went into the ordinary one, which the later ignore won; the draft
-        // without examples went.
+        // Ravi Singh's and Hillside Diner's formats went into the ordinary one, which stays approved; the draft without
+        // examples went.
         expect(expected.rows.map((row) => [row.status, row.normalizerVersion])).toEqual([
-          [ignored, 3],
+          [approved, 3],
           [draft, 3],
           [approved, 3],
         ])
@@ -897,10 +977,21 @@ describe('recomputeStaleGroupingPatterns', () => {
       expect(winningFormat(newerDraft, decided)).toBe(decided)
     })
 
-    it('keeps the holder on a tie', () => {
-      const holder: Format = { status: PATTERN_STATUS.Rejected, updatedAt: at('2026-10-01') }
-      const other: Format = { status: PATTERN_STATUS.Approved, updatedAt: at('2026-10-01') }
-      expect(winningFormat(holder, other)).toBe(holder)
+    it('takes approved over ignored, and ignored over a draft, whichever is newer', () => {
+      const approved: Format = { status: PATTERN_STATUS.Approved, updatedAt: at('2026-10-01') }
+      const ignored: Format = { status: PATTERN_STATUS.Rejected, updatedAt: at('2026-11-01') }
+      const draft: Format = { status: PATTERN_STATUS.NeedsReview, updatedAt: at('2026-12-01') }
+      expect(winningFormat(approved, ignored)).toBe(approved)
+      expect(winningFormat(ignored, approved)).toBe(approved)
+      expect(winningFormat(draft, ignored)).toBe(ignored)
+    })
+
+    it('takes the later of two of a kind, and the holder on a tie', () => {
+      const older: Format = { status: PATTERN_STATUS.Rejected, updatedAt: at('2026-10-01') }
+      const newer: Format = { status: PATTERN_STATUS.Rejected, updatedAt: at('2026-12-01') }
+      const sameDay: Format = { status: PATTERN_STATUS.Rejected, updatedAt: at('2026-10-01') }
+      expect(winningFormat(older, newer)).toBe(newer)
+      expect(winningFormat(older, sameDay)).toBe(older)
     })
   })
 })

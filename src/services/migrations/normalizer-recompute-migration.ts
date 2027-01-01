@@ -1,5 +1,5 @@
 import * as schema from '@/db/schema'
-import { PATTERN_STATUS, patterns, patternSmsGroup, type Pattern } from '@/db/schema'
+import { PATTERN_STATUS, patterns, patternSmsGroup, SMS_MATCH_STATUS, smsMessages, type Pattern } from '@/db/schema'
 import { getDrizzleDb } from '@/services/database/db'
 import { SAMPLES_PER_PATTERN } from '@/types/constants'
 import { murmurHash32 } from '@/utils/hash/murmur32'
@@ -47,17 +47,21 @@ function stateOf(row: Pattern): FormatState {
   return { id, name, status, extractionPattern, type, isActive, sender, usageCount, lastUsedAt, createdAt, updatedAt }
 }
 
-function isDecided(format: Pick<Pattern, 'status'>): boolean {
-  return format.status !== PATTERN_STATUS.NeedsReview
+// Approved beats ignored whatever the dates: an ignored format that wins holds back every later payment of the
+// wording, and losing spends without a word is worse than showing messages in the review (#273). Both beat a draft.
+const RANK: Record<Pattern['status'], number> = {
+  [PATTERN_STATUS.Approved]: 2,
+  [PATTERN_STATUS.Rejected]: 1,
+  [PATTERN_STATUS.NeedsReview]: 0,
 }
 
 /**
- * Which of two formats that became one keeps its status, template and examples: one the user decided about (in use or
- * ignored) beats one that needs review; between two of a kind the later `updatedAt` wins, and on a tie `holder`, the
- * one that has the name already.
+ * Which of two formats that became one keeps its status, template and examples: one in use beats one that is
+ * ignored, and either beats one that needs review, whichever is newer; between two of a kind the later `updatedAt`
+ * wins, and on a tie `holder`, the one that has the name already.
  */
 export function winningFormat<T extends Pick<Pattern, 'status' | 'updatedAt'>>(holder: T, other: T): T {
-  if (isDecided(holder) !== isDecided(other)) return isDecided(holder) ? holder : other
+  if (RANK[holder.status] !== RANK[other.status]) return RANK[holder.status] > RANK[other.status] ? holder : other
   return other.updatedAt.getTime() > holder.updatedAt.getTime() ? other : holder
 }
 
@@ -169,6 +173,9 @@ export async function recomputeStaleGroupingPatterns(db: RecomputeCapableDb): Pr
       createdAt: earlier(holder.createdAt, format.createdAt),
     }
 
+    const wasIgnored = [holder, format].some((side) => side.status === PATTERN_STATUS.Rejected)
+    const releasesHeldBack = wasIgnored && merged.status !== PATTERN_STATUS.Rejected
+
     const holderSamples = getPatternSamplesByName(newName)
     const [winnerSamples, loserSamples] = winner === format ? [samples, holderSamples] : [holderSamples, samples]
     // The examples are the winner's; only a winner without any keeps the other's, so that it can still be reviewed.
@@ -214,6 +221,17 @@ export async function recomputeStaleGroupingPatterns(db: RecomputeCapableDb): Pr
           .run(),
         tx.update(patternSmsGroup).set({ patternId: holder.id }).where(eq(patternSmsGroup.patternId, id)).run(),
         tx.delete(patterns).where(eq(patterns.id, id)).run(),
+        // Messages held back by an ignored format that is now in use or a draft return, as setMessageFormatStatus()
+        // gives them back: the next triage holds back again what a format that is still ignored holds.
+        ...(releasesHeldBack
+          ? [
+              tx
+                .update(smsMessages)
+                .set({ matchStatus: SMS_MATCH_STATUS.Unmatched })
+                .where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.FormatIgnored))
+                .run(),
+            ]
+          : []),
       ])
     )
 
