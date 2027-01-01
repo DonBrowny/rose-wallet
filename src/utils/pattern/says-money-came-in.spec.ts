@@ -7,8 +7,6 @@ describe('saysMoneyCameIn', () => {
   it.each([
     `Rs.345.00 credited to your A/c XX4321 on 19-08-26 towards UPI txn paid to DEMO GROCER. ${REF}`,
     `Dear Customer, Rs.345.00 is credited back to A/c XX4321 for UPI txn debited on 18-08-26. ${REF}`,
-    `Rs.345.00 credited to HDFC Bank A/c XX4321 on 18-08-26 from VPA demo.user@bank (${REF})`,
-    'DEMO STORE refund of Rs 2.00 credited to ICICI Bank Credit Card XX0000 on 06-SEP-26.',
     'Payment of Rs 100 was credited to your card ending 0000 on 28/MAY/2026.',
     'Rs.2,500.00 credited to your PayZapp Wallet on 08-10-26.',
     `Rs.345.00 transferred to your A/c XX1111 on 18-08-26 from DEMO USER. ${REF}`,
@@ -35,6 +33,24 @@ describe('saysMoneyCameIn', () => {
     // What was credited is not the money.
     'Rs 500 spent on card XX0000 at DEMO STORE. 10 reward points credited to your account.',
     'Rs 500 paid to DEMO STORE. Rs 10 cashback credited to your wallet.',
+    // Money left an account or a card, and the message says where it landed (#307 review).
+    'Rs.5000 sent via IMPS from a/c XX1234, credited to a/c XX5678 of RAMESH. Ref 1234',
+    'Rs.500.00 sent from your HDFC Bank A/c XX1234 via UPI. Credited to RAMESH KUMAR account. Ref 1234',
+    'Rs.500 paid via UPI from A/c XX1234 to SWIGGY. Credited to merchant account. Ref 1234',
+    'Your account number ending with 1234 has been debited by Rs.500 and credited to RAMESH account.',
+    'Rs 10000.00 transferred to your Savings A/c XX5678 from A/c XX1234 on 01-01-27',
+    // Cashback, and what may happen.
+    'INR 500.00 spent on ICICI Bank Card XX1234 at AMAZON. Cashback of Rs.5 credited to your account',
+    'Thank you for using HDFC Bank Card XX1234 for Rs.500.00 at AMAZON on 01-01-27. Refunds, if any, are credited to the card within 7 days.',
+    'Thank you for using HDFC Bank Card XX1234 for Rs.500.00 at AMAZON on 01-01-27. Any refund shall be credited to your card.',
+    'Rs.500.00 spent at AMAZON. Refunds, if any, are credited to your account within 7 days.',
+    'Rs.500.00 spent at AMAZON. As per our refund policy, refunds are credited to your account.',
+    // An investment, as a PPF account.
+    'Rs 5,000.00 transferred to your Mutual Fund A/c via NACH on 01-01-27.',
+    'Rs 5,000.00 transferred to your demat account on 01-01-27.',
+    // No "your": it may be anyone's account. Such a message has no money-out word either, so it stays money in.
+    `Rs.345.00 credited to HDFC Bank A/c XX4321 on 18-08-26 from VPA demo.user@bank (${REF})`,
+    'DEMO STORE refund of Rs 2.00 credited to ICICI Bank Credit Card XX0000 on 06-SEP-26.',
     // The payee's account, or no account at all.
     'INR 1,234.00 credited to beneficiary A/c XX0000 for your NEFT on 25-Nov-26.',
     'Rs. 2,500.00 has been credited to the beneficiary account on 21-08-26.',

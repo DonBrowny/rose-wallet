@@ -90,6 +90,16 @@ describe('isTransactionCandidate', () => {
       'Rs 500 spent on card XX0000 at DEMO STORE. 10 reward points credited to your account.',
       'You spent Rs.1,500.00 on your HDFC card at AMAZON',
       'INR 201.00 debited from A/c XX0000 to SWIGGY on 18-Aug-26',
+      // From the review of #307: a spend that also says where the money landed, cashback, and what may happen.
+      'Rs.5000 sent via IMPS from a/c XX1234, credited to a/c XX5678 of RAMESH. Ref 1234',
+      'Rs.500.00 sent from your HDFC Bank A/c XX1234 via UPI. Credited to RAMESH KUMAR account. Ref 1234',
+      'Rs.500 paid via UPI from A/c XX1234 to SWIGGY. Credited to merchant account. Ref 1234',
+      'Your account number ending with 1234 has been debited by Rs.500 and credited to RAMESH account.',
+      'INR 500.00 spent on ICICI Bank Card XX1234 at AMAZON. Cashback of Rs.5 credited to your account',
+      'Thank you for using HDFC Bank Card XX1234 for Rs.500.00 at AMAZON on 01-01-27. Refunds, if any, are credited to the card within 7 days.',
+      'Thank you for using HDFC Bank Card XX1234 for Rs.500.00 at AMAZON on 01-01-27. Any refund shall be credited to your card.',
+      'Rs 10000.00 transferred to your Savings A/c XX5678 from A/c XX1234 on 01-01-27',
+      'Rs 5,000.00 transferred to your Mutual Fund A/c via NACH on 01-01-27.',
     ])('is still a spend when the money-in words are not plain: %s', (body) => {
       expect(isTransactionCandidate(body)).toBe('debit')
     })
