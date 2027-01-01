@@ -112,6 +112,14 @@ export async function getUnmatchedSms(): Promise<QueuedSms[]> {
   return decryptRows(await db.select().from(smsMessages).where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.Unmatched)))
 }
 
+/** The SMS held back with an ignored format (`format-ignored`), decrypted. */
+export async function getHeldBackSms(): Promise<QueuedSms[]> {
+  const db = getDrizzleDb()
+  return decryptRows(
+    await db.select().from(smsMessages).where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.FormatIgnored))
+  )
+}
+
 /** The SMS the user skipped in the review, decrypted. */
 export async function getSkippedSms(): Promise<QueuedSms[]> {
   const db = getDrizzleDb()

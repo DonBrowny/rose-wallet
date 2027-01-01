@@ -2,6 +2,7 @@ import type { Pattern } from '@/db/schema'
 import { getPatterns } from '@/services/database/patterns-repository'
 import {
   areSmsStored,
+  getHeldBackSms,
   getUnmatchedSms,
   storeSms,
   updateSmsMatchStatusByIds,
@@ -19,6 +20,7 @@ jest.mock('@/services/database/sms-messages-repository', () => ({
   areSmsStored: jest.fn(),
   storeSms: jest.fn(),
   getUnmatchedSms: jest.fn(),
+  getHeldBackSms: jest.fn(async () => []),
   updateSmsMatchStatusByIds: jest.fn(),
 }))
 
@@ -255,6 +257,63 @@ describe('SmsSyncService', () => {
         [[], 'ignored'],
       ])
       expect(result.candidates.map((c) => c.sms.id)).toEqual(['32'])
+    })
+  })
+
+  describe('messages held back before #279', () => {
+    // Synthetic: the bank's transfer between the user's own accounts, alike to its UPI payment.
+    const TRANSFER_SMS =
+      'Rs.5,000.00 debited from a/c **1234 on 15-08-25 to a/c **5678 UPI Ref 987654321098. Avl Bal Rs.3,750.25'
+    const TRANSFER_TEMPLATE =
+      'Rs.<AMT> debited from a/c **1234 on 15-08-25 to a/c <MERCHANT> UPI Ref 987654321098. Avl Bal Rs.3,750.25'
+    const ignored = makePattern({
+      id: 2,
+      status: 'rejected',
+      groupingPattern: normalizeSMSTemplate(TRANSFER_SMS),
+      extractionPattern: TRANSFER_TEMPLATE,
+    })
+    const approved = makePattern({
+      groupingPattern: normalizeSMSTemplate(DEBIT_SMS),
+      extractionPattern: DEBIT_TEMPLATE,
+    })
+    const held = [
+      { id: 41, sender: 'AD-HDFCBK-T', body: DEBIT_VARIANT, date: 5 },
+      { id: 42, sender: 'AD-HDFCBK-T', body: TRANSFER_SMS, date: 6 },
+    ].map((row) => ({ ...row, matchStatus: 'format-ignored' as const, takenBack: false }))
+
+    beforeEach(() => {
+      mockRead([])
+      mockGetUnmatched.mockResolvedValue([])
+      jest.mocked(getHeldBackSms).mockResolvedValue(held)
+    })
+
+    it('frees one that an approved format reads, and keeps the one its ignored format still holds back', async () => {
+      mockGetPatterns.mockResolvedValue({ active: [approved], rejected: [ignored] })
+
+      await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
+
+      expect(mockUpdateStatus.mock.calls[0]).toEqual([[41], 'unmatched'])
+    })
+
+    it('keeps both when no approved format reads them', async () => {
+      mockGetPatterns.mockResolvedValue({ active: [{ ...approved, status: 'needs-review' }], rejected: [ignored] })
+
+      await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
+
+      expect(mockUpdateStatus.mock.calls[0]).toEqual([[], 'unmatched'])
+    })
+
+    it('frees the same when a scan cut short is run again', async () => {
+      mockGetPatterns.mockResolvedValue({ active: [approved], rejected: [ignored] })
+      mockUpdateStatus.mockRejectedValueOnce(new Error('killed'))
+
+      await expect(SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })).rejects.toThrow('killed')
+      await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
+
+      expect(mockUpdateStatus.mock.calls.slice(0, 2)).toEqual([
+        [[41], 'unmatched'],
+        [[41], 'unmatched'],
+      ])
     })
   })
 })

@@ -621,6 +621,84 @@ describe('taking back what a scan added', () => {
   }
 })
 
+describe('messages an ignored format held back before #279', () => {
+  // Synthetic: the bank's transfer between the user's own accounts, alike to its UPI payment (0.9).
+  const transfer = (amount: string, ref: string) =>
+    `Sent Rs.${amount}\nFrom HDFC Bank A/C *0000\nTo A/C *1111\nOn 18/08/26\nRef ${ref}\nNot You?\nCall 00000000000`
+  const TRANSFER_FORMAT =
+    'Sent Rs.<AMT>\nFrom HDFC Bank A/C *0000\nTo A/C <MERCHANT>\nOn 18/08/26\nRef 000000000009\nNot You?\nCall 00000000000'
+
+  const heldBack = async () =>
+    (
+      await local.db
+        .select({ id: smsMessages.id })
+        .from(smsMessages)
+        .where(eq(smsMessages.matchStatus, 'format-ignored'))
+    ).length
+
+  /** The messages as the old rule left them: every one alike to the ignored format held back. */
+  async function heldBackByTheOldRule() {
+    await addFormat(TRANSFER_FORMAT, 'rejected')
+    arrive(upi('263.00', 'SWIGGY', '000000000001'), 3)
+    arrive(upi('410.00', 'LEAF CAFE', '000000000002'), 2)
+    arrive(transfer('5,000.00', '000000000003'), 1)
+    await scan()
+    await local.db.update(smsMessages).set({ matchStatus: 'format-ignored' })
+    expect(await heldBack()).toBe(3)
+  }
+
+  it('stay held back while no approved format reads them, and the transfer stays held back for good', async () => {
+    await heldBackByTheOldRule()
+    await addFormat(UPI_FORMAT, 'needs-review')
+
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+    expect(await heldBack()).toBe(3)
+  })
+
+  it('come back once an approved format reads them, as any other spend, and a second scan frees nothing', async () => {
+    await heldBackByTheOldRule()
+    await knowSwiggy()
+    await addFormat(UPI_FORMAT)
+
+    expect(await scan()).toEqual({ added: [[263, 'Food']], waiting: [410] })
+    expect(await heldBack()).toBe(1)
+    const ledgerAfter = await local.db.select().from(transactions)
+    expect((await scan()).waiting).toEqual([410])
+    expect(await heldBack()).toBe(1)
+    expect(await local.db.select().from(transactions)).toEqual(ledgerAfter)
+  })
+
+  it('are freed the same by a scan that was cut short and run again', async () => {
+    await heldBackByTheOldRule()
+    await addFormat(UPI_FORMAT)
+    jest.spyOn(smsRepository, 'updateSmsMatchStatusByIds').mockRejectedValueOnce(new Error('killed'))
+
+    await expect(scanMessages()).rejects.toThrow('killed')
+    expect(await heldBack()).toBe(3)
+
+    expect(await scan()).toEqual({ added: [], waiting: [410, 263] })
+    expect(await heldBack()).toBe(1)
+  })
+
+  it('are not added a second time when the spend is in the ledger already', async () => {
+    await heldBackByTheOldRule()
+    const swiggy = await knowSwiggy()
+    await local.db.insert(transactions).values({
+      amount: 263,
+      type: 'debit',
+      merchantId: swiggy,
+      categoryId: FOOD,
+      source: 'manual',
+      occurredAt: new Date(NOW - 3 * MINUTE),
+    })
+    const before = await local.db.select().from(transactions)
+    await addFormat(UPI_FORMAT)
+
+    expect(await scan()).toEqual({ added: [], waiting: [410, 263] })
+    expect(await local.db.select().from(transactions)).toEqual(before)
+  })
+})
+
 describe('spends the user skipped', () => {
   const skip = (amount: number) => setStatus(amount, 'skipped')
   async function setStatus(amount: number, status: SmsMatchStatus) {

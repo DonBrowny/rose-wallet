@@ -175,6 +175,45 @@ describe('the format links migration', () => {
     expect(await links()).toEqual({ [noDirection]: spendFormat, [held]: ignored, [unreadable]: spendFormat })
   })
 
+  it('moves a message off an ignored format that no longer holds it back, to the approved format that reads it (#279)', async () => {
+    const approved = await insertFormat(
+      cardSpend('using', '99.00', 'LEAF'),
+      cardSpend('using', '<AMT>', '<MERCHANT>'),
+      TRANSACTION_TYPE.Debit
+    )
+    const ignored = await insertFormat(
+      cardSpend('on', '250.00', 'BOOK NOOK'),
+      cardSpend('on', '<AMT>', '<MERCHANT>'),
+      TRANSACTION_TYPE.Debit,
+      PATTERN_STATUS.Rejected
+    )
+    const freed = await insertLinkedSms(cardSpend('using', '480.00', 'BOOK NOOK'), ignored)
+    const own = await insertLinkedSms(cardSpend('on', '75.00', 'TEA STALL'), ignored)
+
+    await formatLinksMigration.run()
+
+    expect(await links()).toEqual({ [freed]: approved, [own]: ignored })
+  })
+
+  it('keeps a message with its ignored format while a format in use that reads it is not approved yet', async () => {
+    await insertFormat(
+      cardSpend('using', '99.00', 'LEAF'),
+      cardSpend('using', '<AMT>', '<MERCHANT>'),
+      TRANSACTION_TYPE.Debit,
+      PATTERN_STATUS.NeedsReview
+    )
+    const ignored = await insertFormat(
+      cardSpend('on', '250.00', 'BOOK NOOK'),
+      cardSpend('on', '<AMT>', '<MERCHANT>'),
+      TRANSACTION_TYPE.Debit,
+      PATTERN_STATUS.Rejected
+    )
+    const held = await insertLinkedSms(cardSpend('using', '480.00', 'BOOK NOOK'), ignored)
+
+    expect(await repairFormatLinks(local.db as never)).toEqual([])
+    expect(await links()).toEqual({ [held]: ignored })
+  })
+
   it('runs once for each version of the rules, and changes nothing the second time', async () => {
     const turned = await insertFormat(
       credited('250.00', 'ASHA'),
