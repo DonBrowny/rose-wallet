@@ -16,13 +16,11 @@ name: A tap on a footer button while a toast is up
 tags:
   - screens
   - seeded
-env:
-  METRO_PORT: '8081'
 ---
 - launchApp:
     permissions:
       sms: deny
-- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- openLink: "rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${typeof METRO_PORT === 'undefined' ? '8081' : METRO_PORT}"
 - extendedWaitUntil:
     visible:
       id: 'home-add'
