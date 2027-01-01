@@ -1,7 +1,7 @@
 {
   "name": "rose-wallet",
   "main": "index.ts",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "packageManager": "pnpm@9.14.2",
   "scripts": {
     "db:generate": "drizzle-kit generate",
