@@ -7,8 +7,8 @@ const SENDER_BANKS: [RegExp, string][] = [
 ]
 
 /**
- * The bank a sender id belongs to, read from the 6-character header ("VM-HDFCBK-S" is
- * HDFC). The names match the default statement templates' `bank`.
+ * The bank a sender id belongs to, read from the header after the first hyphen ("VM-HDFCBK-S"
+ * and "JD-ICICIBANK" are HDFC and ICICI). The names match the default statement templates' `bank`.
  */
 export function bankFromSender(address: string): string | undefined {
   const header = address.trim().split('-')[1] ?? ''
