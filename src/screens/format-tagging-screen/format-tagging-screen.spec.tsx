@@ -215,6 +215,53 @@ describe('the tagging screen', () => {
     expect(screen.getByText('Format updated')).toBeTruthy()
   })
 
+  describe('a merchant the bank writes with two spaces', () => {
+    const spaced = (amount: string, name: string, ref: string) =>
+      `HDFC Bank: Rs.${amount} debited from a/c XX4412 on 18-08-26 to ${name}. Ref ${ref}. Not you? Call 18002586161`
+    const read = (index: number, amount: number, name: string): ReviewTxn => ({
+      ...SAMPLES[index],
+      body: spaced(amount.toFixed(2), name, `5521093${index}`),
+      amount,
+      merchantRaw: name.replace(/\s+/g, ' '),
+    })
+
+    it('opens an example with its merchant tagged, and Approve puts the format in use', async () => {
+      jest
+        .mocked(getReviewSamples)
+        .mockResolvedValue([read(0, 480, 'DEMO  CAFE'), read(1, 120, 'DEMO  VENDOR  INC'), read(2, 90, 'CHAAYOS')])
+      await renderRoute()
+
+      expect(screen.getByTestId('tagging-row-merchant-value')).toHaveTextContent('DEMO CAFE')
+      await press('Next example')
+      expect(screen.getByTestId('tagging-row-merchant-value')).toHaveTextContent('DEMO VENDOR INC')
+      await press('Next example')
+      await press('Approve')
+      await settle()
+
+      const template = jest.mocked(updatePatternTemplateByName).mock.calls[0][1]
+      expect(extractWithTemplate(template, spaced('2,050.00', 'DEMO  BAKERY', '55219999'))).toEqual({
+        amount: 2050,
+        merchantRaw: 'DEMO BAKERY',
+      })
+      expect(screen.getByText('Format in use')).toBeTruthy()
+      expect(mockRouter.back).toHaveBeenCalledTimes(1)
+    })
+
+    it('approves its only example with the merchant tapped word by word', async () => {
+      jest.mocked(getReviewSamples).mockResolvedValue([{ ...read(0, 480, 'DEMO  CAFE'), amount: 0, merchantRaw: '' }])
+      await renderRoute()
+
+      await press('Rs.480.00')
+      await press('DEMO')
+      await press('CAFE.')
+      await press('Approve')
+      await settle()
+
+      expect(screen.queryByText('Rose couldn’t learn this format')).toBeNull()
+      expect(screen.getByText('Format in use')).toBeTruthy()
+    })
+  })
+
   it('says when the format is gone, and goes back', async () => {
     jest.mocked(fetchMessageFormat).mockResolvedValue(null)
     await render(
