@@ -118,6 +118,17 @@ describe('the format direction migration', () => {
     expect((await formats()).map(({ type }) => type)).toEqual([TRANSACTION_TYPE.Debit])
   })
 
+  it('runs again for the rules of #271: a refund that says "debited" turns to money in, "to the beneficiary" stays', async () => {
+    const refund = 'Rs.<AMT> is credited back to A/c XX1234 for UPI txn debited on 12-08-26 at <MERCHANT>.'
+    const payee = 'Rs.<AMT> has been credited to the beneficiary account of <MERCHANT> on 12-08-26.'
+    await insertFormat(refund, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Debit, 1)
+    await insertFormat(payee, PATTERN_STATUS.NeedsReview, TRANSACTION_TYPE.Credit, 2)
+    expect(await formatDirectionMigration.shouldRun()).toBe(true)
+    await formatDirectionMigration.run()
+    expect((await formats()).map(({ type }) => type)).toEqual([TRANSACTION_TYPE.Credit, TRANSACTION_TYPE.Credit])
+    expect(await formatDirectionMigration.shouldRun()).toBe(false)
+  })
+
   it('gives every held back message back when an ignored format turns, and none the user skipped', async () => {
     await formatsFromBefore()
     await insertSms(SMS_MATCH_STATUS.FormatIgnored)

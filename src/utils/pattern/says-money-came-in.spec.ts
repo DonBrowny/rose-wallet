@@ -1,0 +1,67 @@
+import { saysMoneyCameIn, saysOnlyPayeeGotIt } from './says-money-came-in'
+
+// Made-up messages, in the wording of banks, cards and lenders.
+const REF = 'UPI Ref 987654321012'
+
+describe('saysMoneyCameIn', () => {
+  it.each([
+    `Rs.345.00 credited to your A/c XX4321 on 19-08-26 towards UPI txn paid to DEMO GROCER. ${REF}`,
+    `Dear Customer, Rs.345.00 is credited back to A/c XX4321 for UPI txn debited on 18-08-26. ${REF}`,
+    `Rs.345.00 credited to HDFC Bank A/c XX4321 on 18-08-26 from VPA demo.user@bank (${REF})`,
+    'DEMO STORE refund of Rs 2.00 credited to ICICI Bank Credit Card XX0000 on 06-SEP-26.',
+    'Payment of Rs 100 was credited to your card ending 0000 on 28/MAY/2026.',
+    'Rs.2,500.00 credited to your PayZapp Wallet on 08-10-26.',
+    `Rs.345.00 transferred to your A/c XX1111 on 18-08-26 from DEMO USER. ${REF}`,
+    'Dear customer, Rs.7500 DEMO loan was successfully transferred to your registered bank account ending 0000 - DEMO',
+    `Received Rs.345.00 in your A/c XX1111 sent by DEMO USER on 18-08-26. ${REF}`,
+    'Rs. 345.00 has been received in your account XX1111 from DEMO USER.',
+    'Dear Customer, we have received a payment of INR 15000.00 for credit card ending 0000 on 02-JUL-26. Thank you for using DEMO credit card.',
+  ])('is true when money plainly came in: %s', (body) => {
+    expect(saysMoneyCameIn(body)).toBe(true)
+  })
+
+  it.each([
+    // The user's own account was debited in the same message.
+    `ICICI Bank Acct XX321 debited for Rs 345.00 on 18-Aug-26; DEMO GROCER credited. ${REF}`,
+    `Rs.345.00 debited from A/c XX4321 to A/c XX1111. ${REF}`,
+    `Rs.345.00 debited from A/c XX4321 on 18-08-26; amount has been credited. ${REF}`,
+    `Rs.345.00 debited from A/c XX4321 and credited to your A/c XX1111. ${REF}`,
+    `Your a/c no. XXXXXXXX4321 is debited for Rs.345.00 on 18-08-26 and credited to your A/c XX1111. ${REF}`,
+    `Rs.345.00 debited from HDFC Bank XX4321 and credited to your A/c XX1111. ${REF}`,
+    'We have debited your DEMO Bank Credit card ending 0000 for Rs 100 and credited to your wallet.',
+    // The money went to the user's own deposit from their bank account.
+    'Rs. 1,00,000.00 transferred to your PPF/SSY A/c No. XX0000 via HDFC Bank Online Banking.',
+    'Rs. 5,000.00 transferred to your RD account XX0000 via Net Banking.',
+    // What was credited is not the money.
+    'Rs 500 spent on card XX0000 at DEMO STORE. 10 reward points credited to your account.',
+    'Rs 500 paid to DEMO STORE. Rs 10 cashback credited to your wallet.',
+    // The payee's account, or no account at all.
+    'INR 1,234.00 credited to beneficiary A/c XX0000 for your NEFT on 25-Nov-26.',
+    'Rs. 2,500.00 has been credited to the beneficiary account on 21-08-26.',
+    `Rs.345.00 transferred from A/c XX4321 to your A/c XX1111. ${REF}`,
+    'INR 5,000 credited for salary of Jul',
+    '',
+  ])('is false when it is not plain: %s', (body) => {
+    expect(saysMoneyCameIn(body)).toBe(false)
+  })
+})
+
+describe('saysOnlyPayeeGotIt', () => {
+  it.each([
+    'Confirmation! INR 1,234.00 credited to beneficiary A/c XX0000 for your NEFT on 25-Nov-26. Ref DEMO000000.',
+    'DEMO BANK NEFT Transaction with reference number IN0000 for Rs. 2,500.00 has been credited to the beneficiary account on 21-08-26',
+    'Your RTGS from DEMO BANK Ac with Ref No DEMO0000 of INR 12,345.00 has been credited to beneficiary Ac XXXX9999 on 21-08-26',
+    'Your beneficiary DEMO PAYEE has received Rs. 12,345.00 transferred via NEFT UTR DEMO0000.',
+  ])('is true when only the payee got it: %s', (body) => {
+    expect(saysOnlyPayeeGotIt(body)).toBe(true)
+  })
+
+  it.each([
+    'Rs.500 debited from A/c XX1111 and credited to beneficiary A/c XX2222 on 18-08-26.',
+    `ICICI Bank Acct XX321 debited for Rs 345.00 on 18-Aug-26; DEMO GROCER credited. ${REF}`,
+    'Beneficiary DEMO PAYEE added to your account.',
+    `Rs.345.00 credited to your A/c XX4321. ${REF}`,
+  ])('is false otherwise: %s', (body) => {
+    expect(saysOnlyPayeeGotIt(body)).toBe(false)
+  })
+})

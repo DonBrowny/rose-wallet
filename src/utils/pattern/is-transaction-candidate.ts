@@ -1,4 +1,5 @@
 import { TRANSACTION_TYPE, type TransactionType } from '@/db/schema'
+import { saysMoneyCameIn, saysOnlyPayeeGotIt } from './says-money-came-in'
 
 const RX_FAILURE = /\b(failed|declined|rejected|unsuccessful|could\s+not\s+be\s+processed)\b/i
 const RX_FUTURE =
@@ -18,8 +19,10 @@ const RX_AMOUNT_CUE =
  * Cheap rule-based triage: does this SMS look like a completed transaction?
  * Returns the transaction direction, or null for OTPs, promos, balance alerts,
  * failures, and future/scheduled payments. An auto debit to come does not count
- * as one: only what else the message says. Deliberately permissive — a false
- * positive becomes a pattern the user rejects once; a false negative is invisible.
+ * as one: only what else the message says. Money that plainly came in to the user is money in, also when the message
+ * says "debited" too ("credited back to A/c … for UPI txn debited"), and a message that tells only that the payee got it
+ * is neither (says-money-came-in.ts). Otherwise a money-out word first, then a money-in word. Deliberately permissive —
+ * a false positive becomes a pattern the user rejects once; a false negative is invisible.
  */
 export function isTransactionCandidate(smsBody: string): TransactionType | null {
   const body = String(smsBody ?? '').replace(RX_AUTO_DEBIT_TO_COME, ' ')
@@ -29,6 +32,8 @@ export function isTransactionCandidate(smsBody: string): TransactionType | null 
   if (RX_FUTURE.test(body)) return null
   if (!RX_AMOUNT_CUE.test(body)) return null
 
+  if (saysOnlyPayeeGotIt(body)) return null
+  if (saysMoneyCameIn(body)) return TRANSACTION_TYPE.Credit
   if (RX_DEBIT_VERB.test(body)) return TRANSACTION_TYPE.Debit
   if (RX_CREDIT_VERB.test(body)) return TRANSACTION_TYPE.Credit
   return null
