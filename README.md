@@ -31,6 +31,7 @@ A private expense tracker for Android. Rose adds up what you spend from bank SMS
 ## Features
 
 - **Bank SMS**: tap Scan SMS, and Rose reads your bank messages on the phone. It adds the spends it is sure about, from what you filed before, and asks you about the rest. You can undo what it added.
+- **Scan reminders**: when you turn them on in Settings, a notification after three days without a scan, or every day, around the time you choose. A tap on it starts the scan. A reminder never shows an amount or a shop, and Home says when a scan is due even with reminders off.
 - **Message formats**: teach Rose how a bank writes its messages once, and it reads every message like it the same way.
 - **Statements**: import an Excel or CSV statement. Transactions Rose already has are not counted twice, and an import can be undone.
 - **Payment screenshots**: tap Share on a payment in Google Pay or BHIM and pick Rose Wallet. Rose reads the image on the phone, over the app you are in. It adds the expense when it is sure, finds the one it has already, or asks you to check it. Screenshots from other UPI apps are read too, and wait for your check. The screenshot is kept with its expense.
@@ -72,7 +73,7 @@ pnpm android
 
 ### Android
 
-- This app targets Android. It asks for SMS access to read transaction messages, and works without it: typed expenses and statement imports still count.
+- This app targets Android. It asks for SMS access to read transaction messages and, only if you turn on Scan reminders, to show notifications. It works without either: typed expenses and statement imports still count.
 - Tested with modern Android SDKs via Expo. Device-specific OEM restrictions may affect background behavior.
 - The `android/` project is generated via `expo prebuild` (Continuous Native Generation) and is gitignored, not committed. Run `pnpm android` (or `npx expo prebuild --platform android`) to generate it locally; EAS Build regenerates it automatically for cloud builds.
 
@@ -94,6 +95,7 @@ pnpm android
 - `modules/rose-camera`: Native Android module that takes a photo with the phone's camera app, with no camera permission, and checks the files you choose.
 - `modules/rose-pdf`: Native Android module that draws the pages of a PDF.
 - `modules/rose-sealed-files`: Native Android module that encrypts the files of receipts.
+- `modules/rose-reminders`: Native Android module that plans the notifications of scan reminders, asks Android whether Rose may notify, and opens Android's time picker.
 - `modules/rose-splash`: Native Android module and config plugin that give the splash screen the app's theme.
 - `modules/rose-text-reader`: Native Android module that reads the text of an image on the phone, and the config plugin that leaves ML Kit's usage reporting out.
 

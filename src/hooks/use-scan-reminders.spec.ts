@@ -7,7 +7,6 @@ import { storage } from '@/utils/mmkv/storage'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { useScanReminders } from './use-scan-reminders'
 
-jest.mock('@/utils/reminder/scan-reminders-on', () => ({ SCAN_REMINDERS_ON: true }))
 jest.mock('rose-sms-reader', () => ({}))
 jest.mock('@/services/reminders/rose-reminders')
 jest.mock('@/services/sms-parsing/sms-permission-service', () => ({

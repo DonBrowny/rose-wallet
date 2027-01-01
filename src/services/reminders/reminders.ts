@@ -29,8 +29,8 @@ export class RemindersUnavailableError extends Error {
 }
 
 /**
- * Whether this build can remind: it has the native module and declares the notification permission. A store build
- * does not until #295, and a development build made before #292 has no module.
+ * Whether this build can remind: it has the native module and declares the notification permission. Every build
+ * declares it since #295; a development build made before #292 has no module.
  */
 export function canRemind(): boolean {
   return nativeReminders()?.isAvailable() ?? false

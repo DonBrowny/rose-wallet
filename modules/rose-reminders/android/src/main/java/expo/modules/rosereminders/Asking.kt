@@ -10,7 +10,7 @@ import android.os.Build
 /**
  * Whether Rose may notify: "allowed", "ask" (Android will still ask the user) or "blocked". On Android 13 and later that
  * is the notification permission; before it, whether notifications are on for Rose. A channel that the user turned off
- * counts as blocked, and so does a build that does not declare the permission (a store build, until #295).
+ * counts as blocked, and so does a build that does not declare the permission (none since #295).
  */
 internal object Asking {
   const val PERMISSION = Manifest.permission.POST_NOTIFICATIONS

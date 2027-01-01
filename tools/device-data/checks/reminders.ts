@@ -4,6 +4,8 @@
 //   adb reboot, and once it has started              pnpm device:data check reminders-none
 //   pnpm test:screens reminders-in-shade       then  pnpm device:data check reminder-shown
 //   pnpm test:screens reminders-tap            then  pnpm device:data check reminders-none
+// And after an update, before the switch is turned on (#295):
+//   pnpm test:screens reminders-after-update   then  pnpm device:data check reminders-none
 // And the plan of #294, after a scan with reminders on:
 //   pnpm test:screens reminders-after-scan     then  pnpm device:data check reminders-after-scan
 //   pnpm test:screens reminders-every-day      then  pnpm device:data check reminders-every-day

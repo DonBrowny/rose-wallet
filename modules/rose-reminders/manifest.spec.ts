@@ -54,9 +54,9 @@ it('asks Android for no exact alarm in the code either', () => {
   expect(code).toContain('setAndAllowWhileIdle')
 })
 
-it('is left out of store builds until #295, and kept in development builds', () => {
-  expect(blockedPermissions('production')).toContain(POST_NOTIFICATIONS)
-  expect(blockedPermissions('beta')).toContain(POST_NOTIFICATIONS)
+it('is kept in every build, store builds too since #295', () => {
+  expect(blockedPermissions('production')).not.toContain(POST_NOTIFICATIONS)
+  expect(blockedPermissions('beta')).not.toContain(POST_NOTIFICATIONS)
   expect(blockedPermissions('development')).not.toContain(POST_NOTIFICATIONS)
 })
 

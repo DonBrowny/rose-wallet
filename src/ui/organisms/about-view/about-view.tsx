@@ -3,6 +3,7 @@ import { Surface } from '@/ui/atoms/surface/surface'
 import { Text } from '@/ui/atoms/text/text'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import {
+  Bell,
   Braces,
   FileUp,
   Goal,
@@ -24,6 +25,7 @@ export interface AboutViewProps {
 
 const FEATURES = [
   { icon: MessageCircleText, text: 'Reads bank SMS when you ask' },
+  { icon: Bell, text: 'Reminds you to scan, when you turn it on' },
   { icon: FileUp, text: 'Imports Excel and CSV statements' },
   { icon: ImageIcon, text: 'Reads payment screenshots you share' },
   { icon: Paperclip, text: 'Keeps receipts with their expenses' },

@@ -44,7 +44,7 @@ internal object Reminders {
   /** The module and the receiver read and write the plan file in the same process: one at a time. */
   private val lock = Any()
 
-  /** Whether this build declares the notification permission. A store build does not until #295. */
+  /** Whether this build declares the notification permission. Every build does since #295. */
   fun isDeclared(context: Context): Boolean =
     try {
       context.packageManager

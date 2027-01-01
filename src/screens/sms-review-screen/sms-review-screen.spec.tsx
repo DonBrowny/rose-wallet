@@ -71,12 +71,6 @@ jest.mock('@/services/sms-parsing/sms-permission-service', () => ({
 }))
 let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => mockDb }))
-let mockRemindersOn = true
-jest.mock('@/utils/reminder/scan-reminders-on', () => ({
-  get SCAN_REMINDERS_ON() {
-    return mockRemindersOn
-  },
-}))
 
 let local: LocalSqliteDb
 let dbFile: string
@@ -127,7 +121,6 @@ function setAccess(granted: boolean) {
 
 beforeEach(async () => {
   jest.clearAllMocks()
-  mockRemindersOn = true
   storage.clearAll()
   setEncryptionSecret('test-secret')
   dbFile = tempDbPath()
@@ -1657,7 +1650,6 @@ describe('the line on the result of a late scan (#294)', () => {
     ['a first scan', () => storage.remove(MMKV_KEYS.SMS.LAST_READ_AT)],
     ['reminders on', () => storage.set(MMKV_KEYS.REMINDERS.ON, true)],
     ['reminders turned on once, and off again', () => storage.set(MMKV_KEYS.REMINDERS.EVER_ON, true)],
-    ['a build without reminders', () => (mockRemindersOn = false)],
   ])('is not there after %s', async (_, arrange) => {
     arrange()
     await renderScreen()

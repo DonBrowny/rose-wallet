@@ -16,7 +16,6 @@ jest.mock('expo-router', () => ({
 }))
 const mockScan = jest.fn(async () => {})
 jest.mock('./use-scan-messages', () => ({ useScanMessages: () => mockScan }))
-jest.mock('@/utils/reminder/scan-reminders-on', () => ({ SCAN_REMINDERS_ON: true }))
 jest.mock('rose-sms-reader', () => ({}))
 jest.mock('@/services/reminders/rose-reminders')
 jest.mock('@/services/sms-parsing/sms-permission-service', () => ({
