@@ -18,6 +18,10 @@ function escapeRegExp(text: string): string {
 /**
  * Where a name stands in a text, whatever the spaces between its words are: "DEMO CAFE" finds "DEMO  CAFE". Capitals
  * don't matter, and every other character of the name is taken as it is. Null when the name is not there.
+ *
+ * It finds a name inside a longer word too ("CAFE" in "DEMOCAFE"), as indexOf() did: banks glue names to other text
+ * ("InfoBIL*NEFT*IN00", "xxxxxxxxxx1007"), and a rule that letters and digits may not touch it lowered the count of
+ * tools/sms-corpus (#278).
  */
 export function findName(text: string, name: string): { index: number; length: number } | null {
   const words = name.trim().split(/\s+/).filter(Boolean)
