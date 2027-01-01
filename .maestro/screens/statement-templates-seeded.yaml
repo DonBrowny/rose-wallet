@@ -16,6 +16,10 @@ tags:
 ---
 - runFlow: ../common/open-home.yaml
 - openLink: 'rosewallet:///settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-templates'
+    direction: DOWN
 - tapOn:
     id: 'settings-templates'
 - extendedWaitUntil:
@@ -109,6 +113,10 @@ tags:
 - tapOn: 'Back'
 - assertVisible:
     id: 'settings-list'
+- scrollUntilVisible:
+    element:
+      id: 'settings-templates'
+    direction: DOWN
 - tapOn:
     id: 'settings-templates'
 - assertVisible:
