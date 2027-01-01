@@ -1,0 +1,48 @@
+# Screen test of a draft stored before #277 (the seed old-drafts): its template took DEMO CAFE for fixed text, so its
+# KAVERI STORES example opened without a merchant. With messages that arrive through Android, the next scan for
+# formats drafts it again from its messages, and every example opens with its amount and merchant tagged. The format
+# in use and the ignored one, drafted the same way, stay as they were: after this flow, run
+# `pnpm device:data check old-drafts`.
+#
+#   pnpm test:screens format-old-draft
+#
+# seed: old-drafts changes-data
+# sms: old-drafts
+appId: com.rosewallet.app
+name: A draft stored without a place for the merchant gets one at the next scan
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet:///patterns'
+- runFlow: _scan-formats.yaml
+- runFlow:
+    file: _find-format.yaml
+    env:
+      TEXT: 'Rose Place Bank'
+- tapOn: '.*, Needs review, .*Rose Place Bank.*'
+
+- extendedWaitUntil:
+    visible:
+      id: 'tagging-next'
+      enabled: true
+    timeout: 10000
+- assertVisible:
+    id: 'tagging-row-amount-value'
+    text: '.*\d.*'
+- assertVisible:
+    id: 'tagging-row-merchant-value'
+    text: 'DEMO CAFE|KAVERI STORES|ZED MART'
+- repeat:
+    while:
+      visible: 'Next example'
+    commands:
+      - tapOn: 'Next example'
+      - assertVisible:
+          id: 'tagging-row-amount-value'
+          text: '.*\d.*'
+      - assertVisible:
+          id: 'tagging-row-merchant-value'
+          text: 'DEMO CAFE|KAVERI STORES|ZED MART'
+- takeScreenshot: format-old-draft-last-example

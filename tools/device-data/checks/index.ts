@@ -8,6 +8,7 @@ import { knownPaymentUndone } from './known-payment'
 import { manageCategories } from './manage-categories'
 import { merchantsCombined } from './merchants-combined'
 import { newCategory } from './new-category'
+import { oldDraftsCheck } from './old-drafts'
 import { onboardingNewUser } from './onboarding-new-user'
 import { receiptsGone, receiptsKept, receiptsUpdate } from './receipts'
 import { recategoriseMerchant } from './recategorise-merchant'
@@ -44,6 +45,7 @@ export const CHECKS: readonly Check[] = [
   remindersPlanned,
   reminderShown,
   formatDirections,
+  oldDraftsCheck,
 ]
 
 export function findCheck(name: string): Check {

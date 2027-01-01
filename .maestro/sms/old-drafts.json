@@ -1,0 +1,26 @@
+[
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Place Bank: Rs.250.00 debited from A/c XX0000 on 21-12-26 towards DEMO CAFE. Made-up message for a test."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Place Bank: Rs.99.00 debited from A/c XX0000 on 22-12-26 towards KAVERI STORES. Made-up message for a test."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Kept Bank alert: INR 310.00 debited on card ending 0000, 22-12-26, towards KAVERI STORES. Made-up message for a test."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Kept Bank alert: INR 45.00 debited on card ending 0000, 23-12-26, towards ZED MART. Made-up message for a test."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Quiet Bank note: your account 0000 is debited by Rs 60.00 dated 22-12-26 towards KAVERI STORES. Made-up message for a test."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Quiet Bank note: your account 0000 is debited by Rs 75.00 dated 23-12-26 towards ZED MART. Made-up message for a test."
+  }
+]
