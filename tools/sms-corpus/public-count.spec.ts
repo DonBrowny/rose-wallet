@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { SMSDataExtractor, type MerchantPlace } from '@/services/sms-parsing/sms-data-extractor-service'
+import { isCompletedSpend } from '@/utils/pattern/is-transaction-candidate'
 import { countReadings, readMessages, type Count } from './count-reading'
 import type { PublicMessage } from './labelled-message'
 import { LIMITS } from './limits'
@@ -27,6 +29,34 @@ describe('Rose’s reading of the public bank messages', () => {
     expect(messages).toHaveLength(263)
     expect(new Set(messages.map(({ bank }) => bank)).size).toBe(24)
     expect(new Set(messages.map(({ id }) => id)).size).toBe(messages.length)
+  })
+
+  describe('the places where the generic reader finds a merchant since #272', () => {
+    const NEW_PLACES: readonly (MerchantPlace | undefined)[] = ['after-date', 'credited', 'slashes', 'info', 'by']
+    const named = messages.flatMap((message) =>
+      (['expense', 'income'] as const).flatMap((intent) => {
+        const fields = SMSDataExtractor.extract(message.body, intent)
+        return NEW_PLACES.includes(fields.raw.merchantPlace)
+          ? [{ message, intent, merchant: fields.merchant ?? '' }]
+          : []
+      })
+    )
+
+    it('find some', () => {
+      expect(named.length).toBeGreaterThan(0)
+    })
+
+    it('leave isCompletedSpend() as it answers without the name', () => {
+      const changed = named.filter(({ message, merchant }) => {
+        return isCompletedSpend(message.body, merchant) !== isCompletedSpend(message.body, '')
+      })
+      expect(changed.map(({ message }) => message.id)).toEqual([])
+    })
+
+    it('give no payment a merchant where the message has none', () => {
+      const wrong = named.filter(({ message, intent }) => intent === 'expense' && message.merchant === null)
+      expect(wrong.map(({ message }) => message.id)).toEqual([])
+    })
   })
 
   it('is no worse than any limit', () => {

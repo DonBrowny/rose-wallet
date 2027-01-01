@@ -18,7 +18,9 @@ export const LIMITS: Record<CountKey, number> = {
   paymentsShownAfterFormats: 89,
   rupeeAmountWrong: 0,
   foreignShown: 0,
-  merchantRightOut: 44,
+  // 44 of 79 before #272 (37 of 67 before #269): the shop after "on" that follows a date, in "; NAME credited",
+  // between slashes after a payment rail and after "Info:".
+  merchantRightOut: 54,
   referenceRight: 72,
   referenceWrong: 0,
   accountRight: 157,
