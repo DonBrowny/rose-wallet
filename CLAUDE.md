@@ -341,6 +341,7 @@ Groups similar transaction SMS into message formats and makes a template for eac
 
 - **Grouping**: `normalize-sms-template.ts` takes out amounts, dates and numbers. Messages with the same result are one group (`group-by-template.ts`), and groups that are nearly the same are merged (`merge-similar-groups.ts`). After a change to the rules, raise the normalizer version: see `docs/NORMALIZER_VERSIONING.md`
 - **Extraction template**: a message with placeholders like `<AMT>` and `<MERCHANT>` (`propose-slots.ts`, `build-template-from-labels.ts`). `extract-with-template.ts` reads a message by aligning it with the template. It reads none that says more than its format, also next to a date that changed
+- **Merchant names** are compared with `isSameName()` (`same-name.ts`): only runs of spaces and line breaks are forgiven, with capitals and the ends
 - **Storage**: the `patterns` table, with status `needs-review`, `approved` or `rejected`, and the direction of its messages (`type`): money out and money in are drafted apart. A format of money in is kept and not offered (`fetchMessageFormats()`, #270). An app migration gives a stored format the direction of its template (`formatDirection()`) whenever the rules say another one, also one the user approved. A few sample messages for the review are kept encrypted in MMKV (`src/utils/mmkv/pattern-samples.ts`)
 
 ### State Management
