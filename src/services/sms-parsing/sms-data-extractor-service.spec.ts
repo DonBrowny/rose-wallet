@@ -142,7 +142,8 @@ describe('SMSDataExtractorService', () => {
       [
         'INR 1,604.00 spent using ICICI Bank Card XX0000 on 01-May-26 on ONYX BAR. Avl Limit: INR 99,99,999.99. If not you, call 1800 2662/SMS BLOCK 0000 to 5676700.',
         1604,
-        undefined,
+        // No shop before #272: it stands after the "on" that follows the date.
+        'ONYX BAR',
       ],
       [
         'Spent INR 1234 using Axis Bank Credit Card no. XX0000 on 16-11-26 01:17:02 IST at SAMPLE MERCHANT. Avl limit: INR 99999. Not you? SMS BLOCK 0000 to +910000000000.',
@@ -260,6 +261,174 @@ describe('SMSDataExtractorService', () => {
       expect(
         SMSDataExtractor.extract('USD 10.00 spent at SHOP, debited as INR 850.00', 'expense').amount
       ).toBeUndefined()
+    })
+  })
+  describe('finds the shop in more bank wordings, only where at, to, from and a UPI ID find none (#272)', () => {
+    const read = (sms: string, intent: 'expense' | 'income' = 'expense') => SMSDataExtractor.extract(sms, intent)
+
+    it.each([
+      [
+        'INR 1,604.00 spent using DEMO Bank Card XX0000 on 09-May-26 on DEMO BAKERY. Avl Limit: INR 9,999.00.',
+        'DEMO BAKERY',
+      ],
+      [
+        'INR 250.00 spent using DEMO Bank Card XX0000 on 09-May-26 19:53:18 on DEMO BAKERY. Avl Limit: INR 9,999.00.',
+        'DEMO BAKERY',
+      ],
+      ['INR 250.00 spent on card XX0000 on 09/05/26, 10:19 PM on DEMO BAKERY.', 'DEMO BAKERY'],
+      ['INR 250.00 spent on card XX0000 on 09MAY26 on DEMO BAKERY.', 'DEMO BAKERY'],
+    ])('after the "on" that follows a date: %s', (sms, merchant) => {
+      const res = read(sms)
+      expect(res.merchant).toBe(merchant)
+      expect(res.raw.merchantPlace).toBe('after-date')
+    })
+
+    it.each([
+      'INR 250.00 spent on DEMO BAKERY card XX0000.',
+      'INR 250.00 spent using DEMO Bank Card XX0000 on 09-May-26 on your card.',
+      'INR 250.00 spent on 09-May-26 on DEMO Bank Card XX0000.',
+      'INR 250.00 debited on 09-May-26 on A/c XX0000.',
+      'INR 250.00 debited on 09-May-26 on 10-May-26.',
+      'INR 250.00 debited on 09-May-26 on Monday.',
+      'INR 250.00 debited on 09-May-26 on May 10.',
+    ])('refuses a first "on", an account, a card, a date, a day or a month: %s', (sms) => {
+      expect(read(sms).merchant).toBeUndefined()
+    })
+
+    it.each([
+      ['DEMO Bank Acct XX000 debited for Rs 14.00 on 09-May-26; DEMO METRO credited. UPI:000000000001.', 'DEMO METRO'],
+      [
+        'DEMO Bank Acct XX000 debited for Rs 14.00 on 09-May-26; DR. DEMO CLINIC credited. UPI:000000000001.',
+        'DR. DEMO CLINIC',
+      ],
+      ['Your A/c XX0000 debited by Rs. 750.00 on 09/05/26; M/S A.B. MART credited. RRN 000000000001.', 'M/S A.B. MART'],
+      ['Your A/c XX0000 debited by Rs. 750.00 on 09/05/26; CUSTOMER NAME credited. RRN 000000000001.', 'CUSTOMER NAME'],
+    ])('names the payee of "; NAME credited" in a debit, all of it: %s', (sms, merchant) => {
+      const res = read(sms)
+      expect(res.merchant).toBe(merchant)
+      expect(res.raw.merchantPlace).toBe('credited')
+    })
+
+    it.each([
+      'amount credited',
+      'refund credited',
+      'your A/c XX0000 credited',
+      'Rs 45.00 credited',
+      'beneficiary credited',
+      'customer credited',
+      'the beneficiary credited',
+    ])('refuses "; %s"', (words) => {
+      expect(
+        read(`DEMO Bank Acct XX000 debited for Rs 45.00 on 09-May-26; ${words}. UPI:000000000001.`).merchant
+      ).toBeUndefined()
+    })
+
+    it('reads no payee of "; NAME credited" for money in', () => {
+      expect(read('Rs 45.00 received on 09-May-26; DEMO METRO credited.', 'income').merchant).toBeUndefined()
+    })
+
+    it.each([
+      [
+        'INR 726.00 debited A/c no. XX1234 09-05-26, 10:19:49 UPI/P2M/000000000001/DEMO CAFE Not you? SMS BLOCKUPI to 5676700 Demo Bank',
+        'DEMO CAFE',
+      ],
+      ['INR 726.00 debited A/c XX1234 on 09-05-26 UPI/P2A/000000000001/DEMO CAFE/DEMO Bank', 'DEMO CAFE'],
+      [
+        'DEMO BANK Ac X0000 debited for INR 500.00 on 09MAY26. IMPS:000000000001/Mr DEMO NAME. Bal INR 1,000.00.',
+        'Mr DEMO NAME',
+      ],
+      ['INR 500.00 debited on 09-05-26. RTGS/DEMO0000001/DR/DEMO TRADERS.', 'DEMO TRADERS'],
+    ])('names the first piece after the reference in a run of slashes after a payment rail: %s', (sms, merchant) => {
+      const res = read(sms)
+      expect(res.merchant).toBe(merchant)
+      expect(res.raw.merchantPlace).toBe('slashes')
+    })
+
+    it.each([
+      'INR 500.00 debited from A/c XX0000 on 09-05-26. Not you? Call 1800 0000/SMS BLOCK 0000 to 5676700.',
+      'INR 500.00 debited from a/c XX0000 on 09-05-26. DEBIT/ATM Card.',
+      'INR 500.00 debited from Acct XX0000 on 09/05/26 for DEMO.',
+      'INR 500.00 debited. Details at demobank.example.com/UPI/000000000001/DEMO.',
+      'INR 500.00 debited. UPI/P2M/DEMO CAFE/000000000001.',
+      'INR 500.00 debited. UPI/P2M/000000000001/P2A.',
+      'INR 500.00 debited. UPI/000000000001/DEMO BANK.',
+      'INR 500.00 debited. UPI/000000000001/000000000002.',
+      'INR 500.00 debited. UPI/000000000001/Not you? Call 5676700/DEMO.',
+    ])('refuses any other slash, and a rail, a direction, a bank or digits in the run: %s', (sms) => {
+      expect(read(sms).merchant).toBeUndefined()
+    })
+
+    it.each([
+      [
+        'UPDATE: INR 500.00 debited from A/c XX0000 on 09-05-26. Info: DEMO BAKERY. Avl Bal INR 1,000.00',
+        'DEMO BAKERY',
+        'info',
+      ],
+      [
+        'UPDATE: INR 500.00 debited from A/c XX0000 on 09-05-26. Info: NEFT/000000000000/DEMO STORES. Avl Bal INR 1,000.00',
+        'DEMO STORES',
+        'slashes',
+      ],
+      [
+        'Your A/c XX0000 has been debited by Rs. 500.00 on 09-05-2026. Info: NEFT/ DEMO0000X0000000/DEMO STORES.\nNew bal: Rs. 1,000.00. Team Demo Bank',
+        'DEMO STORES',
+        'slashes',
+      ],
+    ])('after "Info:": %s', (sms, merchant, place) => {
+      const res = read(sms)
+      expect(res.merchant).toBe(merchant)
+      expect(res.raw.merchantPlace).toBe(place)
+    })
+
+    it.each([
+      'UPDATE: INR 500.00 debited from A/c XX0000 on 09-05-26. Info: EMI 00000000 Chq S00000000000 000000000000. Avl bal:INR 1,000.00',
+      'UPDATE: INR 500.00 debited from A/c XX0000 on 09-05-26. Info: Chq S00000000000.',
+      'UPDATE: INR 500.00 debited from A/c XX0000 on 09-05-26. Info: S00000000000.',
+      'UPDATE: INR 500.00 debited from A/c XX0000 on 09-05-26. Info: NEFT.',
+      'UPDATE: INR 500.00 debited from A/c XX0000 on 09-05-26. Info: BATCHID:0000-DEMO.',
+    ])('refuses a rail, an EMI, a cheque or a code after "Info:": %s', (sms) => {
+      expect(read(sms).merchant).toBeUndefined()
+    })
+
+    it.each([
+      ['INR 500.00 refunded by DEMO SHOP on 09/MAY/2026 & adjusted against Demo Bank Credit Card 0000.', 'DEMO SHOP'],
+      ['Transaction Reversed!On Demo Card xx0000 Amt: Rs.2 By DEMOPAY0000000 On 2026-07-06:17:23:32', 'DEMOPAY0000000'],
+    ])('after "by", for money in: %s', (sms, merchant) => {
+      const res = read(sms, 'income')
+      expect(res.merchant).toBe(merchant)
+      expect(res.raw.merchantPlace).toBe('by')
+    })
+
+    it.each([
+      'Your a/c no. XX0000 is credited by Rs.100.00 on 09-05-26.',
+      'Your a/c is credited with INR 100.00 by UPI on 09-05-26.',
+      'Your a/c is credited with INR 100.00 on 09-05-26 by A/c linked to mobile XX0000.',
+      'Your a/c is credited with INR 100.00 by an A/C linked to mobile XX0000.',
+      'Your a/c is credited with INR 100.00 by cheque on 09-05-26.',
+      'Your a/c is credited with INR 100.00 by you.',
+      'Your a/c is credited with INR 100.00 by 30-May-26.',
+      'Your a/c is credited with INR 100.00 by Mr. DEMO NAME.',
+      'Your a/c is credited with INR 100.00 by BRANCH. Avl Bal Rs 1,000.00.',
+    ])('refuses "by" with an amount, a rail, an account, a cheque, you, a date or a title: %s', (sms) => {
+      expect(read(sms, 'income').merchant).toBeUndefined()
+    })
+
+    it.each([
+      'Your A/c XX0000 debited by 50.0 on 09-05-26 for DEMO CAFE transaction.',
+      'Rs 500.00 debited by SBI Debit Card XX0000 on 09-05-26.',
+      'Rs 500.00 debited from A/c XX0000 on 09-05-26. If not done by you, call 5676700.',
+      'Rs 500.00 debited from A/c XX0000 on 09-05-26 by DEMO SHOP.',
+    ])('never reads a name after "by" for money out: %s', (sms) => {
+      expect(read(sms).merchant).toBeUndefined()
+    })
+
+    it.each([
+      ['INR 250.00 spent on card XX0000 at DEMO CAFE on 09-May-26 on DEMO BAKERY.', 'DEMO CAFE'],
+      ['INR 250.00 debited on 09-May-26; DEMO METRO credited. Paid to demometro@upi', 'demometro@upi'],
+    ])('leaves a name that at, to, from or a UPI ID reads as it was: %s', (sms, merchant) => {
+      const res = read(sms)
+      expect(res.merchant).toBe(merchant)
+      expect(res.raw.merchantPlace).toMatch(/^(cue|vpa)$/)
     })
   })
 })
