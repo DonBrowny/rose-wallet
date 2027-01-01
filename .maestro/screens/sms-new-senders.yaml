@@ -1,0 +1,44 @@
+# Screen test of the senders Rose reads (#280), with real messages that arrive through Android. Spends from a sender
+# with a shorter code (VM-HDFC-S), a longer one (JD-ICICIBANK-T) and one without a suffix (AD-HDFCBK) wait in the
+# review, newest first. The same wording from a phone number, a short code of digits, a contact, a promotion
+# (AD-HDFCBK-P), a bare header (HDFCBK) and a code of digits without a suffix (AD-600000) shows nowhere, and neither do
+# an OTP, an offer and a balance from the new shapes. Each merchant's name is new in each run (<RUN>); the ones that
+# may not show would sit right under the three, where the flow looks for them.
+#
+#   pnpm test:screens sms-new-senders
+#
+# seed: standard changes-data
+# sms: new-senders
+appId: com.rosewallet.app
+name: Spends from senders with a shorter or longer code, or no suffix
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- tapOn: 'List view'
+- assertVisible:
+    id: 'review-item-0-message'
+    text: 'Message, Sent Rs.73.00'
+- assertVisible: 'Add [A-Z]{4}CHARLIE, ₹73'
+- assertVisible:
+    id: 'review-item-1-message'
+    text: 'Message, Sent Rs.72.00'
+- assertVisible: 'Add [A-Z]{4}BRAVO, ₹72'
+- assertVisible:
+    id: 'review-item-2-message'
+    text: 'Message, Sent Rs.71.00'
+- assertVisible: 'Add [A-Z]{4}ALPHA, ₹71'
+- takeScreenshot: new-senders
+
+- runFlow:
+    file: _new-senders-none.yaml
+- repeat:
+    times: 2
+    commands:
+      - swipe:
+          direction: UP
+          duration: 400
+      - runFlow:
+          file: _new-senders-none.yaml

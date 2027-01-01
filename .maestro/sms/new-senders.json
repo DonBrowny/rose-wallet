@@ -1,0 +1,50 @@
+[
+  {
+    "sender": "+919876543210",
+    "body": "Sent Rs.74.00\nFrom HDFC Bank A/C *<ACCOUNT>\nTo <RUN>DELTA\nOn 01/12/26\nRef 000000002800\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000"
+  },
+  {
+    "sender": "56767",
+    "body": "Sent Rs.75.00\nFrom HDFC Bank A/C *<ACCOUNT>\nTo <RUN>ECHO\nOn 01/12/26\nRef 000000002801\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000"
+  },
+  {
+    "sender": "RaviKumar",
+    "body": "Sent Rs.76.00\nFrom HDFC Bank A/C *<ACCOUNT>\nTo <RUN>FOXTROT\nOn 01/12/26\nRef 000000002802\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000"
+  },
+  {
+    "sender": "AD-HDFCBK-P",
+    "body": "Sent Rs.77.00\nFrom HDFC Bank A/C *<ACCOUNT>\nTo <RUN>GOLF\nOn 01/12/26\nRef 000000002803\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000"
+  },
+  {
+    "sender": "HDFCBK",
+    "body": "Sent Rs.78.00\nFrom HDFC Bank A/C *<ACCOUNT>\nTo <RUN>HOTEL\nOn 01/12/26\nRef 000000002804\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000"
+  },
+  {
+    "sender": "AD-600000",
+    "body": "Sent Rs.79.00\nFrom HDFC Bank A/C *<ACCOUNT>\nTo <RUN>INDIA\nOn 01/12/26\nRef 000000002805\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000"
+  },
+  {
+    "sender": "VM-HDFC-S",
+    "body": "000000 is your OTP for a payment of Rs.80.00 on HDFC Bank Card xx0000. NEVER share OTP"
+  },
+  {
+    "sender": "JD-ICICIBANK-T",
+    "body": "Flat 50% off on your next order with ICICI Bank Card! Order now for just Rs.99. T&C apply."
+  },
+  {
+    "sender": "AD-HDFCBK",
+    "body": "Available balance in your A/C *<ACCOUNT> is Rs.10,000.00 as on 01-12-26. -HDFC Bank"
+  },
+  {
+    "sender": "VM-HDFC-S",
+    "body": "Sent Rs.71.00\nFrom HDFC Bank A/C *<ACCOUNT>\nTo <RUN>ALPHA\nOn 01/12/26\nRef 000000002810\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000"
+  },
+  {
+    "sender": "JD-ICICIBANK-T",
+    "body": "Sent Rs.72.00\nFrom HDFC Bank A/C *<ACCOUNT>\nTo <RUN>BRAVO\nOn 01/12/26\nRef 000000002811\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000"
+  },
+  {
+    "sender": "AD-HDFCBK",
+    "body": "Sent Rs.73.00\nFrom HDFC Bank A/C *<ACCOUNT>\nTo <RUN>CHARLIE\nOn 01/12/26\nRef 000000002812\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000"
+  }
+]

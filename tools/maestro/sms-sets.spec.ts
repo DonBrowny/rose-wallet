@@ -36,6 +36,36 @@ describe('the message sets', () => {
   })
 })
 
+// #280: senders with a shorter or longer code, or without a suffix, are read; a number, a contact or a promotion is not
+describe('new-senders', () => {
+  const set = readSet('new-senders.json')
+  const passed = set.filter(({ sender }) => isTransactionalSender(sender))
+
+  it('lets in the three new shapes only', () => {
+    expect([...new Set(passed.map(({ sender }) => sender))]).toEqual(['VM-HDFC-S', 'JD-ICICIBANK-T', 'AD-HDFCBK'])
+    expect(set.filter(({ sender }) => !isTransactionalSender(sender)).map(({ sender }) => sender)).toEqual([
+      '+919876543210',
+      '56767',
+      'RaviKumar',
+      'AD-HDFCBK-P',
+      'HDFCBK',
+      'AD-600000',
+    ])
+  })
+
+  it('has a spend from each sender, and an OTP, an offer and a balance from the new ones that are no spend', () => {
+    expect(set.map(({ body }) => isTransactionCandidate(body))).toEqual([
+      ...Array(6).fill('debit'),
+      null,
+      null,
+      null,
+      'debit',
+      'debit',
+      'debit',
+    ])
+  })
+})
+
 describe('two-formats', () => {
   it('comes from a sender the app reads', () => {
     for (const { sender } of readSet('two-formats.json')) expect(isTransactionalSender(sender)).toBe(true)
