@@ -23,8 +23,18 @@ describe('getReviewSamples', () => {
     const samples = [{ smsId: 1 } as ReviewTxn]
     jest.mocked(getPatternSamplesByName).mockReturnValue(samples)
 
+    haveMessages([message])
+
     expect(await getReviewSamples(3, 'name')).toBe(samples)
-    expect(fetchMessageFormat).not.toHaveBeenCalled()
+  })
+
+  it('gives the newest messages in place of the samples when the format stopped reading them (#283)', async () => {
+    jest.mocked(getPatternSamplesByName).mockReturnValue([{ smsId: 1 } as ReviewTxn])
+    jest.mocked(fetchMessageFormat).mockResolvedValue({ latest: [message], stoppedReading: true } as never)
+
+    expect(await getReviewSamples(3, 'name')).toEqual([
+      expect.objectContaining({ smsId: 7, amount: 2140, merchantRaw: 'BIGBASKET' }),
+    ])
   })
 
   it('gives the latest messages when there are no samples, with what the format reads', async () => {

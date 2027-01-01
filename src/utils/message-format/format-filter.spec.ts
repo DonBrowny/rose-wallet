@@ -31,4 +31,15 @@ describe('sortFormats', () => {
 
     expect(sortFormats(counts).map(({ id }) => id)).toEqual([5, 3, 4, 2, 1])
   })
+
+  it('puts a format in use that can’t read its newest messages first among those in use (#283)', () => {
+    const counts = [
+      { id: 1, status: PATTERN_STATUS.Approved, messages: 40 },
+      { id: 2, status: PATTERN_STATUS.Approved, messages: 5, stoppedReading: true },
+      { id: 3, status: PATTERN_STATUS.NeedsReview, messages: 1 },
+      { id: 4, status: PATTERN_STATUS.Rejected, messages: 9, stoppedReading: true },
+    ]
+
+    expect(sortFormats(counts).map(({ id }) => id)).toEqual([3, 2, 1, 4])
+  })
 })

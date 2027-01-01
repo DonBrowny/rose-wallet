@@ -16,6 +16,8 @@ const {
   Narrow,
   OffersReminders,
   OffersRemindersNarrow,
+  FormatToTeach,
+  FormatsToTeachAndReminders,
 } = composeStories(stories)
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
@@ -242,5 +244,34 @@ describe('the line that says reminders exist', () => {
     await render(<OffersRemindersNarrow />)
 
     expect(screen.getByText(/^Your scan before this one was over a year ago\./)).toBeTruthy()
+  })
+})
+
+describe('the banner to Message formats (#283)', () => {
+  it('is under the total when a format in use can’t read its newest messages, and leads there', async () => {
+    const onOpen = jest.fn()
+    await render(<FormatToTeach formats={{ toReview: 0, toTeach: 1, onOpen }} />)
+    const names = talkBackStops(screen.container).map(({ name }) => name)
+    const banner = names.indexOf('1 message format to teach again, Rose can’t read its newest messages')
+
+    expect(names[banner - 1]).toBe('Undo all')
+    expect(names.indexOf('Review 3')).toBeGreaterThan(banner)
+    await fireEvent.press(screen.getByRole('button', { name: /^1 message format to teach again/ }))
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts the formats to review with them, above the line about reminders', async () => {
+    await render(<FormatsToTeachAndReminders />)
+    const names = talkBackStops(screen.container).map(({ name }) => name)
+
+    expect(names.indexOf('4 message formats to review, 2 can’t read their newest messages')).toBeLessThan(
+      names.indexOf('Your scan before this one was 12 days ago. Rose can remind you sooner. Turn on reminders')
+    )
+  })
+
+  it('is not there for formats to review alone: the end of the review leads to those', async () => {
+    await render(<AddedAndWaiting formats={{ toReview: 3, toTeach: 0, onOpen: () => {} }} />)
+
+    expect(screen.queryByTestId('scan-result-formats')).toBeNull()
   })
 })

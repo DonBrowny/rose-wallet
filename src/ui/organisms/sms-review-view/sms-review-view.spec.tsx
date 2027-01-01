@@ -203,6 +203,31 @@ describe('SmsReviewView', () => {
       expect(screen.getByText(title)).toBeTruthy()
     })
 
+    it('say when a format in use can’t read its newest messages, and count it with the others (#283)', async () => {
+      const onOpenFormats = jest.fn()
+      await renderView(
+        <NothingNew
+          formatsToReview={0}
+          formatsToTeach={1}
+          onOpenFormats={onOpenFormats}
+        />
+      )
+      expect(talkBackStops(screen.container).map(({ name }) => name)).toContain(
+        '1 message format to teach again, Rose can’t read its newest messages'
+      )
+      await press(/^1 message format to teach again/)
+      expect(onOpenFormats).toHaveBeenCalledTimes(1)
+
+      await renderView(
+        <NothingNew
+          formatsToReview={2}
+          formatsToTeach={1}
+        />
+      )
+      expect(screen.getByText('3 message formats to review')).toBeTruthy()
+      expect(screen.getByText('1 can’t read its newest messages')).toBeTruthy()
+    })
+
     it.each([0, undefined])('have no banner when there are none (%s)', async (count) => {
       await renderView(<NothingNew formatsToReview={count} />)
       expect(banner()).toBeNull()

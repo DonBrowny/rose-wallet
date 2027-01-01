@@ -1,4 +1,4 @@
-import { BILL, CARD, CASH, CREDIT, DEBIT, LONG, NO_KIND, NOW, WALLET } from '@/gallery/sample-formats'
+import { BILL, CARD, CASH, CREDIT, DEBIT, LONG, NO_KIND, NOW, STOPPED, WALLET } from '@/gallery/sample-formats'
 import { StoryScroll, StorySection } from '@/gallery/story-layout'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
@@ -44,6 +44,26 @@ export const Kinds: Story = {
           format={format}
         />
       ))}
+    </StoryScroll>
+  ),
+}
+
+/** In use, and its three newest messages are in words it can't read: the line under the message says so (#283). */
+export const StoppedReading: Story = {
+  render: (args) => (
+    <StoryScroll>
+      <MessageFormatCard
+        {...args}
+        format={STOPPED}
+      />
+      <StorySection title='320 dp'>
+        <View style={storyStyles.narrow}>
+          <MessageFormatCard
+            {...args}
+            format={STOPPED}
+          />
+        </View>
+      </StorySection>
     </StoryScroll>
   ),
 }

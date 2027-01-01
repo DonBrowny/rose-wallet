@@ -131,6 +131,12 @@ export const NothingNew: Story = { args: { spends: [] } }
 /** The same when every format has been reviewed. */
 export const NothingNewNoFormats: Story = { args: { spends: [], formatsToReview: 0 } }
 
+/** Nothing new, and a format in use no longer reads its newest messages: the banner says so (#283). */
+export const NothingNewToTeach: Story = { args: { spends: [], formatsToReview: 0, formatsToTeach: 1 } }
+
+/** The same with formats to review too: it counts them together (#283). */
+export const NothingNewToReviewAndTeach: Story = { args: { spends: [], formatsToReview: 2, formatsToTeach: 1 } }
+
 /** Opened without a scan, and nothing waits. */
 export const NotScanned: Story = { args: { spends: [], scanned: false } }
 

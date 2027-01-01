@@ -9,10 +9,13 @@ import { formatMessageDates } from '@/utils/message-format/format-dates'
 import { FORMAT_STATUS } from '@/utils/message-format/format-filter'
 import { formatHeading } from '@/utils/message-format/format-kind'
 import { templateParts } from '@/utils/message-format/template-parts'
-import { MessageSquareText } from 'lucide-react-native'
+import { CircleAlert, MessageSquareText } from 'lucide-react-native'
 import type { ComponentRef, Ref } from 'react'
 import { Pressable, View } from 'react-native'
 import { COUNT_ICON_SIZE, FORMAT_ICON_SIZE, styles } from './message-format-card.styles'
+
+/** The line of a format in use that no longer reads its newest messages (#283). */
+export const STOPPED_LINE = 'Can’t read its newest messages'
 
 export interface MessageFormatCardProps {
   /** The card, to measure it: the tour points at the first one. */
@@ -20,13 +23,14 @@ export interface MessageFormatCardProps {
   format: MessageFormat
   now: Date
   onPress: () => void
-  /** The card gets `${testID}-card`, the message `${testID}-message`. */
+  /** The card gets `${testID}-card`, the message `${testID}-message`, the line under it `${testID}-line`. */
   testID?: string
 }
 
 /**
  * A message format in the list (16): its kind, its status, who sends it and how many messages it has. One that needs
- * review shows its latest message, the others their template. TalkBack reads the card as one button.
+ * review shows its latest message, the others their template. One in use that no longer reads its newest messages says
+ * so in the line under the message (#283). TalkBack reads the card as one button.
  */
 export function MessageFormatCard({ ref, format, now, onPress, testID }: MessageFormatCardProps) {
   const status = FORMAT_STATUS[format.status]
@@ -35,13 +39,16 @@ export function MessageFormatCard({ ref, format, now, onPress, testID }: Message
   const parts = example ? [{ text: example }] : templateParts(format.template)
   const dates = format.from && format.to && formatMessageDates(format.from, format.to, now)
   const summary = [sender, countLabel(format.messages, 'message'), dates].filter(Boolean).join(' · ')
+  // In use, and the bank changed its words (#283): the line under the message says so in place of the count.
+  const isStopped = status === 'inUse' && !!format.stoppedReading
+  const line = isStopped ? STOPPED_LINE : summary
 
   return (
     <Pressable
       ref={ref}
       testID={testID}
       accessibilityRole='button'
-      accessibilityLabel={[title, STATUS_LABELS[status], summary, parts.map(({ text }) => text).join('')].join(', ')}
+      accessibilityLabel={[title, STATUS_LABELS[status], line, parts.map(({ text }) => text).join('')].join(', ')}
       onPress={onPress}
     >
       {/* The button speaks for its content: the message would be a second TalkBack stop. */}
@@ -77,18 +84,21 @@ export function MessageFormatCard({ ref, format, now, onPress, testID }: Message
               template={!example}
               style={styles.message}
             />
-            <View style={styles.foot}>
+            <View
+              testID={testID ? `${testID}-line` : undefined}
+              style={styles.foot}
+            >
               <Icon
-                icon={MessageSquareText}
+                icon={isStopped ? CircleAlert : MessageSquareText}
                 size={COUNT_ICON_SIZE}
-                color='iconSubtle'
+                color={isStopped ? 'warningIcon' : 'iconSubtle'}
               />
               <Text
                 variant='meta'
-                tone='subtle'
+                tone={isStopped ? 'warning' : 'subtle'}
                 style={styles.count}
               >
-                {summary}
+                {line}
               </Text>
             </View>
           </Surface>
