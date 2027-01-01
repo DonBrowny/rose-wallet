@@ -1,3 +1,5 @@
+import { ACCOUNT_DR, CARD_USED_AT, DR_BESIDE_AMOUNT, HAS_A_DEBIT } from './debit-wording'
+
 // Where money can arrive for the user: "A/c", "HDFC Bank account", "card ending 0000", "PayZapp Wallet".
 const TO = String.raw`(?:a\/c|ac|acct|account|card|wallet)\b`
 // An account of anyone, also one named only by its masked number: "A/c XX1234", "HDFC Bank XX4321".
@@ -20,9 +22,10 @@ const RX_NOT_THE_MONEY = new RegExp(
   'i'
 )
 // The user paid: "Paid Rs.500 to PhonePe Wallet", "You have sent Rs.500", "Rs.500 paid to PhonePe Wallet". Not "UPI txn
-// paid to DEMO GROCER" in a refund: no amount stands before that "paid".
+// paid to DEMO GROCER" in a refund: no amount stands before that "paid". Nor "Sent by AMAZON: refund …" or "Rs.345.00
+// paid to you by AMAZON": the money came to the user.
 const RX_USER_PAID = new RegExp(
-  String.raw`^\s*(?:[\w ]{1,30}:\s*)?(?:paid|sent)\b|\byou(?:[’']ve|\s+have)?\s+(?:paid|sent)\b|(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d+)?\s+(?:has\s+been\s+|was\s+|successfully\s+)?(?:paid|sent)\s+to\b`,
+  String.raw`^\s*(?:[\w ]{1,30}:\s*)?(?:paid|sent)\b(?!\s+by\b)|\byou(?:[’']ve|\s+have)?\s+(?:paid|sent)\b|(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d+)?\s+(?:has\s+been\s+|was\s+|successfully\s+)?(?:paid|sent)\s+to\b(?!\s+you\b)`,
   'i'
 )
 // A sentence about what may happen, not what did: "Refunds, if any, are credited to the card within 7 days", "Refunds
@@ -55,8 +58,14 @@ const RX_PAYEE_GOT_IT = new RegExp(
 
 // The user's own account was debited in the same message: "A/c XX0000 debited", "Your a/c no. XX0000 is debited",
 // "account number ending with 1234 has been debited", "debited from A/c XX0000", "debited your HDFC Bank Credit card".
+// Also in #269's wordings: "A/c XX0000 Dr with Rs.500", "Rs.500 Dr. on card 0000", "Card XX0000 used at NAME", "A/c
+// XX0000 has a debit by transfer of Rs.300".
 const RX_OWN_DEBITED = new RegExp(
   [
+    ...DR_BESIDE_AMOUNT,
+    ACCOUNT_DR,
+    CARD_USED_AT,
+    HAS_A_DEBIT,
     String.raw`\b(?:a\/c|ac|acct|account|card)\b\.?\s*(?:(?:no|number)\.?\s*)?(?:ending\s+(?:in\s+|with\s+)?)?(?:[x*\d]+\s*)?(?:is\s+|has\s+been\s+|was\s+|got\s+)?debited\b`,
     String.raw`\bdebited\s+(?:from|to)\s+(?:your\s+)?(?:[\w*/-]+\s+){0,3}?${ANY_ACCOUNT}`,
     String.raw`\bdebited\s+your\b`,

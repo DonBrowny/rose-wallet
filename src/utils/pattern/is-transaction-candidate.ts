@@ -1,4 +1,5 @@
 import { TRANSACTION_TYPE, type TransactionType } from '@/db/schema'
+import { ACCOUNT_DR, AMOUNT, CARD_USED_AT, DR_BESIDE_AMOUNT, HAS_A_DEBIT, MASK } from './debit-wording'
 import { saysMoneyCameIn, saysOnlyPayeeGotIt } from './says-money-came-in'
 
 const RX_FAILURE = /\b(failed|declined|rejected|unsuccessful|could\s+not\s+be\s+processed)\b/i
@@ -9,23 +10,9 @@ const RX_FUTURE =
 // XX0001 will be credited" (#269). They drop a message only when it tells of no finished debit (RX_FINISHED_DEBIT), and
 // a message with them is never a completed spend: it waits for the user, as #207 has it for the next auto debit.
 const RX_LATER = /\b(will\s+be\s+credited|autopay|auto[-\s]?pay|standing\s+instruction|total\s+(?:amount\s+)?due)\b/i
-// A rupee amount: "Rs.151", "Rs:151.00", "INR.1,000.00", "₹ 90", "151 INR".
-const AMOUNT = String.raw`(?:(?:₹|\b(?:rs|inr))\s*[.:]?\s*\d[\d,]*(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)?\s*(?:inr|rs)\b)`
 // A finished debit of the user: "debited", "spent", "withdrawn" or "deducted" with its amount, not after "will be".
 // "Paid" is not enough: a bill reminder ends with "Ignore if paid".
 const FINISHED_VERB = String.raw`(?<!\b(?:will|shall|to)\s+be\s+(?:auto(?:matically)?[-\s]*)?)\b(?:debited|spent|withdrawn|deducted)\b`
-// A card's or an account's mask: "XX0000", "xxxxx0000", "X0000", "*0000", "0000".
-const MASK = String.raw`(?:no\.?\s*)?[x*]*\d{3,}`
-// No balance word shortly before: "Bal INR 8,018.54 Dr." or "outstanding Rs 2,50,000.00 Dr" is a balance of an
-// overdraft or a loan, and "Total Amount Due: Rs 5,000.00 Dr" a bill, not money out.
-const NO_BALANCE_BEFORE = String.raw`(?<!\b(?:bal(?:ance)?|outstanding|o\/s|due)\b[^.;]{0,25})`
-// "Rs.230.00 Dr. from A/C", "has been Dr with INR 12,345.00", "Dr INR 1,234.00 - AU A/c"
-const DR_BESIDE_AMOUNT = [
-  String.raw`${NO_BALANCE_BEFORE}${AMOUNT}\s*\bDr\b`,
-  String.raw`${NO_BALANCE_BEFORE}\bDr\b\.?\s*(?:(?:with|by|of|for)\s+)?${AMOUNT}`,
-]
-// "Card XX0000 used at NAME", "by Debit Card X0000 done at NAME"
-const CARD_USED_AT = String.raw`card\s+(?:ending\s+(?:in\s+)?)?${MASK}\s+(?:(?:has\s+been|was|is)\s+)?(?:used|done)\s+at\b`
 const RX_FINISHED_DEBIT = new RegExp(
   [
     String.raw`${FINISHED_VERB}\s*(?:(?:by|of|for|with)\b)?\s*[:\-]?\s*${AMOUNT}`,
@@ -49,22 +36,23 @@ const RX_AMOUNT_CUE =
   /(?:₹|rs\.?|inr)\s*\d|\b(?:rs|inr)\s*[.:]\s*\d|\b\d[\d,]*(?:\.\d{1,2})?\s*(?:inr|rs)\b|\b(?:debited|credited|paid|received|charged)\s+(?:by|of|for|with)?\s*(?:₹|rs\.?|inr)?\s*\d/i
 // A one-time password: a message with one tells of a payment being made, not of a finished one.
 const RX_OTP = /\b(?:otp|one[-\s]time\s+password)\b/i
-// Other wordings of money out (#269). They count only after the words for money in, and never beside an OTP: "You've received a reversal of
-// your transaction of Rs. 100.00 done at NAME" is money in. "Dr" only beside an amount or an account, never in a name
+// Other wordings of money out (#269), never beside an OTP. "Dr" only beside an amount or an account, never in a name
 // ("credited by Dr. NAME"); "used at" only after a card ("Your card can now be used at" is no payment).
 const RX_DEBIT_WORDING = new RegExp(
   [
     ...DR_BESIDE_AMOUNT,
-    // "Acct XXXX0000 Dr. INR 7.00"
-    String.raw`\b(?:a\/c|ac|acct|account)\.?\s*${MASK}\s+(?:(?:has|have)\s+been\s+|is\s+)?Dr\b`,
+    ACCOUNT_DR,
     CARD_USED_AT,
     // "Txn Rs.100.00 On HDFC Bank Card 0000 At NAME"
     String.raw`\btxn\s+(?:of\s+)?${AMOUNT}[\s\S]{0,60}?card\s+${MASK}\s+at\b`,
-    // "A/c XX0000 has a debit by transfer of Rs 500.00"
-    String.raw`\bhas\s+a\s+debit\b[\s\S]{0,40}?\b(?:of|for)\s+${AMOUNT}`,
+    HAS_A_DEBIT,
   ].join('|'),
   'i'
 )
+// Words that the money came back, which outweigh #269's wordings: "You've received a reversal of your transaction of
+// Rs. 100.00 done at NAME", "Refund of Rs.500 for Card XX0000 used at NAME". Not "credited" or "cashback" alone: a spend
+// in those wordings may say "Rs.5 cashback credited to your account" under it.
+const RX_CAME_BACK = /\b(?:revers(?:ed|al)|refund\w*|credited\s+back|deposited)\b/i
 
 /**
  * Cheap rule-based triage: does this SMS look like a completed transaction?
@@ -73,7 +61,9 @@ const RX_DEBIT_WORDING = new RegExp(
  * as one: only what else the message says. Nor do "will be credited", "autopay", "standing instruction" and "total
  * due" under a finished debit of the user (#269). Money that plainly came in to the user is money in, also when the
  * message says "debited" too ("credited back to A/c … for UPI txn debited"), and a message that tells only that the
- * payee got it is neither (says-money-came-in.ts, #271). Otherwise a money-out word first, then a money-in word.
+ * payee got it is neither (says-money-came-in.ts, #271). Otherwise a money-out word first; then #269's wordings of money
+ * out, unless the money came back ("reversal", "refund"): a word for money in alone, as "Rs.5 cashback credited", does
+ * not outweigh them; then a money-in word.
  * Deliberately permissive — a false positive becomes a pattern the user rejects once; a false negative is invisible.
  */
 export function isTransactionCandidate(smsBody: string): TransactionType | null {
@@ -88,9 +78,10 @@ export function isTransactionCandidate(smsBody: string): TransactionType | null 
   if (saysOnlyPayeeGotIt(body)) return null
   if (saysMoneyCameIn(body)) return TRANSACTION_TYPE.Credit
   if (RX_DEBIT_VERB.test(body)) return TRANSACTION_TYPE.Debit
+  const saysDebit = RX_DEBIT_WORDING.test(body) && !RX_OTP.test(body)
+  if (saysDebit && !RX_CAME_BACK.test(body)) return TRANSACTION_TYPE.Debit
   if (RX_CREDIT_VERB.test(body)) return TRANSACTION_TYPE.Credit
-  if (RX_DEBIT_WORDING.test(body) && !RX_OTP.test(body)) return TRANSACTION_TYPE.Debit
-  return null
+  return saysDebit ? TRANSACTION_TYPE.Debit : null
 }
 
 // What banks print under every message, about what could happen: "If not initiated by you, call …", "Bank never requests

@@ -82,6 +82,27 @@ describe('isTransactionCandidate', () => {
       expect(isTransactionCandidate(body)).toBe('credit')
     })
 
+    // From the review of #307: a spend in these wordings that also says "credited" stays a spend.
+    it.each([
+      'Rs.500 Dr. on card 1234 at AMAZON. Rs.5 cashback credited to your account',
+      'Card XX1234 used at DEMO MART for Rs.800. Reward of Rs.5 credited to your account',
+      'Card XX1234 used at DEMO MART for Rs.800. Rs.5 credited to your account as cashback',
+      // A transfer between two accounts of the user's leaves one of them, as "debited from A/c … to A/c" does.
+      'A/c XX1234 has a debit by transfer of Rs.300; credited to your A/c XX9999',
+      'A/c XX1234 Dr with Rs.500; credited to beneficiary A/c XX9999',
+      'Acct XX1234 Dr. INR 500.00 on 01/12/26; credited to your A/c XX9999',
+    ])('keeps %p as money out: "credited" alone does not outweigh it', (body) => {
+      expect(isTransactionCandidate(body)).toBe('debit')
+    })
+
+    it.each([
+      'Refund of Rs.500 for your Card XX1234 used at AMAZON has been credited to your card.',
+      'Your txn of Rs.500 on Card XX1234 used at AMAZON is reversed and credited to your card.',
+      'Rs.500 Dr. on card 1234 at AMAZON has been refunded to your account.',
+    ])('keeps %p as money in: the money came back', (body) => {
+      expect(isTransactionCandidate(body)).toBe('credit')
+    })
+
     it.each([
       'Acct XXXX1234 Cr. INR 500.00 on 01/12/26 from ASHA RAO; UPI: 400000000006; Bal INR 8,018.54 Dr.',
       'Loan A/c XX1234: outstanding Rs 2,50,000.00 Dr as on 01-12-26.',
@@ -172,6 +193,14 @@ describe('isTransactionCandidate', () => {
       'Your beneficiary DEMO PAYEE has received Rs. 12,345.00 transferred via NEFT UTR DEMO0000.',
     ])('is neither a spend nor money in when only the payee got it: %s', (body) => {
       expect(isTransactionCandidate(body)).toBeNull()
+      expect(isCompletedSpend(body)).toBe(false)
+    })
+
+    it.each([
+      'Sent by AMAZON: refund Rs.345 credited to your A/c XX1111 on 01-01-27.',
+      'Rs.345.00 paid to you by AMAZON, credited to your A/c XX1111.',
+    ])('is money in when the money was sent or paid to the user: %s', (body) => {
+      expect(isTransactionCandidate(body)).toBe('credit')
       expect(isCompletedSpend(body)).toBe(false)
     })
 
