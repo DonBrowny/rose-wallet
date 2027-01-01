@@ -1,7 +1,12 @@
 import { merchantAliases, merchants, transactions } from '@/db/schema'
-import { RECENT_LOOKED_AT, type MerchantCategorySetting, type PastExpense } from '@/utils/expense/sure-category'
+import {
+  RECENT_LOOKED_AT,
+  recentUntil,
+  type MerchantCategorySetting,
+  type PastExpense,
+} from '@/utils/expense/sure-category'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
-import { and, count, isNotNull, sql, sum } from 'drizzle-orm'
+import { and, count, isNotNull, isNull, lt, or, sql, sum } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { merchantCategorySetting } from './merchants-repository'
 import { countedExpenses } from './transactions-repository'
@@ -19,15 +24,15 @@ export interface MerchantOverview {
   total: number
   /** Each category its expenses have now, null for those with none. */
   categoryIds: (number | null)[]
-  /** Its newest expenses, RECENT_LOOKED_AT at most, whatever their age: enough for recentCategory. */
+  /** Its newest expenses up to today, RECENT_LOOKED_AT at most, however old: enough for recentCategory. */
   latest: PastExpense[]
 }
 
 /**
  * Every merchant that has a name, the one with the most expenses first, then by name. The shared "Unknown" of older
- * versions is not a merchant.
+ * versions is not a merchant. `now`: expenses dated after its day are not among the newest (recentUntil).
  */
-export async function fetchMerchantOverviews(db: AppDb): Promise<MerchantOverview[]> {
+export async function fetchMerchantOverviews(db: AppDb, now = new Date()): Promise<MerchantOverview[]> {
   const rows = await db.select().from(merchants)
   const aliases = await db.select().from(merchantAliases).orderBy(merchantAliases.aliasKey)
   const usage = await db
@@ -53,7 +58,14 @@ export async function fetchMerchantOverviews(db: AppDb): Promise<MerchantOvervie
       ),
     })
     .from(transactions)
-    .where(and(countedExpenses(), isNotNull(transactions.merchantId)))
+    .where(
+      and(
+        countedExpenses(),
+        isNotNull(transactions.merchantId),
+        // As recentCategory: one dated after today would push out a fifth that a scan counts.
+        or(isNull(transactions.occurredAt), lt(transactions.occurredAt, recentUntil(now)))
+      )
+    )
     .as('ranked')
   const latest = await db
     .select({

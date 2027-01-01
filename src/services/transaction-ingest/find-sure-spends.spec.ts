@@ -91,6 +91,16 @@ describe('the merchant page says what a scan files a new spend under (#284)', ()
     [`F F S, and F on day ${RECENT_DAYS}`, [F, F, S], [[F, RECENT_DAYS]], 'Food'],
     [`F F S, and F on day ${RECENT_DAYS + 1}`, [F, F, S], [[F, RECENT_DAYS + 1]], null],
     ['five under Other', [OTHER, OTHER, OTHER, OTHER, OTHER], [], null],
+    ['F F S F, and S dated 30 days ahead', [F, F, S, F], [[S, -30]], 'Food'],
+    [
+      'F F S F S, and S S dated ahead',
+      [F, F, S, F, S],
+      [
+        [S, -30],
+        [S, -60],
+      ],
+      'Food',
+    ],
   ]
 
   it.each(histories)('%s', async (_, recent, older, filed) => {

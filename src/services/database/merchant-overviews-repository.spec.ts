@@ -52,7 +52,7 @@ describe('fetchMerchantOverviews', () => {
     ])
   })
 
-  it('gives the five newest expenses of each merchant, by their date and then by id, without deleted ones', async () => {
+  it('gives the five newest expenses of each merchant up to today, by their date and then by id, without deleted ones', async () => {
     const day = (n: number) => new Date(2026, 11, n, 12)
     const swiggy = await addMerchant('Swiggy', [
       { occurredAt: day(1) },
@@ -63,10 +63,11 @@ describe('fetchMerchantOverviews', () => {
       { occurredAt: day(3) },
       { occurredAt: day(7) },
       { occurredAt: null },
+      { occurredAt: new Date(2027, 0, 10, 12) },
     ])
     await addMerchant('Zepto', [{ occurredAt: day(2) }])
 
-    const overviews = await fetchMerchantOverviews(db)
+    const overviews = await fetchMerchantOverviews(db, day(31))
     const latest = (id: number) => overviews.find((overview) => overview.id === id)?.latest
     expect(latest(swiggy)).toEqual([
       { id: 2, amount: 100, categoryId: 2, occurredAt: day(9) },
@@ -75,7 +76,7 @@ describe('fetchMerchantOverviews', () => {
       { id: 3, amount: 100, categoryId: 1, occurredAt: day(5) },
       { id: 6, amount: 100, categoryId: 1, occurredAt: day(3) },
     ])
-    expect(latest(swiggy + 1)).toEqual([{ id: 9, amount: 100, categoryId: 1, occurredAt: day(2) }])
+    expect(latest(swiggy + 1)).toEqual([{ id: 10, amount: 100, categoryId: 1, occurredAt: day(2) }])
   })
 
   it('counts no deleted expense, transfer or money in, and still lists the merchant', async () => {

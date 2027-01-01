@@ -77,14 +77,15 @@ export function anyAmountCategory({
 
 /**
  * The category of the newest of the merchant's last RECENT_LOOKED_AT expenses of the last RECENT_DAYS days, when at
- * least SURE_RECENT of those are in it. Other and no category are never learned, and count among them. The newest has
+ * least SURE_RECENT of those are in it. An expense dated after today is not among them. Other and no category are never learned, and count among them. The newest has
  * to be in it, so Rose asks again once the user has moved what it filed: older ones never outvote a correction, and
  * what Rose adds does not become its own proof. `past` can be in any order.
  */
 export function recentCategory(past: readonly PastExpense[], now: Date, otherCategoryId: number | null): number | null {
   const since = recentSince(now).getTime()
+  const until = recentUntil(now).getTime()
   const recent = past
-    .filter(({ occurredAt }) => occurredAt !== null && occurredAt.getTime() >= since)
+    .filter(({ occurredAt }) => occurredAt !== null && occurredAt.getTime() >= since && occurredAt.getTime() < until)
     .sort(newestFirst)
     .slice(0, RECENT_LOOKED_AT)
   if (recent.length < SURE_RECENT) return null
@@ -96,6 +97,14 @@ export function recentCategory(past: readonly PastExpense[], now: Date, otherCat
 /** The first moment that is recent: the start of the day RECENT_DAYS days before today, in the phone's time zone. */
 export function recentSince(now: Date): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() - RECENT_DAYS)
+}
+
+/**
+ * The first moment that is not recent: the start of tomorrow. An expense dated later (a statement's date read the wrong
+ * way round) is not of the last RECENT_DAYS days, and never outvotes the user's correction as the newest.
+ */
+export function recentUntil(now: Date): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
 }
 
 /** The newest first: by when it was spent, then by id. One with no date is the oldest. */

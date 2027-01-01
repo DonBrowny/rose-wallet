@@ -214,6 +214,22 @@ describe('the recent expenses of the merchant (#284)', () => {
     expect(recentSince(NOW)).toEqual(new Date(2027, 0, 1 - RECENT_DAYS))
   })
 
+  it('leaves out an expense dated after today, and counts one of later today', () => {
+    const inFuture = (days: number): PastExpense => ({
+      id: 99,
+      amount: 200,
+      categoryId: SHOPPING,
+      occurredAt: daysAgo(-days),
+    })
+    // F F S F, and a Shopping expense dated 30 days ahead: it is not the newest.
+    const past = [...pastOf([F(), F(), S(), F()]), inFuture(30)]
+    expect(sureOf(NEW, past)).toBe(FOOD)
+    // Tomorrow is not recent either; later today is.
+    expect(sureOf(NEW, [...pastOf([F(), F(), S(), F()]), inFuture(1)])).toBe(FOOD)
+    const laterToday = { ...inFuture(0), occurredAt: new Date(2027, 0, 1, 23, 59) }
+    expect(sureOf(NEW, [...pastOf([F(), F(), S(), F()]), laterToday])).toBeNull()
+  })
+
   it('looks at the fifth and not the sixth', () => {
     // F S S F S | F: the third Food is sixth.
     expect(sure(NEW, [F(), S(), S(), F(), S(), F()])).toBeNull()
