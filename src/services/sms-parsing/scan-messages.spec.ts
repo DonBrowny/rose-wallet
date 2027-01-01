@@ -247,6 +247,26 @@ describe('what a scan adds', () => {
     expect(await scan()).toEqual({ added: [[263, 'Shopping']], waiting: [] })
   })
 
+  it('learns from the recent expenses, and asks once the user has moved what it filed (#284)', async () => {
+    const swiggy = await addMerchant('Swiggy')
+    await past(swiggy, [
+      [120, FOOD],
+      [310, FOOD],
+      [95, FOOD],
+      [150, FOOD],
+      [210, FOOD],
+    ])
+    await past(swiggy, [[999, SHOPPING]], { occurredAt: new Date(NOW - 730 * DAY) })
+    arrive(card('263.00', 'SWIGGY'), 10)
+    expect(await scan()).toEqual({ added: [[263, 'Food']], waiting: [] })
+
+    const [added] = await local.db.select().from(transactions).where(eq(transactions.amount, 263))
+    await local.db.update(transactions).set({ categoryId: SHOPPING }).where(eq(transactions.id, added.id))
+    arrive(card('187.00', 'SWIGGY'), 5)
+    // Added is still what the scan before added, where the user moved it.
+    expect(await scan()).toEqual({ added: [[263, 'Shopping']], waiting: [187] })
+  })
+
   it('counts "Swiggy" and "SWIGGY" of an older version as one merchant, also to find them mixed', async () => {
     await past(await addMerchant('SWIGGY'), [
       [120, FOOD],
@@ -257,7 +277,8 @@ describe('what a scan adds', () => {
     arrive(card('263.00', 'SWIGGY'), 2)
     expect(await scan()).toMatchObject({ added: [[263, 'Food']] })
 
-    await past(namesake, [[60, BILLS]])
+    // The newest: one older expense elsewhere would not mix them (#284).
+    await past(namesake, [[60, BILLS]], { occurredAt: new Date(NOW - MINUTE) })
     arrive(card('264.00', 'SWIGGY'), 1)
     expect(await scan()).toMatchObject({ waiting: [264] })
   })
@@ -1059,13 +1080,17 @@ describe('the message of a payment Rose already has', () => {
     `Dear Customer, Rs.345.00 is credited back to A/c XX4321 for UPI txn debited on 18-08-26. UPI Ref ${REF}`,
     `Rs.345.00 transferred to your A/c XX1111 on 18-08-26 from DEMO USER. UPI Ref ${REF}`,
     `Received Rs.345.00 in your A/c XX1111 sent by DEMO USER on 18-08-26. UPI Ref ${REF}`,
-  ])('waits when it says that the money came back, or came in: %s', async (message) => {
+  ])('is no spend when it says that the money came back, or came in (#271): %s', async (message) => {
     await record()
     arrive(message, 2)
     const before = await ledger()
-    expect(await scan()).toEqual({ added: [], waiting: [345] })
+    expect(await scan()).toEqual({ added: [], waiting: [] })
     expect(await ledger()).toEqual(before)
     expect(await linked()).toEqual([])
+    // It stays stored as money in, for taking a refund off its spend (#288).
+    expect(await local.db.select({ matchStatus: smsMessages.matchStatus }).from(smsMessages)).toEqual([
+      { matchStatus: 'unmatched' },
+    ])
   })
 
   it('is linked when it says that the payee was credited', async () => {

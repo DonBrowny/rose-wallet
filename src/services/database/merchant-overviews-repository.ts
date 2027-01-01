@@ -1,7 +1,12 @@
 import { merchantAliases, merchants, transactions } from '@/db/schema'
-import type { MerchantCategorySetting } from '@/utils/expense/sure-category'
+import {
+  RECENT_LOOKED_AT,
+  recentUntil,
+  type MerchantCategorySetting,
+  type PastExpense,
+} from '@/utils/expense/sure-category'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
-import { and, count, isNotNull, sum } from 'drizzle-orm'
+import { and, count, isNotNull, isNull, lt, or, sql, sum } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { merchantCategorySetting } from './merchants-repository'
 import { countedExpenses } from './transactions-repository'
@@ -19,13 +24,15 @@ export interface MerchantOverview {
   total: number
   /** Each category its expenses have now, null for those with none. */
   categoryIds: (number | null)[]
+  /** Its newest expenses up to today, RECENT_LOOKED_AT at most, however old: enough for recentCategory. */
+  latest: PastExpense[]
 }
 
 /**
  * Every merchant that has a name, the one with the most expenses first, then by name. The shared "Unknown" of older
- * versions is not a merchant.
+ * versions is not a merchant. `now`: expenses dated after its day are not among the newest (recentUntil).
  */
-export async function fetchMerchantOverviews(db: AppDb): Promise<MerchantOverview[]> {
+export async function fetchMerchantOverviews(db: AppDb, now = new Date()): Promise<MerchantOverview[]> {
   const rows = await db.select().from(merchants)
   const aliases = await db.select().from(merchantAliases).orderBy(merchantAliases.aliasKey)
   const usage = await db
@@ -39,6 +46,38 @@ export async function fetchMerchantOverviews(db: AppDb): Promise<MerchantOvervie
     .where(and(countedExpenses(), isNotNull(transactions.merchantId)))
     .groupBy(transactions.merchantId, transactions.categoryId)
     .orderBy(transactions.categoryId)
+  const ranked = db
+    .select({
+      merchantId: transactions.merchantId,
+      id: transactions.id,
+      amount: transactions.amount,
+      categoryId: transactions.categoryId,
+      occurredAt: transactions.occurredAt,
+      rank: sql<number>`row_number() over (partition by ${transactions.merchantId} order by ${transactions.occurredAt} desc, ${transactions.id} desc)`.as(
+        'rank'
+      ),
+    })
+    .from(transactions)
+    .where(
+      and(
+        countedExpenses(),
+        isNotNull(transactions.merchantId),
+        // As recentCategory: one dated after today would push out a fifth that a scan counts.
+        or(isNull(transactions.occurredAt), lt(transactions.occurredAt, recentUntil(now)))
+      )
+    )
+    .as('ranked')
+  const latest = await db
+    .select({
+      merchantId: ranked.merchantId,
+      id: ranked.id,
+      amount: ranked.amount,
+      categoryId: ranked.categoryId,
+      occurredAt: ranked.occurredAt,
+    })
+    .from(ranked)
+    .where(sql`${ranked.rank} <= ${RECENT_LOOKED_AT}`)
+    .orderBy(ranked.merchantId, sql`${ranked.rank}`)
 
   const overviews = new Map<number, MerchantOverview & { ownKey: string }>()
   for (const merchant of rows) {
@@ -53,6 +92,7 @@ export async function fetchMerchantOverviews(db: AppDb): Promise<MerchantOvervie
       count: 0,
       total: 0,
       categoryIds: [],
+      latest: [],
     })
   }
   for (const { merchantId, aliasKey } of aliases) {
@@ -66,6 +106,7 @@ export async function fetchMerchantOverviews(db: AppDb): Promise<MerchantOvervie
     overview.total += Number(row.total ?? 0)
     overview.categoryIds.push(row.categoryId)
   }
+  for (const { merchantId, ...expense } of latest) overviews.get(merchantId as number)?.latest.push(expense)
 
   return [...overviews.values()]
     .map(({ ownKey: _, total, ...overview }) => ({ ...overview, total: Math.round(total * 100) / 100 }))

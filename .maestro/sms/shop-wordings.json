@@ -1,0 +1,18 @@
+[
+  {
+    "sender": "VM-ICICIT-T",
+    "body": "INR 1,234.00 spent using ICICI Bank Card XX0000 on 01-Dec-26 on DEMO BAKERY. Avl Limit: INR 88,888.00. If not you, call 5676700/SMS BLOCK 0000 to 5676700."
+  },
+  {
+    "sender": "AD-ICICIT-S",
+    "body": "ICICI Bank Acct XX000 debited for Rs 214.00 on 01-Dec-26; DR. LOTUS CLINIC credited. UPI:000000000001. Call 5676700 for dispute. SMS BLOCK 000 to 5676700."
+  },
+  {
+    "sender": "AD-AXISBK-S",
+    "body": "INR 726.00 debited A/c no. XX0000 01-12-26, 10:19:49 UPI/P2M/000000000002/MOONLIGHT CAFE Not you? SMS BLOCKUPI Cust ID to 5676700 Axis Bank"
+  },
+  {
+    "sender": "AD-HDFCBK-S",
+    "body": "UPDATE: INR 3,456.00 debited from HDFC Bank XX0000 on 01-DEC-26. Info: CEDAR STORES. Avl bal:INR 9,999.00"
+  }
+]
