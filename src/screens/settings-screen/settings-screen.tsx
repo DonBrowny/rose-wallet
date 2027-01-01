@@ -24,6 +24,9 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Linking } from 'react-native'
 
+/** How long Reset app waits for the reminders to be cleared before it starts the app again. */
+const CLEAR_WAITS_FOR = 2000
+
 export function SettingsScreen() {
   const router = useRouter()
   const now = useToday()
@@ -67,8 +70,12 @@ export function SettingsScreen() {
       showToast({ message: 'Couldn’t reset the app. Try again.', tone: 'warning' })
       return
     }
-    // Reminders were forgotten with the rest of the settings: none that was planned may come.
-    await clearReminders().catch((error) => console.warn('Scan reminders were not cleared', error))
+    // Reminders were forgotten with the rest of the settings: none that was planned may come. A native call that never
+    // ends must not keep the app from starting again, so it waits a short time at most.
+    await Promise.race([
+      clearReminders().catch((error) => console.warn('Scan reminders were not cleared', error)),
+      new Promise((resolve) => setTimeout(resolve, CLEAR_WAITS_FOR)),
+    ])
     // A fresh start: with no data, the app opens on onboarding.
     reloadAppAsync('Reset app data')
   }
