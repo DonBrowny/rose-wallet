@@ -116,6 +116,9 @@ const config: ExpoConfig = {
     typedRoutes: true,
   },
   extra: {
+    // Whether Settings has Scan reminders: SCAN_REMINDERS_ON in src/utils/reminder/scan-reminders-on.ts. Until #295 no
+    // store build does.
+    scanReminders: !isStoreBuild(process.env.EAS_BUILD_PROFILE),
     router: {},
     eas: {
       projectId: 'c2824237-9f61-452b-b61b-243e51fdbd3d',
