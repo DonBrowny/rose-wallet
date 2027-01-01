@@ -11,6 +11,7 @@ import { lateScan } from './late-scan'
 import { legacyCategories } from './legacy-categories'
 import { manyCategories } from './many-categories'
 import { merchantBesideDate } from './merchant-beside-date'
+import { oldDrafts } from './old-drafts'
 import { merchants } from './merchants'
 import { messageFormats } from './message-formats'
 import { moneyInFormats } from './money-in-formats'
@@ -48,6 +49,7 @@ export const SEEDS: readonly Seed[] = [
   sureSpends,
   recentCategory,
   merchantBesideDate,
+  oldDrafts,
   alikeFormats,
   ignoredFormat,
   merchants,

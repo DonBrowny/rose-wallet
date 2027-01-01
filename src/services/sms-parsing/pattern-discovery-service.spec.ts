@@ -1,7 +1,16 @@
-import { getPatterns, insertNewPatterns, insertPatternSmsLinks } from '@/services/database/patterns-repository'
-import { getUnlinkedSms } from '@/services/database/sms-messages-repository'
+import {
+  getDraftsWithoutMerchantPlace,
+  getPatternStatusById,
+  getPatterns,
+  insertNewPatterns,
+  insertPatternSmsLinks,
+  updateDraftTemplate,
+} from '@/services/database/patterns-repository'
+import { getSmsOfPattern, getUnlinkedSms } from '@/services/database/sms-messages-repository'
 import type { DistinctPattern } from '@/types/sms/transaction'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { murmurHash32 } from '@/utils/hash/murmur32'
+import { storage } from '@/utils/mmkv/storage'
 import { setPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { toMatchCandidates, triageSms, type TriagePattern } from '@/utils/pattern/triage-sms'
@@ -13,9 +22,15 @@ jest.mock('@/services/database/patterns-repository', () => ({
   getPatterns: jest.fn(async () => ({ active: [], rejected: [] })),
   insertNewPatterns: jest.fn(),
   insertPatternSmsLinks: jest.fn(),
+  getDraftsWithoutMerchantPlace: jest.fn(async () => []),
+  getPatternStatusById: jest.fn(async () => 'needs-review'),
+  updateDraftTemplate: jest.fn(),
 }))
 
-jest.mock('@/services/database/sms-messages-repository', () => ({ getUnlinkedSms: jest.fn() }))
+jest.mock('@/services/database/sms-messages-repository', () => ({
+  getUnlinkedSms: jest.fn(),
+  getSmsOfPattern: jest.fn(),
+}))
 
 jest.mock('@/utils/mmkv/pattern-samples', () => ({
   setPatternSamplesByName: jest.fn(),
@@ -128,6 +143,120 @@ describe('PatternDiscoveryService', () => {
 
     await PatternDiscoveryService.scan()
     expect(mockSetSamples.mock.calls[0][1]).toHaveLength(3)
+  })
+
+  describe('a stored draft without a place for the merchant (#277)', () => {
+    const towards = (amount: string, name: string) =>
+      `Rs.${amount} debited from A/c XX1234 on 15-08-26 towards ${name}. Avl Bal Rs.9,750.00 -DEMO BANK`
+    const OLD = 'Rs.<AMT> debited from A/c XX1234 on 15-08-26 towards DEMO CAFE. Avl Bal Rs.9,750.00 -DEMO BANK'
+    const stored = (bodies: string[]) =>
+      bodies.map((body, at) => ({
+        id: 100 + at,
+        sender: 'AD-HDFCBK-S',
+        body,
+        date: 1_000 + at,
+        matchStatus: 'unmatched' as const,
+        takenBack: false,
+      }))
+
+    beforeEach(() => {
+      storage.remove(MMKV_KEYS.PATTERNS.REDRAFT_TRIED)
+      jest.mocked(getPatternStatusById).mockResolvedValue('needs-review')
+      mockCandidates([])
+      jest
+        .mocked(getDraftsWithoutMerchantPlace)
+        .mockResolvedValue([{ id: 7, name: 'draft-7', type: 'debit', extractionPattern: OLD, links: 2 }])
+    })
+
+    it('gets one at the next scan: its samples first, then its template', async () => {
+      storage.set(MMKV_KEYS.PATTERNS.LINK_RULES, 1)
+      jest
+        .mocked(getSmsOfPattern)
+        .mockResolvedValue(stored([towards('250.00', 'DEMO CAFE'), towards('99.00', 'KAVERI')]))
+
+      await PatternDiscoveryService.scan()
+
+      expect(getSmsOfPattern).toHaveBeenCalledWith(7)
+      expect(mockSetSamples).toHaveBeenCalledWith(
+        'draft-7',
+        expect.arrayContaining([
+          expect.objectContaining({ smsId: 100, amount: 250, merchantRaw: 'DEMO CAFE' }),
+          expect.objectContaining({ smsId: 101, amount: 99, merchantRaw: 'KAVERI' }),
+        ])
+      )
+      expect(updateDraftTemplate).toHaveBeenCalledWith(7, OLD.replace('DEMO CAFE', '<MERCHANT>'))
+      // format-links checks the links of its messages again at the next start.
+      expect(storage.getNumber(MMKV_KEYS.PATTERNS.LINK_RULES)).toBeUndefined()
+      expect(mockSetSamples.mock.invocationCallOrder[0]).toBeLessThan(
+        jest.mocked(updateDraftTemplate).mock.invocationCallOrder[0]
+      )
+    })
+
+    it('stays as it is when its messages give no place', async () => {
+      storage.set(MMKV_KEYS.PATTERNS.LINK_RULES, 1)
+      jest.mocked(getSmsOfPattern).mockResolvedValue(stored([towards('250.00', 'DEMO CAFE')]))
+
+      await PatternDiscoveryService.scan()
+
+      expect(mockSetSamples).not.toHaveBeenCalled()
+      expect(updateDraftTemplate).not.toHaveBeenCalled()
+      expect(storage.getNumber(MMKV_KEYS.PATTERNS.LINK_RULES)).toBe(1)
+    })
+
+    it('leaves the samples the user tagged when they approved or ignored it while the scan read its messages', async () => {
+      jest
+        .mocked(getSmsOfPattern)
+        .mockResolvedValue(stored([towards('250.00', 'DEMO CAFE'), towards('99.00', 'KAVERI')]))
+      jest.mocked(getPatternStatusById).mockResolvedValue('approved')
+
+      await PatternDiscoveryService.scan()
+
+      expect(mockSetSamples).not.toHaveBeenCalled()
+      expect(updateDraftTemplate).not.toHaveBeenCalled()
+    })
+
+    it('is drafted again only when messages were linked to it since the last try', async () => {
+      jest.mocked(getSmsOfPattern).mockResolvedValue(stored([towards('250.00', 'DEMO CAFE')]))
+      await PatternDiscoveryService.scan()
+      await PatternDiscoveryService.scan()
+      expect(getSmsOfPattern).toHaveBeenCalledTimes(1)
+
+      jest
+        .mocked(getDraftsWithoutMerchantPlace)
+        .mockResolvedValue([{ id: 7, name: 'draft-7', type: 'debit', extractionPattern: OLD, links: 3 }])
+      await PatternDiscoveryService.scan()
+      expect(getSmsOfPattern).toHaveBeenCalledTimes(2)
+    })
+
+    it('leaves a draft that fails as it is, and drafts the others and the new messages', async () => {
+      jest.mocked(getDraftsWithoutMerchantPlace).mockResolvedValue([
+        { id: 6, name: 'draft-6', type: 'debit', extractionPattern: OLD, links: 2 },
+        { id: 7, name: 'draft-7', type: 'debit', extractionPattern: OLD, links: 2 },
+      ])
+      jest
+        .mocked(getSmsOfPattern)
+        .mockRejectedValueOnce(new Error('cannot read'))
+        .mockResolvedValueOnce(stored([towards('250.00', 'DEMO CAFE'), towards('99.00', 'KAVERI')]))
+      jest.spyOn(console, 'warn').mockImplementation(() => {})
+
+      await expect(PatternDiscoveryService.scan()).resolves.toEqual({ formatsFound: 0 })
+
+      expect(updateDraftTemplate).toHaveBeenCalledTimes(1)
+      expect(updateDraftTemplate).toHaveBeenCalledWith(7, expect.stringContaining('<MERCHANT>'))
+    })
+
+    it('is drafted from its messages of its own direction only, and none the user skipped', async () => {
+      const [spend, other, skipped] = stored([
+        towards('250.00', 'DEMO CAFE'),
+        towards('99.00', 'KAVERI').replace('debited from', 'credited to'),
+        towards('10.00', 'ZED MART'),
+      ])
+      jest.mocked(getSmsOfPattern).mockResolvedValue([spend, other, { ...skipped, matchStatus: 'skipped' as const }])
+
+      await PatternDiscoveryService.scan()
+
+      expect(updateDraftTemplate).not.toHaveBeenCalled()
+    })
   })
 
   describe('linking a stored message to its format (#276)', () => {

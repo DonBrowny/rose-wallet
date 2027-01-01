@@ -8,7 +8,7 @@ import {
 } from '@/db/schema'
 import { encryptText, tryDecryptText } from '@/utils/crypto/secure-text'
 import { murmurHash32 } from '@/utils/hash/murmur32'
-import { and, eq, getTableColumns, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm'
+import { and, asc, eq, getTableColumns, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm'
 import type { AppDb } from './app-db'
 import { getDrizzleDb } from './db'
 
@@ -127,6 +127,19 @@ export async function getUnlinkedSms(): Promise<QueuedSms[]> {
       .from(smsMessages)
       .leftJoin(patternSmsGroup, eq(patternSmsGroup.smsId, smsMessages.id))
       .where(isNull(patternSmsGroup.id))
+  )
+}
+
+/** The stored SMS linked to a pattern, oldest stored first, decrypted. */
+export async function getSmsOfPattern(patternId: number): Promise<QueuedSms[]> {
+  const db = getDrizzleDb()
+  return decryptRows(
+    await db
+      .select(getTableColumns(smsMessages))
+      .from(smsMessages)
+      .innerJoin(patternSmsGroup, eq(patternSmsGroup.smsId, smsMessages.id))
+      .where(eq(patternSmsGroup.patternId, patternId))
+      .orderBy(asc(smsMessages.id))
   )
 }
 

@@ -69,6 +69,8 @@ export const MMKV_KEYS = {
     LINK_RULES: 'patterns.link_rules',
     /** The formats the held-back messages were last checked against (releaseHeldBack, #279): a hash. */
     HELD_BACK_CHECKED: 'patterns.held_back_checked',
+    /** By draft name: how many messages a draft without a place for the merchant had when it was last drafted again (#277). */
+    REDRAFT_TRIED: 'patterns.redraft_tried',
     // V2: samples stored as ReviewTxn (flat sms fields); V1 held the legacy Transaction shape.
     DISCOVERY_SAMPLES_V2: 'patterns.discovery_samples_v2',
   },

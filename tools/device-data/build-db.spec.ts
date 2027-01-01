@@ -20,9 +20,10 @@ import { paceState } from '@/theme/pace'
 import { monthDays } from '@/utils/date/month-days'
 import { summarizeMonth } from '@/utils/expense/summarize-month'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
-import { toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
 import { matchPattern } from '@/utils/pattern/match-pattern'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
+import { findFormat, formatQueryOf, toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
+import { redraftPattern } from '@/services/sms-parsing/draft-patterns'
 import { drizzle } from 'drizzle-orm/expo-sqlite/driver'
 import * as fs from 'fs'
 import { DatabaseSync } from 'node:sqlite'
@@ -45,6 +46,7 @@ import { standard } from './seeds/standard'
 import { recentCategory } from './seeds/recent-category'
 import { sureSpends } from './seeds/sure-spends'
 import { merchantBesideDate } from './seeds/merchant-beside-date'
+import { oldDrafts } from './seeds/old-drafts'
 import { alikeFormats } from './seeds/alike-formats'
 import { ignoredFormat } from './seeds/ignored-format'
 
@@ -325,6 +327,32 @@ describe('merchant-beside-date seed, read by the app', () => {
       null,
       { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
     ])
+  })
+})
+
+describe('old-drafts seed, read by the app', () => {
+  it('links each message to the format of its wording, and the draft is drafted again with a place (#277)', async () => {
+    const now = MID_MONTH
+    asAppDb(build(oldDrafts, now))
+    const file = path.join(__dirname, '../../.maestro/sms/old-drafts.json')
+    const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+    const { active, rejected } = await getPatterns()
+    const context = { activeCandidates: toMatchCandidates(active), rejectedCandidates: toMatchCandidates(rejected) }
+    const linked = messages.map(({ body }) => {
+      const match = findFormat(formatQueryOf(body), context)
+      return match?.value.id
+    })
+
+    expect(linked).toEqual([1, 1, 2, 2, 3, 3])
+    const draft = redraftPattern(
+      messages.slice(0, 2).map(({ sender, body }, index) => ({
+        sms: { id: String(index + 1), body, address: sender, date: now.getTime() + index, read: true, type: 1 },
+        normalized: normalizeSMSTemplate(body),
+        type: 'debit' as const,
+      }))
+    )
+    expect(draft?.template).toContain('towards <MERCHANT>.')
+    expect(draft?.transactions.map(({ merchantRaw }) => merchantRaw)).toEqual(['DEMO CAFE', 'KAVERI STORES'])
   })
 })
 
