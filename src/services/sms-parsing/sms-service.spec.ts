@@ -77,6 +77,33 @@ describe('SMSService', () => {
       expect(res.sms.map((s) => s.id)).toEqual(['1', '3'])
     })
 
+    // #280
+    it('passes the new sender shapes of a mixed inbox, and drops promotions, numbers and contacts', async () => {
+      permissionSvc.checkPermission.mockResolvedValueOnce({ granted: true, canAskAgain: true, message: '' })
+      const senders = [
+        'VM-HDFC-S',
+        'JD-ICICIBANK-T',
+        'AD-HDFCBK',
+        'AD-HDFCBK-P',
+        'AD-ICICIB-G',
+        'AD-600000',
+        'HDFCBK',
+        '+919876543210',
+        '56767',
+        'Mom',
+        'AD-SBIUPI-S',
+      ]
+      readerSvc.readSMS.mockResolvedValueOnce({
+        success: true,
+        totalCount: senders.length,
+        messages: senders.map((address, at) => ({ id: address, body: 'sms', address, date: at, read: true, type: 1 })),
+      })
+
+      const res = await SMSService.getTransactionalSMS({ startTimestamp: 1, endTimestamp: 2 })
+      expect(res.sms.map((s) => s.address)).toEqual(['VM-HDFC-S', 'JD-ICICIBANK-T', 'AD-HDFCBK', 'AD-SBIUPI-S'])
+      expect(res.filteredSMSCount).toBe(4)
+    })
+
     it('handles unexpected errors', async () => {
       permissionSvc.checkPermission.mockImplementationOnce(() => {
         throw new Error('boom')

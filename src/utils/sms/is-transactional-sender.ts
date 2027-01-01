@@ -1,24 +1,32 @@
 /**
- * Sender ID format for transactional messages in India:
+ * Sender IDs of business messages in India (the DLT header), as Android stores them:
  *
- * Format: XX-XXXXXX-X
- * - 2 alpha chars: Telecom circle code (e.g., AD, BZ, etc.)
- * - Hyphen separator
- * - 6 alphanumeric chars: Entity identifier
- * - Hyphen separator
- * - 1 char suffix: T (Transactional), S (Service), P (Promotional), G (Government)
+ *   AD-HDFCBK-S
+ *   │  │      └ suffix: T (transactional) or S (service). P (promotional) and G (government) are dropped.
+ *   │  └ header: the entity's code, 3 to 9 letters and digits (#280)
+ *   └ two letters: the operator and circle
  *
- * Example: AD-ICICIT-S
+ * A sender without the suffix (`AD-HDFCBK`, as senders were before mid-2025, or on a phone or network that leaves it
+ * out) passes when its code has a letter in it, so `AD-600000` does not. A phone number, a short code of digits, a
+ * contact's name, a bare header (`HDFCBK`) and a header without the two letters (`HDFCBK-T`) never pass.
  *
- * This is a cheap pre-filter. We accept T and S suffixes; pattern matching and
- * the rule-based candidate filter decide if a message is an actual transaction.
+ * This is a cheap pre-filter. Message formats and the rule-based candidate filter decide whether a message that
+ * passes is a transaction.
  */
 
-const SENDER_FORMAT_REGEX = /^[A-Z]{2}-[A-Z0-9]{6}-[TS]$/i
+const CODE = '[A-Z0-9]{3,9}'
+const WITH_SUFFIX = new RegExp(`^[A-Z]{2}-${CODE}-[TS]$`, 'i')
+const WITHOUT_SUFFIX = new RegExp(`^[A-Z]{2}-(?=[A-Z0-9]*[A-Z])${CODE}$`, 'i')
 
 export function isTransactionalSender(sender: string): boolean {
   const trimmed = String(sender ?? '').trim()
   if (!trimmed) return false
 
-  return SENDER_FORMAT_REGEX.test(trimmed)
+  return WITH_SUFFIX.test(trimmed) || WITHOUT_SUFFIX.test(trimmed)
+}
+
+/** A sender the filter passes that has no -T or -S suffix (`AD-HDFCBK`). */
+export function isSenderWithoutSuffix(sender: string): boolean {
+  const trimmed = String(sender ?? '').trim()
+  return WITHOUT_SUFFIX.test(trimmed)
 }
