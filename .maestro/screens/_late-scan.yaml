@@ -1,0 +1,19 @@
+# The late scan of the flows scan-result-reminders*: on the seed `late-scan` Home says that the last scan was 12 days
+# ago, and its Scan SMS scans. The messages of .maestro/sms/sure-spends.json are in the inbox, so the scan adds some by
+# itself. Ends on its result.
+appId: com.rosewallet.app
+name: A late scan that adds
+---
+- runFlow: ../common/open-home.yaml
+- tapOn:
+    id: 'home-scan-due-scan'
+- extendedWaitUntil:
+    visible: 'Review detected spends'
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: 'scan-result-title'
+    timeout: 60000
+- assertVisible:
+    id: 'scan-result-title'
+    text: 'Added .*'

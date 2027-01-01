@@ -1,4 +1,5 @@
 import { getDrizzleDb } from '@/services/database/db'
+import { planScanReminders } from '@/services/reminders/plan-scan-reminders'
 import { fetchScanAdditions, fetchScanLinks } from '@/services/database/transactions-repository'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
@@ -60,14 +61,27 @@ function getOneMonthAgoTimestamp(): number {
 /** Stores the messages that arrived since the last scan. */
 async function readNewMessages(): Promise<void> {
   const endTimestamp = Date.now()
-  const startTimestamp =
-    nextReadStart(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT), endTimestamp) ?? getOneMonthAgoTimestamp()
+  const lastRead = storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)
+  const startTimestamp = nextReadStart(lastRead, endTimestamp) ?? getOneMonthAgoTimestamp()
   await SmsSyncService.syncWithQueue({ startTimestamp, endTimestamp })
+  // How late this scan is, for the line on its result. A scan cut short goes on as the one that started first. One cut
+  // short here, before addSureSpends() writes UNFINISHED_SCAN_AT, is a new scan the next time, and takes the read just
+  // written as the one before it: its result has no line. Rare, and it only leaves a line out.
+  if (storage.getNumber(MMKV_KEYS.SMS.UNFINISHED_SCAN_AT) === undefined) {
+    setOrRemove(MMKV_KEYS.SMS.READ_BEFORE_SCAN_AT, lastRead)
+  }
   // Everything Android has stored up to here is in the queue now, reviewed or not.
   storage.set(MMKV_KEYS.SMS.LAST_READ_AT, endTimestamp)
   // Home's "Last scan was …" counts its Not nows from the last scan (useScanDue).
   storage.remove(MMKV_KEYS.SMS.SCAN_DUE_DISMISSED_AT)
   storage.remove(MMKV_KEYS.SMS.SCAN_DUE_DISMISS_COUNT)
+  // The scan answers a reminder in the shade, and the next ones count from it.
+  planScanReminders({ clearShade: true }).catch((error) => console.warn('Scan reminders were not planned', error))
+}
+
+function setOrRemove(key: string, value: number | undefined): void {
+  if (value === undefined) storage.remove(key)
+  else storage.set(key, value)
 }
 
 /**
@@ -89,7 +103,10 @@ async function addSureSpends(): Promise<boolean> {
 
   // What was done before the scan was cut short is news too.
   const hasResult = toAdd.length > 0 || known.length > 0 || (unfinished !== undefined && (await hasResultOf(scanAt)))
-  if (hasResult) storage.set(MMKV_KEYS.SMS.LAST_ADDING_SCAN_AT, scanAt.getTime())
+  if (hasResult) {
+    storage.set(MMKV_KEYS.SMS.LAST_ADDING_SCAN_AT, scanAt.getTime())
+    setOrRemove(MMKV_KEYS.SMS.LAST_ADDING_SCAN_READ_BEFORE, storage.getNumber(MMKV_KEYS.SMS.READ_BEFORE_SCAN_AT))
+  }
   storage.set(MMKV_KEYS.SMS.UNFINISHED_SCAN_AT, scanAt.getTime())
   await addSpends(toAdd, { at: scanAt, known })
   storage.remove(MMKV_KEYS.SMS.UNFINISHED_SCAN_AT)

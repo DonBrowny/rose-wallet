@@ -23,6 +23,13 @@ export const MMKV_KEYS = {
      * ms: what both are found by.
      */
     LAST_ADDING_SCAN_AT: 'sms.last_adding_scan_at',
+    /**
+     * LAST_READ_AT as it was before the scan that runs or ran last, in ms; not set before a first scan. A scan cut short
+     * keeps the one of its first start.
+     */
+    READ_BEFORE_SCAN_AT: 'sms.read_before_scan_at',
+    /** READ_BEFORE_SCAN_AT of the scan of LAST_ADDING_SCAN_AT: how late that scan was (#294, the line on its result). */
+    LAST_ADDING_SCAN_READ_BEFORE: 'sms.last_adding_scan_read_before',
     BANNER_DISMISSED_AT: 'sms.banner_dismissed_at',
     BANNER_DISMISS_COUNT: 'sms.banner_dismiss_count',
     /** When Home's "Last scan was 5 days ago" was last put off with Not now, in ms. A scan clears it. */
@@ -47,6 +54,13 @@ export const MMKV_KEYS = {
     RHYTHM: 'reminders.rhythm',
     /** The time of day, in minutes after midnight (21 × 60 for 9:00 PM, when not set). */
     TIME: 'reminders.time',
+    /** Whether Scan reminders were ever turned on (a boolean): the result of a late scan then says nothing of them. */
+    EVER_ON: 'reminders.ever_on',
+    /**
+     * The scans whose result said that reminders exist, by the start of each (LAST_ADDING_SCAN_AT), as JSON: three at
+     * most.
+     */
+    OFFERED_FOR: 'reminders.offered_for',
   },
   PATTERNS: {
     /** Up to when messages were read for message formats, in ms. */

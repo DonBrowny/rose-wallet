@@ -44,6 +44,8 @@ export function useScanReminders(now: Date, smsAccess: boolean | undefined) {
     }
   }, [now])
 
+  // Settings stays open under Scan reminders, so two of these see each change: planScanReminders() sends the same plan
+  // once.
   useEffect(() => {
     if (!SCAN_REMINDERS_ON || notify === undefined || smsAccess === undefined) return
     planScanReminders().catch((error) => console.warn('Scan reminders were not planned', error))
@@ -57,11 +59,14 @@ export function useScanReminders(now: Date, smsAccess: boolean | undefined) {
     if (isTurningOn.current) return null
     isTurningOn.current = true
     try {
-      const before = await notificationState()
-      const after = before === 'ask' ? await askToNotify() : before
+      // A state that can't be read is blocked, as on focus: the switch turns on, and the notice says why nothing comes.
+      const before = await notificationState().catch(() => 'blocked' as const)
+      const after = before === 'ask' ? await askToNotify().catch(() => 'blocked' as const) : before
       setNotify(after)
       if (before === 'ask' && after !== 'allowed') return 'not-allowed'
       setOn(true)
+      // The result of a late scan no longer says that reminders exist (#294).
+      storage.set(MMKV_KEYS.REMINDERS.EVER_ON, true)
       return 'on'
     } finally {
       isTurningOn.current = false

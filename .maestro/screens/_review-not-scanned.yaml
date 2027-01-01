@@ -1,0 +1,11 @@
+# The review opened without a scan: "Scan your messages", and no spend of the inbox's messages.
+appId: com.rosewallet.app
+name: The review, with nothing read
+---
+- extendedWaitUntil:
+    visible:
+      id: 'review-not-scanned'
+    timeout: 30000
+- assertNotVisible: 'HAPPY TAILS'
+- assertNotVisible:
+    id: 'review-card'

@@ -6,6 +6,7 @@ import { empty } from './empty'
 import { freshInstall } from './fresh-install'
 import { gettingStarted } from './getting-started'
 import { knownPayment } from './known-payment'
+import { lateScan } from './late-scan'
 import { legacyCategories } from './legacy-categories'
 import { manyCategories } from './many-categories'
 import { merchantBesideDate } from './merchant-beside-date'
@@ -56,6 +57,7 @@ export const SEEDS: readonly Seed[] = [
   manyReceipts,
   scanDue,
   scanDueSmsOff,
+  lateScan,
 ]
 
 export function findSeed(name: string): Seed {
