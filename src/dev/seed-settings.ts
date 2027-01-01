@@ -1,7 +1,6 @@
 // Dev only: the saved settings a device-test seed needs (tools/device-data), from the link
-// rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&budget=60000&theme=light. Metro
-// hides
-// src/dev and src/app/dev from a release build (metro.config.js), so none of this ships. Never import it from app
+// rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&lastScan=0&smsBanner=0&budget=60000&theme=light.
+// Metro hides src/dev and src/app/dev from a release build (metro.config.js), so none of this ships. Never import it from app
 // code.
 import { themeNames } from '@/theme/themes'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
@@ -14,6 +13,14 @@ export interface SeedSettingsParams {
   formatsScanned?: string
   /** 0: no share before this one waits for an answer (untouched-sheet). */
   shared?: string
+  /**
+   * When the last scan that read the inbox was, in whole days before now, as scanMessages() leaves it: `SMS.LAST_READ_AT`
+   * (Home's "Last scan was 5 days ago"). `none`: no scan yet. Either way the Not nows of that banner are forgotten, as a
+   * scan forgets them.
+   */
+  lastScan?: string
+  /** 0: forget the Not nows of Home's SMS access banner, which an earlier flow may have tapped. */
+  smsBanner?: string
   budget?: string
   theme?: string
 }
@@ -29,15 +36,16 @@ function flag(name: string, value: string): boolean {
   throw new Error(`${name} must be 1 or 0, not "${value}".`)
 }
 
-/** The writes a link asks for. Only these keys; a parameter left out is left alone. Throws on a bad value. */
-export function seedSettingsWrites({
-  onboarding,
-  gettingStarted,
-  formatsScanned,
-  shared,
-  budget,
-  theme,
-}: SeedSettingsParams): SettingWrite[] {
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * The writes a link asks for. Only these keys; a parameter left out is left alone. Throws on a bad value. `now` is the
+ * moment a last scan of some days ago counts from.
+ */
+export function seedSettingsWrites(
+  { onboarding, gettingStarted, formatsScanned, shared, lastScan, smsBanner, budget, theme }: SeedSettingsParams,
+  now = Date.now()
+): SettingWrite[] {
   const writes: SettingWrite[] = []
   if (onboarding !== undefined) {
     writes.push({ key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: flag('onboarding', onboarding) })
@@ -55,6 +63,22 @@ export function seedSettingsWrites({
   if (shared !== undefined) {
     if (shared !== '0') throw new Error(`shared must be 0, not "${shared}".`)
     writes.push({ key: MMKV_KEYS.SHARE.UNANSWERED_AT, remove: true })
+  }
+  if (lastScan === 'none') {
+    writes.push({ key: MMKV_KEYS.SMS.LAST_READ_AT, remove: true })
+  } else if (lastScan !== undefined) {
+    if (!/^\d+$/.test(lastScan))
+      throw new Error(`lastScan must be whole days (0 or more) or "none", not "${lastScan}".`)
+    writes.push({ key: MMKV_KEYS.SMS.LAST_READ_AT, value: now - Number(lastScan) * DAY_MS })
+  }
+  if (lastScan !== undefined) {
+    writes.push({ key: MMKV_KEYS.SMS.SCAN_DUE_DISMISSED_AT, remove: true })
+    writes.push({ key: MMKV_KEYS.SMS.SCAN_DUE_DISMISS_COUNT, remove: true })
+  }
+  if (smsBanner !== undefined) {
+    if (smsBanner !== '0') throw new Error(`smsBanner must be 0, not "${smsBanner}".`)
+    writes.push({ key: MMKV_KEYS.SMS.BANNER_DISMISSED_AT, remove: true })
+    writes.push({ key: MMKV_KEYS.SMS.BANNER_DISMISS_COUNT, remove: true })
   }
   if (budget === 'none') {
     writes.push({ key: MMKV_KEYS.BUDGET.MONTHLY_BUDGET, remove: true })
