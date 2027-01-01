@@ -64,8 +64,6 @@ function stripAffixes(smsBody: string, span: ValueSpan, templateToken: string, p
 const ALNUM = '[\\p{L}\\p{N}]'
 /** Letters and digits, with a point or a comma between two digits: "Rs", ".", "1,000.00". Else a run of punctuation. */
 const PIECE = new RegExp(`(?:${ALNUM}|(?<=\\d)[.,](?=\\d))+|[^\\p{L}\\p{N}]+`, 'gu')
-/** Any piece of letters and digits with a digit in it. */
-const DIGIT_PIECE = `(?=(?:${ALNUM}|(?<=\\d)[.,](?=\\d))*?\\d)(?:${ALNUM}|(?<=\\d)[.,](?=\\d))+`
 
 function piecesOf(text: string): string[] {
   return text.match(PIECE) ?? []
@@ -86,6 +84,8 @@ function escapeRegExp(text: string): string {
 function shapeOf(token: string): string {
   const bare = token.replace(/^[([{]+|[)\]},;:!?]+$/g, '')
   if (MERIDIEM.test(bare)) return token.replace(bare, '<meridiem>')
+  // A number alone keeps its length: a reference of 12 digits is no "24" that follows the merchant's name.
+  if (/^\d+$/.test(bare)) return token.replace(bare, `<${bare.length} digits>`)
   return piecesOf(token)
     .map((piece) => {
       if (!isWordPiece(piece)) return piece
@@ -101,10 +101,18 @@ function pairsWith(templateTokens: readonly string[], t: number, smsTokens: read
   return shapeOf(templateTokens[t]) === shapeOf(smsTokens[s])
 }
 
-/** The text glued to the merchant, as a pattern: its words and punctuation as they are, a piece with a digit as any. */
+/** A glued piece with a digit: its letters stay, each run of digits may be any ("P2A" is never "P2M"). */
+function gluedCode(piece: string): string {
+  return piece
+    .split(/(\d(?:[.,]?\d)*)/)
+    .map((part) => (hasDigit(part) ? '\\d(?:[.,]?\\d)*' : escapeRegExp(part)))
+    .join('')
+}
+
+/** The text glued to the merchant, as a pattern: its words and punctuation as they are, a glued code as gluedCode(). */
 function gluePattern(affix: string): string {
   const pattern = piecesOf(affix)
-    .map((piece) => (isWordPiece(piece) && hasDigit(piece) ? DIGIT_PIECE : escapeRegExp(piece)))
+    .map((piece) => (isWordPiece(piece) && hasDigit(piece) ? gluedCode(piece) : escapeRegExp(piece)))
     .join('')
   // Glue that is only punctuation may be missing, as a full stop after the name.
   return /[\p{L}\p{N}]/u.test(affix) ? `(${pattern})` : `((?:${pattern})?)`

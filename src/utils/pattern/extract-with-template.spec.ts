@@ -242,6 +242,15 @@ describe('extractWithTemplate', () => {
       expect(extractWithTemplate(ICICI_UPI_TEMPLATE, onAnotherDay('CITY BOOKS', 'today;'))).toBeNull()
     })
 
+    it('reads nothing when a number of another length takes the place of the reference', () => {
+      const template = 'Rs <AMT> paid to <MERCHANT> 123456 on 09-May-26. -HDFC'
+      expect(extractWithTemplate(template, 'Rs 50 paid to STORE 24 on 10-May-26. -HDFC')).toBeNull()
+      expect(extractWithTemplate(template, 'Rs 50 paid to STORE 654321 on 10-May-26. -HDFC')).toEqual({
+        amount: 50,
+        merchantRaw: 'STORE',
+      })
+    })
+
     it('reads nothing when a changing word of the template has no pair', () => {
       const template = 'Rs.<AMT> sent on 09-05-26 to <MERCHANT> 612345678901 via UPI - Demo Bank'
       expect(extractWithTemplate(template, 'Rs.75.50 sent on 20-10-26 to 698765432109 via UPI - Demo Bank')).toBeNull()
@@ -279,6 +288,10 @@ describe('extractWithTemplate', () => {
 
     it('reads nothing when the glue names another bank', () => {
       expect(extractWithTemplate(AXIS_CREDIT, credit('UPI/P2A/698765432109/ASHA MEHTA/OTHERBANK/UPI'))).toBeNull()
+    })
+
+    it('keeps the letters of a glued code: P2A is never P2M', () => {
+      expect(extractWithTemplate(AXIS_CREDIT, credit('UPI/P2M/698765432109/ASHA MEHTA/DEMOBANK/UPI'))).toBeNull()
     })
 
     it('reads nothing when glued digits are missing or glued words differ', () => {
