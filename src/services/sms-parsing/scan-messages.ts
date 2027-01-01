@@ -65,6 +65,9 @@ async function readNewMessages(): Promise<void> {
   await SmsSyncService.syncWithQueue({ startTimestamp, endTimestamp })
   // Everything Android has stored up to here is in the queue now, reviewed or not.
   storage.set(MMKV_KEYS.SMS.LAST_READ_AT, endTimestamp)
+  // Home's "Last scan was …" counts its Not nows from the last scan (useScanDue).
+  storage.remove(MMKV_KEYS.SMS.SCAN_DUE_DISMISSED_AT)
+  storage.remove(MMKV_KEYS.SMS.SCAN_DUE_DISMISS_COUNT)
 }
 
 /**

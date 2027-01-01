@@ -3,6 +3,7 @@ import { useGetMonthSummary } from '@/hooks/use-get-expenses-by-month'
 import { useGetRecentExpenses } from '@/hooks/use-get-recent-expenses'
 import { useGettingStarted } from '@/hooks/use-getting-started'
 import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
+import { useScanDue } from '@/hooks/use-scan-due'
 import { useScanMessages } from '@/hooks/use-scan-messages'
 import { useSmsBanner } from '@/hooks/use-sms-banner'
 import { useSMSTransactions } from '@/hooks/use-sms-transactions'
@@ -25,6 +26,7 @@ export function HomeScreen() {
   const categories = useGetFavoriteCategories()
   const recent = useGetRecentExpenses()
   const smsBanner = useSmsBanner(now)
+  const scanDue = useScanDue(now, smsBanner.granted)
   const { data: waiting } = useSMSTransactions()
   const scan = useScanMessages()
   const gettingStarted = useGettingStarted()
@@ -73,6 +75,7 @@ export function HomeScreen() {
         recent={recent.data ?? []}
         unsavedPayments={unsaved.payments}
         smsOff={smsBanner.visible}
+        scanDue={scanDue.ago ? { ago: scanDue.ago, onScan: scanMessages, onLater: scanDue.dismiss } : undefined}
         gettingStarted={
           gettingStarted.progress && {
             ...gettingStarted.progress,

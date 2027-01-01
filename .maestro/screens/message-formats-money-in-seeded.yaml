@@ -1,0 +1,52 @@
+# Screen test of formats from before #270 on the `money-in-formats` seed: five formats stored as money out, three of
+# them of money in (one in each status). At start the app gives each its direction, and Message formats then offers
+# the two spend formats only. Settings counts the same. Afterwards `pnpm device:data check format-directions` reads
+# the stored directions. SMS access is off, so no scan of the phone's own messages can add a format.
+# It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081).
+#
+#   pnpm test:screens message-formats-money-in
+#   pnpm device:data check format-directions
+#
+# seed: money-in-formats changes-data
+appId: com.rosewallet.app
+name: Message formats of money in are not offered
+tags:
+  - screens
+  - seeded
+env:
+  METRO_PORT: '8081'
+---
+- launchApp:
+    permissions:
+      sms: deny
+- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- openLink: 'rosewallet:///settings'
+- extendedWaitUntil:
+    visible: 'Message formats, How each bank.s SMS is read, 1 to review'
+    timeout: 15000
+- tapOn: 'Message formats'
+
+- assertVisible: '0 messages grouped into 2 formats.*'
+- assertVisible:
+    id: 'formats-filter-all'
+    text: 'All 2'
+- assertVisible:
+    id: 'formats-filter-needsReview'
+    text: 'Needs review 1'
+- assertVisible:
+    id: 'formats-filter-inUse'
+    text: 'In use 1'
+- assertVisible:
+    id: 'formats-filter-ignored'
+    text: 'Ignored 0'
+- assertVisible:
+    id: 'formats-card-0'
+- assertVisible:
+    id: 'formats-card-1'
+- assertNotVisible:
+    id: 'formats-card-2'
+- assertNotVisible: '.*credited.*'

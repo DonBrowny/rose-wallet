@@ -83,6 +83,9 @@ beforeEach(() => {
   storage.set(MMKV_KEYS.BUDGET.MONTHLY_BUDGET, 60000)
   storage.remove(MMKV_KEYS.SMS.BANNER_DISMISSED_AT)
   storage.remove(MMKV_KEYS.SMS.BANNER_DISMISS_COUNT)
+  storage.remove(MMKV_KEYS.SMS.LAST_READ_AT)
+  storage.remove(MMKV_KEYS.SMS.SCAN_DUE_DISMISSED_AT)
+  storage.remove(MMKV_KEYS.SMS.SCAN_DUE_DISMISS_COUNT)
   storage.set(MMKV_KEYS.APP.GETTING_STARTED_SEEN, true)
   mockIsFocused = true
   endTour()
@@ -289,6 +292,86 @@ describe('HomeScreen', () => {
     expect(screen.queryByTestId('home-sms-banner')).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: /^August’s budget is used up, .* Adjust$/ }))
     expect(screen.getByText('August budget')).toBeTruthy()
+  })
+
+  describe('when a scan is due', () => {
+    const DAY = 24 * 60 * 60 * 1000
+    const banner = () => screen.queryByTestId('home-scan-due')
+
+    beforeEach(() => {
+      storage.set(MMKV_KEYS.SMS.LAST_READ_AT, Date.now() - 5 * DAY)
+    })
+
+    it('says when the last scan was, and opening Home reads no message', async () => {
+      await renderHome([expense(1, 1000, EARLIER)])
+      expect(screen.getByText('Last scan was 5 days ago')).toBeTruthy()
+      expect(SmsSyncService.syncWithQueue).not.toHaveBeenCalled()
+    })
+
+    it('says nothing to someone who has never scanned', async () => {
+      storage.remove(MMKV_KEYS.SMS.LAST_READ_AT)
+      await renderHome([expense(1, 1000, EARLIER)])
+      expect(banner()).toBeNull()
+    })
+
+    it('starts the scan and opens the review on Scan SMS, and goes once the inbox is read', async () => {
+      await renderHome([expense(1, 1000, EARLIER)])
+      await fireEvent.press(screen.getByTestId('home-scan-due-scan'))
+      await act(() => jest.advanceTimersByTimeAsync(10))
+
+      expect(SmsSyncService.syncWithQueue).toHaveBeenCalledTimes(1)
+      expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/add-expense')
+      expect(banner()).toBeNull()
+    })
+
+    it('stays after a scan whose read failed', async () => {
+      jest.mocked(SmsSyncService.syncWithQueue).mockRejectedValue(new Error('READ_FAILED'))
+      jest.spyOn(console, 'warn').mockImplementation(() => {})
+      await renderHome([expense(1, 1000, EARLIER)])
+      await fireEvent.press(screen.getByTestId('home-scan-due-scan'))
+      await act(() => jest.advanceTimersByTimeAsync(10))
+
+      expect(SmsSyncService.syncWithQueue).toHaveBeenCalledTimes(1)
+      expect(banner()).toBeTruthy()
+      jest.mocked(console.warn).mockRestore()
+    })
+
+    it('goes on Not now', async () => {
+      await renderHome([expense(1, 1000, EARLIER)])
+      await fireEvent.press(screen.getByTestId('home-scan-due-later'))
+      expect(banner()).toBeNull()
+    })
+
+    it('leaves the place to the SMS access banner while access is off, also when that one was put off', async () => {
+      setSmsAccess(false)
+      await renderHome([expense(1, 1000, EARLIER)])
+      expect(screen.getByTestId('home-sms-banner')).toBeTruthy()
+      expect(banner()).toBeNull()
+
+      await fireEvent.press(screen.getByText('Not now'))
+      expect(screen.queryByTestId('home-sms-banner')).toBeNull()
+      expect(banner()).toBeNull()
+    })
+
+    it('comes after a payment that was not saved and before the budget, and the first says 2 more notices', async () => {
+      AppState.currentState = 'active'
+      jest.spyOn(roseShare, 'isShareInFront').mockReturnValue(false)
+      setEncryptionSecret(generateSecret())
+      noteUnsaved({ receipt: 'a', merchant: 'Book Nook', amount: 640 })
+      await renderHome([expense(1, 64300, EARLIER)])
+
+      const first = screen.getByRole('button', { name: /^A payment wasn’t saved, .* Close, 2 more notices$/ })
+      expect(banner()).toBeNull()
+      await fireEvent.press(first)
+
+      expect(screen.getByLabelText(/^Last scan was 5 days ago.* 1 more notice$/)).toBeTruthy()
+      expect(screen.queryByTestId('home-over-banner')).toBeNull()
+      await fireEvent.press(screen.getByTestId('home-scan-due-later'))
+      expect(screen.getByTestId('home-over-banner')).toBeTruthy()
+
+      await act(async () => forgetUnsaved('a'))
+      jest.mocked(roseShare.isShareInFront).mockRestore()
+    })
   })
 
   describe('a shared payment that was not saved after the user had left', () => {
