@@ -1,4 +1,4 @@
-import { extractWithTemplate } from './extract-with-template'
+import { extractWithTemplate, readWithTemplate } from './extract-with-template'
 
 const HDFC_TEMPLATE =
   'Rs.<AMT> debited from a/c **1234 on 12-07-25 to VPA <MERCHANT> UPI Ref 123456789012. Avl Bal Rs.5,000.00 - HDFC Bank'
@@ -181,6 +181,143 @@ describe('extractWithTemplate', () => {
   it('extracts merchant only when the template has no amount placeholder', () => {
     expect(extractWithTemplate('You paid <MERCHANT> successfully', 'You paid Zomato successfully')).toEqual({
       merchantRaw: 'Zomato',
+    })
+  })
+
+  describe('a merchant beside a word that changes (#275)', () => {
+    // Synthetic messages in the banks' wording.
+    const ICICI_UPI_TEMPLATE =
+      'ICICI Bank Acct XX000 debited for Rs <AMT> on 09-May-26; <MERCHANT> credited. UPI:612345678901. Call 18002662 for dispute. SMS BLOCK 000 to 5676700.'
+    const onAnotherDay = (merchant: string, date = '20-Oct-26;', rest = 'credited.') =>
+      `ICICI Bank Acct XX000 debited for Rs 1,250.00 on ${date} ${merchant} ${rest} UPI:698765432109. Call 18002662 for dispute. SMS BLOCK 000 to 5676700.`
+
+    it("reads ICICI's UPI debit on another day: a date before the merchant", () => {
+      expect(extractWithTemplate(ICICI_UPI_TEMPLATE, onAnotherDay('CITY BOOKS'))).toEqual({
+        amount: 1250,
+        merchantRaw: 'CITY BOOKS',
+      })
+    })
+
+    it('reads a reference after the merchant', () => {
+      const template = 'Rs.<AMT> Dr. from A/C XXXX1234 and Cr. to <MERCHANT>. Ref:612345678901. Not you? Call 18005700'
+      const sms = 'Rs.90.00 Dr. from A/C XXXX1234 and Cr. to demo.cafe@okaxis. Ref:698765432109. Not you? Call 18005700'
+      expect(extractWithTemplate(template, sms)).toEqual({ amount: 90, merchantRaw: 'demo.cafe@okaxis' })
+    })
+
+    it('reads a changing word on both sides of the merchant', () => {
+      const template = 'Rs.<AMT> sent on 09-05-26 to <MERCHANT> 612345678901 via UPI - Demo Bank'
+      const sms = 'Rs.75.50 sent on 20-10-26 to CORNER SHOP 698765432109 via UPI - Demo Bank'
+      expect(extractWithTemplate(template, sms)).toEqual({ amount: 75.5, merchantRaw: 'CORNER SHOP' })
+    })
+
+    it('reads a merchant that starts with a number', () => {
+      expect(extractWithTemplate(ICICI_UPI_TEMPLATE, onAnotherDay('7 ELEVEN'))).toEqual({
+        amount: 1250,
+        merchantRaw: '7 ELEVEN',
+      })
+    })
+
+    it('marks exactly the amount and the merchant', () => {
+      const sms = onAnotherDay('CITY BOOKS')
+      const read = readWithTemplate(ICICI_UPI_TEMPLATE, sms)!
+      expect(sms.slice(read.amountAt!.start, read.amountAt!.end)).toBe('1,250.00')
+      expect(sms.slice(read.merchantAt!.start, read.merchantAt!.end)).toBe('CITY BOOKS')
+    })
+
+    it('reads nothing with no merchant between the date and "credited"', () => {
+      expect(extractWithTemplate(ICICI_UPI_TEMPLATE, onAnotherDay('').replace('  ', ' '))).toBeNull()
+    })
+
+    it('reads nothing when the date is written in another shape', () => {
+      expect(extractWithTemplate(ICICI_UPI_TEMPLATE, onAnotherDay('CITY BOOKS', '20 Oct 26;'))).toBeNull()
+      expect(extractWithTemplate(ICICI_UPI_TEMPLATE, onAnotherDay('CITY BOOKS', '20-Oct-26'))).toBeNull()
+      expect(extractWithTemplate(ICICI_UPI_TEMPLATE, onAnotherDay('CITY BOOKS', '20/10/26;'))).toBeNull()
+    })
+
+    it('reads nothing for "debited" where the template says "credited"', () => {
+      expect(extractWithTemplate(ICICI_UPI_TEMPLATE, onAnotherDay('CITY BOOKS', '20-Oct-26;', 'debited.'))).toBeNull()
+    })
+
+    it('reads nothing when a word that is no date stands where the date was', () => {
+      expect(extractWithTemplate(ICICI_UPI_TEMPLATE, onAnotherDay('CITY BOOKS', 'today;'))).toBeNull()
+    })
+
+    it('reads nothing when a changing word of the template has no pair', () => {
+      const template = 'Rs.<AMT> sent on 09-05-26 to <MERCHANT> 612345678901 via UPI - Demo Bank'
+      expect(extractWithTemplate(template, 'Rs.75.50 sent on 20-10-26 to 698765432109 via UPI - Demo Bank')).toBeNull()
+    })
+
+    it('takes new words beside the merchant for a part of its name, never for the merchant alone', () => {
+      const read = extractWithTemplate(ICICI_UPI_TEMPLATE, onAnotherDay('has been reversed CITY BOOKS'))
+      expect(read?.merchantRaw).toBe('has been reversed CITY BOOKS')
+    })
+
+    it('keeps the amount alone in its gap, and never reads amount and merchant side by side', () => {
+      const template = 'Rs <AMT> on 09-May-26 paid. To <MERCHANT> done'
+      expect(extractWithTemplate(template, 'Rs 480.00 on 20-Oct-26 paid. To CITY BOOKS done')).toEqual({
+        amount: 480,
+        merchantRaw: 'CITY BOOKS',
+      })
+      expect(
+        extractWithTemplate('Paid Rs <AMT> 09-May-26 to <MERCHANT>', 'Paid Rs 480.00 20-Oct-26 to SHOP')
+      ).toBeNull()
+      expect(extractWithTemplate('Paid <AMT> <MERCHANT> on 09-May-26', 'Paid 480.00 SHOP on 20-Oct-26')).toBeNull()
+    })
+  })
+
+  describe('text that changes, glued to the merchant (#275)', () => {
+    const AXIS_CREDIT =
+      'INR <AMT> credited A/c no. XX1234 30-08-26, 20:20:52 IST UPI/P2A/612345678901/<MERCHANT>/DEMOBANK/UPI - Axis Bank'
+    const credit = (glued: string) => `INR 2,500.00 credited A/c no. XX1234 13-01-26, 10:37:15 IST ${glued} - Axis Bank`
+
+    it('reads UPI/P2A/<number>/NAME/BANK on another day', () => {
+      expect(extractWithTemplate(AXIS_CREDIT, credit('UPI/P2A/698765432109/ASHA MEHTA/DEMOBANK/UPI'))).toEqual({
+        amount: 2500,
+        merchantRaw: 'ASHA MEHTA',
+      })
+    })
+
+    it('reads nothing when the glue names another bank', () => {
+      expect(extractWithTemplate(AXIS_CREDIT, credit('UPI/P2A/698765432109/ASHA MEHTA/OTHERBANK/UPI'))).toBeNull()
+    })
+
+    it('reads nothing when glued digits are missing or glued words differ', () => {
+      expect(extractWithTemplate(AXIS_CREDIT, credit('UPI/P2A/ASHA MEHTA/DEMOBANK/UPI'))).toBeNull()
+      expect(extractWithTemplate(AXIS_CREDIT, credit('IMPS/P2A/698765432109/ASHA MEHTA/DEMOBANK/UPI'))).toBeNull()
+    })
+
+    it('reads a reference glued before the name with a hyphen, and letters glued without one', () => {
+      const au = 'Dr with INR <AMT> on 16-NOV-2026 for ABCD000000000000-<MERCHANT>. Avl Bal: INR 1,000.00.'
+      expect(
+        extractWithTemplate(au, 'Dr with INR 90.00 on 27-APR-2026 for ABCD987654321098-DEMO CAFE. Avl Bal: INR 910.00.')
+      ).toEqual({
+        amount: 90,
+        merchantRaw: 'DEMO CAFE',
+      })
+      const info =
+        'Acc XX000 debited Rs. <AMT> on 21-Aug-26 Info<MERCHANT>.Avl Bal Rs. 9,999.99.To dispute call 18002662'
+      expect(
+        extractWithTemplate(
+          info,
+          'Acc XX000 debited Rs. 250.00 on 04-Jan-26 InfoDEMO CAFE.Avl Bal Rs. 9,749.99.To dispute call 18002662'
+        )
+      ).toEqual({
+        amount: 250,
+        merchantRaw: 'DEMO CAFE',
+      })
+    })
+
+    it('marks only the name inside the glued word', () => {
+      const sms = credit('UPI/P2A/698765432109/ASHA MEHTA/DEMOBANK/UPI')
+      const { merchantAt } = readWithTemplate(AXIS_CREDIT, sms)!
+      expect(sms.slice(merchantAt!.start, merchantAt!.end)).toBe('ASHA MEHTA')
+    })
+
+    it('keeps glue that is only punctuation optional', () => {
+      expect(extractWithTemplate('Paid Rs.<AMT> to (<MERCHANT>). Ref 123', 'Paid Rs.99 to DMart Ref 456')).toEqual({
+        amount: 99,
+        merchantRaw: 'DMart',
+      })
     })
   })
 
