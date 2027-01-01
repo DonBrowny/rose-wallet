@@ -1019,6 +1019,7 @@ describe('recomputeStaleGroupingPatterns', () => {
   describe('winningFormat', () => {
     const at = (iso: string) => new Date(iso)
     type Format = Pick<Pattern, 'status' | 'updatedAt'>
+    type Decided = Pick<Pattern, 'status' | 'updatedAt' | 'decidedBy'>
     it('takes a decision over a draft, whichever is newer', () => {
       const decided: Format = { status: PATTERN_STATUS.Approved, updatedAt: at('2026-10-01') }
       const newerDraft: Format = { status: PATTERN_STATUS.NeedsReview, updatedAt: at('2026-12-01') }
@@ -1033,6 +1034,13 @@ describe('recomputeStaleGroupingPatterns', () => {
       expect(winningFormat(approved, ignored)).toBe(approved)
       expect(winningFormat(ignored, approved)).toBe(approved)
       expect(winningFormat(draft, ignored)).toBe(ignored)
+    })
+
+    it('takes the user’s decision over Rose’s between two of a kind, whichever is newer (#282)', () => {
+      const taught: Decided = { status: PATTERN_STATUS.Approved, decidedBy: 'user', updatedAt: at('2026-10-01') }
+      const rosesNewer: Decided = { status: PATTERN_STATUS.Approved, decidedBy: 'rose', updatedAt: at('2026-12-01') }
+      expect(winningFormat(taught, rosesNewer)).toBe(taught)
+      expect(winningFormat(rosesNewer, taught)).toBe(taught)
     })
 
     it('takes the later of two of a kind, and the holder on a tie', () => {

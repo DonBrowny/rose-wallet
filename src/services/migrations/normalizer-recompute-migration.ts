@@ -1,5 +1,5 @@
 import * as schema from '@/db/schema'
-import { PATTERN_STATUS, patterns, patternSmsGroup, type Pattern } from '@/db/schema'
+import { FORMAT_DECIDER, PATTERN_STATUS, patterns, patternSmsGroup, type Pattern } from '@/db/schema'
 import { getDrizzleDb } from '@/services/database/db'
 import { SAMPLES_PER_PATTERN } from '@/types/constants'
 import { murmurHash32 } from '@/utils/hash/murmur32'
@@ -73,11 +73,17 @@ const RANK: Record<Pattern['status'], number> = {
 
 /**
  * Which of two formats that became one keeps its status, template and examples: one in use beats one that is
- * ignored, and either beats one that needs review, whichever is newer; between two of a kind the later `updatedAt`
- * wins, and on a tie `holder`, the one that has the name already.
+ * ignored, and either beats one that needs review, whichever is newer; between two of a kind the user's decision beats
+ * Rose's (#282), then the later `updatedAt` wins, and on a tie `holder`, the one that has the name already.
  */
-export function winningFormat<T extends Pick<Pattern, 'status' | 'updatedAt'>>(holder: T, other: T): T {
+export function winningFormat<T extends Pick<Pattern, 'status' | 'updatedAt'> & Partial<Pick<Pattern, 'decidedBy'>>>(
+  holder: T,
+  other: T
+): T {
   if (RANK[holder.status] !== RANK[other.status]) return RANK[holder.status] > RANK[other.status] ? holder : other
+  // Of two of a kind, the user's decision beats Rose's (#282): a format Rose approved never replaces one the user taught.
+  const byUser = (format: T) => format.decidedBy === FORMAT_DECIDER.User
+  if (byUser(holder) !== byUser(other)) return byUser(holder) ? holder : other
   return other.updatedAt.getTime() > holder.updatedAt.getTime() ? other : holder
 }
 
