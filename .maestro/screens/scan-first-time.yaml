@@ -14,7 +14,7 @@ tags:
 - runFlow: ../common/open-home.yaml
 - tapOn:
     id: 'home-add'
-- evalScript: ${output.scanStart = Date.now()}
+- evalScript: '${output.scanStart = Date.now()}'
 - tapOn: 'Scan SMS.*'
 - extendedWaitUntil:
     visible: 'Review detected spends'
@@ -23,4 +23,4 @@ tags:
     notVisible:
       id: 'review-loading'
     timeout: 300000
-- evalScript: ${console.log('First scan: ' + (Date.now() - output.scanStart) + ' ms')}
+- evalScript: "${console.log('First scan: ' + (Date.now() - output.scanStart) + ' ms')}"
