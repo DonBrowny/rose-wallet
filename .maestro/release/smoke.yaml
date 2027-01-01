@@ -2,8 +2,8 @@
 # From a fresh install it goes through onboarding (the slider's gestures, the bundled fonts), reads the
 # phone's messages into message formats, imports a statement through the system file picker, and shares a payment
 # screenshot from Android's Files app through the share drawer (#222): it is read, added and kept, as in no other build
-# (R8 once stripped what ML Kit needs). It turns Scan reminders on (#295), answers Android's question, and ends with a
-# Scan SMS, which plans the reminder of a gap.
+# (R8 once stripped what ML Kit needs). It turns Scan reminders on (#295), answers Android's question, opens the time
+# picker in each theme, and ends with a Scan SMS, which plans the reminder of a gap.
 #
 # Not run by `pnpm test:screens`. Before it, on the Pixel_9:
 #   1. build and install the release APK:
@@ -94,6 +94,17 @@ tags:
 - extendedWaitUntil:
     visible: 'Scan reminders, After 3 days without a scan, around 9:00.PM, On'
     timeout: 10000
+# Android's time picker in each theme, in Rose's colours (#324): its styles are found by name, which R8 or resource
+# shrinking could break in a release build only. The pictures are scan-reminders-time-<theme>.png.
+- runFlow:
+    file: ../screens/_scan-reminders-picker-in.yaml
+    env: { THEME: dark }
+- runFlow:
+    file: ../screens/_scan-reminders-picker-in.yaml
+    env: { THEME: extraDark }
+- runFlow:
+    file: ../screens/_scan-reminders-picker-in.yaml
+    env: { THEME: light }
 - back
 
 # SMS reading: the phone's bank messages are grouped into formats.
