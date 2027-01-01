@@ -43,6 +43,10 @@ export interface Reading {
   readsNext: boolean | null
   /** With a format from each other message rightly tagged in use (#276). Null: not counted (no amount, or no money). */
   alike: AlikeReading | null
+  /** The format a scan drafts with this message in it, once per format: on its first message. Null on the others. */
+  draft: DraftReading | null
+  /** The amount this message's drafted format reads from it; null when it reads none or the message is in no draft. */
+  draftAmount: number | null
 }
 
 /** How a format read a message: right, with a wrong amount, with another merchant, or not at all (null). */
@@ -56,6 +60,16 @@ export interface AlikeReading {
   picked: FormatRead
   /** What the most alike format alone reads: the choice before #276. */
   mostAlike: FormatRead
+}
+
+/** What a drafted format makes of its messages (#277). */
+export interface DraftReading {
+  messages: number
+  /** Its template reads every one of its messages right: the amount, and the merchant or none. */
+  allRight: boolean
+  /** How many different merchants its messages name. */
+  names: number
+  merchantPlace: boolean
 }
 
 const FALLBACK_SENDER = 'AD-TESTBK-S'
@@ -182,8 +196,17 @@ function readsWithOwnTemplate(message: LabelledMessage): Pick<Reading, 'readsOwn
   return { readsOwn, readsNext: readsBack(built.template, next.body, next.amount, next.merchant) }
 }
 
-/** The review once every format a scan drafts from these messages is in use: the ids of the messages it shows. */
-function shownAfterFormats(messages: readonly LabelledMessage[], sms: readonly SMSMessage[]): Set<number> {
+interface Drafted {
+  /** The ids of the messages the review shows once every drafted format is in use. */
+  shown: Set<number>
+  /** By the id of each format's first message. */
+  drafts: Map<number, DraftReading>
+  /** By message id: the amount its format reads. */
+  amounts: Map<number, number>
+}
+
+/** The formats a scan drafts from these messages, and the review once every one of them is in use. */
+function draftFormats(messages: readonly LabelledMessage[], sms: readonly SMSMessage[]): Drafted {
   const candidates = sms.flatMap((each): CandidateSms[] => {
     const type = isTransactionCandidate(each.body)
     return type ? [{ sms: each, normalized: normalizeSMSTemplate(each.body), type }] : []
@@ -199,7 +222,28 @@ function shownAfterFormats(messages: readonly LabelledMessage[], sms: readonly S
     }))
   )
   const after = triageSms([...sms], { activeCandidates: active, rejectedCandidates: [] })
-  return new Set(spendsIn(after).map(({ smsId }) => smsId))
+
+  const readings = new Map<number, DraftReading>()
+  const amounts = new Map<number, number>()
+  for (const draft of drafts) {
+    const ids = draft.transactions.map(({ smsId }) => smsId)
+    const own = ids.map((id) => messages[id - 1])
+    for (const id of ids) {
+      const amount = extractWithTemplate(draft.template, messages[id - 1].body)?.amount
+      if (amount !== undefined) amounts.set(id, amount)
+    }
+    const names = new Set(own.flatMap((message) => merchantWords(message) ?? []).map(flat))
+    readings.set(Math.min(...ids), {
+      messages: ids.length,
+      allRight: own.every((message) => {
+        const { body, amount } = message
+        return typeof amount === 'number' && readsBack(draft.template, body, amount, merchantWords(message))
+      }),
+      names: names.size,
+      merchantPlace: draft.template.includes('<MERCHANT>'),
+    })
+  }
+  return { shown: new Set(spendsIn(after).map(({ smsId }) => smsId)), drafts: readings, amounts }
 }
 
 /** Reads every message as the app does. */
@@ -208,8 +252,8 @@ export function readMessages(messages: readonly LabelledMessage[]): Reading[] {
   // The review with no message format known yet: every message goes the way of an unmatched candidate.
   const triaged = triageSms([...sms], { activeCandidates: [], rejectedCandidates: [] })
   const shown = new Map(spendsIn(triaged).map((spend) => [spend.smsId, spend]))
-  const afterFormats = shownAfterFormats(messages, sms)
   const amongFormats = readAmongFormats(messages)
+  const drafted = draftFormats(messages, sms)
 
   return messages.map((message, at) => {
     const smsId = at + 1
@@ -228,7 +272,7 @@ export function readMessages(messages: readonly LabelledMessage[]): Reading[] {
     return {
       message,
       shown: spend ? { amount: spend.amount } : null,
-      shownAfterFormats: afterFormats.has(smsId),
+      shownAfterFormats: drafted.shown.has(smsId),
       gate,
       merchant,
       completed: isCompletedSpend(message.body, readMerchant ?? ''),
@@ -237,6 +281,8 @@ export function readMessages(messages: readonly LabelledMessage[]): Reading[] {
       account: extractAccountHint(message.body),
       ...readsWithOwnTemplate(message),
       alike: amongFormats.get(message) ?? null,
+      draft: drafted.drafts.get(smsId) ?? null,
+      draftAmount: drafted.amounts.get(smsId) ?? null,
     }
   })
 }
@@ -429,6 +475,24 @@ export const COUNT_RULES = {
     side: 'at most',
     of: (r) => r.alike !== null,
     counts: (r) => r.alike?.picked === 'wrong amount',
+  },
+  draftsRight: {
+    label: 'Drafted formats with several messages that read all of them right',
+    side: 'at least',
+    of: (r) => (r.draft?.messages ?? 0) >= 2,
+    counts: (r) => r.draft?.allRight === true,
+  },
+  draftsNamesPlaced: {
+    label: 'Drafted formats whose messages name two or more merchants, with a place for the merchant',
+    side: 'at least',
+    of: (r) => (r.draft?.names ?? 0) >= 2,
+    counts: (r) => r.draft?.merchantPlace === true,
+  },
+  draftAmountWrong: {
+    label: 'A drafted format reads another amount than the message’s, of the payments and money in it reads',
+    side: 'at most',
+    of: (r) => money(r) && typeof r.message.amount === 'number' && r.draftAmount !== null,
+    counts: (r) => r.draftAmount !== r.message.amount,
   },
 } satisfies Record<string, CountRule>
 

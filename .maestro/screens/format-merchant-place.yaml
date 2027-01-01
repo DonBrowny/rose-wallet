@@ -1,0 +1,49 @@
+# Screen test of a scan for message formats that drafts one format from messages naming different shops (#277), with
+# messages that arrive through Android: "towards DEMO CAFE", "towards KAVERI STORES" and "towards ZED MART", in a
+# wording no other set has. Rose's first reading finds no shop after "towards"; before #277 the draft took one shop's
+# name for fixed text, and the other examples opened without a merchant. Now the draft has a place for the merchant
+# where the messages differ, and every example opens with its amount and its merchant tagged.
+#
+#   pnpm test:screens format-merchant-place
+#
+# seed: empty changes-data
+# sms: merchant-place
+appId: com.rosewallet.app
+name: A drafted format has a place for the merchant when its messages name different ones
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet:///patterns'
+- runFlow: _scan-formats.yaml
+- runFlow:
+    file: _find-format.yaml
+    env:
+      TEXT: 'Rose Place Bank'
+- tapOn: '.*, Needs review, .*Rose Place Bank.*'
+
+# Each example opens with its amount and its merchant tagged, so Approve needs no tap.
+- extendedWaitUntil:
+    visible:
+      id: 'tagging-next'
+      enabled: true
+    timeout: 10000
+- assertVisible:
+    id: 'tagging-row-amount-value'
+    text: '.*(250|99|1,200).*'
+- assertVisible:
+    id: 'tagging-row-merchant-value'
+    text: 'DEMO CAFE|KAVERI STORES|ZED MART'
+- repeat:
+    while:
+      visible: 'Next example'
+    commands:
+      - tapOn: 'Next example'
+      - assertVisible:
+          id: 'tagging-row-amount-value'
+          text: '.*(250|99|1,200).*'
+      - assertVisible:
+          id: 'tagging-row-merchant-value'
+          text: 'DEMO CAFE|KAVERI STORES|ZED MART'
+- takeScreenshot: format-merchant-place-last-example

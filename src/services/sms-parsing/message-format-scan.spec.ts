@@ -9,7 +9,7 @@ import { formatDirectionMigration } from '@/services/migrations/format-direction
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
-import { getPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
+import { getPatternSamplesByName, setPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
 import { eq } from 'drizzle-orm'
 import { storage } from '@/utils/mmkv/storage'
 import type { SMSMessage } from 'rose-sms-reader'
@@ -355,5 +355,116 @@ describe('money in (#270)', () => {
         upi('250', 'swiggy@icici'),
       ])
     })
+  })
+})
+
+describe('a draft without a place for the merchant (#277)', () => {
+  // Three wordings in which the generic reader finds no shop: each draft gets its place where the shops differ.
+  const towards = (amount: string, name: string) =>
+    `Rs.${amount} debited from A/c XX1234 on 15-08-26 towards ${name}. Avl Bal Rs.9,750.00 -DEMO BANK`
+  const favour = (amount: string, name: string) =>
+    `INR ${amount} debited from a/c XX5678 on 16-08-26 in favour of ${name}. Bal INR 1,000.00`
+  const beneficiary = (amount: string, name: string) =>
+    `Your Card XX8891 was charged INR ${amount} on 14-08-26 by merchant ${name}. Limit left INR 41,220.10`
+
+  const rows = () => local.db.select().from(patterns).orderBy(patterns.id)
+  const links = () => local.db.select().from(patternSmsGroup).orderBy(patternSmsGroup.id)
+
+  /** The draft as a scan made it before #277: the first shop's name as fixed text, and no merchant in its samples. */
+  async function asBefore277(id: number) {
+    const [row] = await local.db.select().from(patterns).where(eq(patterns.id, id))
+    const samples = getPatternSamplesByName(row.name)
+    const template = row.extractionPattern.replace('<MERCHANT>', samples[0].merchantRaw)
+    await local.db.update(patterns).set({ extractionPattern: template }).where(eq(patterns.id, id))
+    setPatternSamplesByName(
+      row.name,
+      samples.map((sample, at) => ({ ...sample, merchantRaw: at === 0 ? sample.merchantRaw : '' }))
+    )
+    return template
+  }
+
+  beforeEach(async () => {
+    arrive(towards('250.00', 'DEMO CAFE'), 5)
+    arrive(towards('99.00', 'KAVERI STORES'), 4)
+    arrive(favour('1,200.00', 'ZED MART'), 5, 'AD-ICICIB-S')
+    arrive(favour('40.00', 'TEA HOUSE'), 4, 'AD-ICICIB-S')
+    arrive(beneficiary('500.00', 'CITY GYM'), 5, 'AD-AXISBK-S')
+    arrive(beneficiary('75.00', 'BOOK NOOK'), 4, 'AD-AXISBK-S')
+    await scan()
+  })
+
+  it('is drafted with the place from the start now', async () => {
+    const templates = (await rows()).map(({ extractionPattern }) => extractionPattern)
+    expect(templates).toHaveLength(3)
+    for (const template of templates) expect(template).toContain('<MERCHANT>')
+  })
+
+  it('gets one at the next scan, with its samples; its row, its links and its status stay', async () => {
+    const [draft] = await rows()
+    const old = await asBefore277(draft.id)
+    expect(old).not.toContain('<MERCHANT>')
+    const before = { links: await links(), row: (await rows())[0] }
+
+    jest.setSystemTime(NOW + DAY)
+    await scan()
+
+    const [after] = await rows()
+    expect(after).toEqual({ ...before.row, extractionPattern: draft.extractionPattern })
+    expect(await links()).toEqual(before.links)
+    expect(getPatternSamplesByName(draft.name).map(({ amount, merchantRaw }) => [amount, merchantRaw])).toEqual(
+      expect.arrayContaining([
+        [expect.any(Number), expect.any(String)],
+        [expect.any(Number), expect.any(String)],
+      ])
+    )
+    expect(getPatternSamplesByName(draft.name).every(({ merchantRaw }) => merchantRaw !== '')).toBe(true)
+  })
+
+  it('also reads the messages that came since, and counts them once', async () => {
+    const [draft] = await rows()
+    await asBefore277(draft.id)
+
+    jest.setSystemTime(NOW + DAY)
+    arrive(towards('10.00', 'NEW LEAF BOOKS'), 0)
+    await scan()
+
+    const detail = await fetchMessageFormat(draft.id)
+    expect(detail?.messages).toBe(3)
+    expect((await rows())[0].extractionPattern).toContain('towards <MERCHANT>.')
+  })
+
+  it('leaves an approved and an ignored format as they were, byte for byte, and their samples too', async () => {
+    const [draft, approved, ignored] = await rows()
+    await asBefore277(draft.id)
+    await asBefore277(approved.id)
+    await asBefore277(ignored.id)
+    await local.db.update(patterns).set({ status: PATTERN_STATUS.Approved }).where(eq(patterns.id, approved.id))
+    await setMessageFormatStatus(ignored.id, PATTERN_STATUS.Rejected)
+    const before = await rows()
+    const samples = [approved, ignored].map(({ name }) => getPatternSamplesByName(name))
+
+    jest.setSystemTime(NOW + DAY)
+    await scan()
+
+    const after = await rows()
+    expect(after[0].extractionPattern).toContain('<MERCHANT>')
+    expect(after.slice(1)).toEqual(before.slice(1))
+    expect([approved, ignored].map(({ name }) => getPatternSamplesByName(name))).toEqual(samples)
+  })
+
+  it('stays as it is when its messages give no place: it is tried again at each scan, and nothing changes', async () => {
+    const [draft] = await rows()
+    // One message left: no place can be found.
+    const [, second] = await local.db.select().from(patternSmsGroup).where(eq(patternSmsGroup.patternId, draft.id))
+    await local.db.delete(patternSmsGroup).where(eq(patternSmsGroup.id, second.id))
+    await local.db.update(smsMessages).set({ matchStatus: 'skipped' }).where(eq(smsMessages.id, second.smsId))
+    const old = await asBefore277(draft.id)
+    const samples = getPatternSamplesByName(draft.name)
+
+    jest.setSystemTime(NOW + DAY)
+    await scan()
+
+    expect((await rows())[0].extractionPattern).toBe(old)
+    expect(getPatternSamplesByName(draft.name)).toEqual(samples)
   })
 })
