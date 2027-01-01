@@ -16,29 +16,64 @@ tags:
   - screens
   - seeded
 ---
+# The inbox keeps the messages of every earlier run, so the list can be long: each search may take a minute.
 - runFlow: ../common/open-home.yaml
 - openLink: 'rosewallet:///patterns'
 - runFlow: _scan-formats.yaml
-- runFlow:
-    file: _find-format.yaml
-    env:
-      TEXT: 'to RAVI SINGH'
-- runFlow:
-    file: _find-format.yaml
-    env:
-      TEXT: 'at HDFC ATM'
-- runFlow:
-    file: _find-format.yaml
-    env:
-      TEXT: 'at DEMO STORES'
-# Back at the top, then through the whole list: no format has Asha Mehta's or Hillside Diner's as its newest message.
 - scrollUntilVisible:
     element:
       id: 'formats-summary'
     direction: UP
+    timeout: 60000
+- scrollUntilVisible:
+    element: '.*, Needs review, .*to RAVI SINGH.*'
+    direction: DOWN
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: 'formats-summary'
+    direction: UP
+    timeout: 60000
+- scrollUntilVisible:
+    element: '.*, Needs review, .*at HDFC ATM.*'
+    direction: DOWN
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: 'formats-summary'
+    direction: UP
+    timeout: 60000
+- scrollUntilVisible:
+    element: '.*, Needs review, .*at DEMO STORES.*'
+    direction: DOWN
+    timeout: 60000
+# Through the whole list of formats that need review, to its last card: no format has Asha Mehta's or Hillside
+# Diner's as its newest message. The chip says how many there are, so the last card's testID is known.
+- scrollUntilVisible:
+    element:
+      id: 'formats-filter-needsReview'
+    direction: UP
+    timeout: 60000
+- tapOn:
+    id: 'formats-filter-needsReview'
+- copyTextFrom:
+    id: 'formats-filter-needsReview'
+- evalScript: ${output.lastCard = 'formats-card-' + (parseInt(maestro.copiedText.replace(/\D+/g, '')) - 1)}
+- scrollUntilVisible:
+    element:
+      id: 'formats-summary'
+    direction: UP
+    timeout: 60000
 - repeat:
-    times: 6
+    times: 60
+    while:
+      notVisible:
+        id: ${output.lastCard}
     commands:
       - assertNotVisible: '.*, Needs review, .*to ASHA MEHTA.*'
       - assertNotVisible: '.*, Needs review, .*to HILLSIDE DINER.*'
       - scroll
+- assertVisible:
+    id: ${output.lastCard}
+- assertNotVisible: '.*, Needs review, .*to ASHA MEHTA.*'
+- assertNotVisible: '.*, Needs review, .*to HILLSIDE DINER.*'
