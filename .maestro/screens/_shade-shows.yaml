@@ -1,0 +1,14 @@
+# Pulls Android's notification shade down and waits until it shows TITLE with the text of every made-up reminder. Leaves
+# the shade open.
+appId: com.rosewallet.app
+name: The shade shows a reminder
+env:
+  TIMEOUT: '30000'
+---
+- swipe:
+    start: '50%, 1%'
+    end: '50%, 70%'
+- extendedWaitUntil:
+    visible: '${TITLE}'
+    timeout: ${TIMEOUT}
+- assertVisible: 'Made up for a flow'

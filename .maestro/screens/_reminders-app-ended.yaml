@@ -1,0 +1,22 @@
+# The rest of reminders-app-ended.yaml: Rose's process has ended. The reminder comes, and a tap starts Rose, which can
+# say once that its reminder opened it.
+appId: com.rosewallet.app
+name: The reminder after Rose was ended
+---
+- runFlow:
+    file: _shade-shows.yaml
+    env: { TITLE: 'Test reminder one', TIMEOUT: '60000' }
+- tapOn: 'Test reminder one'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '5' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: opened, TOLD: 'Opened by its reminder' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: opened, TOLD: 'Not by a reminder' }

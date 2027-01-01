@@ -6,6 +6,9 @@ import { cleaningUp } from './clean-up'
 import { DB_PATH } from './device-data-cli'
 
 const READ_SMS = 'android.permission.READ_SMS'
+const POST_NOTIFICATIONS = 'android.permission.POST_NOTIFICATIONS'
+/** Where modules/rose-reminders remembers that it has asked (Asking.kt). */
+const ASKED_FILE = 'shared_prefs/rose-reminders.xml'
 /** SCREENSHOTS_FOLDER in src/services/screenshots/screenshot-folders.ts. */
 const SCREENSHOTS = 'no_backup/screenshots'
 const CAMERA_APP = 'com.android.camera2'
@@ -134,6 +137,36 @@ const DEVICE_SETTINGS = {
       const isAndroid15 = '[ "$(getprop ro.build.version.sdk)" = 35 ]'
       return `${isAndroid15} && service call activity 43 i32 ${on} && [ "$(settings get global always_finish_activities)" = ${on} ]`
     },
+  },
+  /**
+   * Whether Rose may notify (#292): `allowed`, `ask` (as after an install: Android asks at Rose's first question) or
+   * `blocked` (the user said "Don't allow" twice, or turned notifications off for Rose). Android 13 and later. Taking the
+   * permission away ends the app's process, so it is made before the seed is loaded. `ask` also has Rose forget that it
+   * asked, or it would take Android's silence for a refusal.
+   */
+  notify: {
+    values: /^(allowed|ask|blocked)$/,
+    read: `dumpsys package ${APP_ID} | grep -m1 '${POST_NOTIFICATIONS}: granted='`,
+    parse: (answer) => {
+      const granted = /POST_NOTIFICATIONS: granted=(true|false)/.exec(answer)?.[1]
+      if (!granted) return undefined
+      if (granted === 'true') return 'allowed'
+      return /\bUSER_FIXED\b/.test(answer) ? 'blocked' : 'ask'
+    },
+    write: (value) =>
+      ({
+        allowed: `pm grant ${APP_ID} ${POST_NOTIFICATIONS}`,
+        ask: `pm revoke ${APP_ID} ${POST_NOTIFICATIONS}; pm clear-permission-flags ${APP_ID} ${POST_NOTIFICATIONS} user-set user-fixed && run-as ${APP_ID} rm -f ${ASKED_FILE}`,
+        blocked: `pm revoke ${APP_ID} ${POST_NOTIFICATIONS}; pm set-permission-flags ${APP_ID} ${POST_NOTIFICATIONS} user-set user-fixed`,
+      })[value]!,
+  },
+  /** The phone's clock in 12 or 24 hours. Unset, it follows the language: 12 hours in English (US). */
+  clock: {
+    values: /^(12|24)$/,
+    read: 'settings get system time_12_24',
+    parse: (answer) => /^(null|12|24)$/.exec(answer.trim())?.[1],
+    write: (value) =>
+      value === NOT_SET ? 'settings delete system time_12_24' : `settings put system time_12_24 ${value}`,
   },
   /**
    * `ended`: Android ends the app's process behind another app, as it does when the phone is short of memory. What is on

@@ -5,7 +5,7 @@ import { themes } from './src/theme/themes'
 
 describe('blockedPermissions', () => {
   it.each(['beta', 'production'])(
-    'removes the network, storage, overlay and vibrate permissions from %s',
+    'removes the network, storage, overlay, vibrate and notification permissions from %s',
     (profile) => {
       expect(blockedPermissions(profile)).toEqual([
         'android.permission.INTERNET',
@@ -14,7 +14,16 @@ describe('blockedPermissions', () => {
         'android.permission.WRITE_EXTERNAL_STORAGE',
         'android.permission.SYSTEM_ALERT_WINDOW',
         'android.permission.VIBRATE',
+        'android.permission.POST_NOTIFICATIONS',
       ])
+    }
+  )
+
+  // Scan reminders (modules/rose-reminders) are not in store builds yet: #295 takes this out.
+  it.each(Object.keys(eas.submit))(
+    'keeps the notification permission out of %s, which eas.json submits to the Play Store',
+    (profile) => {
+      expect(blockedPermissions(profile)).toContain('android.permission.POST_NOTIFICATIONS')
     }
   )
 

@@ -1,0 +1,26 @@
+# Scan reminders (#292): notifications are off for Rose in Android's settings (notify=blocked). Rose's first Ask shows no
+# question and gives "blocked", the state stays so, and a planned reminder never shows.
+#
+#   pnpm test:screens reminders-blocked
+#
+# It needs a dev build made since #292.
+#
+# seed: empty changes-data
+# device: notify=blocked
+appId: com.rosewallet.app
+name: Notifications are off for Rose
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-reminders.yaml
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: ask, TOLD: 'State: blocked' }
+- assertNotVisible:
+    id: 'com.android.permissioncontroller:id/permission_allow_button'
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: state, TOLD: 'State: blocked' }
+- runFlow: _nothing-shows.yaml

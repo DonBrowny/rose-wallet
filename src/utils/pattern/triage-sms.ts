@@ -3,7 +3,7 @@ import type { SMSMessage } from 'rose-sms-reader'
 import { bigrams } from './bigrams'
 import { extractWithTemplate } from './extract-with-template'
 import { isTransactionCandidate } from './is-transaction-candidate'
-import { matchPattern, type MatchCandidate } from './match-pattern'
+import { matchPattern, type MatchCandidate, type PatternMatch } from './match-pattern'
 import { normalizeSMSTemplate } from './normalize-sms-template'
 
 /** The pattern fields triage reads. */
@@ -46,8 +46,36 @@ export function toMatchCandidates<P extends TriagePattern>(patternList: P[]): Ma
     .map((p) => ({ value: p, groupingPattern: p.groupingPattern, bigrams: bigrams(p.groupingPattern) }))
 }
 
+/** The format a message belongs to, and whether that format is ignored. */
+export interface FormatMatch<P> extends PatternMatch<P> {
+  ignored: boolean
+}
+
+function ofDirection<P extends TriagePattern>(
+  candidates: MatchCandidate<P>[],
+  direction: TransactionType | null
+): MatchCandidate<P>[] {
+  return direction ? candidates.filter(({ value }) => value.type === direction) : candidates
+}
+
 /**
- * Match each SMS against the known patterns once: a rejected pattern's messages are
+ * The known format of a message: an ignored one first, then one in use. A message whose direction is known
+ * (`isTransactionCandidate()`) meets only the formats of that direction, so a money-in format never reads or holds back
+ * a spend, and a spend format never reads money in. One without a direction of its own meets them all.
+ */
+export function findFormat<P extends TriagePattern>(
+  normalized: string,
+  direction: TransactionType | null,
+  context: TriageContext<P>
+): FormatMatch<P> | null {
+  const ignored = matchPattern(normalized, ofDirection(context.rejectedCandidates, direction))
+  if (ignored) return { ...ignored, ignored: true }
+  const active = matchPattern(normalized, ofDirection(context.activeCandidates, direction))
+  return active && { ...active, ignored: false }
+}
+
+/**
+ * Match each SMS against the known patterns once (findFormat): a rejected pattern's messages are
  * ignored, an active pattern's are extracted with its template, and the rest go through
  * the rule-based candidate filter. Pure: the app's sync and the local tools share it.
  */
@@ -56,14 +84,15 @@ export function triageSms<P extends TriagePattern>(messages: SMSMessage[], conte
 
   for (const sms of messages) {
     const normalized = normalizeSMSTemplate(sms.body)
+    const type = isTransactionCandidate(sms.body)
+    const match = findFormat(normalized, type, context)
 
-    if (matchPattern(normalized, context.rejectedCandidates)) {
+    if (match?.ignored) {
       result.heldBack.push(sms)
       result.ignored += 1
       continue
     }
 
-    const match = matchPattern(normalized, context.activeCandidates)
     if (match) {
       const extraction = extractWithTemplate(match.value.extractionPattern, sms.body)
       if (extraction?.amount) {
@@ -81,7 +110,6 @@ export function triageSms<P extends TriagePattern>(messages: SMSMessage[], conte
       // Fall through so the message resurfaces as a candidate instead of vanishing.
     }
 
-    const type = isTransactionCandidate(sms.body)
     if (type) {
       result.candidates.push({ sms, normalized, type })
     } else {

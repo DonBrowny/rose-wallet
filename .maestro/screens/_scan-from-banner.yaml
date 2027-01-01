@@ -1,0 +1,18 @@
+# From Home: "Scan SMS" on the scan-due banner, until the scan has ended, then Android Back to Home.
+appId: com.rosewallet.app
+name: Scan SMS from the scan-due banner
+---
+- tapOn:
+    id: 'home-scan-due-scan'
+- extendedWaitUntil:
+    visible: 'Review detected spends'
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: 'review-loading'
+    timeout: 60000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 15000

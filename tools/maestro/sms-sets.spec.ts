@@ -136,13 +136,18 @@ describe('bank-messages', () => {
     const formats = formatsIn(readSet('bank-messages.json'))
 
     expect(
-      formats.map(({ occurrences, transactions: [sms] }) => [occurrences, sms.type, sms.amount, sms.merchantRaw])
+      formats.map(({ occurrences, patternType, transactions: [sms] }) => [
+        occurrences,
+        patternType,
+        sms.amount,
+        sms.merchantRaw,
+      ])
     ).toEqual([
       [1, 'debit', 640, 'GREEN LEAF CAFE'], // HDFC debit card
       [1, 'debit', 475, 'SUNNY CRAFTS'], // SBI UPI
-      [1, 'credit', 99, 'DEMO SENDER'], // SBI, money in
       [1, 'debit', 1349, 'BOOK NOOK'], // ICICI credit card
       [1, 'debit', 215, 'HAPPY TAILS'], // HDFC UPI
+      [1, 'credit', 99, 'DEMO SENDER'], // SBI, money in: a format that is kept, and not offered (#270)
     ])
   })
 })

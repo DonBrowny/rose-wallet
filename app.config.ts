@@ -8,6 +8,8 @@ const STORE_PROFILES = ['beta', 'production']
  * Permissions Expo and the libraries declare that a store build does not use. The statement picker and the
  * CSV export go through the system's file picker and share sheet, which need no storage permission. Development
  * builds keep them all: they load the code from Metro, and the dev menu draws over other apps.
+ *
+ * The notification permission of modules/rose-reminders waits here until scan reminders are on in store builds (#295).
  */
 const STORE_BLOCKED_PERMISSIONS = [
   'android.permission.INTERNET',
@@ -16,6 +18,7 @@ const STORE_BLOCKED_PERMISSIONS = [
   'android.permission.WRITE_EXTERNAL_STORAGE',
   'android.permission.SYSTEM_ALERT_WINDOW',
   'android.permission.VIBRATE',
+  'android.permission.POST_NOTIFICATIONS',
 ]
 
 /** The permissions removed from the merged manifest of a build made with the given EAS profile. */

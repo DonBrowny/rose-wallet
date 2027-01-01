@@ -3,6 +3,7 @@ import { merchants } from '@/db/schema'
 import { getFavoriteCategories } from '@/services/database/categories-repository'
 import { getDrizzleDb } from '@/services/database/db'
 import { fetchMessageFormats } from '@/services/database/message-formats-repository'
+import { formatDirectionMigration } from '@/services/migrations/format-direction-migration'
 import { getPatterns } from '@/services/database/patterns-repository'
 import {
   fetchCategoryTotals,
@@ -105,6 +106,7 @@ describe('buildDatabase', () => {
       [3, 'rejected', 0],
     ])
     expect(await recomputeStaleGroupingPatterns(app as never)).toMatchObject({ recomputed: 0, deleted: 0 })
+    expect(await formatDirectionMigration.shouldRun()).toBe(false)
   })
 
   it('builds legacy-categories before 0007 by default: no look columns yet', () => {
