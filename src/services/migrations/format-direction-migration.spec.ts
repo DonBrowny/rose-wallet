@@ -8,12 +8,15 @@ import {
   type SmsMatchStatus,
 } from '@/db/schema'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
+import { encryptText, setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { asc } from 'drizzle-orm'
 import { formatDirectionMigration, turnFormatDirections } from './format-direction-migration'
+
+jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
 
 let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => mockDb }))
@@ -29,6 +32,8 @@ let local: LocalSqliteDb
 let dbFile: string
 
 beforeEach(async () => {
+  storage.clearAll()
+  setEncryptionSecret('test-secret')
   dbFile = tempDbPath()
   local = await openLocalSqliteDb(dbFile)
   mockDb = local.db
@@ -54,8 +59,14 @@ async function insertFormat(template: string, status: NewPattern['status'], type
   })
 }
 
-async function insertSms(matchStatus: SmsMatchStatus) {
-  await local.db.insert(smsMessages).values({ sender: 'x', body: 'x', dateTime: REVIEWED_AT, matchStatus })
+// A spend and money in that the ignored format of CREDIT, stored as a spend before #270, held back by likeness.
+const SPEND = DEBIT.replace('<AMT>', '480.00').replace('<MERCHANT>', 'BOOK NOOK')
+const MONEY_IN = CREDIT.replace('<AMT>', '5,000.00').replace('<MERCHANT>', 'RAVI')
+
+async function insertSms(matchStatus: SmsMatchStatus, body = SPEND) {
+  await local.db
+    .insert(smsMessages)
+    .values({ sender: encryptText('AD-DEMOBK-S'), body: encryptText(body), dateTime: REVIEWED_AT, matchStatus })
 }
 
 const formats = () =>
@@ -100,7 +111,7 @@ describe('the format direction migration', () => {
     await formatsFromBefore()
     await insertSms(SMS_MATCH_STATUS.FormatIgnored)
     await turnFormatDirections(local.db as never)
-    await insertSms(SMS_MATCH_STATUS.FormatIgnored)
+    await insertSms(SMS_MATCH_STATUS.FormatIgnored, MONEY_IN)
 
     expect(await turnFormatDirections(local.db as never)).toBe(0)
 
@@ -169,16 +180,19 @@ describe('the format direction migration', () => {
     expect((await formats()).map(({ type }) => type)).toEqual([TRANSACTION_TYPE.Credit])
   })
 
-  it('gives every held back message back when an ignored format turns, and none the user skipped', async () => {
+  it('gives back what the turned ignored format no longer holds back, when it turns, and none the user skipped (#279)', async () => {
     await formatsFromBefore()
     await insertSms(SMS_MATCH_STATUS.FormatIgnored)
+    await insertSms(SMS_MATCH_STATUS.FormatIgnored, MONEY_IN)
     await insertSms(SMS_MATCH_STATUS.Ignored)
     await insertSms(SMS_MATCH_STATUS.Matched)
 
     await formatDirectionMigration.run()
 
+    // The spend returns; the money in is its format's own, which is still ignored.
     expect(await smsStatuses()).toEqual([
       SMS_MATCH_STATUS.Unmatched,
+      SMS_MATCH_STATUS.FormatIgnored,
       SMS_MATCH_STATUS.Ignored,
       SMS_MATCH_STATUS.Matched,
     ])
@@ -201,8 +215,8 @@ describe('the format direction migration', () => {
     let calls = 0
     jest.spyOn(local.db, 'update').mockImplementation(((table: never) => {
       calls += 1
-      // The messages are given back, the first format turns, and then it stops.
-      if (calls === 3) throw new Error('killed')
+      // The first format turns, and then it stops, before the messages are given back.
+      if (calls === 2) throw new Error('killed')
       return update(table)
     }) as never)
 
@@ -214,11 +228,12 @@ describe('the format direction migration', () => {
       TRANSACTION_TYPE.Debit,
       TRANSACTION_TYPE.Debit,
     ])
-    expect(await smsStatuses()).toEqual([SMS_MATCH_STATUS.Unmatched])
+    expect(await smsStatuses()).toEqual([SMS_MATCH_STATUS.FormatIgnored])
     jest.restoreAllMocks()
 
     expect(await formatDirectionMigration.shouldRun()).toBe(true)
     await formatDirectionMigration.run()
     expect(await formats()).toEqual(AFTER)
+    expect(await smsStatuses()).toEqual([SMS_MATCH_STATUS.Unmatched])
   })
 })

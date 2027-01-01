@@ -112,14 +112,6 @@ export async function getUnmatchedSms(): Promise<QueuedSms[]> {
   return decryptRows(await db.select().from(smsMessages).where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.Unmatched)))
 }
 
-/** The SMS held back with an ignored format (`format-ignored`), decrypted. */
-export async function getHeldBackSms(): Promise<QueuedSms[]> {
-  const db = getDrizzleDb()
-  return decryptRows(
-    await db.select().from(smsMessages).where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.FormatIgnored))
-  )
-}
-
 /** The SMS the user skipped in the review, decrypted. */
 export async function getSkippedSms(): Promise<QueuedSms[]> {
   const db = getDrizzleDb()
@@ -142,18 +134,6 @@ export async function updateSmsMatchStatusByIds(ids: number[], status: SmsMatchS
   if (ids.length === 0) return
   const db = getDrizzleDb()
   await db.update(smsMessages).set({ matchStatus: status }).where(inArray(smsMessages.id, ids))
-}
-
-/**
- * Gives messages held back with an ignored format back to the queue, to wait for the user: they can be months old, so a
- * scan never adds them itself (`taken_back`, #279).
- */
-export async function freeHeldBackSms(ids: number[]): Promise<void> {
-  if (ids.length === 0) return
-  await getDrizzleDb()
-    .update(smsMessages)
-    .set({ matchStatus: SMS_MATCH_STATUS.Unmatched, takenBack: true })
-    .where(inArray(smsMessages.id, ids))
 }
 
 /**

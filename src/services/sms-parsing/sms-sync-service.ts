@@ -2,22 +2,15 @@ import { SMS_MATCH_STATUS } from '@/db/schema'
 import { getPatterns } from '@/services/database/patterns-repository'
 import {
   areSmsStored,
-  freeHeldBackSms,
-  getHeldBackSms,
   getUnmatchedSms,
   storeSms,
   updateSmsMatchStatusByIds,
   type QueuedSms,
   type SmsInput,
 } from '@/services/database/sms-messages-repository'
-import {
-  formatQueryOf,
-  isFreedFromIgnored,
-  toMatchCandidates,
-  triageSms,
-  type SyncResult,
-  type TriageContext,
-} from '@/utils/pattern/triage-sms'
+import { getDrizzleDb } from '@/services/database/db'
+import { releaseHeldBack } from '@/services/database/held-back-repository'
+import { toMatchCandidates, triageSms, type SyncResult, type TriageContext } from '@/utils/pattern/triage-sms'
 import type { SMSMessage } from 'rose-sms-reader'
 import { SmsReadError } from './sms-read-error'
 import { SMSService, type TransactionSMSResult } from './sms-service'
@@ -86,24 +79,9 @@ export class SmsSyncService {
       SMS_MATCH_STATUS.Unmatched
     )
     await storeSms(fresh.heldBack.map(messageToInput), SMS_MATCH_STATUS.FormatIgnored)
-    await this.freeHeldBack(context)
+    await releaseHeldBack(getDrizzleDb())
 
     return { ...(await this.triageQueue(context)), totalRead: readResult.sms.length }
-  }
-
-  /**
-   * Gives the messages back to the queue that an ignored format held back by the old rule and no longer holds back
-   * (isFreedFromIgnored, #279), to wait for the user: a scan never adds them itself, since they can be months old
-   * (`taken_back`). One write, and it asks the messages what is left: a scan cut short frees the rest the
-   * next time, and a second scan finds nothing to free.
-   */
-  static async freeHeldBack(context?: TriageContext): Promise<number[]> {
-    const held = await getHeldBackSms()
-    if (held.length === 0) return []
-    const formats = context ?? (await this.buildContext())
-    const freed = held.filter(({ body }) => isFreedFromIgnored(formatQueryOf(body), formats)).map(({ id }) => id)
-    await freeHeldBackSms(freed)
-    return freed
   }
 
   /** Triages stored messages, and changes nothing about them. */

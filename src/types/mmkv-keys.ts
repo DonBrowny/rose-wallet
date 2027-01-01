@@ -67,6 +67,8 @@ export const MMKV_KEYS = {
     LAST_SCANNED_AT: 'patterns.last_scanned_at',
     /** The version of the rules the stored messages were last linked to their formats by (FORMAT_LINK_RULES). */
     LINK_RULES: 'patterns.link_rules',
+    /** The formats the held-back messages were last checked against (releaseHeldBack, #279): a hash. */
+    HELD_BACK_CHECKED: 'patterns.held_back_checked',
     // V2: samples stored as ReviewTxn (flat sms fields); V1 held the legacy Transaction shape.
     DISCOVERY_SAMPLES_V2: 'patterns.discovery_samples_v2',
   },

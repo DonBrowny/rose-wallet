@@ -2,8 +2,6 @@ import type { Pattern } from '@/db/schema'
 import { getPatterns } from '@/services/database/patterns-repository'
 import {
   areSmsStored,
-  freeHeldBackSms,
-  getHeldBackSms,
   getUnmatchedSms,
   storeSms,
   updateSmsMatchStatusByIds,
@@ -12,6 +10,7 @@ import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import type { SMSMessage } from 'rose-sms-reader'
 import { SMSService } from './sms-service'
 import { SmsSyncService } from './sms-sync-service'
+import { releaseHeldBack } from '@/services/database/held-back-repository'
 
 jest.mock('@/services/database/patterns-repository', () => ({
   getPatterns: jest.fn(),
@@ -21,10 +20,11 @@ jest.mock('@/services/database/sms-messages-repository', () => ({
   areSmsStored: jest.fn(),
   storeSms: jest.fn(),
   getUnmatchedSms: jest.fn(),
-  getHeldBackSms: jest.fn(async () => []),
-  freeHeldBackSms: jest.fn(),
   updateSmsMatchStatusByIds: jest.fn(),
 }))
+
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => 'the db' }))
+jest.mock('@/services/database/held-back-repository', () => ({ releaseHeldBack: jest.fn(async () => []) }))
 
 jest.mock('./sms-service', () => ({
   SMSService: { getTransactionalSMS: jest.fn() },
@@ -263,56 +263,36 @@ describe('SmsSyncService', () => {
   })
 
   describe('messages held back before #279', () => {
-    // Synthetic: the bank's transfer between the user's own accounts, alike to its UPI payment.
-    const TRANSFER_SMS =
-      'Rs.5,000.00 debited from a/c **1234 on 15-08-25 to a/c **5678 UPI Ref 987654321098. Avl Bal Rs.3,750.25'
-    const TRANSFER_TEMPLATE =
-      'Rs.<AMT> debited from a/c **1234 on 15-08-25 to a/c <MERCHANT> UPI Ref 987654321098. Avl Bal Rs.3,750.25'
-    const ignored = makePattern({
-      id: 2,
-      status: 'rejected',
-      groupingPattern: normalizeSMSTemplate(TRANSFER_SMS),
-      extractionPattern: TRANSFER_TEMPLATE,
-    })
-    const approved = makePattern({
-      groupingPattern: normalizeSMSTemplate(DEBIT_SMS),
-      extractionPattern: DEBIT_TEMPLATE,
-    })
-    const held = [
-      { id: 41, sender: 'AD-HDFCBK-T', body: DEBIT_VARIANT, date: 5 },
-      { id: 42, sender: 'AD-HDFCBK-T', body: TRANSFER_SMS, date: 6 },
-    ].map((row) => ({ ...row, matchStatus: 'format-ignored' as const, takenBack: false }))
-
     beforeEach(() => {
+      mockGetPatterns.mockResolvedValue({ active: [], rejected: [] })
       mockRead([])
       mockGetUnmatched.mockResolvedValue([])
-      jest.mocked(getHeldBackSms).mockResolvedValue(held)
     })
 
-    it('frees one that an approved format reads, and keeps the one its ignored format still holds back', async () => {
-      mockGetPatterns.mockResolvedValue({ active: [approved], rejected: [ignored] })
+    it('are looked at again by every scan, before the queue is triaged', async () => {
+      const order: string[] = []
+      jest.mocked(releaseHeldBack).mockImplementationOnce(async () => {
+        order.push('release')
+        return []
+      })
+      mockGetUnmatched.mockImplementationOnce(async () => {
+        order.push('queue')
+        return []
+      })
 
       await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
 
-      expect(jest.mocked(freeHeldBackSms).mock.calls).toEqual([[[41]]])
+      expect(releaseHeldBack).toHaveBeenCalledWith('the db')
+      expect(order).toEqual(['release', 'queue'])
     })
 
-    it('keeps both when no approved format reads them', async () => {
-      mockGetPatterns.mockResolvedValue({ active: [{ ...approved, status: 'needs-review' }], rejected: [ignored] })
-
-      await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
-
-      expect(jest.mocked(freeHeldBackSms).mock.calls).toEqual([[[]]])
-    })
-
-    it('frees the same when a scan cut short is run again', async () => {
-      mockGetPatterns.mockResolvedValue({ active: [approved], rejected: [ignored] })
-      jest.mocked(freeHeldBackSms).mockRejectedValueOnce(new Error('killed'))
+    it('are looked at again when a scan that was cut short runs again', async () => {
+      jest.mocked(releaseHeldBack).mockRejectedValueOnce(new Error('killed'))
 
       await expect(SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })).rejects.toThrow('killed')
       await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
 
-      expect(jest.mocked(freeHeldBackSms).mock.calls).toEqual([[[41]], [[41]]])
+      expect(releaseHeldBack).toHaveBeenCalledTimes(2)
     })
   })
 })

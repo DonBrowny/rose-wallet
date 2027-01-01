@@ -123,9 +123,14 @@ function formatInUse<P extends TriagePattern>(
 function holdsBack(match: PatternMatch<TriagePattern>, body: string, readInUse: boolean): boolean {
   if (match.score === 1) return true
   const { extractionPattern } = match.value
-  const reading = readWithTemplate(extractionPattern, body)?.values
-  if (reading?.amount && !saysMoreThanAName(reading.merchantRaw)) return true
+  if (readsAsItsOwn(extractionPattern, body)) return true
   return !readInUse && !extractionPattern.includes(MERCHANT_PLACEHOLDER)
+}
+
+/** An ignored format's template reads the message as its own: an amount, and a merchant that is only a name. */
+export function readsAsItsOwn(template: string, body: string): boolean {
+  const reading = readWithTemplate(template, body)?.values
+  return !!reading?.amount && !saysMoreThanAName(reading.merchantRaw)
 }
 
 /**
@@ -161,6 +166,23 @@ export function findFormat<P extends TriagePattern>(
  * today, and an approved format reads it, or it is money in, which the review never shows. One that is only alike to
  * an ignored format stays held back: the user was glad to be rid of it ("Settle first" of #279).
  */
+/**
+ * What becomes of a message held back by an ignored format (releaseHeldBack(), #279):
+ * - `held`: an ignored format of its direction is still alike to it (the rule it was held back by), and the rule of
+ *   today does not free it;
+ * - `format-gone`: no ignored format is alike to it any more: the one that held it back was brought back, turned or
+ *   merged. It returns as it was before it was held back;
+ * - `freed`: a format that is still ignored is alike to it, but the rule of today frees it (isFreedFromIgnored).
+ */
+export function heldBackFate<P extends TriagePattern>(
+  query: FormatQuery,
+  context: TriageContext<P>
+): 'held' | 'format-gone' | 'freed' {
+  const alike = matchPatterns(query.normalized, ofDirection(context.rejectedCandidates, query.direction))
+  if (alike.length === 0) return 'format-gone'
+  return isFreedFromIgnored(query, context) ? 'freed' : 'held'
+}
+
 export function isFreedFromIgnored<P extends TriagePattern>(query: FormatQuery, context: TriageContext<P>): boolean {
   const match = findFormat(query, context)
   if (match?.ignored) return false

@@ -675,13 +675,66 @@ describe('messages an ignored format held back before #279', () => {
   it('are freed the same by a scan that was cut short and run again', async () => {
     await heldBackByTheOldRule()
     await addFormat(UPI_FORMAT)
-    jest.spyOn(smsRepository, 'freeHeldBackSms').mockRejectedValueOnce(new Error('killed'))
+    // The first write of the scan is the one that gives them back.
+    jest.spyOn(local.db, 'update').mockImplementationOnce((() => {
+      throw new Error('killed')
+    }) as never)
 
     await expect(scanMessages()).rejects.toThrow('killed')
     expect(await heldBack()).toBe(3)
 
     expect(await scan()).toEqual({ added: [], waiting: [410, 263] })
     expect(await heldBack()).toBe(1)
+  })
+
+  it('stay held back when a format that has nothing to do with them is approved (#279 review)', async () => {
+    await heldBackByTheOldRule()
+    await addFormat(ICICI_UPI_FORMAT, 'needs-review')
+    const [{ id }] = await local.db.select().from(patterns).where(eq(patterns.extractionPattern, ICICI_UPI_FORMAT))
+
+    await setMessageFormatStatus(id, 'approved')
+
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+    expect(await heldBack()).toBe(3)
+  })
+
+  it('come back to wait, and are not added, when the format that reads them is approved on Message formats', async () => {
+    await heldBackByTheOldRule()
+    await knowSwiggy()
+    await addFormat(UPI_FORMAT, 'needs-review')
+    const [{ id }] = await local.db.select().from(patterns).where(eq(patterns.extractionPattern, UPI_FORMAT))
+
+    await setMessageFormatStatus(id, 'approved')
+
+    expect(await scan()).toEqual({ added: [], waiting: [410, 263] })
+    expect(await heldBack()).toBe(1)
+  })
+
+  it('stay held back by another ignored format when one is no longer ignored (Undo of "Format ignored")', async () => {
+    await heldBackByTheOldRule()
+    // A second ignored format, alike to the UPI payments, whose template reads none of them.
+    const other = UPI_FORMAT.replace('To <MERCHANT>', 'To wallet <MERCHANT>')
+    await addFormat(other, 'rejected')
+    const [transfer] = await local.db.select().from(patterns).where(eq(patterns.status, 'rejected'))
+
+    await setMessageFormatStatus(transfer.id, 'needs-review')
+
+    // The other ignored format is alike to all three, as the old rule held them back: they stay.
+    expect(await heldBack()).toBe(3)
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+  })
+
+  it('come back as they were on Undo of "Format ignored" when no other ignored format is alike', async () => {
+    await heldBackByTheOldRule()
+    const [transfer] = await local.db.select().from(patterns).where(eq(patterns.status, 'rejected'))
+
+    await setMessageFormatStatus(transfer.id, 'needs-review')
+
+    expect(await heldBack()).toBe(0)
+    // The user brought the format back: nothing of the old rule is left, so none is marked taken back.
+    const marked = await local.db.select().from(smsMessages).where(eq(smsMessages.takenBack, true))
+    expect(marked).toEqual([])
+    expect(await scan()).toEqual({ added: [], waiting: [5000, 410, 263] })
   })
 
   it('are not added a second time when the spend is in the ledger already', async () => {

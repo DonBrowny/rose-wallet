@@ -13,6 +13,7 @@ import { sortFormats } from '@/utils/message-format/format-filter'
 import { extractWithTemplate } from '@/utils/pattern/extract-with-template'
 import { countDistinct, desc, eq, max, min, ne } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
+import { forgetHeldBackCheck, releaseHeldBack } from './held-back-repository'
 import { updatePatternStatusById } from './patterns-repository'
 
 /** How many messages the derived view shows (18). */
@@ -108,25 +109,26 @@ export async function fetchMessageFormat(id: number): Promise<MessageFormatDetai
 }
 
 /**
- * Changes a format's status. One that leaves Ignored gets the messages back that were held back with it.
- * Resolves to when the format was reviewed before: Undo passes it back as `reviewedAt`, so a change that was taken
- * back is no review.
+ * Changes a format's status. One that leaves Ignored gets back the messages held back with it that no other ignored
+ * format holds back (releaseHeldBack, #279). Resolves to when the format was reviewed before: Undo passes it back as
+ * `reviewedAt`, so a change that was taken back is no review.
  */
 export async function setMessageFormatStatus(
   id: number,
   status: PatternStatus,
   reviewedAt?: Date
 ): Promise<Date | undefined> {
-  const [before] = await getDrizzleDb().select({ at: patterns.updatedAt }).from(patterns).where(eq(patterns.id, id))
+  const [before] = await getDrizzleDb()
+    .select({ at: patterns.updatedAt, status: patterns.status })
+    .from(patterns)
+    .where(eq(patterns.id, id))
 
-  // Every held back message returns: the next sync holds back those of the formats that are still ignored. It comes
-  // first, so that a format whose status then fails to change is still ignored, and nothing is lost.
-  if (status !== PATTERN_STATUS.Rejected) {
-    await getDrizzleDb()
-      .update(smsMessages)
-      .set({ matchStatus: SMS_MATCH_STATUS.Unmatched })
-      .where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.FormatIgnored))
-  }
+  forgetHeldBackCheck()
   await updatePatternStatusById(id, status, reviewedAt)
+  // After the change, so the format no longer counts as ignored. A stop in between leaves them held back until the
+  // next scan gives them back: releaseHeldBack() runs at each one while the formats have changed.
+  if (before?.status === PATTERN_STATUS.Rejected && status !== PATTERN_STATUS.Rejected) {
+    await releaseHeldBack(getDrizzleDb())
+  }
   return before?.at
 }

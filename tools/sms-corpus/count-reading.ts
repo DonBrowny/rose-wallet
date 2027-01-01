@@ -13,6 +13,7 @@ import { saysMoneyLeft } from '@/utils/pattern/says-money-left'
 import {
   findFormat,
   formatQueryOf,
+  readsAsItsOwn,
   toMatchCandidates,
   triageSms,
   type CandidateSms,
@@ -166,7 +167,7 @@ function readAmongFormats(messages: readonly LabelledMessage[]): Map<LabelledMes
     const mostAlike = matchPattern(query.normalized, others)
     const held = findFormat(query, { activeCandidates: [], rejectedCandidates: others })
     const template = held?.value.extractionPattern ?? ''
-    const byLikeness = !!held?.ignored && held.score < 1 && !extractWithTemplate(template, body)?.amount
+    const byLikeness = !!held?.ignored && held.score < 1 && !readsAsItsOwn(template, body)
     readings.set(message, {
       readable,
       picked: howRead(picked?.reading ?? null, amount, merchant),
