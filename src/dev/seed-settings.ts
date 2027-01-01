@@ -1,5 +1,5 @@
 // Dev only: the saved settings a device-test seed needs (tools/device-data), from the link
-// rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&lastScan=0&budget=60000&theme=light.
+// rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&lastScan=0&smsBanner=0&budget=60000&theme=light.
 // Metro hides src/dev and src/app/dev from a release build (metro.config.js), so none of this ships. Never import it from app
 // code.
 import { themeNames } from '@/theme/themes'
@@ -19,6 +19,8 @@ export interface SeedSettingsParams {
    * scan forgets them.
    */
   lastScan?: string
+  /** 0: forget the Not nows of Home's SMS access banner, which an earlier flow may have tapped. */
+  smsBanner?: string
   budget?: string
   theme?: string
 }
@@ -41,7 +43,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
  * moment a last scan of some days ago counts from.
  */
 export function seedSettingsWrites(
-  { onboarding, gettingStarted, formatsScanned, shared, lastScan, budget, theme }: SeedSettingsParams,
+  { onboarding, gettingStarted, formatsScanned, shared, lastScan, smsBanner, budget, theme }: SeedSettingsParams,
   now = Date.now()
 ): SettingWrite[] {
   const writes: SettingWrite[] = []
@@ -72,6 +74,11 @@ export function seedSettingsWrites(
   if (lastScan !== undefined) {
     writes.push({ key: MMKV_KEYS.SMS.SCAN_DUE_DISMISSED_AT, remove: true })
     writes.push({ key: MMKV_KEYS.SMS.SCAN_DUE_DISMISS_COUNT, remove: true })
+  }
+  if (smsBanner !== undefined) {
+    if (smsBanner !== '0') throw new Error(`smsBanner must be 0, not "${smsBanner}".`)
+    writes.push({ key: MMKV_KEYS.SMS.BANNER_DISMISSED_AT, remove: true })
+    writes.push({ key: MMKV_KEYS.SMS.BANNER_DISMISS_COUNT, remove: true })
   }
   if (budget === 'none') {
     writes.push({ key: MMKV_KEYS.BUDGET.MONTHLY_BUDGET, remove: true })

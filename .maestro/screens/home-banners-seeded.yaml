@@ -2,7 +2,7 @@
 # front of it, and back again. The banner behind the first is not there to read or to tap: only the first says how many
 # more there are. With bank messages in the inbox, Home says nothing about them (#204). Look at the images.
 # It restarts the app, which loads its bundle from Metro at METRO_PORT (`--port`; default 8081). It never taps "Not
-# now", which hides that banner for seven days, also on a new seed (home-screen.spec.tsx tests it).
+# now", which hides that banner for seven days until a seed is loaded again (home-screen.spec.tsx tests it).
 #
 #   pnpm test:screens home-banners
 #

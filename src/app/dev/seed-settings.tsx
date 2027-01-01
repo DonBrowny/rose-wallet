@@ -15,6 +15,7 @@ type Params = {
   formatsScanned?: string
   shared?: string
   lastScan?: string
+  smsBanner?: string
   budget?: string
   theme?: string
 }

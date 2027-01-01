@@ -52,6 +52,14 @@ describe('seedSettingsWrites', () => {
     expect(() => seedSettingsWrites({ lastScan: '2.5' })).toThrow('lastScan must be whole days')
   })
 
+  it('forgets the Not nows of the SMS access banner with smsBanner=0', () => {
+    expect(seedSettingsWrites({ smsBanner: '0' })).toEqual([
+      { key: MMKV_KEYS.SMS.BANNER_DISMISSED_AT, remove: true },
+      { key: MMKV_KEYS.SMS.BANNER_DISMISS_COUNT, remove: true },
+    ])
+    expect(() => seedSettingsWrites({ smsBanner: '1' })).toThrow('smsBanner must be 0')
+  })
+
   it('leaves out what the link leaves out, and removes the budget for "none"', () => {
     expect(seedSettingsWrites({ onboarding: '0', budget: 'none' })).toEqual([
       { key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: false },
