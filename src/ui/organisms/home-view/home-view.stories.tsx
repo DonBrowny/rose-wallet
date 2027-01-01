@@ -141,6 +141,19 @@ export const PaymentsNotSavedOverBudgetSmsOff: Story = {
   },
 }
 
+const SCAN_DUE = { ago: '5 days ago', onScan: noop, onLater: noop }
+
+/** 102: the last scan was 5 days ago. */
+export const ScanDue: Story = {
+  args: { scanDue: SCAN_DUE, summary: { total: 12480, count: 12, today: 180, categoryTotals: CATEGORY_TOTALS } },
+}
+
+/** 103: with the budget used up, whose edge shows behind it. */
+export const ScanDueOverBudget: Story = { args: { ...OverBudget.args, scanDue: SCAN_DUE } }
+
+/** Behind a payment that wasn't saved, and before the budget's. */
+export const ScanDueBehindPayment: Story = { args: { ...OverBudget.args, unsavedPayments: UNSAVED, scanDue: SCAN_DUE } }
+
 const NO_EXPENSES = { summary: { total: 0, count: 0, today: 0, categoryTotals: {} }, recent: [] }
 
 /** 23-Home-empty: no expenses in any month. */
@@ -203,6 +216,21 @@ export const GettingStartedNarrow: Story = { args: GettingStarted.args, decorato
 export const TourAddNarrow: Story = { args: TourAdd.args, decorators: narrow }
 
 export const OverBudgetSmsOffNarrow: Story = { args: OverBudgetSmsOff.args, decorators: narrow }
+
+/** At most 360 dp wide: as narrow, and on a phone that is narrower still it fits the screen. */
+const upTo360: Story['decorators'] = [
+  (Story) => (
+    <View style={{ flex: 1, maxWidth: 360 }}>
+      <Story />
+    </View>
+  ),
+]
+
+/** 104: the longest count, on a phone 360 dp wide: the title wraps, and nothing is shortened. */
+export const ScanDueNarrow: Story = {
+  args: { ...ScanDue.args, scanDue: { ...SCAN_DUE, ago: 'over a year ago' } },
+  decorators: upTo360,
+}
 
 /** The card keeps its place under the banners. */
 export const OverBudgetSmsOffGettingStarted: Story = {

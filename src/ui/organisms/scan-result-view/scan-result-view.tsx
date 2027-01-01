@@ -3,12 +3,13 @@ import { TextButton } from '@/ui/atoms/text-button/text-button'
 import { Text } from '@/ui/atoms/text/text'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-bar'
+import { InfoNote } from '@/ui/molecules/info-note/info-note'
 import { ScanAddedRow, toScanAddedSpend } from '@/ui/molecules/scan-added-row/scan-added-row'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { receiptsDeletedToo } from '@/utils/receipt/receipt-words'
 import { FlashList } from '@shopify/flash-list'
-import { RotateCcw } from 'lucide-react-native'
+import { Info, RotateCcw } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
 import { styles } from './scan-result-view.styles'
@@ -27,6 +28,11 @@ export interface ScanResultViewProps {
   receiptCounts?: ReadonlyMap<number, number>
   /** How many spends wait for review. */
   waiting: number
+  /**
+   * After a late scan, a line says that reminders exist (119): the words of the count from scanAgo() ("12 days ago"),
+   * and what its link does. Left out, there is no line.
+   */
+  remindersOffer?: { ago: string; onTurnOn: () => void }
   now: Date
   onOpenExpense: (id: number) => void
   onMoveToReview: (id: number) => void
@@ -68,6 +74,7 @@ export function ScanResultView({
   alreadyInRose = 0,
   receiptCounts,
   waiting,
+  remindersOffer,
   now,
   onOpenExpense,
   onMoveToReview,
@@ -146,6 +153,16 @@ export function ScanResultView({
                 onPress={undoable === 1 && allReceipts === 0 ? onUndo : () => setAsked('all')}
               />
             </View>
+            {remindersOffer ? (
+              <InfoNote
+                testID='scan-result-reminders'
+                icon={Info}
+                text={`Your scan before this one was ${remindersOffer.ago}. Rose can remind you sooner.`}
+                linkLabel='Turn on reminders'
+                onLinkPress={remindersOffer.onTurnOn}
+                style={styles.offer}
+              />
+            ) : null}
           </>
         }
         contentContainerStyle={styles.content}

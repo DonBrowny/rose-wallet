@@ -3,6 +3,7 @@ import { hdfcSavingsRows, iciciCreditCardRows } from '@/utils/statement/fixtures
 import { parseStatementRows } from '@/utils/statement/parse-statement-rows'
 import type { StatementCell, StatementTemplate } from '@/utils/statement/types'
 import { dryRunTemplate, savableTemplate } from './dry-run-template'
+import { knownHeadings } from './known-headings'
 import {
   columnStepProblems,
   dateFormatInference,
@@ -267,6 +268,85 @@ describe('template builder', () => {
         rowIndex: headerIndex(iciciCreditCardRows, 'Transaction Date'),
       })
       expect(chosen.roles).toEqual({ date: 1, narration: 2, amount: 3 })
+    })
+  })
+
+  describe('the headings the templates know (#286)', () => {
+    // A made-up statement with two header rows the user can pick
+    const rows: StatementCell[][] = [
+      ['Sample Payee Bank'],
+      ['Posted On', 'Payee', 'Paid out', 'Money in'],
+      ['Date', 'Payee', 'Withdrawn', 'Money in', 'Balance'],
+      ['14/05/2026', 'SAMPLE BAKERY', '180.00', '', '9,820.00'],
+    ]
+    const own: StatementTemplate = {
+      id: '1',
+      name: 'Payee savings',
+      bank: 'Sample Payee Bank',
+      columns: [
+        { role: 'date', header: 'Posted On', format: 'dd/MM/yyyy' },
+        { role: 'narration', header: 'Payee' },
+        { role: 'debit', header: 'Paid out' },
+        { role: 'credit', header: 'Money in' },
+      ],
+    }
+    const known = knownHeadings([own], defaultTemplates)
+
+    it('marks each header row the user picks with the known headings, as found by Rose', () => {
+      const first = run(initTemplateBuilder(rows, null, 'header', known), { type: 'choose-header-row', rowIndex: 1 })
+      expect(first.roles).toEqual({ date: 0, narration: 1, debit: 2, credit: 3 })
+      expect(first.detected).toEqual(first.roles)
+
+      const second = run(first, { type: 'choose-header-row', rowIndex: 2 })
+      expect(second.roles).toEqual({ date: 0, narration: 1, credit: 3 })
+      expect(second.detected).toEqual(second.roles)
+    })
+
+    it('lets the user change a mark from a known heading', () => {
+      const state = run(
+        initTemplateBuilder(rows, null, 'header', known),
+        { type: 'choose-header-row', rowIndex: 2 },
+        { type: 'assign-role', columnIndex: 2, role: 'debit' },
+        { type: 'assign-role', columnIndex: 1, role: null }
+      )
+      expect(state.roles).toEqual({ date: 0, debit: 2, credit: 3 })
+    })
+
+    it('marks nothing from a template without known headings', () => {
+      const state = run(initTemplateBuilder(rows, null), { type: 'choose-header-row', rowIndex: 1 })
+      expect(state.roles).toEqual({})
+    })
+
+    it("reads the date format and the markers from the file's own values, never from another template", () => {
+      const card: StatementTemplate = {
+        id: '2',
+        name: 'Card',
+        bank: 'Sample Card Bank',
+        columns: [
+          { role: 'date', header: 'Posted On', format: 'MM-dd-yyyy' },
+          { role: 'narration', header: 'Payee' },
+          { role: 'amount', header: 'Value', crMarker: 'Credit', drMarker: 'Debit' },
+        ],
+      }
+      const cardRows: StatementCell[][] = [
+        ['Posted On', 'Payee', 'Value'],
+        ['14/05/2026', 'SAMPLE BAKERY', '180.00 Dr'],
+        ['16/05/2026', 'SAMPLE EMPLOYER', '42,000.00 Cr'],
+      ]
+      const state = run(initTemplateBuilder(cardRows, null, 'header', knownHeadings([card], [])), {
+        type: 'choose-header-row',
+        rowIndex: 0,
+      })
+      expect(state.roles).toEqual({ date: 0, narration: 1, amount: 2 })
+      expect(state).toMatchObject({ chosenDateFormat: null, crMarker: 'Cr', drMarker: 'Dr' })
+      expect(resolvedDateFormat(state, dateFormatInference(state))).toBe('dd/MM/yyyy')
+    })
+
+    it('starts an edited template from its own columns', () => {
+      const template = defaultTemplate('hdfc-savings')
+      const other: StatementTemplate = { ...own, columns: [{ role: 'ref', header: 'Narration' }] }
+      const state = initTemplateBuilder(hdfcSavingsRows, template, 'header', knownHeadings([other], defaultTemplates))
+      expect(state.roles).toEqual({ date: 0, narration: 1, ref: 2, debit: 4, credit: 5 })
     })
   })
 })

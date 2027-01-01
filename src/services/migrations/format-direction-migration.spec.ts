@@ -1,0 +1,173 @@
+import {
+  PATTERN_STATUS,
+  patterns,
+  SMS_MATCH_STATUS,
+  smsMessages,
+  TRANSACTION_TYPE,
+  type NewPattern,
+  type SmsMatchStatus,
+} from '@/db/schema'
+import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
+import { murmurHash32 } from '@/utils/hash/murmur32'
+import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
+import { asc } from 'drizzle-orm'
+import { formatDirectionMigration, turnFormatDirections } from './format-direction-migration'
+
+let mockDb: LocalSqliteDb['db'] | undefined
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => mockDb }))
+
+// Synthetic templates only.
+const CREDIT = 'Your A/c XX1234 is credited with Rs.<AMT> on 12-08-26 by <MERCHANT>. Avl Bal Rs.10,000.00'
+const DEBIT = 'Your A/c XX1234 is debited with Rs.<AMT> on 12-08-26 to <MERCHANT>. Avl Bal Rs.10,000.00'
+// Says no direction: no verb of either.
+const UNKNOWN = 'Rs.<AMT> at <MERCHANT> on 12-08-26'
+const REVIEWED_AT = new Date(2026, 7, 1, 9)
+
+let local: LocalSqliteDb
+let dbFile: string
+
+beforeEach(async () => {
+  dbFile = tempDbPath()
+  local = await openLocalSqliteDb(dbFile)
+  mockDb = local.db
+})
+
+afterEach(() => {
+  jest.restoreAllMocks()
+  local.client.close()
+  removeDbFile(dbFile)
+  mockDb = undefined
+})
+
+async function insertFormat(template: string, status: NewPattern['status'], type: NewPattern['type'], key: number) {
+  const groupingPattern = normalizeSMSTemplate(`${key} ${template}`)
+  await local.db.insert(patterns).values({
+    name: murmurHash32(`${key}:${groupingPattern}`),
+    groupingPattern,
+    extractionPattern: template,
+    type,
+    status,
+    createdAt: REVIEWED_AT,
+    updatedAt: REVIEWED_AT,
+  })
+}
+
+async function insertSms(matchStatus: SmsMatchStatus) {
+  await local.db.insert(smsMessages).values({ sender: 'x', body: 'x', dateTime: REVIEWED_AT, matchStatus })
+}
+
+const formats = () =>
+  local.db
+    .select({ id: patterns.id, type: patterns.type, status: patterns.status, updatedAt: patterns.updatedAt })
+    .from(patterns)
+    .orderBy(asc(patterns.id))
+const smsStatuses = async () =>
+  (await local.db.select({ status: smsMessages.matchStatus }).from(smsMessages).orderBy(asc(smsMessages.id))).map(
+    ({ status }) => status
+  )
+
+/** Formats as a version before #270 stored them: all of them as money out. */
+async function formatsFromBefore() {
+  await insertFormat(CREDIT, PATTERN_STATUS.NeedsReview, TRANSACTION_TYPE.Debit, 1)
+  await insertFormat(CREDIT, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Debit, 2)
+  await insertFormat(CREDIT, PATTERN_STATUS.Rejected, TRANSACTION_TYPE.Debit, 3)
+  await insertFormat(DEBIT, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Debit, 4)
+  await insertFormat(UNKNOWN, PATTERN_STATUS.NeedsReview, TRANSACTION_TYPE.Debit, 5)
+}
+
+const AFTER = [
+  { id: 1, type: TRANSACTION_TYPE.Credit, status: PATTERN_STATUS.NeedsReview, updatedAt: REVIEWED_AT },
+  { id: 2, type: TRANSACTION_TYPE.Credit, status: PATTERN_STATUS.Approved, updatedAt: REVIEWED_AT },
+  { id: 3, type: TRANSACTION_TYPE.Credit, status: PATTERN_STATUS.Rejected, updatedAt: REVIEWED_AT },
+  { id: 4, type: TRANSACTION_TYPE.Debit, status: PATTERN_STATUS.Approved, updatedAt: REVIEWED_AT },
+  { id: 5, type: TRANSACTION_TYPE.Debit, status: PATTERN_STATUS.NeedsReview, updatedAt: REVIEWED_AT },
+]
+
+describe('the format direction migration', () => {
+  it('gives a format of each status the direction of its template, and keeps its status and review time', async () => {
+    await formatsFromBefore()
+    expect(await formatDirectionMigration.shouldRun()).toBe(true)
+
+    await formatDirectionMigration.run()
+
+    expect(await formats()).toEqual(AFTER)
+    expect(await formatDirectionMigration.shouldRun()).toBe(false)
+  })
+
+  it('changes nothing when it runs twice', async () => {
+    await formatsFromBefore()
+    await insertSms(SMS_MATCH_STATUS.FormatIgnored)
+    await turnFormatDirections(local.db as never)
+    await insertSms(SMS_MATCH_STATUS.FormatIgnored)
+
+    expect(await turnFormatDirections(local.db as never)).toBe(0)
+
+    expect(await formats()).toEqual(AFTER)
+    // The second held back message is one a triage held back after the first run: it stays.
+    expect(await smsStatuses()).toEqual([SMS_MATCH_STATUS.Unmatched, SMS_MATCH_STATUS.FormatIgnored])
+  })
+
+  it('keeps the direction of a format whose template says none', async () => {
+    await insertFormat(UNKNOWN, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Credit, 1)
+    expect(await formatDirectionMigration.shouldRun()).toBe(false)
+  })
+
+  it('turns a format of money in back into one of spends when its template says so', async () => {
+    await insertFormat(DEBIT, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Credit, 1)
+    await formatDirectionMigration.run()
+    expect((await formats()).map(({ type }) => type)).toEqual([TRANSACTION_TYPE.Debit])
+  })
+
+  it('gives every held back message back when an ignored format turns, and none the user skipped', async () => {
+    await formatsFromBefore()
+    await insertSms(SMS_MATCH_STATUS.FormatIgnored)
+    await insertSms(SMS_MATCH_STATUS.Ignored)
+    await insertSms(SMS_MATCH_STATUS.Matched)
+
+    await formatDirectionMigration.run()
+
+    expect(await smsStatuses()).toEqual([
+      SMS_MATCH_STATUS.Unmatched,
+      SMS_MATCH_STATUS.Ignored,
+      SMS_MATCH_STATUS.Matched,
+    ])
+  })
+
+  it('leaves held back messages alone when no ignored format turns', async () => {
+    await insertFormat(CREDIT, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Debit, 1)
+    await insertFormat(DEBIT, PATTERN_STATUS.Rejected, TRANSACTION_TYPE.Debit, 2)
+    await insertSms(SMS_MATCH_STATUS.FormatIgnored)
+
+    await formatDirectionMigration.run()
+
+    expect(await smsStatuses()).toEqual([SMS_MATCH_STATUS.FormatIgnored])
+  })
+
+  it('finishes at the next start after a stop halfway, and loses no held back message', async () => {
+    await formatsFromBefore()
+    await insertSms(SMS_MATCH_STATUS.FormatIgnored)
+    const update = local.db.update.bind(local.db)
+    let calls = 0
+    jest.spyOn(local.db, 'update').mockImplementation(((table: never) => {
+      calls += 1
+      // The messages are given back, the first format turns, and then it stops.
+      if (calls === 3) throw new Error('killed')
+      return update(table)
+    }) as never)
+
+    await expect(formatDirectionMigration.run()).rejects.toThrow('killed')
+    expect((await formats()).map(({ type }) => type)).toEqual([
+      TRANSACTION_TYPE.Credit,
+      TRANSACTION_TYPE.Debit,
+      TRANSACTION_TYPE.Debit,
+      TRANSACTION_TYPE.Debit,
+      TRANSACTION_TYPE.Debit,
+    ])
+    expect(await smsStatuses()).toEqual([SMS_MATCH_STATUS.Unmatched])
+    jest.restoreAllMocks()
+
+    expect(await formatDirectionMigration.shouldRun()).toBe(true)
+    await formatDirectionMigration.run()
+    expect(await formats()).toEqual(AFTER)
+  })
+})

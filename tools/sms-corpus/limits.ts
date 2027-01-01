@@ -12,6 +12,7 @@ export const LIMITS: Record<CountKey, number> = {
   // 81 before #268: three foreign IDFC spends showed the card's limit as the amount. #268 shows them not at all, as
   // its "Settle first" decided (no card for a spend in another currency; #289 row 2).
   paymentsShown: 78,
+  paymentsShownAfterFormats: 78,
   rupeePaymentsShown: 78,
   rupeeAmountWrong: 0,
   foreignShown: 0,
@@ -26,11 +27,11 @@ export const LIMITS: Record<CountKey, number> = {
   completedNone: 1,
   moneyLeftIn: 0,
   inShown: 2,
-  inShownAfterFormats: 71,
+  inShownAfterFormats: 2,
   secondShown: 1,
-  secondShownAfterFormats: 6,
+  secondShownAfterFormats: 1,
   noneShown: 1,
-  noneShownAfterFormats: 3,
+  noneShownAfterFormats: 1,
   readsNextOut: 79,
   readsNextIn: 80,
 }

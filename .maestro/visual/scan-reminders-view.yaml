@@ -1,0 +1,180 @@
+# Visual test of the Scan reminders screen (#290, 110 to 118) in each of its states against its baselines. Android’s
+# question (111) and its time picker (115) are Android’s own and are not drawn here.
+#
+#   pnpm test:visual scan-reminders-view           compare
+#   pnpm test:visual:update scan-reminders-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: ScanRemindersView looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--off in light
+    env:
+      STORY: organisms-scanremindersview--off
+      THEME: light
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--off in dark
+    env:
+      STORY: organisms-scanremindersview--off
+      THEME: dark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--off in extraDark
+    env:
+      STORY: organisms-scanremindersview--off
+      THEME: extraDark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--not-allowed in light
+    env:
+      STORY: organisms-scanremindersview--not-allowed
+      THEME: light
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--not-allowed in dark
+    env:
+      STORY: organisms-scanremindersview--not-allowed
+      THEME: dark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--not-allowed in extraDark
+    env:
+      STORY: organisms-scanremindersview--not-allowed
+      THEME: extraDark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--after-three-days in light
+    env:
+      STORY: organisms-scanremindersview--after-three-days
+      THEME: light
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--after-three-days in dark
+    env:
+      STORY: organisms-scanremindersview--after-three-days
+      THEME: dark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--after-three-days in extraDark
+    env:
+      STORY: organisms-scanremindersview--after-three-days
+      THEME: extraDark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--every-day in light
+    env:
+      STORY: organisms-scanremindersview--every-day
+      THEME: light
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--every-day in dark
+    env:
+      STORY: organisms-scanremindersview--every-day
+      THEME: dark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--every-day in extraDark
+    env:
+      STORY: organisms-scanremindersview--every-day
+      THEME: extraDark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--blocked in light
+    env:
+      STORY: organisms-scanremindersview--blocked
+      THEME: light
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--blocked in dark
+    env:
+      STORY: organisms-scanremindersview--blocked
+      THEME: dark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--blocked in extraDark
+    env:
+      STORY: organisms-scanremindersview--blocked
+      THEME: extraDark
+      CROP: scan-reminders-frame
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--no-sms-access in light
+    env:
+      STORY: organisms-scanremindersview--no-sms-access
+      THEME: light
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--no-sms-access in dark
+    env:
+      STORY: organisms-scanremindersview--no-sms-access
+      THEME: dark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--no-sms-access in extraDark
+    env:
+      STORY: organisms-scanremindersview--no-sms-access
+      THEME: extraDark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--no-sms-access-while-on in light
+    env:
+      STORY: organisms-scanremindersview--no-sms-access-while-on
+      THEME: light
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--no-sms-access-while-on in dark
+    env:
+      STORY: organisms-scanremindersview--no-sms-access-while-on
+      THEME: dark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--no-sms-access-while-on in extraDark
+    env:
+      STORY: organisms-scanremindersview--no-sms-access-while-on
+      THEME: extraDark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--blocked-every-day-narrow in light
+    env:
+      STORY: organisms-scanremindersview--blocked-every-day-narrow
+      THEME: light
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--blocked-every-day-narrow in dark
+    env:
+      STORY: organisms-scanremindersview--blocked-every-day-narrow
+      THEME: dark
+      CROP: scan-reminders-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanremindersview--blocked-every-day-narrow in extraDark
+    env:
+      STORY: organisms-scanremindersview--blocked-every-day-narrow
+      THEME: extraDark
+      CROP: scan-reminders-frame

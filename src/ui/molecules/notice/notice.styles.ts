@@ -1,10 +1,10 @@
 import { StyleSheet } from 'react-native-unistyles'
 
-export const SMS_BANNER_ICON_SIZE = 19
+export const NOTICE_ICON_SIZE = 19
 
-// From design-handoff/html/screens/27-Home-sms-off.html.
+// From design-handoff/html/screens/27-Home-sms-off.html, the SMS access banner, whose shape this is.
 export const styles = StyleSheet.create((theme) => ({
-  banner: {
+  notice: {
     flexDirection: 'row',
     gap: theme.spacing.sm,
     padding: 14,
@@ -15,6 +15,7 @@ export const styles = StyleSheet.create((theme) => ({
   text: {
     marginTop: theme.spacing.xxs,
   },
+  // Side by side, and under each other only when they don't fit in one line.
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',

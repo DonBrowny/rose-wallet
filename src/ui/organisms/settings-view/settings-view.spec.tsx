@@ -21,6 +21,9 @@ const {
   NoReceiptsYet,
   OneReceipt,
   ManyReceiptsNarrow,
+  ScanReminders,
+  ScanReminderRows,
+  ScanReminderRowsNarrow,
 } = composeStories(stories)
 
 function rowLabels() {
@@ -33,6 +36,49 @@ function textOf(node: TestInstance | string): string {
 }
 
 describe('SettingsView', () => {
+  describe('Scan reminders', () => {
+    const NBSP = '\u00A0'
+
+    it('has no row when the prop is left out', async () => {
+      await render(<SmsOn />)
+
+      expect(screen.queryByTestId('settings-scan-reminders')).toBeNull()
+      expect(screen.queryByText('Scan reminders')).toBeNull()
+    })
+
+    it('is the third row under Messages, after SMS access, and opens on a tap', async () => {
+      const onPress = jest.fn()
+      await render(<ScanReminders scanReminders={{ state: 'off', time: `9:00${NBSP}PM`, onPress }} />)
+      const messages = rowLabels().filter((label) => /^(Message formats|SMS access|Scan reminders)/.test(label))
+
+      expect(messages).toEqual([
+        'Message formats, How each bank’s SMS is read, 3 to review',
+        'SMS access, On · tap to manage in Android settings, On',
+        'Scan reminders, A notification when a scan is due, Off',
+      ])
+      await fireEvent.press(screen.getByTestId('settings-scan-reminders'))
+      expect(onPress).toHaveBeenCalledTimes(1)
+    })
+
+    it('says what is set in each state, and the time never breaks from its AM or PM', async () => {
+      await render(<ScanReminderRows />)
+
+      expect(screen.getAllByRole('button').map(({ props }) => props.accessibilityLabel)).toEqual([
+        'Scan reminders, A notification when a scan is due, Off',
+        `Scan reminders, After 3 days without a scan, around 9:00${NBSP}PM, On`,
+        `Scan reminders, Every day, around 9:00${NBSP}PM, On`,
+        'Scan reminders, Android is blocking Rose’s notifications, Blocked',
+        'Scan reminders, Waiting for SMS access, Paused',
+      ])
+    })
+
+    it('renders the states 360 dp wide', async () => {
+      await render(<ScanReminderRowsNarrow />)
+
+      expect(screen.getAllByText('Scan reminders')).toHaveLength(5)
+    })
+  })
+
   it('has the groups of 12, top to bottom', async () => {
     await render(<SmsOn />)
 
