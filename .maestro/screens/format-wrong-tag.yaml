@@ -1,0 +1,73 @@
+# Screen test of Approve refusing a tag that Rose would read wrong (#278), with messages that arrive through Android:
+# three card spends of one made-up wording, each at a shop of two words. The first example's merchant is cut to its
+# first word, and Approve then names that example, with what was tagged and what Rose would read, and opens it with its
+# taps. Tagged right again, Approve puts the format in use.
+#
+#   pnpm test:screens format-wrong-tag
+#
+# seed: empty changes-data
+# sms: wrong-tag
+appId: com.rosewallet.app
+name: Approve says which example Rose would read wrong
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet:///patterns'
+- runFlow: _scan-formats.yaml
+- runFlow:
+    file: _find-format.yaml
+    env:
+      TEXT: 'Rose Tagging Bank'
+- tapOn: '.*, Needs review, .*Rose Tagging Bank.*'
+- extendedWaitUntil:
+    visible:
+      id: 'tagging-next'
+      enabled: true
+    timeout: 10000
+- assertVisible: 'Example 1 of 3'
+- assertVisible:
+    id: 'tagging-row-merchant-value'
+    text: 'BLUE TOKAI|GREEN LEAF|BOOK NOOK'
+
+# Word 10 is the second word of the shop in this wording: tapped with the merchant picked, it leaves only the first.
+- tapOn:
+    id: 'tagging-row-merchant'
+- tapOn:
+    id: 'tagging-word-10'
+- assertVisible:
+    id: 'tagging-row-merchant-value'
+    text: 'BLUE|GREEN|BOOK'
+- tapOn: 'Next example'
+- tapOn: 'Next example'
+- tapOn: 'Approve'
+
+- extendedWaitUntil:
+    visible: 'Rose would read example 1 wrong'
+    timeout: 10000
+- assertVisible: 'You tagged “(BLUE|GREEN|BOOK)”\. Rose would read “(BLUE TOKAI|GREEN LEAF|BOOK NOOK)”\. Check the tags, then approve again\.'
+- assertVisible: 'Example 1 of 3'
+- assertVisible:
+    id: 'tagging-row-merchant-value'
+    text: 'BLUE|GREEN|BOOK'
+- assertNotVisible: 'Format in use'
+
+# The second word joins the merchant again: the banner goes, and Approve puts the format in use.
+- tapOn:
+    id: 'tagging-row-merchant'
+- tapOn:
+    id: 'tagging-word-10'
+- assertNotVisible:
+    id: 'tagging-approve-error'
+- assertVisible:
+    id: 'tagging-row-merchant-value'
+    text: 'BLUE TOKAI|GREEN LEAF|BOOK NOOK'
+- tapOn: 'Next example'
+- tapOn: 'Next example'
+- tapOn: 'Approve'
+- extendedWaitUntil:
+    visible: 'Format in use'
+    timeout: 10000
+- assertVisible:
+    id: 'formats-list'

@@ -1,10 +1,11 @@
 import { smsMessages, TRANSACTION_TYPE } from '@/db/schema'
 import { draftPatterns } from '@/services/sms-parsing/draft-patterns'
+import { SMSDataExtractor } from '@/services/sms-parsing/sms-data-extractor-service'
 import { spendsIn } from '@/services/sms-parsing/review-queue'
 import { saveSmsAnswered } from '@/test-utils/save-answered'
 import { openLocalSqliteDb, removeDbFile, tempDbPath } from '@/test-utils/local-sqlite-db'
 import { buildTemplateFromLabels } from '@/utils/pattern/build-template-from-labels'
-import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
+import { isCompletedSpend, isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { triageSms } from '@/utils/pattern/triage-sms'
 import { isTransactionalSender } from '@/utils/sms/is-transactional-sender'
@@ -170,6 +171,29 @@ describe('bank-messages', () => {
       [1, 'debit', 215, 'HAPPY TAILS'], // HDFC UPI
       [1, 'credit', 99, 'DEMO SENDER'], // SBI, money in: a format that is kept, and not offered (#270)
     ])
+  })
+})
+
+// sms-shop-wordings: each card names its shop, found where at, to and from name none (#272).
+describe('shop-wordings', () => {
+  it('is four spends from senders the app reads, each with its shop and amount, in the order sent', () => {
+    const read = readSet('shop-wordings.json').map(({ sender, body }) => {
+      expect(isTransactionalSender(sender)).toBe(true)
+      expect(isCompletedSpend(body)).toBe(true)
+      const fields = SMSDataExtractor.extract(body, 'expense')
+      return [fields.amount?.value, fields.merchant, fields.raw.merchantPlace]
+    })
+
+    expect(read).toEqual([
+      [1234, 'DEMO BAKERY', 'after-date'],
+      [214, 'DR. LOTUS CLINIC', 'credited'],
+      [726, 'MOONLIGHT CAFE', 'slashes'],
+      [3456, 'CEDAR STORES', 'info'],
+    ])
+  })
+
+  it('is four message formats of their own, so no card waits behind another', () => {
+    expect(formatsIn(readSet('shop-wordings.json'))).toHaveLength(4)
   })
 })
 

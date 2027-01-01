@@ -390,7 +390,10 @@ export async function fetchScanLinks(db: AppDb, scanAt: Date): Promise<ScanLink[
     .where(and(eq(scanLinks.scanAt, scanAt), countedTransactions()))
 }
 
-/** The amount and category of every counted expense of these merchants, by merchant, without those `exceptScan` added. */
+/**
+ * The amount, category and date of every counted expense of these merchants, by merchant, without those `exceptScan`
+ * added. Deleted ones are not counted, so neither is what the user took back.
+ */
 export async function fetchPastExpenses(
   db: AppDb,
   merchantIds: readonly number[],
@@ -399,7 +402,13 @@ export async function fetchPastExpenses(
   const past = new Map<number, PastExpense[]>()
   if (merchantIds.length === 0) return past
   const rows = await db
-    .select({ merchantId: transactions.merchantId, amount: transactions.amount, categoryId: transactions.categoryId })
+    .select({
+      merchantId: transactions.merchantId,
+      id: transactions.id,
+      amount: transactions.amount,
+      categoryId: transactions.categoryId,
+      occurredAt: transactions.occurredAt,
+    })
     .from(transactions)
     .where(
       and(

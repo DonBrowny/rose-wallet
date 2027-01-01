@@ -1,0 +1,40 @@
+# Screen test of shops that stand where "at", "to" and "from" name none (#272). The runner sends the messages of
+# .maestro/sms/shop-wordings.json to the emulator: an ICICI card spend of ₹1,234 "on 01-Dec-26 on DEMO BAKERY", an ICICI
+# UPI debit of ₹214 with "; DR. LOTUS CLINIC credited", an Axis UPI debit of ₹726 with "UPI/P2M/000000000002/MOONLIGHT
+# CAFE", and, newest, an HDFC debit of ₹3,456 with "Info: CEDAR STORES". No message format reads them, so the generic
+# reader does: each card names its shop, the doctor's title with its dot included.
+# Older messages of the emulator's inbox may follow these; the flow leaves them.
+#
+#   pnpm test:screens sms-shop-wordings
+#
+# seed: empty changes-data
+# sms: shop-wordings
+appId: com.rosewallet.app
+name: Rose finds the shop in more bank wordings
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 60000
+
+# Newest first: the HDFC debit, its shop after "Info:".
+- assertVisible: '(?i)cedar stores'
+- assertVisible: '₹3,456'
+
+- tapOn: 'List view'
+- extendedWaitUntil:
+    visible: '(?i)Add cedar stores, ₹3,456'
+    timeout: 15000
+# Between slashes after a payment rail.
+- assertVisible: '(?i)Add moonlight cafe, ₹726'
+# "; NAME credited", all of the name.
+- assertVisible: '(?i)Add dr\. lotus clinic, ₹214'
+# After "on" that follows a date.
+- scrollUntilVisible:
+    element: '(?i)Add demo bakery, ₹1,234'
+    direction: DOWN
