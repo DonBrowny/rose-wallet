@@ -1,4 +1,5 @@
-# Scan reminders (#292): a tap on a reminder brings Rose to the front, and Rose can say once that its reminder opened it.
+# Scan reminders (#292): a tap on a reminder brings Rose to the front. Since #294 Rose asks at once whether its reminder
+# opened it, and scans: the review opens, and the dev screen no longer hears it (reminder-tap-scans.yaml reads messages).
 # Clear then takes a reminder out of the shade and leaves nothing planned. Ends with nothing of Rose's planned or shown:
 #
 #   pnpm test:screens reminders-tap   then  pnpm device:data check reminders-none
@@ -26,12 +27,11 @@ tags:
     env: { TITLE: 'Test reminder one' }
 - tapOn: 'Test reminder one'
 - extendedWaitUntil:
-    visible:
-      id: 'reminders-opened'
-    timeout: 10000
+    visible: 'Review detected spends'
+    timeout: 15000
 - runFlow:
-    file: _reminders-do.yaml
-    env: { DO: opened, TOLD: 'Opened by its reminder' }
+    file: _open-reminders.yaml
+    env: { IN: '7' }
 - runFlow:
     file: _reminders-do.yaml
     env: { DO: opened, TOLD: 'Not by a reminder' }
