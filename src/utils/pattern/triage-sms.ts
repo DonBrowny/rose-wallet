@@ -162,11 +162,6 @@ export function findFormat<P extends TriagePattern>(
 }
 
 /**
- * Whether a message held back before #279 comes back into the queue: no ignored format holds it back by the rule of
- * today, and an approved format reads it, or it is money in, which the review never shows. One that is only alike to
- * an ignored format stays held back: the user was glad to be rid of it ("Settle first" of #279).
- */
-/**
  * What becomes of a message held back by an ignored format (releaseHeldBack(), #279):
  * - `held`: an ignored format of its direction is still alike to it (the rule it was held back by), and the rule of
  *   today does not free it;
@@ -183,6 +178,11 @@ export function heldBackFate<P extends TriagePattern>(
   return isFreedFromIgnored(query, context) ? 'freed' : 'held'
 }
 
+/**
+ * Whether a message held back before #279 comes back into the queue: no ignored format holds it back by the rule of
+ * today, and an approved format reads it, or it is money in, which the review never shows. One that is only alike to
+ * an ignored format stays held back: the user was glad to be rid of it ("Settle first" of #279).
+ */
 export function isFreedFromIgnored<P extends TriagePattern>(query: FormatQuery, context: TriageContext<P>): boolean {
   const match = findFormat(query, context)
   if (match?.ignored) return false

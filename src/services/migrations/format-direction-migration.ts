@@ -1,4 +1,4 @@
-import { PATTERN_STATUS, patterns, SMS_MATCH_STATUS, smsMessages, type TransactionType } from '@/db/schema'
+import { PATTERN_STATUS, patterns, type TransactionType } from '@/db/schema'
 import { getDrizzleDb } from '@/services/database/db'
 import { formatDirection } from '@/utils/pattern/format-direction'
 import { eq } from 'drizzle-orm'

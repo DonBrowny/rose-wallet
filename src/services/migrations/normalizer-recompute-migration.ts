@@ -1,5 +1,5 @@
 import * as schema from '@/db/schema'
-import { PATTERN_STATUS, patterns, patternSmsGroup, SMS_MATCH_STATUS, smsMessages, type Pattern } from '@/db/schema'
+import { PATTERN_STATUS, patterns, patternSmsGroup, type Pattern } from '@/db/schema'
 import { getDrizzleDb } from '@/services/database/db'
 import { SAMPLES_PER_PATTERN } from '@/types/constants'
 import { murmurHash32 } from '@/utils/hash/murmur32'

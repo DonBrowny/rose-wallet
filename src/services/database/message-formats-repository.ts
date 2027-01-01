@@ -2,7 +2,6 @@ import {
   PATTERN_STATUS,
   patterns,
   patternSmsGroup,
-  SMS_MATCH_STATUS,
   smsMessages,
   TRANSACTION_TYPE,
   type PatternStatus,

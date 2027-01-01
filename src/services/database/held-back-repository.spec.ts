@@ -15,7 +15,9 @@ import { murmurHash32 } from '@/utils/hash/murmur32'
 import { storage } from '@/utils/mmkv/storage'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { asc, eq } from 'drizzle-orm'
-import { releaseHeldBack } from './held-back-repository'
+import { formatsPrint, releaseHeldBack } from './held-back-repository'
+import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
 
 jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
 
@@ -156,5 +158,37 @@ describe('releaseHeldBack', () => {
     await local.db.update(patterns).set({ status: 'needs-review' }).where(eq(patterns.id, ignored))
     expect(await releaseHeldBack(local.db as never)).toEqual([held])
     expect(await rows()).toEqual([{ id: held, status: SMS_MATCH_STATUS.Unmatched, takenBack: false }])
+  })
+
+  it('has a freed spend whose direction is unknown wait too (taken back)', async () => {
+    // Synthetic: a card spend that says neither "debited" nor "spent", and an ignored wording alike to it.
+    const txn = (amount: string, merchant: string) => `Txn of INR ${amount} at ${merchant} on card XX0000`
+    const declined = (amount: string, merchant: string) => `Txn of INR ${amount} at ${merchant} on card XX0000 declined`
+    await insertFormat(txn('99.00', 'LEAF'), txn('<AMT>', '<MERCHANT>'), 'approved')
+    const ignored = await insertFormat(
+      declined('250.00', 'BOOK NOOK'),
+      declined('<AMT>', '<MERCHANT>'),
+      PATTERN_STATUS.Rejected
+    )
+    const body = txn('263.00', 'SWIGGY')
+    expect(isTransactionCandidate(body)).toBeNull()
+    const spend = await insertHeldBack(body, ignored)
+
+    expect(await releaseHeldBack(local.db as never)).toEqual([spend])
+    expect(await rows()).toEqual([{ id: spend, status: SMS_MATCH_STATUS.Unmatched, takenBack: true }])
+  })
+
+  it('reads the held-back messages again after an update that changes only the rules', async () => {
+    await insertFormat(cardSpend('on', '250.00', 'BOOK NOOK'), cardSpend('on', '<AMT>', '<MERCHANT>'), 'rejected')
+    const formats = await local.db.select().from(patterns)
+    expect(formatsPrint(formats, 'old')).not.toBe(formatsPrint(formats))
+
+    // Checked last by an older version of the rules.
+    storage.set(MMKV_KEYS.PATTERNS.HELD_BACK_CHECKED, formatsPrint(formats, 'old'))
+    const select = jest.spyOn(local.db, 'select')
+    await releaseHeldBack(local.db as never)
+    expect(select).toHaveBeenCalledTimes(2)
+    select.mockRestore()
+    expect(storage.getString(MMKV_KEYS.PATTERNS.HELD_BACK_CHECKED)).toBe(formatsPrint(formats))
   })
 })
