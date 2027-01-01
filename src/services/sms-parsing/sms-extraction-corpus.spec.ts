@@ -311,10 +311,10 @@ describe('a message format made from each of them', () => {
     template: buildTemplateFromLabels([{ body, amount, merchant }])?.template ?? '',
   }))
 
-  // In these two the merchant is part of a longer word, whose other parts change too.
-  const GLUED = ['hdfc upi debit with vpa inside Info blob', 'hdfc rtgs deposit, tilde-delimited fields']
+  // Here the amount and the merchant stand side by side, in one gap of the template: that stays unread (#275).
+  const SIDE_BY_SIDE = ['hdfc rtgs deposit, tilde-delimited fields']
 
-  it.each(formats.filter(({ label }) => !GLUED.includes(label)))(
+  it.each(formats.filter(({ label }) => !SIDE_BY_SIDE.includes(label)))(
     '$label: reads a later message',
     ({ template, later: body, laterAmount, merchant }) => {
       expect(extractWithTemplate(template, body)).toEqual({

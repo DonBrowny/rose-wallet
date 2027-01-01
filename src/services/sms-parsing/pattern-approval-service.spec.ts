@@ -91,6 +91,26 @@ describe('PatternApprovalService', () => {
     expect(mockIncrementUsage).toHaveBeenCalledWith('pattern-name', 1)
   })
 
+  it("approves ICICI's UPI debit, whose merchant stands beside the date, from three rightly tagged messages (#275)", async () => {
+    // Synthetic messages in the bank's wording.
+    const icici = (amount: string, date: string, merchant: string, ref: string) =>
+      `ICICI Bank Acct XX000 debited for Rs ${amount} on ${date}; ${merchant} credited. UPI:${ref}. Call 18002662 for dispute. SMS BLOCK 000 to 5676700.`
+    const three = [
+      makeSample(icici('480.00', '09-May-26', 'DEMO CAFE', '612345678901'), 480, 'DEMO CAFE'),
+      makeSample(icici('1,250.00', '12-Jun-26', 'CITY BOOKS', '623456789012'), 1250, 'CITY BOOKS'),
+      makeSample(icici('75.50', '03-Jul-26', 'CORNER SHOP', '634567890123'), 75.5, 'CORNER SHOP'),
+    ]
+
+    const result = await PatternApprovalService.approve('icici-upi', three)
+
+    expect(result.accuracy).toBe(1)
+    const [, template] = mockUpdate.mock.calls[0]
+    expect(extractWithTemplate(template, icici('99.00', '20-Oct-26', 'ASHA MEHTA', '698765432109'))).toEqual({
+      amount: 99,
+      merchantRaw: 'ASHA MEHTA',
+    })
+  })
+
   it('rejects an approval whose template cannot reproduce the samples', async () => {
     const bad = [makeSample('Paid Rs.99 to Blinkit', 12345, 'NotInMessage')]
 
