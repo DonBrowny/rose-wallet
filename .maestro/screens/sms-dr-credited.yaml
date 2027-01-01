@@ -1,0 +1,41 @@
+# Screen test of spends worded as "Dr", "used at" or "has a debit" that also say "credited" (follow-up to #269 and
+# #271), as they arrive through Android. The runner sends the messages of .maestro/sms/dr-credited.json: "Rs.2,731.00
+# Dr. on card … Rs.5 cashback credited", "Card … used at … for Rs.2,732.00. Reward of Rs.5 credited", "A/c … has a debit
+# by transfer of Rs.2,733.00; credited to your A/c" and "A/c … Dr with Rs.2,734.00; credited to beneficiary A/c". Each
+# is a spend in the review. Two refunds between them, "Sent by ROSE TEST SHOP: refund Rs.2,735.00 credited to your A/c"
+# and "Rs.2,736.00 paid to you by ROSE TEST SHOP", are money in and show nowhere.
+# They are newest first; older messages of the emulator's inbox come after them, and the flow leaves those.
+#
+#   pnpm test:screens sms-dr-credited
+#
+# seed: empty changes-data
+# sms: dr-credited
+appId: com.rosewallet.app
+name: Spends worded as Dr or used at stay spends when they also say credited
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 60000
+- tapOn: 'List view'
+- extendedWaitUntil:
+    visible: '(?i)Add .*, ₹2,734'
+    timeout: 15000
+- assertNotVisible: '(?i)Add .*, ₹2,73[56]'
+- scrollUntilVisible:
+    element: '(?i)Add .*, ₹2,733'
+    direction: DOWN
+- assertNotVisible: '(?i)Add .*, ₹2,73[56]'
+- scrollUntilVisible:
+    element: '(?i)Add .*, ₹2,732'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?i)Add .*, ₹2,731'
+    direction: DOWN
+- takeScreenshot: dr-credited
+- assertNotVisible: '(?i)Add .*, ₹2,73[56]'

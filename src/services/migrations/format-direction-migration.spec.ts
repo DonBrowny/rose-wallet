@@ -159,6 +159,16 @@ describe('the format direction migration', () => {
     expect((await formats()).map(({ type }) => type)).toEqual([TRANSACTION_TYPE.Debit])
   })
 
+  it.each([
+    'Rs.<AMT> cashback credited for Card XX1234 used at <MERCHANT> on 12-08-26.',
+    'Rs.<AMT> credited to your A/c XX1234 by <MERCHANT>. Available balance in your overdraft account: Rs 50,000.00 Dr',
+  ])("keeps a format of money in money in beside #269's wordings: %s", async (template) => {
+    await insertFormat(template, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Credit, 1)
+    expect(await formatDirectionMigration.shouldRun()).toBe(false)
+    await formatDirectionMigration.run()
+    expect((await formats()).map(({ type }) => type)).toEqual([TRANSACTION_TYPE.Credit])
+  })
+
   it('gives every held back message back when an ignored format turns, and none the user skipped', async () => {
     await formatsFromBefore()
     await insertSms(SMS_MATCH_STATUS.FormatIgnored)
