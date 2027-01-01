@@ -1,6 +1,7 @@
 # The time of a first Scan SMS (#281) on the `never-scanned` seed: it reads a month of the emulator's inbox, drafts the
 # formats of what it read and shows the review. It prints the time from the tap to the review, in milliseconds, as
-# "First scan: <ms> ms". It checks nothing else.
+# "First scan: <ms> ms" in Maestro's log (`JsConsole:` in logs/maestro.log of the run's folder). It checks nothing else.
+# #281, on the Pixel_9 with about 2,680 messages of the last month in its inbox: 8.7 s before, 15.8 and 16.0 s after.
 #
 #   pnpm test:screens scan-first-time
 #
