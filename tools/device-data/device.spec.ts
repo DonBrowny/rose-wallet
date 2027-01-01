@@ -25,6 +25,11 @@ describe('fillIn', () => {
     expect(new Set(names).size).toBe(1000)
     expect(fillIn('A/C *1111 to DEMO', NOW)).toBe('A/C *1111 to DEMO')
   })
+
+  it('fills each place a placeholder stands with the same value', () => {
+    const [, account, reference] = /^XX(\d{4}) UPI:6000(\d{4})$/.exec(fillIn('XX<ACCOUNT> UPI:6000<ACCOUNT>', NOW))!
+    expect(reference).toBe(account)
+  })
 })
 
 describe('emulatorShell', () => {
