@@ -2,7 +2,8 @@
 # From a fresh install it goes through onboarding (the slider's gestures, the bundled fonts), reads the
 # phone's messages into message formats, imports a statement through the system file picker, and shares a payment
 # screenshot from Android's Files app through the share drawer (#222): it is read, added and kept, as in no other build
-# (R8 once stripped what ML Kit needs).
+# (R8 once stripped what ML Kit needs). It turns Scan reminders on (#295), answers Android's question, and ends with a
+# Scan SMS, which plans the reminder of a gap.
 #
 # Not run by `pnpm test:screens`. Before it, on the Pixel_9:
 #   1. build and install the release APK:
@@ -18,6 +19,8 @@
 #        adb push .maestro/files/screenshots/rose-test-bhim-person.png /sdcard/Download/
 #      Delete what other flows left in Downloads: the file has to be in view when the picker opens.
 # Then: MAESTRO_CLI_NO_ANALYTICS=1 maestro test .maestro/release/smoke.yaml
+# And: `adb shell dumpsys alarm | grep -c 'tag=\*walarm\*:expo.modules.rosereminders.SHOW'` says 1, the reminder that
+# the scan planned (the check reminders-after-scan reads the same, in a debug build only: it needs run-as).
 # Afterwards, delete both files from the phone's Downloads, and prebuild again without EAS_BUILD_PROFILE (npx expo prebuild --platform android --clean) before
 # `pnpm android`: it reuses android/, and a development build without INTERNET can't reach Metro.
 appId: com.rosewallet.app
@@ -29,6 +32,8 @@ tags:
     clearState: true
     permissions:
       sms: allow
+      # As a new install: Android asks when the switch of Scan reminders is turned on.
+      notifications: unset
 - extendedWaitUntil:
     visible: 'Set up in 30 seconds'
     timeout: 60000
@@ -57,6 +62,39 @@ tags:
 - assertNotVisible:
     id: 'getting-started'
 - takeScreenshot: release-smoke-2-home
+
+# Scan reminders (#295): in a store build too. The switch asks Android, and Allow turns them on.
+- openLink: 'rosewallet:///settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-scan-reminders'
+    direction: DOWN
+- assertVisible: 'Scan reminders, A notification when a scan is due, Off'
+- tapOn:
+    id: 'settings-scan-reminders'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-reminders-switch'
+    timeout: 10000
+- tapOn:
+    id: 'scan-reminders-switch'
+- extendedWaitUntil:
+    visible:
+      id: 'com.android.permissioncontroller:id/permission_allow_button'
+    timeout: 10000
+- takeScreenshot: release-smoke-2-notifications
+- tapOn:
+    id: 'com.android.permissioncontroller:id/permission_allow_button'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-reminders-switch'
+      checked: true
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: 'Scan reminders, After 3 days without a scan, around 9:00.PM, On'
+    timeout: 10000
+- back
 
 # SMS reading: the phone's bank messages are grouped into formats.
 - openLink: 'rosewallet:///patterns'
@@ -158,3 +196,12 @@ tags:
     id: 'receipt:bhim'
 - assertNotVisible:
     id: 'receipt-problem'
+
+# A scan plans the reminder of a gap (see the header for how to see it in Android's alarms).
+- openLink: 'rosewallet:///'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+- runFlow: ../screens/_scan.yaml
+- takeScreenshot: release-smoke-8-scanned

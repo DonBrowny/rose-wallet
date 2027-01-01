@@ -1,0 +1,37 @@
+# Scan reminders in every build (#295): a phone that updates from the version before has no Scan reminders setting,
+# and Android has never asked about notifications. Rose asks nothing and plans nothing, at its start, on Settings and
+# after a scan, until the switch is turned on. The seed forgets Scan reminders (reminders=0 on the seed link), as the
+# version before never had them, and notify=ask is Android before any question. Ends with nothing of Rose's planned
+# or shown:
+#
+#   pnpm test:screens reminders-after-update   then  pnpm device:data check reminders-none
+#
+# seed: standard changes-data
+# device: notify=ask
+appId: com.rosewallet.app
+name: After an update, no question and no reminder until the switch is on
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- assertNotVisible:
+    id: 'com.android.permissioncontroller:id/permission_allow_button'
+- runFlow:
+    file: _scan-reminders-row.yaml
+    env: { ROW: 'Scan reminders, .*, Off' }
+- assertNotVisible:
+    id: 'com.android.permissioncontroller:id/permission_allow_button'
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- assertNotVisible:
+    id: 'com.android.permissioncontroller:id/permission_allow_button'
+# The scan plans at its own pace: the dev screen's list is read once it has had time, and says nothing is planned.
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '5' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: list, TOLD: 'Planned: nothing' }
+- assertNotVisible:
+    id: 'com.android.permissioncontroller:id/permission_allow_button'
