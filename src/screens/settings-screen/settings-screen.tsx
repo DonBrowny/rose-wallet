@@ -17,7 +17,6 @@ import { showToast } from '@/ui/molecules/toast/toast-host'
 import { EditBudgetSheet } from '@/ui/organisms/edit-budget-sheet/edit-budget-sheet'
 import { SettingsView } from '@/ui/organisms/settings-view/settings-view'
 import { monthDays } from '@/utils/date/month-days'
-import { SCAN_REMINDERS_ON } from '@/utils/reminder/scan-reminders-on'
 import { reloadAppAsync } from 'expo'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
@@ -90,15 +89,11 @@ export function SettingsScreen() {
         smsAccess={sms.granted}
         pastImports={imports.data?.length}
         receiptCount={receiptCount.data}
-        scanReminders={
-          SCAN_REMINDERS_ON
-            ? {
-                state: reminders.rowState,
-                time: reminders.timeText,
-                onPress: () => router.push('/(shared)/settings/reminders'),
-              }
-            : undefined
-        }
+        scanReminders={{
+          state: reminders.rowState,
+          time: reminders.timeText,
+          onPress: () => router.push('/(shared)/settings/reminders'),
+        }}
         version={Constants.expoConfig?.version ?? ''}
         resetOpen={open === 'reset'}
         onBack={() => router.back()}

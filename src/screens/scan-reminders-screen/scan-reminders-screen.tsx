@@ -4,20 +4,14 @@ import { useToday } from '@/hooks/use-today'
 import { openNotificationSettings } from '@/services/reminders/reminders'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { NOT_ALLOWED_TOAST, ScanRemindersView } from '@/ui/organisms/scan-reminders-view/scan-reminders-view'
-import { SCAN_REMINDERS_ON } from '@/utils/reminder/scan-reminders-on'
 import { useRouter } from 'expo-router'
-
-/** Settings › Scan reminders (route `settings/reminders`). Nothing in a build without them (SCAN_REMINDERS_ON). */
-export function ScanRemindersScreen() {
-  if (!SCAN_REMINDERS_ON) return null
-  return <ScanReminders />
-}
 
 function warn(what: string) {
   return (error: unknown) => console.warn(what, error)
 }
 
-function ScanReminders() {
+/** Settings › Scan reminders (route `settings/reminders`), in every build since #295. */
+export function ScanRemindersScreen() {
   const router = useRouter()
   const now = useToday()
   const sms = useSmsAccess(now)

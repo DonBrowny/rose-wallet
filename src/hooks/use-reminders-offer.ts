@@ -1,7 +1,6 @@
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
 import { remindersOfferAgo, toOfferedFor, withOffer } from '@/utils/reminder/reminders-offer'
-import { SCAN_REMINDERS_ON } from '@/utils/reminder/scan-reminders-on'
 import { useEffect } from 'react'
 import { useMMKVBoolean, useMMKVNumber, useMMKVString } from 'react-native-mmkv'
 
@@ -15,9 +14,7 @@ export function useRemindersOffer(scanAt: number | undefined, isShown: boolean):
   const [everOn] = useMMKVBoolean(MMKV_KEYS.REMINDERS.EVER_ON, storage)
   const [offeredValue, setOffered] = useMMKVString(MMKV_KEYS.REMINDERS.OFFERED_FOR, storage)
   const offeredFor = toOfferedFor(offeredValue)
-  const ago = SCAN_REMINDERS_ON
-    ? remindersOfferAgo({ scanAt, readBefore, everOn: on === true || everOn === true, offeredFor })
-    : null
+  const ago = remindersOfferAgo({ scanAt, readBefore, everOn: on === true || everOn === true, offeredFor })
   const toCount = isShown && ago !== null && scanAt !== undefined && !offeredFor.includes(scanAt) ? scanAt : undefined
 
   useEffect(() => {

@@ -12,16 +12,10 @@ import { AppState, type AppStateStatus } from 'react-native'
 import { ScanRemindersScreen } from './scan-reminders-screen'
 
 const mockRouter = { back: jest.fn() }
-let mockIsOn = true
 
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
-}))
-jest.mock('@/utils/reminder/scan-reminders-on', () => ({
-  get SCAN_REMINDERS_ON() {
-    return mockIsOn
-  },
 }))
 jest.mock('rose-sms-reader', () => ({}))
 jest.mock('@/services/reminders/rose-reminders')
@@ -46,7 +40,6 @@ beforeEach(() => {
   jest.clearAllMocks()
   forgetLastPlan()
   storage.clearAll()
-  mockIsOn = true
   resetFakeReminders()
   jest.mocked(nativeReminders).mockImplementation(() => fakeReminders)
   smsGranted = true
@@ -326,18 +319,5 @@ describe('without SMS access', () => {
     await comeBack()
 
     await waitFor(() => expect(fakeReminders.plan).toHaveBeenCalledTimes(1))
-  })
-})
-
-describe('in a build without scan reminders', () => {
-  it('shows nothing, and asks Android nothing', async () => {
-    mockIsOn = false
-    storage.set(MMKV_KEYS.REMINDERS.ON, true)
-
-    await render(<ScanRemindersScreen />)
-
-    expect(screen.toJSON()).toBeNull()
-    expect(fakeReminders.state).not.toHaveBeenCalled()
-    expect(fakeReminders.plan).not.toHaveBeenCalled()
   })
 })

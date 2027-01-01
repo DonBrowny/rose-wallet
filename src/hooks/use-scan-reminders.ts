@@ -6,7 +6,6 @@ import type { NotificationState } from '@/types/reminders'
 import { storage } from '@/utils/mmkv/storage'
 import { scanReminderRowState } from '@/utils/reminder/scan-reminder-state'
 import { formatReminderTime, type ScanReminderRhythm } from '@/utils/reminder/scan-reminder-words'
-import { SCAN_REMINDERS_ON } from '@/utils/reminder/scan-reminders-on'
 import { useEffect, useRef, useState } from 'react'
 import { useMMKVBoolean, useMMKVNumber, useMMKVString } from 'react-native-mmkv'
 
@@ -32,7 +31,6 @@ export function useScanReminders(now: Date, smsAccess: boolean | undefined) {
   const time = toTime(timeValue)
 
   useEffect(() => {
-    if (!SCAN_REMINDERS_ON) return
     let isCurrent = true
     notificationState()
       .catch(() => 'blocked' as const)
@@ -47,7 +45,7 @@ export function useScanReminders(now: Date, smsAccess: boolean | undefined) {
   // Settings stays open under Scan reminders, so two of these see each change: planScanReminders() sends the same plan
   // once.
   useEffect(() => {
-    if (!SCAN_REMINDERS_ON || notify === undefined || smsAccess === undefined) return
+    if (notify === undefined || smsAccess === undefined) return
     planScanReminders().catch((error) => console.warn('Scan reminders were not planned', error))
   }, [on, rhythm, time.hour, time.minute, notify, smsAccess])
 

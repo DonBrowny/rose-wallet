@@ -2,7 +2,6 @@ import { planScanReminders } from '@/services/reminders/plan-scan-reminders'
 import { wasOpenedByReminder } from '@/services/reminders/reminders'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
-import { SCAN_REMINDERS_ON } from '@/utils/reminder/scan-reminders-on'
 import { useRootNavigationState, useRouter } from 'expo-router'
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
@@ -21,9 +20,7 @@ export function useReminderStart(): void {
   useEffect(() => {
     if (!isNavigationReady) return
     function atFront() {
-      if (SCAN_REMINDERS_ON) {
-        planScanReminders().catch((error) => console.warn('Scan reminders were not planned', error))
-      }
+      planScanReminders().catch((error) => console.warn('Scan reminders were not planned', error))
       wasOpenedByReminder()
         .then((opened) => {
           // No reminder comes before a first scan, and so none before onboarding is done.

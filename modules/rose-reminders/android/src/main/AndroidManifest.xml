@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!--
-    The only permission of this module. A store build removes it until #295 (STORE_BLOCKED_PERMISSIONS in app.config.ts).
+    The only permission of this module, in every build (store builds too since #295: app.config.spec.ts).
     Nothing here runs at startup, keeps the phone awake, asks for an exact alarm or runs in the foreground.
   -->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -8,8 +8,9 @@
   <application>
     <!--
       Android wakes it at a reminder's moment, for an alarm that only Rose can plan: no other app can send it anything.
-      To have reminders come back after a restart of the phone (the open question on #296), this is where a filter for
-      android.intent.action.BOOT_COMPLETED would go, with the permission RECEIVE_BOOT_COMPLETED above.
+      No "run at startup": the owner decided on #296 (1 January 2027) that Home's banner covers the time after a restart
+      of the phone. Were that to change, this is where a filter for android.intent.action.BOOT_COMPLETED would go, with
+      the permission RECEIVE_BOOT_COMPLETED above.
     -->
     <receiver
       android:name="expo.modules.rosereminders.ReminderReceiver"

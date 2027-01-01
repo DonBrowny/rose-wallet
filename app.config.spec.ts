@@ -1,11 +1,32 @@
-import { existsSync, readFileSync } from 'fs'
+import { existsSync, readdirSync, readFileSync } from 'fs'
 import config, { blockedPermissions } from './app.config'
 import eas from './eas.json'
 import { themes } from './src/theme/themes'
 
+/**
+ * What a store build declares, as `aapt2 dump permissions` of its APK says (the pull request of #295 has it): SMS, the
+ * notifications of scan reminders, and AndroidX's own permission that keeps its receivers to the app. Any change here
+ * changes what Rose promises, in the Play listing and its data-safety form too.
+ */
+const STORE_BUILD_DECLARES = [
+  'android.permission.READ_SMS',
+  'android.permission.POST_NOTIFICATIONS',
+  'com.rosewallet.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
+]
+
+/** The permissions Rose's own native modules ask for, in their manifests. */
+function modulePermissions(): string[] {
+  return readdirSync('modules')
+    .map((module) => `modules/${module}/android/src/main/AndroidManifest.xml`)
+    .filter((manifest) => existsSync(manifest))
+    .flatMap((manifest) =>
+      [...readFileSync(manifest, 'utf8').matchAll(/<uses-permission android:name="([^"]+)"/g)].map(([, name]) => name)
+    )
+}
+
 describe('blockedPermissions', () => {
   it.each(['beta', 'production'])(
-    'removes the network, storage, overlay, vibrate and notification permissions from %s',
+    'removes the network, storage, overlay and vibrate permissions from %s',
     (profile) => {
       expect(blockedPermissions(profile)).toEqual([
         'android.permission.INTERNET',
@@ -14,18 +35,31 @@ describe('blockedPermissions', () => {
         'android.permission.WRITE_EXTERNAL_STORAGE',
         'android.permission.SYSTEM_ALERT_WINDOW',
         'android.permission.VIBRATE',
-        'android.permission.POST_NOTIFICATIONS',
       ])
     }
   )
 
-  // Scan reminders (modules/rose-reminders) are not in store builds yet: #295 takes this out.
   it.each(Object.keys(eas.submit))(
-    'keeps the notification permission out of %s, which eas.json submits to the Play Store',
+    'leaves %s, which eas.json submits to the Play Store, SMS, notifications and AndroidX’s own',
     (profile) => {
-      expect(blockedPermissions(profile)).toContain('android.permission.POST_NOTIFICATIONS')
+      const kept = modulePermissions().filter((name) => !blockedPermissions(profile).includes(name))
+
+      expect([...kept, 'com.rosewallet.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'].sort()).toEqual(
+        [...STORE_BUILD_DECLARES].sort()
+      )
+      for (const name of STORE_BUILD_DECLARES) expect(blockedPermissions(profile)).not.toContain(name)
     }
   )
+
+  // Scan reminders in a store build (#295): notifications only. Nothing that runs at startup, keeps the phone awake or
+  // sets an exact alarm (the owner's decision on #296, 1 January 2027).
+  it.each(Object.keys(eas.submit))('has no other permission for scan reminders in %s', (profile) => {
+    const kept = modulePermissions().filter((name) => !blockedPermissions(profile).includes(name))
+
+    expect(kept).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/BOOT_COMPLETED|WAKE_LOCK|EXACT_ALARM|FOREGROUND_SERVICE/)])
+    )
+  })
 
   it.each(Object.keys(eas.submit))(
     'blocks the internet permission in %s, which eas.json submits to the Play Store',
@@ -73,14 +107,11 @@ describe('app config', () => {
 })
 
 describe('scan reminders', () => {
-  const isOn = (buildProfile?: string) => loadConfig(buildProfile).extra?.scanReminders
-
-  it.each(Object.keys(eas.submit))('are off in %s, which goes to the Play Store', (buildProfile) => {
-    expect(isOn(buildProfile)).toBe(false)
-  })
-
-  it.each([undefined, ...Object.keys(eas.build).filter((name) => !(name in eas.submit))])('are on for %s', (name) => {
-    expect(isOn(name)).toBe(true)
+  // #293 had a switch here that kept Settings › Scan reminders out of store builds. #295 took it out: they are in every
+  // build, and the notification permission with them.
+  it.each([undefined, ...Object.keys(eas.build)])('have no switch of the build for %s', (profile) => {
+    expect(loadConfig(profile).extra).not.toHaveProperty('scanReminders')
+    expect(loadConfig(profile).android?.blockedPermissions).not.toContain('android.permission.POST_NOTIFICATIONS')
   })
 })
 

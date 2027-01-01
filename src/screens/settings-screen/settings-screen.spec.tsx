@@ -39,12 +39,6 @@ jest.mock('@/services/database/statement-imports-repository')
 jest.mock('@/services/database/transactions-repository')
 jest.mock('@/services/reset-app-service')
 jest.mock('@/services/reminders/rose-reminders')
-let mockRemindersOn = false
-jest.mock('@/utils/reminder/scan-reminders-on', () => ({
-  get SCAN_REMINDERS_ON() {
-    return mockRemindersOn
-  },
-}))
 jest.mock('@/services/sms-parsing/allow-sms-access')
 jest.mock('@/services/sms-parsing/sms-permission-service', () => ({
   SMSPermissionService: { checkPermission: jest.fn() },
@@ -68,7 +62,6 @@ beforeEach(() => {
   jest.clearAllMocks()
   forgetLastPlan()
   storage.clearAll()
-  mockRemindersOn = false
   resetFakeReminders()
   jest.mocked(nativeReminders).mockImplementation(() => fakeReminders)
   storage.set(MMKV_KEYS.BUDGET.MONTHLY_BUDGET, 60000)
@@ -360,20 +353,6 @@ describe('Scan reminders', () => {
   const NBSP = '\u00A0'
   const row = () => screen.queryByTestId('settings-scan-reminders')
   const rowLabel = () => row()?.props.accessibilityLabel
-
-  beforeEach(() => {
-    mockRemindersOn = true
-  })
-
-  it('has no row in a build without them', async () => {
-    mockRemindersOn = false
-    storage.set(MMKV_KEYS.REMINDERS.ON, true)
-    await renderSettings()
-
-    expect(row()).toBeNull()
-    expect(screen.queryByText('Scan reminders')).toBeNull()
-    expect(fakeReminders.state).not.toHaveBeenCalled()
-  })
 
   it.each<[string, () => void, string]>([
     ['Off, as it starts', () => {}, 'Scan reminders, A notification when a scan is due, Off'],
