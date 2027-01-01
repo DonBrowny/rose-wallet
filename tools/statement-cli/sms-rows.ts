@@ -4,7 +4,7 @@
 import type { TransactionType } from '@/db/schema'
 import type { IngestRow } from '@/services/transaction-ingest/ingest-transactions'
 import { bankFromSender } from '@/utils/sms/bank-from-sender'
-import { isTransactionalSender } from '@/utils/sms/is-transactional-sender'
+import { isSenderWithoutSuffix, isTransactionalSender } from '@/utils/sms/is-transactional-sender'
 import { extractAccountHint } from '@/utils/transaction-identity/extract-account-hint'
 import { referenceFromRow } from '@/utils/transaction-identity/reference-from-row'
 import type { SMSMessage } from 'rose-sms-reader'
@@ -25,7 +25,7 @@ export interface SmsSelectionCounts {
   otherSender: number
   /** Same sender, time and text as an earlier message. */
   repeated: number
-  /** Kept senders in the older format without a -S / -T suffix (before mid-2025). */
+  /** Kept senders without a -S / -T suffix (the older format, before mid-2025). */
   senderWithoutSuffix: number
   kept: number
 }
@@ -37,12 +37,11 @@ export interface SmsSelectionOptions {
   to?: Date
 }
 
-const OLD_BUSINESS_SENDER = /^[A-Z]{2}-[A-Z0-9]{6}$/i
 // Bank codes inside sender ids ("VM-HDFCBK-S", "JD-SBIUPI-S"), named as the default templates name them
 /**
  * The inbox messages from business senders, in received order, as the app's reader gives
- * them, with counts of what was dropped. The app's sender filter needs a -S / -T suffix;
- * this also keeps the older suffix-less form, so a backup's earlier years are read too.
+ * them, with counts of what was dropped. The app's own sender filter decides, and it keeps
+ * the older suffix-less form too, so a backup's earlier years are read.
  */
 export function selectSms(
   messages: readonly BackedUpSms[],
@@ -72,8 +71,7 @@ export function selectSms(
       counts.outOfRange += 1
       continue
     }
-    const oldSender = OLD_BUSINESS_SENDER.test(message.address.trim())
-    if (!isTransactionalSender(message.address) && !oldSender) {
+    if (!isTransactionalSender(message.address)) {
       counts.otherSender += 1
       continue
     }
@@ -83,7 +81,7 @@ export function selectSms(
       continue
     }
     seen.add(identity)
-    if (oldSender) counts.senderWithoutSuffix += 1
+    if (isSenderWithoutSuffix(message.address)) counts.senderWithoutSuffix += 1
     kept.push({
       id: String(kept.length + 1),
       address: message.address,
