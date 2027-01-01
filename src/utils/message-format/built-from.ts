@@ -7,3 +7,10 @@ export function builtFromNote(examples: number): string {
   const count = NUMBERS[examples - 2] ?? examples
   return `Built from the ${count} examples you tagged. Anything that changed between them is read as a value.`
 }
+
+/** The note under the template of a format Rose approved by itself (#282). */
+export const ROSE_APPROVED_NOTE = 'Rose uses this format because you added 3 expenses that it had read right.'
+
+/** The note under the template of a format that no longer reads its newest messages (#283). */
+export const STOPPED_READING_NOTE =
+  'Rose can’t read the newest 3 messages in this format. Tap Redo to teach it the new words.'

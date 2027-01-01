@@ -189,3 +189,22 @@ export const TO_TAG: MessageFormatDetail = {
     },
   ],
 }
+
+/** The card spend's new words: its template no longer reads them (#283). */
+const newWords = (message: FormatMessage): FormatMessage => ({
+  ...message,
+  body: message.body.replace('spent on', 'spent today on'),
+  amount: undefined,
+  merchant: undefined,
+})
+
+/** In use, and its three newest messages are in words it can't read (#283). */
+export const STOPPED: MessageFormatDetail = {
+  ...DERIVED,
+  stoppedReading: true,
+  example: DERIVED.latest[0].body.replace('spent on', 'spent today on'),
+  latest: DERIVED.latest.map(newWords),
+}
+
+/** In use because the user added 3 expenses that it had read right, and never taught (#282). */
+export const ROSE_APPROVED: MessageFormatDetail = { ...DERIVED, decidedBy: 'rose' }

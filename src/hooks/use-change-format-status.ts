@@ -1,5 +1,5 @@
 import type { PatternStatus } from '@/db/schema'
-import { setMessageFormatStatus } from '@/services/database/message-formats-repository'
+import { setMessageFormatStatus, type FormatReview } from '@/services/database/message-formats-repository'
 import type { MessageFormat } from '@/types/message-format'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { useQueryClient } from '@tanstack/react-query'
@@ -14,11 +14,11 @@ export function useChangeFormatStatus() {
   const queryClient = useQueryClient()
   const changing = useRef(false)
 
-  async function set(id: number, status: PatternStatus, reviewedAt?: Date): Promise<{ reviewedBefore?: Date } | null> {
+  async function set(id: number, status: PatternStatus, before?: FormatReview): Promise<{ was?: FormatReview } | null> {
     try {
-      const reviewedBefore = await setMessageFormatStatus(id, status, reviewedAt)
+      const was = await setMessageFormatStatus(id, status, before)
       void invalidateFormatQueries(queryClient)
-      return { reviewedBefore }
+      return { was }
     } catch {
       showToast({ message: 'Couldn’t change this format', tone: 'warning' })
       return null
@@ -35,8 +35,8 @@ export function useChangeFormatStatus() {
     const changed = await set(id, to)
     changing.current = false
     if (!changed) return false
-    // Undo puts the time of the last review back too: getting started counts reviews by it.
-    showToast({ message, action: { label: 'Undo', onPress: () => set(id, status, changed.reviewedBefore) } })
+    // Undo puts the time of the last review back too: getting started counts reviews by it. And who decided (#282).
+    showToast({ message, action: { label: 'Undo', onPress: () => set(id, status, changed.was) } })
     return true
   }
 }

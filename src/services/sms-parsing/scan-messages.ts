@@ -6,7 +6,8 @@ import { storage } from '@/utils/mmkv/storage'
 import { addableSpends, addSpends } from './addable-spends'
 import { findKnownSpends } from './known-spends'
 import { nextReadStart } from './next-read-start'
-import { draftFormats } from './pattern-discovery-service'
+import { draftFormats } from './draft-formats'
+import { settleFormats } from './self-approval'
 import { fetchReviewQueue } from './review-queue'
 import { SMSPermissionService } from './sms-permission-service'
 import { SmsReadError } from './sms-read-error'
@@ -50,6 +51,8 @@ async function runScan(): Promise<ScanResult> {
   // Before the spends are read: so the cards of this scan are read with the new formats, and an Add ties its message to
   // its format.
   await draftNewFormats(readAt)
+  // Before addableSpends(): a format that three Adds approved adds its spends from this scan on (#282).
+  await settleFormats()
   return { inbox: 'read', hasResult: await addSureSpends() }
 }
 

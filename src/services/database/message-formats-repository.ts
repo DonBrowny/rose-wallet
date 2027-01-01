@@ -1,19 +1,23 @@
 import {
+  FORMAT_DECIDER,
   PATTERN_STATUS,
   patterns,
   patternSmsGroup,
   SMS_MATCH_STATUS,
   smsMessages,
   TRANSACTION_TYPE,
+  type FormatDecider,
   type PatternStatus,
 } from '@/db/schema'
 import type { FormatMessage, MessageFormat, MessageFormatDetail } from '@/types/message-format'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { sortFormats } from '@/utils/message-format/format-filter'
 import { extractWithTemplate } from '@/utils/pattern/extract-with-template'
-import { countDistinct, desc, eq, max, min, ne } from 'drizzle-orm'
+import { hasStoppedReading, UNREAD_IN_A_ROW } from '@/utils/pattern/stopped-reading'
+import { toMatchCandidates } from '@/utils/pattern/triage-sms'
+import { countDistinct, desc, eq, inArray, max, min, ne } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
-import { updatePatternStatusById } from './patterns-repository'
+import { getPatterns, updatePatternStatusById } from './patterns-repository'
 
 /** How many messages the derived view shows (18). */
 const LATEST_MESSAGES = 3
@@ -24,6 +28,7 @@ function formatRows() {
       id: patterns.id,
       name: patterns.name,
       status: patterns.status,
+      decidedBy: patterns.decidedBy,
       template: patterns.extractionPattern,
       messages: countDistinct(patternSmsGroup.smsId),
       from: min(smsMessages.dateTime),
@@ -35,6 +40,54 @@ function formatRows() {
     .groupBy(patterns.id)
     .orderBy(patterns.id)
     .$dynamic()
+}
+
+/**
+ * The approved formats of spends that stopped reading (#283): the three newest messages of each, worked out from the
+ * stored messages each time. Nothing is stored, so it goes away by itself once the format reads them. With ids, only
+ * those formats are looked at.
+ */
+export async function fetchStoppedFormats(ids?: readonly number[]): Promise<Set<number>> {
+  const { active, rejected } = await getPatterns()
+  const approved = active.filter(
+    ({ id, status, type }) =>
+      status === PATTERN_STATUS.Approved && type !== TRANSACTION_TYPE.Credit && (!ids || ids.includes(id))
+  )
+  if (approved.length === 0) return new Set()
+
+  const links = await getDrizzleDb()
+    .selectDistinct({ patternId: patternSmsGroup.patternId, smsId: smsMessages.id, date: smsMessages.dateTime })
+    .from(patternSmsGroup)
+    .innerJoin(smsMessages, eq(smsMessages.id, patternSmsGroup.smsId))
+    .where(
+      inArray(
+        patternSmsGroup.patternId,
+        approved.map(({ id }) => id)
+      )
+    )
+    .orderBy(desc(smsMessages.dateTime), desc(smsMessages.id))
+  const newestIds = new Map<number, number[]>()
+  for (const { patternId, smsId } of links) {
+    const newest = newestIds.get(patternId) ?? []
+    if (newest.length < UNREAD_IN_A_ROW) newestIds.set(patternId, [...newest, smsId])
+  }
+  const smsIds = [...newestIds.values()].flat()
+  if (smsIds.length === 0) return new Set()
+  const bodies = await getDrizzleDb()
+    .select({ id: smsMessages.id, body: smsMessages.body })
+    .from(smsMessages)
+    .where(inArray(smsMessages.id, smsIds))
+  const bodyOf = new Map(bodies.map(({ id, body }) => [id, tryDecryptText(body)]))
+
+  const context = { activeCandidates: toMatchCandidates(active), rejectedCandidates: toMatchCandidates(rejected) }
+  const stopped = new Set<number>()
+  for (const [patternId, newest] of newestIds) {
+    const texts = newest.map((id) => bodyOf.get(id))
+    // A message that can't be read proves nothing.
+    if (texts.some((text) => text === null || text === undefined)) continue
+    if (hasStoppedReading(texts as string[], context)) stopped.add(patternId)
+  }
+  return stopped
 }
 
 /**
@@ -56,11 +109,16 @@ export async function fetchMessageFormats(): Promise<MessageFormat[]> {
     .groupBy(patternSmsGroup.patternId)
   const latestById = new Map(latest.map((message) => [message.patternId, message]))
 
-  return sortFormats(rows).map(({ id, status, template, messages, from, to }) => {
+  const stopped = await fetchStoppedFormats()
+
+  return sortFormats(rows.map((row) => ({ ...row, stoppedReading: stopped.has(row.id) }))).map((row) => {
+    const { id, status, decidedBy, stoppedReading, template, messages, from, to } = row
     const message = latestById.get(id)
     return {
       id,
       status,
+      decidedBy,
+      stoppedReading,
       template,
       messages,
       from: from ?? undefined,
@@ -99,6 +157,7 @@ export async function fetchMessageFormat(id: number): Promise<MessageFormatDetai
 
   return {
     ...format,
+    stoppedReading: (await fetchStoppedFormats([id])).has(id),
     from: format.from ?? undefined,
     to: format.to ?? undefined,
     sender: latest[0]?.sender,
@@ -107,17 +166,27 @@ export async function fetchMessageFormat(id: number): Promise<MessageFormatDetai
   }
 }
 
+/** A format's review as it was before a change: Undo puts it back. */
+export interface FormatReview {
+  /** When it was reviewed: getting started counts reviews by it. */
+  at?: Date
+  decidedBy: FormatDecider | null
+}
+
 /**
- * Changes a format's status. One that leaves Ignored gets the messages back that were held back with it.
- * Resolves to when the format was reviewed before: Undo passes it back as `reviewedAt`, so a change that was taken
- * back is no review.
+ * Changes a format's status, as the user's decision. One that leaves Ignored gets the messages back that were held back
+ * with it. Resolves to the review before: Undo passes it back as `before`, so a change that was taken back is no
+ * review, and a format Rose approved is Rose's again.
  */
 export async function setMessageFormatStatus(
   id: number,
   status: PatternStatus,
-  reviewedAt?: Date
-): Promise<Date | undefined> {
-  const [before] = await getDrizzleDb().select({ at: patterns.updatedAt }).from(patterns).where(eq(patterns.id, id))
+  before?: FormatReview
+): Promise<FormatReview> {
+  const [was] = await getDrizzleDb()
+    .select({ at: patterns.updatedAt, decidedBy: patterns.decidedBy })
+    .from(patterns)
+    .where(eq(patterns.id, id))
 
   // Every held back message returns: the next sync holds back those of the formats that are still ignored. It comes
   // first, so that a format whose status then fails to change is still ignored, and nothing is lost.
@@ -127,6 +196,6 @@ export async function setMessageFormatStatus(
       .set({ matchStatus: SMS_MATCH_STATUS.Unmatched })
       .where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.FormatIgnored))
   }
-  await updatePatternStatusById(id, status, reviewedAt)
-  return before?.at
+  await updatePatternStatusById(id, status, before?.at, before ? before.decidedBy : FORMAT_DECIDER.User)
+  return { at: was?.at, decidedBy: was?.decidedBy ?? null }
 }

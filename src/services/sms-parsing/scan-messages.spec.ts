@@ -45,9 +45,11 @@ import { eq, inArray } from 'drizzle-orm'
 import { Platform } from 'react-native'
 import { checkSMSPermission, readSMS, type SMSMessage } from 'rose-sms-reader'
 import { findMoreSpends } from './more-spends'
-import { draftFormats, PatternDiscoveryService } from './pattern-discovery-service'
+import { draftFormats } from './draft-formats'
+import { PatternDiscoveryService } from './pattern-discovery-service'
 import { fetchReviewQueue, fetchSkippedSpends } from './review-queue'
 import { scanMessages } from './scan-messages'
+import { settleFormats } from './self-approval'
 
 // From the phone's inbox to the ledger, on a real database. Only the native reader is replaced.
 jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
@@ -1545,5 +1547,160 @@ describe('message formats drafted by Scan SMS (#281)', () => {
       [format.id, 1],
       [format.id, 2],
     ])
+  })
+})
+
+describe('a format that approves itself after three Adds (#282)', () => {
+  // A UPI debit whose format was drafted, and never taught.
+  let formatId: number
+  const formatOf = async () => {
+    const [row] = await local.db.select().from(patterns).where(eq(patterns.id, formatId))
+    return [row.status, row.decidedBy]
+  }
+
+  /** Adds the waiting spend of this amount as the review does: as Rose read it, and looks at its format again. */
+  async function addInReview(amount: number, { merchantName, categoryName = 'Food' } = {} as AddAs) {
+    const spend = (await fetchReviewQueue()).find((queued) => queued.amount === amount)!
+    const saved = await saveExpenseAnswered({
+      smsId: spend.smsId,
+      smsDate: spend.date,
+      smsSender: spend.sender,
+      smsBody: spend.body,
+      merchantName: merchantName ?? spend.merchantRaw,
+      categoryName,
+      isCategoryPicked: true,
+      patternId: spend.patternId,
+      amount: spend.amount,
+    })
+    await settleFormats([spend.patternId!])
+    return saved
+  }
+  interface AddAs {
+    merchantName?: string
+    categoryName?: string
+  }
+
+  beforeEach(async () => {
+    await addFormat(UPI_FORMAT, 'needs-review')
+    formatId = (await local.db.select().from(patterns)).at(-1)!.id
+    arrive(upi('120.00', 'DEMO GROCER', '600000000001'), 40)
+    arrive(upi('310.00', 'DEMO GROCER', '600000000002'), 30)
+    arrive(upi('95.00', 'DEMO GROCER', '600000000003'), 20)
+    await scan()
+  })
+
+  it('is approved by the third Add, and the next scan adds the fourth by itself', async () => {
+    await addInReview(120)
+    await addInReview(310)
+    expect(await formatOf()).toEqual(['needs-review', null])
+    await addInReview(95)
+    expect(await formatOf()).toEqual(['approved', 'rose'])
+    // A format Rose approved counts for getting started.
+    expect(await countReviewedFormats()).toBe(2)
+
+    arrive(upi('64.00', 'DEMO GROCER', '600000000004'), 5)
+    at(NOW + MINUTE)
+    expect(await scan()).toEqual({ added: [[64, 'Food']], waiting: [] })
+  })
+
+  it('brings the offer of more at once, and Undo of the third Add takes the approval and the offer back', async () => {
+    arrive(upi('64.00', 'DEMO GROCER', '600000000004'), 10)
+    arrive(upi('72.00', 'DEMO GROCER', '600000000005'), 8)
+    await scan()
+    await addInReview(120)
+    await addInReview(310)
+    const third = await addInReview(95)
+    const merchantId = third.merchantId!
+    const [more] = await findMoreSpends(await fetchReviewQueue(), [{ merchantId, amount: 95 }])
+    expect(more?.spends.map(({ sms }) => sms.amount).sort()).toEqual([64, 72])
+
+    await undoSaveExpense(third)
+    await settleFormats([formatId])
+    expect(await formatOf()).toEqual(['needs-review', null])
+    expect(await findMoreSpends(await fetchReviewQueue(), [{ merchantId, amount: 95 }])).toEqual([null])
+  })
+
+  it('counts Adds from before the update: the first scan after it adds by itself', async () => {
+    // Added before this update: nothing looked at the format then.
+    for (const amount of [120, 310, 95]) {
+      const spend = (await fetchReviewQueue()).find((queued) => queued.amount === amount)!
+      await saveExpenseAnswered({
+        smsId: spend.smsId,
+        smsDate: spend.date,
+        smsSender: spend.sender,
+        smsBody: spend.body,
+        merchantName: spend.merchantRaw,
+        categoryName: 'Food',
+        isCategoryPicked: true,
+        patternId: spend.patternId,
+        amount,
+      })
+    }
+    expect(await formatOf()).toEqual(['needs-review', null])
+
+    arrive(upi('64.00', 'DEMO GROCER', '600000000004'), 5)
+    at(NOW + MINUTE)
+    expect(await scan()).toEqual({ added: [[64, 'Food']], waiting: [] })
+    expect(await formatOf()).toEqual(['approved', 'rose'])
+  })
+
+  it('stays to review when the user corrected the merchant of one of the three', async () => {
+    await addInReview(120)
+    await addInReview(310, { merchantName: 'Grocer on 5th' })
+    await addInReview(95)
+    expect(await formatOf()).toEqual(['needs-review', null])
+  })
+
+  describe('once approved, a spend still waits as with a taught format', () => {
+    beforeEach(async () => {
+      for (const amount of [120, 310, 95]) await addInReview(amount)
+      expect(await formatOf()).toEqual(['approved', 'rose'])
+      at(NOW + MINUTE)
+    })
+
+    it('with Always ask', async () => {
+      const [{ id }] = await local.db.select().from(merchants).where(eq(merchants.name, 'DEMO GROCER'))
+      await setMerchantCategorySetting(local.db, id, 'always-ask')
+      arrive(upi('64.00', 'DEMO GROCER', '600000000004'), 5)
+      expect(await scan()).toEqual({ added: [], waiting: [64] })
+    })
+
+    it('with a possible duplicate', async () => {
+      await past(null, [[64, FOOD]], { occurredAt: new Date(NOW - 10 * MINUTE) })
+      arrive(upi('64.00', 'DEMO GROCER', '600000000004'), 5)
+      expect(await scan()).toEqual({ added: [], waiting: [64] })
+    })
+
+    it('with a reversed payment', async () => {
+      arrive(`${upi('64.00', 'DEMO GROCER', '600000000004')} has been reversed`, 5)
+      expect((await scan()).added).toEqual([])
+    })
+
+    it('with an unknown merchant', async () => {
+      arrive(upi('64.00', 'NEW SHOP', '600000000004'), 5)
+      expect(await scan()).toEqual({ added: [], waiting: [64] })
+    })
+  })
+
+  it('is Rose’s again after Undo of Ask me again', async () => {
+    for (const amount of [120, 310, 95]) await addInReview(amount)
+    const before = await setMessageFormatStatus(formatId, 'needs-review')
+    expect(await formatOf()).toEqual(['needs-review', 'user'])
+
+    await setMessageFormatStatus(formatId, 'approved', before)
+    expect(await formatOf()).toEqual(['approved', 'rose'])
+  })
+
+  it('after Ask me again, stays to review whatever is added', async () => {
+    for (const amount of [120, 310]) await addInReview(amount)
+    await setMessageFormatStatus(formatId, 'needs-review')
+    await addInReview(95)
+    arrive(upi('64.00', 'DEMO GROCER', '600000000004'), 5)
+    arrive(upi('72.00', 'DEMO GROCER', '600000000005'), 4)
+    arrive(upi('81.00', 'DEMO GROCER', '600000000006'), 3)
+    await scan()
+    for (const amount of [64, 72, 81]) await addInReview(amount)
+
+    expect(await formatOf()).toEqual(['needs-review', 'user'])
   })
 })

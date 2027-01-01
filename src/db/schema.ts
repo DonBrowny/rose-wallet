@@ -11,6 +11,17 @@ export const PATTERN_STATUS = {
   Rejected: 'rejected',
 } as const satisfies Record<string, PatternStatus>
 
+/**
+ * Who decided about a format (#282): the user (on the teaching screen, Stop using, Bring back, Ask me again), or Rose,
+ * which approves a format by itself after three Adds that it read right. Null: nobody yet, a draft.
+ */
+export const FORMAT_DECIDERS = ['user', 'rose'] as const
+export type FormatDecider = (typeof FORMAT_DECIDERS)[number]
+export const FORMAT_DECIDER = {
+  User: 'user',
+  Rose: 'rose',
+} as const satisfies Record<string, FormatDecider>
+
 export const TRANSACTION_TYPES = ['debit', 'credit'] as const
 export type TransactionType = (typeof TRANSACTION_TYPES)[number]
 export const TRANSACTION_TYPE = {
@@ -313,6 +324,8 @@ export const patterns = sqliteTable(
     normalizerVersion: integer('normalizer_version').notNull().default(1),
     type: text('type', { enum: TRANSACTION_TYPES }).notNull().default('debit'),
     status: text('status', { enum: PATTERN_STATUSES }).notNull().default('needs-review'),
+    // Who decided about it: see FORMAT_DECIDERS. A format approved or ignored before #282 was decided by the user.
+    decidedBy: text('decided_by', { enum: FORMAT_DECIDERS }),
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
     usageCount: integer('usage_count').notNull().default(0),
     lastUsedAt: integer('last_used_at', { mode: 'timestamp' }),

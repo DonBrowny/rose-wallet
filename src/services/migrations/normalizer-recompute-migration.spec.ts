@@ -301,6 +301,35 @@ describe('recomputeStaleGroupingPatterns', () => {
     warnSpy.mockRestore()
   })
 
+  it.each([
+    ['Rose', 'rose'],
+    ['the user', 'user'],
+  ] as const)('keeps who decided about the format that wins, when %s approved it (#282)', async (_, decidedBy) => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    await insertPattern({
+      name: 'legacy-draft',
+      groupingPattern: '<CUR> <AMT> legacy draft',
+      status: PATTERN_STATUS.NeedsReview,
+      updatedAt: new Date('2026-02-01T00:00:00Z'),
+    })
+    await insertPattern({
+      name: 'legacy-approved',
+      groupingPattern: '<CUR><AMT>00.00 legacy approved',
+      status: PATTERN_STATUS.Approved,
+      decidedBy,
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    })
+    sampleStore['legacy-draft'] = [makeSample({ body: CURRENT_BODIES[0] })]
+    sampleStore['legacy-approved'] = [makeSample({ body: CURRENT_BODIES[1] })]
+
+    await recomputeStaleGroupingPatterns(db)
+
+    const rows = await allRows()
+    expect(rows.map(({ status, decidedBy: decider }) => [status, decider])).toEqual([
+      [PATTERN_STATUS.Approved, decidedBy],
+    ])
+  })
+
   it('deletes a stale needs-review row without samples, and its patternSmsGroup links', async () => {
     const row = await insertPattern({ name: 'orphan-needs-review', status: PATTERN_STATUS.NeedsReview })
     const sms = await insertSms()

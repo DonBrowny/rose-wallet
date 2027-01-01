@@ -24,6 +24,18 @@ export function useMessageFormat(id: number) {
   })
 }
 
+/**
+ * Read again the lists of formats and getting started, and not the messages to review: the review changes those in its
+ * cache. After Rose approved a format by itself, or took that back (#282).
+ */
+export async function invalidateFormatLists(queryClient: QueryClient): Promise<void> {
+  await Promise.all(
+    [MESSAGE_FORMATS_QUERY_KEY, GETTING_STARTED_PATTERNS_QUERY_KEY].map((key) =>
+      queryClient.invalidateQueries({ queryKey: [key] })
+    )
+  )
+}
+
 /** Read again everything that depends on the formats: their lists, the messages to review, getting started. */
 export async function invalidateFormatQueries(queryClient: QueryClient): Promise<void> {
   await Promise.all(

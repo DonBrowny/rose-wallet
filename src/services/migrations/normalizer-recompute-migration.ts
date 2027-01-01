@@ -32,6 +32,7 @@ export type FormatState = Pick<
   | 'id'
   | 'name'
   | 'status'
+  | 'decidedBy'
   | 'extractionPattern'
   | 'type'
   | 'isActive'
@@ -43,9 +44,22 @@ export type FormatState = Pick<
 >
 
 function stateOf(row: Pattern): FormatState {
-  const { id, name, status, extractionPattern, type, isActive, sender, usageCount, lastUsedAt, createdAt, updatedAt } =
-    row
-  return { id, name, status, extractionPattern, type, isActive, sender, usageCount, lastUsedAt, createdAt, updatedAt }
+  const { id, name, status, decidedBy, extractionPattern, type, isActive, sender, usageCount, lastUsedAt } = row
+  const { createdAt, updatedAt } = row
+  return {
+    id,
+    name,
+    status,
+    decidedBy,
+    extractionPattern,
+    type,
+    isActive,
+    sender,
+    usageCount,
+    lastUsedAt,
+    createdAt,
+    updatedAt,
+  }
 }
 
 // Approved beats ignored whatever the dates: an ignored format that wins holds back every later payment of the
@@ -166,6 +180,8 @@ export async function recomputeStaleGroupingPatterns(db: RecomputeCapableDb): Pr
     const merged: FormatState = {
       ...holder,
       status: winner.status,
+      // Who decided goes with the status (#282).
+      decidedBy: winner.decidedBy,
       extractionPattern: winner.extractionPattern,
       type: winner.type,
       isActive: winner.isActive,
@@ -193,6 +209,7 @@ export async function recomputeStaleGroupingPatterns(db: RecomputeCapableDb): Pr
           .update(patterns)
           .set({
             status: merged.status,
+            decidedBy: merged.decidedBy,
             extractionPattern: merged.extractionPattern,
             type: merged.type,
             isActive: merged.isActive,
