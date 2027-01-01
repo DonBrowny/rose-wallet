@@ -123,11 +123,11 @@ describe('buildTemplateFromLabels', () => {
       ])
     })
 
-    it('says so when the template reads no merchant where one is tagged', () => {
+    it('counts an example as unread when the template reads no merchant where one is tagged', () => {
       const noMerchant = 'Rs.<AMT> spent on card XX4412 at BLUE TOKAI on 18-08-26. Avl Lmt Rs.52,000.00'
       expect(
         readExamples(noMerchant, [{ body: card('480.00', 'BLUE TOKAI'), amount: 480, merchant: 'TOKAI' }])
-      ).toEqual([{ kind: 'wrong', field: 'merchant', tagged: 'TOKAI', read: null }])
+      ).toEqual([{ kind: 'unread' }])
     })
 
     it('gives one candidate per example, in their order, with its readings', () => {

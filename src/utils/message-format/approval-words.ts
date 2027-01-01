@@ -31,8 +31,7 @@ export function approvalBanner(problem: ApprovalProblem | 'failed'): { title: st
     const read = formatCurrency(problem.read, true)
     return { title, text: `You tagged ${tagged}. Rose would read ${read}. ${check}` }
   }
-  const read = problem.read === null ? 'no merchant' : `“${problem.read}”`
-  return { title, text: `You tagged “${problem.tagged}”. Rose would read ${read}. ${check}` }
+  return { title, text: `You tagged “${problem.tagged}”. Rose would read “${problem.read}”. ${check}` }
 }
 
 /** The example the screen opens for a refusal: the one the banner names first. */

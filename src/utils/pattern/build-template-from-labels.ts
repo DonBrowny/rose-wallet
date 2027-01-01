@@ -12,11 +12,10 @@ export interface LabeledSample {
 /** What a template makes of one tagged example. */
 export type ExampleReading =
   | { kind: 'right' }
-  /** It doesn't read the example, or reads no amount from it: a format can hold two wordings. */
+  /** It doesn't read the example, or reads no amount or no tagged merchant from it: a format can hold two wordings. */
   | { kind: 'unread' }
   | { kind: 'wrong'; field: 'amount'; tagged: number; read: number }
-  /** `read` is null when the template reads no merchant from it. */
-  | { kind: 'wrong'; field: 'merchant'; tagged: string; read: string | null }
+  | { kind: 'wrong'; field: 'merchant'; tagged: string; read: string }
 
 export interface BuiltTemplate {
   template: string
@@ -51,8 +50,9 @@ export function readExamples(template: string, samples: readonly LabeledSample[]
     if (extraction.amount !== sample.amount) {
       return { kind: 'wrong', field: 'amount', tagged: sample.amount, read: extraction.amount }
     }
+    if (sample.merchant && extraction.merchantRaw === undefined) return { kind: 'unread' }
     if (sample.merchant && !isSameName(extraction.merchantRaw ?? '', sample.merchant)) {
-      return { kind: 'wrong', field: 'merchant', tagged: sample.merchant, read: extraction.merchantRaw ?? null }
+      return { kind: 'wrong', field: 'merchant', tagged: sample.merchant, read: extraction.merchantRaw ?? '' }
     }
     return { kind: 'right' }
   })

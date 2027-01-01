@@ -7,13 +7,6 @@ describe('the words of a refused approval (#278)', () => {
     expect(exampleNumbers([0, 1, 2])).toBe('examples 1, 2 and 3')
   })
 
-  it('says when Rose would read no merchant', () => {
-    expect(approvalBanner({ kind: 'wrong', field: 'merchant', example: 0, tagged: 'BLUE', read: null })).toEqual({
-      title: 'Rose would read example 1 wrong',
-      text: 'You tagged “BLUE”. Rose would read no merchant. Check the tags, then approve again.',
-    })
-  })
-
   it('says it of one example that can’t be read', () => {
     expect(approvalBanner({ kind: 'unread', examples: [1] })).toEqual({
       title: 'Rose can’t read example 2',
