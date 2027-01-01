@@ -83,6 +83,27 @@ describe('isTransactionCandidate', () => {
     })
 
     it.each([
+      'Acct XXXX1234 Cr. INR 500.00 on 01/12/26 from ASHA RAO; UPI: 400000000006; Bal INR 8,018.54 Dr.',
+      'Loan A/c XX1234: outstanding Rs 2,50,000.00 Dr as on 01-12-26.',
+      'Avl Bal in A/c XX1234 is INR 12,000.00 Dr as on 01-12-26.',
+      'Clear Bal of A/c XX1234: Rs 5,432.10 Dr. -Quokka Bank',
+      'Your OD A/c XX1234 balance is Dr INR 3,000.00 on 01-12-26.',
+      'Loan A/c XX1234 o/s Rs.75,000.00 Dr on 01-12-26.',
+    ])('takes no balance of an overdraft or a loan written with Dr as money out: %p', (body) => {
+      expect(isTransactionCandidate(body)).toBeNull()
+      expect(isCompletedSpend(body)).toBe(false)
+    })
+
+    it.each([
+      'OTP for Txn Rs.2,500.00 On Quokka Bank Card 1234 At SAMPLE SHOP is 000000. Do not share it.',
+      '000000 is the OTP for Rs.2,500.00 Dr. from A/c XX1234 to SAMPLE SHOP.',
+      'One time password for Card XX1234 used at SAMPLE SHOP for INR 2,500.00 is 000000.',
+    ])('takes no OTP in these wordings as money out: %p', (body) => {
+      expect(isTransactionCandidate(body)).toBeNull()
+      expect(isCompletedSpend(body)).toBe(false)
+    })
+
+    it.each([
       'Your Quokka card XX0000 can now be used at any shop abroad. Spend Rs.5,000 to earn rewards.',
       'Dear Dr. ASHA RAO, your appointment fee is Rs.500.',
       'Your card XX0000 txn of Rs.2,000 at SAMPLE MART was declined.',
@@ -99,6 +120,8 @@ describe('isTransactionCandidate', () => {
       'INR 1,000.00 spent on card XX0000 at SAMPLE MART. Total Amount Due: INR 5,000.00.',
       'Rs 500 has been deducted from a/c XX0000 as per standing instruction to SAMPLE FUND.',
       'Rs.2,000 withdrawn from a/c XX0000. Cashback of Rs.20 will be credited in 3 days.',
+      'Quokka Credit Card xx0000 used at SAMPLE MART for INR 100.00 on 01/12/26. Total due INR 5,000.00.',
+      'Rs.230.00 Dr. from A/C XX1234 towards autopay for SAMPLE MUSIC.',
     ])('takes %p as money out, and a scan leaves it to the user', (body) => {
       expect(isTransactionCandidate(body)).toBe('debit')
       expect(isCompletedSpend(body)).toBe(false)
@@ -113,6 +136,8 @@ describe('isTransactionCandidate', () => {
       'Rs.500 will be credited to your a/c XX0000 on 05-01-27.',
       'Autopay of Rs.199 set up for SAMPLE MUSIC on card XX0000.',
       'Standing instruction of Rs.5,000 to SAMPLE FUND registered on a/c XX0000.',
+      'Card XX0000 statement: Total Amount Due Rs.5,000.00. Thank you for the card used at many shops. Ignore if paid.',
+      'Card XX0000: Total Amount Due: Rs 5,000.00 Dr. Ignore if paid.',
       'Rs.500 will be debited on 05-01-27. Rs.500 was debited last month under standing instruction.',
     ])('refuses %p', (body) => {
       expect(isTransactionCandidate(body)).toBeNull()

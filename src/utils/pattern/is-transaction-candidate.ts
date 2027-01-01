@@ -13,8 +13,27 @@ const AMOUNT = String.raw`(?:(?:₹|\b(?:rs|inr))\s*[.:]?\s*\d[\d,]*(?:\.\d+)?|\
 // A finished debit of the user: "debited", "spent", "withdrawn" or "deducted" with its amount, not after "will be".
 // "Paid" is not enough: a bill reminder ends with "Ignore if paid".
 const FINISHED_VERB = String.raw`(?<!\b(?:will|shall|to)\s+be\s+(?:auto(?:matically)?[-\s]*)?)\b(?:debited|spent|withdrawn|deducted)\b`
+// A card's or an account's mask: "XX0000", "xxxxx0000", "X0000", "*0000", "0000".
+const MASK = String.raw`(?:no\.?\s*)?[x*]*\d{3,}`
+// No balance word shortly before: "Bal INR 8,018.54 Dr." or "outstanding Rs 2,50,000.00 Dr" is a balance of an
+// overdraft or a loan, and "Total Amount Due: Rs 5,000.00 Dr" a bill, not money out.
+const NO_BALANCE_BEFORE = String.raw`(?<!\b(?:bal(?:ance)?|outstanding|o\/s|due)\b[^.;]{0,25})`
+// "Rs.230.00 Dr. from A/C", "has been Dr with INR 12,345.00", "Dr INR 1,234.00 - AU A/c"
+const DR_BESIDE_AMOUNT = [
+  String.raw`${NO_BALANCE_BEFORE}${AMOUNT}\s*\bDr\b`,
+  String.raw`${NO_BALANCE_BEFORE}\bDr\b\.?\s*(?:(?:with|by|of|for)\s+)?${AMOUNT}`,
+]
+// "Card XX0000 used at NAME", "by Debit Card X0000 done at NAME"
+const CARD_USED_AT = String.raw`card\s+(?:ending\s+(?:in\s+)?)?${MASK}\s+(?:(?:has\s+been|was|is)\s+)?(?:used|done)\s+at\b`
 const RX_FINISHED_DEBIT = new RegExp(
-  String.raw`${FINISHED_VERB}\s*(?:(?:by|of|for|with)\b)?\s*[:\-]?\s*${AMOUNT}|${AMOUNT}(?:\s+\S+){0,3}?\s+(?:(?:has|have)\s+been\s+|is\s+|was\s+)?${FINISHED_VERB}`,
+  [
+    String.raw`${FINISHED_VERB}\s*(?:(?:by|of|for|with)\b)?\s*[:\-]?\s*${AMOUNT}`,
+    String.raw`${AMOUNT}(?:\s+\S+){0,3}?\s+(?:(?:has|have)\s+been\s+|is\s+|was\s+)?${FINISHED_VERB}`,
+    // "Dr" and "used at" too, for a card spend with "Total due" under it: "Card xx0000 used at NAME for INR 100.00 …
+    // Total due INR 5,000.00"
+    ...DR_BESIDE_AMOUNT,
+    CARD_USED_AT,
+  ].join('|'),
   'i'
 )
 // A payment to come, also named under one that is finished: "Rs.299 debited … Next payment will be auto debited on 01-Jan".
@@ -27,20 +46,17 @@ const RX_NOT_SPENT =
   /\b(revers(?:ed|al)|refund\w*|cancel(?:l?ed|lation)|pending|on\s+hold|initiated|in\s+(?:process|progress)|(?:under|being)\s+process\w*|request(?:ed|s)|returned|rolled\s+back|voided|charge\s?back|timed\s+out|expired|bounced|dishonou?red|denied|fail(?:s|ure)|(?:will|shall|would|to)\s+be\s+(?:auto(?:matically)?[-\s]*)?(?:debited|deducted|charged|paid|processed)|not\s+(?:yet\s+|been\s+)*(?:debited|deducted|charged|paid|processed|completed|successful))\b/i
 const RX_AMOUNT_CUE =
   /(?:₹|rs\.?|inr)\s*\d|\b(?:rs|inr)\s*[.:]\s*\d|\b\d[\d,]*(?:\.\d{1,2})?\s*(?:inr|rs)\b|\b(?:debited|credited|paid|received|charged)\s+(?:by|of|for|with)?\s*(?:₹|rs\.?|inr)?\s*\d/i
-// A card's or an account's mask: "XX0000", "xxxxx0000", "X0000", "*0000", "0000".
-const MASK = String.raw`(?:no\.?\s*)?[x*]*\d{3,}`
-// Other wordings of money out (#269). They count only after the words for money in: "You've received a reversal of
+// A one-time password: a message with one tells of a payment being made, not of a finished one.
+const RX_OTP = /\b(?:otp|one[-\s]time\s+password)\b/i
+// Other wordings of money out (#269). They count only after the words for money in, and never beside an OTP: "You've received a reversal of
 // your transaction of Rs. 100.00 done at NAME" is money in. "Dr" only beside an amount or an account, never in a name
 // ("credited by Dr. NAME"); "used at" only after a card ("Your card can now be used at" is no payment).
 const RX_DEBIT_WORDING = new RegExp(
   [
-    // "Rs.230.00 Dr. from A/C", "has been Dr with INR 12,345.00", "Dr INR 1,234.00 - AU A/c"
-    String.raw`${AMOUNT}\s*\bDr\b`,
-    String.raw`\bDr\b\.?\s*(?:(?:with|by|of|for)\s+)?${AMOUNT}`,
+    ...DR_BESIDE_AMOUNT,
     // "Acct XXXX0000 Dr. INR 7.00"
     String.raw`\b(?:a\/c|ac|acct|account)\.?\s*${MASK}\s+(?:(?:has|have)\s+been\s+|is\s+)?Dr\b`,
-    // "Card XX0000 used at NAME", "by Debit Card X0000 done at NAME"
-    String.raw`card\s+(?:ending\s+(?:in\s+)?)?${MASK}\s+(?:(?:has\s+been|was|is)\s+)?(?:used|done)\s+at\b`,
+    CARD_USED_AT,
     // "Txn Rs.100.00 On HDFC Bank Card 0000 At NAME"
     String.raw`\btxn\s+(?:of\s+)?${AMOUNT}[\s\S]{0,60}?card\s+${MASK}\s+at\b`,
     // "A/c XX0000 has a debit by transfer of Rs 500.00"
@@ -68,7 +84,7 @@ export function isTransactionCandidate(smsBody: string): TransactionType | null 
 
   if (RX_DEBIT_VERB.test(body)) return TRANSACTION_TYPE.Debit
   if (RX_CREDIT_VERB.test(body)) return TRANSACTION_TYPE.Credit
-  if (RX_DEBIT_WORDING.test(body)) return TRANSACTION_TYPE.Debit
+  if (RX_DEBIT_WORDING.test(body) && !RX_OTP.test(body)) return TRANSACTION_TYPE.Debit
   return null
 }
 
