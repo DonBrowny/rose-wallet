@@ -58,6 +58,11 @@ export function useExampleTagging(examples: readonly TaggingExample[]) {
     [last]
   )
   const next = useCallback(() => go(1), [go])
+  /** Opens an example by its index, with its taps as they are. */
+  const show = useCallback(
+    (at: number) => setState((current) => ({ ...current, index: Math.max(0, Math.min(last, at)), picked: undefined })),
+    [last]
+  )
   const back = useCallback(() => go(-1), [go])
 
   /** What each example's tags stand for. */
@@ -73,6 +78,7 @@ export function useExampleTagging(examples: readonly TaggingExample[]) {
     pick: (field: TagField) => setState((current) => ({ ...current, picked: field })),
     next,
     back,
+    show,
     values,
   }
 }
