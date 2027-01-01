@@ -45,6 +45,12 @@ export const LIMITS: Record<CountKey, number> = {
   readByAlikeFormat: 57,
   alikeReadLost: 0,
   alikeAmountWrong: 0,
+  // #279: with a format from each other message ignored, 54 messages were held back by one that is not the same and
+  // does not read them, 40 of them by one with a place for the merchant. Now an ignored format holds back only what is
+  // the same or what its template reads, and one with no place for the merchant what is alike unless a format in use
+  // reads it: the 14 left are all of that kind.
+  heldBackByLikeness: 14,
+  heldBackByLikenessWithMerchant: 0,
   // 13 of 45 before #277, and 17 of 28 with a place: a draft whose messages name different shops gets a place where
   // they differ.
   draftsRight: 16,

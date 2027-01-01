@@ -46,7 +46,7 @@ async function scanStart(now: number): Promise<number> {
 
 /**
  * Links every stored SMS without a pattern to its known one, by the choice triage makes (findFormat): a rejected
- * pattern first, then the most alike that reads it, and only those of its own direction. One that no alike pattern
+ * pattern that holds it back (#279), else the most alike that reads it, and only those of its own direction. One that no alike pattern
  * reads goes to the most alike, and no draft is made of it (#276). Returns the SMS that match none.
  */
 async function linkKnownPatterns(): Promise<QueuedSms[]> {

@@ -4,7 +4,13 @@ import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { storage } from '@/utils/mmkv/storage'
 import { readWithTemplate } from '@/utils/pattern/extract-with-template'
-import { findFormat, formatQueryOf, toMatchCandidates, type TriagePattern } from '@/utils/pattern/triage-sms'
+import {
+  findFormat,
+  formatQueryOf,
+  isFreedFromIgnored,
+  toMatchCandidates,
+  type TriagePattern,
+} from '@/utils/pattern/triage-sms'
 import { eq, inArray } from 'drizzle-orm'
 import type { Migration } from './migration-runner'
 import type { RecomputeCapableDb } from './normalizer-recompute-migration'
@@ -13,7 +19,7 @@ import type { RecomputeCapableDb } from './normalizer-recompute-migration'
  * The version of the rules a message is linked to its format by. Raise it when they change (the direction of a message
  * or of a format, or the choice of findFormat()), so that the links made by the old rules are checked again.
  */
-export const FORMAT_LINK_RULES = 1
+export const FORMAT_LINK_RULES = 2
 
 export interface StoredLink {
   id: number
@@ -63,6 +69,9 @@ function reads(template: string, body: string): boolean {
  * turning the format kept both. It is wrong too when its format is in use and can't read the message, while another
  * one in use that findFormat() picks reads it. A wrong link goes to what findFormat() picks, as a scan would link it,
  * or, when no format of its direction is alike, it goes, and the next scan for formats drafts one of the message.
+ * A link to an ignored format is wrong when that format no longer holds its message back and the message returns to
+ * the queue (isFreedFromIgnored, #279): it goes where findFormat() gives it. One that stays held back keeps its link,
+ * so held-back messages and the links of ignored formats agree.
  */
 export function linkRepairs(
   links: readonly StoredLink[],
@@ -75,7 +84,11 @@ export function linkRepairs(
   return links.flatMap(({ id, body, format }): LinkRepair[] => {
     const query = formatQueryOf(body)
     const otherDirection = query.direction !== null && query.direction !== format.type
-    if (!otherDirection && !format.inUse) return []
+    if (!otherDirection && !format.inUse) {
+      if (!isFreedFromIgnored(query, context)) return []
+      const choice = findFormat(query, context)
+      return [{ linkId: id, patternId: choice?.value.id ?? null, confidence: choice?.score ?? 1 }]
+    }
     if (!otherDirection && reads(format.extractionPattern, body)) return []
 
     const choice = findFormat(query, context)

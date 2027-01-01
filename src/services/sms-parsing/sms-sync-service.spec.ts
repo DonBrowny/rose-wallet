@@ -10,6 +10,7 @@ import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import type { SMSMessage } from 'rose-sms-reader'
 import { SMSService } from './sms-service'
 import { SmsSyncService } from './sms-sync-service'
+import { releaseHeldBack } from '@/services/database/held-back-repository'
 
 jest.mock('@/services/database/patterns-repository', () => ({
   getPatterns: jest.fn(),
@@ -21,6 +22,9 @@ jest.mock('@/services/database/sms-messages-repository', () => ({
   getUnmatchedSms: jest.fn(),
   updateSmsMatchStatusByIds: jest.fn(),
 }))
+
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => 'the db' }))
+jest.mock('@/services/database/held-back-repository', () => ({ releaseHeldBack: jest.fn(async () => []) }))
 
 jest.mock('./sms-service', () => ({
   SMSService: { getTransactionalSMS: jest.fn() },
@@ -255,6 +259,40 @@ describe('SmsSyncService', () => {
         [[], 'ignored'],
       ])
       expect(result.candidates.map((c) => c.sms.id)).toEqual(['32'])
+    })
+  })
+
+  describe('messages held back before #279', () => {
+    beforeEach(() => {
+      mockGetPatterns.mockResolvedValue({ active: [], rejected: [] })
+      mockRead([])
+      mockGetUnmatched.mockResolvedValue([])
+    })
+
+    it('are looked at again by every scan, before the queue is triaged', async () => {
+      const order: string[] = []
+      jest.mocked(releaseHeldBack).mockImplementationOnce(async () => {
+        order.push('release')
+        return []
+      })
+      mockGetUnmatched.mockImplementationOnce(async () => {
+        order.push('queue')
+        return []
+      })
+
+      await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
+
+      expect(releaseHeldBack).toHaveBeenCalledWith('the db')
+      expect(order).toEqual(['release', 'queue'])
+    })
+
+    it('are looked at again when a scan that was cut short runs again', async () => {
+      jest.mocked(releaseHeldBack).mockRejectedValueOnce(new Error('killed'))
+
+      await expect(SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })).rejects.toThrow('killed')
+      await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
+
+      expect(releaseHeldBack).toHaveBeenCalledTimes(2)
     })
   })
 })

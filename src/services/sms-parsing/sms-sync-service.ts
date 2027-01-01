@@ -8,6 +8,8 @@ import {
   type QueuedSms,
   type SmsInput,
 } from '@/services/database/sms-messages-repository'
+import { getDrizzleDb } from '@/services/database/db'
+import { releaseHeldBack } from '@/services/database/held-back-repository'
 import { toMatchCandidates, triageSms, type SyncResult, type TriageContext } from '@/utils/pattern/triage-sms'
 import type { SMSMessage } from 'rose-sms-reader'
 import { SmsReadError } from './sms-read-error'
@@ -77,6 +79,7 @@ export class SmsSyncService {
       SMS_MATCH_STATUS.Unmatched
     )
     await storeSms(fresh.heldBack.map(messageToInput), SMS_MATCH_STATUS.FormatIgnored)
+    await releaseHeldBack(getDrizzleDb())
 
     return { ...(await this.triageQueue(context)), totalRead: readResult.sms.length }
   }

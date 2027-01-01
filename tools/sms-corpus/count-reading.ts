@@ -13,6 +13,7 @@ import { saysMoneyLeft } from '@/utils/pattern/says-money-left'
 import {
   findFormat,
   formatQueryOf,
+  readsAsItsOwn,
   toMatchCandidates,
   triageSms,
   type CandidateSms,
@@ -70,6 +71,11 @@ export interface AlikeReading {
   picked: FormatRead
   /** What the most alike format alone reads: the choice before #276. */
   mostAlike: FormatRead
+  /**
+   * With the formats of all the other messages ignored instead (#279): held back by one that is not the same and whose
+   * template reads it not, and whether that one has a place for the merchant. Null: not held back so.
+   */
+  heldByLikeness: { withMerchant: boolean } | null
 }
 
 const FALLBACK_SENDER = 'AD-TESTBK-S'
@@ -173,10 +179,14 @@ function readAmongFormats(messages: readonly LabelledMessage[]): Map<LabelledMes
     )
     const picked = findFormat(query, { activeCandidates: others, rejectedCandidates: [] })
     const mostAlike = matchPattern(query.normalized, others)
+    const held = findFormat(query, { activeCandidates: [], rejectedCandidates: others })
+    const template = held?.value.extractionPattern ?? ''
+    const byLikeness = !!held?.ignored && held.score < 1 && !readsAsItsOwn(template, body)
     readings.set(message, {
       readable,
       picked: howRead(picked?.reading ?? null, amount, merchant),
       mostAlike: mostAlike && howRead(extractWithTemplate(mostAlike.value.extractionPattern, body), amount, merchant),
+      heldByLikeness: byLikeness ? { withMerchant: template.includes('<MERCHANT>') } : null,
     })
   }
   return readings
@@ -493,6 +503,18 @@ export const COUNT_RULES = {
     side: 'at most',
     of: (r) => r.alike !== null,
     counts: (r) => r.alike?.picked === 'wrong amount',
+  },
+  heldBackByLikeness: {
+    label: 'With a format from each other message ignored: held back by one that is not the same and does not read it',
+    side: 'at most',
+    of: (r) => r.alike !== null,
+    counts: (r) => r.alike?.heldByLikeness != null,
+  },
+  heldBackByLikenessWithMerchant: {
+    label: '… by one with a place for the merchant',
+    side: 'at most',
+    of: (r) => r.alike !== null,
+    counts: (r) => r.alike?.heldByLikeness?.withMerchant === true,
   },
 } satisfies Record<string, CountRule>
 

@@ -1,5 +1,5 @@
 import * as schema from '@/db/schema'
-import { PATTERN_STATUS, patterns, patternSmsGroup, SMS_MATCH_STATUS, smsMessages, type Pattern } from '@/db/schema'
+import { PATTERN_STATUS, patterns, patternSmsGroup, type Pattern } from '@/db/schema'
 import { getDrizzleDb } from '@/services/database/db'
 import { SAMPLES_PER_PATTERN } from '@/types/constants'
 import { murmurHash32 } from '@/utils/hash/murmur32'
@@ -12,6 +12,7 @@ import { groupByTemplate } from '@/utils/pattern/group-by-template'
 import { NORMALIZER_VERSION, normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { and, eq, inArray, lt } from 'drizzle-orm'
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core'
+import { releaseHeldBack } from '@/services/database/held-back-repository'
 import { checkFormatLinksAgain } from './format-links-migration'
 import type { Migration } from './migration-runner'
 
@@ -108,6 +109,7 @@ export async function recomputeStaleGroupingPatterns(db: RecomputeCapableDb): Pr
   const byId = new Map<number, FormatState>(allRows.map((row) => [row.id, stateOf(row)]))
   const idByName = new Map<string, number>(allRows.map((row) => [row.name, row.id]))
 
+  let releasesHeldBack = false
   for (const id of staleIds) {
     const format = byId.get(id)
     if (!format) continue // merged into another format earlier in this sweep
@@ -177,7 +179,7 @@ export async function recomputeStaleGroupingPatterns(db: RecomputeCapableDb): Pr
     }
 
     const wasIgnored = [holder, format].some((side) => side.status === PATTERN_STATUS.Rejected)
-    const releasesHeldBack = wasIgnored && merged.status !== PATTERN_STATUS.Rejected
+    releasesHeldBack ||= wasIgnored && merged.status !== PATTERN_STATUS.Rejected
 
     const holderSamples = getPatternSamplesByName(newName)
     const [winnerSamples, loserSamples] = winner === format ? [samples, holderSamples] : [holderSamples, samples]
@@ -224,17 +226,6 @@ export async function recomputeStaleGroupingPatterns(db: RecomputeCapableDb): Pr
           .run(),
         tx.update(patternSmsGroup).set({ patternId: holder.id }).where(eq(patternSmsGroup.patternId, id)).run(),
         tx.delete(patterns).where(eq(patterns.id, id)).run(),
-        // Messages held back by an ignored format that is now in use or a draft return, as setMessageFormatStatus()
-        // gives them back: the next triage holds back again what a format that is still ignored holds.
-        ...(releasesHeldBack
-          ? [
-              tx
-                .update(smsMessages)
-                .set({ matchStatus: SMS_MATCH_STATUS.Unmatched })
-                .where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.FormatIgnored))
-                .run(),
-            ]
-          : []),
       ])
     )
 
@@ -246,6 +237,10 @@ export async function recomputeStaleGroupingPatterns(db: RecomputeCapableDb): Pr
     console.warn(`normalizer-recompute: merged pattern ${id} into ${holder.id} (status=${merged.status})`)
   }
 
+  // Messages held back by an ignored format that is now in use or a draft return, once every format has its new
+  // grouping, unless a format that is still ignored holds them back (releaseHeldBack, #279). A stop before that leaves
+  // them to the next scan.
+  if (releasesHeldBack) await releaseHeldBack(db)
   return summary
 }
 
