@@ -7,7 +7,7 @@ name: The time picker in a theme
 - scrollUntilVisible:
     element:
       id: 'settings-theme-${THEME}'
-    direction: DOWN
+    direction: UP
 - tapOn:
     id: 'settings-theme-${THEME}'
 - assertVisible:
