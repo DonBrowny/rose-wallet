@@ -2,6 +2,7 @@
 // which Rose may notify, with nothing planned, until the spec says something else: change `fakePhone`, or a function
 // of `fakeReminders`. Call resetFakeReminders() in a beforeEach.
 import type { RoseReminders } from '@/services/reminders/rose-reminders'
+import type { ThemeName } from '@/theme/themes'
 import type { NotificationState, Reminder, TimeOfDay } from '@/types/reminders'
 
 export const fakePhone = {
@@ -54,7 +55,7 @@ export const fakeReminders = {
     fakePhone.openedByReminder = false
     return opened
   }),
-  pickTime: jest.fn(async (_hour: number, _minute: number) => fakePhone.picked),
+  pickTime: jest.fn(async (_hour: number, _minute: number, _theme: ThemeName) => fakePhone.picked),
 } satisfies RoseReminders
 
 /** Shows what has come by `now`, as Android would: the last of them is the one in the shade, in place of the others. */

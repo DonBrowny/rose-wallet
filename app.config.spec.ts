@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'fs'
 import config, { blockedPermissions } from './app.config'
 import eas from './eas.json'
+import { contrastRatio, parseColor } from './src/test-utils/contrast'
 import { themes } from './src/theme/themes'
 
 describe('blockedPermissions', () => {
@@ -125,6 +126,44 @@ describe('splash screen', () => {
 
   it('has its image', () => {
     expect(existsSync(expoSplash.image)).toBe(true)
+  })
+})
+
+describe('time picker of Scan reminders', () => {
+  const { colors } = pluginProps('./modules/rose-reminders/app.plugin.js')
+
+  it('has the colours of every theme, from its tokens', () => {
+    expect(colors).toEqual(
+      Object.fromEntries(
+        Object.entries(themes).map(([name, { mode, colors: c }]) => [
+          name,
+          {
+            mode,
+            ground: c.surface2,
+            face: c.surfaceInset,
+            accent: c.actionPrimaryBg,
+            onAccent: c.actionPrimaryFg,
+            text: c.textPrimary,
+            muted: c.textMuted,
+            subtle: c.textSubtle,
+            link: c.brandLink,
+          },
+        ])
+      )
+    )
+  })
+
+  // The chosen number on the accent's circle, Cancel and OK, and the header's digits, on their grounds.
+  it.each(Object.keys(themes))('keeps its text at 4.5:1 or more in %s', (name) => {
+    const c = colors[name]
+    const ratio = (text: string, ground: string) => contrastRatio(parseColor(text), parseColor(ground))
+    expect(ratio(c.onAccent, c.accent)).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(c.text, c.face)).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(c.link, c.ground)).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(c.subtle, c.ground)).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(c.text, c.ground)).toBeGreaterThanOrEqual(4.5)
+    // The keyboard icon, and the labels of typing the time in.
+    expect(ratio(c.muted, c.ground)).toBeGreaterThanOrEqual(4.5)
   })
 })
 
