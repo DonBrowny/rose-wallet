@@ -50,7 +50,15 @@ export const isCommonFile = (file: string) => file.startsWith('.maestro/common/'
 
 function touched(contents: readonly string[]) {
   const steps = contents.map(withoutComments).join('\n')
-  const links = allOf(LINK, steps).map((link) => link.replace(/^\/+/, ''))
+  // A link may have an expression of the flow's env: as a whole part of the path (`expense/${EXPENSE}`) it is a value
+  // of it, and after a route (`dev/receipt-files${QUERY}`) it is not part of the route.
+  const links = allOf(LINK, steps).map(
+    (link) =>
+      link
+        .replace(/^\/+/, '')
+        .replace(/\/\$\{[^}/?]*\}(?=[/?]|$)/g, '/1')
+        .split('${')[0]
+  )
   return {
     stories: unique([
       ...allOf(STORY_LINE, steps),

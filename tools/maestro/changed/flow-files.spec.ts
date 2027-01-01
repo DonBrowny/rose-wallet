@@ -68,6 +68,15 @@ describe('readFlow', () => {
     expect(flow.texts).toEqual(['Scan SMS', "It's here"])
   })
 
+  it('takes the route of a link that ends in an expression of the env', () => {
+    const step = `---\n- openLink: "rosewallet://dev/receipt-files\${typeof QUERY === 'undefined' ? '' : QUERY}"\n`
+    expect(readFlow('a/b.yaml', (file) => (file === 'a/b.yaml' ? step : undefined)).links).toEqual([
+      'dev/receipt-files',
+    ])
+    const value = '---\n- openLink: "rosewallet://expense/${EXPENSE}"\n'
+    expect(readFlow('a/b.yaml', (file) => (file === 'a/b.yaml' ? value : undefined)).links).toEqual(['expense/1'])
+  })
+
   it('keeps a subflow that is not there, so removing it still counts', () => {
     const { files } = readFlow('a/b.yaml', (file) => (file === 'a/b.yaml' ? '---\n- runFlow: _gone.yaml' : undefined))
     expect(files).toEqual(['a/b.yaml', 'a/_gone.yaml'])
