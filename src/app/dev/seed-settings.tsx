@@ -34,8 +34,8 @@ function save(params: Params): { done: boolean; error?: string } {
   }
 }
 
-// `rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&budget=60000&theme=light` saves the
-// settings a device-test seed needs (`pnpm device:data load`), then goes back to the app's start, which reads them.
+// `rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&lastScan=0&smsBanner=0&budget=60000&theme=light`
+// saves the settings a device-test seed needs (`pnpm device:data load`), then goes back to the app's start, which reads them.
 // Back, not a redirect: the start is already under this screen (the root layout's anchor), and a redirect would put a
 // second one on top.
 export default function SeedSettingsRoute() {

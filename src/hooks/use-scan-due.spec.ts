@@ -109,6 +109,18 @@ describe('useScanDue', () => {
     expect(result.current.ago).toBeNull()
   })
 
+  it('lets a Not now run out when the clock was set back past it', async () => {
+    const time = SCANNED + 10 * DAY
+    const { result, rerender } = await renderScanDue({ now: time })
+    await act(() => result.current.dismiss())
+    expect(result.current.ago).toBeNull()
+
+    // Set back a day: still more than 72 hours after the last scan, and the Not now lies in the future.
+    jest.setSystemTime(time - DAY)
+    await rerender({ now: time - DAY, granted: true })
+    expect(result.current.ago).toBe('9 days ago')
+  })
+
   it('counts the Not nows again after a scan', async () => {
     let time = SCANNED + 5 * DAY
     const { result, rerender } = await renderScanDue({ now: time })

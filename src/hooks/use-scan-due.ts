@@ -25,8 +25,10 @@ export function useScanDue(now: Date, smsGranted: boolean | undefined) {
   const [dismissedAt = 0, setDismissedAt] = useMMKVNumber(MMKV_KEYS.SMS.SCAN_DUE_DISMISSED_AT, storage)
   const [dismissals = 0, setDismissals] = useMMKVNumber(MMKV_KEYS.SMS.SCAN_DUE_DISMISS_COUNT, storage)
 
+  // Kept as useToday()'s moment, not the clock's: a Not now is then never later than the `now` it is compared with,
+  // and one that is must be of a clock set back since. Three days count from when Home last came to the front.
   function dismiss() {
-    setDismissedAt(Date.now())
+    setDismissedAt(now.getTime())
     setDismissals(dismissals + 1)
   }
 
@@ -46,5 +48,7 @@ interface ScanDueState {
 export function isScanDue({ now, smsGranted, lastReadAt, dismissedAt, dismissals }: ScanDueState): boolean {
   if (smsGranted !== true || lastReadAt === undefined) return false
   if (lastReadAt > now || now - lastReadAt < SCAN_DUE_AFTER) return false
-  return dismissals < MAX_DISMISSALS && now - dismissedAt >= HIDDEN_FOR
+  // A Not now "later" than now is of a clock that was set back since: it has run out, not 72 hours still to go.
+  const isPutOff = dismissedAt <= now && now - dismissedAt < HIDDEN_FOR
+  return dismissals < MAX_DISMISSALS && !isPutOff
 }
