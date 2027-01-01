@@ -16,6 +16,37 @@ interface CandidateSample {
   transaction: ReviewTxn
 }
 
+/** The first reading of a message, by the rule-based extractor: null when it finds no amount. */
+function bootstrap(candidate: CandidateSms): ReviewTxn | null {
+  const intent = candidate.type === TRANSACTION_TYPE.Credit ? 'income' : 'expense'
+  const fields = SMSDataExtractor.extract(candidate.sms.body, intent)
+  const amount = fields.amount?.value
+  if (!amount || amount <= 0) return null
+  return {
+    smsId: Number(candidate.sms.id),
+    amount,
+    type: candidate.type,
+    merchantRaw: fields.merchant ?? '',
+    date: candidate.sms.date,
+    sender: candidate.sms.address,
+    body: candidate.sms.body,
+    bank: fields.bank?.name,
+  }
+}
+
+/**
+ * A stored draft drafted again from its messages, as draftPatterns() drafts a group (#277): its template and its
+ * messages, read with it. Null when no message has an amount.
+ */
+export function redraftPattern(
+  candidates: readonly CandidateSms[]
+): { template: string; transactions: ReviewTxn[] } | null {
+  const transactions = candidates.flatMap((candidate) => bootstrap(candidate) ?? [])
+  if (transactions.length === 0) return null
+  const { template, samples } = reconcileGroupSamples(transactions)
+  return { template, transactions: samples }
+}
+
 /**
  * Turn unmatched transaction-candidates into needs-review pattern drafts, largest group
  * first. The rule-based extractor bootstraps amount/merchant per message, then each
@@ -24,27 +55,10 @@ interface CandidateSample {
  * skipped. Each draft has the direction of its messages. Pure: the app's discovery and the local tools share it.
  */
 export function draftPatterns(candidates: readonly CandidateSms[]): DistinctPattern[] {
-  const samples: CandidateSample[] = []
-  for (const candidate of candidates) {
-    const intent = candidate.type === TRANSACTION_TYPE.Credit ? 'income' : 'expense'
-    const fields = SMSDataExtractor.extract(candidate.sms.body, intent)
-    const amount = fields.amount?.value
-    if (!amount || amount <= 0) continue
-
-    samples.push({
-      candidate,
-      transaction: {
-        smsId: Number(candidate.sms.id),
-        amount,
-        type: candidate.type,
-        merchantRaw: fields.merchant ?? '',
-        date: candidate.sms.date,
-        sender: candidate.sms.address,
-        body: candidate.sms.body,
-        bank: fields.bank?.name,
-      },
-    })
-  }
+  const samples = candidates.flatMap((candidate) => {
+    const transaction = bootstrap(candidate)
+    return transaction ? [{ candidate, transaction }] : []
+  })
 
   // Money out and money in are grouped apart, so that no format holds both: a "debited" and a "credited" wording of one
   // bank can be alike enough to be one group.

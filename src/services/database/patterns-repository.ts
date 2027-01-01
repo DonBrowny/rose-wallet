@@ -9,7 +9,8 @@ import {
 import type { DistinctPattern } from '@/types/sms/transaction'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { NORMALIZER_VERSION } from '@/utils/pattern/normalize-sms-template'
-import { and, count, eq, gte, inArray, ne, sql } from 'drizzle-orm'
+import { MERCHANT_PLACEHOLDER } from '@/utils/pattern/placeholders'
+import { and, count, eq, gte, inArray, ne, notLike, sql } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
 
 /** Stores new patterns and returns them. One that exists already keeps its template and its status. */
@@ -34,6 +35,37 @@ export async function insertNewPatterns(distinct: DistinctPattern[]): Promise<Pi
     .values(rows)
     .onConflictDoNothing({ target: patterns.name })
     .returning({ id: patterns.id, name: patterns.name })
+}
+
+/** The formats that still need review and have no place for the merchant in their template (#277). */
+export async function getDraftsWithoutMerchantPlace(): Promise<
+  Pick<Pattern, 'id' | 'name' | 'type' | 'extractionPattern'>[]
+> {
+  return getDrizzleDb()
+    .select({
+      id: patterns.id,
+      name: patterns.name,
+      type: patterns.type,
+      extractionPattern: patterns.extractionPattern,
+    })
+    .from(patterns)
+    .where(
+      and(
+        eq(patterns.status, PATTERN_STATUS.NeedsReview),
+        notLike(patterns.extractionPattern, `%${MERCHANT_PLACEHOLDER}%`)
+      )
+    )
+}
+
+/**
+ * Gives a draft a new template, only while it still needs review: a format the user approved or ignored meanwhile
+ * stays as it is. Its status and `updatedAt`, the time of the user's review, stay too.
+ */
+export async function updateDraftTemplate(id: number, extractionPattern: string): Promise<void> {
+  await getDrizzleDb()
+    .update(patterns)
+    .set({ extractionPattern })
+    .where(and(eq(patterns.id, id), eq(patterns.status, PATTERN_STATUS.NeedsReview)))
 }
 
 /** `updatedAt` is when the user reviewed the pattern: now, or the earlier time when a change is taken back. */
