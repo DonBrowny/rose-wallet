@@ -118,6 +118,34 @@ describe('the format direction migration', () => {
     expect((await formats()).map(({ type }) => type)).toEqual([TRANSACTION_TYPE.Debit])
   })
 
+  it('runs again for the rules of #271: a refund that says "debited" turns to money in, "to the beneficiary" stays', async () => {
+    const refund = 'Rs.<AMT> is credited back to A/c XX1234 for UPI txn debited on 12-08-26 at <MERCHANT>.'
+    const payee = 'Rs.<AMT> has been credited to the beneficiary account of <MERCHANT> on 12-08-26.'
+    await insertFormat(refund, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Debit, 1)
+    await insertFormat(payee, PATTERN_STATUS.NeedsReview, TRANSACTION_TYPE.Credit, 2)
+    await insertFormat(payee, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Debit, 3)
+    expect(await formatDirectionMigration.shouldRun()).toBe(true)
+    await formatDirectionMigration.run()
+    expect((await formats()).map(({ type }) => type)).toEqual([
+      TRANSACTION_TYPE.Credit,
+      TRANSACTION_TYPE.Credit,
+      TRANSACTION_TYPE.Debit,
+    ])
+    expect(await formatDirectionMigration.shouldRun()).toBe(false)
+  })
+
+  it.each([
+    'Thank you for using DEMO Bank Card XX1234 for Rs.<AMT> at <MERCHANT> on 12-08-26. Refunds, if any, are credited to the card within 7 days.',
+    'Thank you for using DEMO Bank Card XX1234 for Rs.<AMT> at <MERCHANT>. Any refund shall be credited to your card.',
+    'INR <AMT> spent on DEMO Bank Card XX1234 at <MERCHANT>. Cashback of Rs.5 credited to your account',
+    'Rs.<AMT> sent from your DEMO Bank A/c XX1234 via UPI. Credited to <MERCHANT> account.',
+  ])('keeps an approved spend format a spend when a credit in it is not the money: %s', async (template) => {
+    await insertFormat(template, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Debit, 1)
+    expect(await formatDirectionMigration.shouldRun()).toBe(false)
+    await formatDirectionMigration.run()
+    expect((await formats()).map(({ type }) => type)).toEqual([TRANSACTION_TYPE.Debit])
+  })
+
   it('gives every held back message back when an ignored format turns, and none the user skipped', async () => {
     await formatsFromBefore()
     await insertSms(SMS_MATCH_STATUS.FormatIgnored)

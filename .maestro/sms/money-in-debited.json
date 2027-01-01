@@ -1,0 +1,38 @@
+[
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Bank: Rs.2,711.00 is credited back to A/c *<ACCOUNT> for UPI txn debited on 01/12/26. UPI Ref 500000002711. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Card: Dear Customer, we have received a payment of INR 2,712.00 for credit card ending 0000 on 01-DEC-26. Thank you for using Rose Test credit card. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Loans: Dear customer, Rs.2713 loan was successfully transferred to your registered bank account ending 0000. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Bank: Confirmation! INR 2,714.00 credited to beneficiary A/c XX0000 for your NEFT on 01-Dec-2026. Ref ROSEN0000002714. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Bank: Your beneficiary DEMO PAYEE has received Rs. 2,715.00 transferred via NEFT UTR ROSEN0000002715. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Bank Acct XX<ACCOUNT> debited for Rs 2,716.00 on 01-Dec-26; <RUN> CAFE credited. UPI:500000002716. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Bank: Rs. 2,717.00 transferred to your PPF A/c No. XX0000 via Rose Test Online Banking. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Bank: Thank you for using Debit Card XX<ACCOUNT> for Rs.2,718.00 at <RUN> STORE on 01-12-26. Made-up message, no money moved."
+  },
+  {
+    "sender": "AD-ROSEBK-S",
+    "body": "Rose Test Bank: Rs.2,719.00 debited from A/c XX<ACCOUNT> to A/c XX0000 on 01-12-26. UPI Ref 500000002719. Made-up message, no money moved."
+  }
+]

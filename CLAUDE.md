@@ -109,6 +109,7 @@ The SMS parsing system is the core of the app, consisting of several services:
 2. **Triage** (`src/utils/pattern/triage-sms.ts`, run by `SmsSyncService`):
    - Matches each SMS against the known message formats: an ignored one is dropped, an approved one is read with its template. A message whose direction the rules know meets only formats of that direction (`findFormat()`, which `linkKnownPatterns()` shares), so a format of money in never reads or holds back a spend
    - Rules (`is-transaction-candidate.ts`) decide whether any other SMS looks like a transaction. There is no ML
+   - A message that plainly says money came in to the user (`saysMoneyCameIn()` in `says-money-came-in.ts`: "credited back to A/c", "transferred to your A/c") is money in, also when it says "debited" too, unless the user's own account was debited in it. One that tells only that the payee got it ("credited to the beneficiary account", `saysOnlyPayeeGotIt()`) is neither. Money in never shows in the review; its messages stay stored (#271)
 
 3. **SMSDataExtractor** (`src/services/sms-parsing/sms-data-extractor-service.ts`):
    - Extracts transaction details (amount, merchant, bank) from SMS body
