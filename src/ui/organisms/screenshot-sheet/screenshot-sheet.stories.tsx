@@ -401,3 +401,9 @@ const storyStyles = StyleSheet.create((theme) => ({
     alignItems: 'flex-start',
   },
 }))
+
+/** The second of four screenshots shared at once (#285): the label above the title says which. */
+export const SecondOfFour: Story = { args: { place: { position: 2, count: 4, shared: 4 } } }
+
+/** The first of fourteen: Rose reads ten, and this sheet says so. */
+export const FirstOfMany: Story = { args: { state: CHECK, place: { position: 1, count: 10, shared: 14 } } }
