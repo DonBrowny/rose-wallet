@@ -29,30 +29,17 @@ name: Answer one sheet of several
 - runFlow:
     when:
       true: ${!output.answered}
-      visible:
-        id: 'screenshot-done'
+      visible: 'Added|Already in Rose'
     commands:
       - evalScript: ${output.answered = true}
-      - tapOn:
-          id: 'screenshot-done'
+      - tapOn: 'Done'
 - runFlow:
     when:
       true: ${!output.answered}
-      visible:
-        id: 'screenshot-close'
+      visible: 'Nothing to add|Couldn.t open the screenshot'
     commands:
       - evalScript: ${output.answered = true}
-      - tapOn:
-          id: 'screenshot-close'
-- runFlow:
-    when:
-      true: ${!output.answered}
-      visible:
-        id: 'share-entry-close'
-    commands:
-      - evalScript: ${output.answered = true}
-      - tapOn:
-          id: 'share-entry-close'
+      - tapOn: 'Close'
 - assertTrue:
     condition: ${output.answered}
     label: 'The sheet was answered'

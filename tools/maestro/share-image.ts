@@ -16,6 +16,9 @@ import type { OwnFile, PlaceRequest, ShareOptions, ShareRequest, ShareState, Tap
 const FOLDER = '/sdcard/Pictures/rose-wallet-test'
 /** Where the Files app finds several files to share at once: a folder of its own in Downloads. */
 export const PLACED = '/sdcard/Download/rose-wallet-share'
+const PLACED_URI = 'content://com.android.externalstorage.documents/document/primary%3ADownload%2Frose-wallet-share'
+const FILES_APP = 'com.google.android.documentsui'
+const FOLDER_TYPE = 'vnd.android.document/directory'
 const IMAGES = 'content://media/external/images/media'
 const SHARE_ACTIVITY = `${APP_ID}/expo.modules.roseshare.ShareActivity`
 /** SharedImage.kt keeps its copies there. */
@@ -296,6 +299,11 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
       const source = file === SCREEN ? picture : path.join(imagesDir, file)
       adb(serial, ['push', source, `${PLACED}/${placedName(file, index, isUntyped)}`])
     })
+    // The Files app, open at that folder: a flow finds no way there through its drawer that holds in every start.
+    adb(serial, [
+      'shell',
+      `am force-stop ${FILES_APP}; am start -a android.intent.action.VIEW -t ${FOLDER_TYPE} -d '${PLACED_URI}'`,
+    ])
   }
 
   /** One command for both, so that nothing but Android's own time lies between them. */
