@@ -1,0 +1,18 @@
+# The rest of scan-reminders-allow.yaml: notifications were turned off for Rose in Android's settings, which ended the
+# app. Settings says Blocked, and the screen keeps the choice, with the notice.
+appId: com.rosewallet.app
+name: Notifications turned off later
+---
+- runFlow: _start-again.yaml
+- runFlow:
+    file: _scan-reminders-open.yaml
+    env: { ROW: 'Scan reminders, Android is blocking Rose’s notifications, Blocked' }
+- assertVisible:
+    id: 'scan-reminders-blocked'
+- assertVisible: 'Notifications are off for Rose'
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: true
+- assertVisible:
+    id: 'scan-reminders-when-every-day'
+    checked: true

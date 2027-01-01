@@ -40,6 +40,9 @@ jest.mock('@/screens/home-screen/home-screen', () => ({ HomeScreen: mockScreen('
 jest.mock('@/screens/onboarding-screen/onboarding-screen', () => ({ OnboardingScreen: mockScreen('Onboarding') }))
 jest.mock('@/screens/settings-screen/settings-screen', () => ({ SettingsScreen: mockScreen('Settings') }))
 jest.mock('@/screens/merchants-screen/merchants-screen', () => ({ MerchantsScreen: mockScreen('Merchants') }))
+jest.mock('@/screens/scan-reminders-screen/scan-reminders-screen', () => ({
+  ScanRemindersScreen: mockScreen('Scan reminders'),
+}))
 jest.mock('@/screens/merchant-screen/merchant-screen', () => ({ MerchantScreen: mockScreen('Merchant') }))
 jest.mock('@/screens/merchant-combine-screen/merchant-combine-screen', () => ({
   MerchantCombineScreen: mockScreen('Combine'),
@@ -171,6 +174,7 @@ describe('routes', () => {
     ['/settings', 'Settings'],
     ['/settings/about', 'About'],
     ['/settings/merchants', 'Merchants'],
+    ['/settings/reminders', 'Scan reminders'],
     ['/settings/merchant/3', 'Merchant'],
     ['/settings/merchant/3/combine', 'Combine'],
     ['/history', 'History'],
