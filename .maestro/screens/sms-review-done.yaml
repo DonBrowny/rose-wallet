@@ -40,8 +40,9 @@ tags:
     timeout: 15000
 - tapOn:
     id: 'formats-filter-needsReview'
+# As many as the emulator's inbox has formats of: 32 on a full one.
 - repeat:
-    times: 30
+    times: 80
     while:
       visible: '(?!.*Rose Test Bill).*, Needs review, .*'
     commands:
