@@ -39,6 +39,18 @@ describe('selectSms', () => {
     })
   })
 
+  it('keeps senders by the rule of the app: any code of 3 to 9 characters, and counts those without a suffix', () => {
+    const { messages, counts } = selectSms([
+      sms('short code', { address: 'VM-HDFC-S' }),
+      sms('long code, no suffix', { address: 'JD-ICICIBANK', date: DAY + 1 }),
+      sms('digits, no suffix', { address: 'AD-600000', date: DAY + 2 }),
+      sms('short code of digits', { address: '56767', date: DAY + 3 }),
+    ])
+
+    expect(messages.map((message) => message.body)).toEqual(['short code', 'long code, no suffix'])
+    expect(counts).toMatchObject({ otherSender: 2, senderWithoutSuffix: 1, kept: 2 })
+  })
+
   it('keeps messages from `from` up to, not including, `to`', () => {
     const { messages, counts } = selectSms(
       [sms('before', { date: DAY - 1 }), sms('in'), sms('at the end', { date: DAY + 5000 })],

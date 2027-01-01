@@ -8,4 +8,14 @@ describe('bankFromSender', () => {
     expect(bankFromSender('AD-EXMPBK-S')).toBeUndefined()
     expect(bankFromSender('+910000000000')).toBeUndefined()
   })
+
+  // #280: the filter passes codes of 3 to 9 characters, with or without a suffix.
+  it('reads the part after the first hyphen, whatever its length', () => {
+    expect(bankFromSender('VM-HDFC')).toBe('HDFC')
+    expect(bankFromSender('AD-SBI-T')).toBe('SBI')
+    expect(bankFromSender('JD-ICICIBANK-S')).toBe('ICICI')
+    expect(bankFromSender('JD-KOTAKBANK')).toBe('KOTAK')
+    expect(bankFromSender('AX-AXISBK')).toBe('AXIS')
+    expect(bankFromSender('AD-AXIOF-S')).toBeUndefined()
+  })
 })
