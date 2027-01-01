@@ -276,4 +276,146 @@ describe('the tagging screen', () => {
     await press('Back')
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
   })
+
+  describe('when Rose would read a tagged example wrong (#278)', () => {
+    const withBalance = (amount: string, name: string, balance: string, ref: string) =>
+      `HDFC Bank: Rs.${amount} debited from a/c XX4412 on 18-08-26 to ${name}. Avl Bal Rs.${balance}. Ref ${ref}`
+    const sample = (index: number, body: string, amount: number, merchantRaw: string): ReviewTxn => ({
+      ...SAMPLES[index],
+      body,
+      amount,
+      merchantRaw,
+    })
+    const warned = () => JSON.stringify(jest.mocked(console.warn).mock.calls)
+
+    beforeEach(() => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {})
+    })
+
+    it('names the example with another merchant, opens it with its taps, and approves once it is corrected', async () => {
+      await renderRoute()
+      await press('Rs.480.00')
+      await press('BLUE')
+      await press('Next example')
+      await press('Next example')
+      await press('Approve')
+      await settle()
+
+      expect(screen.getByText('Rose would read example 1 wrong')).toBeTruthy()
+      expect(
+        screen.getByText('You tagged “BLUE”. Rose would read “BLUE TOKAI”. Check the tags, then approve again.')
+      ).toBeTruthy()
+      expect(screen.getByText('Example 1 of 3')).toBeTruthy()
+      expect(screen.getByTestId('tagging-row-merchant-value')).toHaveTextContent('BLUE')
+      expect(screen.getByTestId('tagging-row-amount-value')).toHaveTextContent('₹480.00')
+      expect(updatePatternTemplateByName).not.toHaveBeenCalled()
+      expect(setPatternSamplesByName).not.toHaveBeenCalled()
+      expect(mockRouter.back).not.toHaveBeenCalled()
+
+      // The logged error names the kind and the example, and no value.
+      expect(console.warn).toHaveBeenCalledWith('Approving the format failed', {
+        kind: 'wrong',
+        field: 'merchant',
+        example: 1,
+      })
+      for (const value of ['BLUE', 'TOKAI', '480', 'HDFC', 'AMAZON']) expect(warned()).not.toContain(value)
+
+      await press('Merchant, BLUE')
+      await press('TOKAI.')
+      expect(screen.queryByTestId('tagging-approve-error')).toBeNull()
+      expect(screen.getByTestId('tagging-row-merchant-value')).toHaveTextContent('BLUE TOKAI')
+      await press('Next example')
+      await press('Next example')
+      await press('Approve')
+      await settle()
+
+      expect(updatePatternTemplateByName).toHaveBeenCalledTimes(1)
+      expect(screen.getByText('Format in use')).toBeTruthy()
+      expect(mockRouter.back).toHaveBeenCalledTimes(1)
+    })
+
+    it('names the example with another amount, and approves once it is corrected', async () => {
+      jest
+        .mocked(getReviewSamples)
+        .mockResolvedValue([
+          sample(0, withBalance('480.00', 'BLUE TOKAI', '52,000.00', '55210934'), 480, 'BLUE TOKAI'),
+          sample(1, withBalance('1,299.00', 'AMAZON PAY INDIA', '50,701.00', '55210990'), 50701, 'AMAZON PAY INDIA'),
+          sample(2, withBalance('75.50', 'CHAAYOS', '50,625.50', '55211002'), 75.5, 'CHAAYOS'),
+        ])
+      await renderRoute()
+      await press('Next example')
+      await press('Next example')
+      await press('Approve')
+      await settle()
+
+      expect(screen.getByText('Rose would read example 2 wrong')).toBeTruthy()
+      expect(
+        screen.getByText('You tagged ₹50,701.00. Rose would read ₹1,299.00. Check the tags, then approve again.')
+      ).toBeTruthy()
+      expect(screen.getByText('Example 2 of 3')).toBeTruthy()
+      expect(console.warn).toHaveBeenCalledWith('Approving the format failed', {
+        kind: 'wrong',
+        field: 'amount',
+        example: 2,
+      })
+      for (const value of ['50701', '50,701', '1299', '1,299', 'AMAZON']) expect(warned()).not.toContain(value)
+
+      await press('Amount, ₹50,701.00')
+      await press('Rs.1,299.00')
+      expect(screen.queryByTestId('tagging-approve-error')).toBeNull()
+      await press('Next example')
+      await press('Approve')
+      await settle()
+
+      expect(updatePatternTemplateByName).toHaveBeenCalledTimes(1)
+      expect(screen.getByText('Format in use')).toBeTruthy()
+    })
+
+    it('names the examples it can’t read, and keeps the taps', async () => {
+      jest
+        .mocked(getReviewSamples)
+        .mockResolvedValue([
+          SAMPLES[1],
+          sample(1, 'Dear customer, INR 310 was paid to TEA STALL from your wallet. Thank you', 310, 'TEA STALL'),
+          sample(2, 'Your UPI payment of Rs 95 towards BOOK NOOK is successful', 95, 'BOOK NOOK'),
+        ])
+      await renderRoute()
+      await press('Next example')
+      await press('Next example')
+      await press('Approve')
+      await settle()
+
+      expect(screen.getByText('Rose can’t read examples 2 and 3')).toBeTruthy()
+      expect(
+        screen.getByText(
+          'They are worded differently from the others. Check the tags. If they are right, go back: these messages stay in the review.'
+        )
+      ).toBeTruthy()
+      expect(screen.getByText('Example 2 of 3')).toBeTruthy()
+      expect(screen.getByTestId('tagging-row-merchant-value')).toHaveTextContent('TEA STALL')
+      expect(console.warn).toHaveBeenCalledWith('Approving the format failed', { kind: 'unread', examples: [2, 3] })
+      expect(updatePatternTemplateByName).not.toHaveBeenCalled()
+
+      await press('Next example')
+      expect(screen.queryByTestId('tagging-approve-error')).toBeNull()
+    })
+
+    it('approves with an example it doesn’t read, and says Rose still asks about messages like it', async () => {
+      jest
+        .mocked(getReviewSamples)
+        .mockResolvedValue([
+          SAMPLES[1],
+          SAMPLES[2],
+          sample(2, 'Dear customer, INR 310 was paid to TEA STALL from your wallet. Thank you', 310, 'TEA STALL'),
+        ])
+      await renderRoute()
+      await press('Next example')
+      await press('Next example')
+      await press('Approve')
+      await settle()
+
+      expect(screen.getByText('Format in use. Rose still asks about messages like example 3.')).toBeTruthy()
+      expect(mockRouter.back).toHaveBeenCalledTimes(1)
+    })
+  })
 })

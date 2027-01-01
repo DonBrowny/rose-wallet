@@ -36,4 +36,11 @@ describe('findName', () => {
     expect(findName('Paid to DEMOCAFE', 'DEMO CAFE')).toBeNull()
     expect(findName('Paid to DEMO CAFE', '   ')).toBeNull()
   })
+  it('finds a name glued to other text, as banks write some', () => {
+    expect(findName('debited on 21-Aug-26 InfoBIL*NEFT*IN00.Avl Bal', 'BIL*NEFT*IN00')).toEqual({
+      index: 25,
+      length: 13,
+    })
+    expect(findName('To A/c xxxxxxxxxx1007', '1007')).toEqual({ index: 17, length: 4 })
+  })
 })

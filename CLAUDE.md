@@ -344,6 +344,7 @@ Groups similar transaction SMS into message formats and makes a template for eac
 
 - **Grouping**: `normalize-sms-template.ts` takes out amounts, dates and numbers. Messages with the same result are one group (`group-by-template.ts`), and groups that are nearly the same are merged (`merge-similar-groups.ts`). After a change to the rules, raise the normalizer version: see `docs/NORMALIZER_VERSIONING.md`
 - **Extraction template**: a message with placeholders like `<AMT>` and `<MERCHANT>` (`propose-slots.ts`, `build-template-from-labels.ts`). `extract-with-template.ts` reads a message by aligning it with the template. It reads none that says more than its format, also next to a date that changed. The merchant may stand beside a date or a reference, or have one glued to it (`UPI/P2A/<number>/NAME/BANK`): each changing word pairs with one of the same shape, glued words stay, and what doesn't fit reads nothing. The amount stands alone
+- **Merchant names** are compared with `isSameName()` (`same-name.ts`): only runs of spaces and line breaks are forgiven (and capitals, and spaces at the ends)
 - **Storage**: the `patterns` table, with status `needs-review`, `approved` or `rejected`, and the direction of its messages (`type`): money out and money in are drafted apart. A format of money in is kept and not offered (`fetchMessageFormats()`, #270). An app migration gives a stored format the direction of its template (`formatDirection()`) whenever the rules say another one, also one the user approved. Another (`format-links`) moves a stored message's link to the format `findFormat()` picks when it says the other direction than its format, or its format can't read it and another one reads it; it runs once for each `FORMAT_LINK_RULES`, which a change to those rules raises, because it decrypts every linked message. A few sample messages for the review are kept encrypted in MMKV (`src/utils/mmkv/pattern-samples.ts`)
 
 ### State Management
@@ -523,6 +524,7 @@ Prefilled, synthetic datasets for device tests, so a real-screen flow or a datab
 2. **Teaching a message format** (`src/screens/format-tagging-screen`, route `(shared)/pattern-review`):
    - The user taps the amount and the merchant's words in up to three messages of the format; what the app read is tagged already
    - Approve passes the tapped values to `PatternApprovalService.approve()`, which builds the extraction template and saves it
+   - `approve()` refuses a template that reads a tagged example wrong (another amount or merchant), or reads fewer than half of them right: it first looks for another candidate that reads none wrong (#278). The refusal is a `FormatApprovalError`, with nothing written; the banner names the example and the screen opens it. Its log line has the kind and the example's number, never a value (`approvalLogLine()`). Formats approved before stay in use
    - A failed approval stays on the screen with an error; the taps are kept
 
 3. **MMKV storage**: Used for fast key-value storage (pattern samples, user preferences)

@@ -37,6 +37,8 @@ export interface Reading {
   moneyLeft: boolean
   reference: string | undefined
   account: string | undefined
+  /** A template from this message, rightly tagged, reads this same message right. Null: not counted. */
+  readsOwn: boolean | null
   /** A template from this message, rightly tagged, reads the next message of its wording right. Null: not counted. */
   readsNext: boolean | null
   /** With a format from each other message rightly tagged in use (#276). Null: not counted (no amount, or no money). */
@@ -166,18 +168,18 @@ function readAmongFormats(messages: readonly LabelledMessage[]): Map<LabelledMes
   return readings
 }
 
-/** A template from the message tagged right, and whether it reads the next message of its wording. */
-function readsNextMessage(message: LabelledMessage): boolean | null {
+/** A template from the message tagged right: whether it reads that same message right, and the next of its wording. */
+function readsWithOwnTemplate(message: LabelledMessage): Pick<Reading, 'readsOwn' | 'readsNext'> {
   const { amount, body } = message
-  if (typeof amount !== 'number' || message.class === 'none') return null
+  if (typeof amount !== 'number' || message.class === 'none') return { readsOwn: null, readsNext: null }
   const merchant = merchantWords(message)
   const built = buildTemplateFromLabels([{ body, amount, merchant }])
-  if (!built || built.accuracy !== 1 || !readsBack(built.template, body, amount, merchant)) return false
-  if (!built.template.includes('<AMT>')) return false
+  const readsOwn = !!built && built.accuracy === 1 && readsBack(built.template, body, amount, merchant)
+  if (!built || !readsOwn || !built.template.includes('<AMT>')) return { readsOwn, readsNext: false }
   const mask = typeof message.account === 'string' ? message.account : undefined
   const own = mask && [mask, extractAccountHint(body)].find((each) => each && body.includes(each))
   const next = nextMessage(built.template, amountTextAt(body, built.template), merchant, own)
-  return readsBack(built.template, next.body, next.amount, next.merchant)
+  return { readsOwn, readsNext: readsBack(built.template, next.body, next.amount, next.merchant) }
 }
 
 /** The review once every format a scan drafts from these messages is in use: the ids of the messages it shows. */
@@ -233,7 +235,7 @@ export function readMessages(messages: readonly LabelledMessage[]): Reading[] {
       moneyLeft: saysMoneyLeft(message.body),
       reference: referenceFromRow(null, message.body) ?? undefined,
       account: extractAccountHint(message.body),
-      readsNext: readsNextMessage(message),
+      ...readsWithOwnTemplate(message),
       alike: amongFormats.get(message) ?? null,
     }
   })
@@ -385,6 +387,18 @@ export const COUNT_RULES = {
     side: 'at most',
     of: isClass('none'),
     counts: (r) => r.shownAfterFormats,
+  },
+  readsOwnOut: {
+    label: 'A format from one rightly tagged message reads that same message, money out',
+    side: 'at least',
+    of: isClass('out'),
+    counts: (r) => r.readsOwn === true,
+  },
+  readsOwnIn: {
+    label: '… money in',
+    side: 'at least',
+    of: isClass('in'),
+    counts: (r) => r.readsOwn === true,
   },
   readsNextOut: {
     label: 'A format from one rightly tagged message reads the next of its wording, money out',

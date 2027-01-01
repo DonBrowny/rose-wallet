@@ -36,6 +36,8 @@ export const LIMITS: Record<CountKey, number> = {
   secondShownAfterFormats: 0,
   noneShown: 0,
   noneShownAfterFormats: 0,
+  readsOwnOut: 104,
+  readsOwnIn: 100,
   readsNextOut: 104,
   readsNextIn: 100,
   // #276: with a format from each other message in use, 57 messages have an alike format that reads them right (51
