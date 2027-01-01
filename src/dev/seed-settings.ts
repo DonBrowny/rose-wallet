@@ -21,7 +21,10 @@ export interface SeedSettingsParams {
   lastScan?: string
   /** 0: forget the Not nows of Home's SMS access banner, which an earlier flow may have tapped. */
   smsBanner?: string
-  /** 0: Scan reminders as they start (off, after 3 days, 9:00 PM), whatever an earlier flow chose. */
+  /**
+   * 0: Scan reminders as they start (off, after 3 days, 9:00 PM, never turned on, never offered on a result), whatever an
+   * earlier flow chose.
+   */
   reminders?: string
   budget?: string
   theme?: string
@@ -97,6 +100,9 @@ export function seedSettingsWrites(
     writes.push({ key: MMKV_KEYS.REMINDERS.ON, remove: true })
     writes.push({ key: MMKV_KEYS.REMINDERS.RHYTHM, remove: true })
     writes.push({ key: MMKV_KEYS.REMINDERS.TIME, remove: true })
+    // Never turned on, and no result of a late scan has said yet that they exist.
+    writes.push({ key: MMKV_KEYS.REMINDERS.EVER_ON, remove: true })
+    writes.push({ key: MMKV_KEYS.REMINDERS.OFFERED_FOR, remove: true })
   }
   if (budget === 'none') {
     writes.push({ key: MMKV_KEYS.BUDGET.MONTHLY_BUDGET, remove: true })

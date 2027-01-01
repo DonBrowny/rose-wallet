@@ -65,6 +65,8 @@ describe('seedSettingsWrites', () => {
       { key: MMKV_KEYS.REMINDERS.ON, remove: true },
       { key: MMKV_KEYS.REMINDERS.RHYTHM, remove: true },
       { key: MMKV_KEYS.REMINDERS.TIME, remove: true },
+      { key: MMKV_KEYS.REMINDERS.EVER_ON, remove: true },
+      { key: MMKV_KEYS.REMINDERS.OFFERED_FOR, remove: true },
     ])
     expect(() => seedSettingsWrites({ reminders: '1' })).toThrow('reminders must be 0')
   })

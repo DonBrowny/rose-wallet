@@ -1,0 +1,48 @@
+# Scan reminders (#294, part 4): the result of a scan that came twelve days after the one before says so, with a link to
+# Scan reminders, while reminders are off and were never on. The link opens the screen and turns nothing on; the line
+# stays with its result when Back leads to it again. The second and third late scans have it too, and the fourth not.
+# Each scan adds by itself: the runner sends .maestro/sms/sure-spends.json again for each (`<ACCOUNT>` makes each round
+# new), and the dev link of the seeds makes the last scan twelve days old again.
+#
+#   pnpm test:screens scan-result-reminders
+#
+# seed: late-scan changes-data
+# sms: sure-spends while-open
+appId: com.rosewallet.app
+name: The result of a late scan offers reminders, three times
+tags:
+  - screens
+  - seeded
+---
+# The first: the line, its link, and Back to the result.
+- runFlow: _late-scan.yaml
+- assertVisible:
+    id: 'scan-result-reminders'
+- assertVisible: 'Your scan before this one was 12 days ago\. Rose can remind you sooner\. Turn on reminders'
+- tapOn:
+    id: 'scan-result-reminders-link'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-reminders-switch'
+    timeout: 10000
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: false
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-result-reminders'
+    timeout: 10000
+
+# The second and the third
+- runFlow: _late-scan.yaml
+- assertVisible:
+    id: 'scan-result-reminders'
+- runFlow: _late-scan.yaml
+- assertVisible:
+    id: 'scan-result-reminders'
+
+# The fourth has none
+- runFlow: _late-scan.yaml
+- assertNotVisible:
+    id: 'scan-result-reminders'

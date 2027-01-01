@@ -71,6 +71,12 @@ jest.mock('@/services/sms-parsing/sms-permission-service', () => ({
 }))
 let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => mockDb }))
+let mockRemindersOn = true
+jest.mock('@/utils/reminder/scan-reminders-on', () => ({
+  get SCAN_REMINDERS_ON() {
+    return mockRemindersOn
+  },
+}))
 
 let local: LocalSqliteDb
 let dbFile: string
@@ -121,6 +127,7 @@ function setAccess(granted: boolean) {
 
 beforeEach(async () => {
   jest.clearAllMocks()
+  mockRemindersOn = true
   storage.clearAll()
   setEncryptionSecret('test-secret')
   dbFile = tempDbPath()
@@ -1573,6 +1580,91 @@ describe('spends Rose is sure about', () => {
     await act(async () => expect(handlers.at(-1)?.()).toBe(true))
     expect(result()).toBe('Added 2 · 1 needs you')
     expect(handlers).toEqual([])
+  })
+})
+
+describe('the line on the result of a late scan (#294)', () => {
+  const card = (amount: string, merchant: string) =>
+    `INR ${amount} spent on ICICI Bank Card XX0000 on 01-Dec-26 at ${merchant}. Avl Lmt: INR 50,000.00.`
+  const DAY = 24 * 60 * 60_000
+  const LINK = 'Your scan before this one was 12 days ago. Rose can remind you sooner. Turn on reminders'
+  const line = () => screen.queryByTestId('scan-result-reminders')
+  const offeredFor = () => JSON.parse(storage.getString(MMKV_KEYS.REMINDERS.OFFERED_FOR) ?? '[]') as number[]
+
+  beforeEach(async () => {
+    jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+    await local.db.insert(patterns).values({
+      name: 'card',
+      groupingPattern: normalizeSMSTemplate(card('480.00', 'SHOP')),
+      extractionPattern: card('<AMT>', '<MERCHANT>'),
+      type: 'debit',
+      status: PATTERN_STATUS.Approved,
+    })
+    const [{ id: merchantId }] = await local.db.insert(merchants).values({ name: 'Sunrise Dairy' }).returning()
+    await local.db.insert(transactions).values(
+      [31, 62, 93].map((days) => ({
+        amount: 60,
+        type: 'debit' as const,
+        source: 'manual' as const,
+        merchantId,
+        categoryId: 1,
+        occurredAt: new Date(Date.now() - days * DAY),
+      }))
+    )
+    arrive(card('90.00', 'SUNRISE DAIRY'), 3)
+    arrive(card('700.00', 'NEW SHOP'), 1)
+    storage.set(MMKV_KEYS.SMS.LAST_READ_AT, Date.now() - 12 * DAY)
+  })
+
+  it('says how late the scan was, and opens Scan reminders, which it turns nothing on for', async () => {
+    await renderScreen()
+
+    expect(screen.getByTestId('scan-result-title').children.join('')).toBe('Added 1 · 1 needs you')
+    expect(line()).toBeTruthy()
+    await fireEvent.press(screen.getByRole('link', { name: LINK }))
+    expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/settings/reminders')
+    expect(storage.getBoolean(MMKV_KEYS.REMINDERS.ON)).toBeUndefined()
+    expect(offeredFor()).toEqual([storage.getNumber(MMKV_KEYS.SMS.LAST_ADDING_SCAN_AT)])
+  })
+
+  it('stays with that result when the review leads back to it, and counts once', async () => {
+    await renderScreen()
+    await press('Review 1')
+    expect(line()).toBeNull()
+    await press('Back')
+
+    expect(line()).toBeTruthy()
+    expect(offeredFor()).toHaveLength(1)
+  })
+
+  it('is on the third late scan, and not on a fourth', async () => {
+    storage.set(MMKV_KEYS.REMINDERS.OFFERED_FOR, JSON.stringify([1, 2]))
+    await renderScreen()
+    expect(line()).toBeTruthy()
+    expect(offeredFor()).toHaveLength(3)
+    await screen.unmount()
+
+    arrive(card('95.00', 'SUNRISE DAIRY'), 0)
+    storage.set(MMKV_KEYS.SMS.LAST_READ_AT, Date.now() - 12 * DAY)
+    await renderScreen()
+    expect(screen.getByTestId('scan-result-title').children.join('')).toMatch(/^Added 1/)
+    expect(line()).toBeNull()
+    expect(offeredFor()).toHaveLength(3)
+  })
+
+  it.each<[string, () => void]>([
+    ['a scan two days after the one before', () => storage.set(MMKV_KEYS.SMS.LAST_READ_AT, Date.now() - 2 * DAY)],
+    ['a first scan', () => storage.remove(MMKV_KEYS.SMS.LAST_READ_AT)],
+    ['reminders on', () => storage.set(MMKV_KEYS.REMINDERS.ON, true)],
+    ['reminders turned on once, and off again', () => storage.set(MMKV_KEYS.REMINDERS.EVER_ON, true)],
+    ['a build without reminders', () => (mockRemindersOn = false)],
+  ])('is not there after %s', async (_, arrange) => {
+    arrange()
+    await renderScreen()
+
+    expect(screen.getByTestId('scan-result-title')).toBeTruthy()
+    expect(line()).toBeNull()
+    expect(storage.getString(MMKV_KEYS.REMINDERS.OFFERED_FOR)).toBeUndefined()
   })
 })
 
