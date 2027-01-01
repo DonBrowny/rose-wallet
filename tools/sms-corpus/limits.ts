@@ -10,6 +10,7 @@ import type { CountKey } from './count-reading'
  */
 export const LIMITS: Record<CountKey, number> = {
   paymentsShown: 81,
+  paymentsShownAfterFormats: 81,
   rupeePaymentsShown: 78,
   rupeeAmountWrong: 0,
   foreignShown: 3,
