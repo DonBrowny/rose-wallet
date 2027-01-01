@@ -1,0 +1,40 @@
+# Screen test of card spends whose message also gives the card's limit (#268). The runner sends the messages of
+# .maestro/sms/limit-amounts.json to the emulator: an ICICI card spend of ₹2,345 with "Avl Lmt: INR 88,888.00", an
+# IDFC card spend of ₹370.80 with "Avbl Limit: INR 99999.9", and, newest, an IDFC spend of SGD 100.00 with only the
+# limit in rupees. The two rupee spends show with their own amounts. The foreign one has no card at all: it would be
+# on top, newest first, and no card anywhere shows a limit as its amount.
+# Older messages of the emulator's inbox may follow these; the flow leaves them.
+#
+#   pnpm test:screens sms-limit-amounts
+#
+# seed: empty changes-data
+# sms: limit-amounts
+appId: com.rosewallet.app
+name: A card's limit is never the amount of a spend
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 60000
+
+# Newest first: the IDFC rupee spend is on top, so the SGD spend after it has no card.
+- assertVisible: '(?i)sky terrace'
+- assertVisible: '₹370\.80'
+- assertNotVisible: '(?i)far away cafe'
+- assertNotVisible: '.*99,999.*'
+- assertNotVisible: '.*99,629.*'
+
+- tapOn: 'List view'
+- extendedWaitUntil:
+    visible: '(?i)Add sky terrace, ₹370\.80'
+    timeout: 15000
+- assertVisible: '(?i)Add book haven, ₹2,345'
+- assertNotVisible: '(?i)Add far away cafe.*'
+- assertNotVisible: '(?i)Add .*, ₹99,999.*'
+- assertNotVisible: '(?i)Add .*, ₹99,629.*'
+- assertNotVisible: '(?i)Add .*, ₹88,888'

@@ -1,0 +1,65 @@
+# Scan reminders (#292): Android's own time picker, set to 9:00 PM, on a phone in 12 hours. OK gives the time, Cancel and
+# Back give nothing. Then _reminders-time-24.yaml shows it on a phone in 24 hours.
+#
+#   pnpm test:screens reminders-time
+#
+# It needs a dev build made since #292.
+#
+# seed: empty changes-data
+# device: clock=12
+# then: clock=24 _reminders-time-24.yaml
+appId: com.rosewallet.app
+name: Pick a time in 12 hours
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-reminders.yaml
+- tapOn:
+    id: 'reminders-pick'
+- extendedWaitUntil:
+    visible: 'PM'
+    timeout: 10000
+- assertVisible: 'AM'
+- tapOn: 'OK'
+- extendedWaitUntil:
+    visible:
+      id: 'reminders-told'
+      text: 'Picked 21:00'
+    timeout: 10000
+# Another hour on the dial: 10 PM
+- tapOn:
+    id: 'reminders-pick'
+- extendedWaitUntil:
+    visible: 'PM'
+    timeout: 10000
+- tapOn: '10'
+- tapOn: 'OK'
+- extendedWaitUntil:
+    visible:
+      id: 'reminders-told'
+      text: 'Picked 22:00'
+    timeout: 10000
+- tapOn:
+    id: 'reminders-pick'
+- extendedWaitUntil:
+    visible: 'PM'
+    timeout: 10000
+- tapOn: 'Cancel'
+- extendedWaitUntil:
+    visible:
+      id: 'reminders-told'
+      text: 'Picked nothing'
+    timeout: 10000
+- tapOn:
+    id: 'reminders-pick'
+- extendedWaitUntil:
+    visible: 'PM'
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'reminders-told'
+      text: 'Picked nothing'
+    timeout: 10000

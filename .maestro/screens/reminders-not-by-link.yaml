@@ -1,0 +1,64 @@
+# Scan reminders (#292): with a reminder in the shade, neither a rosewallet:// link nor an intent with the reminder's own
+# extra and a made-up value makes Rose say that its reminder opened it. Maestro's launchApp sends the intent: it puts
+# each argument in as an extra.
+#
+#   pnpm test:screens reminders-not-by-link
+#
+# It needs a dev build made since #292.
+#
+# seed: empty changes-data
+# device: notify=allowed
+appId: com.rosewallet.app
+name: A link and a made-up intent are not the reminder
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-reminders.yaml
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: plan-one, TOLD: 'Planned 1' }
+- runFlow:
+    file: _shade-shows.yaml
+    env: { TITLE: 'Test reminder one' }
+- runFlow: _close-shade.yaml
+# A link, while Rose runs
+- openLink: 'rosewallet://dev/reminders?in=6'
+- extendedWaitUntil:
+    visible: 'Plan one in 6 s'
+    timeout: 15000
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: opened, TOLD: 'Not by a reminder' }
+# An intent with the reminder's extra, while Rose runs
+- launchApp:
+    stopApp: false
+    permissions: { notifications: allow }
+    arguments:
+      expo.modules.rosereminders.TOKEN: 'made-up'
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '7' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: opened, TOLD: 'Not by a reminder' }
+# The same at a cold start
+- launchApp:
+    stopApp: true
+    permissions: { notifications: allow }
+    arguments:
+      expo.modules.rosereminders.TOKEN: '00000000000000000000000000000000'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '8' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: opened, TOLD: 'Not by a reminder' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: clear, TOLD: 'Cleared' }

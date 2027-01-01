@@ -1,0 +1,12 @@
+# Taps a button of the dev screen of reminders (DO: state, ask, plan-one, plan-two, list, clear, opened, pick), and
+# waits for what it says (TOLD, a pattern).
+appId: com.rosewallet.app
+name: A button of the dev screen of reminders
+---
+- tapOn:
+    id: 'reminders-${DO}'
+- extendedWaitUntil:
+    visible:
+      id: 'reminders-told'
+      text: '${TOLD}'
+    timeout: 15000

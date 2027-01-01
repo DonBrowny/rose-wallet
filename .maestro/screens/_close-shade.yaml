@@ -1,0 +1,9 @@
+# Closes Android's notification shade, and waits for the dev screen of reminders under it.
+appId: com.rosewallet.app
+name: Close the shade
+---
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'reminders-told'
+    timeout: 10000
