@@ -45,6 +45,80 @@ describe('isTransactionCandidate', () => {
     expect(isCompletedSpend(body)).toBe(false)
   })
 
+  describe('other wordings of money out (#269)', () => {
+    it.each([
+      'Dear Customer, Acct XXXX0000 Dr. INR 7.00 on 13/09/26 to ASHA RAO; UPI: 400000000001; Bal INR 8,018.54.',
+      'Alert! Your Quokka Bank A/c No. X0000 has been Dr with INR 12,345.00 on 16-NOV-2026 for ABCD0000. Avl Bal: INR 1,000.00.',
+      'Rs.230.00 Dr. from A/C XXXXXX1234 and Cr. to example@okbank. Ref:400000000002. AvlBal:Rs618.85',
+      'Dr INR 1,234.00 - Quokka A/c X0000 25-NOV-2026 NEFT DR-QUOK000000000 -SAMPLE PAYEE Bal INR 0.00',
+      'Quokka creditcard xxxxx0000 used at SampleMerchant Store for INR 100.00 on 01/07/26.Limit Rs 99999.99 Due Rs 5000.00.',
+      'Quokka Credit Card xx0000 used at SampleMerchant Store for INR 100.00 on 01/08/26. Avl limit INR 99999.99; due INR 5000.00.',
+      'Dear Customer, transaction number 400000000003 for Rs.100.00 by Quokka Debit Card X0000 done at SAMPLE MART on 19Aug26.',
+      'Txn Rs.100.00\nOn Quokka Bank Card 0000\nAt sample.vpa@okbank\nby UPI 400000000004\nOn 23-05',
+      'Your A/c XX0000 has a debit by transfer of Rs 500.00 on 12-05-26. Avl Bal Rs 1,000.00',
+    ])('takes %p as money out', (body) => {
+      expect(isTransactionCandidate(body)).toBe('debit')
+    })
+
+    it.each([
+      'Quokka Bank A/c *0000 Debited Rs:151.00 on 25-08-2026 by Mob Bk ref no 400000000005, Fvg: ASHA RAO',
+      'INR.1,000.00 debited from A/c XX0000 to SWIGGY on 18-Aug-26',
+    ])('takes an amount written %p', (body) => {
+      expect(isTransactionCandidate(body)).toBe('debit')
+      expect(isCompletedSpend(body)).toBe(true)
+    })
+
+    it('reads the same messages as before', () => {
+      expect(isTransactionCandidate('Rs.250 debited from a/c **1234 to VPA swiggy@icici')).toBe('debit')
+      expect(isTransactionCandidate('INR 5,000 credited to your a/c **1234 salary for Jul')).toBe('credit')
+      expect(isTransactionCandidate('Avl Bal in a/c **1234 is Rs.5,000.00 as on 15-08-25')).toBeNull()
+    })
+
+    it.each([
+      "You've received a reversal of your transaction of Rs. 100.00 done at SAMPLE MART on your Quokka card XX0000.",
+      'Rs.500 credited by Dr. ASHA RAO to your A/c XX0000',
+      'Acct XX0000 credited with INR 500.00 from Dr. ASHA RAO',
+    ])('keeps %p as money in: the words for money in count first', (body) => {
+      expect(isTransactionCandidate(body)).toBe('credit')
+    })
+
+    it.each([
+      'Your Quokka card XX0000 can now be used at any shop abroad. Spend Rs.5,000 to earn rewards.',
+      'Dear Dr. ASHA RAO, your appointment fee is Rs.500.',
+      'Your card XX0000 txn of Rs.2,000 at SAMPLE MART was declined.',
+      'Txn of Rs.2,000 on card XX0000 at SAMPLE MART failed.',
+    ])('refuses %p', (body) => {
+      expect(isTransactionCandidate(body)).toBeNull()
+    })
+  })
+
+  describe('a payment to come beside a finished debit (#269)', () => {
+    it.each([
+      'Your account XXXXXXX0000 debited with Rs. 12345 on 03-05-26 and account XXXXXXX0001/Customer will be credited.',
+      'Rs.299 debited from a/c XX0000 towards autopay for NETFLIX on 01-Dec-26.',
+      'INR 1,000.00 spent on card XX0000 at SAMPLE MART. Total Amount Due: INR 5,000.00.',
+      'Rs 500 has been deducted from a/c XX0000 as per standing instruction to SAMPLE FUND.',
+      'Rs.2,000 withdrawn from a/c XX0000. Cashback of Rs.20 will be credited in 3 days.',
+    ])('takes %p as money out, and a scan leaves it to the user', (body) => {
+      expect(isTransactionCandidate(body)).toBe('debit')
+      expect(isCompletedSpend(body)).toBe(false)
+    })
+
+    it.each([
+      'Your Quokka Card XX0000 statement: Total Amount Due Rs.5,000.00, Min Amount Due Rs.250.00. Ignore if paid.',
+      'Total Amount Due Rs.5,000.00 on your card XX0000. Pay now to avoid charges. Ignore if paid.',
+      'Your credit card bill of Rs.4,000 has been paid successfully via autopay.',
+      'Rs.999 will be auto-debited from your a/c XX0000 on 05-01-27.',
+      'Rs.941.00 will be deducted on 04/07/26 for SAMPLE FINANCIAL SERVICES mandate. Maintain Balance',
+      'Rs.500 will be credited to your a/c XX0000 on 05-01-27.',
+      'Autopay of Rs.199 set up for SAMPLE MUSIC on card XX0000.',
+      'Standing instruction of Rs.5,000 to SAMPLE FUND registered on a/c XX0000.',
+      'Rs.500 will be debited on 05-01-27. Rs.500 was debited last month under standing instruction.',
+    ])('refuses %p', (body) => {
+      expect(isTransactionCandidate(body)).toBeNull()
+    })
+  })
+
   it('rejects transaction verbs without an amount', () => {
     expect(isTransactionCandidate('Your complaint has been received and will be processed')).toBeNull()
   })
