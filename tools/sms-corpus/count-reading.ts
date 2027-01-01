@@ -1,8 +1,9 @@
 import type { SMSMessage } from 'rose-sms-reader'
-import { TRANSACTION_TYPE } from '@/db/schema'
+import { TRANSACTION_TYPE, type TransactionType } from '@/db/schema'
 import { draftPatterns } from '@/services/sms-parsing/draft-patterns'
 import { spendsIn } from '@/services/sms-parsing/review-queue'
 import { SMSDataExtractor } from '@/services/sms-parsing/sms-data-extractor-service'
+import { approvesItself, type AddOfFormat } from '@/utils/pattern/approves-itself'
 import { buildTemplateFromLabels } from '@/utils/pattern/build-template-from-labels'
 import { extractWithTemplate, type PatternExtraction } from '@/utils/pattern/extract-with-template'
 import { formatDirection } from '@/utils/pattern/format-direction'
@@ -10,6 +11,7 @@ import { matchPattern } from '@/utils/pattern/match-pattern'
 import { isCompletedSpend, isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { saysMoneyLeft } from '@/utils/pattern/says-money-left'
+import { hasStoppedReading } from '@/utils/pattern/stopped-reading'
 import {
   findFormat,
   formatQueryOf,
@@ -21,7 +23,7 @@ import {
 import { extractAccountHint } from '@/utils/transaction-identity/extract-account-hint'
 import { referenceFromRow } from '@/utils/transaction-identity/reference-from-row'
 import type { LabelledMessage, MessageClass } from './labelled-message'
-import { amountTextAt, nextMessage } from './next-message'
+import { amountTextAt, nextMessage, type NextMessage } from './next-message'
 
 /** What Rose made of one message, with Rose's own functions called as the app calls them. */
 export interface Reading {
@@ -47,6 +49,13 @@ export interface Reading {
   draft: DraftReading | null
   /** The amount this message's drafted format reads from it; null when it reads none or the message is in no draft. */
   draftAmount: number | null
+  /**
+   * The spend the review shows once Scan SMS has drafted the formats of these messages (#281): its amount and merchant.
+   * Null when it shows none.
+   */
+  afterScan: { amount: number; merchant: string } | null
+  /** Its merchant after Scan SMS, as `merchant` counts the first reading; that reading when no card shows. */
+  merchantAfterScan: Reading['merchant']
 }
 
 /** How a format read a message: right, with a wrong amount, with another merchant, or not at all (null). */
@@ -70,6 +79,15 @@ export interface DraftReading {
   /** How many different merchants its messages name. */
   names: number
   merchantPlace: boolean
+  /** Of spends: it approves itself once the user has added three of its messages, each as it is labelled (#282). */
+  approvesItself: boolean
+  /** Of a format that approves itself: it reads the next message of the wording of one of its messages wrong. */
+  nextReadWrong: boolean
+  /**
+   * Of spends: once in use, it would say that it can't read its newest messages (#283) when the bank sends its own
+   * wording again with other values, three times: a false alarm.
+   */
+  falseStop: boolean
 }
 
 const FALLBACK_SENDER = 'AD-TESTBK-S'
@@ -199,6 +217,8 @@ function readsWithOwnTemplate(message: LabelledMessage): Pick<Reading, 'readsOwn
 interface Drafted {
   /** The ids of the messages the review shows once every drafted format is in use. */
   shown: Set<number>
+  /** By message id: the spend the review shows once every drafted format is in use. */
+  spends: Map<number, { amount: number; merchant: string }>
   /** By the id of each format's first message. */
   drafts: Map<number, DraftReading>
   /** By message id: the amount its format reads. */
@@ -222,6 +242,7 @@ function draftFormats(messages: readonly LabelledMessage[], sms: readonly SMSMes
     }))
   )
   const after = triageSms([...sms], { activeCandidates: active, rejectedCandidates: [] })
+  const context = { activeCandidates: active, rejectedCandidates: [] }
 
   const readings = new Map<number, DraftReading>()
   const amounts = new Map<number, number>()
@@ -233,6 +254,9 @@ function draftFormats(messages: readonly LabelledMessage[], sms: readonly SMSMes
       if (amount !== undefined) amounts.set(id, amount)
     }
     const names = new Set(own.flatMap((message) => merchantWords(message) ?? []).map(flat))
+    const isSpends = draft.patternType === TRANSACTION_TYPE.Debit
+    const approves = isSpends && approvesItself(draft.template, own.flatMap(asLabelledAdd))
+    const next = own.flatMap((message) => nextOfWording(draft.template, message) ?? [])
     readings.set(Math.min(...ids), {
       messages: ids.length,
       allRight: own.every((message) => {
@@ -241,9 +265,43 @@ function draftFormats(messages: readonly LabelledMessage[], sms: readonly SMSMes
       }),
       names: names.size,
       merchantPlace: draft.template.includes('<MERCHANT>'),
+      approvesItself: approves,
+      nextReadWrong: approves && next.some((each) => !readsBack(draft.template, each.body, each.amount, each.merchant)),
+      falseStop: isSpends && next.length > 0 && hasStoppedReading([next[0].body, next[0].body, next[0].body], context),
     })
   }
-  return { shown: new Set(spendsIn(after).map(({ smsId }) => smsId)), drafts: readings, amounts }
+  const spends = spendsIn(after)
+  return {
+    shown: new Set(spends.map(({ smsId }) => smsId)),
+    spends: new Map(spends.map(({ smsId, amount, merchantRaw }) => [smsId, { amount, merchant: merchantRaw }])),
+    drafts: readings,
+    amounts,
+  }
+}
+
+/** The Add of a message as it is labelled, as self-approval reads it (#282). None for a message with no amount. */
+function asLabelledAdd(message: LabelledMessage): AddOfFormat[] {
+  if (typeof message.amount !== 'number' || message.class !== 'out') return []
+  const name = merchantWords(message)
+  return [{ body: message.body, amount: message.amount, merchant: name ? { name, aliasKeys: [] } : null }]
+}
+
+/** The next message of a message's wording, made from a drafted template that reads it right. */
+function nextOfWording(template: string, message: LabelledMessage): NextMessage | null {
+  const { amount, body } = message
+  if (typeof amount !== 'number' || !template.includes('<AMT>')) return null
+  if (!readsBack(template, body, amount, merchantWords(message))) return null
+  const mask = typeof message.account === 'string' ? message.account : undefined
+  const own = mask && [mask, extractAccountHint(body)].find((each) => each && body.includes(each))
+  return nextMessage(template, amountTextAt(body, template), merchantWords(message), own)
+}
+
+/** What the review shows for a message after Scan SMS drafted formats: its merchant, as `merchant` counts it. */
+function merchantAfter(message: LabelledMessage, gate: TransactionType | null, read: string | undefined) {
+  const words = merchantWords(message)
+  if (words === undefined || gate !== (message.class === 'in' ? 'credit' : 'debit')) return 'not counted' as const
+  const wanted = [flat(words), flat(message.merchant ?? '')]
+  return read && wanted.includes(flat(read)) ? ('right' as const) : ('other' as const)
 }
 
 /** Reads every message as the app does. */
@@ -283,6 +341,11 @@ export function readMessages(messages: readonly LabelledMessage[]): Reading[] {
       alike: amongFormats.get(message) ?? null,
       draft: drafted.drafts.get(smsId) ?? null,
       draftAmount: drafted.amounts.get(smsId) ?? null,
+      afterScan: drafted.spends.get(smsId) ?? null,
+      // A message the review shows no card of, before and after (a spend in another currency), keeps its first reading.
+      merchantAfterScan: drafted.spends.has(smsId)
+        ? merchantAfter(message, gate, drafted.spends.get(smsId)?.merchant)
+        : merchant,
     }
   })
 }
@@ -487,6 +550,36 @@ export const COUNT_RULES = {
     side: 'at least',
     of: (r) => (r.draft?.names ?? 0) >= 2,
     counts: (r) => r.draft?.merchantPlace === true,
+  },
+  merchantRightAfterScan: {
+    label: 'After Scan SMS drafts formats (#281): merchant right, money out (as the merchant count above)',
+    side: 'at least',
+    of: (r) => r.message.class === 'out' && r.merchantAfterScan !== 'not counted',
+    counts: (r) => r.merchantAfterScan === 'right',
+  },
+  amountLostAfterScan: {
+    label: '… a payment shown with its right amount before, shown with another after',
+    side: 'at most',
+    of: (r) => r.message.class === 'out' && r.shown?.amount === r.message.amount,
+    counts: (r) => r.afterScan !== null && r.afterScan.amount !== r.message.amount,
+  },
+  formatsApproveThemselves: {
+    label: 'Drafted spend formats with 3 or more payments that approve themselves after Adds as labelled (#282)',
+    side: 'at least',
+    of: (r) => r.draft !== null && r.draft.messages >= 3 && r.message.class === 'out',
+    counts: (r) => r.draft?.approvesItself === true,
+  },
+  selfApprovedNextWrong: {
+    label: '… that read the next message of one of their wordings wrong',
+    side: 'at most',
+    of: (r) => r.draft?.approvesItself === true,
+    counts: (r) => r.draft?.nextReadWrong === true,
+  },
+  falseStops: {
+    label: 'Drafted spend formats that would say they can’t read the same wording with other values (#283)',
+    side: 'at most',
+    of: (r) => r.draft !== null && r.message.class === 'out',
+    counts: (r) => r.draft?.falseStop === true,
   },
   draftAmountWrong: {
     label: 'A drafted format reads another amount than the message’s, of the payments and money in it reads',
