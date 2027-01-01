@@ -65,7 +65,7 @@ describe('SMSService', () => {
         totalCount: 3,
         messages: [
           { id: '1', body: 'bank sms', address: 'AD-HDFCBK-T', date: 1, read: true, type: 1 },
-          { id: '2', body: 'personal sms', address: '+919876543210', date: 2, read: true, type: 1 },
+          { id: '2', body: 'personal sms', address: '+910000000000', date: 2, read: true, type: 1 },
           { id: '3', body: 'service sms', address: 'BZ-SBIINB-S', date: 3, read: true, type: 1 },
         ],
       })
@@ -88,7 +88,7 @@ describe('SMSService', () => {
         'AD-ICICIB-G',
         'AD-600000',
         'HDFCBK',
-        '+919876543210',
+        '+910000000000',
         '56767',
         'Mom',
         'AD-SBIUPI-S',
