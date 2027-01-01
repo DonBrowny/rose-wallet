@@ -37,7 +37,6 @@ export interface SmsSelectionOptions {
   to?: Date
 }
 
-// Bank codes inside sender ids ("VM-HDFCBK-S", "JD-SBIUPI-S"), named as the default templates name them
 /**
  * The inbox messages from business senders, in received order, as the app's reader gives
  * them, with counts of what was dropped. The app's own sender filter decides, and it keeps

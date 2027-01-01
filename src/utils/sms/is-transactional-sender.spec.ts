@@ -78,6 +78,9 @@ describe('isTransactionalSender', () => {
       expect(isTransactionalSender('Mom')).toBe(false)
       expect(isTransactionalSender('Ravi Kumar')).toBe(false)
       expect(isTransactionalSender('Ravi-Office')).toBe(false)
+      expect(isTransactionalSender('Al-Amin')).toBe(false)
+      expect(isTransactionalSender('Jo-Anne')).toBe(false)
+      expect(isTransactionalSender('ad-hdfcbk')).toBe(false)
       expect(isTransactionalSender('HDFCBK-S(smsft)')).toBe(false)
     })
 
