@@ -60,6 +60,15 @@ describe('seedSettingsWrites', () => {
     expect(() => seedSettingsWrites({ smsBanner: '1' })).toThrow('smsBanner must be 0')
   })
 
+  it('puts Scan reminders back as they start with reminders=0', () => {
+    expect(seedSettingsWrites({ reminders: '0' })).toEqual([
+      { key: MMKV_KEYS.REMINDERS.ON, remove: true },
+      { key: MMKV_KEYS.REMINDERS.RHYTHM, remove: true },
+      { key: MMKV_KEYS.REMINDERS.TIME, remove: true },
+    ])
+    expect(() => seedSettingsWrites({ reminders: '1' })).toThrow('reminders must be 0')
+  })
+
   it('leaves out what the link leaves out, and removes the budget for "none"', () => {
     expect(seedSettingsWrites({ onboarding: '0', budget: 'none' })).toEqual([
       { key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: false },
