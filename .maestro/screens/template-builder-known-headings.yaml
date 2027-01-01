@@ -38,6 +38,10 @@ tags:
 # From Settings › Statement templates: a new template from the same file
 - runFlow: ../common/restart-app.yaml
 - openLink: 'rosewallet:///settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-templates'
+    direction: DOWN
 - tapOn:
     id: 'settings-templates'
 - tapOn:

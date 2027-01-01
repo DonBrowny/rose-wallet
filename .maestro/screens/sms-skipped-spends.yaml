@@ -1,5 +1,5 @@
-# Screen test of the skipped spends (#207), with messages that arrive through Android. One merchant's name is new in
-# each run, so no older message of it waits.
+# Screen test of the skipped spends (#207), with messages that arrive through Android. Both merchants' names are new in
+# each run, so no older message of theirs waits.
 # - Undo of a Skip takes the spend off the list again: the link to it goes.
 # - ₹65 and ₹61 are skipped, and three Adds then make Rose sure of the ₹61's merchant. The app starts again, and a scan
 #   adds neither, nor the other ₹61, which may be the same payment. Both are in the list, newest first.
@@ -116,16 +116,16 @@ tags:
     direction: DOWN
 - tapOn: 'Skipped spends, 2'
 - extendedWaitUntil:
-    visible: 'Bring back DEMO KIOSK, ₹65'
+    visible: 'Bring back DEMO \w+KIOSK, ₹65'
     timeout: 15000
-- assertVisible: 'DEMO KIOSK, ₹65, Other, .*'
+- assertVisible: 'DEMO \w+KIOSK, ₹65, Other, .*'
 - assertVisible: '\w+CHAI, ₹61, Food & dining, .*'
 - takeScreenshot: skipped-spends
 - tapOn: 'Bring back \w+CHAI, ₹61'
 - extendedWaitUntil:
     notVisible: 'Bring back \w+CHAI, ₹61'
     timeout: 15000
-- assertVisible: 'Bring back DEMO KIOSK, ₹65'
+- assertVisible: 'Bring back DEMO \w+KIOSK, ₹65'
 - back
 - extendedWaitUntil:
     visible:
@@ -145,7 +145,8 @@ tags:
 - back
 - openLink: 'rosewallet:///patterns'
 - extendedWaitUntil:
-    visible: 'Message formats'
+    visible:
+      id: 'formats-list'
     timeout: 15000
 # Scan SMS drafts the formats of other messages too (#281), which can stand above this one.
 - scrollUntilVisible:
@@ -168,7 +169,8 @@ tags:
 - back
 - openLink: 'rosewallet:///patterns'
 - extendedWaitUntil:
-    visible: 'Message formats'
+    visible:
+      id: 'formats-list'
     timeout: 15000
 # Scan SMS drafts the formats of other messages too (#281), which can stand above this one.
 - scrollUntilVisible:
@@ -191,7 +193,7 @@ tags:
     element: 'Skipped spends, 1'
     direction: DOWN
 - tapOn: 'Skipped spends, 1'
-- tapOn: 'Bring back DEMO KIOSK, ₹65'
+- tapOn: 'Bring back DEMO \w+KIOSK, ₹65'
 - extendedWaitUntil:
     visible: 'Nothing skipped'
     timeout: 15000
