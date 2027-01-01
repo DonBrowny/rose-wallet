@@ -10,6 +10,8 @@ import {
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { storage } from '@/utils/mmkv/storage'
 import { asc } from 'drizzle-orm'
 import { formatDirectionMigration, turnFormatDirections } from './format-direction-migration'
 
@@ -107,6 +109,17 @@ describe('the format direction migration', () => {
     expect(await smsStatuses()).toEqual([SMS_MATCH_STATUS.Unmatched, SMS_MATCH_STATUS.FormatIgnored])
   })
 
+  it('has the link repair run again when it turns a format, and not when it turns none (#276)', async () => {
+    storage.set(MMKV_KEYS.PATTERNS.LINK_RULES, 1)
+    await insertFormat(DEBIT, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Debit, 1)
+    await turnFormatDirections(local.db as never)
+    expect(storage.getNumber(MMKV_KEYS.PATTERNS.LINK_RULES)).toBe(1)
+
+    await insertFormat(CREDIT, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Debit, 2)
+    await turnFormatDirections(local.db as never)
+    expect(storage.getNumber(MMKV_KEYS.PATTERNS.LINK_RULES)).toBeUndefined()
+  })
+
   it('keeps the direction of a format whose template says none', async () => {
     await insertFormat(UNKNOWN, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Credit, 1)
     expect(await formatDirectionMigration.shouldRun()).toBe(false)
@@ -144,6 +157,16 @@ describe('the format direction migration', () => {
     expect(await formatDirectionMigration.shouldRun()).toBe(false)
     await formatDirectionMigration.run()
     expect((await formats()).map(({ type }) => type)).toEqual([TRANSACTION_TYPE.Debit])
+  })
+
+  it.each([
+    'Rs.<AMT> cashback credited for Card XX1234 used at <MERCHANT> on 12-08-26.',
+    'Rs.<AMT> credited to your A/c XX1234 by <MERCHANT>. Available balance in your overdraft account: Rs 50,000.00 Dr',
+  ])("keeps a format of money in money in beside #269's wordings: %s", async (template) => {
+    await insertFormat(template, PATTERN_STATUS.Approved, TRANSACTION_TYPE.Credit, 1)
+    expect(await formatDirectionMigration.shouldRun()).toBe(false)
+    await formatDirectionMigration.run()
+    expect((await formats()).map(({ type }) => type)).toEqual([TRANSACTION_TYPE.Credit])
   })
 
   it('gives every held back message back when an ignored format turns, and none the user skipped', async () => {

@@ -42,6 +42,36 @@ describe('the message sets', () => {
   })
 })
 
+// #280: senders with a shorter or longer code, or without a suffix, are read; a number, a contact or a promotion is not
+describe('new-senders', () => {
+  const set = readSet('new-senders.json')
+  const passed = set.filter(({ sender }) => isTransactionalSender(sender))
+
+  it('lets in the three new shapes only', () => {
+    expect([...new Set(passed.map(({ sender }) => sender))]).toEqual(['VM-HDFC-S', 'JD-ICICIBNK', 'AD-HDFCBK'])
+    expect(set.filter(({ sender }) => !isTransactionalSender(sender)).map(({ sender }) => sender)).toEqual([
+      '+910000000000',
+      '56767',
+      'RaviKumar',
+      'AD-HDFCBK-P',
+      'HDFCBK',
+      'AD-600000',
+    ])
+  })
+
+  it('has a spend from each sender, and an OTP, an offer and a balance from the new ones that are no spend', () => {
+    expect(set.map(({ body }) => isTransactionCandidate(body))).toEqual([
+      ...Array(6).fill('debit'),
+      null,
+      null,
+      null,
+      'debit',
+      'debit',
+      'debit',
+    ])
+  })
+})
+
 describe('payee-names (#273)', () => {
   it('comes from a sender the app reads', () => {
     for (const { sender } of readSet('payee-names.json')) expect(isTransactionalSender(sender)).toBe(true)
@@ -219,6 +249,24 @@ describe('money-in-debited', () => {
     const messages = readSet('money-in-debited.json')
     for (const { sender } of messages) expect(isTransactionalSender(sender)).toBe(true)
     expect(reviewOf(messages).map(([amount]) => amount)).toEqual([2719, 2718, 2717, 2716])
+  })
+})
+
+describe('dr-credited', () => {
+  // What sms-dr-credited.yaml looks for: spends in #269's wordings that also say "credited" stay spends, and money sent
+  // or paid to the user is no spend (follow-up to #269 and #271).
+  it('is four spends in the review, and neither refund', () => {
+    const messages = readSet('dr-credited.json')
+    for (const { sender } of messages) expect(isTransactionalSender(sender)).toBe(true)
+    expect(messages.map(({ body }) => isTransactionCandidate(body.replaceAll('<ACCOUNT>', '4321')))).toEqual([
+      'debit',
+      'debit',
+      'credit',
+      'debit',
+      'credit',
+      'debit',
+    ])
+    expect(reviewOf(messages).map(([amount]) => amount)).toEqual([2734, 2733, 2732, 2731])
   })
 })
 

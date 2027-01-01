@@ -1,9 +1,10 @@
-import { insertNewPatterns } from '@/services/database/patterns-repository'
+import { getPatterns, insertNewPatterns, insertPatternSmsLinks } from '@/services/database/patterns-repository'
 import { getUnlinkedSms } from '@/services/database/sms-messages-repository'
 import type { DistinctPattern } from '@/types/sms/transaction'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import { setPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
+import { toMatchCandidates, triageSms, type TriagePattern } from '@/utils/pattern/triage-sms'
 import type { SMSMessage } from 'rose-sms-reader'
 import { PatternDiscoveryService } from './pattern-discovery-service'
 import { SmsSyncService, type CandidateSms } from './sms-sync-service'
@@ -127,5 +128,55 @@ describe('PatternDiscoveryService', () => {
 
     await PatternDiscoveryService.scan()
     expect(mockSetSamples.mock.calls[0][1]).toHaveLength(3)
+  })
+
+  describe('linking a stored message to its format (#276)', () => {
+    // Synthetic: one bank's card spend in two wordings, alike, and neither template reads the other.
+    const cardSpend = (verb: 'on' | 'using', amount: string, merchant: string) =>
+      `Rs ${amount} spent ${verb} DEMO Bank Card XX1234 at ${merchant} on 14-08-26. Avl Lmt Rs 49,520.00`
+    const formatOf = (id: number, groupedBy: string, verb: 'on' | 'using'): TriagePattern => {
+      const groupingPattern = normalizeSMSTemplate(groupedBy)
+      return {
+        id,
+        name: murmurHash32(groupingPattern),
+        type: 'debit',
+        status: 'approved',
+        groupingPattern,
+        extractionPattern: cardSpend(verb, '<AMT>', '<MERCHANT>'),
+      }
+    }
+    // The first is the more alike to a message of either wording: its message has no tail.
+    const spentOn = formatOf(1, cardSpend('on', '250.00', 'BOOK NOOK'), 'on')
+    const spentUsing = formatOf(2, `${cardSpend('using', '99.00', 'LEAF')} -DEMO BANK`, 'using')
+
+    beforeEach(() => {
+      jest.mocked(getPatterns).mockResolvedValue({ active: [spentOn, spentUsing], rejected: [] } as never)
+    })
+
+    const linked = () => jest.mocked(insertPatternSmsLinks).mock.calls[0][0].map(({ patternId }) => patternId)
+
+    it('links a message to the format triage reads it with, not to the most alike one', async () => {
+      const message = makeCandidate(cardSpend('using', '480.00', 'BOOK NOOK'))
+      mockCandidates([message])
+
+      await PatternDiscoveryService.scan()
+
+      const triaged = triageSms([message.sms], {
+        activeCandidates: toMatchCandidates([spentOn, spentUsing]),
+        rejectedCandidates: [],
+      })
+      expect(triaged.extracted.map(({ patternId }) => patternId)).toEqual([2])
+      expect(linked()).toEqual([2])
+    })
+
+    it('links a message that no alike format reads to the most alike one, and drafts nothing of it', async () => {
+      mockCandidates([makeCandidate(`${cardSpend('on', '480.00', 'BOOK NOOK')} has been reversed`)])
+
+      const result = await PatternDiscoveryService.scan()
+
+      expect(linked()).toEqual([1])
+      expect(result.formatsFound).toBe(0)
+      expect(mockInsert).toHaveBeenCalledWith([])
+    })
   })
 })

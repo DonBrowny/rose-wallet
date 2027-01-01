@@ -14,6 +14,10 @@ describe('saysMoneyCameIn', () => {
     `Received Rs.345.00 in your A/c XX1111 sent by DEMO USER on 18-08-26. ${REF}`,
     'Rs. 345.00 has been received in your account XX1111 from DEMO USER.',
     'Dear Customer, we have received a payment of INR 15000.00 for credit card ending 0000 on 02-JUL-26. Thank you for using DEMO credit card.',
+    'Rs.500 credited to your A/c XX1234 on 01-12-26. Available balance in your overdraft account: Rs 50,000.00 Dr',
+    // Sent or paid to the user (#307 review).
+    'Sent by AMAZON: refund Rs.345 credited to your A/c XX1111 on 01-01-27.',
+    'Rs.345.00 paid to you by AMAZON, credited to your A/c XX1111.',
   ])('is true when money plainly came in: %s', (body) => {
     expect(saysMoneyCameIn(body)).toBe(true)
   })
@@ -56,6 +60,12 @@ describe('saysMoneyCameIn', () => {
     // Wordings of #269: "Dr. … and Cr. to", and a debit whose payee "will be credited".
     'Rs.230.00 Dr. from A/C XXXXXX1234 and Cr. to example@okbank. Ref:400000000002. AvlBal:Rs618.85',
     'Your account XXXXXXX0000 debited with Rs. 12345 on 03-05-26 and account XXXXXXX0001/Customer will be credited.',
+    // #269's wordings of the user's own debit: "Dr", "used at", "has a debit".
+    'Rs.500 Dr. on card 1234 at AMAZON. Rs.5 cashback credited to your account',
+    'Card XX1234 used at DEMO MART for Rs.800. Rs.5 credited to your account as cashback',
+    'A/c XX1234 has a debit by transfer of Rs.300; credited to your A/c XX9999',
+    'Acct XX1234 Dr. INR 500.00 on 01/12/26; credited to your A/c XX9999',
+    'Rs.500 paid to YOU AND ME CAFE on 01-01-27. Rs.5 credited to your wallet.',
     // An investment, as a PPF account.
     'Rs 5,000.00 transferred to your Mutual Fund A/c via NACH on 01-01-27.',
     'Rs 5,000.00 transferred to your demat account on 01-01-27.',
@@ -86,6 +96,8 @@ describe('saysOnlyPayeeGotIt', () => {
   it.each([
     'Rs.500 debited from A/c XX1111 and credited to beneficiary A/c XX2222 on 18-08-26.',
     `ICICI Bank Acct XX321 debited for Rs 345.00 on 18-Aug-26; DEMO GROCER credited. ${REF}`,
+    'A/c XX1234 Dr with Rs.500; credited to beneficiary A/c XX9999',
+    'Rs.500 Dr. from A/C XX1234; credited to beneficiary A/c XX9999',
     'Beneficiary DEMO PAYEE added to your account.',
     `Rs.345.00 credited to your A/c XX4321. ${REF}`,
   ])('is false otherwise: %s', (body) => {

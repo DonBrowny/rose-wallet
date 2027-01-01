@@ -82,6 +82,43 @@ describe('isTransactionCandidate', () => {
       expect(isTransactionCandidate(body)).toBe('credit')
     })
 
+    // From the review of #307: a spend in these wordings that also says "credited" stays a spend.
+    it.each([
+      'Rs.500 Dr. on card 1234 at AMAZON. Rs.5 cashback credited to your account',
+      'Card XX1234 used at DEMO MART for Rs.800. Reward of Rs.5 credited to your account',
+      'Card XX1234 used at DEMO MART for Rs.800. Rs.5 credited to your account as cashback',
+      // A transfer between two accounts of the user's leaves one of them, as "debited from A/c … to A/c" does.
+      'A/c XX1234 has a debit by transfer of Rs.300; credited to your A/c XX9999',
+      'A/c XX1234 Dr with Rs.500; credited to beneficiary A/c XX9999',
+      'Acct XX1234 Dr. INR 500.00 on 01/12/26; credited to your A/c XX9999',
+    ])('keeps %p as money out: "credited" alone does not outweigh it', (body) => {
+      expect(isTransactionCandidate(body)).toBe('debit')
+    })
+
+    it.each([
+      'Rs.500 Dr. on card 1234 at AMAZON. Rs.5 cashback credited to your account',
+      'Card XX1234 used at DEMO MART for Rs.800. Reward of Rs.5 credited to your account',
+      'A/c XX1234 Dr with Rs.500; credited to beneficiary A/c XX9999',
+    ])('takes %p as a spend that waits for the user: it also says "credited"', (body) => {
+      expect(isCompletedSpend(body)).toBe(false)
+    })
+
+    it.each([
+      'Rs.500 cashback credited for Card XX1234 used at AMAZON',
+      'Rs.500 credited to your A/c XX1234 on 01-12-26. Available balance in your overdraft account: Rs 50,000.00 Dr',
+    ])('keeps %p as money in, and no completed spend', (body) => {
+      expect(isTransactionCandidate(body)).toBe('credit')
+      expect(isCompletedSpend(body)).toBe(false)
+    })
+
+    it.each([
+      'Refund of Rs.500 for your Card XX1234 used at AMAZON has been credited to your card.',
+      'Your txn of Rs.500 on Card XX1234 used at AMAZON is reversed and credited to your card.',
+      'Rs.500 Dr. on card 1234 at AMAZON has been refunded to your account.',
+    ])('keeps %p as money in: the money came back', (body) => {
+      expect(isTransactionCandidate(body)).toBe('credit')
+    })
+
     it.each([
       'Acct XXXX1234 Cr. INR 500.00 on 01/12/26 from ASHA RAO; UPI: 400000000006; Bal INR 8,018.54 Dr.',
       'Loan A/c XX1234: outstanding Rs 2,50,000.00 Dr as on 01-12-26.',
@@ -176,6 +213,14 @@ describe('isTransactionCandidate', () => {
     })
 
     it.each([
+      'Sent by AMAZON: refund Rs.345 credited to your A/c XX1111 on 01-01-27.',
+      'Rs.345.00 paid to you by AMAZON, credited to your A/c XX1111.',
+    ])('is money in when the money was sent or paid to the user: %s', (body) => {
+      expect(isTransactionCandidate(body)).toBe('credit')
+      expect(isCompletedSpend(body)).toBe(false)
+    })
+
+    it.each([
       'Thank you for using Debit Card XX0000 for Rs.345.00 at DEMO STORE on 18-08-26.',
       'ICICI Bank Acct XX321 debited for Rs 345.00 on 18-Aug-26; DEMO GROCER credited. UPI:987654321012.',
       'Your A/c XX0000 debited by Rs. 750.00 on 09/05/26; M/S DEMO MART credited. RRN 000000000001.',
@@ -205,6 +250,7 @@ describe('isTransactionCandidate', () => {
       'Paid Rs.500.00 to PhonePe Wallet on 01-01-27. Rs.500.00 credited to your PhonePe wallet.',
       'Rs.500.00 paid to PhonePe Wallet. Rs.500.00 credited to your PhonePe wallet.',
       'Rs.2,000 withdrawn at DEMO ATM on 01-01-27. Avl bal credited to your a/c is Rs.5,000.00',
+      'Rs.500 paid to YOU AND ME CAFE on 01-01-27. Rs.5 credited to your wallet.',
     ])('is still a spend when the money-in words are not plain: %s', (body) => {
       expect(isTransactionCandidate(body)).toBe('debit')
     })

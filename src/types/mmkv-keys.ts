@@ -65,6 +65,8 @@ export const MMKV_KEYS = {
   PATTERNS: {
     /** Up to when messages were read for message formats, in ms. */
     LAST_SCANNED_AT: 'patterns.last_scanned_at',
+    /** The version of the rules the stored messages were last linked to their formats by (FORMAT_LINK_RULES). */
+    LINK_RULES: 'patterns.link_rules',
     // V2: samples stored as ReviewTxn (flat sms fields); V1 held the legacy Transaction shape.
     DISCOVERY_SAMPLES_V2: 'patterns.discovery_samples_v2',
   },
