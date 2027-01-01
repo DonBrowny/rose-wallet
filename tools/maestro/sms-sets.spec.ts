@@ -41,6 +41,22 @@ describe('the message sets', () => {
   })
 })
 
+describe('payee-names (#273)', () => {
+  it('comes from a sender the app reads', () => {
+    for (const { sender } of readSet('payee-names.json')) expect(isTransactionalSender(sender)).toBe(true)
+  })
+
+  // A payee with banking letters inside its name (RAVI SINGH holds SI) stays in the format of the others, and an
+  // ATM stays apart from a shop.
+  it('is one format for the three payees, and two for the card', () => {
+    const formats = formatsIn(readSet('payee-names.json'))
+
+    expect(
+      formats.map(({ transactions }) => transactions.map((sms) => sms.body.match(/(?:to|at) ([A-Z ]+) on/)?.[1]))
+    ).toEqual([['ASHA MEHTA', 'HILLSIDE DINER', 'RAVI SINGH'], ['HDFC ATM'], ['DEMO STORES']])
+  })
+})
+
 describe('two-formats', () => {
   it('comes from a sender the app reads', () => {
     for (const { sender } of readSet('two-formats.json')) expect(isTransactionalSender(sender)).toBe(true)

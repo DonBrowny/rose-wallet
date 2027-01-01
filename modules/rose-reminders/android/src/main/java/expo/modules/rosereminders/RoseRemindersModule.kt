@@ -103,18 +103,21 @@ class RoseRemindersModule : Module() {
         minute,
         DateFormat.is24HourFormat(activity)
       )
+      // This picker's own closer. A picker that replaced this one has its own: a late dismiss of this one leaves it.
+      var closer: (() -> Unit)? = null
       fun close() {
-        closeOpenPicker = null
+        if (closeOpenPicker === closer) closeOpenPicker = null
         if (isAnswered) return
         isAnswered = true
         promise.resolve(null)
       }
       dialog.setOnDismissListener { close() }
       // A window that goes with the picker open never calls the listener: the answer is "closed" then too.
-      closeOpenPicker = {
+      closer = {
         close()
         dialog.dismiss()
       }
+      closeOpenPicker = closer
       dialog.show()
     }.runOnQueue(Queues.MAIN)
 

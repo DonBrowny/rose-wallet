@@ -77,6 +77,11 @@ const upi = (amount: string, merchant: string, ref: string, account = '0000') =>
 const UPI_FORMAT =
   'Sent Rs.<AMT>\nFrom HDFC Bank A/C *0000\nTo <MERCHANT>\nOn 18/08/26\nRef 000000000009\nNot You?\nCall 00000000000'
 
+/** ICICI's UPI debit: the merchant stands beside the date. */
+const iciciUpi = (amount: string, date: string, merchant: string, ref: string) =>
+  `ICICI Bank Acct XX000 debited for Rs ${amount} on ${date}; ${merchant} credited. UPI:${ref}. Call 18002662 for dispute. SMS BLOCK 000 to 5676700.`
+const ICICI_UPI_FORMAT = iciciUpi('<AMT>', '09-May-26', '<MERCHANT>', '600000000001')
+
 function arrive(body: string, minutesAgo: number) {
   inbox.push({
     id: String(inbox.length + 1),
@@ -269,6 +274,13 @@ describe('what a scan adds', () => {
     ])
     expect(await scan()).toEqual({ added: [[263, 'Food']], waiting: [] })
   })
+
+  it('is a spend of another day, in a format whose merchant stands beside the date (#275)', async () => {
+    await knowSwiggy()
+    await addFormat(ICICI_UPI_FORMAT)
+    arrive(iciciUpi('263.00', '17-Aug-26', 'SWIGGY', '612345678901'), 2)
+    expect(await scan()).toEqual({ added: [[263, 'Food']], waiting: [] })
+  })
 })
 
 describe('what a scan never adds', () => {
@@ -333,6 +345,15 @@ describe('what a scan never adds', () => {
     expect(added).toEqual([[401, 'Food']])
     // None is lost either. A declined one is no spend at all, so it does not wait.
     expect(waiting).toEqual([305, 304, 303, 302, 301, 205, 204, 203, 202, 201])
+  })
+
+  it('is a payment that says "has been reversed" beside its merchant, though its format is approved (#275)', async () => {
+    await knowSwiggy()
+    await addFormat(ICICI_UPI_FORMAT)
+    arrive(iciciUpi('263.00', '17-Aug-26', 'has been reversed SWIGGY', '612345678901'), 3)
+    arrive(iciciUpi('264.00', '17-Aug-26', 'SWIGGY has been reversed', '612345678902'), 2)
+    await scan()
+    expect(await additions()).toEqual([])
   })
 
   it('is money that came back, when the user approved the wording itself', async () => {
