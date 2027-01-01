@@ -15,7 +15,9 @@ tags:
   - seeded
 ---
 - runFlow: ../common/open-home.yaml
-- runFlow: _open-reminders.yaml
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '5' }
 - tapOn:
     id: 'reminders-pick'
 - extendedWaitUntil:

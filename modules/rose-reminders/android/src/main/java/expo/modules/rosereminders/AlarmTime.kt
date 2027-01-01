@@ -11,7 +11,8 @@ package expo.modules.rosereminders
  * So the alarm is set earlier, for the window to end at the reminder's moment. When it comes more than
  * [EARLY_ENOUGH_MS] too early, the receiver sets it again from then, with a window that ends at the moment once more
  * (three to four times at most from an hour ahead). A reminder thus comes at most [EARLY_ENOUGH_MS] before its moment,
- * and on an idle phone at it.
+ * and on an idle phone at it. While the phone rests, Android limits how often an app's allow-while-idle alarms fire, so
+ * an alarm set again there can come some minutes after the moment: never later than one set only once (#292).
  */
 internal object AlarmTime {
   /** Shown from this long before its moment: nobody minds a reminder some minutes early. */

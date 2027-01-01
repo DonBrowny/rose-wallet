@@ -64,7 +64,9 @@ async function readNewMessages(): Promise<void> {
   const lastRead = storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)
   const startTimestamp = nextReadStart(lastRead, endTimestamp) ?? getOneMonthAgoTimestamp()
   await SmsSyncService.syncWithQueue({ startTimestamp, endTimestamp })
-  // How late this scan is, for the line on its result. A scan cut short goes on as the one that started first.
+  // How late this scan is, for the line on its result. A scan cut short goes on as the one that started first. One cut
+  // short here, before addSureSpends() writes UNFINISHED_SCAN_AT, is a new scan the next time, and takes the read just
+  // written as the one before it: its result has no line. Rare, and it only leaves a line out.
   if (storage.getNumber(MMKV_KEYS.SMS.UNFINISHED_SCAN_AT) === undefined) {
     setOrRemove(MMKV_KEYS.SMS.READ_BEFORE_SCAN_AT, lastRead)
   }

@@ -41,13 +41,14 @@ export function planScanReminders(options: PlanOptions = {}): Promise<void> {
 }
 
 async function planNow(now: Date, { clearShade = false }: PlanOptions): Promise<void> {
-  const settings = readScanReminderSettings()
-  const [notify, sms] = await Promise.all([notificationState(), SMSPermissionService.checkPermission()])
+  // First, so that the reminder leaves the shade also when a state below can't be read.
   if (clearShade) {
     lastPlan = undefined
     await clearReminders()
     lastPlan = 'clear'
   }
+  const settings = readScanReminderSettings()
+  const [notify, sms] = await Promise.all([notificationState(), SMSPermissionService.checkPermission()])
   if (!canRemind() || !mayRemind({ on: settings.on, notify, smsAccess: sms.granted })) {
     await tell('clear', clearReminders)
     return

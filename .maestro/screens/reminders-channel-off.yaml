@@ -14,7 +14,9 @@ tags:
   - seeded
 ---
 - runFlow: ../common/open-home.yaml
-- runFlow: _open-reminders.yaml
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '5' }
 # Android lists a channel once Rose has made it, as a plan does.
 - runFlow:
     file: _reminders-do.yaml

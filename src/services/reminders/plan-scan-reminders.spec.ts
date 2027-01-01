@@ -196,6 +196,14 @@ describe('what it plans (#294)', () => {
     expect(fakePhone.shown).toBeUndefined()
   })
 
+  it('after a scan, takes the reminder out of the shade also when Android’s state can’t be read', async () => {
+    fakeReminders.state.mockRejectedValueOnce(new Error('No activity'))
+
+    await expect(planScanReminders({ clearShade: true })).rejects.toThrow('No activity')
+
+    expect(fakePhone.shown).toBeUndefined()
+  })
+
   it('tries the same plan again after it failed', async () => {
     fakeReminders.plan.mockRejectedValueOnce(new Error('No room'))
 
