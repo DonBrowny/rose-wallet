@@ -65,7 +65,7 @@ describe('SMSService', () => {
         totalCount: 3,
         messages: [
           { id: '1', body: 'bank sms', address: 'AD-HDFCBK-T', date: 1, read: true, type: 1 },
-          { id: '2', body: 'personal sms', address: '+919876543210', date: 2, read: true, type: 1 },
+          { id: '2', body: 'personal sms', address: '+910000000000', date: 2, read: true, type: 1 },
           { id: '3', body: 'service sms', address: 'BZ-SBIINB-S', date: 3, read: true, type: 1 },
         ],
       })
@@ -75,6 +75,33 @@ describe('SMSService', () => {
       expect(res.totalSMSRead).toBe(3)
       expect(res.filteredSMSCount).toBe(2)
       expect(res.sms.map((s) => s.id)).toEqual(['1', '3'])
+    })
+
+    // #280
+    it('passes the new sender shapes of a mixed inbox, and drops promotions, numbers and contacts', async () => {
+      permissionSvc.checkPermission.mockResolvedValueOnce({ granted: true, canAskAgain: true, message: '' })
+      const senders = [
+        'VM-HDFC-S',
+        'JD-ICICIBANK-T',
+        'AD-HDFCBK',
+        'AD-HDFCBK-P',
+        'AD-ICICIB-G',
+        'AD-600000',
+        'HDFCBK',
+        '+910000000000',
+        '56767',
+        'Mom',
+        'AD-SBIUPI-S',
+      ]
+      readerSvc.readSMS.mockResolvedValueOnce({
+        success: true,
+        totalCount: senders.length,
+        messages: senders.map((address, at) => ({ id: address, body: 'sms', address, date: at, read: true, type: 1 })),
+      })
+
+      const res = await SMSService.getTransactionalSMS({ startTimestamp: 1, endTimestamp: 2 })
+      expect(res.sms.map((s) => s.address)).toEqual(['VM-HDFC-S', 'JD-ICICIBANK-T', 'AD-HDFCBK', 'AD-SBIUPI-S'])
+      expect(res.filteredSMSCount).toBe(4)
     })
 
     it('handles unexpected errors', async () => {

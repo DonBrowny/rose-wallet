@@ -1,0 +1,9 @@
+# None of the messages of .maestro/sms/new-senders.json that may not show is in view (sms-new-senders).
+appId: com.rosewallet.app
+name: No spend from a sender Rose does not read
+---
+- assertNotVisible: '.*[A-Z]{4}(DELTA|ECHO|FOXTROT|GOLF|HOTEL|INDIA).*'
+- assertNotVisible: 'Message, Sent Rs.7[4-9].00.*'
+- assertNotVisible: 'Message, 000000 is your OTP for a payment of Rs.80.00.*'
+- assertNotVisible: 'Message, Flat 50% off on your next order.*'
+- assertNotVisible: 'Message, Available balance in your A/C.*'

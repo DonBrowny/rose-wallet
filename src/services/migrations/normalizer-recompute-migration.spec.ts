@@ -25,6 +25,8 @@ import { formatDirection } from '@/utils/pattern/format-direction'
 import { toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
 import { NORMALIZER_VERSION, normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
+import { MMKV_KEYS } from '@/types/mmkv-keys'
+import { storage } from '@/utils/mmkv/storage'
 import { eq } from 'drizzle-orm'
 import { turnFormatDirections } from './format-direction-migration'
 import { recomputeStaleGroupingPatterns, winningFormat } from './normalizer-recompute-migration'
@@ -396,6 +398,18 @@ describe('recomputeStaleGroupingPatterns', () => {
       expect(summary).toEqual({ recomputed: 0, merged: 0, deleted: 1, stampedOnly: 0 })
       expect(await db.select().from(patterns).where(eq(patterns.id, row.id))).toHaveLength(0)
     })
+  })
+
+  it('has the link repair run again when it changes formats, and not when none is stale (#276)', async () => {
+    storage.set(MMKV_KEYS.PATTERNS.LINK_RULES, 1)
+    await insertPattern({ name: 'already-current', normalizerVersion: NORMALIZER_VERSION })
+    await recomputeStaleGroupingPatterns(db)
+    expect(storage.getNumber(MMKV_KEYS.PATTERNS.LINK_RULES)).toBe(1)
+
+    await insertPattern({ name: 'legacy-links', status: PATTERN_STATUS.Approved })
+    sampleStore['legacy-links'] = CURRENT_BODIES.map((body) => makeSample({ body }))
+    await recomputeStaleGroupingPatterns(db)
+    expect(storage.getNumber(MMKV_KEYS.PATTERNS.LINK_RULES)).toBeUndefined()
   })
 
   it('is a no-op when all rows are already current', async () => {
