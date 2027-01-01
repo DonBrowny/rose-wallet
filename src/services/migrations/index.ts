@@ -1,4 +1,5 @@
 import { categoryLookMigration } from './category-look-migration'
+import { formatDirectionMigration } from './format-direction-migration'
 import { Migration } from './migration-runner'
 import { normalizerRecomputeMigration } from './normalizer-recompute-migration'
 import { patternSamplesEncryptionMigration } from './pattern-samples-encryption-migration'
@@ -10,6 +11,7 @@ export const appMigrations: Migration[] = [
   smsEncryptionMigration,
   patternSamplesEncryptionMigration,
   normalizerRecomputeMigration,
+  formatDirectionMigration,
   categoryLookMigration,
   screenshotCleanUp,
   receiptCleanUp,

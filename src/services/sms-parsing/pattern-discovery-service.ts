@@ -1,4 +1,4 @@
-import { SMS_MATCH_STATUS, type NewPatternSmsGroup } from '@/db/schema'
+import { SMS_MATCH_STATUS, TRANSACTION_TYPE, type NewPatternSmsGroup } from '@/db/schema'
 import { getPatterns, insertNewPatterns, insertPatternSmsLinks } from '@/services/database/patterns-repository'
 import { getUnlinkedSms, type QueuedSms } from '@/services/database/sms-messages-repository'
 import { SAMPLES_PER_PATTERN } from '@/types/constants'
@@ -8,9 +8,8 @@ import { murmurHash32 } from '@/utils/hash/murmur32'
 import { setPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
 import { storage } from '@/utils/mmkv/storage'
 import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
-import { matchPattern } from '@/utils/pattern/match-pattern'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
-import { toMatchCandidates, type CandidateSms } from '@/utils/pattern/triage-sms'
+import { findFormat, toMatchCandidates, type CandidateSms } from '@/utils/pattern/triage-sms'
 import { draftPatterns } from './draft-patterns'
 import { nextReadStart } from './next-read-start'
 import { SMSReaderService } from './sms-reader-service'
@@ -32,19 +31,17 @@ async function scanStart(now: number): Promise<number> {
 }
 
 /**
- * Links every stored SMS without a pattern to the known one it matches, as triage does: rejected patterns first.
- * Returns the SMS that match none.
+ * Links every stored SMS without a pattern to the known one it matches, as triage does (findFormat): rejected patterns
+ * first, and only those of its own direction. Returns the SMS that match none.
  */
 async function linkKnownPatterns(): Promise<QueuedSms[]> {
   const { active, rejected } = await getPatterns()
-  const rejectedCandidates = toMatchCandidates(rejected)
-  const activeCandidates = toMatchCandidates(active)
+  const context = { activeCandidates: toMatchCandidates(active), rejectedCandidates: toMatchCandidates(rejected) }
 
   const links: NewPatternSmsGroup[] = []
   const unknown: QueuedSms[] = []
   for (const sms of await getUnlinkedSms()) {
-    const normalized = normalizeSMSTemplate(sms.body)
-    const match = matchPattern(normalized, rejectedCandidates) ?? matchPattern(normalized, activeCandidates)
+    const match = findFormat(normalizeSMSTemplate(sms.body), isTransactionCandidate(sms.body), context)
     if (match) links.push({ patternId: match.value.id, smsId: sms.id, confidence: match.score })
     else unknown.push(sms)
   }
@@ -63,21 +60,26 @@ function toCandidates(unknown: readonly QueuedSms[]): CandidateSms[] {
   })
 }
 
-/** Stores the drafts that are new, with their samples and their messages. Returns how many there were. */
+/**
+ * Stores the drafts that are new, with their samples and their messages. Returns how many formats of spends there
+ * were: a format of money in is kept, and not offered (fetchMessageFormats).
+ */
 async function storeDrafts(drafts: DistinctPattern[]): Promise<number> {
   const inserted = await insertNewPatterns(drafts)
   const idByName = new Map(inserted.map(({ id, name }) => [name, id]))
 
   const links: NewPatternSmsGroup[] = []
+  let spendFormats = 0
   for (const draft of drafts) {
     const name = murmurHash32(draft.groupingTemplate)
     const patternId = idByName.get(name)
     if (patternId === undefined) continue
+    if (draft.patternType === TRANSACTION_TYPE.Debit) spendFormats += 1
     setPatternSamplesByName(name, draft.transactions.slice(0, SAMPLES_PER_PATTERN))
     links.push(...draft.transactions.map(({ smsId }) => ({ patternId, smsId })))
   }
   await insertPatternSmsLinks(links)
-  return inserted.length
+  return spendFormats
 }
 
 let running: Promise<{ formatsFound: number }> | undefined

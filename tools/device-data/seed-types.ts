@@ -66,6 +66,8 @@ export interface SeedFormat {
   /** With <AMT> and <MERCHANT> as placeholders. */
   template: string
   status: PatternStatus
+  /** As stored. Default: the direction of the template, as the app gives it (formatDirection), else money out. */
+  type?: TransactionType
 }
 
 /** MMKV settings the app needs to open on Home. Written on the device by the dev-only seed-settings link. */
