@@ -162,6 +162,8 @@ describe('time picker of Scan reminders', () => {
     expect(ratio(c.link, c.ground)).toBeGreaterThanOrEqual(4.5)
     expect(ratio(c.subtle, c.ground)).toBeGreaterThanOrEqual(4.5)
     expect(ratio(c.text, c.ground)).toBeGreaterThanOrEqual(4.5)
+    // The keyboard icon, and the labels of typing the time in.
+    expect(ratio(c.muted, c.ground)).toBeGreaterThanOrEqual(4.5)
   })
 })
 

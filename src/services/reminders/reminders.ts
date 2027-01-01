@@ -103,5 +103,14 @@ export async function pickTime(time: TimeOfDay): Promise<TimeOfDay | null> {
   if (!Number.isInteger(hour) || !Number.isInteger(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
     throw new Error(`${hour}:${minute} is no time of day`)
   }
-  return (await nativeReminders()?.pickTime(hour, minute, themeInUse())) ?? null
+  const native = nativeReminders()
+  if (!native) return null
+  try {
+    return (await native.pickTime(hour, minute, themeInUse())) ?? null
+  } catch {
+    // A development build made before the picker took a theme rejects three arguments: it opens Android's own picker.
+    // Any other failure rejects again here.
+    const pickUnthemed = native.pickTime as unknown as (hour: number, minute: number) => Promise<TimeOfDay | null>
+    return (await pickUnthemed(hour, minute)) ?? null
+  }
 }

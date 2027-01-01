@@ -83,7 +83,11 @@ export function useScanReminders(now: Date, smsAccess: boolean | undefined) {
 
   /** Android's time picker at the kept time. Closing it changes nothing. */
   async function chooseTime() {
-    const picked = await pickTime(time)
+    // A picker that can't open (no activity) keeps the time as it is, and says why in the log.
+    const picked = await pickTime(time).catch((error) => {
+      console.warn('The time picker did not open', error)
+      return null
+    })
     if (picked) setTimeValue(minuteOfDay(picked))
   }
 

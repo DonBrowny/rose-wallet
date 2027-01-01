@@ -159,6 +159,23 @@ describe('the time picker', () => {
     expect(fakeReminders.pickTime).toHaveBeenCalledWith(21, 0, name)
   })
 
+  it('opens Android’s own picker in a build whose module takes no theme', async () => {
+    fakeReminders.pickTime.mockRejectedValueOnce(new Error('Received 3 arguments, but 2 was expected'))
+    fakePhone.picked = { hour: 22, minute: 0 }
+
+    expect(await pickTime({ hour: 21, minute: 0 })).toEqual({ hour: 22, minute: 0 })
+    expect(fakeReminders.pickTime).toHaveBeenLastCalledWith(21, 0)
+  })
+
+  it('rejects when the picker fails with two arguments as well', async () => {
+    fakeReminders.pickTime
+      .mockRejectedValueOnce(new Error('No activity'))
+      .mockRejectedValueOnce(new Error('No activity'))
+
+    await expect(pickTime({ hour: 21, minute: 0 })).rejects.toThrow('No activity')
+    expect(fakeReminders.pickTime).toHaveBeenCalledTimes(2)
+  })
+
   it('gives nothing when it is closed', async () => {
     expect(await pickTime({ hour: 9, minute: 0 })).toBeNull()
   })

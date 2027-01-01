@@ -76,5 +76,8 @@ describe('themeInUse', () => {
     expect(themeInUse()).toBe('light')
     jest.replaceProperty(UnistylesRuntime, 'themeName', 'sepia' as never)
     expect(themeInUse()).toBe('light')
+    // A name every object has, not a theme.
+    jest.replaceProperty(UnistylesRuntime, 'themeName', 'toString' as never)
+    expect(themeInUse()).toBe('light')
   })
 })

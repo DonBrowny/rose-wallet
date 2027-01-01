@@ -27,5 +27,5 @@ export function applyChosenTheme(): void {
  */
 export function themeInUse(): ThemeName {
   const name: string | undefined = UnistylesRuntime.themeName
-  return name !== undefined && name in themes ? (name as ThemeName) : 'light'
+  return name !== undefined && Object.hasOwn(themes, name) ? (name as ThemeName) : 'light'
 }
