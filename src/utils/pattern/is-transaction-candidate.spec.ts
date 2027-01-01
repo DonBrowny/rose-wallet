@@ -151,6 +151,64 @@ describe('isTransactionCandidate', () => {
   it('rejects empty input', () => {
     expect(isTransactionCandidate('')).toBeNull()
   })
+
+  describe('money that plainly came in, also beside a money-out word (#271)', () => {
+    it.each([
+      'Dear Customer, Rs.345.00 is credited back to A/c XX4321 for UPI txn debited on 18-08-26. UPI Ref 987654321012',
+      'Rs.212.00 credited to your A/C *4321 on 01/12/26 towards UPI txn paid to DEMO FLORIST. UPI Ref 500000000234',
+      'Rs.345.00 transferred to your A/c XX1111 on 18-08-26 from DEMO USER. UPI Ref 987654321012',
+      'Dear customer, Rs.7500 DEMO loan was successfully transferred to your registered bank account ending 0000 - DEMO',
+      'Received Rs.345.00 in your A/c XX1111 sent by DEMO USER on 18-08-26. UPI Ref 987654321012',
+      'Dear Customer, we have received a payment of INR 15000.00 for credit card ending 0000 on 02-JUL-26. Thank you for using DEMO credit card.',
+    ])('is money in, and no completed spend: %s', (body) => {
+      expect(isTransactionCandidate(body)).toBe('credit')
+      expect(isCompletedSpend(body)).toBe(false)
+    })
+
+    it.each([
+      'Confirmation! INR 1,234.00 credited to beneficiary A/c XX0000 for your NEFT on 25-Nov-26. Ref DEMO000000.',
+      'DEMO BANK NEFT Transaction with reference number IN0000 for Rs. 2,500.00 has been credited to the beneficiary account on 21-08-26',
+      'Your RTGS from DEMO BANK Ac with Ref No DEMO0000 of INR 12,345.00 has been credited to beneficiary Ac XXXX9999 on 21-08-26',
+      'Your beneficiary DEMO PAYEE has received Rs. 12,345.00 transferred via NEFT UTR DEMO0000.',
+    ])('is neither a spend nor money in when only the payee got it: %s', (body) => {
+      expect(isTransactionCandidate(body)).toBeNull()
+      expect(isCompletedSpend(body)).toBe(false)
+    })
+
+    it.each([
+      'Thank you for using Debit Card XX0000 for Rs.345.00 at DEMO STORE on 18-08-26.',
+      'ICICI Bank Acct XX321 debited for Rs 345.00 on 18-Aug-26; DEMO GROCER credited. UPI:987654321012.',
+      'Your A/c XX0000 debited by Rs. 750.00 on 09/05/26; M/S DEMO MART credited. RRN 000000000001.',
+      'Rs.2,000 withdrawn at DEMO ATM from A/c XX0000 on 18-08-26. Avl Bal Rs.5,000.00',
+      'ATM withdrawal of Rs.2,000 from card **9876 at HDFC ATM MG ROAD',
+      'Rs.345.00 debited from A/c XX4321 to A/c XX1111 on 18-08-26. UPI Ref 987654321012',
+      'Your a/c no. XXXXXXXX0000 is debited for Rs.12345.00 on 01-01-26 and a/c XXXXXXXX credited (IMPS Ref no 600000000000).',
+      'Rs.345.00 debited from A/c XX4321 on 18-08-26; amount has been credited. UPI Ref 987654321012',
+      'Rs.500 debited from A/c XX1111 and credited to beneficiary A/c XX2222 on 18-08-26.',
+      'Rs. 1,00,000.00 transferred to your PPF/SSY A/c No. XX0000 via DEMO Bank Online Banking.',
+      'Rs 500 spent on card XX0000 at DEMO STORE. 10 reward points credited to your account.',
+      'You spent Rs.1,500.00 on your HDFC card at AMAZON',
+      'INR 201.00 debited from A/c XX0000 to SWIGGY on 18-Aug-26',
+      // From the review of #307: a spend that also says where the money landed, cashback, and what may happen.
+      'Rs.5000 sent via IMPS from a/c XX1234, credited to a/c XX5678 of RAMESH. Ref 1234',
+      'Rs.500.00 sent from your HDFC Bank A/c XX1234 via UPI. Credited to RAMESH KUMAR account. Ref 1234',
+      'Rs.500 paid via UPI from A/c XX1234 to SWIGGY. Credited to merchant account. Ref 1234',
+      'Your account number ending with 1234 has been debited by Rs.500 and credited to RAMESH account.',
+      'INR 500.00 spent on ICICI Bank Card XX1234 at AMAZON. Cashback of Rs.5 credited to your account',
+      'Thank you for using HDFC Bank Card XX1234 for Rs.500.00 at AMAZON on 01-01-27. Refunds, if any, are credited to the card within 7 days.',
+      'Thank you for using HDFC Bank Card XX1234 for Rs.500.00 at AMAZON on 01-01-27. Any refund shall be credited to your card.',
+      'Rs 10000.00 transferred to your Savings A/c XX5678 from A/c XX1234 on 01-01-27',
+      'Rs 5,000.00 transferred to your Mutual Fund A/c via NACH on 01-01-27.',
+      // From round 2 of that review.
+      'Rs.500 spent at ZOMATO with card XX1234. Refunds are credited to your card in 5-7 working days.',
+      'Rs.500 spent at ZOMATO with card XX1234. Refunds get credited to your account in 5-7 days.',
+      'Paid Rs.500.00 to PhonePe Wallet on 01-01-27. Rs.500.00 credited to your PhonePe wallet.',
+      'Rs.500.00 paid to PhonePe Wallet. Rs.500.00 credited to your PhonePe wallet.',
+      'Rs.2,000 withdrawn at DEMO ATM on 01-01-27. Avl bal credited to your a/c is Rs.5,000.00',
+    ])('is still a spend when the money-in words are not plain: %s', (body) => {
+      expect(isTransactionCandidate(body)).toBe('debit')
+    })
+  })
 })
 
 describe('isCompletedSpend', () => {

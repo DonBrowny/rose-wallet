@@ -42,6 +42,7 @@ import { PACE_BUDGET, paceAhead, paceOn, paceUnder, splitAmount } from './seeds/
 import { screenshots } from './seeds/screenshots'
 import { sixMonths } from './seeds/six-months'
 import { standard } from './seeds/standard'
+import { recentCategory } from './seeds/recent-category'
 import { sureSpends } from './seeds/sure-spends'
 import { merchantBesideDate } from './seeds/merchant-beside-date'
 import { alikeFormats } from './seeds/alike-formats'
@@ -262,6 +263,37 @@ describe('sure-spends seed, read by the app', () => {
         { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
       ])
       expect(await fetchExpensesByMonth(app, now.getFullYear(), now.getMonth())).toEqual([])
+    }
+  )
+})
+
+describe('recent-category seed, read by the app', () => {
+  it.each(DAYS.map((day) => [day.toString(), day] as const))(
+    'makes Rose sure of a new amount at the bakery by its recent expenses, and not of ₹450, on %s',
+    async (_, now) => {
+      const app = asAppDb(build(recentCategory, now))
+      const file = path.join(__dirname, '../../.maestro/sms/recent-category.json')
+      const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+      const sms = messages.map(({ sender, body }, index) => ({
+        id: String(index),
+        body: body.replace('<ACCOUNT>', '4821'),
+        address: sender,
+        date: now.getTime(),
+        read: true,
+        type: 1,
+      }))
+      const { active } = await getPatterns()
+      const { extracted } = triageSms(sms, { activeCandidates: toMatchCandidates(active), rejectedCandidates: [] })
+      const spends = extracted.map(({ amount, merchantRaw = '' }) => ({ amount, merchantRaw }))
+
+      expect(spends).toEqual([
+        { amount: 450, merchantRaw: 'DEMO BAKERY' },
+        { amount: 230, merchantRaw: 'DEMO BAKERY' },
+      ])
+      expect((await findSureSpends(app, spends, undefined, now)).map(({ sure }) => sure)).toEqual([
+        null,
+        { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
+      ])
     }
   )
 })

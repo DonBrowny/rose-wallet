@@ -1,3 +1,4 @@
+import { isTransactionCandidate } from './is-transaction-candidate'
 import { saysMoneyLeft } from './says-money-left'
 
 // Made-up messages, in the wording of banks and wallets.
@@ -16,8 +17,9 @@ it.each([
   `You have paid Rs.345.00 to DEMO GROCER. ${REF}`,
   `INR 345.00 spent on ICICI Bank Card XX4321 on 18-Aug-26 at DEMO GROCER.`,
   `Rs.345.00 sent from your account to DEMO GROCER. ${REF}`,
-])('says that the money left: %s', (body) => {
+])('says that the money left, and is a spend: %s', (body) => {
   expect(saysMoneyLeft(body)).toBe(true)
+  expect(isTransactionCandidate(body)).toBe('debit')
 })
 
 it.each([

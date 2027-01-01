@@ -3,7 +3,8 @@
 # references.
 # - The bank's message of that payment is linked to it without a question: the result says "1 already in Rose", the
 #   message is on the expense, it is not in the review, and Home still counts two expenses.
-# - The message with the same reference and ₹346 waits, and so does the one that says that the ₹212 came back.
+# - The message with the same reference and ₹346 waits. The one that says that the ₹212 came back is money in, and is
+#   not in the review (#271).
 # - The review leads back to the result. Undo has the message wait, takes it off the expense, and a new scan leaves it.
 # The messages of earlier runs may be read too. They are of the same payment, which counts once, so the result is the
 # same; how many wait is not, so the flow counts on the order (newest first).
@@ -45,9 +46,13 @@ tags:
     visible: '(?i)Add demo grocer, ₹346'
     timeout: 15000
 - assertNotVisible: '(?i)Add demo grocer, ₹345'
-- scrollUntilVisible:
-    element: 'Add .*, ₹212'
-    direction: DOWN
+# It would be next to the ₹346, newest first; the list is looked through from there.
+- repeat:
+    times: 6
+    commands:
+      - assertNotVisible: 'Add .*, ₹212'
+      - scroll
+- assertNotVisible: 'Add .*, ₹212'
 - back
 - assertVisible:
     id: 'scan-result-title'
