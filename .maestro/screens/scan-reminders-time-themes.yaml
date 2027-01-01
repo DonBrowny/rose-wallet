@@ -1,10 +1,10 @@
-# Android's time picker of Settings › Scan reminders (#293) in each theme of the app, for the pull request: Android
-# gives its dialog the night mode that ThemeRoot sets, so Light has a light picker, and Dark and Extra dark a dark one.
-# The pictures are scan-reminders-time-<theme>.png in the run's folder.
+# Android's time picker of Settings › Scan reminders (#293) in each theme of the app, for the pull request: it has the
+# colours of the theme (modules/rose-reminders/app.plugin.js), Extra dark its own too. scan-reminders-time-system.yaml
+# has System. The pictures are scan-reminders-time-<theme>.png in the run's folder.
 #
 #   pnpm test:screens scan-reminders-time-themes
 #
-# It needs a dev build made since #292.
+# It needs a dev build made since the picker took the theme's colours; one made since #292 draws Android's own picker.
 #
 # seed: standard changes-data
 # device: notify=allowed

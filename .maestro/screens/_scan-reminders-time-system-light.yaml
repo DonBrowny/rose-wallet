@@ -1,0 +1,16 @@
+# After scan-reminders-time-system.yaml, on Settings › Scan reminders, once the phone is in light mode: the app is in
+# Light, and so is the time picker: scan-reminders-time-system-light.
+appId: com.rosewallet.app
+name: The time picker follows the phone into light mode
+---
+- extendedWaitUntil:
+    visible:
+      id: 'app-theme:light'
+    timeout: 10000
+- tapOn:
+    id: 'scan-reminders-time'
+- extendedWaitUntil:
+    visible: 'PM'
+    timeout: 10000
+- takeScreenshot: 'scan-reminders-time-system-light'
+- tapOn: 'Cancel'
