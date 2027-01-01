@@ -27,6 +27,10 @@ tags:
 - assertVisible: 'Files: 4, copies: 0, shared: 0'
 
 - openLink: 'rosewallet:///settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-past-imports'
+    direction: DOWN
 - tapOn:
     id: 'settings-past-imports'
 - tapOn:

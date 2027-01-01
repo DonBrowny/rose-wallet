@@ -145,8 +145,13 @@ tags:
 - back
 - openLink: 'rosewallet:///patterns'
 - extendedWaitUntil:
-    visible: '.*, In use, .*Rose Test Pay.*'
+    visible: 'Message formats'
     timeout: 15000
+# Scan SMS drafts the formats of other messages too (#281), which can stand above this one.
+- scrollUntilVisible:
+    element: '.*, In use, .*Rose Test Pay.*'
+    direction: DOWN
+    timeout: 30000
 - waitForAnimationToEnd:
     timeout: 3000
 - tapOn: '.*, In use, .*Rose Test Pay.*'
@@ -163,8 +168,13 @@ tags:
 - back
 - openLink: 'rosewallet:///patterns'
 - extendedWaitUntil:
-    visible: '.*, Ignored, .*Rose Test Pay.*'
+    visible: 'Message formats'
     timeout: 15000
+# Scan SMS drafts the formats of other messages too (#281), which can stand above this one.
+- scrollUntilVisible:
+    element: '.*, Ignored, .*Rose Test Pay.*'
+    direction: DOWN
+    timeout: 30000
 - waitForAnimationToEnd:
     timeout: 3000
 - tapOn: '.*, Ignored, .*Rose Test Pay.*'
