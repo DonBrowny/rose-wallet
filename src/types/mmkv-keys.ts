@@ -25,6 +25,10 @@ export const MMKV_KEYS = {
     LAST_ADDING_SCAN_AT: 'sms.last_adding_scan_at',
     BANNER_DISMISSED_AT: 'sms.banner_dismissed_at',
     BANNER_DISMISS_COUNT: 'sms.banner_dismiss_count',
+    /** When Home's "Last scan was 5 days ago" was last put off with Not now, in ms. A scan clears it. */
+    SCAN_DUE_DISMISSED_AT: 'sms.scan_due_dismissed_at',
+    /** How many times it was put off since the last scan. A scan clears it. */
+    SCAN_DUE_DISMISS_COUNT: 'sms.scan_due_dismiss_count',
   },
   SHARE: {
     /** When Rose last added or changed something for a shared image that nobody answered, in ms (untouched-sheet). */

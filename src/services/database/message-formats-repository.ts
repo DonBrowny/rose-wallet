@@ -4,13 +4,14 @@ import {
   patternSmsGroup,
   SMS_MATCH_STATUS,
   smsMessages,
+  TRANSACTION_TYPE,
   type PatternStatus,
 } from '@/db/schema'
 import type { FormatMessage, MessageFormat, MessageFormatDetail } from '@/types/message-format'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { sortFormats } from '@/utils/message-format/format-filter'
 import { extractWithTemplate } from '@/utils/pattern/extract-with-template'
-import { countDistinct, desc, eq, max, min } from 'drizzle-orm'
+import { countDistinct, desc, eq, max, min, ne } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
 import { updatePatternStatusById } from './patterns-repository'
 
@@ -36,9 +37,12 @@ function formatRows() {
     .$dynamic()
 }
 
-/** Every message format, in the order of the list (sortFormats). */
+/**
+ * Every message format of spends, in the order of the list (sortFormats). A format of money in stays in the database,
+ * and is not offered (#270): not in the list, its counts, Settings or the review.
+ */
 export async function fetchMessageFormats(): Promise<MessageFormat[]> {
-  const rows = await formatRows()
+  const rows = await formatRows().where(ne(patterns.type, TRANSACTION_TYPE.Credit))
   // With a single max(), SQLite takes the other columns from the row that has it: the latest message.
   const latest = await getDrizzleDb()
     .select({

@@ -9,10 +9,12 @@ import { legacyCategories } from './legacy-categories'
 import { manyCategories } from './many-categories'
 import { merchants } from './merchants'
 import { messageFormats } from './message-formats'
+import { moneyInFormats } from './money-in-formats'
 import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
 import { manyReceipts, receipts } from './receipts'
 import { review } from './review'
+import { scanDue, scanDueSmsOff } from './scan-due'
 import { screenshots } from './screenshots'
 import { sharedPayments } from './shared-payments'
 import { sixMonths } from './six-months'
@@ -31,6 +33,7 @@ export const SEEDS: readonly Seed[] = [
   paceAhead,
   legacyCategories,
   messageFormats,
+  moneyInFormats,
   manyCategories,
   csvExport,
   freshInstall,
@@ -45,6 +48,8 @@ export const SEEDS: readonly Seed[] = [
   sharedPayments,
   receipts,
   manyReceipts,
+  scanDue,
+  scanDueSmsOff,
 ]
 
 export function findSeed(name: string): Seed {

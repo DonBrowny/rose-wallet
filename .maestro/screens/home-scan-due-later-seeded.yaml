@@ -1,0 +1,38 @@
+# Screen test of Not now on Home's scan-due banner (#291), on the `scan-due` seed. Not now takes it away, and it stays
+# away when the app starts again. A scan then (from the add sheet) leaves it away, and leaves no Not now behind for a
+# later run. Three days and the third Not now are in Jest (use-scan-due.spec.ts): a flow can't wait that long.
+#
+#   pnpm test:screens home-scan-due-later-seeded
+#
+# seed: scan-due changes-data
+appId: com.rosewallet.app
+name: Not now on the scan-due banner
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-scan-due'
+    timeout: 15000
+- tapOn:
+    id: 'home-scan-due-later'
+- assertNotVisible:
+    id: 'home-scan-due'
+
+# Still away after the app starts again.
+- runFlow: ../common/restart-app.yaml
+- runFlow: ../common/open-home.yaml
+- assertNotVisible:
+    id: 'home-scan-due'
+
+# A scan starts the count again: it read the inbox just now, so nothing is due.
+- runFlow: _scan.yaml
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 15000
+- assertNotVisible:
+    id: 'home-scan-due'
