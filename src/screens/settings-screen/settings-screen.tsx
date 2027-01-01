@@ -6,15 +6,18 @@ import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
 import { useReceiptCount } from '@/hooks/use-receipts-list'
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus'
+import { useScanReminders } from '@/hooks/use-scan-reminders'
 import { useSmsAccess } from '@/hooks/use-sms-access'
 import { useStatementImports } from '@/hooks/use-statement-imports'
 import { useThemeSetting } from '@/hooks/use-theme-setting'
 import { useToday } from '@/hooks/use-today'
+import { clearReminders } from '@/services/reminders/reminders'
 import { resetApp } from '@/services/reset-app-service'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { EditBudgetSheet } from '@/ui/organisms/edit-budget-sheet/edit-budget-sheet'
 import { SettingsView } from '@/ui/organisms/settings-view/settings-view'
 import { monthDays } from '@/utils/date/month-days'
+import { SCAN_REMINDERS_ON } from '@/utils/reminder/scan-reminders-on'
 import { reloadAppAsync } from 'expo'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
@@ -32,6 +35,7 @@ export function SettingsScreen() {
   const imports = useStatementImports()
   const receiptCount = useReceiptCount()
   const sms = useSmsAccess(now)
+  const reminders = useScanReminders(now, sms.granted)
   const [open, setOpen] = useState<'budget' | 'reset' | null>(null)
   useRefetchOnFocus(formats.refetch)
   useRefetchOnFocus(imports.refetch)
@@ -55,7 +59,7 @@ export function SettingsScreen() {
     router.dismissTo('/')
   }
 
-  function reset() {
+  async function reset() {
     try {
       resetApp()
     } catch {
@@ -63,6 +67,8 @@ export function SettingsScreen() {
       showToast({ message: 'Couldn’t reset the app. Try again.', tone: 'warning' })
       return
     }
+    // Reminders were forgotten with the rest of the settings: none that was planned may come.
+    await clearReminders().catch((error) => console.warn('Scan reminders were not cleared', error))
     // A fresh start: with no data, the app opens on onboarding.
     reloadAppAsync('Reset app data')
   }
@@ -77,6 +83,15 @@ export function SettingsScreen() {
         smsAccess={sms.granted}
         pastImports={imports.data?.length}
         receiptCount={receiptCount.data}
+        scanReminders={
+          SCAN_REMINDERS_ON
+            ? {
+                state: reminders.rowState,
+                time: reminders.timeText,
+                onPress: () => router.push('/(shared)/settings/reminders'),
+              }
+            : undefined
+        }
         version={Constants.expoConfig?.version ?? ''}
         resetOpen={open === 'reset'}
         onBack={() => router.back()}
