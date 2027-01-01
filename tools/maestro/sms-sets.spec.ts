@@ -198,6 +198,24 @@ describe('money-in-debited', () => {
   })
 })
 
+describe('dr-credited', () => {
+  // What sms-dr-credited.yaml looks for: spends in #269's wordings that also say "credited" stay spends, and money sent
+  // or paid to the user is no spend (follow-up to #269 and #271).
+  it('is four spends in the review, and neither refund', () => {
+    const messages = readSet('dr-credited.json')
+    for (const { sender } of messages) expect(isTransactionalSender(sender)).toBe(true)
+    expect(messages.map(({ body }) => isTransactionCandidate(body.replaceAll('<ACCOUNT>', '4321')))).toEqual([
+      'debit',
+      'debit',
+      'credit',
+      'debit',
+      'credit',
+      'debit',
+    ])
+    expect(reviewOf(messages).map(([amount]) => amount)).toEqual([2734, 2733, 2732, 2731])
+  })
+})
+
 describe('known-payment', () => {
   // The ₹212 that came back is money in (#271): sms-known-payment.yaml checks that it is not in the review.
   it('has the ₹345 and ₹346 in the review, and not the ₹212 that came back', () => {
