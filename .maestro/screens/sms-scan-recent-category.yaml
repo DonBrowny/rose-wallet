@@ -1,0 +1,54 @@
+# Screen test of a scan that files a spend by the merchant's recent expenses (#284), with messages that arrive through
+# Android.
+# - Demo Bakery's last five expenses are Food, Food, Shopping, Food, Shopping, and one more under Shopping is two years
+#   old. Its page says that Rose files new spends under Food.
+# - "Scan SMS" adds the ₹230 at Demo Bakery under Food, which the rules before #284 never did. The ₹450 waits: an
+#   expense of that amount was shopping once. It is the newest in the review.
+# The messages of earlier runs may be read too. They are from other accounts, so they are added as well: the flow counts on
+# the order (newest first), not on a number.
+#
+#   pnpm test:screens sms-scan-recent-category
+#
+# seed: recent-category changes-data
+# sms: recent-category
+appId: com.rosewallet.app
+name: A scan learns a merchant's category from its recent expenses
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-merchants'
+    direction: DOWN
+- tapOn:
+    id: 'settings-merchants'
+- tapOn:
+    id: 'merchants-row-1'
+- assertVisible:
+    id: 'merchant-setting-automatic'
+    checked: true
+- assertVisible: 'Automatic, Food & dining, learned from past expenses'
+- takeScreenshot: 'merchant-learned'
+- back
+- back
+- runFlow: ../common/open-home.yaml
+
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'scan-result-title'
+    text: 'Added [\d,]+ · [\d,]+ need you'
+- assertVisible:
+    id: 'scan-added-0-open'
+    text: 'Demo Bakery, ₹230, Food & dining, Today'
+- takeScreenshot: 'scan-result'
+
+# The ₹450 waits, the newest in the review.
+- tapOn:
+    id: 'scan-result-review'
+- assertVisible:
+    id: 'review-card'
+- assertVisible: '₹450'
+- assertVisible: 'Demo Bakery'

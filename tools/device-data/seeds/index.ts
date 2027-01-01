@@ -13,6 +13,7 @@ import { moneyInFormats } from './money-in-formats'
 import { noBudget } from './no-budget'
 import { paceAhead, paceOn, paceUnder } from './pace'
 import { manyReceipts, receipts } from './receipts'
+import { recentCategory } from './recent-category'
 import { review } from './review'
 import { scanDue, scanDueSmsOff } from './scan-due'
 import { screenshots } from './screenshots'
@@ -41,6 +42,7 @@ export const SEEDS: readonly Seed[] = [
   statements,
   smsOff,
   sureSpends,
+  recentCategory,
   merchants,
   review,
   knownPayment,
