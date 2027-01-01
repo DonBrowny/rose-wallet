@@ -13,10 +13,10 @@
   },
   {
     "sender": "AD-ROSEBK-S",
-    "body": "INR 500.00 spent on Rose Payee Card XX0000 at HDFC ATM on 15-12-26. This is a made-up message, no money moved."
+    "body": "Rose Payee Card XX0000 charged INR 500.00 at HDFC ATM on 15-12-26. Made-up charge for a test."
   },
   {
     "sender": "AD-ROSEBK-S",
-    "body": "INR 480.00 spent on Rose Payee Card XX0000 at DEMO STORES on 16-12-26. This is a made-up message, no money moved."
+    "body": "Rose Payee Card XX0000 charged INR 480.00 at DEMO STORES on 16-12-26. Made-up charge for a test."
   }
 ]

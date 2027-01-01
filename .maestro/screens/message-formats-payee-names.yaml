@@ -23,12 +23,14 @@ tags:
     file: _find-format.yaml
     env:
       TEXT: 'to RAVI SINGH'
-- scrollUntilVisible:
-    element: '.*, Needs review, .*at HDFC ATM.*'
-    direction: DOWN
-- scrollUntilVisible:
-    element: '.*, Needs review, .*at DEMO STORES.*'
-    direction: DOWN
+- runFlow:
+    file: _find-format.yaml
+    env:
+      TEXT: 'at HDFC ATM'
+- runFlow:
+    file: _find-format.yaml
+    env:
+      TEXT: 'at DEMO STORES'
 # Back at the top, then through the whole list: no format has Asha Mehta's or Hillside Diner's as its newest message.
 - scrollUntilVisible:
     element:
