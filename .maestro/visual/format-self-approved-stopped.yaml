@@ -1,0 +1,158 @@
+# Visual test of what #282 and #283 add to the message format screens, against their baselines: the page of a format
+# Rose approved by itself and of one that can't read its newest messages, that card in the list, and the banner to
+# Message formats on the result of a scan and at the end of the review. The rest of each is in its own flow.
+# It starts the app again after 15 pictures (#232).
+#
+#   pnpm test:visual format-self-approved-stopped           compare
+#   pnpm test:visual:update format-self-approved-stopped    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Formats Rose approved, and formats to teach again, look
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--rose-approved in light
+    env:
+      STORY: organisms-formatderivedview--rose-approved
+      THEME: light
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--rose-approved in dark
+    env:
+      STORY: organisms-formatderivedview--rose-approved
+      THEME: dark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--rose-approved in extraDark
+    env:
+      STORY: organisms-formatderivedview--rose-approved
+      THEME: extraDark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--stopped-reading in light
+    env:
+      STORY: organisms-formatderivedview--stopped-reading
+      THEME: light
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--stopped-reading in dark
+    env:
+      STORY: organisms-formatderivedview--stopped-reading
+      THEME: dark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formatderivedview--stopped-reading in extraDark
+    env:
+      STORY: organisms-formatderivedview--stopped-reading
+      THEME: extraDark
+      CROP: format-derived-frame
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-messageformatcard--stopped-reading in light
+    env:
+      STORY: molecules-messageformatcard--stopped-reading
+      THEME: light
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-messageformatcard--stopped-reading in dark
+    env:
+      STORY: molecules-messageformatcard--stopped-reading
+      THEME: dark
+- runFlow:
+    file: _check-story.yaml
+    label: molecules-messageformatcard--stopped-reading in extraDark
+    env:
+      STORY: molecules-messageformatcard--stopped-reading
+      THEME: extraDark
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--format-to-teach in light
+    env:
+      STORY: organisms-scanresultview--format-to-teach
+      THEME: light
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--format-to-teach in dark
+    env:
+      STORY: organisms-scanresultview--format-to-teach
+      THEME: dark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--format-to-teach in extraDark
+    env:
+      STORY: organisms-scanresultview--format-to-teach
+      THEME: extraDark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--formats-to-teach-and-reminders in light
+    env:
+      STORY: organisms-scanresultview--formats-to-teach-and-reminders
+      THEME: light
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--formats-to-teach-and-reminders in dark
+    env:
+      STORY: organisms-scanresultview--formats-to-teach-and-reminders
+      THEME: dark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--formats-to-teach-and-reminders in extraDark
+    env:
+      STORY: organisms-scanresultview--formats-to-teach-and-reminders
+      THEME: extraDark
+      CROP: scan-result-frame
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--nothing-new-to-teach in light
+    env:
+      STORY: organisms-smsreviewview--nothing-new-to-teach
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--nothing-new-to-teach in dark
+    env:
+      STORY: organisms-smsreviewview--nothing-new-to-teach
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--nothing-new-to-teach in extraDark
+    env:
+      STORY: organisms-smsreviewview--nothing-new-to-teach
+      THEME: extraDark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--nothing-new-to-review-and-teach in light
+    env:
+      STORY: organisms-smsreviewview--nothing-new-to-review-and-teach
+      THEME: light
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--nothing-new-to-review-and-teach in dark
+    env:
+      STORY: organisms-smsreviewview--nothing-new-to-review-and-teach
+      THEME: dark
+      CROP: sms-review-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-smsreviewview--nothing-new-to-review-and-teach in extraDark
+    env:
+      STORY: organisms-smsreviewview--nothing-new-to-review-and-teach
+      THEME: extraDark
+      CROP: sms-review-frame

@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 import { create } from 'zustand'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
 import { refreshQueries } from './refresh-queries'
+import { invalidateFormatLists } from './use-message-formats'
 import { SCAN_ADDITIONS_QUERY_KEY } from './use-scan-additions'
 import { SMS_TRANSACTIONS_QUERY_KEY } from './use-sms-transactions'
 
@@ -46,5 +47,8 @@ export function useScanMessages(): () => Promise<void> {
       refreshQueries(queryClient, SCAN_ADDITIONS_QUERY_KEY),
     ])
     useScanStore.setState({ status: result.inbox, hasResult: result.hasResult })
+    // The scan drafts message formats too (#281). Not waited for: the review does not wait for the lists of formats,
+    // whose read decrypts the latest message of each.
+    void invalidateFormatLists(queryClient)
   }, [queryClient])
 }

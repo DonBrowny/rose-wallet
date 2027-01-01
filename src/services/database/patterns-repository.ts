@@ -1,8 +1,10 @@
 import {
+  FORMAT_DECIDER,
   PATTERN_STATUS,
   patterns,
   patternSmsGroup,
   type NewPatternSmsGroup,
+  type FormatDecider,
   type Pattern,
   type PatternStatus,
 } from '@/db/schema'
@@ -77,9 +79,15 @@ export async function updateDraftTemplate(id: number, extractionPattern: string)
 }
 
 /** `updatedAt` is when the user reviewed the pattern: now, or the earlier time when a change is taken back. */
-export async function updatePatternStatusById(id: number, status: PatternStatus, updatedAt: Date = new Date()) {
+/** Sets a format's status, as decided by the user unless `decidedBy` says otherwise (#282). */
+export async function updatePatternStatusById(
+  id: number,
+  status: PatternStatus,
+  updatedAt: Date = new Date(),
+  decidedBy: FormatDecider | null = FORMAT_DECIDER.User
+) {
   const db = getDrizzleDb()
-  await db.update(patterns).set({ status, updatedAt }).where(eq(patterns.id, id))
+  await db.update(patterns).set({ status, updatedAt, decidedBy }).where(eq(patterns.id, id))
 }
 
 export async function updatePatternTemplateByName(name: string, extractionPattern: string) {
@@ -91,6 +99,7 @@ export async function updatePatternTemplateByName(name: string, extractionPatter
       extractionRegex: null,
       updatedAt: new Date(),
       status: PATTERN_STATUS.Approved,
+      decidedBy: FORMAT_DECIDER.User,
     })
     .where(eq(patterns.name, name))
 }

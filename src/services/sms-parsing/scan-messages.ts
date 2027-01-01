@@ -6,6 +6,8 @@ import { storage } from '@/utils/mmkv/storage'
 import { addableSpends, addSpends } from './addable-spends'
 import { findKnownSpends } from './known-spends'
 import { nextReadStart } from './next-read-start'
+import { draftFormats } from './draft-formats'
+import { settleFormats } from './self-approval'
 import { fetchReviewQueue } from './review-queue'
 import { SMSPermissionService } from './sms-permission-service'
 import { SmsReadError } from './sms-read-error'
@@ -24,8 +26,8 @@ export interface ScanResult {
 let running: Promise<ScanResult> | undefined
 
 /**
- * Reads the phone's messages since the last scan, links those of payments Rose already has, and adds the spends it is
- * sure about. The rest waits for review.
+ * Reads the phone's messages since the last scan, drafts message formats from them, links those of payments Rose
+ * already has, and adds the spends it is sure about. The rest waits for review.
  * Runs only when the user asks for it, and never asks for SMS access. A call while a scan runs joins it.
  */
 export function scanMessages(): Promise<ScanResult> {
@@ -37,15 +39,35 @@ export function scanMessages(): Promise<ScanResult> {
 
 async function runScan(): Promise<ScanResult> {
   if (!(await hasSmsAccess())) return { inbox: 'off', hasResult: false }
+  let readAt: number
   try {
-    await readNewMessages()
+    readAt = await readNewMessages()
   } catch (error) {
     if (!(error instanceof SmsReadError)) throw error
     console.warn('Reading the phone’s messages failed', error)
     // Access can be taken away between the check and the read.
     return { inbox: (await hasSmsAccess()) ? 'failed' : 'off', hasResult: false }
   }
+  // Before the spends are read: so the cards of this scan are read with the new formats, and an Add ties its message to
+  // its format.
+  await draftNewFormats(readAt)
+  // Before addableSpends(): a format that three Adds approved adds its spends from this scan on (#282).
+  await settleFormats()
   return { inbox: 'read', hasResult: await addSureSpends() }
+}
+
+/**
+ * Drafts formats from the stored messages (#281). A new format needs review, so this scan adds nothing because of it.
+ * When it fails the scan goes on, and the next one drafts again: the Message formats screen then keeps the time of the
+ * last scan that drafted. The log names the kind of error only: an error can quote a message.
+ */
+async function draftNewFormats(readAt: number): Promise<void> {
+  try {
+    await draftFormats()
+    storage.set(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT, readAt)
+  } catch (error) {
+    console.warn('Drafting message formats failed:', error instanceof Error ? error.name : typeof error)
+  }
 }
 
 async function hasSmsAccess(): Promise<boolean> {
@@ -58,8 +80,8 @@ function getOneMonthAgoTimestamp(): number {
   return d.getTime()
 }
 
-/** Stores the messages that arrived since the last scan. */
-async function readNewMessages(): Promise<void> {
+/** Stores the messages that arrived since the last scan. Resolves to the time the read ends at. */
+async function readNewMessages(): Promise<number> {
   const endTimestamp = Date.now()
   const lastRead = storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)
   const startTimestamp = nextReadStart(lastRead, endTimestamp) ?? getOneMonthAgoTimestamp()
@@ -77,6 +99,7 @@ async function readNewMessages(): Promise<void> {
   storage.remove(MMKV_KEYS.SMS.SCAN_DUE_DISMISS_COUNT)
   // The scan answers a reminder in the shade, and the next ones count from it.
   planScanReminders({ clearShade: true }).catch((error) => console.warn('Scan reminders were not planned', error))
+  return endTimestamp
 }
 
 function setOrRemove(key: string, value: number | undefined): void {

@@ -307,6 +307,12 @@ export function SmsReviewScreen() {
     hasDataOrFailed(merchants) &&
     hasDataOrFailed(usage)
 
+  const formatsToReview = formats?.filter(({ status }) => status === PATTERN_STATUS.NeedsReview).length ?? 0
+  // In use, and the bank changed its words (#283).
+  const formatsToTeach =
+    formats?.filter(({ status, stoppedReading }) => status === PATTERN_STATUS.Approved && stoppedReading).length ?? 0
+  const openFormats = () => router.push('/(shared)/patterns')
+
   // The line on the result of a late scan that says reminders exist: it counts once the result is on the screen.
   const remindersOffer = useRemindersOffer(additions.scanAt, Boolean(isReady) && step === 'result')
 
@@ -317,6 +323,7 @@ export function SmsReviewScreen() {
         alreadyInRose={alreadyInRose}
         receiptCounts={receiptsToLose}
         waiting={queue.length}
+        formats={{ toReview: formatsToReview, toTeach: formatsToTeach, onOpen: openFormats }}
         remindersOffer={
           remindersOffer
             ? { ago: remindersOffer, onTurnOn: () => router.push('/(shared)/settings/reminders') }
@@ -367,8 +374,9 @@ export function SmsReviewScreen() {
         hideUndoToast()
         undo({ toFront: true })
       }}
-      formatsToReview={formats?.filter(({ status }) => status === PATTERN_STATUS.NeedsReview).length}
-      onOpenFormats={() => router.push('/(shared)/patterns')}
+      formatsToReview={formatsToReview}
+      formatsToTeach={formatsToTeach}
+      onOpenFormats={openFormats}
       failed={isLoadingError || categoryList.isLoadingError}
       onRetry={() => {
         if (status === 'failed') scanAgain()

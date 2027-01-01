@@ -1,9 +1,16 @@
-import type { PatternStatus } from '@/db/schema'
+import type { FormatDecider, PatternStatus } from '@/db/schema'
 
 /** A group of bank messages with the same layout: a row of `patterns`, with what is known of its messages. */
 export interface MessageFormat {
   id: number
   status: PatternStatus
+  /** Who decided about it: the user, Rose after three Adds that it read right (#282), or nobody yet. */
+  decidedBy?: FormatDecider | null
+  /**
+   * It is in use, and the three newest of its messages are completed spends that no format reads (#283): the bank
+   * changed its words. Worked out each time it is shown.
+   */
+  stoppedReading?: boolean
   /** The layout, with the amount and the merchant as placeholders. */
   template: string
   /** Who sent the latest message: "AD-HDFCBK-S". Missing when the format has no message Rose can read. */

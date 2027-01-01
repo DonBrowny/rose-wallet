@@ -191,7 +191,7 @@ describe('the tagging screen', () => {
   })
 
   it('ignores a new format with "Not an expense", goes back, and Undo returns it to Needs review', async () => {
-    const REVIEWED_AT = new Date(2026, 7, 1)
+    const REVIEWED_AT = { at: new Date(2026, 7, 1), decidedBy: 'user' as const }
     jest.mocked(setMessageFormatStatus).mockResolvedValue(REVIEWED_AT)
     await renderRoute()
     await press('Not an expense')

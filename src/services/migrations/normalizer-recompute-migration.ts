@@ -1,5 +1,5 @@
 import * as schema from '@/db/schema'
-import { PATTERN_STATUS, patterns, patternSmsGroup, type Pattern } from '@/db/schema'
+import { FORMAT_DECIDER, PATTERN_STATUS, patterns, patternSmsGroup, type Pattern } from '@/db/schema'
 import { getDrizzleDb } from '@/services/database/db'
 import { SAMPLES_PER_PATTERN } from '@/types/constants'
 import { murmurHash32 } from '@/utils/hash/murmur32'
@@ -33,6 +33,7 @@ export type FormatState = Pick<
   | 'id'
   | 'name'
   | 'status'
+  | 'decidedBy'
   | 'extractionPattern'
   | 'type'
   | 'isActive'
@@ -44,9 +45,22 @@ export type FormatState = Pick<
 >
 
 function stateOf(row: Pattern): FormatState {
-  const { id, name, status, extractionPattern, type, isActive, sender, usageCount, lastUsedAt, createdAt, updatedAt } =
-    row
-  return { id, name, status, extractionPattern, type, isActive, sender, usageCount, lastUsedAt, createdAt, updatedAt }
+  const { id, name, status, decidedBy, extractionPattern, type, isActive, sender, usageCount, lastUsedAt } = row
+  const { createdAt, updatedAt } = row
+  return {
+    id,
+    name,
+    status,
+    decidedBy,
+    extractionPattern,
+    type,
+    isActive,
+    sender,
+    usageCount,
+    lastUsedAt,
+    createdAt,
+    updatedAt,
+  }
 }
 
 // Approved beats ignored whatever the dates: an ignored format that wins holds back every later payment of the
@@ -59,11 +73,17 @@ const RANK: Record<Pattern['status'], number> = {
 
 /**
  * Which of two formats that became one keeps its status, template and examples: one in use beats one that is
- * ignored, and either beats one that needs review, whichever is newer; between two of a kind the later `updatedAt`
- * wins, and on a tie `holder`, the one that has the name already.
+ * ignored, and either beats one that needs review, whichever is newer; between two of a kind the user's decision beats
+ * Rose's (#282), then the later `updatedAt` wins, and on a tie `holder`, the one that has the name already.
  */
-export function winningFormat<T extends Pick<Pattern, 'status' | 'updatedAt'>>(holder: T, other: T): T {
+export function winningFormat<T extends Pick<Pattern, 'status' | 'updatedAt'> & Partial<Pick<Pattern, 'decidedBy'>>>(
+  holder: T,
+  other: T
+): T {
   if (RANK[holder.status] !== RANK[other.status]) return RANK[holder.status] > RANK[other.status] ? holder : other
+  // Of two of a kind, the user's decision beats Rose's (#282): a format Rose approved never replaces one the user taught.
+  const byUser = (format: T) => format.decidedBy === FORMAT_DECIDER.User
+  if (byUser(holder) !== byUser(other)) return byUser(holder) ? holder : other
   return other.updatedAt.getTime() > holder.updatedAt.getTime() ? other : holder
 }
 
@@ -168,6 +188,8 @@ export async function recomputeStaleGroupingPatterns(db: RecomputeCapableDb): Pr
     const merged: FormatState = {
       ...holder,
       status: winner.status,
+      // Who decided goes with the status (#282).
+      decidedBy: winner.decidedBy,
       extractionPattern: winner.extractionPattern,
       type: winner.type,
       isActive: winner.isActive,
@@ -195,6 +217,7 @@ export async function recomputeStaleGroupingPatterns(db: RecomputeCapableDb): Pr
           .update(patterns)
           .set({
             status: merged.status,
+            decidedBy: merged.decidedBy,
             extractionPattern: merged.extractionPattern,
             type: merged.type,
             isActive: merged.isActive,

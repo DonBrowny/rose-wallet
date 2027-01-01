@@ -56,4 +56,14 @@ export const LIMITS: Record<CountKey, number> = {
   draftsRight: 16,
   draftsNamesPlaced: 20,
   draftAmountWrong: 0,
+  // #281: Scan SMS drafts formats, and the review reads with them: 57 merchants right of 79, against 54 with the first
+  // reading alone (merchantRightOut). No amount that was right becomes wrong.
+  merchantRightAfterScan: 57,
+  amountLostAfterScan: 0,
+  // #282: of 8 drafted spend formats with three or more payments, 2 approve themselves once the user has added their
+  // messages as labelled; none of them reads the next message of its wording wrong.
+  formatsApproveThemselves: 2,
+  selfApprovedNextWrong: 0,
+  // #283: no drafted spend format would say that it can't read its own wording with other values.
+  falseStops: 0,
 }

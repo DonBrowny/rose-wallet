@@ -20,6 +20,8 @@ import { setMerchantCategorySetting } from '@/services/database/merchants-reposi
 import { setMessageFormatStatus } from '@/services/database/message-formats-repository'
 import { undoSaveExpense } from '@/services/database/save-expense'
 import { planScanReminders } from '@/services/reminders/plan-scan-reminders'
+import * as patternsRepository from '@/services/database/patterns-repository'
+import { countReviewedFormats } from '@/services/database/patterns-repository'
 import * as smsRepository from '@/services/database/sms-messages-repository'
 import * as ledgerRepository from '@/services/database/transactions-repository'
 import {
@@ -43,8 +45,11 @@ import { eq, inArray } from 'drizzle-orm'
 import { Platform } from 'react-native'
 import { checkSMSPermission, readSMS, type SMSMessage } from 'rose-sms-reader'
 import { findMoreSpends } from './more-spends'
+import { draftFormats } from './draft-formats'
+import { PatternDiscoveryService } from './pattern-discovery-service'
 import { fetchReviewQueue, fetchSkippedSpends } from './review-queue'
 import { scanMessages } from './scan-messages'
+import { settleFormats } from './self-approval'
 
 // From the phone's inbox to the ledger, on a real database. Only the native reader is replaced.
 jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
@@ -645,6 +650,9 @@ describe('messages an ignored format held back before #279', () => {
     arrive(upi('410.00', 'LEAF CAFE', '000000000002'), 2)
     arrive(transfer('5,000.00', '000000000003'), 1)
     await scan()
+    // Before #281 a scan drafted nothing, and a held-back message is drafted from never (toCandidates).
+    await local.db.delete(patternSmsGroup)
+    await local.db.delete(patterns).where(eq(patterns.status, 'needs-review'))
     await local.db.update(smsMessages).set({ matchStatus: 'format-ignored' })
     expect(await heldBack()).toBe(3)
   }
@@ -1201,7 +1209,7 @@ describe('the message of a payment Rose already has', () => {
   )
 
   it.each(['approved', 'needs-review', undefined] as const)(
-    'is linked whatever the user said about its format (%s), and belongs to that format',
+    'is linked whatever the user said about its format (%s), and belongs to that format, or to the one it drafts (#281)',
     async (status) => {
       await record()
       // The one in use from the start is of another bank.
@@ -1210,7 +1218,8 @@ describe('the message of a payment Rose already has', () => {
       arrive(upi('345.00', 'DEMO GROCER', REF), 2)
       expect(await scan()).toEqual({ added: [], waiting: [] })
       expect(await linked()).toHaveLength(1)
-      const own = status ? [{ patternId: formats.length + 1, smsId: 1 }] : []
+      // Without a format of its own, the scan drafts one from it (#281).
+      const own = [{ patternId: formats.length + 1, smsId: 1 }]
       expect(await local.db.select().from(patternSmsGroup)).toMatchObject(own)
       expect(await local.db.select().from(patternSmsGroup)).toHaveLength(own.length)
     }
@@ -1513,5 +1522,321 @@ describe('the message of a payment Rose already has', () => {
     await importStatement(local.db, statement, options)
     expect(await scan()).toEqual({ added: [], waiting: [] })
     expect(await linked()).toHaveLength(1)
+  })
+})
+
+describe('message formats drafted by Scan SMS (#281)', () => {
+  // Synthetic: a UPI debit, and money in, each in a wording no format has yet.
+  const credit = (amount: string, from: string) =>
+    `Rs.${amount} credited to HDFC Bank A/c XX0000 on 18-08-26 by ${from}. Avl Bal Rs.9,000.00 -HDFC Bank`
+  const formats = () => local.db.select().from(patterns).orderBy(patterns.id)
+  const linksOf = async () =>
+    (await local.db.select().from(patternSmsGroup)).map(({ patternId, smsId }) => [patternId, smsId])
+
+  beforeEach(async () => {
+    // An empty database: no format at all.
+    await local.db.delete(patterns)
+  })
+
+  it('stores the formats of the messages it read, each to review, and adds nothing because of them', async () => {
+    await knowSwiggy()
+    arrive(upi('263.00', 'SWIGGY', '600000000001'), 9)
+    arrive(upi('480.00', 'DEMO GROCER', '600000000002'), 6)
+    arrive(credit('5,000.00', 'DEMO EMPLOYER'), 3)
+
+    expect(await scan()).toEqual({ added: [], waiting: [480, 263] })
+
+    const stored = await formats()
+    expect(stored.map(({ status, type }) => [status, type])).toEqual([
+      ['needs-review', 'debit'],
+      ['needs-review', 'credit'],
+    ])
+    expect(stored[0].extractionPattern).toContain('To <MERCHANT>')
+    // Getting started: a drafted format is not a reviewed one.
+    expect(await countReviewedFormats()).toBe(0)
+    // Every message has its format, once.
+    expect((await linksOf()).sort()).toEqual([
+      [stored[0].id, 1],
+      [stored[0].id, 2],
+      [stored[1].id, 3],
+    ])
+    // The cards of this scan are read with the new format.
+    expect((await fetchReviewQueue()).map(({ patternId, merchantRaw }) => [patternId, merchantRaw])).toEqual([
+      [stored[0].id, 'DEMO GROCER'],
+      [stored[0].id, 'SWIGGY'],
+    ])
+  })
+
+  it('shows no money in as a spend after it', async () => {
+    arrive(credit('5,000.00', 'DEMO EMPLOYER'), 6)
+    arrive(credit('750.00', 'DEMO FRIEND'), 3)
+
+    expect(await scan()).toEqual({ added: [], waiting: [] })
+    expect((await formats()).map(({ type }) => type)).toEqual(['credit'])
+  })
+
+  it('has the Message formats screen show when it drafted: the time of its read', async () => {
+    arrive(upi('263.00', 'SWIGGY', '600000000001'), 3)
+    await scan()
+    expect(storage.getNumber(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)).toBe(NOW)
+    expect(storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)).toBe(NOW)
+  })
+
+  it('goes on when drafting fails: what it adds and its result stay, and the next scan drafts', async () => {
+    await addFormat(UPI_FORMAT)
+    await knowSwiggy()
+    arrive(upi('263.00', 'SWIGGY', '600000000001'), 9)
+    arrive(iciciUpi('480.00', '18-Aug-26', 'DEMO GROCER', '600000000002'), 6)
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const drafting = jest
+      .spyOn(patternsRepository, 'insertNewPatterns')
+      .mockRejectedValueOnce(new TypeError('Rs.480.00 debited; DEMO GROCER credited'))
+
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: true })
+    expect(await outcome()).toEqual({ added: [[263, 'Food']], waiting: [480] })
+    expect(await formats()).toHaveLength(1)
+    expect(storage.getNumber(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)).toBeUndefined()
+    // The log names the kind of error, and no message text.
+    expect(warn).toHaveBeenCalledWith('Drafting message formats failed:', 'TypeError')
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('GROCER')
+
+    drafting.mockRestore()
+    at(NOW + DAY)
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: false })
+    expect(await formats()).toHaveLength(2)
+    expect(storage.getNumber(MMKV_KEYS.PATTERNS.LAST_SCANNED_AT)).toBe(NOW + DAY)
+  })
+
+  it('drafts from messages added or waiting from before, and from none the user skipped', async () => {
+    // Before this update, a scan drafted nothing.
+    const drafting = jest.spyOn(patternsRepository, 'insertNewPatterns').mockRejectedValue(new Error('before'))
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    arrive(upi('263.00', 'SWIGGY', '600000000001'), 9)
+    arrive(upi('480.00', 'DEMO GROCER', '600000000002'), 6)
+    arrive(upi('99.00', 'DEMO BOOKS', '600000000003'), 3)
+    await scan()
+    const [books, grocer, swiggy] = await fetchReviewQueue()
+    await saveExpenseAnswered({
+      smsId: swiggy.smsId,
+      smsDate: swiggy.date,
+      smsSender: swiggy.sender,
+      smsBody: swiggy.body,
+      merchantName: 'Swiggy',
+      categoryName: 'Food',
+      isCategoryPicked: true,
+      amount: 263,
+    })
+    await smsRepository.updateSmsMatchStatusByIds([books.smsId], 'skipped')
+
+    drafting.mockRestore()
+    at(NOW + DAY)
+    await scan()
+
+    const [format] = await formats()
+    expect(format.status).toBe('needs-review')
+    expect((await linksOf()).sort()).toEqual(
+      [
+        [format.id, grocer.smsId],
+        [format.id, swiggy.smsId],
+      ].sort()
+    )
+  })
+
+  it('and a scan on Message formats at the same moment leave one link for each message', async () => {
+    arrive(upi('263.00', 'SWIGGY', '600000000001'), 9)
+    arrive(upi('480.00', 'DEMO GROCER', '600000000002'), 6)
+    // The other scan's messages are stored already: each drafting links what has no format.
+    await smsRepository.storeSms(
+      [{ sender: 'AD-HDFCBK-S', body: upi('99.00', 'DEMO BOOKS', '600000000003'), date: NOW - 2 * MINUTE }],
+      'unmatched'
+    )
+
+    await Promise.all([scanMessages(), PatternDiscoveryService.scan(), draftFormats()])
+
+    const links = await linksOf()
+    expect(links).toHaveLength(3)
+    expect(new Set(links.map(([, smsId]) => smsId)).size).toBe(3)
+    expect(await formats()).toHaveLength(1)
+  })
+
+  it('that was cut short between a format and its links is finished by the next one', async () => {
+    arrive(upi('263.00', 'SWIGGY', '600000000001'), 9)
+    arrive(upi('480.00', 'DEMO GROCER', '600000000002'), 6)
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const real = patternsRepository.insertPatternSmsLinks
+    // The first call links the messages that have a format (none), the second the new format's.
+    const links = jest
+      .spyOn(patternsRepository, 'insertPatternSmsLinks')
+      .mockImplementationOnce(real)
+      .mockRejectedValueOnce(new Error('killed'))
+    await scan()
+    expect(await formats()).toHaveLength(1)
+    expect(await linksOf()).toEqual([])
+
+    links.mockRestore()
+    at(NOW + DAY)
+    await scan()
+
+    const [format] = await formats()
+    expect(await formats()).toHaveLength(1)
+    expect((await linksOf()).sort()).toEqual([
+      [format.id, 1],
+      [format.id, 2],
+    ])
+  })
+})
+
+describe('a format that approves itself after three Adds (#282)', () => {
+  // A UPI debit whose format was drafted, and never taught.
+  let formatId: number
+  const formatOf = async () => {
+    const [row] = await local.db.select().from(patterns).where(eq(patterns.id, formatId))
+    return [row.status, row.decidedBy]
+  }
+
+  /** Adds the waiting spend of this amount as the review does: as Rose read it, and looks at its format again. */
+  async function addInReview(amount: number, { merchantName, categoryName = 'Food' } = {} as AddAs) {
+    const spend = (await fetchReviewQueue()).find((queued) => queued.amount === amount)!
+    const saved = await saveExpenseAnswered({
+      smsId: spend.smsId,
+      smsDate: spend.date,
+      smsSender: spend.sender,
+      smsBody: spend.body,
+      merchantName: merchantName ?? spend.merchantRaw,
+      categoryName,
+      isCategoryPicked: true,
+      patternId: spend.patternId,
+      amount: spend.amount,
+    })
+    await settleFormats([spend.patternId!])
+    return saved
+  }
+  interface AddAs {
+    merchantName?: string
+    categoryName?: string
+  }
+
+  beforeEach(async () => {
+    await addFormat(UPI_FORMAT, 'needs-review')
+    formatId = (await local.db.select().from(patterns)).at(-1)!.id
+    arrive(upi('120.00', 'DEMO GROCER', '600000000001'), 40)
+    arrive(upi('310.00', 'DEMO GROCER', '600000000002'), 30)
+    arrive(upi('95.00', 'DEMO GROCER', '600000000003'), 20)
+    await scan()
+  })
+
+  it('is approved by the third Add, and the next scan adds the fourth by itself', async () => {
+    await addInReview(120)
+    await addInReview(310)
+    expect(await formatOf()).toEqual(['needs-review', null])
+    await addInReview(95)
+    expect(await formatOf()).toEqual(['approved', 'rose'])
+    // A format Rose approved counts for getting started.
+    expect(await countReviewedFormats()).toBe(2)
+
+    arrive(upi('64.00', 'DEMO GROCER', '600000000004'), 5)
+    at(NOW + MINUTE)
+    expect(await scan()).toEqual({ added: [[64, 'Food']], waiting: [] })
+  })
+
+  it('brings the offer of more at once, and Undo of the third Add takes the approval and the offer back', async () => {
+    arrive(upi('64.00', 'DEMO GROCER', '600000000004'), 10)
+    arrive(upi('72.00', 'DEMO GROCER', '600000000005'), 8)
+    await scan()
+    await addInReview(120)
+    await addInReview(310)
+    const third = await addInReview(95)
+    const merchantId = third.merchantId!
+    const [more] = await findMoreSpends(await fetchReviewQueue(), [{ merchantId, amount: 95 }])
+    expect(more?.spends.map(({ sms }) => sms.amount).sort()).toEqual([64, 72])
+
+    await undoSaveExpense(third)
+    await settleFormats([formatId])
+    expect(await formatOf()).toEqual(['needs-review', null])
+    expect(await findMoreSpends(await fetchReviewQueue(), [{ merchantId, amount: 95 }])).toEqual([null])
+  })
+
+  it('counts Adds from before the update: the first scan after it adds by itself', async () => {
+    // Added before this update: nothing looked at the format then.
+    for (const amount of [120, 310, 95]) {
+      const spend = (await fetchReviewQueue()).find((queued) => queued.amount === amount)!
+      await saveExpenseAnswered({
+        smsId: spend.smsId,
+        smsDate: spend.date,
+        smsSender: spend.sender,
+        smsBody: spend.body,
+        merchantName: spend.merchantRaw,
+        categoryName: 'Food',
+        isCategoryPicked: true,
+        patternId: spend.patternId,
+        amount,
+      })
+    }
+    expect(await formatOf()).toEqual(['needs-review', null])
+
+    arrive(upi('64.00', 'DEMO GROCER', '600000000004'), 5)
+    at(NOW + MINUTE)
+    expect(await scan()).toEqual({ added: [[64, 'Food']], waiting: [] })
+    expect(await formatOf()).toEqual(['approved', 'rose'])
+  })
+
+  it('stays to review when the user corrected the merchant of one of the three', async () => {
+    await addInReview(120)
+    await addInReview(310, { merchantName: 'Grocer on 5th' })
+    await addInReview(95)
+    expect(await formatOf()).toEqual(['needs-review', null])
+  })
+
+  describe('once approved, a spend still waits as with a taught format', () => {
+    beforeEach(async () => {
+      for (const amount of [120, 310, 95]) await addInReview(amount)
+      expect(await formatOf()).toEqual(['approved', 'rose'])
+      at(NOW + MINUTE)
+    })
+
+    it('with Always ask', async () => {
+      const [{ id }] = await local.db.select().from(merchants).where(eq(merchants.name, 'DEMO GROCER'))
+      await setMerchantCategorySetting(local.db, id, 'always-ask')
+      arrive(upi('64.00', 'DEMO GROCER', '600000000004'), 5)
+      expect(await scan()).toEqual({ added: [], waiting: [64] })
+    })
+
+    it('with a possible duplicate', async () => {
+      await past(null, [[64, FOOD]], { occurredAt: new Date(NOW - 10 * MINUTE) })
+      arrive(upi('64.00', 'DEMO GROCER', '600000000004'), 5)
+      expect(await scan()).toEqual({ added: [], waiting: [64] })
+    })
+
+    it('with a reversed payment', async () => {
+      arrive(`${upi('64.00', 'DEMO GROCER', '600000000004')} has been reversed`, 5)
+      expect((await scan()).added).toEqual([])
+    })
+
+    it('with an unknown merchant', async () => {
+      arrive(upi('64.00', 'NEW SHOP', '600000000004'), 5)
+      expect(await scan()).toEqual({ added: [], waiting: [64] })
+    })
+  })
+
+  it('is Rose’s again after Undo of Ask me again', async () => {
+    for (const amount of [120, 310, 95]) await addInReview(amount)
+    const before = await setMessageFormatStatus(formatId, 'needs-review')
+    expect(await formatOf()).toEqual(['needs-review', 'user'])
+
+    await setMessageFormatStatus(formatId, 'approved', before)
+    expect(await formatOf()).toEqual(['approved', 'rose'])
+  })
+
+  it('after Ask me again, stays to review whatever is added', async () => {
+    for (const amount of [120, 310]) await addInReview(amount)
+    await setMessageFormatStatus(formatId, 'needs-review')
+    await addInReview(95)
+    arrive(upi('64.00', 'DEMO GROCER', '600000000004'), 5)
+    arrive(upi('72.00', 'DEMO GROCER', '600000000005'), 4)
+    arrive(upi('81.00', 'DEMO GROCER', '600000000006'), 3)
+    await scan()
+    for (const amount of [64, 72, 81]) await addInReview(amount)
+
+    expect(await formatOf()).toEqual(['needs-review', 'user'])
   })
 })

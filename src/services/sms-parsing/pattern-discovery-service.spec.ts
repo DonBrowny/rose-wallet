@@ -15,6 +15,7 @@ import { setPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { toMatchCandidates, triageSms, type TriagePattern } from '@/utils/pattern/triage-sms'
 import type { SMSMessage } from 'rose-sms-reader'
+import { DRAFT_RULES } from './draft-formats'
 import { PatternDiscoveryService } from './pattern-discovery-service'
 import { SmsSyncService, type CandidateSms } from './sms-sync-service'
 
@@ -224,6 +225,25 @@ describe('PatternDiscoveryService', () => {
       jest
         .mocked(getDraftsWithoutMerchantPlace)
         .mockResolvedValue([{ id: 7, name: 'draft-7', type: 'debit', extractionPattern: OLD, links: 3 }])
+      await PatternDiscoveryService.scan()
+      expect(getSmsOfPattern).toHaveBeenCalledTimes(2)
+    })
+
+    it('is tried again once after a change to the drafting rules, and the map keeps only drafts without a place', async () => {
+      jest.mocked(getSmsOfPattern).mockResolvedValue(stored([towards('250.00', 'DEMO CAFE')]))
+      // Tried under older rules (#318 stored the map without them), with a draft that has gone since.
+      storage.set(MMKV_KEYS.PATTERNS.REDRAFT_TRIED, JSON.stringify({ 'draft-7': 2, 'draft-gone': 4 }))
+      await PatternDiscoveryService.scan()
+      expect(getSmsOfPattern).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(storage.getString(MMKV_KEYS.PATTERNS.REDRAFT_TRIED)!)).toEqual({
+        rules: DRAFT_RULES,
+        tried: { 'draft-7': 2 },
+      })
+
+      await PatternDiscoveryService.scan()
+      expect(getSmsOfPattern).toHaveBeenCalledTimes(1)
+
+      storage.set(MMKV_KEYS.PATTERNS.REDRAFT_TRIED, JSON.stringify({ rules: DRAFT_RULES - 1, tried: { 'draft-7': 2 } }))
       await PatternDiscoveryService.scan()
       expect(getSmsOfPattern).toHaveBeenCalledTimes(2)
     })

@@ -306,6 +306,35 @@ describe('recomputeStaleGroupingPatterns', () => {
     warnSpy.mockRestore()
   })
 
+  it.each([
+    ['Rose', 'rose'],
+    ['the user', 'user'],
+  ] as const)('keeps who decided about the format that wins, when %s approved it (#282)', async (_, decidedBy) => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    await insertPattern({
+      name: 'legacy-draft',
+      groupingPattern: '<CUR> <AMT> legacy draft',
+      status: PATTERN_STATUS.NeedsReview,
+      updatedAt: new Date('2026-02-01T00:00:00Z'),
+    })
+    await insertPattern({
+      name: 'legacy-approved',
+      groupingPattern: '<CUR><AMT>00.00 legacy approved',
+      status: PATTERN_STATUS.Approved,
+      decidedBy,
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    })
+    sampleStore['legacy-draft'] = [makeSample({ body: CURRENT_BODIES[0] })]
+    sampleStore['legacy-approved'] = [makeSample({ body: CURRENT_BODIES[1] })]
+
+    await recomputeStaleGroupingPatterns(db)
+
+    const rows = await allRows()
+    expect(rows.map(({ status, decidedBy: decider }) => [status, decider])).toEqual([
+      [PATTERN_STATUS.Approved, decidedBy],
+    ])
+  })
+
   it('deletes a stale needs-review row without samples, and its patternSmsGroup links', async () => {
     const row = await insertPattern({ name: 'orphan-needs-review', status: PATTERN_STATUS.NeedsReview })
     const sms = await insertSms()
@@ -990,6 +1019,7 @@ describe('recomputeStaleGroupingPatterns', () => {
   describe('winningFormat', () => {
     const at = (iso: string) => new Date(iso)
     type Format = Pick<Pattern, 'status' | 'updatedAt'>
+    type Decided = Pick<Pattern, 'status' | 'updatedAt' | 'decidedBy'>
     it('takes a decision over a draft, whichever is newer', () => {
       const decided: Format = { status: PATTERN_STATUS.Approved, updatedAt: at('2026-10-01') }
       const newerDraft: Format = { status: PATTERN_STATUS.NeedsReview, updatedAt: at('2026-12-01') }
@@ -1004,6 +1034,13 @@ describe('recomputeStaleGroupingPatterns', () => {
       expect(winningFormat(approved, ignored)).toBe(approved)
       expect(winningFormat(ignored, approved)).toBe(approved)
       expect(winningFormat(draft, ignored)).toBe(ignored)
+    })
+
+    it('takes the user’s decision over Rose’s between two of a kind, whichever is newer (#282)', () => {
+      const taught: Decided = { status: PATTERN_STATUS.Approved, decidedBy: 'user', updatedAt: at('2026-10-01') }
+      const rosesNewer: Decided = { status: PATTERN_STATUS.Approved, decidedBy: 'rose', updatedAt: at('2026-12-01') }
+      expect(winningFormat(taught, rosesNewer)).toBe(taught)
+      expect(winningFormat(rosesNewer, taught)).toBe(taught)
     })
 
     it('takes the later of two of a kind, and the holder on a tie', () => {

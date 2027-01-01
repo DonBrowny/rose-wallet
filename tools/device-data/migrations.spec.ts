@@ -134,6 +134,23 @@ describe('applyMigrations', () => {
     expect(db.prepare('SELECT count(*) AS count FROM scan_links').get()).toEqual({ count: 0 })
   })
 
+  it('says who decided about each stored format (0014): the user, for one approved or ignored (#282)', async () => {
+    const db = new DatabaseSync(':memory:')
+    applyMigrations(db, migrationsUpTo(readMigrations(), '0013'))
+    db.exec(`
+      INSERT INTO patterns (id, name, grouping_pattern, extraction_pattern, status, created_at, updated_at) VALUES
+        (1, 'a', 'a', 'a', 'needs-review', 1, 1), (2, 'b', 'b', 'b', 'approved', 1, 1), (3, 'c', 'c', 'c', 'rejected', 1, 1);
+    `)
+
+    await runAppMigrator(db)
+
+    expect(db.prepare('SELECT id, status, decided_by, updated_at FROM patterns ORDER BY id').all()).toEqual([
+      { id: 1, status: 'needs-review', decided_by: null, updated_at: 1 },
+      { id: 2, status: 'approved', decided_by: 'user', updated_at: 1 },
+      { id: 3, status: 'rejected', decided_by: 'user', updated_at: 1 },
+    ])
+  })
+
   it('adds the receipts to a database that has screenshots (0013), and leaves its rows as they are', async () => {
     const db = new DatabaseSync(':memory:')
     applyMigrations(db, migrationsUpTo(readMigrations(), '0012'))

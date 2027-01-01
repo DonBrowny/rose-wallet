@@ -3,6 +3,7 @@ import type { Check } from '../check-runner'
 import { categoryLooks } from './category-looks'
 import { csvExport } from './csv-export'
 import { exportsRemoved } from './exports-removed'
+import { formatDeciders } from './format-deciders'
 import { formatDirections } from './format-directions'
 import { knownPaymentUndone } from './known-payment'
 import { manageCategories } from './manage-categories'
@@ -47,6 +48,7 @@ export const CHECKS: readonly Check[] = [
   remindersEveryDay,
   reminderShown,
   formatDirections,
+  formatDeciders,
   oldDraftsCheck,
 ]
 

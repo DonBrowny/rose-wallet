@@ -15,6 +15,7 @@ import m0010 from './0010_wandering_deathstrike.sql'
 import m0011 from './0011_glorious_zaran.sql'
 import m0012 from './0012_gigantic_blue_blade.sql'
 import m0013 from './0013_giant_clea.sql'
+import m0014 from './0014_gorgeous_abomination.sql'
 
 export default {
   journal,
@@ -33,5 +34,6 @@ export default {
     m0011,
     m0012,
     m0013,
+    m0014,
   },
 }

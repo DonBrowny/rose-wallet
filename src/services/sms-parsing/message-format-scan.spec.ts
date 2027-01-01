@@ -13,12 +13,14 @@ import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from 
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { getPatternSamplesByName, setPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
+import { extractWithTemplate } from '@/utils/pattern/extract-with-template'
 import { eq } from 'drizzle-orm'
 import { storage } from '@/utils/mmkv/storage'
 import type { SMSMessage } from 'rose-sms-reader'
 import { PatternApprovalService } from './pattern-approval-service'
 import { PatternDiscoveryService } from './pattern-discovery-service'
 import { spendsIn } from './review-queue'
+import { getReviewSamples } from './review-samples'
 import { SMSService } from './sms-service'
 import { SmsSyncService } from './sms-sync-service'
 
@@ -537,5 +539,97 @@ describe('a draft without a place for the merchant (#277)', () => {
 
     expect((await rows())[0].extractionPattern).toBe(old)
     expect(getPatternSamplesByName(draft.name)).toEqual(samples)
+  })
+})
+
+describe('a format in use that stopped reading its newest messages (#283)', () => {
+  // The bank's new words: the layout of `upi` with a word more.
+  const newWords = (amount: string, merchant: string) =>
+    upi(amount, merchant).replace('debited from', 'debited today from')
+  let id: number
+  let name: string
+
+  beforeEach(async () => {
+    arrive(upi('250.00', 'swiggy@icici'), 9)
+    arrive(upi('1,500.00', 'zomato@hdfc'), 8)
+    arrive(upi('99.00', 'chai@upi'), 7)
+    await scan()
+    ;[{ id }] = await fetchMessageFormats()
+    name = (await fetchMessageFormat(id))!.name
+    await PatternApprovalService.approve(name, getPatternSamplesByName(name))
+    jest.setSystemTime(NOW + DAY)
+  })
+
+  const stopped = async () => (await fetchMessageFormat(id))!.stoppedReading
+
+  it('says nothing after one or two of the new words, and says it after three', async () => {
+    arrive(newWords('75.00', 'tea@upi'), 3)
+    arrive(newWords('120.00', 'books@upi'), 2)
+    await scan()
+    expect(await stopped()).toBe(false)
+
+    arrive(newWords('64.00', 'grocer@upi'), 1)
+    await scan()
+    expect(await stopped()).toBe(true)
+    // The list says it too, and the status stays "In use".
+    expect(await fetchMessageFormats()).toEqual([
+      expect.objectContaining({ id, status: PATTERN_STATUS.Approved, stoppedReading: true }),
+    ])
+  })
+
+  it('Redo shows the three newest messages with what Rose reads tagged, and Approve reads all three', async () => {
+    arrive(newWords('75.00', 'tea@upi'), 3)
+    arrive(newWords('120.00', 'books@upi'), 2)
+    arrive(newWords('64.00', 'grocer@upi'), 1)
+    await scan()
+
+    const samples = await getReviewSamples(id, name)
+    expect(samples.map(({ body, amount }) => [body, amount])).toEqual([
+      [newWords('64.00', 'grocer@upi'), 64],
+      [newWords('120.00', 'books@upi'), 120],
+      [newWords('75.00', 'tea@upi'), 75],
+    ])
+
+    await PatternApprovalService.approve(
+      name,
+      samples.map((sample) => ({ ...sample, merchantRaw: sample.body.match(/VPA (\S+)/)![1] }))
+    )
+    const [row] = await local.db.select().from(patterns).where(eq(patterns.id, id))
+    for (const [amount, merchant] of [
+      ['75.00', 'tea@upi'],
+      ['120.00', 'books@upi'],
+      ['64.00', 'grocer@upi'],
+    ])
+      expect(extractWithTemplate(row.extractionPattern, newWords(amount, merchant))).toEqual(
+        expect.objectContaining({ amount: Number(amount), merchantRaw: merchant })
+      )
+    // It still refuses a message that says more than those.
+    const more = newWords('80.00', 'more@upi').replace('debited today from', 'debited today again from')
+    expect(extractWithTemplate(row.extractionPattern, more)).toBeNull()
+    expect(await stopped()).toBe(false)
+    // The messages that waited are read with it.
+    const spends = spendsIn(await review()).filter(({ patternId }) => patternId === id)
+    expect(spends.map(({ amount }) => amount).sort((a, b) => a - b)).toEqual([64, 75, 120])
+  })
+
+  it.each([PATTERN_STATUS.Rejected, PATTERN_STATUS.NeedsReview])(
+    'says nothing of a format that is %s',
+    async (status) => {
+      arrive(newWords('75.00', 'tea@upi'), 3)
+      arrive(newWords('120.00', 'books@upi'), 2)
+      arrive(newWords('64.00', 'grocer@upi'), 1)
+      await scan()
+      await setMessageFormatStatus(id, status)
+
+      expect(await stopped()).toBe(false)
+    }
+  )
+
+  it('shows its kept examples when it reads its newest messages', async () => {
+    const kept = getPatternSamplesByName(name)
+    arrive(upi('42.00', 'new@upi'), 1)
+    await scan()
+
+    expect(await getReviewSamples(id, name)).toEqual(kept)
   })
 })

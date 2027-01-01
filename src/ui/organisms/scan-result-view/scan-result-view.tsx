@@ -3,6 +3,7 @@ import { TextButton } from '@/ui/atoms/text-button/text-button'
 import { Text } from '@/ui/atoms/text/text'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-bar'
+import { FormatsBanner } from '@/ui/molecules/formats-banner/formats-banner'
 import { InfoNote } from '@/ui/molecules/info-note/info-note'
 import { ScanAddedRow, toScanAddedSpend } from '@/ui/molecules/scan-added-row/scan-added-row'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
@@ -33,6 +34,11 @@ export interface ScanResultViewProps {
    * and what its link does. Left out, there is no line.
    */
   remindersOffer?: { ago: string; onTurnOn: () => void }
+  /**
+   * Formats in use that no longer read their newest messages, and formats to review (#283). The banner that leads to
+   * Message formats shows under the total only when some are to teach again: the end of the review has it in any case.
+   */
+  formats?: { toReview: number; toTeach: number; onOpen: () => void }
   now: Date
   onOpenExpense: (id: number) => void
   onMoveToReview: (id: number) => void
@@ -75,6 +81,7 @@ export function ScanResultView({
   receiptCounts,
   waiting,
   remindersOffer,
+  formats,
   now,
   onOpenExpense,
   onMoveToReview,
@@ -153,6 +160,15 @@ export function ScanResultView({
                 onPress={undoable === 1 && allReceipts === 0 ? onUndo : () => setAsked('all')}
               />
             </View>
+            {formats && formats.toTeach > 0 ? (
+              <FormatsBanner
+                testID='scan-result-formats'
+                toReview={formats.toReview}
+                toTeach={formats.toTeach}
+                onPress={formats.onOpen}
+                style={styles.offer}
+              />
+            ) : null}
             {remindersOffer ? (
               <InfoNote
                 testID='scan-result-reminders'

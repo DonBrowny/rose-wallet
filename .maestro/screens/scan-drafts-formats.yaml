@@ -1,0 +1,43 @@
+# Screen test of Scan SMS drafting message formats (#281), with messages that arrive through Android on the `empty`
+# seed: a Scan SMS from Home, and Message formats lists the formats of its messages, each to review, with the time of
+# the scan and no "Scan your messages", without a scan of its own. The scan added nothing because of them.
+#
+#   pnpm test:screens scan-drafts-formats
+#
+# seed: empty changes-data
+# sms: two-formats
+appId: com.rosewallet.app
+name: Scan SMS drafts message formats
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+# A new format needs review: the scan adds nothing because of it, and the spends wait.
+- assertNotVisible:
+    id: 'scan-result'
+- assertVisible:
+    id: 'review-card'
+- back
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 15000
+- openLink: 'rosewallet:///patterns'
+- extendedWaitUntil:
+    visible:
+      id: 'formats-summary'
+    timeout: 15000
+- assertVisible: 'Last scanned .*'
+- assertNotVisible: 'Scan your messages'
+- assertNotVisible:
+    id: 'formats-not-scanned'
+- runFlow:
+    file: _find-format.yaml
+    env:
+      TEXT: 'Rose Test Bank'
+- runFlow:
+    file: _find-format.yaml
+    env:
+      TEXT: 'Rose Test Card'

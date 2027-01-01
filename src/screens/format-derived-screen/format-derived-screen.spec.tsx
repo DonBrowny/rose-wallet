@@ -1,4 +1,4 @@
-import { CREDIT, DERIVED } from '@/gallery/sample-formats'
+import { CREDIT, DERIVED, ROSE_APPROVED } from '@/gallery/sample-formats'
 import { fetchMessageFormat, setMessageFormatStatus } from '@/services/database/message-formats-repository'
 import { settle } from '@/test-utils/settle'
 import { ToastHost } from '@/ui/molecules/toast/toast-host'
@@ -23,7 +23,7 @@ jest.mock('@/utils/mmkv/pattern-samples')
 
 const IGNORED = { ...CREDIT, id: 2, name: 'credit', latest: [] }
 
-const REVIEWED_AT = new Date(2026, 7, 1)
+const REVIEWED_AT = { at: new Date(2026, 7, 1), decidedBy: 'user' as const }
 
 let queryClient: QueryClient
 
@@ -94,6 +94,23 @@ describe('FormatDerivedScreen', () => {
 
     await press('Undo')
     expect(setMessageFormatStatus).toHaveBeenLastCalledWith(2, 'rejected', REVIEWED_AT)
+  })
+
+  it('asks again about a format Rose approved by itself, and Undo makes it Rose’s again (#282)', async () => {
+    const ROSES = { at: new Date(2026, 7, 2), decidedBy: 'rose' as const }
+    jest.mocked(fetchMessageFormat).mockResolvedValue(ROSE_APPROVED)
+    jest.mocked(setMessageFormatStatus).mockResolvedValue(ROSES)
+    await renderScreen()
+    expect(screen.queryByRole('button', { name: 'Stop using' })).toBeNull()
+    await press('Ask me again')
+
+    // As the user's decision: it never approves itself again.
+    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(2, 'needs-review', undefined)
+    expect(mockRouter.back).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText('Format is back in Needs review')).toBeTruthy()
+
+    await press('Undo')
+    expect(setMessageFormatStatus).toHaveBeenLastCalledWith(2, 'approved', ROSES)
   })
 
   it('refreshes the lists, the messages to review and getting started after a change', async () => {

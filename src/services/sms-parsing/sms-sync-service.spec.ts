@@ -63,6 +63,7 @@ function makePattern(overrides: Partial<Pattern>): Pattern {
     normalizerVersion: 1,
     type: 'debit',
     status: 'approved',
+    decidedBy: 'user',
     isActive: true,
     usageCount: 0,
     lastUsedAt: null,

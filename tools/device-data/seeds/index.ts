@@ -11,6 +11,7 @@ import { lateScan } from './late-scan'
 import { legacyCategories } from './legacy-categories'
 import { manyCategories } from './many-categories'
 import { merchantBesideDate } from './merchant-beside-date'
+import { neverScanned } from './never-scanned'
 import { oldDrafts } from './old-drafts'
 import { merchants } from './merchants'
 import { messageFormats } from './message-formats'
@@ -27,6 +28,7 @@ import { sixMonths } from './six-months'
 import { smsOff } from './sms-off'
 import { standard } from './standard'
 import { statements } from './statements'
+import { stoppedFormat } from './stopped-format'
 import { sureSpends } from './sure-spends'
 
 export const SEEDS: readonly Seed[] = [
@@ -49,8 +51,10 @@ export const SEEDS: readonly Seed[] = [
   sureSpends,
   recentCategory,
   merchantBesideDate,
-  oldDrafts,
   alikeFormats,
+  oldDrafts,
+  stoppedFormat,
+  neverScanned,
   ignoredFormat,
   merchants,
   review,

@@ -2,7 +2,19 @@ import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import * as stories from './format-derived-view.stories'
 
-const { InUse, Ignored, CannotRead, NoMessages, CannotOpen, Narrow, NoKind, Loading, Failed } = composeStories(stories)
+const {
+  InUse,
+  Ignored,
+  CannotRead,
+  NoMessages,
+  CannotOpen,
+  Narrow,
+  NoKind,
+  Loading,
+  Failed,
+  RoseApproved,
+  StoppedReading,
+} = composeStories(stories)
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
 
@@ -120,5 +132,40 @@ describe('FormatDerivedView', () => {
     expect(screen.queryByText('Done')).toBeNull()
     await press('Try again')
     expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('says how a format Rose approved by itself came into use, with Ask me again in place of Stop using (#282)', async () => {
+    const onAskAgain = jest.fn()
+    const onStopUsing = jest.fn()
+    await render(
+      <RoseApproved
+        onAskAgain={onAskAgain}
+        onStopUsing={onStopUsing}
+      />
+    )
+
+    expect(screen.getByText('In use')).toBeTruthy()
+    expect(screen.getByText('Rose uses this format because you added 3 expenses that it had read right.')).toBeTruthy()
+    expect(screen.queryByText(/you tagged/)).toBeNull()
+    expect(screen.queryByText('Format derived from your examples')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Stop using' })).toBeNull()
+    await press('Redo')
+    await press('Ask me again')
+    expect(onAskAgain).toHaveBeenCalledTimes(1)
+    expect(onStopUsing).not.toHaveBeenCalled()
+  })
+
+  it('says when it can’t read its newest messages, and names Redo (#283)', async () => {
+    const onRedo = jest.fn()
+    await render(<StoppedReading onRedo={onRedo} />)
+
+    expect(screen.getByText('In use')).toBeTruthy()
+    expect(
+      screen.getByText('Rose can’t read the newest 3 messages in this format. Tap Redo to teach it the new words.')
+    ).toBeTruthy()
+    expect(screen.queryByText(/you tagged/)).toBeNull()
+    await press('Redo')
+    expect(onRedo).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Stop using' })).toBeTruthy()
   })
 })

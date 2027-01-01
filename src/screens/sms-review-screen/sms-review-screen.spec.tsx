@@ -1884,6 +1884,31 @@ describe('more spends of a merchant Rose has become sure about', () => {
     expect((await ledger()).transactions).toHaveLength(4 + 1)
   })
 
+  describe('of a format nobody taught (#282)', () => {
+    beforeEach(async () => {
+      await local.db.update(patterns).set({ status: PATTERN_STATUS.NeedsReview, decidedBy: null })
+    })
+    const formatOf = async () =>
+      (await local.db.select().from(patterns)).map(({ status, decidedBy }) => [status, decidedBy])
+
+    it('are offered after the third Add that Rose read right, and Undo of it takes the offer and the approval back', async () => {
+      await renderScreen()
+      await addFood(5)
+      await addFood(4)
+      expect(title()).toBeUndefined()
+      expect(await formatOf()).toEqual([[PATTERN_STATUS.NeedsReview, null]])
+
+      await addFood(3)
+      expect(title()).toBe('2 more from Sunrise Dairy')
+      expect(await formatOf()).toEqual([[PATTERN_STATUS.Approved, 'rose']])
+
+      await press('Undo')
+      await settle()
+      expect(title()).toBeUndefined()
+      expect(await formatOf()).toEqual([[PATTERN_STATUS.NeedsReview, null]])
+    })
+  })
+
   describe('in the list', () => {
     beforeEach(async () => {
       await local.db.insert(merchantLinks).values({ merchantId: 1, categoryId: 1 })

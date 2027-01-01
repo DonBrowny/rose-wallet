@@ -1,4 +1,4 @@
-import { CREDIT, DERIVED, LONG, NO_KIND, NOW } from '@/gallery/sample-formats'
+import { CREDIT, DERIVED, LONG, NO_KIND, NOW, ROSE_APPROVED, STOPPED } from '@/gallery/sample-formats'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { View } from 'react-native'
 import { FormatDerivedView } from './format-derived-view'
@@ -17,6 +17,7 @@ const meta = {
     onRedo: noop,
     onStopUsing: noop,
     onBringBack: noop,
+    onAskAgain: noop,
   },
   parameters: { controls: { include: ['examples'] } },
   // A fixed size: the room Storybook leaves can change between two screenshots.
@@ -72,6 +73,12 @@ export const CannotRead: Story = {
     },
   },
 }
+
+/** In use because the user added 3 expenses that it had read right: Ask me again in place of Stop using (#282). */
+export const RoseApproved: Story = { args: { format: ROSE_APPROVED, examples: 0 } }
+
+/** Its three newest messages are in words it can't read: the note names Redo (#283). */
+export const StoppedReading: Story = { args: { format: STOPPED } }
 
 /** None of its messages are on this phone. */
 export const NoMessages: Story = {
