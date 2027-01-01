@@ -40,4 +40,9 @@ export const LIMITS: Record<CountKey, number> = {
   readsOwnIn: 100,
   readsNextOut: 104,
   readsNextIn: 100,
+  // 13 of 45 before #277, and 17 of 28 with a place: a draft whose messages name different shops gets a place where
+  // they differ.
+  draftsRight: 16,
+  draftsNamesPlaced: 20,
+  draftAmountWrong: 0,
 }
