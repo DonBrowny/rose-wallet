@@ -14,7 +14,7 @@ describe('DB_PATH', () => {
 describe('seedSettingsUrl', () => {
   it('links to the dev route with every setting', () => {
     expect(seedSettingsUrl({ onboardingCompleted: true, gettingStartedSeen: true, monthlyBudget: 60000 })).toBe(
-      'rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&lastScan=0&smsBanner=0&budget=60000&theme=light'
+      'rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&lastScan=0&smsBanner=0&reminders=0&budget=60000&theme=light'
     )
   })
 
@@ -26,7 +26,7 @@ describe('seedSettingsUrl', () => {
 
   it('asks to remove the budget when the seed has none', () => {
     expect(seedSettingsUrl({ onboardingCompleted: false, gettingStartedSeen: false, monthlyBudget: null })).toBe(
-      'rosewallet://dev/seed-settings?onboarding=0&gettingStarted=0&formatsScanned=0&shared=0&lastScan=0&smsBanner=0&budget=none&theme=light'
+      'rosewallet://dev/seed-settings?onboarding=0&gettingStarted=0&formatsScanned=0&shared=0&lastScan=0&smsBanner=0&reminders=0&budget=none&theme=light'
     )
   })
 })
