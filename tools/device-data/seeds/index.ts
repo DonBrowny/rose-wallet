@@ -5,6 +5,7 @@ import { csvExport } from './csv-export'
 import { empty } from './empty'
 import { freshInstall } from './fresh-install'
 import { gettingStarted } from './getting-started'
+import { ignoredFormat } from './ignored-format'
 import { knownPayment } from './known-payment'
 import { legacyCategories } from './legacy-categories'
 import { manyCategories } from './many-categories'
@@ -47,6 +48,7 @@ export const SEEDS: readonly Seed[] = [
   recentCategory,
   merchantBesideDate,
   alikeFormats,
+  ignoredFormat,
   merchants,
   review,
   knownPayment,

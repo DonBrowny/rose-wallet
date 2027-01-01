@@ -46,6 +46,7 @@ import { recentCategory } from './seeds/recent-category'
 import { sureSpends } from './seeds/sure-spends'
 import { merchantBesideDate } from './seeds/merchant-beside-date'
 import { alikeFormats } from './seeds/alike-formats'
+import { ignoredFormat } from './seeds/ignored-format'
 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 
@@ -356,6 +357,38 @@ describe('alike-formats seed, read by the app', () => {
       { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
       { merchantId: 2, namesakeIds: [2], categoryId: 2, isAnyAmount: true },
     ])
+  })
+})
+
+describe('ignored-format seed, read by the app', () => {
+  it('holds back the transfer of the ignored format only: the alike payment is read, the alike NEFT spend waits (#279)', async () => {
+    const now = MID_MONTH
+    const app = asAppDb(build(ignoredFormat, now))
+    const file = path.join(__dirname, '../../.maestro/sms/ignored-format.json')
+    const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+    const sms = messages.map(({ sender, body }, index) => ({
+      id: String(index),
+      body: fillIn(body, now.getTime()),
+      address: sender,
+      date: now.getTime() + index,
+      read: true,
+      type: 1,
+    }))
+    const { active, rejected } = await getPatterns()
+    const context = { activeCandidates: toMatchCandidates(active), rejectedCandidates: toMatchCandidates(rejected) }
+
+    // Before #279 the ignored format held back all three: each is alike enough to it.
+    for (const message of sms) {
+      expect(matchPattern(normalizeSMSTemplate(message.body), context.rejectedCandidates)?.value.id).toBe(2)
+    }
+    const { extracted, candidates, heldBack } = triageSms(sms, context)
+    expect(heldBack.map(({ id }) => id)).toEqual(['0'])
+    expect(candidates.map(({ sms: { id } }) => id)).toEqual(['1'])
+    expect(extracted.map(({ patternId, amount, merchantRaw }) => ({ patternId, amount, merchantRaw }))).toEqual([
+      { patternId: 1, amount: 140, merchantRaw: 'DEMO TIFFIN' },
+    ])
+    const [sure] = await findSureSpends(app, [{ amount: 140, merchantRaw: 'DEMO TIFFIN' }])
+    expect(sure.sure).toMatchObject({ merchantId: 1, categoryId: 1 })
   })
 })
 
