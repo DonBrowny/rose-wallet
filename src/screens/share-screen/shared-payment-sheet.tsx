@@ -1,3 +1,4 @@
+import type { SharePlace } from '@/types/share-place'
 import type { PickerCategory, RecategoriseWording } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { RecategoriseSheet } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { ScreenshotSheet } from '@/ui/organisms/screenshot-sheet/screenshot-sheet'
@@ -12,6 +13,8 @@ interface SharedPaymentSheetProps {
   /** The share. */
   id: string
   uri: string
+  /** Which image of the share it is. */
+  place?: SharePlace
   visible: boolean
   isReady: boolean
   /** Rose may add or change something before the user has said anything. */
@@ -36,7 +39,7 @@ const CHOOSE: Pick<RecategoriseWording, 'title' | 'action' | 'create'> = {
 
 /** A shared screenshot, from reading it to what became of it (75 to 81). */
 export function SharedPaymentSheet(props: SharedPaymentSheetProps) {
-  const { id, uri, visible, isReady, canActAlone, onActedAlone, onTouched, onHide, onLeft, onFailed } = props
+  const { id, uri, place, visible, isReady, canActAlone, onActedAlone, onTouched, onHide, onLeft, onFailed } = props
   const payment = useSharedPayment({ id, uri, isReady, canActAlone, onActedAlone, onTouched, onFailed })
   const { view, facts, form } = payment
   const state = sheetStateOf(view, facts, form)
@@ -79,6 +82,7 @@ export function SharedPaymentSheet(props: SharedPaymentSheetProps) {
       <ScreenshotSheet
         visible={visible && !isPicking}
         state={state}
+        place={place}
         isSaving={payment.isSaving}
         problem={payment.problem}
         onClose={() => leave()}
