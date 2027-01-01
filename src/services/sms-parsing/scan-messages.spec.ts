@@ -19,6 +19,7 @@ import { mergeMerchants, removeMerchantAlias, renameMerchant } from '@/services/
 import { setMerchantCategorySetting } from '@/services/database/merchants-repository'
 import { setMessageFormatStatus } from '@/services/database/message-formats-repository'
 import { undoSaveExpense } from '@/services/database/save-expense'
+import { planScanReminders } from '@/services/reminders/plan-scan-reminders'
 import * as smsRepository from '@/services/database/sms-messages-repository'
 import * as ledgerRepository from '@/services/database/transactions-repository'
 import {
@@ -54,6 +55,7 @@ jest.mock('rose-sms-reader', () => ({
 }))
 let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => mockDb }))
+jest.mock('@/services/reminders/plan-scan-reminders', () => ({ planScanReminders: jest.fn(async () => {}) }))
 
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
@@ -714,6 +716,66 @@ describe('a scan cut short', () => {
     await past(paytm, [[799, BILLS]], { addedByScanAt: new Date(NOW - DAY), occurredAt: new Date(NOW - 20 * DAY) })
     arrive(card('799.00', 'PAYTM'), 1)
     expect((await scan()).waiting).toEqual([799])
+  })
+})
+
+describe('scan reminders (#294)', () => {
+  it('plans them again after a read of the inbox, and takes the reminder out of the shade', async () => {
+    jest.mocked(planScanReminders).mockClear()
+    await scan()
+
+    expect(planScanReminders).toHaveBeenCalledTimes(1)
+    expect(planScanReminders).toHaveBeenCalledWith({ clearShade: true })
+  })
+
+  it('plans nothing when the read failed or without SMS access: the reminder still stands', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    jest.mocked(planScanReminders).mockClear()
+    jest.mocked(readSMS).mockRejectedValueOnce(new Error('no cursor'))
+    await scanMessages()
+    jest.mocked(checkSMSPermission).mockResolvedValue({ granted: false, canAskAgain: true, message: '' })
+    await scanMessages()
+
+    expect(planScanReminders).not.toHaveBeenCalled()
+  })
+
+  it('keeps how late a scan that added something was: the read before it', async () => {
+    await knowSwiggy()
+    await scan()
+    const firstRead = storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)
+    expect(storage.contains(MMKV_KEYS.SMS.LAST_ADDING_SCAN_READ_BEFORE)).toBe(false)
+
+    at(NOW + 12 * DAY)
+    arrive(card('263.00', 'SWIGGY'), 1)
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: true })
+    expect(storage.getNumber(MMKV_KEYS.SMS.LAST_ADDING_SCAN_READ_BEFORE)).toBe(firstRead)
+  })
+
+  it('leaves it to the scan that added, when a later one adds nothing', async () => {
+    await knowSwiggy()
+    await scan()
+    const firstRead = storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)
+    at(NOW + 12 * DAY)
+    arrive(card('263.00', 'SWIGGY'), 1)
+    await scan()
+
+    at(NOW + 13 * DAY)
+    await scan()
+    expect(storage.getNumber(MMKV_KEYS.SMS.LAST_ADDING_SCAN_READ_BEFORE)).toBe(firstRead)
+  })
+
+  it('keeps the read before the first start of a scan cut short, which goes on as the same scan', async () => {
+    await knowSwiggy()
+    await scan()
+    const firstRead = storage.getNumber(MMKV_KEYS.SMS.LAST_READ_AT)
+    at(NOW + 12 * DAY)
+    arrive(card('263.00', 'SWIGGY'), 1)
+    jest.spyOn(ledgerRepository, 'insertSmsTransactions').mockRejectedValueOnce(new Error('closed'))
+    await expect(scanMessages()).rejects.toThrow('closed')
+
+    at(NOW + 12 * DAY + 60_000)
+    expect(await scanMessages()).toEqual({ inbox: 'read', hasResult: true })
+    expect(storage.getNumber(MMKV_KEYS.SMS.LAST_ADDING_SCAN_READ_BEFORE)).toBe(firstRead)
   })
 })
 
