@@ -1,0 +1,53 @@
+# Visual test of the line on the result of a late scan that says Rose can remind (#290, 119), and its longest count
+# 360 dp wide, against their baselines. The rest of the result is in scan-result-view.yaml.
+#
+#   pnpm test:visual scan-result-offer           compare
+#   pnpm test:visual:update scan-result-offer    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Scan result looks with the line about reminders
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--offers-reminders in light
+    env:
+      STORY: organisms-scanresultview--offers-reminders
+      THEME: light
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--offers-reminders in dark
+    env:
+      STORY: organisms-scanresultview--offers-reminders
+      THEME: dark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--offers-reminders in extraDark
+    env:
+      STORY: organisms-scanresultview--offers-reminders
+      THEME: extraDark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--offers-reminders-narrow in light
+    env:
+      STORY: organisms-scanresultview--offers-reminders-narrow
+      THEME: light
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--offers-reminders-narrow in dark
+    env:
+      STORY: organisms-scanresultview--offers-reminders-narrow
+      THEME: dark
+      CROP: scan-result-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-scanresultview--offers-reminders-narrow in extraDark
+    env:
+      STORY: organisms-scanresultview--offers-reminders-narrow
+      THEME: extraDark
+      CROP: scan-result-frame

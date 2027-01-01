@@ -18,6 +18,12 @@ const {
   NothingYet,
   LargeNarrow,
   ResetDialog,
+  NoReceiptsYet,
+  OneReceipt,
+  ManyReceiptsNarrow,
+  ScanReminders,
+  ScanReminderRows,
+  ScanReminderRowsNarrow,
 } = composeStories(stories)
 
 function rowLabels() {
@@ -30,6 +36,49 @@ function textOf(node: TestInstance | string): string {
 }
 
 describe('SettingsView', () => {
+  describe('Scan reminders', () => {
+    const NBSP = '\u00A0'
+
+    it('has no row when the prop is left out', async () => {
+      await render(<SmsOn />)
+
+      expect(screen.queryByTestId('settings-scan-reminders')).toBeNull()
+      expect(screen.queryByText('Scan reminders')).toBeNull()
+    })
+
+    it('is the third row under Messages, after SMS access, and opens on a tap', async () => {
+      const onPress = jest.fn()
+      await render(<ScanReminders scanReminders={{ state: 'off', time: `9:00${NBSP}PM`, onPress }} />)
+      const messages = rowLabels().filter((label) => /^(Message formats|SMS access|Scan reminders)/.test(label))
+
+      expect(messages).toEqual([
+        'Message formats, How each bank’s SMS is read, 3 to review',
+        'SMS access, On · tap to manage in Android settings, On',
+        'Scan reminders, A notification when a scan is due, Off',
+      ])
+      await fireEvent.press(screen.getByTestId('settings-scan-reminders'))
+      expect(onPress).toHaveBeenCalledTimes(1)
+    })
+
+    it('says what is set in each state, and the time never breaks from its AM or PM', async () => {
+      await render(<ScanReminderRows />)
+
+      expect(screen.getAllByRole('button').map(({ props }) => props.accessibilityLabel)).toEqual([
+        'Scan reminders, A notification when a scan is due, Off',
+        `Scan reminders, After 3 days without a scan, around 9:00${NBSP}PM, On`,
+        `Scan reminders, Every day, around 9:00${NBSP}PM, On`,
+        'Scan reminders, Android is blocking Rose’s notifications, Blocked',
+        'Scan reminders, Waiting for SMS access, Paused',
+      ])
+    })
+
+    it('renders the states 360 dp wide', async () => {
+      await render(<ScanReminderRowsNarrow />)
+
+      expect(screen.getAllByText('Scan reminders')).toHaveLength(5)
+    })
+  })
+
   it('has the groups of 12, top to bottom', async () => {
     await render(<SmsOn />)
 
@@ -69,6 +118,7 @@ describe('SettingsView', () => {
       'Monthly budget, ₹60,000 · resets on the 1st',
       'Categories, 4 on your home strip · add your own',
       'Merchants, Set a category, rename or combine',
+      'Receipts, 14 · kept with their expenses',
       'Message formats, How each bank’s SMS is read, 3 to review',
       'SMS access, On · tap to manage in Android settings, On',
       'Import a statement, Add expenses from an Excel or CSV statement',
@@ -104,6 +154,7 @@ describe('SettingsView', () => {
     expect(screen.getByLabelText('Message formats, How each bank’s SMS is read')).toBeTruthy()
     expect(screen.getByLabelText('SMS access')).toBeTruthy()
     expect(screen.getByLabelText('Past imports')).toBeTruthy()
+    expect(screen.getByLabelText('Receipts')).toBeTruthy()
   })
 
   it('offers to set a budget, and says nothing is imported or waiting', async () => {
@@ -126,6 +177,7 @@ describe('SettingsView', () => {
     ['settings-budget', 'onBudget'],
     ['settings-categories', 'onCategories'],
     ['settings-merchants', 'onMerchants'],
+    ['settings-receipts', 'onReceipts'],
     ['settings-formats', 'onMessageFormats'],
     ['settings-sms', 'onSmsAccess'],
     ['settings-import', 'onImport'],
@@ -144,6 +196,17 @@ describe('SettingsView', () => {
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['OneReceipt', OneReceipt, 'Receipts, 1 · kept with its expense'],
+    ['NoReceiptsYet', NoReceiptsYet, 'Receipts, None yet · add one from an expense'],
+    ['ManyReceiptsNarrow', ManyReceiptsNarrow, 'Receipts, 1,204 · kept with their expenses'],
+  ])('has the receipts last under Spending: %s (98)', async (_, Story, label) => {
+    await render(<Story />)
+
+    expect(rowLabels()[2]).toMatch(/^Merchants/)
+    expect(rowLabels()[3]).toBe(label)
+  })
+
   it('goes back', async () => {
     const onBack = jest.fn()
     await render(<SmsOn onBack={onBack} />)
@@ -159,7 +222,7 @@ describe('SettingsView', () => {
     expect(screen.getByText('Reset app?')).toBeTruthy()
     expect(
       screen.getByText(
-        'This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.'
+        'This deletes all your data on this phone: transactions with their screenshots and receipts, message formats, categories and settings. It can’t be undone.'
       )
     ).toBeTruthy()
     expect(getIcon(TriangleAlert, screen.getByTestId('reset-dialog-tile'))).toBeTruthy()

@@ -13,13 +13,13 @@ name: The tour, shown again
 tags:
   - screens
   - seeded
-env:
-  METRO_PORT: '8081'
 ---
 - launchApp:
     permissions:
       sms: deny
-- openLink: 'rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}'
+# As in common/restart-app.yaml: a build that was just installed has a floating button, over Settings here.
+- stopApp
+- openLink: "rosewallet://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${typeof METRO_PORT === 'undefined' ? '8081' : METRO_PORT}&__expo_disable_onboarding=1&__expo_disable_fab=1"
 - extendedWaitUntil:
     visible:
       id: 'home-add'

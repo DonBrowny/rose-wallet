@@ -1,0 +1,307 @@
+# Visual test of the receipts on Expense detail, New expense and Settings (#251) against their baselines. The other states of
+# those screens are in their own flows.
+#
+#   pnpm test:visual receipt-screens           compare
+#   pnpm test:visual:update receipt-screens    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Receipts on the other screens
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--add-receipt in light
+    env:
+      STORY: organisms-expensedetailview--add-receipt
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--add-receipt in dark
+    env:
+      STORY: organisms-expensedetailview--add-receipt
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--add-receipt in extraDark
+    env:
+      STORY: organisms-expensedetailview--add-receipt
+      THEME: extraDark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--add-receipt-typed in light
+    env:
+      STORY: organisms-expensedetailview--add-receipt-typed
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--add-receipt-typed in dark
+    env:
+      STORY: organisms-expensedetailview--add-receipt-typed
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--add-receipt-typed in extraDark
+    env:
+      STORY: organisms-expensedetailview--add-receipt-typed
+      THEME: extraDark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--with-receipts in light
+    env:
+      STORY: organisms-expensedetailview--with-receipts
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--with-receipts in dark
+    env:
+      STORY: organisms-expensedetailview--with-receipts
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--with-receipts in extraDark
+    env:
+      STORY: organisms-expensedetailview--with-receipts
+      THEME: extraDark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--keeping-receipts in light
+    env:
+      STORY: organisms-expensedetailview--keeping-receipts
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--keeping-receipts in dark
+    env:
+      STORY: organisms-expensedetailview--keeping-receipts
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--keeping-receipts in extraDark
+    env:
+      STORY: organisms-expensedetailview--keeping-receipts
+      THEME: extraDark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--five-receipts in light
+    env:
+      STORY: organisms-expensedetailview--five-receipts
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--five-receipts in dark
+    env:
+      STORY: organisms-expensedetailview--five-receipts
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--five-receipts in extraDark
+    env:
+      STORY: organisms-expensedetailview--five-receipts
+      THEME: extraDark
+      CROP: expense-detail-frame
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--receipt-too-large in light
+    env:
+      STORY: organisms-expensedetailview--receipt-too-large
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--receipt-too-large in dark
+    env:
+      STORY: organisms-expensedetailview--receipt-too-large
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--receipt-too-large in extraDark
+    env:
+      STORY: organisms-expensedetailview--receipt-too-large
+      THEME: extraDark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--receipts-long in light
+    env:
+      STORY: organisms-expensedetailview--receipts-long
+      THEME: light
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--receipts-long in dark
+    env:
+      STORY: organisms-expensedetailview--receipts-long
+      THEME: dark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--receipts-long in extraDark
+    env:
+      STORY: organisms-expensedetailview--receipts-long
+      THEME: extraDark
+      CROP: expense-detail-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--delete-question in light
+    env:
+      STORY: organisms-expensedetailview--delete-question
+      THEME: light
+      CROP: expense-delete-question
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--delete-question in dark
+    env:
+      STORY: organisms-expensedetailview--delete-question
+      THEME: dark
+      CROP: expense-delete-question
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-expensedetailview--delete-question in extraDark
+    env:
+      STORY: organisms-expensedetailview--delete-question
+      THEME: extraDark
+      CROP: expense-delete-question
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--add-receipt in light
+    env:
+      STORY: organisms-manualentryview--add-receipt
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--add-receipt in dark
+    env:
+      STORY: organisms-manualentryview--add-receipt
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--add-receipt in extraDark
+    env:
+      STORY: organisms-manualentryview--add-receipt
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--with-receipts in light
+    env:
+      STORY: organisms-manualentryview--with-receipts
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--with-receipts in dark
+    env:
+      STORY: organisms-manualentryview--with-receipts
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--with-receipts in extraDark
+    env:
+      STORY: organisms-manualentryview--with-receipts
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--five-receipts-narrow in light
+    env:
+      STORY: organisms-manualentryview--five-receipts-narrow
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--five-receipts-narrow in dark
+    env:
+      STORY: organisms-manualentryview--five-receipts-narrow
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--five-receipts-narrow in extraDark
+    env:
+      STORY: organisms-manualentryview--five-receipts-narrow
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--small-with-receipts in light
+    env:
+      STORY: organisms-manualentryview--small-with-receipts
+      THEME: light
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--small-with-receipts in dark
+    env:
+      STORY: organisms-manualentryview--small-with-receipts
+      THEME: dark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-manualentryview--small-with-receipts in extraDark
+    env:
+      STORY: organisms-manualentryview--small-with-receipts
+      THEME: extraDark
+      CROP: manual-entry-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--no-receipts-yet in light
+    env:
+      STORY: organisms-settingsview--no-receipts-yet
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--no-receipts-yet in dark
+    env:
+      STORY: organisms-settingsview--no-receipts-yet
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--no-receipts-yet in extraDark
+    env:
+      STORY: organisms-settingsview--no-receipts-yet
+      THEME: extraDark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--many-receipts-narrow in light
+    env:
+      STORY: organisms-settingsview--many-receipts-narrow
+      THEME: light
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--many-receipts-narrow in dark
+    env:
+      STORY: organisms-settingsview--many-receipts-narrow
+      THEME: dark
+      CROP: settings-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-settingsview--many-receipts-narrow in extraDark
+    env:
+      STORY: organisms-settingsview--many-receipts-narrow
+      THEME: extraDark
+      CROP: settings-frame

@@ -1,6 +1,7 @@
 # Screen test of getting started (#121) with real SMS in the layouts of HDFC, SBI and ICICI. The runner sends the
 # messages of .maestro/sms/bank-messages.json to the emulator, and the app finds a format for each kind of payment: an
-# HDFC UPI payment and debit card spend, an ICICI card spend, and SBI UPI money out and in. One of each bank is
+# HDFC UPI payment and debit card spend, an ICICI card spend, and SBI UPI money out. SBI's money in has a format too,
+# which is kept and not offered (#270), so it has no card and is no spend in the review. One of each bank is
 # approved without a tap in its message, which finishes the first task. The second is finished from the messages too:
 # two spends are added in the SMS review, newest first, with the OTP, the declined payment and the bill left out.
 # Older messages of the emulator's inbox may add formats and cards; the flow leaves them, and deletes nothing.
@@ -31,15 +32,21 @@ tags:
 - tapOn:
     id: 'formats-tour-tip-skip'
 
-# Every payment has a format, credits too.
+# Every payment has a format. Money in is not offered: no card for DEMO SENDER anywhere in the list (#270).
 - runFlow:
     file: _find-format.yaml
     env:
       TEXT: 'GREEN LEAF CAFE'
-- runFlow:
-    file: _find-format.yaml
-    env:
-      TEXT: 'DEMO SENDER'
+- scrollUntilVisible:
+    element:
+      id: 'formats-summary'
+    direction: UP
+- repeat:
+    times: 8
+    commands:
+      - assertNotVisible: '.*DEMO SENDER.*'
+      - scroll
+- assertNotVisible: '.*DEMO SENDER.*'
 
 - runFlow:
     file: _approve-format.yaml
@@ -58,7 +65,7 @@ tags:
       TEXT: 'SUNNY CRAFTS'
 - tapOn: 'Back'
 
-# A scan leads to the spends. No past expense makes Rose sure of one, so none is added by itself. The newest is on top; the OTP and the declined payment are no cards.
+# A scan leads to the spends. No past expense makes Rose sure of one, so none is added by itself. The newest is on top; the OTP, the declined payment and the ₹99 that came in are no cards.
 - runFlow: _scan.yaml
 - extendedWaitUntil:
     visible: 'HAPPY TAILS'
@@ -73,8 +80,11 @@ tags:
 - tapOn:
     id: 'review-add'
 - extendedWaitUntil:
-    notVisible: 'BOOK NOOK'
+    visible: 'SUNNY CRAFTS'
     timeout: 15000
+- assertNotVisible: 'BOOK NOOK'
+- assertVisible: '₹475'
+- assertNotVisible: '₹99'
 - back
 
 - scrollUntilVisible:

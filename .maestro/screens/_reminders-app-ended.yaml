@@ -1,0 +1,19 @@
+# The rest of reminders-app-ended.yaml: Rose's process has ended. The reminder comes, and a tap starts Rose, which scans
+# and opens the review (#294).
+appId: com.rosewallet.app
+name: The reminder after Rose was ended
+---
+- runFlow:
+    file: _shade-shows.yaml
+    env: { TITLE: 'Test reminder one', TIMEOUT: '60000' }
+- tapOn: 'Test reminder one'
+# Since #294 the tap scans, also at a cold start, once the database is ready: the review opens.
+- extendedWaitUntil:
+    visible: 'Review detected spends'
+    timeout: 120000
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '5' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: opened, TOLD: 'Not by a reminder' }

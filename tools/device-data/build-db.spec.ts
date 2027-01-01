@@ -3,6 +3,7 @@ import { merchants } from '@/db/schema'
 import { getFavoriteCategories } from '@/services/database/categories-repository'
 import { getDrizzleDb } from '@/services/database/db'
 import { fetchMessageFormats } from '@/services/database/message-formats-repository'
+import { formatDirectionMigration } from '@/services/migrations/format-direction-migration'
 import { getPatterns } from '@/services/database/patterns-repository'
 import {
   fetchCategoryTotals,
@@ -19,7 +20,15 @@ import { paceState } from '@/theme/pace'
 import { monthDays } from '@/utils/date/month-days'
 import { summarizeMonth } from '@/utils/expense/summarize-month'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
-import { toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
+import { findFormat, formatQueryOf, toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
+import { matchPattern } from '@/utils/pattern/match-pattern'
+import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
+import { draftPatterns, redraftPattern } from '@/services/sms-parsing/draft-patterns'
+import { approvesItself } from '@/utils/pattern/approves-itself'
+import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
+import { candidateTemplates, mostRight } from '@/utils/pattern/build-template-from-labels'
+import { extractWithTemplate } from '@/utils/pattern/extract-with-template'
+import { hasStoppedReading } from '@/utils/pattern/stopped-reading'
 import { drizzle } from 'drizzle-orm/expo-sqlite/driver'
 import * as fs from 'fs'
 import { DatabaseSync } from 'node:sqlite'
@@ -39,7 +48,13 @@ import { PACE_BUDGET, paceAhead, paceOn, paceUnder, splitAmount } from './seeds/
 import { screenshots } from './seeds/screenshots'
 import { sixMonths } from './seeds/six-months'
 import { standard } from './seeds/standard'
+import { recentCategory } from './seeds/recent-category'
 import { sureSpends } from './seeds/sure-spends'
+import { merchantBesideDate } from './seeds/merchant-beside-date'
+import { alikeFormats } from './seeds/alike-formats'
+import { oldDrafts } from './seeds/old-drafts'
+import { stoppedFormat } from './seeds/stopped-format'
+import { ignoredFormat } from './seeds/ignored-format'
 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 
@@ -105,6 +120,7 @@ describe('buildDatabase', () => {
       [3, 'rejected', 0],
     ])
     expect(await recomputeStaleGroupingPatterns(app as never)).toMatchObject({ recomputed: 0, deleted: 0 })
+    expect(await formatDirectionMigration.shouldRun()).toBe(false)
   })
 
   it('builds legacy-categories before 0007 by default: no look columns yet', () => {
@@ -260,6 +276,156 @@ describe('sure-spends seed, read by the app', () => {
   )
 })
 
+describe('recent-category seed, read by the app', () => {
+  it.each(DAYS.map((day) => [day.toString(), day] as const))(
+    'makes Rose sure of a new amount at the bakery by its recent expenses, and not of ₹450, on %s',
+    async (_, now) => {
+      const app = asAppDb(build(recentCategory, now))
+      const file = path.join(__dirname, '../../.maestro/sms/recent-category.json')
+      const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+      const sms = messages.map(({ sender, body }, index) => ({
+        id: String(index),
+        body: body.replace('<ACCOUNT>', '4821'),
+        address: sender,
+        date: now.getTime(),
+        read: true,
+        type: 1,
+      }))
+      const { active } = await getPatterns()
+      const { extracted } = triageSms(sms, { activeCandidates: toMatchCandidates(active), rejectedCandidates: [] })
+      const spends = extracted.map(({ amount, merchantRaw = '' }) => ({ amount, merchantRaw }))
+
+      expect(spends).toEqual([
+        { amount: 450, merchantRaw: 'DEMO BAKERY' },
+        { amount: 230, merchantRaw: 'DEMO BAKERY' },
+      ])
+      expect((await findSureSpends(app, spends, undefined, now)).map(({ sure }) => sure)).toEqual([
+        null,
+        { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
+      ])
+    }
+  )
+})
+
+describe('merchant-beside-date seed, read by the app', () => {
+  it('reads the merchant beside another date in its messages, and is sure of the food only (#275)', async () => {
+    const now = MID_MONTH
+    const app = asAppDb(build(merchantBesideDate, now))
+    const file = path.join(__dirname, '../../.maestro/sms/merchant-beside-date.json')
+    const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+    const sms = messages.map(({ sender, body }, index) => ({
+      id: String(index),
+      body: fillIn(body, now.getTime()),
+      address: sender,
+      date: now.getTime() + index,
+      read: true,
+      type: 1,
+    }))
+    const { active } = await getPatterns()
+    const { extracted } = triageSms(sms, { activeCandidates: toMatchCandidates(active), rejectedCandidates: [] })
+    const spends = extracted.map(({ amount, merchantRaw = '' }) => ({ amount, merchantRaw }))
+
+    expect(spends).toEqual([
+      { amount: 141, merchantRaw: 'has been reversed DEMO TIFFIN' },
+      { amount: 140, merchantRaw: 'DEMO TIFFIN' },
+    ])
+    expect((await findSureSpends(app, spends)).map(({ sure }) => sure)).toEqual([
+      null,
+      { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
+    ])
+  })
+})
+
+describe('alike-formats seed, read by the app', () => {
+  it('reads each wording with the format that can read it, though the other is more alike, and is sure of both (#276)', async () => {
+    const now = MID_MONTH
+    const app = asAppDb(build(alikeFormats, now))
+    const file = path.join(__dirname, '../../.maestro/sms/alike-formats.json')
+    const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+    const sms = messages.map(({ sender, body }, index) => ({
+      id: String(index),
+      body: fillIn(body, now.getTime()),
+      address: sender,
+      date: now.getTime() + index,
+      read: true,
+      type: 1,
+    }))
+    const { active } = await getPatterns()
+    const candidates = toMatchCandidates(active)
+    const { extracted } = triageSms(sms, { activeCandidates: candidates, rejectedCandidates: [] })
+
+    // The "spent using" message is more alike to the "spent on" format, which can't read it.
+    expect(matchPattern(normalizeSMSTemplate(sms[1].body), candidates)?.value.id).toBe(1)
+    expect(extracted.map(({ patternId, amount, merchantRaw }) => ({ patternId, amount, merchantRaw }))).toEqual([
+      { patternId: 1, amount: 140, merchantRaw: 'DEMO TIFFIN' },
+      { patternId: 2, amount: 350, merchantRaw: 'DEMO BOOKS' },
+    ])
+    const spends = extracted.map(({ amount, merchantRaw = '' }) => ({ amount, merchantRaw }))
+    expect((await findSureSpends(app, spends)).map(({ sure }) => sure)).toEqual([
+      { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
+      { merchantId: 2, namesakeIds: [2], categoryId: 2, isAnyAmount: true },
+    ])
+  })
+})
+
+describe('old-drafts seed, read by the app', () => {
+  it('links each message to the format of its wording, and the draft is drafted again with a place (#277)', async () => {
+    const now = MID_MONTH
+    asAppDb(build(oldDrafts, now))
+    const file = path.join(__dirname, '../../.maestro/sms/old-drafts.json')
+    const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+    const { active, rejected } = await getPatterns()
+    const context = { activeCandidates: toMatchCandidates(active), rejectedCandidates: toMatchCandidates(rejected) }
+    const linked = messages.map(({ body }) => {
+      const match = findFormat(formatQueryOf(body), context)
+      return match?.value.id
+    })
+
+    expect(linked).toEqual([1, 1, 2, 2, 3, 3])
+    const draft = redraftPattern(
+      messages.slice(0, 2).map(({ sender, body }, index) => ({
+        sms: { id: String(index + 1), body, address: sender, date: now.getTime() + index, read: true, type: 1 },
+        normalized: normalizeSMSTemplate(body),
+        type: 'debit' as const,
+      }))
+    )
+    expect(draft?.template).toContain('towards <MERCHANT>.')
+    expect(draft?.transactions.map(({ merchantRaw }) => merchantRaw)).toEqual(['DEMO CAFE', 'KAVERI STORES'])
+  })
+})
+
+describe('ignored-format seed, read by the app', () => {
+  it('holds back the transfer of the ignored format only: the alike payment is read, the alike NEFT spend waits (#279)', async () => {
+    const now = MID_MONTH
+    const app = asAppDb(build(ignoredFormat, now))
+    const file = path.join(__dirname, '../../.maestro/sms/ignored-format.json')
+    const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+    const sms = messages.map(({ sender, body }, index) => ({
+      id: String(index),
+      body: fillIn(body, now.getTime()),
+      address: sender,
+      date: now.getTime() + index,
+      read: true,
+      type: 1,
+    }))
+    const { active, rejected } = await getPatterns()
+    const context = { activeCandidates: toMatchCandidates(active), rejectedCandidates: toMatchCandidates(rejected) }
+
+    // Before #279 the ignored format held back all three: each is alike enough to it.
+    for (const message of sms) {
+      expect(matchPattern(normalizeSMSTemplate(message.body), context.rejectedCandidates)?.value.id).toBe(2)
+    }
+    const { extracted, candidates, heldBack } = triageSms(sms, context)
+    expect(heldBack.map(({ id }) => id)).toEqual(['0'])
+    expect(candidates.map(({ sms: { id } }) => id)).toEqual(['1'])
+    expect(extracted.map(({ patternId, amount, merchantRaw }) => ({ patternId, amount, merchantRaw }))).toEqual([
+      { patternId: 1, amount: 140, merchantRaw: 'DEMO TIFFIN' },
+    ])
+    const [sure] = await findSureSpends(app, [{ amount: 140, merchantRaw: 'DEMO TIFFIN' }])
+    expect(sure.sure).toMatchObject({ merchantId: 1, categoryId: 1 })
+  })
+})
+
 describe('review seed, read by the app', () => {
   const NOW = new Date(2026, 11, 27, 12)
   /** The spends of a message set, newest first, as triage reads them with the seed's format. */
@@ -353,5 +519,108 @@ describe('review seed, read by the app', () => {
       [732, expect.stringMatching(/^[A-Z]{4}TAILOR$/)],
       [731, expect.stringMatching(/^[A-Z]{4}LAUNDRY$/)],
     ])
+  })
+})
+
+describe('stopped-format seed, read by the app (#283)', () => {
+  it('links the new words to the format in use, which reads none of them, and Approve of them as Rose reads them mends it', async () => {
+    const now = MID_MONTH
+    asAppDb(build(stoppedFormat, now))
+    const file = path.join(__dirname, '../../.maestro/sms/stopped-format.json')
+    const bodies = (JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]).map(({ body }) =>
+      fillIn(body, now.getTime())
+    )
+    const { active, rejected } = await getPatterns()
+    const context = { activeCandidates: toMatchCandidates(active), rejectedCandidates: toMatchCandidates(rejected) }
+
+    const matches = bodies.map((body) => findFormat(formatQueryOf(body), context))
+    expect(matches.map((match) => [match?.value.id, match?.reading])).toEqual([
+      [1, null],
+      [1, null],
+      [1, null],
+    ])
+    expect(hasStoppedReading([...bodies].reverse(), context)).toBe(true)
+
+    // Redo tags what Rose's first reading finds: the right amount and merchant, so Approve needs no tap.
+    const tagged = bodies.map((body) => {
+      const fields = SMSDataExtractor.extract(body, 'expense')
+      return { body, amount: fields.amount?.value ?? 0, merchant: fields.merchant }
+    })
+    expect(tagged.map(({ amount, merchant }) => [amount, merchant])).toEqual([
+      [75, 'DEMO TEA'],
+      [120, 'DEMO BOOKS'],
+      [64, 'DEMO GROCER'],
+    ])
+    const built = mostRight(candidateTemplates(tagged))!
+    expect(built.accuracy).toBe(1)
+    const mended = toMatchCandidates(active.map((format) => ({ ...format, extractionPattern: built.template })))
+    expect(hasStoppedReading(bodies, { activeCandidates: mended, rejectedCandidates: [] })).toBe(false)
+  })
+})
+
+describe('approves-itself messages, drafted by a scan (#282)', () => {
+  it('make one format of spends with a place for the merchant, which reads each payment right', () => {
+    const now = MID_MONTH
+    const file = path.join(__dirname, '../../.maestro/sms/approves-itself.json')
+    const bodies = (JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]).map(({ body }) =>
+      fillIn(body, now.getTime())
+    )
+    const drafts = draftPatterns(
+      bodies.map((body, index) => ({
+        sms: { id: String(index + 1), body, address: 'AD-ROSEBK-S', date: now.getTime() + index, read: true, type: 1 },
+        normalized: normalizeSMSTemplate(body),
+        type: 'debit' as const,
+      }))
+    )
+
+    expect(drafts).toHaveLength(1)
+    const [{ template }] = drafts
+    expect(template).toContain('<MERCHANT>')
+    const grocer = bodies.slice(1).map((body) => {
+      const read = extractWithTemplate(template, body)!
+      return { body, amount: read.amount!, merchant: { name: read.merchantRaw!, aliasKeys: [] } }
+    })
+    expect(grocer.map(({ amount }) => amount)).toEqual([64, 72, 120, 130, 140])
+    expect(grocer.every(({ merchant }) => merchant.name.endsWith('GROCER'))).toBe(true)
+    expect(approvesItself(template, grocer.slice(0, 2))).toBe(false)
+    expect(approvesItself(template, grocer.slice(0, 3))).toBe(true)
+  })
+
+  it('keep a format of their own among the messages of every other set in the inbox, and it approves itself', () => {
+    const now = MID_MONTH
+    const dir = path.join(__dirname, '../../.maestro/sms')
+    const all = fs
+      .readdirSync(dir)
+      .filter((name) => name.endsWith('.json'))
+      .flatMap((name) =>
+        (JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) as TestSms[]).map(({ body }) => ({
+          name,
+          body: fillIn(body, now.getTime()),
+        }))
+      )
+    const candidates = all.flatMap(({ body }, index) => {
+      const type = isTransactionCandidate(body)
+      return type
+        ? [
+            {
+              sms: { id: String(index + 1), body, address: 'AD-ROSEBK-S', date: index, read: true, type: 1 },
+              normalized: normalizeSMSTemplate(body),
+              type,
+            },
+          ]
+        : []
+    })
+    const drafts = draftPatterns(candidates)
+    const own = all.flatMap((each, index) =>
+      each.name === 'approves-itself.json' && !each.body.includes('STATIONERY') ? [index + 1] : []
+    )
+    const draft = drafts.find(({ transactions }) => transactions.some(({ smsId }) => own.includes(smsId)))!
+    const grocer = own.map((id) => {
+      const body = all[id - 1].body
+      const read = extractWithTemplate(draft.template, body)
+      return { body, amount: read?.amount ?? 0, merchant: { name: read?.merchantRaw ?? '', aliasKeys: [] } }
+    })
+    expect(grocer.map(({ amount }) => amount)).toEqual([64, 72, 120, 130, 140])
+    expect(approvesItself(draft.template, grocer.slice(2))).toBe(true)
   })
 })

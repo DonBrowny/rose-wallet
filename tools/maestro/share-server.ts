@@ -9,8 +9,34 @@ export type ShareRequest =
   | ({ do: 'share'; file: string } & ShareOptions)
   /** Take a picture of the screen, to share later: a receipt of rosewallet://dev/receipt, for one. */
   | { do: 'picture' }
+  /** Put several files where Android's Files app shows them, for the flow to share them from there at once. */
+  | PlaceRequest
+  /** Tap, and leave the sheet in the same moment: a flow's own steps are too far apart for that. */
+  | TapRequest
   /** Only the state. */
   | { do: 'look' }
+
+/**
+ * Several files at once (#285): `am` can't send a list of addresses, and an app can. The flow shares them from Android's
+ * Files app (`.maestro/screens/_share-from-files.yaml`), as a user does from a gallery. Each file is named for its place,
+ * `01-rose-test-bhim-person.png`, so the Files app lists them in the order given, also from ten on, the same file twice too.
+ */
+export interface PlaceRequest {
+  do: 'place'
+  /** Files of .maestro/files/screenshots. */
+  files: string[]
+  /** Without their extension, so the Files app shares them as `application/octet-stream`, as BHIM most likely does. */
+  isUntyped?: boolean
+}
+
+export interface TapRequest {
+  do: 'tap'
+  /** Where, in parts of the screen, as Maestro has it: `75%,90%`. */
+  at: string
+  /** For the home screen, or by sharing `file`. */
+  leaveFor: 'home' | 'share'
+  file?: string
+}
 
 export interface ShareOptions {
   /** Close Rose first, so that the share is what starts it. */
@@ -21,6 +47,10 @@ export interface ShareOptions {
   extraMegabytes?: number
   /** Send bytes that are no image, under the image's name. */
   isDamaged?: boolean
+  /** Send it as `application/octet-stream`, a file of no known type, as BHIM most likely does. */
+  isUntyped?: boolean
+  /** Send this text with it, as BHIM does with a promotion (`EXTRA_TEXT`). */
+  text?: string
   /** Name the file itself, as old apps did, and not a content provider's. */
   asFile?: boolean
   /** Name an image in Rose's own cache, by Rose's own provider: `plain`, or with a user before it, also encoded. */
@@ -37,13 +67,18 @@ export type OwnFile = 'plain' | 'user' | 'encoded-user'
 export interface ShareState {
   /** Copies of shared images in Rose's files. */
   copies: number
+  /** Rose has a process. Android can end it for memory once the user has left, and then nothing is left to delete a copy. */
+  isRunning: boolean
   /** The app in front: its package. */
   front: string
   /** Whether the app that shared can still be seen, darker, over the upper half of the screen. null before a share. */
   isSeenBehind: boolean | null
   /** The windows of Rose that Recents shows: only ever `MainActivity`. */
   recents: string[]
-  /** What Rose is offered for in the share drawer, of one image, a text, a video and several images. */
+  /**
+   * What Rose is offered for in the share drawer, of one image, one file of no known type (`untyped`), a text, a video,
+   * several images and several such files.
+   */
   offeredFor: string[]
   /** The database migrations that have not run. null while the database cannot be read. */
   pendingMigrations: number | null

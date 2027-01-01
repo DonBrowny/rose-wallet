@@ -1,0 +1,38 @@
+# Screen test of two message formats that are alike but for a word (#276), with messages that arrive through Android.
+# The seed has two approved formats of one bank's card spend, "spent on" and "spent using". A message of "spent using"
+# is more alike to the "spent on" format, whose template can't read it; before #276 it went to the review with no shop.
+# - "Scan SMS" adds the ₹140 "spent on" under Demo Tiffin (food) and the ₹350 "spent using" under Demo Books (shopping).
+# The messages of earlier runs may be read too. They are from other accounts, so they are added as well: the flow counts on
+# the order (newest first), not on a number.
+#
+#   pnpm test:screens sms-alike-formats
+#
+# seed: alike-formats changes-data
+# sms: alike-formats
+appId: com.rosewallet.app
+name: A message is read by the most alike format that can read it
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'scan-result-title'
+    text: 'Added [\d,]+( · [\d,]+ need you)?'
+- assertVisible:
+    id: 'scan-added-0-open'
+    text: 'Demo Books, ₹350, Shopping, Today'
+- assertVisible:
+    id: 'scan-added-1-open'
+    text: 'Demo Tiffin, ₹140, Food & dining, Today'
+- takeScreenshot: 'alike-formats-result'
+
+# The spend of the less alike format is an expense like any other, under its merchant.
+- tapOn:
+    id: 'scan-added-0-open'
+- assertVisible: 'Category, Shopping'
+- assertVisible: 'Demo Books'
+- back
+- assertVisible:
+    id: 'scan-result-title'

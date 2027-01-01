@@ -30,6 +30,54 @@ describe('seedSettingsWrites', () => {
     expect(() => seedSettingsWrites({ shared: '1' })).toThrow('shared must be 0')
   })
 
+  it('sets the last scan some whole days back, or none, and forgets the Not nows of the scan-due banner', () => {
+    const NOW = 1_800_000_000_000
+    const forget = [
+      { key: MMKV_KEYS.SMS.SCAN_DUE_DISMISSED_AT, remove: true },
+      { key: MMKV_KEYS.SMS.SCAN_DUE_DISMISS_COUNT, remove: true },
+    ]
+    expect(seedSettingsWrites({ lastScan: '5' }, NOW)).toEqual([
+      { key: MMKV_KEYS.SMS.LAST_READ_AT, value: NOW - 5 * 24 * 60 * 60 * 1000 },
+      ...forget,
+    ])
+    expect(seedSettingsWrites({ lastScan: '0' }, NOW)).toEqual([
+      { key: MMKV_KEYS.SMS.LAST_READ_AT, value: NOW },
+      ...forget,
+    ])
+    expect(seedSettingsWrites({ lastScan: 'none' }, NOW)).toEqual([
+      { key: MMKV_KEYS.SMS.LAST_READ_AT, remove: true },
+      ...forget,
+    ])
+    expect(() => seedSettingsWrites({ lastScan: '-1' })).toThrow('lastScan must be whole days')
+    expect(() => seedSettingsWrites({ lastScan: '2.5' })).toThrow('lastScan must be whole days')
+  })
+
+  it('forgets the Not nows of the SMS access banner with smsBanner=0', () => {
+    expect(seedSettingsWrites({ smsBanner: '0' })).toEqual([
+      { key: MMKV_KEYS.SMS.BANNER_DISMISSED_AT, remove: true },
+      { key: MMKV_KEYS.SMS.BANNER_DISMISS_COUNT, remove: true },
+    ])
+    expect(() => seedSettingsWrites({ smsBanner: '1' })).toThrow('smsBanner must be 0')
+  })
+
+  it('puts Scan reminders back as they start with reminders=0', () => {
+    expect(seedSettingsWrites({ reminders: '0' })).toEqual([
+      { key: MMKV_KEYS.REMINDERS.ON, remove: true },
+      { key: MMKV_KEYS.REMINDERS.RHYTHM, remove: true },
+      { key: MMKV_KEYS.REMINDERS.TIME, remove: true },
+      { key: MMKV_KEYS.REMINDERS.EVER_ON, remove: true },
+      { key: MMKV_KEYS.REMINDERS.OFFERED_FOR, remove: true },
+    ])
+    expect(() => seedSettingsWrites({ reminders: '1' })).toThrow('reminders must be 0')
+  })
+
+  it('makes up earlier scans whose result offered reminders with remindersOffered', () => {
+    expect(seedSettingsWrites({ remindersOffered: '3' })).toEqual([
+      { key: MMKV_KEYS.REMINDERS.OFFERED_FOR, value: '[1,2,3]' },
+    ])
+    expect(() => seedSettingsWrites({ remindersOffered: 'x' })).toThrow('remindersOffered must be 0 to 9')
+  })
+
   it('leaves out what the link leaves out, and removes the budget for "none"', () => {
     expect(seedSettingsWrites({ onboarding: '0', budget: 'none' })).toEqual([
       { key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: false },

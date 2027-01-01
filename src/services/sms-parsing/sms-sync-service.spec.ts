@@ -10,6 +10,7 @@ import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import type { SMSMessage } from 'rose-sms-reader'
 import { SMSService } from './sms-service'
 import { SmsSyncService } from './sms-sync-service'
+import { releaseHeldBack } from '@/services/database/held-back-repository'
 
 jest.mock('@/services/database/patterns-repository', () => ({
   getPatterns: jest.fn(),
@@ -21,6 +22,9 @@ jest.mock('@/services/database/sms-messages-repository', () => ({
   getUnmatchedSms: jest.fn(),
   updateSmsMatchStatusByIds: jest.fn(),
 }))
+
+jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => 'the db' }))
+jest.mock('@/services/database/held-back-repository', () => ({ releaseHeldBack: jest.fn(async () => []) }))
 
 jest.mock('./sms-service', () => ({
   SMSService: { getTransactionalSMS: jest.fn() },
@@ -59,6 +63,7 @@ function makePattern(overrides: Partial<Pattern>): Pattern {
     normalizerVersion: 1,
     type: 'debit',
     status: 'approved',
+    decidedBy: 'user',
     isActive: true,
     usageCount: 0,
     lastUsedAt: null,
@@ -139,6 +144,27 @@ describe('SmsSyncService', () => {
     expect(result.ignored).toBe(2)
     expect(result.totalRead).toBe(3)
   })
+
+  // #280: a sender the filter passes only since then goes the same way as any other
+  it.each(['VM-HDFC', 'JD-ICICIBANK-T', 'AD-HDFCBK'])(
+    'reads a spend from %s, and sets its OTP, offer and balance aside',
+    async (address) => {
+      const BALANCE_SMS = 'Available balance in your a/c **1234 is Rs.3,750.25 as on 15-08-25.'
+      mockGetTransactionalSMS.mockResolvedValue({
+        success: true,
+        sms: [DEBIT_SMS, OTP_SMS, PROMO_SMS, BALANCE_SMS].map((body) => ({ ...makeSms(body), address })),
+        totalSMSRead: 4,
+        filteredSMSCount: 4,
+        errors: [],
+      })
+
+      const result = await SmsSyncService.sync({ startTimestamp: 0, endTimestamp: 100 })
+
+      expect(result.candidates.map(({ sms }) => sms.body)).toEqual([DEBIT_SMS])
+      expect(result.candidates[0].type).toBe('debit')
+      expect(result.ignored).toBe(3)
+    }
+  )
 
   it('falls back to the candidate queue when a matched pattern fails to extract (drift)', async () => {
     const drifted = makePattern({
@@ -234,6 +260,40 @@ describe('SmsSyncService', () => {
         [[], 'ignored'],
       ])
       expect(result.candidates.map((c) => c.sms.id)).toEqual(['32'])
+    })
+  })
+
+  describe('messages held back before #279', () => {
+    beforeEach(() => {
+      mockGetPatterns.mockResolvedValue({ active: [], rejected: [] })
+      mockRead([])
+      mockGetUnmatched.mockResolvedValue([])
+    })
+
+    it('are looked at again by every scan, before the queue is triaged', async () => {
+      const order: string[] = []
+      jest.mocked(releaseHeldBack).mockImplementationOnce(async () => {
+        order.push('release')
+        return []
+      })
+      mockGetUnmatched.mockImplementationOnce(async () => {
+        order.push('queue')
+        return []
+      })
+
+      await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
+
+      expect(releaseHeldBack).toHaveBeenCalledWith('the db')
+      expect(order).toEqual(['release', 'queue'])
+    })
+
+    it('are looked at again when a scan that was cut short runs again', async () => {
+      jest.mocked(releaseHeldBack).mockRejectedValueOnce(new Error('killed'))
+
+      await expect(SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })).rejects.toThrow('killed')
+      await SmsSyncService.syncWithQueue({ startTimestamp: 0, endTimestamp: 100 })
+
+      expect(releaseHeldBack).toHaveBeenCalledTimes(2)
     })
   })
 })

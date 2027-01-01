@@ -1,6 +1,6 @@
 // The shape of a seed: a dataset for device tests, written as code in seeds/. Dates are relative to the
 // moment the seed is loaded (see relative-date.ts), and resolved then.
-import type { PatternStatus, TransactionSource, TransactionType } from '@/db/schema'
+import type { FormatDecider, PatternStatus, TransactionSource, TransactionType } from '@/db/schema'
 import type { StatementTemplate } from '@/utils/statement/types'
 import type { RelativeDate } from './relative-date'
 
@@ -66,6 +66,13 @@ export interface SeedFormat {
   /** With <AMT> and <MERCHANT> as placeholders. */
   template: string
   status: PatternStatus
+  /** As stored. Default: the direction of the template, as the app gives it (formatDirection), else money out. */
+  type?: TransactionType
+  /**
+   * Who decided about it (#282). Default: the user for a format approved or ignored, as the migration that added the
+   * column gives it, and nobody for a draft. Left out of a schema from before that migration.
+   */
+  decidedBy?: FormatDecider | null
 }
 
 /** MMKV settings the app needs to open on Home. Written on the device by the dev-only seed-settings link. */
@@ -74,6 +81,12 @@ export interface SeedSettings {
   gettingStartedSeen: boolean
   /** null removes the saved budget: Home then asks for one (the budget prompt). */
   monthlyBudget: number | null
+  /**
+   * The last scan that read the inbox, in whole days before the load (Home's "Last scan was 5 days ago" from 3). null:
+   * never scanned. Default 0, a scan at load time: no banner, and the next scan reads from three days back, whatever an
+   * earlier run left.
+   */
+  lastScanDaysAgo?: number | null
 }
 
 export interface SeedData {

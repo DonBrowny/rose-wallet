@@ -1,0 +1,25 @@
+# Has the dev screen draw-pdf open FILE, which the runner copied to the Downloads folder (`# files: receipts`), and
+# waits for the MARK of its first page and for its size as the app will show it, SHARP. PAGES is what it says of the file.
+appId: com.rosewallet.app
+name: Draw the first page of a PDF
+---
+- tapOn:
+    id: 'draw-pdf-choose'
+- runFlow:
+    file: _pick-statement.yaml
+    env:
+      FILE: ${FILE}
+- extendedWaitUntil:
+    visible:
+      id: 'draw-pdf-told'
+      text: 'Opened'
+    timeout: 30000
+- assertVisible:
+    id: 'draw-pdf-pages'
+    text: ${PAGES}
+- assertVisible:
+    id: 'draw-pdf-mark'
+    text: ${MARK}
+- assertVisible:
+    id: 'draw-pdf-sharp'
+    text: ${SHARP}

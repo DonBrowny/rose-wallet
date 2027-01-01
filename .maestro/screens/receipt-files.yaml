@@ -1,0 +1,131 @@
+# Choose files as receipts (#252), on the dev screen rosewallet://dev/receipt-files: the made-up ones of
+# .maestro/files/receipts. What is said of each is its kind by its bytes, its counted size, and a mark of the bytes that
+# receipt-files.spec.ts ties to the committed file: the copy is the file, byte for byte. Or the name of why not.
+#
+#   pnpm test:screens receipt-files
+#
+# It needs a dev build made since #252.
+#
+# seed: empty
+# files: receipts
+appId: com.rosewallet.app
+name: Choose files as receipts
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _open-receipt-files.yaml
+
+# One photo, a second time, and one that is stored on its side: handed on as it is
+- runFlow:
+    file: _look-at-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg, LOOK: 'photo, 113164 bytes, fe77317cd832' }
+- runFlow:
+    file: _look-at-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg, LOOK: 'photo, 113164 bytes, fe77317cd832' }
+- runFlow:
+    file: _look-at-receipt.yaml
+    env: { FILE: rose-receipt-turned.jpg, LOOK: 'photo, 115126 bytes, 3b5d11ca855a' }
+# A PDF, also one that needs a password: that is for the module that opens it
+- runFlow:
+    file: _look-at-receipt.yaml
+    env: { FILE: rose-test-two-pages.pdf, LOOK: 'pdf, 3258 bytes, ecf31dfbf2e8' }
+- runFlow:
+    file: _look-at-receipt.yaml
+    env: { FILE: rose-test-password.pdf, LOOK: 'pdf, 1955 bytes, b5d2dd323098' }
+# An image whose name ends in .pdf
+- runFlow:
+    file: _look-at-receipt.yaml
+    env: { FILE: rose-receipt-image.pdf, LOOK: 'photo, 38798 bytes, 5ff6d70c22b7' }
+# More than 1 MB, and under the app's own limit
+- runFlow:
+    file: _look-at-receipt.yaml
+    env: { FILE: rose-receipt-large.pdf, LOOK: 'pdf, 1101411 bytes, 26d07e99d134' }
+
+# Refused, with no copy left
+- copyTextFrom:
+    id: 'receipt-files-copies'
+- evalScript: ${output.copies = maestro.copiedText}
+- runFlow:
+    file: _look-at-receipt.yaml
+    env: { FILE: rose-receipt-neither.pdf, LOOK: 'NOT_IMAGE_OR_PDF' }
+- runFlow:
+    file: _look-at-receipt.yaml
+    env: { FILE: rose-receipt-empty.jpg, LOOK: 'UNREADABLE' }
+- runFlow:
+    file: _look-at-receipt.yaml
+    env: { FILE: rose-receipt-cut-short.jpg, LOOK: 'UNREADABLE' }
+- tapOn:
+    id: 'receipt-files-own-address'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-files-look-0'
+      text: 'FORBIDDEN_ADDRESS'
+    timeout: 10000
+- assertVisible: ${output.copies}
+
+# The picker closed with nothing chosen
+- tapOn:
+    id: 'receipt-files-choose'
+- extendedWaitUntil:
+    visible: '.*Downloads.*|.*Recent.*|.*Files.*'
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: 'Chosen 0, left out 0'
+    timeout: 10000
+- assertNotVisible:
+    id: 'receipt-files-look-0'
+
+# Three at once, in the picker's order
+- tapOn:
+    id: 'receipt-files-choose'
+- runFlow: _pick-three-receipts.yaml
+- extendedWaitUntil:
+    visible: 'Chosen 3, left out 0'
+    timeout: 30000
+- assertVisible: 'photo, 113164 bytes, fe77317cd832'
+- assertVisible: 'photo, 93763 bytes, dfea603431e0'
+- assertVisible: 'pdf, 1101411 bytes, 26d07e99d134'
+
+# Three, with room for two: the first two
+- copyTextFrom:
+    id: 'receipt-files-look-0'
+- evalScript: ${output.first = maestro.copiedText}
+- copyTextFrom:
+    id: 'receipt-files-look-1'
+- evalScript: ${output.second = maestro.copiedText}
+- runFlow:
+    file: _open-receipt-files.yaml
+    env: { QUERY: '?room=2' }
+- tapOn:
+    id: 'receipt-files-choose'
+- runFlow: _pick-three-receipts.yaml
+- extendedWaitUntil:
+    visible: 'Chosen 2, left out 1'
+    timeout: 30000
+- assertVisible:
+    id: 'receipt-files-look-0'
+    text: ${output.first}
+- assertVisible:
+    id: 'receipt-files-look-1'
+    text: ${output.second}
+- assertNotVisible:
+    id: 'receipt-files-look-2'
+
+# Over the limit, which the link sets to 1 MB
+- runFlow:
+    file: _open-receipt-files.yaml
+    env: { QUERY: '?limit=1' }
+- runFlow:
+    file: _look-at-receipt.yaml
+    env: { FILE: rose-receipt-large.pdf, LOOK: 'TOO_LARGE' }
+- runFlow:
+    file: _look-at-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg, LOOK: 'photo, 113164 bytes, fe77317cd832' }
+
+# The copies that nobody took are gone after the next start
+- runFlow: ../common/restart-app.yaml
+- runFlow: _open-receipt-files.yaml
+- assertVisible: 'Copies: 0'

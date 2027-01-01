@@ -20,6 +20,13 @@ const {
   LongAmountsNarrow,
   NoBudget,
   NoBudgetNoExpenses,
+  PaymentNotSaved,
+  PaymentsNotSavedOverBudgetSmsOff,
+  ScreenshotNotAdded,
+  ScanDue,
+  ScanDueOverBudget,
+  ScanDueBehindPayment,
+  ScanDueNarrow,
   SmsOff,
   Failed,
   NoExpenses,
@@ -181,13 +188,17 @@ describe('HomeView', () => {
 
   describe('more than one banner', () => {
     const front = () =>
-      screen.getAllByTestId(/^home-(sms|over)-banner$/, { includeHiddenElements: true }).map((n) => n.props.testID)
+      screen
+        .getAllByTestId(/^home-(unsaved|sms|over)-banner$/, { includeHiddenElements: true })
+        .map((n) => n.props.testID)
     const edges = () => screen.queryAllByTestId(/^home-banners-behind-\d$/, { includeHiddenElements: true }).length
 
     it.each([
       ['SMS access and the budget', OverBudgetSmsOff, 'home-sms-banner', 1],
       ['SMS access alone', SmsOff, 'home-sms-banner', 0],
       ['the budget alone', OverBudget, 'home-over-banner', 0],
+      ['a payment that was not saved', PaymentNotSaved, 'home-unsaved-banner', 0],
+      ['two of them, SMS access and the budget', PaymentsNotSavedOverBudgetSmsOff, 'home-unsaved-banner', 3],
     ])('draws the first in full and the edges of the others: %s', async (_, Story, first, others) => {
       await render(<Story />)
 
@@ -200,6 +211,33 @@ describe('HomeView', () => {
 
       await rerender(<OverBudgetSmsOff smsOff={false} />)
       expect([front(), edges()]).toEqual([['home-over-banner'], 0])
+    })
+
+    it('names the payment that was not saved, and a tap closes its banner only', async () => {
+      const onCloseUnsaved = jest.fn()
+      const { rerender } = await render(<PaymentsNotSavedOverBudgetSmsOff onCloseUnsaved={onCloseUnsaved} />)
+      await fireEvent.press(
+        screen.getByRole('button', {
+          name: 'A payment wasn’t saved, ₹1,375 to Meenakshi Sundaram Tiffin and Catering. Rose couldn’t save it after you left the screenshot. Share it again to add it. Close, 3 more notices',
+        })
+      )
+      expect(onCloseUnsaved.mock.calls).toEqual([['b']])
+
+      // Money with paise, and a receipt without a name.
+      await rerender(<PaymentNotSaved />)
+      expect(screen.getByText(/^₹640\.50 to Book Nook\. /)).toBeTruthy()
+      await rerender(<PaymentNotSaved unsavedPayments={[{ receipt: 'c', merchant: '', amount: 45 }]} />)
+      expect(screen.getByText(/^₹45\. /)).toBeTruthy()
+    })
+
+    it('says of an expense that is in Rose that only its screenshot is missing', async () => {
+      await render(<ScreenshotNotAdded />)
+      expect(
+        screen.getByRole('button', {
+          name: 'A screenshot wasn’t added, ₹480 to Book Nook is in Rose without it. Share the screenshot again to add it. Close',
+        })
+      ).toBeTruthy()
+      expect(screen.queryByText(/wasn’t saved/)).toBeNull()
     })
 
     it('has TalkBack say how many more there are', async () => {
@@ -242,6 +280,81 @@ describe('HomeView', () => {
       await render(<OverBudgetSmsOffNarrow />)
 
       expect(edges()).toBe(1)
+    })
+  })
+
+  describe('a scan that is due', () => {
+    const front = () =>
+      screen
+        .getAllByTestId(/^home-(unsaved-banner|sms-banner|scan-due|over-banner)$/, { includeHiddenElements: true })
+        .map((n) => n.props.testID)
+    const edges = () => screen.queryAllByTestId(/^home-banners-behind-\d$/, { includeHiddenElements: true }).length
+
+    it('is not there when the prop is left out', async () => {
+      await render(<Playground />)
+
+      expect(screen.queryByTestId('home-scan-due')).toBeNull()
+      expect(screen.queryByText(/Last scan was/)).toBeNull()
+    })
+
+    it('says when the last scan was, and what each button does', async () => {
+      const onScan = jest.fn()
+      const onLater = jest.fn()
+      await render(<ScanDue scanDue={{ ago: '5 days ago', onScan, onLater }} />)
+
+      expect(screen.getByText('Last scan was 5 days ago')).toBeTruthy()
+      await fireEvent.press(screen.getByTestId('home-scan-due-scan'))
+      expect(onScan).toHaveBeenCalledTimes(1)
+      await fireEvent.press(screen.getByTestId('home-scan-due-later'))
+      expect(onLater).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([
+      ['alone', ScanDue, 'home-scan-due', 0],
+      ['before the budget’s', ScanDueOverBudget, 'home-scan-due', 1],
+      ['after a payment that wasn’t saved, before the budget’s', ScanDueBehindPayment, 'home-unsaved-banner', 2],
+    ])('takes its place in the stack: %s', async (_, Story, first, others) => {
+      await render(<Story />)
+
+      expect(front()).toEqual([first])
+      expect(edges()).toBe(others)
+    })
+
+    it('comes after SMS access', async () => {
+      await render(<ScanDueOverBudget smsOff />)
+
+      expect([front(), edges()]).toEqual([['home-sms-banner'], 2])
+    })
+
+    it('moves up when the one in front goes, and leaves the parts around the stack where they are', async () => {
+      const { rerender } = await render(<ScanDueBehindPayment />)
+      const order = () =>
+        screen
+          .getAllByTestId(/^(home-gauge|home-banners|home-categories|home-recent)$/)
+          .map(({ props }) => props.testID)
+      const before = order()
+
+      await rerender(<ScanDueBehindPayment unsavedPayments={[]} />)
+
+      expect([front(), edges()]).toEqual([['home-scan-due'], 1])
+      expect(order()).toEqual(before)
+    })
+
+    it('has TalkBack read the title and the text as one, then the buttons, then how many more notices there are', async () => {
+      await render(<ScanDueOverBudget />)
+      const names = talkBackStops(screen.container).map(({ name }) => name)
+      const start = names.indexOf(
+        'Last scan was 5 days ago, Spends in your bank messages since then aren’t counted yet. 1 more notice'
+      )
+
+      expect(start).toBeGreaterThan(-1)
+      expect(names.slice(start + 1, start + 3)).toEqual(['Scan SMS', 'Not now'])
+    })
+
+    it('renders the longest count at 360 dp wide', async () => {
+      await render(<ScanDueNarrow />)
+
+      expect(screen.getByText('Last scan was over a year ago')).toBeTruthy()
     })
   })
 

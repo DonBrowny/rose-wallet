@@ -1,0 +1,21 @@
+# Waits for the emulator's camera app, until it is ready to take a photo.
+appId: com.rosewallet.app
+name: The camera app is open
+---
+- extendedWaitUntil:
+    visible:
+      id: 'com.android.camera2:id/(shutter_button|confirm_button)'
+    timeout: 20000
+# Its first start asks whether photos have a place.
+- runFlow:
+    when:
+      visible:
+        id: 'com.android.camera2:id/confirm_button'
+    commands:
+      - tapOn:
+          id: 'com.android.camera2:id/confirm_button'
+- extendedWaitUntil:
+    visible:
+      id: 'com.android.camera2:id/shutter_button'
+      enabled: true
+    timeout: 20000

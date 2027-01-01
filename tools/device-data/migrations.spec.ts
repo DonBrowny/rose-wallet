@@ -134,6 +134,49 @@ describe('applyMigrations', () => {
     expect(db.prepare('SELECT count(*) AS count FROM scan_links').get()).toEqual({ count: 0 })
   })
 
+  it('says who decided about each stored format (0014): the user, for one approved or ignored (#282)', async () => {
+    const db = new DatabaseSync(':memory:')
+    applyMigrations(db, migrationsUpTo(readMigrations(), '0013'))
+    db.exec(`
+      INSERT INTO patterns (id, name, grouping_pattern, extraction_pattern, status, created_at, updated_at) VALUES
+        (1, 'a', 'a', 'a', 'needs-review', 1, 1), (2, 'b', 'b', 'b', 'approved', 1, 1), (3, 'c', 'c', 'c', 'rejected', 1, 1);
+    `)
+
+    await runAppMigrator(db)
+
+    expect(db.prepare('SELECT id, status, decided_by, updated_at FROM patterns ORDER BY id').all()).toEqual([
+      { id: 1, status: 'needs-review', decided_by: null, updated_at: 1 },
+      { id: 2, status: 'approved', decided_by: 'user', updated_at: 1 },
+      { id: 3, status: 'rejected', decided_by: 'user', updated_at: 1 },
+    ])
+  })
+
+  it('adds the receipts to a database that has screenshots (0013), and leaves its rows as they are', async () => {
+    const db = new DatabaseSync(':memory:')
+    applyMigrations(db, migrationsUpTo(readMigrations(), '0012'))
+    db.exec(`
+      INSERT INTO transactions (id, amount, type, source, created_at, updated_at) VALUES (1, 90, 'debit', 'manual', 1, 1);
+      INSERT INTO screenshots (transaction_id, file, width, height, crop, marks, reading, app)
+      VALUES (1, 'a', 1, 1, '{}', '{}', 'a', 'gpay');
+    `)
+    const rows = () => [db.prepare('SELECT * FROM transactions').all(), db.prepare('SELECT * FROM screenshots').all()]
+    const before = rows()
+
+    await runAppMigrator(db)
+
+    expect(rows()).toEqual(before)
+    const add = db.prepare(
+      `INSERT INTO receipts (transaction_id, position, kind, file, preview_file, width, height, page_count, added_at)
+       VALUES (1, ?, 'photo', 'a', 'b', 1, 1, 1, 1)`
+    )
+    add.run(1)
+    add.run(2)
+    // No two in one place.
+    expect(() => add.run(2)).toThrow('UNIQUE')
+    db.exec('PRAGMA foreign_keys = ON; DELETE FROM transactions')
+    expect(db.prepare('SELECT count(*) AS count FROM receipts').get()).toEqual({ count: 0 })
+  })
+
   it('writes the rows the app migrator writes', async () => {
     const built = new DatabaseSync(':memory:')
     applyMigrations(built, readMigrations())

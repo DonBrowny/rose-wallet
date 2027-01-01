@@ -4,11 +4,14 @@ import { useGetMonthSummary } from '@/hooks/use-get-expenses-by-month'
 import { restartGettingStarted } from '@/hooks/use-getting-started'
 import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useMonthlyBudget } from '@/hooks/use-monthly-budget'
+import { useReceiptCount } from '@/hooks/use-receipts-list'
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus'
+import { useScanReminders } from '@/hooks/use-scan-reminders'
 import { useSmsAccess } from '@/hooks/use-sms-access'
 import { useStatementImports } from '@/hooks/use-statement-imports'
 import { useThemeSetting } from '@/hooks/use-theme-setting'
 import { useToday } from '@/hooks/use-today'
+import { clearReminders } from '@/services/reminders/reminders'
 import { resetApp } from '@/services/reset-app-service'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { EditBudgetSheet } from '@/ui/organisms/edit-budget-sheet/edit-budget-sheet'
@@ -20,6 +23,9 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Linking } from 'react-native'
 
+/** How long Reset app waits for the reminders to be cleared before it starts the app again. */
+const CLEAR_WAITS_FOR = 2000
+
 export function SettingsScreen() {
   const router = useRouter()
   const now = useToday()
@@ -29,7 +35,9 @@ export function SettingsScreen() {
   const strip = useGetFavoriteCategories()
   const formats = useMessageFormats()
   const imports = useStatementImports()
+  const receiptCount = useReceiptCount()
   const sms = useSmsAccess(now)
+  const reminders = useScanReminders(now, sms.granted)
   const [open, setOpen] = useState<'budget' | 'reset' | null>(null)
   useRefetchOnFocus(formats.refetch)
   useRefetchOnFocus(imports.refetch)
@@ -53,7 +61,7 @@ export function SettingsScreen() {
     router.dismissTo('/')
   }
 
-  function reset() {
+  async function reset() {
     try {
       resetApp()
     } catch {
@@ -61,6 +69,12 @@ export function SettingsScreen() {
       showToast({ message: 'Couldn’t reset the app. Try again.', tone: 'warning' })
       return
     }
+    // Reminders were forgotten with the rest of the settings: none that was planned may come. A native call that never
+    // ends must not keep the app from starting again, so it waits a short time at most.
+    await Promise.race([
+      clearReminders().catch((error) => console.warn('Scan reminders were not cleared', error)),
+      new Promise((resolve) => setTimeout(resolve, CLEAR_WAITS_FOR)),
+    ])
     // A fresh start: with no data, the app opens on onboarding.
     reloadAppAsync('Reset app data')
   }
@@ -74,6 +88,12 @@ export function SettingsScreen() {
         formatsToReview={formats.data?.filter((format) => format.status === PATTERN_STATUS.NeedsReview).length}
         smsAccess={sms.granted}
         pastImports={imports.data?.length}
+        receiptCount={receiptCount.data}
+        scanReminders={{
+          state: reminders.rowState,
+          time: reminders.timeText,
+          onPress: () => router.push('/(shared)/settings/reminders'),
+        }}
         version={Constants.expoConfig?.version ?? ''}
         resetOpen={open === 'reset'}
         onBack={() => router.back()}
@@ -81,6 +101,7 @@ export function SettingsScreen() {
         onBudget={() => setOpen('budget')}
         onCategories={() => router.push('/(shared)/settings/categories')}
         onMerchants={() => router.push('/(shared)/settings/merchants')}
+        onReceipts={() => router.push('/(shared)/settings/receipts')}
         onMessageFormats={() => router.push('/(shared)/patterns')}
         onSmsAccess={manageSms}
         onImport={() => router.push('/(shared)/import-statement')}

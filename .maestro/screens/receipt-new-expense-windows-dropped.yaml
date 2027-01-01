@@ -1,0 +1,50 @@
+# "Don't keep activities" of Android's developer options is on (#256): Rose's window is destroyed as soon as the camera
+# or the file picker is in front, and New expense with it. The user comes back to Home, and neither the photo nor the
+# file is left behind.
+#
+#   pnpm test:screens receipt-new-expense-windows-dropped
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# files: receipts
+# device: windows=dropped
+appId: com.rosewallet.app
+name: A receipt for a form that Android has closed
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '7,7' }
+- runFlow:
+    file: _add-draft.yaml
+    env: { WAY: take-photo }
+- runFlow: _shoot.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
+- assertNotVisible:
+    id: 'toast'
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 0 }
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '7,7' }
+- runFlow:
+    file: _add-draft.yaml
+    env: { WAY: choose-files }
+- runFlow:
+    file: _pick-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg }
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 0 }

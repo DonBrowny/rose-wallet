@@ -1,5 +1,6 @@
 import { statementTemplates } from '@/db/schema'
 import type { AppDb } from '@/services/database/app-db'
+import { knownHeadings, type KnownHeadings } from '@/utils/statement-template-builder/known-headings'
 import { defaultTemplates } from '@/utils/statement/default-templates'
 import type { StatementTemplate } from '@/utils/statement/types'
 import { eq } from 'drizzle-orm'
@@ -32,6 +33,18 @@ export async function loadStatementTemplates(db: AppDb): Promise<StatementTempla
     ...user.map((entry) => entry.template),
     ...defaults.filter((entry) => !entry.replacedBy).map((entry) => entry.template),
   ]
+}
+
+/**
+ * The headings the templates there are know, for the template builder's marks (#286): the user's own, then the
+ * defaults that no copy of the user's replaces, as an import tries them. A deleted template is gone from them.
+ */
+export async function loadKnownHeadings(db: AppDb): Promise<KnownHeadings> {
+  const { user, defaults } = await listStatementTemplates(db)
+  return knownHeadings(
+    user.map((entry) => entry.template),
+    defaults.filter((entry) => !entry.replacedBy).map((entry) => entry.template)
+  )
 }
 
 /** The user's templates, oldest first, and the defaults, each with the copy that replaces it. */

@@ -20,7 +20,8 @@ export const messageFormats: Seed = {
         status: 'approved',
         template: 'Rs <AMT> spent on Card XX8891 at <MERCHANT> on 17-08-26. Avl bal Rs 41,220.10',
       },
-      { id: 3, status: 'rejected', template: 'Acct XX7781 credited with Rs <AMT> on 16-08-26. Avl Bal Rs 61,400.00' },
+      // A spend format: a format of money in is not offered (#270).
+      { id: 3, status: 'rejected', template: 'Acct XX7781 debited with Rs <AMT> on 16-08-26. Avl Bal Rs 61,400.00' },
     ],
   }),
 }

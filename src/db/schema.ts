@@ -1,4 +1,5 @@
 import type { ImageBox } from '@/types/read-image'
+import type { ReceiptKind } from '@/types/receipt'
 import type { ScreenshotMarks } from '@/types/screenshot'
 import { AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
@@ -9,6 +10,17 @@ export const PATTERN_STATUS = {
   Approved: 'approved',
   Rejected: 'rejected',
 } as const satisfies Record<string, PatternStatus>
+
+/**
+ * Who decided about a format (#282): the user (on the teaching screen, Stop using, Bring back, Ask me again), or Rose,
+ * which approves a format by itself after three Adds that it read right. Null: nobody yet, a draft.
+ */
+export const FORMAT_DECIDERS = ['user', 'rose'] as const
+export type FormatDecider = (typeof FORMAT_DECIDERS)[number]
+export const FORMAT_DECIDER = {
+  User: 'user',
+  Rose: 'rose',
+} as const satisfies Record<string, FormatDecider>
 
 export const TRANSACTION_TYPES = ['debit', 'credit'] as const
 export type TransactionType = (typeof TRANSACTION_TYPES)[number]
@@ -210,6 +222,39 @@ export const screenshots = sqliteTable(
   })
 )
 
+// A photo is any image: the names of ReceiptKind (src/types/receipt.ts).
+export const RECEIPT_KINDS = ['photo', 'pdf'] as const satisfies readonly ReceiptKind[]
+
+// The receipts kept with a transaction, whatever brought it: a photo or a PDF each, MAX_RECEIPTS at most (insertReceipt).
+// Each has two encrypted files of its own (src/services/receipts), which Android's backup leaves out.
+export const receipts = sqliteTable(
+  'receipts',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    // As for screenshots, the cascade does not always work: a row that is left behind goes in cleanUpReceipts.
+    transactionId: integer('transaction_id')
+      .references(() => transactions.id, { onDelete: 'cascade' })
+      .notNull(),
+    // Its place among the receipts of its transaction, from 1. One that was removed leaves a gap.
+    position: integer('position').notNull(),
+    kind: text('kind', { enum: RECEIPT_KINDS }).notNull(),
+    // The files' names, without their folder: all of it, and a small picture of it.
+    file: text('file').notNull(),
+    previewFile: text('preview_file').notNull(),
+    // Of the stored image in pixels, or of a PDF's first page in points. The small picture has the same shape.
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    // 1 for a photo.
+    pageCount: integer('page_count').notNull(),
+    // What a PDF was called when it was chosen, encrypted. It is shared under it.
+    name: text('name'),
+    addedAt: integer('added_at', { mode: 'timestamp' }).notNull(),
+  },
+  (table) => ({
+    uniquePosition: uniqueIndex('unique_receipts_position').on(table.transactionId, table.position),
+  })
+)
+
 /** What a scan can fill on an expense that it links a message to. */
 export const SCAN_LINK_FIELDS = ['smsId', 'bank', 'account'] as const
 export type ScanLinkField = (typeof SCAN_LINK_FIELDS)[number]
@@ -279,6 +324,8 @@ export const patterns = sqliteTable(
     normalizerVersion: integer('normalizer_version').notNull().default(1),
     type: text('type', { enum: TRANSACTION_TYPES }).notNull().default('debit'),
     status: text('status', { enum: PATTERN_STATUSES }).notNull().default('needs-review'),
+    // Who decided about it: see FORMAT_DECIDERS. A format approved or ignored before #282 was decided by the user.
+    decidedBy: text('decided_by', { enum: FORMAT_DECIDERS }),
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
     usageCount: integer('usage_count').notNull().default(0),
     lastUsedAt: integer('last_used_at', { mode: 'timestamp' }),
@@ -331,6 +378,9 @@ export type NewTransaction = typeof transactions.$inferInsert
 
 export type Screenshot = typeof screenshots.$inferSelect
 export type NewScreenshot = typeof screenshots.$inferInsert
+
+export type Receipt = typeof receipts.$inferSelect
+export type NewReceipt = typeof receipts.$inferInsert
 
 export type StatementImport = typeof statementImports.$inferSelect
 export type NewStatementImport = typeof statementImports.$inferInsert

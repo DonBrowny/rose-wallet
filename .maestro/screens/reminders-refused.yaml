@@ -1,0 +1,40 @@
+# Scan reminders (#292): the user says "Don't allow". Android asks once more, and after a second "Don't allow" it asks
+# no more (its second question has a button of another id): the state is "blocked", Ask shows no question, and a planned reminder never shows.
+#
+#   pnpm test:screens reminders-refused
+#
+# It needs a dev build made since #292.
+#
+# seed: empty changes-data
+# device: notify=ask
+appId: com.rosewallet.app
+name: Ask Android, and refuse twice
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '5' }
+- tapOn:
+    id: 'reminders-ask'
+- tapOn: 'Don.t allow'
+- extendedWaitUntil:
+    visible:
+      id: 'reminders-told'
+      text: 'State: ask'
+    timeout: 10000
+- tapOn:
+    id: 'reminders-ask'
+- tapOn: 'Don.t allow'
+- extendedWaitUntil:
+    visible:
+      id: 'reminders-told'
+      text: 'State: blocked'
+    timeout: 10000
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: ask, TOLD: 'State: blocked' }
+- assertNotVisible: 'Don.t allow'
+- runFlow: _nothing-shows.yaml

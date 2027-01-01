@@ -1,6 +1,7 @@
 import {
   categories,
   merchantAliases,
+  merchantAliasRejections,
   merchantCategoryGroups,
   merchants,
   screenshots,
@@ -8,10 +9,14 @@ import {
   type NewTransaction,
 } from '@/db/schema'
 import { RECENT_EXPENSES_QUERY_KEY } from '@/hooks/use-get-recent-expenses'
+import * as aliasesRepository from '@/services/database/merchant-aliases-repository'
+import { fetchMerchantOverviews } from '@/services/database/merchant-overviews-repository'
 import { getExpenseStats } from '@/services/database/transactions-repository'
 import { ImageReadError } from '@/services/image-reader/image-read-error'
 import { readText, shrinkImage } from '@/services/image-reader/image-reader'
+import { countReceipts, insertReceipt } from '@/services/database/receipts-repository'
 import { fetchScreenshot } from '@/services/screenshots/screenshots'
+import * as rememberName from '@/services/shared-payment/remember-name'
 import * as roseShare from '@/services/share/rose-share'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { phoneFiles, resetPhone, shrinkTo } from '@/test-utils/phone-files'
@@ -25,7 +30,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { eq } from 'drizzle-orm'
 import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { readFileSync } from 'fs'
-import { AppState } from 'react-native'
 import { ShareScreen } from './share-screen'
 import { UNANSWERED_FOR } from './untouched-sheet'
 
@@ -42,6 +46,8 @@ let mockDb: LocalSqliteDb['db'] | undefined
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => mockDb }))
 
 const share = jest.mocked(roseShare)
+/** One image shared alone. */
+const ALONE = { position: 1, count: 1, shared: 1 }
 
 // The library's Jest mock draws a sheet where it stands and not in its host, so inside what an open sheet hides.
 beforeAll(() => configure({ defaultIncludeHiddenElements: true }))
@@ -78,9 +84,10 @@ let warn: jest.SpyInstance
 let goBack: () => void
 let shareAgain: () => void
 
-/** Android's word on the window: active in front, background once something covers it. */
-const setInFront = (isInFront: boolean) => {
-  AppState.currentState = isInFront ? 'active' : 'background'
+/** Android's word on the window: false once something covers it. */
+let isInFront = true
+const setInFront = (value: boolean) => {
+  isInFront = value
 }
 
 beforeEach(async () => {
@@ -91,11 +98,16 @@ beforeEach(async () => {
   storage.set(MMKV_KEYS.APP.ONBOARDING_COMPLETED, true)
   setEncryptionSecret(generateSecret())
   warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
-  share.getSharedImage.mockResolvedValue({ id: 'first', uri: 'file:///shared' })
+  share.getSharedImage.mockResolvedValue({ id: 'first', uri: 'file:///shared', ...ALONE })
+  // What the copy of the image goes through is in leave-after-add.spec.tsx.
+  share.keepSharedImage.mockReturnValue(() => {})
+  share.isSheetInFront.mockImplementation(() => isInFront)
+  const onShare = new Set<() => void>()
+  shareAgain = () => onShare.forEach((listener) => listener())
   share.onShareEvent.mockImplementation((event, listener) => {
     if (event === 'onBack') goBack = listener
-    if (event === 'onShare') shareAgain = listener
-    return () => {}
+    if (event === 'onShare') onShare.add(listener)
+    return () => onShare.delete(listener)
   })
   jest.mocked(shrinkImage).mockImplementation(shrinkTo(Buffer.from('a receipt'), { width: 1080, height: 2400 }))
   client = new QueryClient({ defaultOptions: { queries: { gcTime: 0, retry: false } } })
@@ -140,6 +152,7 @@ async function everything() {
     transactions: await db.select().from(transactions),
     merchants: await db.select().from(merchants),
     names: await db.select().from(merchantAliases),
+    rejected: await db.select().from(merchantAliasRejections),
     learned: await db.select().from(merchantCategoryGroups),
     screenshots: await db.select().from(screenshots),
     files: phoneFiles(),
@@ -161,7 +174,7 @@ async function shareImage(image: ReadImage | Error, title?: string) {
 
 const sheetSays = (title: string) => waitFor(() => expect(screen.getByRole('header', { name: title })).toBeTruthy())
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }))
-const closed = () => waitFor(() => expect(share.closeShare.mock.calls).toEqual([['first']]))
+const closed = () => waitFor(() => expect(share.nextShare.mock.calls).toEqual([['first']]))
 const newest = async () => (await local.db.select().from(transactions)).at(-1)!
 const heard = () => talkBackStops(screen.container).map(({ name }) => name)
 /** Holds the next call of a mock back until it is let go. */
@@ -208,11 +221,23 @@ describe('Added', () => {
       learned: before.learned,
     })
     expect((await fetchScreenshot(local.db, rows.at(-1)!.id))?.reading.amount).toBe(1375)
-    expect(share.closeShare).not.toHaveBeenCalled()
+    expect(share.nextShare).not.toHaveBeenCalled()
 
     await press('Undo')
     await closed()
     expect(await everything()).toEqual(before)
+  })
+
+  it('Undo takes the receipt along that the user put with it in Rose meanwhile', async () => {
+    await shareImage(SURE, 'Added')
+    const { id } = (await newest())!
+    const file = { kind: 'photo', width: 3, height: 4, pageCount: 1, name: null, addedAt: new Date() } as const
+    await insertReceipt(local.db, id, { ...file, file: 'a', previewFile: 'b' })
+    expect(await countReceipts(local.db, [id])).toBe(1)
+
+    await press('Undo')
+    await closed()
+    expect(await countReceipts(local.db, [id])).toBe(0)
   })
 
   it('Change files it elsewhere, and Rose learns nothing from it', async () => {
@@ -335,6 +360,219 @@ describe('Check and add', () => {
   })
 })
 
+describe('a name the user corrected', () => {
+  const OFFER = 'Always use Temple Flowers for Raghunathan?'
+  const YES = 'Yes, always use Temple Flowers'
+  const REMEMBERED = 'Rose now uses Temple Flowers for Raghunathan.'
+  const nameField = () => screen.getByTestId('screenshot-merchant')
+
+  /** Shares the receipt to Raghunathan, and adds it under another name. */
+  async function addAs(name: string, image = UNSURE) {
+    await shareImage(image, 'Check and add')
+    await fireEvent.changeText(nameField(), name)
+    await press('Add')
+    await sheetSays('Added')
+  }
+  /** The same shop's next receipt: another payment of that day. */
+  const next = (): ReadImage => JSON.parse(JSON.stringify(UNSURE).replaceAll('63517240988', '63517240911'))
+  const aliases = async () => (await everything()).names.map(({ aliasKey }) => aliasKey)
+
+  it('is there in the next receipt once Rose remembers it, and in Settings › Merchants', async () => {
+    await addAs('Temple Flowers')
+    expect(await aliases()).toEqual(['temple flowers'])
+    // After what was added, before the screenshot and the buttons.
+    expect(heard().slice(2, 7)).toEqual(['Temple Flowers', expect.any(String), 'Category, Uncategorized', OFFER, YES])
+
+    await press(YES)
+    expect(await screen.findByText(REMEMBERED)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: YES })).toBeNull()
+    expect(await fetchMerchantOverviews(local.db)).toMatchObject([
+      { name: 'Temple Flowers', otherNames: ['raghunathan'], count: 1 },
+    ])
+    await press('Done')
+    await closed()
+    await screen.unmount()
+
+    await shareImage(next(), 'Check and add')
+    expect(nameField().props.value).toBe('Temple Flowers')
+    expect(screen.getByLabelText('Merchant')).toBeTruthy()
+    await press('Add')
+    await sheetSays('Added')
+    expect(screen.queryByText(/^Always use/)).toBeNull()
+    expect((await everything()).merchants).toHaveLength(1)
+  })
+
+  it('stays as it is when nobody answers', async () => {
+    await addAs('Temple Flowers')
+    await press('Done')
+    await closed()
+    await screen.unmount()
+    expect(await aliases()).toEqual(['temple flowers'])
+    await shareImage(next(), 'Check and add')
+    expect(nameField().props.value).toBe('Raghunathan')
+  })
+
+  it.each([
+    ['was not changed', 'Raghunathan'],
+    ['has only other capitals and spaces', 'RAGHUNATHAN '],
+    ['was taken out', ''],
+    ['is Unknown', 'Unknown'],
+    ['has a number that Rose leaves out', 'Temple Flowers 12345678'],
+  ])('is not asked about when it %s', async (_, name) => {
+    await addAs(name)
+    expect(screen.queryByText(/^Always use/)).toBeNull()
+  })
+
+  it('is not asked about when the receipt has no name', async () => {
+    const lines = written({ text: '₹480', y: 600, height: 110 }).lines.filter(({ text }) => !text.startsWith('To '))
+    await addAs('Temple Flowers', { ...SURE, lines })
+    expect(screen.queryByText(/^Always use/)).toBeNull()
+  })
+
+  it('is not asked about when the name on the receipt is another merchant’s: nothing moves', async () => {
+    await local.db.insert(merchants).values({ id: 7, name: 'Raghu' })
+    await local.db.insert(merchantAliases).values({ aliasKey: 'raghunathan', merchantId: 7 })
+    await addAs('Temple Flowers')
+    expect(screen.queryByText(/^Always use/)).toBeNull()
+    expect((await everything()).names).toContainEqual(
+      expect.objectContaining({ aliasKey: 'raghunathan', merchantId: 7 })
+    )
+  })
+
+  it.each([
+    ['before Yes', false],
+    ['after Yes', true],
+  ])('goes with the expense on Undo %s, with the merchant that was made for it', async (_, isYes) => {
+    const before = await everything()
+    await addAs('Temple Flowers')
+    if (isYes) {
+      await press(YES)
+      await screen.findByText(REMEMBERED)
+    }
+    await press('Undo')
+    await closed()
+    expect(await everything()).toEqual(before)
+  })
+
+  it('goes on Undo from a merchant that was there, which keeps its other names', async () => {
+    await local.db.insert(merchants).values({ id: 7, name: 'Temple Flowers' })
+    await local.db.insert(merchantAliases).values([
+      { aliasKey: 'temple flowers', merchantId: 7 },
+      { aliasKey: 'tf stall', merchantId: 7 },
+    ])
+    const before = await everything()
+    await addAs('tf stall')
+    await press(YES)
+    await screen.findByText(REMEMBERED)
+    expect(await aliases()).toEqual(['temple flowers', 'tf stall', 'raghunathan'])
+    await press('Undo')
+    await closed()
+    expect(await everything()).toEqual(before)
+  })
+
+  it('stays remembered after Change, and goes on Undo then too', async () => {
+    const before = await everything()
+    await addAs('Temple Flowers')
+    await press(YES)
+    await screen.findByText(REMEMBERED)
+    await press('Category, Uncategorized')
+    await fireEvent.press(await screen.findByTestId(`recategorise-option-${SHOPPING}`))
+    await press('Move to Shopping')
+    expect(await screen.findByRole('button', { name: 'Category, Shopping' })).toBeTruthy()
+    expect(screen.getByText(REMEMBERED)).toBeTruthy()
+    await press('Undo')
+    await closed()
+    expect(await everything()).toEqual(before)
+  })
+
+  it('can still be remembered after Change', async () => {
+    await addAs('Temple Flowers')
+    await press('Category, Uncategorized')
+    await fireEvent.press(await screen.findByTestId(`recategorise-option-${SHOPPING}`))
+    await press('Move to Shopping')
+    await screen.findByRole('button', { name: 'Category, Shopping' })
+    await press(YES)
+    expect(await screen.findByText(REMEMBERED)).toBeTruthy()
+    expect(await newest()).toMatchObject({ categoryId: SHOPPING })
+  })
+
+  /** Holds the write of Yes back, and says how often it was asked for. */
+  function holdYes() {
+    const original = aliasesRepository.addMerchantAlias
+    const add = jest.spyOn(aliasesRepository, 'addMerchantAlias')
+    let letGo = () => {}
+    const reached = new Promise<void>((arrived) => {
+      add.mockImplementationOnce(async (...args) => {
+        arrived()
+        await new Promise<void>((resolve) => (letGo = resolve))
+        return original(...args)
+      })
+    })
+    return { add, reached, letGo: () => letGo() }
+  }
+
+  it('is saved once for two quick taps, and Undo waits for it', async () => {
+    const before = await everything()
+    await addAs('Temple Flowers')
+    const yes = holdYes()
+    await press(YES)
+    await act(async () => yes.reached)
+    expect(screen.getByRole('button', { name: YES })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+    await press(YES)
+    await press('Undo')
+    yes.letGo()
+    await screen.findByText(REMEMBERED)
+    expect(yes.add).toHaveBeenCalledTimes(1)
+    expect((await everything()).stats.count).toBe(1)
+
+    await press('Undo')
+    await closed()
+    expect(await everything()).toEqual(before)
+  })
+
+  it('is still saved when the user is done before it was', async () => {
+    await addAs('Temple Flowers')
+    const yes = holdYes()
+    await press(YES)
+    await act(async () => yes.reached)
+    await press('Done')
+    expect(share.nextShare).not.toHaveBeenCalled()
+    yes.letGo()
+    await closed()
+    expect(await aliases()).toEqual(['temple flowers', 'raghunathan'])
+  })
+
+  it('is not remembered when another merchant has got it meanwhile, and the sheet says so', async () => {
+    await addAs('Temple Flowers')
+    await local.db.insert(merchants).values({ id: 90, name: 'Raghunathan' })
+    const before = await everything()
+    await press(YES)
+    expect(await screen.findByText(/^Rose didn’t remember Raghunathan/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: YES })).toBeNull()
+    expect(await everything()).toEqual(before)
+  })
+
+  it('says when it could not be saved, keeps the expense, and saves it the next time', async () => {
+    await addAs('Temple Flowers')
+    jest.spyOn(aliasesRepository, 'addMerchantAlias').mockRejectedValueOnce(new Error('disk full'))
+    await press(YES)
+    expect(await screen.findByText('Couldn’t remember the name. Try again.')).toBeTruthy()
+    expect((await everything()).stats.count).toBe(1)
+    await press(YES)
+    expect(await screen.findByText(REMEMBERED)).toBeTruthy()
+    expect(screen.queryByText('Couldn’t remember the name. Try again.')).toBeNull()
+  })
+
+  it('is no reason to say that the expense was not saved, when it can’t be looked up', async () => {
+    jest.spyOn(rememberName, 'findNameOffer').mockRejectedValue(new Error('disk full'))
+    await addAs('Temple Flowers')
+    expect(screen.queryByText(/^Always use/)).toBeNull()
+    expect(screen.queryByText('Couldn’t save it. Try again.')).toBeNull()
+    expect((await everything()).stats.count).toBe(1)
+  })
+})
+
 describe('what is typed while a save is under way', () => {
   it('is not in what the sheet says was added', async () => {
     await shareImage(UNSURE, 'Check and add')
@@ -372,7 +610,7 @@ describe('Rose does nothing by itself', () => {
   /** Another image takes the place of the one in the sheet. */
   async function shares(id: string, image: ReadImage = SURE) {
     jest.mocked(readText).mockResolvedValue(image)
-    share.getSharedImage.mockResolvedValue({ id, uri: `file:///${id}` })
+    share.getSharedImage.mockResolvedValue({ id, uri: `file:///${id}`, ...ALONE })
     await act(async () => shareAgain())
   }
   const count = async () => (await everything()).stats.count
@@ -758,7 +996,7 @@ describe('leaving', () => {
     await act(async () => image.reached)
     await act(async () => goBack())
     expect(screen.queryByTestId('screenshot-sheet')).toBeNull()
-    expect(share.closeShare).not.toHaveBeenCalled()
+    expect(share.nextShare).not.toHaveBeenCalled()
 
     image.letGo()
     await settle()
@@ -791,7 +1029,7 @@ it('Back closes the categories first, then the sheet', async () => {
   await act(async () => goBack())
   expect(screen.queryByText('Choose a category')).toBeNull()
   expect(screen.getByRole('header', { name: 'Check and add' })).toBeTruthy()
-  expect(share.closeShare).not.toHaveBeenCalled()
+  expect(share.nextShare).not.toHaveBeenCalled()
   await act(async () => goBack())
   await closed()
 })

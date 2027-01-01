@@ -1,0 +1,58 @@
+# Scan reminders (#292): a tap on a reminder brings Rose to the front. Since #294 Rose asks at once whether its reminder
+# opened it, and scans: the review opens, and the dev screen no longer hears it (reminder-tap-scans.yaml reads messages).
+# Clear then takes a reminder out of the shade and leaves nothing planned. Ends with nothing of Rose's planned or shown:
+#
+#   pnpm test:screens reminders-tap   then  pnpm device:data check reminders-none
+#
+# It needs a dev build made since #292.
+#
+# seed: empty changes-data
+# device: notify=allowed
+appId: com.rosewallet.app
+name: A tap on a reminder, and Clear
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '5' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: opened, TOLD: 'Not by a reminder' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: plan-one, TOLD: 'Planned 1' }
+- runFlow:
+    file: _shade-shows.yaml
+    env: { TITLE: 'Test reminder one' }
+- tapOn: 'Test reminder one'
+- extendedWaitUntil:
+    visible: 'Review detected spends'
+    timeout: 15000
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '7' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: opened, TOLD: 'Not by a reminder' }
+# The tap took it out of the shade. Clear takes out one that is still there.
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: plan-one, TOLD: 'Planned 1' }
+- runFlow:
+    file: _shade-shows.yaml
+    env: { TITLE: 'Test reminder one' }
+- runFlow: _close-shade.yaml
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: clear, TOLD: 'Cleared' }
+- swipe:
+    start: '50%, 1%'
+    end: '50%, 70%'
+- assertNotVisible: 'Test reminder one'
+- runFlow: _close-shade.yaml
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: list, TOLD: 'Planned: nothing' }

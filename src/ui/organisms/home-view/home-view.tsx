@@ -9,6 +9,7 @@ import { CategoryCard } from '@/ui/molecules/category-card/category-card'
 import { DailyStrip } from '@/ui/molecules/daily-strip/daily-strip'
 import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
 import { ExpenseRow } from '@/ui/molecules/expense-row/expense-row'
+import { ScanDueBanner } from '@/ui/molecules/scan-due-banner/scan-due-banner'
 import { SectionLabel } from '@/ui/molecules/section-label/section-label'
 import { SmsAccessBanner } from '@/ui/molecules/sms-access-banner/sms-access-banner'
 import { BudgetGauge } from '@/ui/organisms/budget-gauge/budget-gauge'
@@ -27,7 +28,7 @@ import { formatExpenseDay } from '@/utils/date/format-expense-day'
 import { monthDays } from '@/utils/date/month-days'
 import type { MonthSummary } from '@/utils/expense/summarize-month'
 import { formatCurrency } from '@/utils/formatter/format-currency'
-import { CircleAlert, RotateCw } from 'lucide-react-native'
+import { CircleAlert, ImageOff, RotateCw } from 'lucide-react-native'
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { AccessibilityInfo, ScrollView, View } from 'react-native'
 import { styles } from './home-view.styles'
@@ -44,8 +45,18 @@ export interface HomeViewProps {
   categories: (CategoryLookSource & { id: number })[]
   /** The newest expenses, of any month. With none at all, Home shows the ways to add one. */
   recent: Expense[]
-  /** Rose has no SMS access. Its banner is the front one of the stack. */
+  /**
+   * Shared payments that weren't saved once the user had left the share sheet. Their banners come before all others.
+   * `isRecorded`: the expense is in Rose, and only its screenshot isn't.
+   */
+  unsavedPayments?: { receipt: string; merchant: string; amount: number; isRecorded?: boolean }[]
+  /** Rose has no SMS access. */
   smsOff?: boolean
+  /**
+   * A scan is due (102): the words of the count from scanAgo() ("5 days ago"), and what its two buttons do. Left out,
+   * no banner says so.
+   */
+  scanDue?: { ago: string; onScan: () => void; onLater: () => void }
   /** The getting-started card, until the user skips or closes it. */
   gettingStarted?: Omit<GettingStartedCardProps, 'testID' | 'style'>
   /** The tour's tip at the add button shows (64). */
@@ -61,6 +72,7 @@ export interface HomeViewProps {
   onOpenExpense: (id: number) => void
   onAdd: () => void
   onRetry: () => void
+  onCloseUnsaved: (receipt: string) => void
   onAllowSms: () => void
   onDismissSms: () => void
   onScanMessages: () => void
@@ -73,7 +85,8 @@ export interface HomeViewProps {
 /**
  * Home (04-Home): the month's budget meter, the daily strip, the top categories and recent expenses. Also its
  * states: no expenses yet, no budget, over budget, loading, SMS access off and an error (23 to 28), and the
- * getting-started card with the tour's tip at the add button (62, 64, 65). More than one banner make a stack.
+ * getting-started card with the tour's tip at the add button (62, 64, 65), and a scan that is due (102 to 104). More
+ * than one banner make a stack.
  */
 export function HomeView({
   now,
@@ -82,7 +95,9 @@ export function HomeView({
   failed = false,
   categories,
   recent,
+  unsavedPayments = [],
   smsOff = false,
+  scanDue,
   gettingStarted,
   tour,
   onHistory,
@@ -93,6 +108,7 @@ export function HomeView({
   onOpenExpense,
   onAdd,
   onRetry,
+  onCloseUnsaved,
   onAllowSms,
   onDismissSms,
   onScanMessages,
@@ -113,10 +129,34 @@ export function HomeView({
     if (hasCard) scrollRef.current?.scrollTo({ y: 0, animated: false })
   }, [hasCard])
 
-  // The order of the stack, the front one first. SMS access comes before the budget's, which cannot be closed and would
-  // hide it for the rest of the month; the gauge says it too.
+  // The order of the stack, the front one first. A payment that isn't in Rose comes before all: the user believes it is,
+  // and one tap closes it. SMS access, then a scan that is due, come before the budget's, which cannot be closed and
+  // would hide them for the rest of the month; the gauge says it too.
   function banners(overBy: string | undefined): StackedBanner[] {
-    const stack: StackedBanner[] = []
+    const stack: StackedBanner[] = unsavedPayments.map(({ receipt, merchant, amount, isRecorded }) => {
+      const payment = `${formatCurrency(amount, !Number.isInteger(amount))}${merchant && ` to ${merchant}`}`
+      return {
+        key: receipt,
+        tone: 'danger',
+        draw: (moreNotices) => (
+          <Banner
+            testID='home-unsaved-banner'
+            tone='danger'
+            icon={ImageOff}
+            title={isRecorded ? 'A screenshot wasn’t added' : 'A payment wasn’t saved'}
+            // An expense that is in Rose must not be typed in, or shared as a new one, because of this.
+            text={
+              isRecorded
+                ? `${payment} is in Rose without it. Share the screenshot again to add it.`
+                : `${payment}. Rose couldn’t save it after you left the screenshot. Share it again to add it.`
+            }
+            actionLabel='Close'
+            moreNotices={moreNotices}
+            onPress={() => onCloseUnsaved(receipt)}
+          />
+        ),
+      }
+    })
     if (smsOff) {
       stack.push({
         key: 'sms',
@@ -127,6 +167,22 @@ export function HomeView({
             moreNotices={moreNotices}
             onAllow={onAllowSms}
             onDismiss={onDismissSms}
+          />
+        ),
+      })
+    }
+    // After SMS access, which has to be allowed before a scan can read anything.
+    if (scanDue) {
+      stack.push({
+        key: 'scan-due',
+        tone: 'info',
+        draw: (moreNotices) => (
+          <ScanDueBanner
+            testID='home-scan-due'
+            ago={scanDue.ago}
+            onScan={scanDue.onScan}
+            onLater={scanDue.onLater}
+            moreNotices={moreNotices}
           />
         ),
       })

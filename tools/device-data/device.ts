@@ -8,6 +8,7 @@ import * as path from 'path'
 import { APP_ID, chooseSerial, deepLinkAdbArgs, devClientUrl, onlineSerials } from '../gallery/gallery-cli'
 import { buildDatabase } from './build-db'
 import { DB_DIR, DB_PATH, DB_SIDE_FILES, seedSettingsUrl, settingsProblem, settingsStep } from './device-data-cli'
+import type { DeviceDumpName, DeviceDumps } from './check-runner'
 import type { Shell } from './device-settings'
 import type { Seed } from './seed-types'
 
@@ -95,7 +96,8 @@ export interface TestSms {
   sender: string
   /**
    * `<ACCOUNT>` becomes other digits each minute, so Rose never takes one for the same payment of an earlier run, and
-   * `<RUN>` other letters: a merchant with it in its name is new in each run, whatever the inbox still holds.
+   * `<RUN>` other letters: a merchant with it in its name is new in each run, whatever the inbox still holds. Each
+   * place a placeholder stands gets the same value, so an account and a reference can both change.
    */
   body: string
 }
@@ -106,7 +108,7 @@ export function fillIn(body: string, now: number): string {
   const account = String(minute % 10_000).padStart(4, '0')
   // The letter that changes each minute comes first: two runs then start differently.
   const run = [0, 1, 2, 3].map((place) => String.fromCharCode(65 + (Math.floor(minute / 26 ** place) % 26))).join('')
-  return body.replace('<ACCOUNT>', account).replace('<RUN>', run)
+  return body.replaceAll('<ACCOUNT>', account).replaceAll('<RUN>', run)
 }
 
 /** How many messages the inbox holds. Reads their ids only, never their text. */
@@ -326,4 +328,16 @@ export function copyFilesOut(serial: string, ...folders: string[]): Record<strin
       return [name, stdout]
     })
   )
+}
+
+/** The command for each thing a check can ask Android about. --noredact: the notifications' own words. */
+const DUMPS: Record<DeviceDumpName, string> = {
+  alarms: 'dumpsys alarm',
+  notifications: 'dumpsys notification --noredact',
+  zone: 'date +%z',
+}
+
+/** What Android says of its alarms and of the notifications in the shade, as text. */
+export function readDumps(serial: string, names: readonly DeviceDumpName[]): DeviceDumps {
+  return Object.fromEntries(names.map((name) => [name, adb(serial, ['shell', DUMPS[name]])]))
 }

@@ -13,6 +13,13 @@ export interface Assertion {
 /** Files copied out of the app's data folder for a check, by their place in it: `cache/exports/a.csv`. */
 export type DeviceFiles = Readonly<Record<string, Buffer>>
 
+/**
+ * What Android says of itself (`readDumps()` in device.ts): its alarms and the notifications in the shade (`dumpsys`), and
+ * the phone's time zone as an offset (`date +%z`: "+0530").
+ */
+export type DeviceDumpName = 'alarms' | 'notifications' | 'zone'
+export type DeviceDumps = Readonly<Partial<Record<DeviceDumpName, string>>>
+
 export interface Check {
   name: string
   description: string
@@ -20,7 +27,9 @@ export interface Check {
   setup: string
   /** Folders in the app's data folder (`cache/exports`) whose files the check reads, besides the database. */
   files?: readonly string[]
-  run: (db: DatabaseSync, files: DeviceFiles) => Assertion[]
+  /** What Android is asked about with `dumpsys`, besides the app's own data. */
+  dumps?: readonly DeviceDumpName[]
+  run: (db: DatabaseSync, files: DeviceFiles, dumps: DeviceDumps) => Assertion[]
 }
 
 /**
@@ -86,11 +95,12 @@ export function formatResults(check: string, assertions: readonly Assertion[]): 
 export function runCheck(
   check: Check,
   db: DatabaseSync,
-  files: DeviceFiles = {}
+  files: DeviceFiles = {},
+  dumps: DeviceDumps = {}
 ): { lines: string[]; passed: boolean } {
   let assertions: Assertion[]
   try {
-    assertions = check.run(db, files)
+    assertions = check.run(db, files, dumps)
   } catch (error) {
     assertions = [{ name: 'runs', pass: false, expected: 'no error', actual: (error as Error).message }]
   }

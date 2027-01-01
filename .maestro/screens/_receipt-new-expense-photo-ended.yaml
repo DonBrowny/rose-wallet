@@ -1,0 +1,19 @@
+# The rest of receipt-new-expense-photo.yaml: Rose's process has ended behind the camera, and the form with it. The
+# photo is taken. The next start deletes it without a word, and no expense gets it.
+appId: com.rosewallet.app
+name: The photo of a form that is gone
+---
+- runFlow: _shoot.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: 'com.android.camera2:id/done_button'
+    timeout: 10000
+- runFlow: ../common/restart-app.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+- assertNotVisible: 'Your photo is with .*'
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 2 }

@@ -37,7 +37,7 @@ const meta = {
     onNext: noop,
     onNotExpense: noop,
   },
-  parameters: { controls: { include: ['index', 'active', 'saving', 'approveFailed', 'failed', 'gone'] } },
+  parameters: { controls: { include: ['index', 'active', 'saving', 'approveProblem', 'failed', 'gone'] } },
   // A fixed size: the room Storybook leaves can change between two screenshots.
   decorators: [
     (Story) => (
@@ -93,7 +93,7 @@ export const Approving: Story = {
 
 /** Approval failed: the taps stay, and the screen says so above the buttons. */
 export const ApproveFailed: Story = {
-  args: { ...LastExample.args, approveFailed: true },
+  args: { ...LastExample.args, approveProblem: 'failed' },
 }
 
 /** Redo of a format in use: no "Not an expense", because Stop using does that. */
@@ -159,6 +159,55 @@ export const Narrow: Story = {
   ],
 }
 
+/** Approve refused it: Rose would read another merchant in example 2. It is open, with its taps (#278). */
+export const WouldReadOtherMerchant: Story = {
+  args: {
+    index: 1,
+    tags: readTags({ ...TO_TAG.latest[1], merchant: 'AMAZON' }),
+    active: undefined,
+    approveProblem: { kind: 'wrong', field: 'merchant', example: 1, tagged: 'AMAZON', read: 'AMAZON PAY INDIA' },
+  },
+}
+
+const WITH_BALANCE =
+  'HDFC Bank: Rs.1,299.00 debited from a/c XX4412 on 17-08-26 to AMAZON PAY INDIA. Avl Bal Rs.24,310.00. Not you? Call 18002586161'
+
+/** Approve refused it: the balance is tagged as the amount of example 2, and Rose would read the amount spent. */
+export const WouldReadOtherAmount: Story = {
+  args: {
+    examples: EXAMPLES.map((example, at) => (at === 1 ? { ...example, body: WITH_BALANCE } : example)),
+    index: 1,
+    tags: prefillTags(WITH_BALANCE, messageWords(WITH_BALANCE), { amount: 24310, merchant: 'AMAZON PAY INDIA' }),
+    active: undefined,
+    approveProblem: { kind: 'wrong', field: 'amount', example: 1, tagged: 24310, read: 1299 },
+  },
+}
+
+/** Approve refused it: fewer than half of the examples are read, and example 2 not at all. */
+export const CantRead: Story = {
+  args: {
+    index: 1,
+    tags: readTags(TO_TAG.latest[1]),
+    active: undefined,
+    approveProblem: { kind: 'unread', examples: [1, 2] },
+  },
+}
+
+/** A refusal with a long merchant: the banner grows, and the message still scrolls above it. */
+export const WouldReadLongName: Story = {
+  args: {
+    ...LongMessage.args,
+    tags: readTags({ ...LONG.latest[0], merchant: 'THE GREAT INDIAN GROCERY AND GENERAL STORES' }),
+    approveProblem: {
+      kind: 'wrong',
+      field: 'merchant',
+      example: 0,
+      tagged: 'THE GREAT INDIAN GROCERY AND GENERAL STORES',
+      read: LONG.latest[0].merchant!,
+    },
+  },
+}
+
 /** Tag the three examples by tapping. Approve fails here, to show that the taps stay. */
 export const Interactive: Story = {
   render: (args) => <InteractiveTagging {...args} />,
@@ -168,7 +217,7 @@ function InteractiveTagging(args: FormatTaggingViewProps) {
   const tagging = useExampleTagging(
     TO_TAG.latest.map((message, index) => (index === 0 ? { body: message.body } : message))
   )
-  const [approveFailed, setApproveFailed] = useState(false)
+  const [approveProblem, setApproveProblem] = useState<'failed'>()
   const isLast = tagging.index === EXAMPLES.length - 1
 
   return (
@@ -177,11 +226,11 @@ function InteractiveTagging(args: FormatTaggingViewProps) {
       index={tagging.index}
       tags={tagging.tags}
       active={tagging.active}
-      approveFailed={approveFailed}
+      approveProblem={approveProblem}
       onBack={tagging.back}
       onTapWord={tagging.tap}
       onPick={tagging.pick}
-      onNext={isLast ? () => setApproveFailed(true) : tagging.next}
+      onNext={isLast ? () => setApproveProblem('failed') : tagging.next}
     />
   )
 }

@@ -1,0 +1,44 @@
+# Settings › Receipts with 300 expenses over 30 months (#257): it opens, scrolls to the oldest one, and that one opens.
+# Storing the 300 receipts takes a while.
+#
+#   pnpm test:screens receipts-many
+#
+# seed: many-receipts changes-data
+appId: com.rosewallet.app
+name: A long list of receipts
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _make-receipts.yaml
+    env: { OF: '101-400', COUNT: 300 }
+- runFlow:
+    file: _open-receipts.yaml
+    env: { LINE: '300 · kept with their expenses' }
+- extendedWaitUntil:
+    visible:
+      id: 'receipts-row-0'
+      text: 'Demo Electronics, ₹1,000, .*'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'receipts-note'
+    direction: DOWN
+    speed: 95
+    timeout: 120000
+- assertVisible:
+    id: 'receipts-row-299'
+    text: 'Demo Furniture, ₹1,299, .* · 1 receipt'
+- tapOn:
+    id: 'receipts-row-299'
+- extendedWaitUntil:
+    visible: 'Receipt, photo'
+    timeout: 15000
+- back
+# Where it was
+- extendedWaitUntil:
+    visible:
+      id: 'receipts-row-299'
+    timeout: 10000

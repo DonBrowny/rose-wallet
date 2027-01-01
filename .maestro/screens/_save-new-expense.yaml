@@ -1,0 +1,13 @@
+# On New expense: taps Save, and waits on Home for what Rose SAID.
+appId: com.rosewallet.app
+name: Save the new expense
+---
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: '${SAID}'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 10000

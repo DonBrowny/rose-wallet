@@ -12,3 +12,7 @@ runs (`pnpm test:screens import-statement`). Every name, account number and amou
 - `rose-test-new-layout.csv`: a layout no built-in template reads, with eight columns (Txn Date, Value Date,
   Particulars, Chq / Ref, Branch, Withdrawals, Deposits, Balance) and days of 12 or less, so the template builder
   asks how the dates are written (`pnpm test:screens template-builder`). 4 rows: 3 spent, 1 received.
+- `rose-test-known-headings.csv`: a layout no template reads, whose headings Payee, Paid out and Money in no fixed word
+  knows. The `statements` seed's Union Bank savings template has them, so the template builder marks them (#286,
+  `pnpm test:screens template-builder-known-headings`). Its Date is not the template's Txn Date, so the template
+  does not read the file. 3 rows: 2 spent, 1 received, every day after the 12th.

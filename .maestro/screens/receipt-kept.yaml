@@ -1,0 +1,150 @@
+# Receipts are kept with an expense, encrypted, on the phone's own cipher and files (#254): photos smaller and upright,
+# a PDF byte for byte, five at most, each with a small picture; they are there after a restart, and what can't be kept
+# says why and leaves nothing. It ends with a photo and a PDF kept:
+#
+#   pnpm test:screens receipt-kept
+#   pnpm device:data check receipts-kept
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: Keep receipts with an expense
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 0 }
+
+# Three at once, in the picker's order
+- tapOn:
+    id: 'keep-receipt-choose'
+- runFlow: _pick-three-receipts.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-told'
+      text: 'kept, kept, kept in \d+ ms. .*'
+    timeout: 60000
+- assertVisible: 'Files: 6, copies: 0, shared: 0'
+- assertVisible: 'photo, 1200 x 1600, \d+ KB, small \d+ KB'
+- assertVisible: 'pdf, 1 pages, 1076 KB, small \d+ KB'
+- assertVisible:
+    id: 'keep-receipt-0-small'
+    text: 'Drawn'
+- assertVisible:
+    id: 'keep-receipt-1-small'
+    text: 'Drawn'
+- assertVisible:
+    id: 'keep-receipt-2-small'
+    text: 'Drawn'
+
+# One that is stored on its side is upright
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-turned.jpg, SAID: 'kept' }
+- assertVisible:
+    id: 'keep-receipt-3'
+    text: 'photo, 1200 x 1600, \d+ KB, small \d+ KB'
+
+# Room for one, and two at the same moment
+- tapOn:
+    id: 'keep-receipt-twice'
+- runFlow:
+    file: _pick-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg }
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-told'
+      text: 'kept, no-room'
+    timeout: 60000
+- assertVisible: 'Receipts: 5'
+- assertVisible: 'Files: 10, copies: 0, shared: 0'
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-back.jpg, SAID: 'no-room' }
+- assertVisible: 'Files: 10, copies: 0, shared: 0'
+
+# They go one by one, the first one first
+- repeat:
+    times: 5
+    commands:
+      - runFlow:
+          file: _tap-receipt.yaml
+          env: { BUTTON: remove, SAID: 'Removed' }
+- assertVisible: 'Receipts: 0'
+- assertVisible: 'Files: 0, copies: 0, shared: 0'
+
+# What can't be kept
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-test-password.pdf, SAID: 'locked' }
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-test-cut-short.pdf, SAID: 'unreadable' }
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-neither.pdf, SAID: 'unsupported' }
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-empty.jpg, SAID: 'unreadable' }
+- openLink: 'rosewallet://dev/keep-receipt?expense=2&limit=1'
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-large.pdf, SAID: 'too-large' }
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 0, FILES: 0 }
+
+# A photo, whole
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg, SAID: 'kept' }
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: open, SAID: 'Opened in \d+ ms' }
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-whole'
+      text: 'Drawn'
+    timeout: 10000
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: share, SAID: 'Receipt .* \d+ [A-Z][a-z]{2} 20\d\d\.jpg\. Came out: [0-9a-f]{12}' }
+
+# A PDF: it opens, and the copy that is shared has its name and its bytes
+- runFlow:
+    file: _keep-receipt.yaml
+    env: { FILE: rose-test-two-pages.pdf, SAID: 'kept' }
+- assertVisible:
+    id: 'keep-receipt-1'
+    text: 'pdf, 2 pages, 3 KB, small \d+ KB'
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: share, SAID: 'rose-test-two-pages\.pdf\. Came out: ${output.mark}' }
+- assertVisible: 'Files: 4, copies: 0, shared: 1'
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: open, SAID: 'Opened 2 pages in \d+ ms' }
+- extendedWaitUntil:
+    visible:
+      id: 'keep-receipt-whole'
+      text: 'Drawn'
+    timeout: 10000
+# Closed again: its plain copy is gone.
+- assertVisible: 'Files: 4, copies: 0, shared: 1'
+
+# After a start they are there, and the copy that was shared is not
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 2, FILES: 4 }
+- assertVisible:
+    id: 'keep-receipt-0-small'
+    text: 'Drawn'
+- runFlow:
+    file: _tap-receipt.yaml
+    env: { BUTTON: open, SAID: 'Opened 2 pages in \d+ ms' }

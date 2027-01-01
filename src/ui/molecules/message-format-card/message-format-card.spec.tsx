@@ -1,9 +1,18 @@
-import { BILL, CARD, CASH, CREDIT, DEBIT, NO_KIND, WALLET } from '@/gallery/sample-formats'
+import { BILL, CARD, CASH, CREDIT, DEBIT, NO_KIND, STOPPED, WALLET } from '@/gallery/sample-formats'
 import { light } from '@/theme/light'
 import { getIcon } from '@/test-utils/host-queries'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { ArrowDownLeft, Banknote, CreditCard, Forward, Landmark, ReceiptText, Wallet } from 'lucide-react-native'
+import {
+  ArrowDownLeft,
+  Banknote,
+  CircleAlert,
+  CreditCard,
+  Forward,
+  Landmark,
+  ReceiptText,
+  Wallet,
+} from 'lucide-react-native'
 import { StyleSheet } from 'react-native'
 import * as stories from './message-format-card.stories'
 
@@ -97,5 +106,38 @@ describe('MessageFormatCard', () => {
     await render(<Story />)
 
     expect(screen.getAllByRole('button')).toHaveLength(3)
+  })
+
+  describe('a format in use that no longer reads its newest messages (#283)', () => {
+    it('says so in the line under the message, in the warning colour, and TalkBack reads it with the card', async () => {
+      await render(
+        <Playground
+          testID='format'
+          format={STOPPED}
+        />
+      )
+
+      expect(screen.getByText('In use', HIDDEN)).toBeTruthy()
+      expect(screen.getByText('Can’t read its newest messages', HIDDEN)).toBeTruthy()
+      expect(screen.queryByText(/37 messages/, HIDDEN)).toBeNull()
+      expect(StyleSheet.flatten(screen.getByText('Can’t read its newest messages', HIDDEN).props.style).color).toBe(
+        light.colors.warningText
+      )
+      expect(getIcon(CircleAlert)).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: new RegExp(`^Card spend, In use, Can’t read its newest messages, `) })
+      ).toBeTruthy()
+    })
+
+    it('says nothing of it for a format that is not in use', async () => {
+      await render(
+        <Playground
+          testID='format'
+          format={{ ...STOPPED, status: 'needs-review' }}
+        />
+      )
+
+      expect(screen.queryByText('Can’t read its newest messages', HIDDEN)).toBeNull()
+    })
   })
 })

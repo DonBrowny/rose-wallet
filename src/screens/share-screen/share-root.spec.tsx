@@ -1,3 +1,4 @@
+import { takeWaitingPhoto } from '@/services/receipts/take-photo'
 import { queryClient } from '@/app-start/query-client'
 import { getDrizzleDb } from '@/services/database/db'
 import { readText } from '@/services/image-reader/image-reader'
@@ -20,6 +21,7 @@ jest.mock('@/services/share/rose-share')
 // What becomes of an image that is read: shared-payment.spec.tsx.
 jest.mock('@/services/image-reader/image-reader')
 jest.mock('rose-sms-reader', () => ({}))
+jest.mock('@/services/receipts/take-photo', () => ({ takeWaitingPhoto: jest.fn(async () => null) }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/migrations', () => ({ appMigrations: [], runMigrations: jest.fn() }))
 jest.mock('drizzle-orm/expo-sqlite/migrator', () => ({ useMigrations: jest.fn() }))
@@ -29,22 +31,25 @@ jest.mock('@/theme/theme-root/navigation-bar', () => ({ NavigationBar: 'Navigati
 jest.mock('expo-router/entry', () => ({}))
 
 const share = jest.mocked(roseShare)
+/** One image shared alone. */
+const ALONE = { position: 1, count: 1, shared: 1 }
 
 // The library's Jest mock draws a sheet where it stands and not in its host, so inside what an open sheet hides.
 beforeAll(() => configure({ defaultIncludeHiddenElements: true }))
 
 type Event = Parameters<typeof roseShare.onShareEvent>[0]
-let listeners: Partial<Record<Event, () => void>>
+let listeners: { event: Event; listener: () => void }[]
+const tell = (sent: Event) => listeners.filter(({ event }) => event === sent).forEach(({ listener }) => listener())
 
 /** Another app shares this with Rose. */
 async function shares(image: SharedImage) {
   share.getSharedImage.mockResolvedValue(image)
-  await act(async () => listeners.onShare?.())
+  await act(async () => tell('onShare'))
 }
 
-const send = (event: Event) => act(async () => listeners[event]?.())
+const send = (event: Event) => act(async () => tell(event))
 
-async function open(image: SharedImage | null = { id: 'first', uri: 'file:///files/first' }) {
+async function open(image: SharedImage | null = { id: 'first', uri: 'file:///files/first', ...ALONE }) {
   share.getSharedImage.mockResolvedValue(image)
   await render(<ShareRoot />)
   await act(async () => {})
@@ -52,11 +57,13 @@ async function open(image: SharedImage | null = { id: 'first', uri: 'file:///fil
 
 beforeEach(() => {
   jest.clearAllMocks()
-  listeners = {}
+  listeners = []
+  share.keepSharedImage.mockReturnValue(() => {})
   share.onShareEvent.mockImplementation((event, listener) => {
-    listeners[event] = listener
+    const added = { event, listener }
+    listeners.push(added)
     return () => {
-      if (listeners[event] === listener) delete listeners[event]
+      listeners = listeners.filter((each) => each !== added)
     }
   })
   storage.clearAll()
@@ -84,7 +91,7 @@ describe('the sheet', () => {
     expect(screen.queryByTestId('screenshot-sheet')).toBeNull()
     expect(share.shareSheetShown).not.toHaveBeenCalled()
 
-    await act(async () => arrive({ id: 'first', uri: 'file:///files/first' }))
+    await act(async () => arrive({ id: 'first', uri: 'file:///files/first', ...ALONE }))
 
     expectTitle('Reading the screenshot')
     expect(screen.getByText('On this phone. Nothing is sent anywhere.')).toBeTruthy()
@@ -124,20 +131,20 @@ describe('the sheet', () => {
     await open()
     await close()
 
-    expect(share.closeShare.mock.calls).toEqual([['first']])
+    expect(share.nextShare.mock.calls).toEqual([['first']])
     expect(screen.queryByTestId('screenshot-sheet')).toBeNull()
   })
 
   it('starts anew for a second share, also after the first was closed', async () => {
     await open()
-    await shares({ id: 'second', uri: null })
+    await shares({ id: 'second', uri: null, ...ALONE })
 
     expectTitle('Couldn’t open the screenshot')
     expect(share.shareSheetShown.mock.calls).toEqual([['first'], ['second']])
 
     await send('onBack')
-    expect(share.closeShare.mock.calls).toEqual([['second']])
-    await shares({ id: 'third', uri: 'file:///files/third' })
+    expect(share.nextShare.mock.calls).toEqual([['second']])
+    await shares({ id: 'third', uri: 'file:///files/third', ...ALONE })
     expectTitle('Reading the screenshot')
   })
 
@@ -172,14 +179,15 @@ describe('what stands in the way', () => {
 
     expect(share.openRoseFromShare.mock.calls).toEqual([['first']])
     expect(share.closeShare).not.toHaveBeenCalled()
+    expect(share.nextShare).not.toHaveBeenCalled()
   })
 
   it('is that the image could not be opened', async () => {
-    await open({ id: 'first', uri: null })
+    await open({ id: 'first', uri: null, ...ALONE })
 
     expectTitle('Couldn’t open the screenshot')
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }))
-    expect(share.closeShare.mock.calls).toEqual([['first']])
+    expect(share.nextShare.mock.calls).toEqual([['first']])
   })
 
   it.each([
@@ -221,6 +229,12 @@ describe('the root', () => {
     expect(runMigrations).toHaveBeenCalledTimes(1)
   })
 
+  it('leaves a photo of a receipt that waits alone: the camera can still be open behind the sheet', async () => {
+    await open()
+
+    expect(takeWaitingPhoto).not.toHaveBeenCalled()
+  })
+
   it('takes the theme for the sheet and the buttons on it, and paints nothing of the other app’s', async () => {
     const theme = mockActiveTheme('light', { followsPhone: true })
     await open()
@@ -240,7 +254,7 @@ describe('the root', () => {
     await open()
     await send('onBack')
 
-    expect(share.closeShare).toHaveBeenCalledTimes(1)
+    expect(share.nextShare).toHaveBeenCalledTimes(1)
   })
 
   it('has the name that the native window starts, and Rose’s own query client', () => {

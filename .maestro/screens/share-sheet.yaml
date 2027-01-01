@@ -1,12 +1,13 @@
 # Screen test of an image shared with Rose while Rose is open in the background (#216): the sheet lies over the other
 # app, with Rose's copy of the image. Close, Android's Back, a tap outside and a swipe down each close it, with the
-# other app in front again and the image gone, and Rose is still on the screen it was on. The runner shares, as a
-# payment app would.
+# other app in front again and the image gone, and Rose is still on the screen it was on. A receipt sent as a
+# file of no known type with a promotional text beside it, as BHIM most likely does (#242), is read too, and nothing of
+# the text. The runner shares, as a payment app would.
 #
 #   pnpm test:screens share-sheet
 #
 # seed: standard changes-data
-# share: plain-image.png
+# share: plain-image.png,rose-test-bhim-person.png
 appId: com.rosewallet.app
 name: Share an image with Rose in the background
 tags:
@@ -38,8 +39,8 @@ tags:
       DO: look
       SHARE_URL: ${SHARE_URL}
 - assertTrue: ${output.share.copies === 1}
-# In the share drawer for one image; not for a text, a video or several images.
-- assertTrue: ${output.share.offeredFor.join() === 'image'}
+# In the share drawer for one image or several, also as files of no known type (#285); not for a text or a video.
+- assertTrue: ${output.share.offeredFor.join() === 'image,untyped,images,untypedFiles'}
 - tapOn: 'Close'
 - runFlow:
     file: _share-closed.yaml
@@ -84,6 +85,40 @@ tags:
     from:
       id: 'screenshot-sheet-handle'
     direction: DOWN
+- runFlow:
+    file: _share-closed.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+
+# A receipt under application/octet-stream, with a text that names another amount. Rose takes only the image.
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: share
+      FILE: rose-test-bhim-person.png
+      IS_UNTYPED: 'true'
+      TEXT: 'Get up to ₹300 cashback'
+      SHARE_URL: ${SHARE_URL}
+- extendedWaitUntil:
+    visible: 'Check and add'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: 'screenshot-amount'
+    text: '₹315, Raghunathan'
+- assertVisible:
+    id: 'screenshot-merchant'
+    text: 'Raghunathan'
+- assertNotVisible: '(?i).*(300|cashback).*'
+- takeScreenshot: 'share-sheet-untyped'
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 1}
+- tapOn: 'Cancel'
 - runFlow:
     file: _share-closed.yaml
     env:

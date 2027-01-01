@@ -1,0 +1,97 @@
+# Visual test of Home when a scan is due (#290, 102 to 104): alone, before the budget’s, behind a payment that wasn’t
+# saved, and the longest count 360 dp wide, against their baselines. The rest of Home is in home-view.yaml.
+# The narrow baselines are at normal text size: large text is covered only by the screen flow
+# scan-reminders-large-text (.maestro/screens).
+#
+#   pnpm test:visual home-scan-due           compare
+#   pnpm test:visual:update home-scan-due    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Home looks with a scan that is due
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--scan-due in light
+    env:
+      STORY: organisms-homeview--scan-due
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--scan-due in dark
+    env:
+      STORY: organisms-homeview--scan-due
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--scan-due in extraDark
+    env:
+      STORY: organisms-homeview--scan-due
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--scan-due-over-budget in light
+    env:
+      STORY: organisms-homeview--scan-due-over-budget
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--scan-due-over-budget in dark
+    env:
+      STORY: organisms-homeview--scan-due-over-budget
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--scan-due-over-budget in extraDark
+    env:
+      STORY: organisms-homeview--scan-due-over-budget
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--scan-due-behind-payment in light
+    env:
+      STORY: organisms-homeview--scan-due-behind-payment
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--scan-due-behind-payment in dark
+    env:
+      STORY: organisms-homeview--scan-due-behind-payment
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--scan-due-behind-payment in extraDark
+    env:
+      STORY: organisms-homeview--scan-due-behind-payment
+      THEME: extraDark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--scan-due-narrow in light
+    env:
+      STORY: organisms-homeview--scan-due-narrow
+      THEME: light
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--scan-due-narrow in dark
+    env:
+      STORY: organisms-homeview--scan-due-narrow
+      THEME: dark
+      CROP: home-view-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-homeview--scan-due-narrow in extraDark
+    env:
+      STORY: organisms-homeview--scan-due-narrow
+      THEME: extraDark
+      CROP: home-view-frame

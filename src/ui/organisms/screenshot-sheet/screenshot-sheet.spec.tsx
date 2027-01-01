@@ -1,5 +1,6 @@
 import { TAP_PAUSE } from '@/hooks/use-tap-pause'
 import { talkBackStops } from '@/test-utils/talkback'
+import { light } from '@/theme/light'
 import { typography } from '@/theme/scales'
 import { composeStories } from '@storybook/react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
@@ -12,6 +13,10 @@ const {
   Reading,
   Added,
   AddedLong,
+  AddedNameNotRemembered,
+  AddedNameOffer,
+  AddedNameOfferLong,
+  AddedNameRemembered,
   Check,
   CheckLong,
   CheckNoDate,
@@ -33,6 +38,8 @@ const {
   Received,
   NoPayment,
   Unreadable,
+  SecondOfFour,
+  FirstOfMany,
 } = composeStories(stories)
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
@@ -58,6 +65,22 @@ it.each([
       'Mon, 28 Dec 2026 · 9:12 AM',
       'Category, Food & dining, Your usual for this merchant',
       `Read from this screenshot: ${COFFEE}. ${KEPT}`,
+      'Undo',
+      'Done',
+    ],
+  ],
+  [
+    'AddedNameOffer',
+    AddedNameOffer,
+    [
+      'Added',
+      '₹1,245',
+      'Balaji Stores',
+      'Sun, 27 Dec 2026 · 7:40 PM',
+      'Category, Groceries',
+      'Always use Balaji Stores for Shree Balaji Provision Stores?',
+      'Yes, always use Balaji Stores',
+      `Read from this screenshot: Shree Balaji Provision Stores, ₹1,245, 27 Dec 2026, 7:40 PM. ${KEPT}`,
       'Undo',
       'Done',
     ],
@@ -214,6 +237,7 @@ it.each([
   ['Undo', 'onUndo', Added],
   ['Done', 'onDone', Added],
   ['Category, Food & dining, Your usual for this merchant', 'onOpenCategories', Added],
+  ['Yes, always use Balaji Stores', 'onRememberName', AddedNameOffer],
   ['Cancel', 'onCancel', Check],
   ['Add', 'onAdd', Check],
   ['Edit amount', 'onEditAmount', Check],
@@ -275,6 +299,60 @@ it('gives long values the lines they need', async () => {
   expect(screen.getByText(LONG_MERCHANT, { includeHiddenElements: true }).props.numberOfLines).toBe(0)
   // A statement has no time.
   expect(screen.getByLabelText(`${LONG_MERCHANT}, ₹1,11,111.50, Read from statement, Yesterday`)).toBeTruthy()
+})
+
+describe('the offer to remember a name', () => {
+  const YES = 'Yes, always use Balaji Stores'
+
+  it.each([
+    ['remembered', AddedNameRemembered, 'Rose now uses Balaji Stores for Shree Balaji Provision Stores.'],
+    [
+      'not remembered',
+      AddedNameNotRemembered,
+      'Rose didn’t remember Shree Balaji Provision Stores. Your merchants have changed meanwhile.',
+    ],
+  ])('says after Yes that it is %s, with no button left', async (_, Story, line) => {
+    await render(<AddedNameOffer />)
+    await screen.rerender(<Story />)
+    // The text that was there says it: its live region has TalkBack read it.
+    expect(screen.getByTestId('screenshot-name-offer')).toHaveTextContent(line)
+    expect(screen.getByTestId('screenshot-name-offer').props.accessibilityLiveRegion).toBe('polite')
+    expect(screen.queryByRole('button', { name: YES })).toBeNull()
+    expect(actions()).toEqual(['Undo', 'Done'])
+  })
+
+  it('is no second filled button, and has room for a finger and for long names', async () => {
+    await render(<AddedNameOfferLong />)
+    const button = screen.getByTestId('screenshot-remember-name')
+    const { backgroundColor, height } = StyleSheet.flatten(button.props.style)
+    expect(backgroundColor).toBe(light.colors.actionSecondaryBg)
+    const { top, bottom } = button.props.hitSlop
+    expect(Number(height) + top + bottom).toBeGreaterThanOrEqual(44)
+    expect(screen.getByTestId('screenshot-name-offer').props.numberOfLines).toBeUndefined()
+  })
+
+  it('and Undo are off while Yes is saved', async () => {
+    await render(<AddedNameOffer isSaving />)
+    expect(screen.getByRole('button', { name: YES })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled()
+  })
+
+  it('does not take the second tap of a double tap on Add', async () => {
+    const onRememberName = jest.fn()
+    await render(<Check onRememberName={onRememberName} />)
+    await screen.rerender(
+      <Check
+        onRememberName={onRememberName}
+        state={AddedNameOffer.args.state}
+      />
+    )
+    await press(YES)
+    expect(onRememberName).not.toHaveBeenCalled()
+    await pause()
+    await press(YES)
+    expect(onRememberName).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('Check and add', () => {
@@ -527,4 +605,26 @@ it('goes from Reading to each result in the gallery, and says how it was closed'
   } finally {
     jest.useRealTimers()
   }
+})
+
+describe('one of several screenshots shared at once', () => {
+  it('says which one it is before the title, and TalkBack reads it first', async () => {
+    await render(<SecondOfFour />)
+
+    expect(heard().slice(0, 2)).toEqual(['Screenshot 2 of 4', 'Added'])
+    expect(screen.getByRole('header', { name: 'Screenshot 2 of 4' })).toBeTruthy()
+  })
+
+  it('says on the first of more than ten that only ten are read', async () => {
+    await render(<FirstOfMany />)
+
+    expect(heard().slice(0, 3)).toEqual(['Screenshot 1 of 10', 'Check and add', 'Only the first 10 of 14 are read.'])
+  })
+
+  it('has no label for one image shared alone, as before', async () => {
+    await render(<Added place={{ position: 1, count: 1, shared: 1 }} />)
+
+    expect(heard()[0]).toBe('Added')
+    expect(screen.queryByText(/Screenshot \d of/)).toBeNull()
+  })
 })

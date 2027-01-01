@@ -1,0 +1,40 @@
+# Scan reminders (#294): a tap on Rose's own reminder starts a scan and opens the review, as Scan SMS on Home does. The
+# runner sends the messages of .maestro/sms/bank-messages.json first; a reminder planned 6 s ahead on the dev screen of
+# #292 comes, its tap opens the review, and the messages are read: their spends are cards. The scan takes the reminder
+# out of the shade and leaves nothing planned (reminders are off on the seed):
+#
+#   pnpm test:screens reminder-tap-scans   then  pnpm device:data check reminders-none
+#
+# It needs a dev build made since #294.
+#
+# seed: many-categories changes-data
+# sms: bank-messages
+# device: notify=allowed
+appId: com.rosewallet.app
+name: A tap on a reminder scans
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '6' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: plan-one, TOLD: 'Planned 1' }
+- runFlow:
+    file: _shade-shows.yaml
+    env: { TITLE: 'Test reminder one' }
+- tapOn: 'Test reminder one'
+- extendedWaitUntil:
+    visible: 'Review detected spends'
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: 'review-card'
+    timeout: 60000
+- assertVisible: 'HAPPY TAILS'
+- assertVisible: '₹215'
+- assertNotVisible:
+    id: 'review-not-scanned'

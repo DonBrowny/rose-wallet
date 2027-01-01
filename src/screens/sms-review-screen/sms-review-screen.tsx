@@ -1,11 +1,13 @@
 import { PATTERN_STATUS } from '@/db/schema'
 import { useGetAllCategories } from '@/hooks/use-categories'
 import { useCategoryUsage } from '@/hooks/use-category-usage'
+import { useReceiptsToLose } from '@/hooks/use-expense-receipts'
 import { useKnownMerchants } from '@/hooks/use-known-merchants'
 import { useMessageFormats } from '@/hooks/use-message-formats'
 import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
 import { NOT_NEW, useReviewActions, type AddOutcome, type MoreOffer } from '@/hooks/use-review-actions'
-import { useScanAdditions } from '@/hooks/use-scan-additions'
+import { NO_ADDITIONS, useScanAdditions } from '@/hooks/use-scan-additions'
+import { useRemindersOffer } from '@/hooks/use-reminders-offer'
 import { forgetScan, useScanMessages, useScanStore } from '@/hooks/use-scan-messages'
 import { useSmsAccess } from '@/hooks/use-sms-access'
 import { useSkippedSpends } from '@/hooks/use-skipped-spends'
@@ -36,8 +38,6 @@ const ADDED_OFFERED_FOR = 24 * 60 * 60 * 1000
 
 /** What a scan did by itself, then the review of the rest. */
 type Step = 'result' | 'review'
-
-const NOTHING_DONE: NonNullable<ReturnType<typeof useScanAdditions>['data']> = { added: [], linked: [] }
 
 /**
  * There is a result, or this screen's first read has ended without one. Not isError: a query with no result is pending
@@ -77,7 +77,8 @@ export function SmsReviewScreen() {
   const [sameAs, setSameAs] = useState<Record<string, number>>({})
   const undoToast = useRef<number | undefined>(undefined)
 
-  const { added, linked } = additions.data ?? NOTHING_DONE
+  const { added, linked, receiptCounts } = additions.data ?? NO_ADDITIONS
+  const receiptsToLose = useReceiptsToLose(receiptCounts)
   const linkedSmsIds = linked.map(({ smsId }) => smsId)
   // Two messages can be of one payment.
   const alreadyInRose = new Set(linked.map(({ transactionId }) => transactionId)).size
@@ -177,7 +178,7 @@ export function SmsReviewScreen() {
     return toReviewSpend(txn, { merchant, categories, pickedId: picked[txn.smsId] })
   }
 
-  function toQuestion({ txn, choice, match }: NonNullable<typeof actions.question>): SameExpenseQuestion {
+  function toQuestion({ txn, choice, match }: NonNullable<typeof actions.question>) {
     return {
       spend: toSpend(txn),
       isCategoryPicked: choice.isCategoryPicked,
@@ -190,7 +191,7 @@ export function SmsReviewScreen() {
         source: match.source,
         isDeleted: match.isDeleted,
       },
-    }
+    } satisfies SameExpenseQuestion
   }
   const question = actions.question && toQuestion(actions.question)
 
@@ -306,12 +307,28 @@ export function SmsReviewScreen() {
     hasDataOrFailed(merchants) &&
     hasDataOrFailed(usage)
 
+  const formatsToReview = formats?.filter(({ status }) => status === PATTERN_STATUS.NeedsReview).length ?? 0
+  // In use, and the bank changed its words (#283).
+  const formatsToTeach =
+    formats?.filter(({ status, stoppedReading }) => status === PATTERN_STATUS.Approved && stoppedReading).length ?? 0
+  const openFormats = () => router.push('/(shared)/patterns')
+
+  // The line on the result of a late scan that says reminders exist: it counts once the result is on the screen.
+  const remindersOffer = useRemindersOffer(additions.scanAt, Boolean(isReady) && step === 'result')
+
   if (isReady && step === 'result') {
     return (
       <ScanResultView
         added={added}
         alreadyInRose={alreadyInRose}
+        receiptCounts={receiptsToLose}
         waiting={queue.length}
+        formats={{ toReview: formatsToReview, toTeach: formatsToTeach, onOpen: openFormats }}
+        remindersOffer={
+          remindersOffer
+            ? { ago: remindersOffer, onTurnOn: () => router.push('/(shared)/settings/reminders') }
+            : undefined
+        }
         now={now}
         onOpenExpense={(id) => router.push({ pathname: '/(shared)/expense/[id]', params: { id } })}
         onMoveToReview={(id) => takeBack([id])}
@@ -357,8 +374,9 @@ export function SmsReviewScreen() {
         hideUndoToast()
         undo({ toFront: true })
       }}
-      formatsToReview={formats?.filter(({ status }) => status === PATTERN_STATUS.NeedsReview).length}
-      onOpenFormats={() => router.push('/(shared)/patterns')}
+      formatsToReview={formatsToReview}
+      formatsToTeach={formatsToTeach}
+      onOpenFormats={openFormats}
       failed={isLoadingError || categoryList.isLoadingError}
       onRetry={() => {
         if (status === 'failed') scanAgain()

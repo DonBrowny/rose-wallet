@@ -10,8 +10,9 @@ import {
 } from '@/services/database/save-expense'
 import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
 import { takeBackSpends } from '@/services/database/transactions-repository'
-import { removeScreenshotsOfGone } from '@/services/screenshots/clean-up-screenshots'
+import { removeFilesOfGone } from '@/services/kept-files/kept-files'
 import { addMoreSpends, findMoreSpends, type AddedSpend, type MoreSpends } from '@/services/sms-parsing/more-spends'
+import { settleFormats } from '@/services/sms-parsing/self-approval'
 import { withSureSpends, type QueuedSpend } from '@/services/sms-parsing/review-queue'
 import type { SameExpenseAnswer, SmsSaveMatch } from '@/services/transaction-ingest/save-sms-transaction'
 import { showToast } from '@/ui/molecules/toast/toast-host'
@@ -19,6 +20,7 @@ import { formatCount } from '@/utils/expense/more-spends-text'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
+import { invalidateFormatLists } from './use-message-formats'
 import { ALL_CATEGORIES_QUERY_KEY } from './use-categories'
 import { CATEGORY_USAGE_QUERY_KEY } from './use-category-usage'
 import { KNOWN_MERCHANTS_QUERY_KEY } from './use-known-merchants'
@@ -138,6 +140,13 @@ export function useReviewActions() {
     queryClient.setQueryData(QUEUE, await change(queryClient.getQueryData<QueuedSpend[]>(QUEUE) ?? []))
   }
 
+  /** Looks at the formats of these spends again (settleFormats), and has the lists of formats read again when it changed one. */
+  async function settleFormatsOf(spends: readonly QueuedSpend[]) {
+    const ids = [...new Set(spends.flatMap(({ patternId }) => (patternId === undefined ? [] : patternId)))]
+    if (ids.length === 0) return
+    if ((await settleFormats(ids)).length > 0) void invalidateFormatLists(queryClient)
+  }
+
   function showOffers(next: MoreOffer[]) {
     openOffers.current = next
     setOffers(next)
@@ -178,6 +187,9 @@ export function useReviewActions() {
       takeBack: () =>
         saved ? undoSaveExpense(saved) : updateSmsMatchStatusByIds([txn.smsId], SMS_MATCH_STATUS.Unmatched),
     })
+    // Three Adds that Rose read right approve the format, before the offers are looked up: the third Add can bring "9
+    // more from Swiggy" at once (#282).
+    if (saved) await settleFormatsOf([txn])
     await changeQueue(async (spends) => {
       const others = spends.filter(({ smsId }) => smsId !== txn.smsId)
       // Rose learns from what was added, before the next card shows.
@@ -354,7 +366,9 @@ export function useReviewActions() {
       const noes = back.flatMap(({ smsId }) => saidNoOn.current.get(smsId) ?? [])
       if (noes.length > 0) await forgetMerchantAliasRejections(getDrizzleDb(), noes)
       await takeBack()
-      if (isAdded) await removeScreenshotsOfGone(getDrizzleDb())
+      if (isAdded) await removeFilesOfGone(getDrizzleDb())
+      // Undo of the Add that approved a format takes the approval back with it (#282).
+      if (isAdded) await settleFormatsOf(back)
       for (const { smsId } of back) saidNoOn.current.delete(smsId)
       if (isAdded) refreshLedger()
       else changeSkipped((spends) => spends.filter(({ smsId }) => !back.some((spend) => spend.smsId === smsId)))

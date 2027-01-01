@@ -1,0 +1,88 @@
+# What can't be kept (#255), with the limit lowered to 1 MB: a file over it among good ones, a PDF with a password, a file
+# that is neither, and more files than fit. Each says why, the good ones are kept, and no place is left behind.
+#
+#   pnpm test:screens receipts-refused
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# files: receipts
+appId: com.rosewallet.app
+name: Files that can't be receipts
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- openLink: 'rosewallet://dev/receipt-limit?mb=1'
+- extendedWaitUntil:
+    visible: 'A receipt may have 1 MB'
+    timeout: 30000
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 2 }
+
+# Alone: the dashed row is back.
+- runFlow:
+    file: _add-receipt.yaml
+    env: { WAY: choose-files }
+- runFlow:
+    file: _pick-receipt.yaml
+    env: { FILE: rose-test-password.pdf }
+- extendedWaitUntil:
+    visible: 'That PDF needs a password, so Rose can’t keep it.'
+    timeout: 30000
+- assertVisible: 'Add a receipt'
+- assertNotVisible:
+    id: 'expense-receipts'
+- extendedWaitUntil:
+    notVisible:
+      id: 'toast'
+    timeout: 15000
+
+# One of three is too large
+- runFlow:
+    file: _add-receipt.yaml
+    env: { WAY: choose-files }
+- runFlow: _pick-three-receipts.yaml
+- extendedWaitUntil:
+    visible: 'That file is larger than 50 MB. Try a smaller file.'
+    timeout: 60000
+- takeScreenshot: 'receipts-refused-one-of-three'
+- assertVisible: 'Receipts, 2 of 5'
+- assertNotVisible:
+    id: 'expense-receipts-adding'
+- extendedWaitUntil:
+    notVisible:
+      id: 'toast'
+    timeout: 15000
+
+- runFlow:
+    file: _add-receipt.yaml
+    env: { WAY: choose-files }
+- runFlow:
+    file: _pick-receipt.yaml
+    env: { FILE: rose-receipt-neither.pdf }
+- extendedWaitUntil:
+    visible: 'Rose keeps images and PDFs. That file is neither.'
+    timeout: 30000
+- assertVisible: 'Receipts, 2 of 5'
+
+# Three are chosen, and only one fits
+- runFlow:
+    file: _choose-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg, COUNT: 3 }
+- runFlow:
+    file: _choose-receipt.yaml
+    env: { FILE: rose-receipt-back.jpg, COUNT: 4 }
+- runFlow:
+    file: _add-receipt.yaml
+    env: { WAY: choose-files }
+- runFlow: _pick-three-receipts.yaml
+# Which one is the first is for the picker to say, and it can be the one that is too large.
+- extendedWaitUntil:
+    visible: 'Only 1 more fits, so Rose (kept|looked at) the first one\.'
+    timeout: 60000
+- assertVisible: 'Receipts, [45] of 5'
+- assertNotVisible:
+    id: 'expense-receipts-adding'

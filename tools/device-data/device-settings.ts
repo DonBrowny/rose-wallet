@@ -6,6 +6,12 @@ import { cleaningUp } from './clean-up'
 import { DB_PATH } from './device-data-cli'
 
 const READ_SMS = 'android.permission.READ_SMS'
+const POST_NOTIFICATIONS = 'android.permission.POST_NOTIFICATIONS'
+/** Where modules/rose-reminders remembers that it has asked (Asking.kt). */
+const ASKED_FILE = 'shared_prefs/rose-reminders.xml'
+/** SCREENSHOTS_FOLDER in src/services/screenshots/screenshot-folders.ts. */
+const SCREENSHOTS = 'no_backup/screenshots'
+const CAMERA_APP = 'com.android.camera2'
 const NAVBAR_OVERLAY = 'com.android.internal.systemui.navbar'
 
 interface DeviceSetting {
@@ -93,6 +99,84 @@ const DEVICE_SETTINGS = {
     // Always put back as `open`, whatever a run that was killed has left: no seed can be loaded into a locked one.
     parse: (answer) => (/^\d+$/.test(answer.trim()) ? 'open' : undefined),
     write: (value) => `run-as ${APP_ID} chmod ${value === 'locked' ? '000' : '600'} ${DB_PATH}`,
+  },
+  /**
+   * Whether the app can store a screenshot. With `locked` nothing new can be made in its folder, so an expense from one
+   * can't be saved, as on a phone with no room. Needs a debug build (`run-as`).
+   */
+  screenshots: {
+    values: /^(open|locked)$/,
+    afterSeed: true,
+    read: `run-as ${APP_ID} id -u`,
+    parse: (answer) => (/^\d+$/.test(answer.trim()) ? 'open' : undefined),
+    write: (value) =>
+      `run-as ${APP_ID} mkdir -p ${SCREENSHOTS} && run-as ${APP_ID} chmod ${value === 'locked' ? '500' : '700'} ${SCREENSHOTS}`,
+  },
+  /** The emulator's camera app. With `off` no app answers when Rose asks for a photo, as on a phone without one. */
+  camera: {
+    values: /^(on|off)$/,
+    read: `pm list packages -d ${CAMERA_APP}; pm list packages -e ${CAMERA_APP}`,
+    // Always put back as `on`, whatever a run that was killed has left.
+    parse: (answer) => (answer.includes(`package:${CAMERA_APP}`) ? 'on' : undefined),
+    write: (value) => (value === 'off' ? `pm disable-user --user 0 ${CAMERA_APP}` : `pm enable ${CAMERA_APP}`),
+  },
+  /**
+   * "Don't keep activities" of Android's developer options: with `dropped`, a window that is not in front is destroyed at
+   * once, and made again when the user comes back to it. The app's process lives on.
+   *
+   * Tried on Android 15: the setting alone does nothing before the next start of the phone, so this calls what the
+   * developer options call. Its number is another one in another Android, so it is called in this one only, and then the
+   * setting says whether it was the right call.
+   */
+  windows: {
+    values: /^(kept|dropped)$/,
+    read: 'settings get global always_finish_activities',
+    parse: (answer) => ({ null: 'kept', '0': 'kept', '1': 'dropped' })[answer.trim()],
+    write: (value) => {
+      const on = value === 'dropped' ? 1 : 0
+      const isAndroid15 = '[ "$(getprop ro.build.version.sdk)" = 35 ]'
+      return `${isAndroid15} && service call activity 43 i32 ${on} && [ "$(settings get global always_finish_activities)" = ${on} ]`
+    },
+  },
+  /**
+   * Whether Rose may notify (#292): `allowed`, `ask` (as after an install: Android asks at Rose's first question) or
+   * `blocked` (the user said "Don't allow" twice, or turned notifications off for Rose). Android 13 and later. Taking the
+   * permission away ends the app's process, so it is made before the seed is loaded. `ask` also has Rose forget that it
+   * asked, or it would take Android's silence for a refusal.
+   */
+  notify: {
+    values: /^(allowed|ask|blocked)$/,
+    read: `dumpsys package ${APP_ID} | grep -m1 '${POST_NOTIFICATIONS}: granted='`,
+    parse: (answer) => {
+      const granted = /POST_NOTIFICATIONS: granted=(true|false)/.exec(answer)?.[1]
+      if (!granted) return undefined
+      if (granted === 'true') return 'allowed'
+      return /\bUSER_FIXED\b/.test(answer) ? 'blocked' : 'ask'
+    },
+    write: (value) =>
+      ({
+        allowed: `pm grant ${APP_ID} ${POST_NOTIFICATIONS}`,
+        ask: `pm revoke ${APP_ID} ${POST_NOTIFICATIONS}; pm clear-permission-flags ${APP_ID} ${POST_NOTIFICATIONS} user-set user-fixed && run-as ${APP_ID} rm -f ${ASKED_FILE}`,
+        blocked: `pm revoke ${APP_ID} ${POST_NOTIFICATIONS}; pm set-permission-flags ${APP_ID} ${POST_NOTIFICATIONS} user-set user-fixed`,
+      })[value]!,
+  },
+  /** The phone's clock in 12 or 24 hours. Unset, it follows the language: 12 hours in English (US). */
+  clock: {
+    values: /^(12|24)$/,
+    read: 'settings get system time_12_24',
+    parse: (answer) => /^(null|12|24)$/.exec(answer.trim())?.[1],
+    write: (value) =>
+      value === NOT_SET ? 'settings delete system time_12_24' : `settings put system time_12_24 ${value}`,
+  },
+  /**
+   * `ended`: Android ends the app's process behind another app, as it does when the phone is short of memory. What is on
+   * the screen stays, and so does the app's place under it. Only for a `# then:` line. There is nothing to put back.
+   */
+  app: {
+    values: /^ended$/,
+    read: 'echo running',
+    parse: () => 'running',
+    write: (value) => (value === 'ended' ? `am kill ${APP_ID}` : 'true'),
   },
 } satisfies Record<string, DeviceSetting>
 

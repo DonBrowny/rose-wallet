@@ -1,0 +1,84 @@
+# Receipts on an expense on a phone 360 dp wide, at large text (1.3) (#255): the card, the sheet, an opened receipt and its
+# question. Every word is there in full, and every button can be reached.
+#
+#   pnpm test:screens receipts-large-text
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# files: receipts
+# device: font=1.3 density=480
+appId: com.rosewallet.app
+name: Receipts at large text
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 2 }
+- takeScreenshot: 'receipts-large-none'
+- tapOn:
+    id: 'expense-receipts-add'
+- extendedWaitUntil:
+    visible: 'Up to 50 MB each'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible: 'Take a photo'
+- assertVisible: 'Stays on this phone\. .* encrypted with the expense\.'
+- takeScreenshot: 'receipts-large-sheet'
+- tapOn: 'Choose files'
+- runFlow: _pick-three-receipts.yaml
+- extendedWaitUntil:
+    visible: 'Receipts, 3 of 5'
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-edit'
+    direction: DOWN
+- assertVisible: 'Add a receipt. 2 more fit.'
+- assertVisible: 'Kept encrypted on this phone'
+- takeScreenshot: 'receipts-large-three'
+- tapOn: 'Receipt 2 of 3, .*'
+- extendedWaitUntil:
+    visible: 'Receipt 2 of 3, a .*'
+    timeout: 20000
+- assertVisible:
+    id: 'receipt-what'
+- assertVisible:
+    id: 'receipt-share'
+- assertVisible: 'Receipt 3 of 3, .*'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'receipts-large-opened'
+- tapOn:
+    id: 'receipt-remove'
+- extendedWaitUntil:
+    visible: '.*can’t be brought back\.'
+    timeout: 5000
+- assertVisible:
+    id: 'receipt-remove-dialog-confirm'
+- takeScreenshot: 'receipts-large-question'
+- tapOn:
+    id: 'receipt-remove-dialog-cancel'
+# Back on a question that is still fading out is for the question.
+- waitForAnimationToEnd:
+    timeout: 3000
+- back
+- extendedWaitUntil:
+    visible: 'Receipts, 3 of 5'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'expense-detail-delete'
+    direction: UP
+- tapOn:
+    id: 'expense-detail-delete'
+- extendedWaitUntil:
+    visible: '.*, and its 3 receipts are deleted with it\.'
+    timeout: 5000
+- assertVisible:
+    id: 'expense-delete-dialog-confirm'
+- takeScreenshot: 'receipts-large-delete'

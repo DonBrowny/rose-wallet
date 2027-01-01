@@ -103,7 +103,7 @@ tags:
 - assertVisible: 'Climbing, 2 expenses'
 
 # Food & dining is built in: its name cannot change and it has no Delete; its icon can.
-- tapOn: 'Food & dining, \d+ expenses, on the Home strip'
+- tapOn: 'Food & dining, [\d,]+ expenses, on the Home strip'
 - assertVisible:
     id: 'category-edit-name'
     enabled: false
@@ -118,7 +118,7 @@ tags:
     id: 'category-edit-delete'
 - tapOn:
     id: 'category-edit-save'
-- assertVisible: 'Food & dining, \d+ expenses, on the Home strip'
+- assertVisible: 'Food & dining, [\d,]+ expenses, on the Home strip'
 
 # "+ New": Save waits for a name; Dairy, with the drop.
 - tapOn:

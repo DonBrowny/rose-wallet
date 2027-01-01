@@ -1,4 +1,5 @@
 import { getDrizzleDb } from '@/services/database/db'
+import { useReminderStart } from '@/hooks/use-reminder-start'
 import { runMigrations } from '@/services/migrations'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator'
@@ -25,6 +26,7 @@ jest.mock('drizzle-orm/expo-sqlite/migrator', () => ({ useMigrations: jest.fn() 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 jest.mock('@/services/migrations', () => ({ appMigrations: [], runMigrations: jest.fn() }))
 jest.mock('@/screens/home-screen/home-screen', () => ({ HomeScreen: () => null }))
+jest.mock('@/hooks/use-reminder-start', () => ({ useReminderStart: jest.fn() }))
 
 const CANNOT_OPEN = new Error('Could not open database rose_wallet.')
 
@@ -54,6 +56,25 @@ async function expectError(reason: string) {
 }
 
 describe('the root layout', () => {
+  it('plans scan reminders and hears a tap on one only once the app is ready (#294)', async () => {
+    jest.mocked(useReminderStart).mockClear()
+    await renderRoot()
+
+    expect(await screen.findByText('The app')).toBeTruthy()
+    expect(useReminderStart).toHaveBeenCalled()
+  })
+
+  it('does not plan them while the database cannot be opened', async () => {
+    jest.mocked(useReminderStart).mockClear()
+    jest.mocked(getDrizzleDb).mockImplementation(() => {
+      throw CANNOT_OPEN
+    })
+    await renderRoot()
+
+    await expectError('Database error: Could not open database rose_wallet.')
+    expect(useReminderStart).not.toHaveBeenCalled()
+  })
+
   it('says so when the database cannot be opened', async () => {
     jest.mocked(getDrizzleDb).mockImplementation(() => {
       throw CANNOT_OPEN

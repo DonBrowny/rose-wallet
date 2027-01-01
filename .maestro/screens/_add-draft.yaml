@@ -1,0 +1,19 @@
+# On New expense: taps the place to add a receipt, and then WAY (take-photo or choose-files) in the sheet.
+appId: com.rosewallet.app
+name: Add a receipt before saving
+---
+- scrollUntilVisible:
+    element:
+      id: 'entry-receipts-add'
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: 'entry-receipts-add'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-${WAY}'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: 'receipt-${WAY}'

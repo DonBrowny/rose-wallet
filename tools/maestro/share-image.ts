@@ -11,9 +11,14 @@ import { MIGRATIONS_TABLE, readJournal } from '../device-data/migrations'
 import type { Seed } from '../device-data/seed-types'
 import { APP_ID, deviceShellQuote } from '../gallery/gallery-cli'
 import { parseStatusBarHeight } from './status-bar'
-import type { OwnFile, ShareOptions, ShareRequest, ShareState } from './share-server'
+import type { OwnFile, PlaceRequest, ShareOptions, ShareRequest, ShareState, TapRequest } from './share-server'
 
 const FOLDER = '/sdcard/Pictures/rose-wallet-test'
+/** Where the Files app finds several files to share at once: a folder of its own in Downloads. */
+export const PLACED = '/sdcard/Download/rose-wallet-share'
+const PLACED_URI = 'content://com.android.externalstorage.documents/document/primary%3ADownload%2Frose-wallet-share'
+const FILES_APP = 'com.google.android.documentsui'
+const FOLDER_TYPE = 'vnd.android.document/directory'
 const IMAGES = 'content://media/external/images/media'
 const SHARE_ACTIVITY = `${APP_ID}/expo.modules.roseshare.ShareActivity`
 /** SharedImage.kt keeps its copies there. */
@@ -22,15 +27,20 @@ const INDEX_TIMEOUT_MS = 15_000
 /** The name of the picture of the screen. */
 const SCREEN = 'screen'
 
+/** What an app calls the image it shares: BHIM most likely sends a file of no known type (#242). */
+const IMAGE_TYPE = 'image/png'
+const UNTYPED = 'application/octet-stream'
+
 /**
  * The intent of an app that shares one image. The image goes in twice: `am` gives the right to read only to what is in
  * the data, where an app's own call gives it to the stream.
  */
-export function shareCommand(uri: string): string {
+export function shareCommand(uri: string, { isUntyped, text }: Pick<ShareOptions, 'isUntyped' | 'text'> = {}): string {
   const quoted = deviceShellQuote(uri)
+  const words = text ? `--es android.intent.extra.TEXT ${deviceShellQuote(text)} ` : ''
   return (
-    `am start -a android.intent.action.SEND -t image/png -d ${quoted} --eu android.intent.extra.STREAM ${quoted} ` +
-    `--grant-read-uri-permission -n ${SHARE_ACTIVITY}`
+    `am start -a android.intent.action.SEND -t ${isUntyped ? UNTYPED : IMAGE_TYPE} -d ${quoted} ` +
+    `--eu android.intent.extra.STREAM ${quoted} ${words}--grant-read-uri-permission -n ${SHARE_ACTIVITY}`
   )
 }
 
@@ -43,12 +53,31 @@ export function ownFileUri(form: OwnFile): string {
   return `content://${USER_PREFIX[form]}${APP_ID}.FileSystemFileProvider/cached_expo_files/${OWN_FILE}`
 }
 
+/**
+ * The name of the file at this place (from 0) of several: `01-rose-test-bhim-person.png`, without its extension for BHIM.
+ * Two digits, so `10-` comes after `09-` in the Files app, as it would not after `9-`.
+ */
+export function placedName(file: string, index: number, isUntyped = false): string {
+  const name = path.basename(file)
+  return `${String(index + 1).padStart(2, '0')}-${isUntyped ? name.replace(/\.[^.]+$/, '') : name}`
+}
+
 /** The intent of an app that names an image it may not read itself, so it can give no right to it. */
 export function shareWithoutRightCommand(uri: string): string {
   return (
-    `am start -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM ${deviceShellQuote(uri)} ` +
+    `am start -a android.intent.action.SEND -t ${IMAGE_TYPE} --eu android.intent.extra.STREAM ${deviceShellQuote(uri)} ` +
     `-n ${SHARE_ACTIVITY}`
   )
+}
+
+/** The tap at `75%,90%` of a screen, whose size is in the answer to `wm size`. */
+export function tapCommand(at: string, size: string): string {
+  const parts = /^(\d+)%,(\d+)%$/.exec(at)
+  // An override, when there is one, comes last.
+  const [, width, height] = [...size.matchAll(/(\d+)x(\d+)/g)].at(-1) ?? []
+  if (!parts || !width) throw new Error(`No place to tap at "${at}".`)
+  const [x, y] = [(Number(parts[1]) * Number(width)) / 100, (Number(parts[2]) * Number(height)) / 100]
+  return `input tap ${Math.round(x)} ${Math.round(y)}`
 }
 
 const MMS = 'content://mms'
@@ -160,10 +189,12 @@ export function pngWithoutTop(raw: Buffer, top: number): Buffer {
 }
 
 const OFFERS = {
-  image: 'android.intent.action.SEND -t image/png',
+  image: `android.intent.action.SEND -t ${IMAGE_TYPE}`,
+  untyped: `android.intent.action.SEND -t ${UNTYPED}`,
   text: 'android.intent.action.SEND -t text/plain',
   video: 'android.intent.action.SEND -t video/mp4',
-  images: 'android.intent.action.SEND_MULTIPLE -t image/png',
+  images: `android.intent.action.SEND_MULTIPLE -t ${IMAGE_TYPE}`,
+  untypedFiles: `android.intent.action.SEND_MULTIPLE -t ${UNTYPED}`,
 }
 
 function pendingMigrations(serial: string): number | null {
@@ -183,6 +214,7 @@ function readState(serial: string, before: Buffer | undefined): ShareState {
   const copies = runAs(serial, `if [ -d ${COPIES} ]; then ls ${COPIES}; fi`)
   return {
     copies: copies.split(/\s+/).filter(Boolean).length,
+    isRunning: shell(`pidof ${APP_ID} || true`).trim() !== '',
     front: frontPackage(shell('dumpsys activity activities')),
     isSeenBehind: before ? isSeenBehind(before, screencap(serial)) : null,
     recents: recentsOfRose(shell('dumpsys activity recents')),
@@ -259,13 +291,41 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
     const notTheirs = ownFile ? ownFileUri(ownFile) : inMessage ? putInMessage(serial, source) : null
     const command = notTheirs
       ? shareWithoutRightCommand(notTheirs)
-      : shareCommand(asFile ? `file://${FOLDER}/${name}` : uri)
+      : shareCommand(asFile ? `file://${FOLDER}/${name}` : uri, options)
     adb(serial, ['shell', backAtOnce ? `${command}; input keyevent BACK` : command])
+  }
+
+  /** Only these, in their order: what an earlier flow left goes first. */
+  function place({ files, isUntyped }: PlaceRequest) {
+    adb(serial, ['shell', `rm -rf ${PLACED} && mkdir -p ${PLACED}`])
+    files.forEach((file, index) => {
+      const source = file === SCREEN ? picture : path.join(imagesDir, file)
+      adb(serial, ['push', source, `${PLACED}/${placedName(file, index, isUntyped)}`])
+    })
+    // The Files app, open at that folder: a flow finds no way there through its drawer that holds in every start.
+    adb(serial, [
+      'shell',
+      `am force-stop ${FILES_APP}; am start -a android.intent.action.VIEW -t ${FOLDER_TYPE} -d '${PLACED_URI}'`,
+    ])
+  }
+
+  /** One command for both, so that nothing but Android's own time lies between them. */
+  async function tapAndLeave({ at, leaveFor, file }: TapRequest) {
+    const tap = tapCommand(at, adb(serial, ['shell', 'wm size']))
+    let leave = 'input keyevent HOME'
+    if (leaveFor === 'share') {
+      if (!file) throw new Error('A tap that leaves for a share needs a FILE.')
+      const source = file === SCREEN ? picture : path.join(imagesDir, file)
+      leave = shareCommand(await putImage(serial, source, path.basename(source)))
+    }
+    adb(serial, ['shell', `${tap}; ${leave}`])
   }
 
   return {
     answer: async (request) => {
+      if (request.do === 'tap') await tapAndLeave(request)
       if (request.do === 'share') await share(request.file, request)
+      if (request.do === 'place') place(request)
       // The image that a payment app shares has no clock at its top, as the phone's own screenshot does.
       if (request.do === 'picture') {
         const statusBar = parseStatusBarHeight(adb(serial, ['shell', 'dumpsys window'])) ?? 0
@@ -276,7 +336,7 @@ export function shareHandler({ serial, imagesDir, seed }: ShareDevice): ShareHan
     cleanUp: () => {
       fs.rmSync(workDir, { recursive: true, force: true })
       adb(serial, ['shell', `content delete --uri ${IMAGES} --where "_data LIKE '%/rose-wallet-test/%'"`])
-      adb(serial, ['shell', `rm -rf ${FOLDER}`])
+      adb(serial, ['shell', `rm -rf ${FOLDER} ${PLACED}`])
       runAs(serial, `rm -f cache/${OWN_FILE}`)
       if (hasMessage) removeMessages(serial)
     },

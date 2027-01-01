@@ -1,5 +1,6 @@
 // What a shared payment leaves on a phone (#220), after
 //   pnpm test:screens shared-added    then    pnpm device:data check shared-added
+//   pnpm test:screens shared-leave-after-tap    then    pnpm device:data check shared-leave-after-tap
 import { readPayment } from '@/utils/screenshot/read-payment'
 import type { ReadImage } from '@/types/read-image'
 import * as fs from 'fs'
@@ -56,6 +57,38 @@ export const sharedAdded: Check = {
         'the marks and the crop that were read',
         [JSON.parse(String(shot?.marks)), JSON.parse(String(shot?.crop))],
         [read?.marks, read?.crop]
+      ),
+    ]
+  },
+}
+
+export const sharedLeftAfterTap: Check = {
+  name: 'shared-leave-after-tap',
+  description: 'After shared-leave-after-tap: each payment once, with its screenshot, and no copy of an image.',
+  setup: 'run shared-leave-after-tap.yaml',
+  files: FOLDERS,
+  run: (db, files) => {
+    const kept = db
+      .prepare(
+        `SELECT merchants.name, amount, source FROM transactions JOIN screenshots ON transaction_id = transactions.id
+         LEFT JOIN merchants ON merchants.id = merchant_id ORDER BY merchants.name, amount`
+      )
+      .all()
+      .map(({ name, amount, source }) => `${name} ${amount} ${source}`)
+    const count = (sql: string) => Number(db.prepare(sql).get()?.count)
+    return [
+      expectEqual('the expenses with a screenshot', kept, [
+        'Dog food 480 manual',
+        'MURUGAN HARDWARE ELECTRICALS STORE 1248.5 screenshot',
+        'Meenakshi Sundaram 480 screenshot',
+        'Meenakshi Sundaram 1375 screenshot',
+        'Raghunathan 315 screenshot',
+      ]),
+      expectEqual('no other expense', count('SELECT count(*) AS count FROM transactions'), 10),
+      expectEqual(
+        'an image for each, and no copy of one',
+        Object.keys(files).map((file) => path.dirname(file)),
+        Array.from({ length: kept.length }, () => FOLDERS[0])
       ),
     ]
   },

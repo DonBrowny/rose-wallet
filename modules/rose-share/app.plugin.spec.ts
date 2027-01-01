@@ -41,16 +41,45 @@ async function shareActivity() {
 }
 
 describe('the share activity', () => {
-  it('is offered for one image, and for nothing else', async () => {
+  it('is offered for one image and for several, also as files of no known type, and for nothing else', async () => {
     const { 'intent-filter': filters } = await shareActivity()
+    const types = [{ $: { 'android:mimeType': 'image/*' } }, { $: { 'android:mimeType': 'application/octet-stream' } }]
+    const category = [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }]
 
     expect(filters).toEqual([
-      {
-        action: [{ $: { 'android:name': 'android.intent.action.SEND' } }],
-        category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
-        data: [{ $: { 'android:mimeType': 'image/*' } }],
-      },
+      { action: [{ $: { 'android:name': 'android.intent.action.SEND' } }], category, data: types },
+      { action: [{ $: { 'android:name': 'android.intent.action.SEND_MULTIPLE' } }], category, data: types },
     ])
+  })
+
+  it('is not offered for a text, nor for any type at all', async () => {
+    const { 'intent-filter': filters } = await shareActivity()
+    const offered = JSON.stringify(filters)
+
+    expect(offered).not.toContain('text/')
+    expect(offered).not.toContain('*/*')
+  })
+
+  it('reads several images as SharedImage.kt does one, with the same checks for each', () => {
+    const kotlin = fs.readFileSync(
+      path.join(__dirname, 'android/src/main/java/expo/modules/roseshare/SharedImage.kt'),
+      'utf8'
+    )
+
+    expect(kotlin).toContain('intent.action == Intent.ACTION_SEND_MULTIPLE')
+    expect(kotlin).toContain(
+      'chooseShared(given) { it.scheme == ContentResolver.SCHEME_CONTENT && !isReadByRight(context, it) }'
+    )
+  })
+
+  it('is offered for the types that SharedImage.kt takes', () => {
+    const kotlin = fs.readFileSync(
+      path.join(__dirname, 'android/src/main/java/expo/modules/roseshare/SharedImage.kt'),
+      'utf8'
+    )
+
+    expect(kotlin).toContain('const val UNTYPED = "application/octet-stream"')
+    expect(kotlin).toContain('type?.startsWith("image/") == true || type == UNTYPED')
   })
 
   it('has the app’s own name and icon in the drawer', async () => {

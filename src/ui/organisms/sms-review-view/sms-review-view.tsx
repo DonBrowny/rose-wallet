@@ -9,6 +9,7 @@ import { TextButton } from '@/ui/atoms/text-button/text-button'
 import { Text } from '@/ui/atoms/text/text'
 import { AppBar } from '@/ui/molecules/app-bar/app-bar'
 import { Banner } from '@/ui/molecules/banner/banner'
+import { FormatsBanner } from '@/ui/molecules/formats-banner/formats-banner'
 import { EmptyState } from '@/ui/molecules/empty-state/empty-state'
 import { MoreSpendsCard, moreSpendsActions } from '@/ui/molecules/more-spends-card/more-spends-card'
 import { REVIEW_CARD_HEIGHT } from '@/ui/molecules/review-card/review-card.styles'
@@ -28,7 +29,6 @@ import { formatCount } from '@/utils/expense/more-spends-text'
 import { formatCurrency } from '@/utils/formatter/format-currency'
 import { FlashList } from '@shopify/flash-list'
 import {
-  Braces,
   CircleAlert,
   CircleCheck,
   GalleryVerticalEnd,
@@ -53,6 +53,8 @@ export interface SmsReviewViewProps
   onMode: (mode: ReviewMode) => void
   /** How many message formats need review. Once nothing is left here, a banner leads to them. */
   formatsToReview?: number
+  /** How many formats in use no longer read their newest messages (#283). */
+  formatsToTeach?: number
   onOpenFormats: () => void
   /** There is an Add or a Skip to take back. */
   canUndo?: boolean
@@ -187,7 +189,7 @@ export function SmsReviewView(props: SmsReviewViewProps) {
                 {...end}
                 onHome={props.onHome}
               />
-              <FormatsBanner {...props} />
+              <ToFormats {...props} />
             </>
           )}
           <SkippedLink {...props} />
@@ -287,20 +289,13 @@ function addedText({ count, total, alreadyInRose = 0 }: NonNullable<SmsReviewVie
 }
 
 /** A next step for when the review is done: over the cards it took the room of the spend, and there was no time for it. */
-function FormatsBanner({
-  formatsToReview = 0,
-  onOpenFormats,
-}: Pick<SmsReviewViewProps, 'formatsToReview' | 'onOpenFormats'>) {
-  if (formatsToReview === 0) return null
-
+function ToFormats(props: Pick<SmsReviewViewProps, 'formatsToReview' | 'formatsToTeach' | 'onOpenFormats'>) {
   return (
-    <Banner
+    <FormatsBanner
       testID='review-formats'
-      icon={Braces}
-      title={`${formatCount(formatsToReview)} message ${formatsToReview === 1 ? 'format' : 'formats'} to review`}
-      // Only a scan adds by itself, and only what is sure: "can".
-      text='Rose can then add spends by itself when sure'
-      onPress={onOpenFormats}
+      toReview={props.formatsToReview}
+      toTeach={props.formatsToTeach}
+      onPress={props.onOpenFormats}
     />
   )
 }

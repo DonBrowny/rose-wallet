@@ -62,6 +62,7 @@ const meta = {
     onOpenExpense: noop,
     onAdd: noop,
     onRetry: noop,
+    onCloseUnsaved: noop,
     onAllowSms: noop,
     onDismissSms: noop,
     onScanMessages: noop,
@@ -121,6 +122,37 @@ export const OverBudget: Story = {
 
 /** Over budget with SMS access off: the edge of the budget's banner shows behind the one about SMS access. */
 export const OverBudgetSmsOff: Story = { args: { ...OverBudget.args, smsOff: true } }
+
+const UNSAVED = [{ receipt: 'a', merchant: 'Book Nook', amount: 640.5 }]
+
+/** A shared payment that wasn't saved after the user had left the share sheet. */
+export const PaymentNotSaved: Story = { args: { unsavedPayments: UNSAVED } }
+
+/** The expense is in Rose, and only its screenshot could not be put with it. */
+export const ScreenshotNotAdded: Story = {
+  args: { unsavedPayments: [{ receipt: 'c', merchant: 'Book Nook', amount: 480, isRecorded: true }] },
+}
+
+/** It comes before all other banners, each payment with one of its own. */
+export const PaymentsNotSavedOverBudgetSmsOff: Story = {
+  args: {
+    ...OverBudgetSmsOff.args,
+    unsavedPayments: [{ receipt: 'b', merchant: 'Meenakshi Sundaram Tiffin and Catering', amount: 1375 }, ...UNSAVED],
+  },
+}
+
+const SCAN_DUE = { ago: '5 days ago', onScan: noop, onLater: noop }
+
+/** 102: the last scan was 5 days ago. */
+export const ScanDue: Story = {
+  args: { scanDue: SCAN_DUE, summary: { total: 12480, count: 12, today: 180, categoryTotals: CATEGORY_TOTALS } },
+}
+
+/** 103: with the budget used up, whose edge shows behind it. */
+export const ScanDueOverBudget: Story = { args: { ...OverBudget.args, scanDue: SCAN_DUE } }
+
+/** Behind a payment that wasn't saved, and before the budget's. */
+export const ScanDueBehindPayment: Story = { args: { ...OverBudget.args, unsavedPayments: UNSAVED, scanDue: SCAN_DUE } }
 
 const NO_EXPENSES = { summary: { total: 0, count: 0, today: 0, categoryTotals: {} }, recent: [] }
 
@@ -184,6 +216,21 @@ export const GettingStartedNarrow: Story = { args: GettingStarted.args, decorato
 export const TourAddNarrow: Story = { args: TourAdd.args, decorators: narrow }
 
 export const OverBudgetSmsOffNarrow: Story = { args: OverBudgetSmsOff.args, decorators: narrow }
+
+/** At most 360 dp wide: as narrow, and on a phone that is narrower still it fits the screen. */
+const upTo360: Story['decorators'] = [
+  (Story) => (
+    <View style={{ flex: 1, maxWidth: 360 }}>
+      <Story />
+    </View>
+  ),
+]
+
+/** 104: the longest count, on a phone 360 dp wide: the title wraps, and nothing is shortened. */
+export const ScanDueNarrow: Story = {
+  args: { ...ScanDue.args, scanDue: { ...SCAN_DUE, ago: 'over a year ago' } },
+  decorators: upTo360,
+}
 
 /** The card keeps its place under the banners. */
 export const OverBudgetSmsOffGettingStarted: Story = {

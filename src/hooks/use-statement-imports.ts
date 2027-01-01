@@ -1,6 +1,6 @@
 import { getDrizzleDb } from '@/services/database/db'
 import { getStatementImports } from '@/services/database/statement-imports-repository'
-import { removeScreenshotsOfGone } from '@/services/screenshots/clean-up-screenshots'
+import { removeFilesOfGone } from '@/services/kept-files/kept-files'
 import { undoStatementImport } from '@/services/statement-import/undo-statement-import'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { invalidateExpenseQueries } from './invalidate-expense-queries'
@@ -23,7 +23,7 @@ export function useUndoStatementImport() {
   return useMutation({
     mutationFn: async (importId: number) => {
       const removed = await undoStatementImport(getDrizzleDb(), importId)
-      await removeScreenshotsOfGone(getDrizzleDb())
+      await removeFilesOfGone(getDrizzleDb())
       return removed
     },
     // Pending until the list has the import gone, so its Undo import is not offered again in between.

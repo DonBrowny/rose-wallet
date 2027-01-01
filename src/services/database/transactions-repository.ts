@@ -1,6 +1,7 @@
 import {
   categories,
   merchants,
+  receipts,
   scanLinks,
   SMS_MATCH_STATUS,
   smsMessages,
@@ -21,6 +22,7 @@ import type {
   UpdateTransactionInput,
 } from '@/types/expense'
 import { FilterOptions } from '@/types/filters'
+import type { ExpenseWithReceipts } from '@/types/receipt'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { getMonthRange } from '@/utils/date/get-month-range'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
@@ -363,6 +365,22 @@ export async function fetchScanAdditions(db: AppDb, scanAt: Date): Promise<Expen
   return rows.map(toExpense)
 }
 
+/** Those of `ids` that this statement import added. */
+export async function fetchIdsOfImport(db: AppDb, importId: number, ids: readonly number[]): Promise<number[]> {
+  if (ids.length === 0) return []
+  const rows = await db
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.source, TRANSACTION_SOURCE.Statement),
+        eq(transactions.sourceId, importId),
+        inArray(transactions.id, [...ids])
+      )
+    )
+  return rows.map(({ id }) => id)
+}
+
 /** The messages that scan linked to a transaction Rose already had, without those of one that was deleted since. */
 export async function fetchScanLinks(db: AppDb, scanAt: Date): Promise<ScanLink[]> {
   return db
@@ -372,7 +390,10 @@ export async function fetchScanLinks(db: AppDb, scanAt: Date): Promise<ScanLink[
     .where(and(eq(scanLinks.scanAt, scanAt), countedTransactions()))
 }
 
-/** The amount and category of every counted expense of these merchants, by merchant, without those `exceptScan` added. */
+/**
+ * The amount, category and date of every counted expense of these merchants, by merchant, without those `exceptScan`
+ * added. Deleted ones are not counted, so neither is what the user took back.
+ */
 export async function fetchPastExpenses(
   db: AppDb,
   merchantIds: readonly number[],
@@ -381,7 +402,13 @@ export async function fetchPastExpenses(
   const past = new Map<number, PastExpense[]>()
   if (merchantIds.length === 0) return past
   const rows = await db
-    .select({ merchantId: transactions.merchantId, amount: transactions.amount, categoryId: transactions.categoryId })
+    .select({
+      merchantId: transactions.merchantId,
+      id: transactions.id,
+      amount: transactions.amount,
+      categoryId: transactions.categoryId,
+      occurredAt: transactions.occurredAt,
+    })
     .from(transactions)
     .where(
       and(
@@ -410,6 +437,24 @@ export async function fetchExpensesByMonth(db: AppDb, year: number, month: numbe
     .orderBy(desc(transactions.occurredAt), desc(transactions.id))
 
   return result.map(toExpense)
+}
+
+/** Every expense that has a receipt and is not deleted, whatever its age, the latest first. No file is read for it. */
+export async function fetchExpensesWithReceipts(db: AppDb): Promise<ExpenseWithReceipts[]> {
+  const counts = db
+    .select({ transactionId: receipts.transactionId, count: count().as('receipt_count') })
+    .from(receipts)
+    .groupBy(receipts.transactionId)
+    .as('receipt_counts')
+  const rows = await db
+    .select({ ...listColumns, receiptCount: counts.count })
+    .from(transactions)
+    .innerJoin(counts, eq(counts.transactionId, transactions.id))
+    .leftJoin(merchants, eq(transactions.merchantId, merchants.id))
+    .leftJoin(categories, eq(transactions.categoryId, categories.id))
+    .where(isNull(transactions.deletedAt))
+    .orderBy(desc(transactions.occurredAt), desc(transactions.id))
+  return rows.map((row) => ({ ...toExpense(row), receiptCount: row.receiptCount }))
 }
 
 export async function getExpenseStats(db: AppDb, options?: FilterOptions): Promise<ExpenseMonthStats> {

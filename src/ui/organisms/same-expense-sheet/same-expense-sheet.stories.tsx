@@ -4,11 +4,13 @@ import {
   SAME_AS_TYPED,
   SAME_LONG,
   SAME_WITH_NO_MERCHANT,
+  TYPED_WITH_RECEIPTS,
 } from '@/gallery/sample-same-expense'
 import type { SameExpenseQuestion } from '@/types/review-spend'
 import { Button } from '@/ui/atoms/button/button'
 import { Text } from '@/ui/atoms/text/text'
 import { BehindSheets } from '@/ui/organisms/bottom-sheet/sheet-host'
+import { receiptsNotKept, receiptsThatFit } from '@/utils/receipt/receipt-words'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { useState } from 'react'
 import { SameExpenseSheet } from './same-expense-sheet'
@@ -64,6 +66,20 @@ export const NoMerchant: Story = { args: { question: SAME_WITH_NO_MERCHANT } }
 
 /** One the user deleted. */
 export const Deleted: Story = { args: { question: SAME_AS_DELETED } }
+
+/** An expense typed on New expense with two receipts, of which only one fits. */
+export const WithReceipts: Story = {
+  args: { question: TYPED_WITH_RECEIPTS, from: 'You typed', note: receiptsThatFit({ recorded: 4, added: 2 }) },
+}
+
+/** The same beside one that the user deleted: they go when it stays deleted. */
+export const DeletedWithReceipts: Story = {
+  args: {
+    question: { ...TYPED_WITH_RECEIPTS, recorded: { ...TYPED_WITH_RECEIPTS.recorded, isDeleted: true } },
+    from: 'You typed',
+    note: receiptsNotKept(2),
+  },
+}
 
 /** Long names and an amount in crores. */
 export const Long: Story = { args: { question: SAME_LONG } }

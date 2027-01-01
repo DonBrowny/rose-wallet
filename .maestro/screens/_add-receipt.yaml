@@ -1,0 +1,14 @@
+# On an expense that is open: taps Add a receipt, and then WAY (take-photo or choose-files) in the sheet.
+appId: com.rosewallet.app
+name: Add a receipt
+---
+- tapOn:
+    id: 'expense-receipts-add'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-${WAY}'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: 'receipt-${WAY}'

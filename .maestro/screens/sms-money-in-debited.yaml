@@ -1,0 +1,43 @@
+# Screen test of messages that say "debited" and yet tell of money that came in, or reached a payee (#271), as they
+# arrive through Android. None of them is a spend in the review: a refund "credited back to A/c … for UPI txn debited",
+# a card's bill "we have received a payment", a loan "transferred to your registered bank account", and the two that
+# tell only that the beneficiary got the money. The four spends beside them stay: "Acct … debited; NAME credited", a
+# transfer to the user's own PPF account, "Thank you for using Debit Card", and a transfer between two accounts.
+# They are newest first, so the money in would follow the ₹2,716; older messages of the emulator's inbox come after
+# those, and the flow leaves them.
+#
+#   pnpm test:screens sms-money-in-debited
+#
+# seed: standard changes-data
+# sms: money-in-debited
+appId: com.rosewallet.app
+name: Money in that says "debited" is no spend in the review
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- tapOn: 'List view'
+- extendedWaitUntil:
+    visible: 'Add .*, ₹2,719'
+    timeout: 15000
+- assertNotVisible: 'Add .*, ₹2,71[1-5]'
+- scrollUntilVisible:
+    element: 'Add .*, ₹2,718'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Add .*, ₹2,717'
+    direction: DOWN
+- assertNotVisible: 'Add .*, ₹2,71[1-5]'
+- scrollUntilVisible:
+    element: 'Add .*, ₹2,716'
+    direction: DOWN
+- takeScreenshot: money-in-debited
+# Where the money in would be, and a little further.
+- repeat:
+    times: 4
+    commands:
+      - assertNotVisible: 'Add .*, ₹2,71[1-5]'
+      - scroll
+- assertNotVisible: 'Add .*, ₹2,71[1-5]'

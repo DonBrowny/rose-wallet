@@ -8,7 +8,10 @@ import { ThemePicker } from '@/ui/molecules/theme-picker/theme-picker'
 import { ToastRoom } from '@/ui/molecules/toast/toast-room'
 import { ConfirmDialog } from '@/ui/organisms/confirm-dialog/confirm-dialog'
 import { formatCurrency } from '@/utils/formatter/format-currency'
+import { receiptsSettingLine } from '@/utils/receipt/receipt-words'
+import { scanReminderRow, type ScanReminderRowState } from '@/utils/reminder/scan-reminder-words'
 import {
+  Bell,
   Braces,
   FileUp,
   Goal,
@@ -17,6 +20,7 @@ import {
   LayoutGrid,
   Lightbulb,
   MessageCircleText,
+  Paperclip,
   RotateCcw,
   Sheet,
   Sparkles,
@@ -37,8 +41,15 @@ export interface SettingsViewProps {
   formatsToReview?: number
   /** Whether Rose may read SMS; undefined until it is known. */
   smsAccess?: boolean
+  /**
+   * The row of Scan reminders (107, 108): what is set, and the time from formatReminderTime(). Left out, Settings has
+   * no such row.
+   */
+  scanReminders?: { state: ScanReminderRowState; time: string; onPress: () => void }
   /** How many statements were imported; undefined while they load. */
   pastImports?: number
+  /** How many receipts are kept; undefined while they load. */
+  receiptCount?: number
   /** The app's version: "1.3.0". */
   version: string
   /** Shows the Reset app dialog (56). */
@@ -48,6 +59,7 @@ export interface SettingsViewProps {
   onBudget: () => void
   onCategories: () => void
   onMerchants: () => void
+  onReceipts: () => void
   onMessageFormats: () => void
   onSmsAccess: () => void
   onImport: () => void
@@ -65,7 +77,7 @@ export interface SettingsViewProps {
 }
 
 export const PRIVACY_NOTE =
-  'Rose Wallet has no account, no server and no internet permission. Message text and payment screenshots are stored encrypted, and nothing you see here can leave the phone.'
+  'Rose Wallet has no account, no server and no internet permission. Message text, payment screenshots and receipts are stored encrypted, and Rose sends nothing off the phone unless you share it.'
 
 function budgetLine(budget?: number): string {
   return budget ? `${formatCurrency(budget)} · resets on the 1st` : 'Not set · tap to set one'
@@ -122,7 +134,9 @@ export function SettingsView({
   homeStripCount,
   formatsToReview,
   smsAccess,
+  scanReminders,
   pastImports,
+  receiptCount,
   version,
   resetOpen = false,
   onBack,
@@ -130,6 +144,7 @@ export function SettingsView({
   onBudget,
   onCategories,
   onMerchants,
+  onReceipts,
   onMessageFormats,
   onSmsAccess,
   onImport,
@@ -189,6 +204,13 @@ export function SettingsView({
               subtitle: 'Set a category, rename or combine',
               onPress: onMerchants,
             },
+            {
+              testID: 'settings-receipts',
+              icon: Paperclip,
+              title: 'Receipts',
+              subtitle: receiptsSettingLine(receiptCount),
+              onPress: onReceipts,
+            },
           ]}
         />
         <Group
@@ -209,6 +231,17 @@ export function SettingsView({
               ...smsRow(smsAccess),
               onPress: onSmsAccess,
             },
+            ...(scanReminders
+              ? [
+                  {
+                    testID: 'settings-scan-reminders',
+                    icon: Bell,
+                    title: 'Scan reminders',
+                    ...scanReminderRow(scanReminders.state, scanReminders.time),
+                    onPress: scanReminders.onPress,
+                  },
+                ]
+              : []),
           ]}
         />
         <Group
@@ -297,7 +330,7 @@ export function SettingsView({
         destructive
         icon={TriangleAlert}
         title='Reset app?'
-        message='This deletes all your data on this phone: transactions, message formats, categories and settings. It can’t be undone.'
+        message='This deletes all your data on this phone: transactions with their screenshots and receipts, message formats, categories and settings. It can’t be undone.'
         confirmLabel='Reset'
       />
     </View>

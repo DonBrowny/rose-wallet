@@ -1,5 +1,7 @@
 import { AppStart } from '@/app-start/app-start'
 import { queryClient } from '@/app-start/query-client'
+import { useWaitingPhoto } from '@/hooks/use-add-receipts'
+import { useReminderStart } from '@/hooks/use-reminder-start'
 import { StartScreen } from '@/screens/start-screen/start-screen'
 import { paintSystem } from '@/theme/paint-system'
 import { ThemeRoot } from '@/theme/theme-root/theme-root'
@@ -77,6 +79,8 @@ function App() {
                 </SheetHost>
                 {/* Over the screens and outside SheetHost, so TalkBack reaches a toast while a sheet is open. */}
                 <ToastHost />
+                <WaitingPhoto />
+                <ReminderStart />
                 {/* Without it, Android's Back can be lost once a text input that had the focus is removed. */}
                 <KeyboardSessionEnd />
               </SQLiteProvider>
@@ -86,6 +90,21 @@ function App() {
       </ErrorBoundary>
     </GestureHandlerRootView>
   )
+}
+
+/** Here, in the main window, and not in the share sheet: that can start Rose while the camera is still open. */
+function WaitingPhoto() {
+  useWaitingPhoto()
+  return null
+}
+
+/**
+ * Here, in the main window, once the database is ready: plans the scan reminders at each start and return to the front,
+ * and scans when Rose's own reminder was tapped. Never in the share sheet.
+ */
+function ReminderStart() {
+  useReminderStart()
+  return null
 }
 
 const rootStyles = StyleSheet.create({

@@ -32,6 +32,9 @@ jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-qu
 jest.mock('expo-file-system', () => jest.requireActual('@/test-utils/phone-files').expoFileSystem)
 jest.mock('@/services/image-reader/image-reader')
 
+/** The words of a reading that is not encrypted. Not its digits: random hex has any four of them once in a while. */
+const IN_PLAIN_TEXT = /merchant|amount|date/
+
 // A made-up receipt: a JPEG by its first bytes, with words that would show in a file that is not encrypted.
 const WORDS = 'To Meenakshi Sundaram, ₹1,375'
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(WORDS), Buffer.alloc(5000, 7)])
@@ -101,7 +104,7 @@ describe('keepScreenshot', () => {
     expect(stored.subarray(0, 3).equals(JPEG.subarray(0, 3))).toBe(false)
     expect(stored.includes(WORDS)).toBe(false)
     expect(stored.includes('Meenakshi')).toBe(false)
-    expect(shrinkImage).toHaveBeenCalledWith('file:///shared.png', 1080)
+    expect(shrinkImage).toHaveBeenCalledWith('file:///shared.png', { maxWidth: 1080 })
   })
 
   it('gives back the image and what was read in it', async () => {
@@ -119,7 +122,8 @@ describe('keepScreenshot', () => {
     await local.db.update(transactions).set({ amount: 20 })
     expect((await fetchScreenshot(local.db, 1))?.reading.amount).toBe(1375)
     const [row] = await rows()
-    expect(JSON.stringify(row)).not.toMatch(/Meenakshi|1375/)
+    expect(row.reading).not.toMatch(IN_PLAIN_TEXT)
+    expect(JSON.stringify(row)).not.toMatch(/Meenakshi/)
     expect(row.app).toBe('gpay')
   })
 
@@ -135,7 +139,8 @@ describe('keepScreenshot', () => {
     expect(await fetchScreenshot(local.db, 1)).toEqual({ image: { uri: AS_ADDRESS, ...size }, crop, marks, reading })
     const [row] = await rows()
     expect(row.app).toBe('gpay')
-    expect(JSON.stringify(row)).not.toMatch(/Meenakshi|1375|Axis|4321|609218852764/)
+    expect(row.reading).not.toMatch(IN_PLAIN_TEXT)
+    expect(JSON.stringify(row)).not.toMatch(/Meenakshi|Axis/)
   })
 
   it.each([

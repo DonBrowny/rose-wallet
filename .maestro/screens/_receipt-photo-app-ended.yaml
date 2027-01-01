@@ -1,0 +1,30 @@
+# The rest of receipt-photo-app-ended.yaml: Rose's process has ended behind the camera. The photo is taken, and the next
+# start keeps it with the expense it was for, and says so on Home. The start after that has nothing more to say.
+appId: com.rosewallet.app
+name: The photo taken after Rose was ended
+---
+- runFlow: _shoot.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: 'com.android.camera2:id/done_button'
+    timeout: 10000
+- runFlow: ../common/restart-app.yaml
+- extendedWaitUntil:
+    visible: 'Your photo is with Uber · ₹312'
+    timeout: 20000
+- assertVisible:
+    id: 'home-add'
+- takeScreenshot: 'receipt-photo-after-restart'
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 2, COUNT: 1, FILES: 2 }
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 2 }
+- assertVisible: 'Receipt, photo'
+- runFlow: ../common/restart-app.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 30000
+- assertNotVisible: 'Your photo is with .*'

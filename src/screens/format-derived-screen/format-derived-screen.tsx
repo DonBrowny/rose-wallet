@@ -33,6 +33,8 @@ export function FormatDerivedScreen() {
       onRedo={() => router.push({ pathname: '/(shared)/pattern-review', params: { patternId: id } })}
       onStopUsing={() => changeTo(PATTERN_STATUS.Rejected, 'Format ignored')}
       onBringBack={() => changeTo(PATTERN_STATUS.NeedsReview, 'Format is back in Needs review')}
+      // Rose approved it by itself: it waits for review again, and never approves itself again (#282).
+      onAskAgain={() => changeTo(PATTERN_STATUS.NeedsReview, 'Format is back in Needs review')}
     />
   )
 }

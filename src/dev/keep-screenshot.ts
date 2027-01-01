@@ -15,13 +15,13 @@ import crypto from 'react-native-quick-crypto'
 import { copiesLeft, leaveCopy } from './read-image-file'
 
 /** Short, and another one when one byte differs. */
-function digest(bytes: Uint8Array): string {
+export function digest(bytes: Uint8Array): string {
   return crypto.createHash('sha256').update(Buffer.from(bytes)).digest('hex').slice(0, 12)
 }
 
 /** Of the JPEG that is stored: the same image gives the same copy each time. */
 async function digestOfCopy(uri: string): Promise<string> {
-  const { path } = await shrinkImage(uri, MAX_WIDTH)
+  const { path } = await shrinkImage(uri, { maxWidth: MAX_WIDTH })
   const copy = new File(`file://${path}`)
   try {
     return digest(await copy.bytes())

@@ -39,6 +39,12 @@ export interface Filed {
   isCategoryPicked: boolean
 }
 
+/** The receipt's name, which the user had Rose remember for the merchant (rememberName). */
+export interface RememberedName {
+  aliasId: number
+  merchantId: number
+}
+
 /** What a save did, for undoSharedPayment. */
 export interface SavedSharedPayment {
   transactionId: number
@@ -48,6 +54,8 @@ export interface SavedSharedPayment {
   merchantCategoryId: number | null
   createdMerchantId: number | null
   addedAliasKey: string | null
+  /** Null until the user says yes to it, after the save. */
+  rememberedName: RememberedName | null
 }
 
 export type SharedPaymentSave = SavedSharedPayment | 'changed' | 'stopped'
@@ -162,10 +170,11 @@ export function joinSharedPayment(
 /**
  * Takes a save back: the new expense goes for good, or the expense that was there gets its old values, and the screenshot
  * goes. So does what the save made for it, unless something else uses it by now. A message that a scan linked to the new
- * expense meanwhile waits for review again, or the payment would be nowhere.
+ * expense meanwhile waits for review again, or the payment would be nowhere. A name that was remembered goes without a
+ * rejection: the user takes the expense back, and has not said that the name is wrong.
  */
 export async function undoSharedPayment(db: AppDb, saved: SavedSharedPayment): Promise<void> {
-  const { transactionId, before, merchantCategoryId, createdMerchantId, addedAliasKey } = saved
+  const { transactionId, before, merchantCategoryId, createdMerchantId, addedAliasKey, rememberedName } = saved
   const isThisRow = eq(transactions.id, transactionId)
   const linkedSmsIds = before ? [] : await readScanLinksTo(db, [transactionId])
   const [shots] = await db.transaction((tx) => {
@@ -187,6 +196,12 @@ export async function undoSharedPayment(db: AppDb, saved: SavedSharedPayment): P
     }
     if (addedAliasKey !== null) {
       write(tx.delete(merchantAliases).where(eq(merchantAliases.aliasKey, addedAliasKey)).run())
+    }
+    if (rememberedName !== null) {
+      const { aliasId, merchantId } = rememberedName
+      // Not when it was combined into another merchant meanwhile: it is that one's now.
+      const isIt = and(eq(merchantAliases.id, aliasId), eq(merchantAliases.merchantId, merchantId))
+      write(tx.delete(merchantAliases).where(isIt).run())
     }
     if (createdMerchantId !== null) {
       const uses = [transactions, merchantCategoryGroups, merchantAliases, merchantAliasRejections].map((table) =>
@@ -350,5 +365,6 @@ async function settled(
     merchantCategoryId: links[0]?.id ?? null,
     createdMerchantId: createdMerchants[0]?.id ?? null,
     addedAliasKey: made.aliasKey,
+    rememberedName: null,
   }
 }

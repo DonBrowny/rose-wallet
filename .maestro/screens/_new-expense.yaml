@@ -1,0 +1,21 @@
+# Opens New expense and types AMOUNT, the digits with a comma between them ('3,1,2').
+appId: com.rosewallet.app
+name: Start a new expense
+---
+- openLink: 'rosewallet://manual-entry'
+- extendedWaitUntil:
+    visible:
+      id: 'entry-save'
+      enabled: false
+    timeout: 30000
+- evalScript: ${output.digits = AMOUNT.split(','); output.digit = 0}
+- repeat:
+    while:
+      true: ${output.digit < output.digits.length}
+    commands:
+      - tapOn:
+          id: "${'keypad-' + output.digits[output.digit]}"
+      - evalScript: ${output.digit = output.digit + 1}
+- assertVisible:
+    id: 'entry-save'
+    enabled: true

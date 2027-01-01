@@ -92,6 +92,20 @@
       "when": 1798459883816,
       "tag": "0012_gigantic_blue_blade",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798607243202,
+      "tag": "0013_giant_clea",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798787932266,
+      "tag": "0014_gorgeous_abomination",
+      "breakpoints": true
     }
   ]
 }

@@ -62,6 +62,7 @@ describe('a toast and a footer', () => {
           onSelectCategory={noop}
           name=''
           onChangeName={noop}
+          receipts={{ receipts: [], onAdd: noop, onTakeOff: noop }}
           onBack={noop}
           onSave={noop}
         />

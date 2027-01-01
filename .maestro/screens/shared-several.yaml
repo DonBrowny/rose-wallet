@@ -1,0 +1,66 @@
+# Screen test of several payment screenshots shared at once (#285): three receipts selected in Android's Files app and
+# shared to Rose in one go. Each has a sheet of its own, one after the other in the same window, with "Screenshot 2 of 3"
+# above its title; the one with no payment says so and the others go on. After the last, the window closes and no copy of
+# any image is left. Rose is in the drawer for several images, also as files of no known type (BHIM), and for no text.
+# That Rose reads none before it is in front, and adds by itself only after an answer, is in several-images.spec.tsx.
+#
+#   pnpm test:screens shared-several
+#
+# seed: shared-payments changes-data
+# share: rose-test-gpay-person.png,plain-image.png,rose-test-bhim-person.png
+appId: com.rosewallet.app
+name: Share three screenshots at once
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: place
+      FILES: rose-test-gpay-person.png,plain-image.png,rose-test-bhim-person.png
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.offeredFor.join() === 'image,untyped,images,untypedFiles'}
+- runFlow:
+    file: _share-from-files.yaml
+    env:
+      FIRST: 01-rose-test-gpay-person.png
+- extendedWaitUntil:
+    visible: 'Screenshot 1 of 3'
+    timeout: 60000
+# Each image is copied as soon as the share arrives.
+- runScript:
+    file: ../common/share.js
+    env:
+      DO: look
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.copies === 3}
+- runFlow:
+    file: _share-answer.yaml
+    env:
+      LABEL: 'Screenshot 1 of 3'
+- takeScreenshot: 'shared-several-second'
+- runFlow:
+    file: _share-answer.yaml
+    env:
+      LABEL: 'Screenshot 2 of 3'
+- runFlow:
+    file: _share-answer.yaml
+    env:
+      LABEL: 'Screenshot 3 of 3'
+# After the last, the window closes: the Files app is in front again, and no copy of an image is left.
+- extendedWaitUntil:
+    notVisible:
+      id: 'screenshot-sheet'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      id: 'share-entry-sheet'
+    timeout: 10000
+- runFlow:
+    file: _share-no-copies.yaml
+    env:
+      SHARE_URL: ${SHARE_URL}
+- assertTrue: ${output.share.front === 'com.google.android.documentsui'}
+- assertTrue: ${output.share.recents.join() === 'MainActivity'}

@@ -1,6 +1,8 @@
 import { useScreenReaderEnabled } from '@/hooks/use-screen-reader-enabled'
 import { useTapPause } from '@/hooks/use-tap-pause'
 import type { ReadScreenshot } from '@/types/screenshot'
+import type { SharePlace } from '@/types/share-place'
+import { Button } from '@/ui/atoms/button/button'
 import { IconButton } from '@/ui/atoms/icon-button/icon-button'
 import { SkeletonBlock } from '@/ui/atoms/skeleton-block/skeleton-block'
 import { Surface } from '@/ui/atoms/surface/surface'
@@ -20,11 +22,13 @@ import { formatExpenseMoment } from '@/utils/date/format-expense-moment'
 import { comparedSides } from '@/utils/expense/compared-sides'
 import { sameExpenseWithScreenshotLine } from '@/utils/expense/same-expense-line'
 import { formatAmount } from '@/utils/formatter/format-amount'
+import { leftOutNote, sharePlaceLabel } from '@/utils/screenshot/share-place-words'
 import { Ban, CircleCheck, Image as ImageIcon, Pencil, type LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
 import type {
   AlreadyInRoseState,
   NothingToAddState,
+  ScreenshotNameOffer,
   ScreenshotSheetCategory,
   ScreenshotSheetState,
 } from './screenshot-sheet-state'
@@ -34,6 +38,8 @@ export interface ScreenshotSheetProps {
   visible: boolean
   /** What the sheet says now. Keep it while the sheet slides away. */
   state: ScreenshotSheetState
+  /** Which image of several shared at once: "Screenshot 2 of 4" above the title. None, or one of one, for one image. */
+  place?: SharePlace
   /** A save is under way: the button that saves is off, so that nothing is saved twice. */
   isSaving?: boolean
   /** The last answer could not be saved: said under the title, where it is in view. The buttons can be tapped again. */
@@ -57,6 +63,8 @@ export interface ScreenshotSheetProps {
   onSameExpense: () => void
   onAddAsNew: () => void
   onAddAnyway: () => void
+  /** Yes to the name offer under Added. */
+  onRememberName: () => void
   /** For stories: the amount does not take the focus, so no keyboard opens and no cursor blinks. */
   testOnly_noKeyboard?: boolean
 }
@@ -100,8 +108,9 @@ function roleOf(state: ScreenshotSheetState): string {
  * goes from "Reading" to the result, and stays until the user closes it. Each result shows the part of the screenshot
  * Rose read. The buttons stay at the foot; the rest scrolls.
  */
-export function ScreenshotSheet({ visible, state, onClose, ...rest }: ScreenshotSheetProps) {
+export function ScreenshotSheet({ visible, state, place, onClose, ...rest }: ScreenshotSheetProps) {
   const { title, icon } = TITLES[state.kind]
+  const note = leftOutNote(place)
   // Each state has its buttons where the last one had its own: the second tap of a double tap is no answer.
   const isSettled = useTapPause(visible ? roleOf(state) : 'closed')
   const isScreenReaderEnabled = useScreenReaderEnabled()
@@ -112,12 +121,25 @@ export function ScreenshotSheet({ visible, state, onClose, ...rest }: Screenshot
       testID='screenshot-sheet'
       visible={visible}
       onClose={onClose}
+      // Before the title, so TalkBack reads it first.
+      label={sharePlaceLabel(place)}
       title={title}
       titleIcon={icon}
       scrollable
       pinActions
       actions={actionsFor(state, { onClose, ...rest }, isSettled)}
     >
+      {note ? (
+        <Text
+          testID='screenshot-left-out'
+          variant='caption'
+          tone='muted'
+          paragraph
+          style={styles.note}
+        >
+          {note}
+        </Text>
+      ) : null}
       {rest.problem ? (
         <Text
           testID='screenshot-problem'
@@ -136,12 +158,16 @@ export function ScreenshotSheet({ visible, state, onClose, ...rest }: Screenshot
         // The keyboard would take TalkBack to the field before it has read the question.
         canFocusUnasked={canFocus && !isScreenReaderEnabled}
         {...rest}
+        // It comes where the finger may still be from Add, once the keyboard has closed.
+        onRememberName={() => {
+          if (isSettled()) rest.onRememberName()
+        }}
       />
     </BottomSheet>
   )
 }
 
-type SheetHandlers = Omit<ScreenshotSheetProps, 'visible' | 'state' | 'testOnly_noKeyboard'>
+type SheetHandlers = Omit<ScreenshotSheetProps, 'visible' | 'state' | 'place' | 'testOnly_noKeyboard'>
 
 function actionsFor(
   state: ScreenshotSheetState,
@@ -228,6 +254,13 @@ function SheetBody({ state, canFocus, canFocusUnasked, ...on }: SheetBodyProps) 
             category={state.category}
             onPress={on.onOpenCategories}
           />
+          {state.nameOffer ? (
+            <NameOffer
+              {...state.nameOffer}
+              disabled={on.isSaving}
+              onYes={on.onRememberName}
+            />
+          ) : null}
           <ReadPart
             {...state.screenshot}
             footnote={KEPT}
@@ -464,6 +497,47 @@ function Category({ category, onPress }: { category: ScreenshotSheetCategory | n
       onPress={onPress}
       style={styles.category}
     />
+  )
+}
+
+const NAME_OFFER: Record<ScreenshotNameOffer['status'], (merchant: string, readName: string) => string> = {
+  open: (merchant, readName) => `Always use ${merchant} for ${readName}?`,
+  remembered: (merchant, readName) => `Rose now uses ${merchant} for ${readName}.`,
+  changed: (_, readName) => `Rose didn’t remember ${readName}. Your merchants have changed meanwhile.`,
+}
+
+/** One quiet line, which can be left alone. TalkBack says the answer to Yes, whose button is gone then. */
+function NameOffer({
+  merchant,
+  readName,
+  status,
+  disabled,
+  onYes,
+}: ScreenshotNameOffer & { disabled?: boolean; onYes: () => void }) {
+  return (
+    <View style={styles.offer}>
+      <Text
+        testID='screenshot-name-offer'
+        variant='caption'
+        tone='muted'
+        paragraph
+        accessibilityLiveRegion='polite'
+        style={styles.offerText}
+      >
+        {NAME_OFFER[status](merchant, readName)}
+      </Text>
+      {status === 'open' ? (
+        <Button
+          testID='screenshot-remember-name'
+          kind='secondary'
+          size='sm'
+          label='Yes'
+          accessibilityLabel={`Yes, always use ${merchant}`}
+          disabled={disabled}
+          onPress={onYes}
+        />
+      ) : null}
+    </View>
   )
 }
 

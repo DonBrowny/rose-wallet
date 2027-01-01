@@ -1,0 +1,41 @@
+# Screen test of an ignored message format that holds back only its own messages (#279), with messages that arrive
+# through Android. The seed has an approved format of one bank's UPI payment and an ignored one of its transfer to the
+# user's own account, alike but for "own a/c". Before #279 the ignored format held back every message alike to it.
+# - "Scan SMS" adds the ₹140 UPI payment under Demo Tiffin (food): its approved format reads it.
+# - The ₹2,300 NEFT spend is alike to the ignored format, and no format reads it: it waits in the review.
+# - The ₹5,000 transfer is the ignored format's own: it is neither added nor in the review.
+# The messages of earlier runs may be read too. They are from other accounts: the flow counts on the order (newest
+# first), not on a number.
+#
+#   pnpm test:screens sms-ignored-format
+#
+# seed: ignored-format changes-data
+# sms: ignored-format
+appId: com.rosewallet.app
+name: An ignored message format holds back only its own messages
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow: _scan.yaml
+- assertVisible:
+    id: 'scan-result-title'
+    text: 'Added [\d,]+ · [\d,]+ need you'
+- assertVisible:
+    id: 'scan-added-0-open'
+    text: 'Demo Tiffin, ₹140, Food & dining, Today'
+- assertNotVisible: '.*₹5,000.*'
+- takeScreenshot: 'ignored-format-result'
+
+# The alike spend waits, newest first; the transfer is in neither view of the review.
+- tapOn:
+    id: 'scan-result-review'
+- assertVisible:
+    id: 'review-card'
+- assertVisible: '₹2,300'
+- assertNotVisible: '.*₹5,000.*'
+- tapOn: 'List view'
+- assertVisible: '.*₹2,300.*'
+- assertNotVisible: '.*₹5,000.*'
+- takeScreenshot: 'ignored-format-review'

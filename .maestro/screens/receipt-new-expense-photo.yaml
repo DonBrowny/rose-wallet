@@ -1,0 +1,52 @@
+# A photo for a new expense (#256), while a photo for Uber was asked for before. It is kept with the new expense. Then
+# the camera is open for another new expense; the runner ends the app's process and runs _receipt-new-expense-photo-
+# ended.yaml, which takes that photo.
+#
+#   pnpm test:screens receipt-new-expense-photo
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# then: app=ended _receipt-new-expense-photo-ended.yaml
+appId: com.rosewallet.app
+name: A photo for a new expense
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+# The camera is opened for Uber, and closed without a photo.
+- runFlow:
+    file: _open-expense.yaml
+    env: { EXPENSE: 2 }
+- runFlow:
+    file: _add-receipt.yaml
+    env: { WAY: take-photo }
+- runFlow: _camera-is-open.yaml
+- back
+- extendedWaitUntil:
+    visible: 'Add a receipt'
+    timeout: 15000
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '7,7' }
+- runFlow:
+    file: _add-draft.yaml
+    env: { WAY: take-photo }
+- runFlow: _shoot.yaml
+- extendedWaitUntil:
+    visible: 'Receipts, 1 of 5'
+    timeout: 30000
+- runFlow:
+    file: _save-new-expense.yaml
+    env: { SAID: 'Expense saved' }
+- runFlow:
+    file: _receipts-of.yaml
+    env: { EXPENSE: 33, COUNT: 1, FILES: 2 }
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '7,8' }
+- runFlow:
+    file: _add-draft.yaml
+    env: { WAY: take-photo }
+- runFlow: _camera-is-open.yaml

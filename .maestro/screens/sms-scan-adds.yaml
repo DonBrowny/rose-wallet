@@ -33,7 +33,7 @@ tags:
 - runFlow: _scan.yaml
 - assertVisible:
     id: 'scan-result-title'
-    text: 'Added \d+ · \d+ need you'
+    text: 'Added [\d,]+ · [\d,]+ need you'
 - assertVisible: '₹[\d,]+ in total'
 - assertVisible:
     id: 'scan-added-0-open'
@@ -80,7 +80,7 @@ tags:
     id: 'scan-result-undo'
 - runFlow:
     when:
-      visible: 'Undo all \d+\?'
+      visible: 'Undo all [\d,]+\?'
     commands:
       - tapOn:
           id: 'scan-result-undo-dialog-confirm'
@@ -101,7 +101,7 @@ tags:
 # They wait, and a new scan leaves them to the user.
 - tapOn:
     id: 'home-add'
-- assertVisible: 'Scan SMS, \d+ waiting for review'
+- assertVisible: 'Scan SMS, [\d,]+ waiting for review'
 - takeScreenshot: 'scan-waiting'
 - back
 - runFlow: _scan.yaml

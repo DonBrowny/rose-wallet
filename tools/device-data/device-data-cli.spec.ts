@@ -15,13 +15,19 @@ describe('DB_PATH', () => {
 describe('seedSettingsUrl', () => {
   it('links to the dev route with every setting', () => {
     expect(seedSettingsUrl({ onboardingCompleted: true, gettingStartedSeen: true, monthlyBudget: 60000 }, 1)).toBe(
-      'rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&budget=60000&theme=light&link=1'
+      'rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&lastScan=0&smsBanner=0&reminders=0&budget=60000&theme=light&link=1'
     )
+  })
+
+  it('gives the last scan in days, or none for a seed that never scanned', () => {
+    const settings = { onboardingCompleted: true, gettingStartedSeen: true, monthlyBudget: null }
+    expect(seedSettingsUrl({ ...settings, lastScanDaysAgo: 5 }, 1)).toContain('&lastScan=5&')
+    expect(seedSettingsUrl({ ...settings, lastScanDaysAgo: null }, 1)).toContain('&lastScan=none&')
   })
 
   it('asks to remove the budget when the seed has none', () => {
     expect(seedSettingsUrl({ onboardingCompleted: false, gettingStartedSeen: false, monthlyBudget: null }, 2)).toBe(
-      'rosewallet://dev/seed-settings?onboarding=0&gettingStarted=0&formatsScanned=0&shared=0&budget=none&theme=light&link=2'
+      'rosewallet://dev/seed-settings?onboarding=0&gettingStarted=0&formatsScanned=0&shared=0&lastScan=0&smsBanner=0&reminders=0&budget=none&theme=light&link=2'
     )
   })
 })

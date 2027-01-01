@@ -43,6 +43,24 @@ function replaceToast(next: ShownToast | null) {
   const before = useToastStore.getState().toast
   useToastStore.setState({ toast: next, height: 0 })
   before?.onGone?.()
+  showNextInQueue()
+}
+
+const queue: ToastRequest[] = []
+
+/**
+ * Shows a toast once the one showing has gone, at once when there is none: for what comes by itself, which must not take
+ * the Undo of another toast away, and for several at once.
+ */
+export function queueToast(request: ToastRequest) {
+  queue.push(request)
+  showNextInQueue()
+}
+
+function showNextInQueue() {
+  if (useToastStore.getState().toast) return
+  const next = queue.shift()
+  if (next) showToast(next)
 }
 
 /** Hides the toast with this id, if it still shows; with no id, whatever toast shows. */
@@ -136,6 +154,7 @@ export function ToastHost() {
                     onPress: () => {
                       useToastStore.setState({ toast: null, height: 0 })
                       toast.action?.onPress()
+                      showNextInQueue()
                     },
                   }
                 : undefined

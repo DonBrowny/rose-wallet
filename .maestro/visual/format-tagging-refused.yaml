@@ -1,0 +1,95 @@
+# Visual test of the tagging screen when Approve refused the tags (#278): another merchant, another amount, examples
+# Rose can't read, and a long name, in each theme against their baselines.
+#
+#   pnpm test:visual format-tagging-refused           compare
+#   pnpm test:visual:update format-tagging-refused    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: Format tagging refused looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--would-read-other-merchant in light
+    env:
+      STORY: organisms-formattaggingview--would-read-other-merchant
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--would-read-other-merchant in dark
+    env:
+      STORY: organisms-formattaggingview--would-read-other-merchant
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--would-read-other-merchant in extraDark
+    env:
+      STORY: organisms-formattaggingview--would-read-other-merchant
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--would-read-other-amount in light
+    env:
+      STORY: organisms-formattaggingview--would-read-other-amount
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--would-read-other-amount in dark
+    env:
+      STORY: organisms-formattaggingview--would-read-other-amount
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--would-read-other-amount in extraDark
+    env:
+      STORY: organisms-formattaggingview--would-read-other-amount
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--cant-read in light
+    env:
+      STORY: organisms-formattaggingview--cant-read
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--cant-read in dark
+    env:
+      STORY: organisms-formattaggingview--cant-read
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--cant-read in extraDark
+    env:
+      STORY: organisms-formattaggingview--cant-read
+      THEME: extraDark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--would-read-long-name in light
+    env:
+      STORY: organisms-formattaggingview--would-read-long-name
+      THEME: light
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--would-read-long-name in dark
+    env:
+      STORY: organisms-formattaggingview--would-read-long-name
+      THEME: dark
+      CROP: format-tagging-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-formattaggingview--would-read-long-name in extraDark
+    env:
+      STORY: organisms-formattaggingview--would-read-long-name
+      THEME: extraDark
+      CROP: format-tagging-frame

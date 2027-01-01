@@ -1,0 +1,18 @@
+# On an expense that is open: adds FILE, which the runner copied to the Downloads folder (`# files: receipts`). It has
+# COUNT receipts then.
+appId: com.rosewallet.app
+name: Choose a file as a receipt
+---
+- runFlow:
+    file: _add-receipt.yaml
+    env: { WAY: choose-files }
+- runFlow:
+    file: _pick-receipt.yaml
+    env: { FILE: '${FILE}' }
+- extendedWaitUntil:
+    visible: 'Receipts, ${COUNT} of 5'
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible:
+      id: 'expense-receipts-adding'
+    timeout: 60000

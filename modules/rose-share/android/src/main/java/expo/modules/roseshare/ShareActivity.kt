@@ -28,6 +28,10 @@ class ShareActivity : ReactActivity() {
   private var isSheetShown = false
   private var resumedAt = 0L
 
+  /** Read by JavaScript's thread. */
+  @Volatile
+  private var isInFront = false
+
   override fun getMainComponentName() = COMPONENT
 
   override fun createReactActivityDelegate(): ReactActivityDelegate = DefaultReactActivityDelegate(this, COMPONENT)
@@ -60,6 +64,12 @@ class ShareActivity : ReactActivity() {
   override fun onResume() {
     super.onResume()
     resumedAt = SystemClock.uptimeMillis()
+    isInFront = !isFinishing
+  }
+
+  override fun onPause() {
+    isInFront = false
+    super.onPause()
   }
 
   /** Until the sheet is up, a tap anywhere is a tap on the scrim. */
@@ -85,9 +95,27 @@ class ShareActivity : ReactActivity() {
     finish()
   }
 
+  /** Every image of the share goes: those that were not reached, and the one in the sheet once JavaScript lets go of it. */
   override fun finish() {
-    image?.delete()
+    isInFront = false
+    images.forEach { it.leave() }
     super.finish()
+  }
+
+  /**
+   * The user answered the sheet of this image (#285): the next image of the share comes in the same window, or the window
+   * closes after the last. The image that was answered goes, once JavaScript lets go of it.
+   */
+  fun showNext() {
+    val answered = image ?: return finish()
+    val next = images.getOrNull(images.indexOf(answered) + 1) ?: return finish()
+    answered.leave()
+    image = next
+    // Until the next sheet is up, Back and a tap close the window, as before the first one. A tap right after the answer
+    // was meant for the sheet that is going.
+    isSheetShown = false
+    resumedAt = SystemClock.uptimeMillis()
+    onShare?.invoke()
   }
 
   fun sheetShown() {
@@ -97,24 +125,36 @@ class ShareActivity : ReactActivity() {
 
   private fun drawScrim() = window.setBackgroundDrawable(ColorDrawable(scrimColor(this)))
 
+  /** A new share takes the place of all of the last one: also of its images that were not reached. */
   private fun open(intent: Intent) {
-    image?.delete()
-    image = SharedImage(applicationContext, intent)
+    images.forEach { it.leave() }
+    val choice = sharedImages(applicationContext, intent)
+    val count = choice.taken.size
+    images = choice.taken.mapIndexed { index, uri ->
+      SharedImage(applicationContext, uri, position = index + 1, count = count, shared = choice.shared)
+    }
+    image = images.first()
   }
 
   internal companion object {
     private var current = WeakReference<ShareActivity>(null)
 
-    /** The share the sheet is about: the last one. */
+    /** The image the sheet is about: of the last share, the one the user has come to. */
     @Volatile
     var image: SharedImage? = null
       private set
+
+    /** Every image of the last share, in the order the other app gave them. */
+    private var images: List<SharedImage> = emptyList()
 
     /** Told when a second share takes the place of the first. */
     var onShare: (() -> Unit)? = null
 
     /** Told of Android's Back once the sheet is up. */
     var onBack: (() -> Unit)? = null
+
+    /** Whether the user sees the sheet of this share: its window is open, nothing covers it, and it shows no other share. */
+    fun isInFront(id: String): Boolean = current.get()?.isInFront == true && image?.id == id
 
     /** The open sheet, when it is still about this share. */
     fun forShare(id: String): ShareActivity? = current.get()?.takeIf { image?.id == id && !it.isFinishing }

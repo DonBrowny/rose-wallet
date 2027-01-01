@@ -5,6 +5,7 @@ import {
   withDeviceSettingsRestored,
   writeDeviceSettings,
 } from './device-settings'
+import { SCREENSHOTS_FOLDER } from '@/services/screenshots/screenshot-folders'
 
 const OVERLAYS = `android
 [ ] com.android.internal.systemui.navbar.threebutton
@@ -150,6 +151,18 @@ describe('the database setting', () => {
   })
 })
 
+it('locks the folder of the screenshots, which may not be there yet, and opens it again', async () => {
+  const run = 'run-as com.rosewallet.app'
+  const chmod = (mode: string) =>
+    `${run} mkdir -p no_backup/${SCREENSHOTS_FOLDER} && ${run} chmod ${mode} no_backup/${SCREENSHOTS_FOLDER}`
+  const shell = phone({ [`${run} id -u`]: '10210\n' })
+  await withDeviceSettingsRestored(shell, ['screenshots'], async () =>
+    writeDeviceSettings(shell, parseDeviceSettings('screenshots=locked'))
+  )
+  expect(shell.mock.calls.map(([command]) => command)).toEqual([`${run} id -u`, chmod('500'), chmod('700')])
+  expect(settingsForStage({ screenshots: 'locked' }, 'after-seed')).toEqual({ screenshots: 'locked' })
+})
+
 describe('the flight setting', () => {
   const READ = 'cmd connectivity airplane-mode'
 
@@ -253,5 +266,111 @@ describe('withDeviceSettingsRestored', () => {
     await expect(withDeviceSettingsRestored(shell, ['night'], work)).rejects.toThrow('Could not read')
     expect(work).not.toHaveBeenCalled()
     expect(shell.mock.calls).toEqual([['cmd uimode night']])
+  })
+})
+
+describe('the camera setting', () => {
+  const READ = 'pm list packages -d com.android.camera2; pm list packages -e com.android.camera2'
+
+  it('turns the emulator’s camera app off, and always puts it back on', () => {
+    const shell = phone({ [READ]: 'package:com.android.camera2\n' })
+
+    expect(readDeviceSettings(shell, ['camera'])).toEqual({ camera: 'on' })
+    writeDeviceSettings(shell, { camera: 'off' })
+    writeDeviceSettings(shell, { camera: 'on' })
+    expect(shell.mock.calls.slice(1)).toEqual([
+      ['pm disable-user --user 0 com.android.camera2'],
+      ['pm enable com.android.camera2'],
+    ])
+  })
+
+  it('refuses a phone that has no such app', () => {
+    expect(() => readDeviceSettings(phone(), ['camera'])).toThrow("Could not read the device's camera setting")
+  })
+})
+
+describe('the windows setting', () => {
+  const READ = 'settings get global always_finish_activities'
+  const ANDROID_15 = '[ "$(getprop ro.build.version.sdk)" = 35 ]'
+
+  it.each([
+    ['null\n', 'kept'],
+    ['0\n', 'kept'],
+    ['1\n', 'dropped'],
+  ])('knows whether Android keeps windows: %j', (answer, windows) => {
+    expect(readDeviceSettings(phone({ [READ]: answer }), ['windows'])).toEqual({ windows })
+  })
+
+  it('makes the call in the Android it was tried on only, and fails when the setting did not change', () => {
+    const shell = phone()
+
+    writeDeviceSettings(shell, { windows: 'dropped' })
+    writeDeviceSettings(shell, { windows: 'kept' })
+    expect(shell.mock.calls).toEqual([
+      [`${ANDROID_15} && service call activity 43 i32 1 && [ "$(${READ})" = 1 ]`],
+      [`${ANDROID_15} && service call activity 43 i32 0 && [ "$(${READ})" = 0 ]`],
+    ])
+  })
+})
+
+it('ends the app behind another one, with nothing to put back', () => {
+  const shell = phone()
+
+  const before = readDeviceSettings(shell, ['app'])
+  writeDeviceSettings(shell, parseDeviceSettings('app=ended'))
+  writeDeviceSettings(shell, before)
+  expect(shell.mock.calls).toEqual([['echo running'], ['am kill com.rosewallet.app'], ['true']])
+  expect(() => parseDeviceSettings('app=running')).toThrow('Unknown device setting')
+})
+
+describe('the notify setting', () => {
+  const READ = "dumpsys package com.rosewallet.app | grep -m1 'android.permission.POST_NOTIFICATIONS: granted='"
+
+  it.each([
+    ['android.permission.POST_NOTIFICATIONS: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED]', 'allowed'],
+    ['android.permission.POST_NOTIFICATIONS: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED]', 'ask'],
+    ['android.permission.POST_NOTIFICATIONS: granted=false, flags=[ USER_SET|USER_FIXED]', 'blocked'],
+  ])('knows whether Rose may notify: %s', (answer, notify) => {
+    expect(readDeviceSettings(phone({ [READ]: answer }), ['notify'])).toEqual({ notify })
+  })
+
+  it('stops when the build has no notification permission, as one made before #292', () => {
+    expect(() => readDeviceSettings(phone(), ['notify'])).toThrow("Could not read the device's notify setting")
+  })
+
+  it('grants it, makes Android ask again, and blocks it', () => {
+    const shell = phone()
+    writeDeviceSettings(shell, { notify: 'allowed' })
+    writeDeviceSettings(shell, { notify: 'ask' })
+    writeDeviceSettings(shell, { notify: 'blocked' })
+
+    expect(shell.mock.calls).toEqual([
+      ['pm grant com.rosewallet.app android.permission.POST_NOTIFICATIONS'],
+      [
+        'pm revoke com.rosewallet.app android.permission.POST_NOTIFICATIONS; pm clear-permission-flags com.rosewallet.app android.permission.POST_NOTIFICATIONS user-set user-fixed && run-as com.rosewallet.app rm -f shared_prefs/rose-reminders.xml',
+      ],
+      [
+        'pm revoke com.rosewallet.app android.permission.POST_NOTIFICATIONS; pm set-permission-flags com.rosewallet.app android.permission.POST_NOTIFICATIONS user-set user-fixed',
+      ],
+    ])
+  })
+
+  it('is made before the seed is loaded: taking the permission away ends the app', () => {
+    expect(settingsForStage({ notify: 'ask' }, 'before-seed')).toEqual({ notify: 'ask' })
+  })
+})
+
+describe('the clock setting', () => {
+  it('sets 24 hours, and puts back the language’s own', () => {
+    const shell = phone({ 'settings get system time_12_24': 'null\n' })
+    const before = readDeviceSettings(shell, ['clock'])
+    writeDeviceSettings(shell, { clock: '24' })
+    writeDeviceSettings(shell, before)
+
+    expect(before).toEqual({ clock: 'null' })
+    expect(shell.mock.calls.slice(1)).toEqual([
+      ['settings put system time_12_24 24'],
+      ['settings delete system time_12_24'],
+    ])
   })
 })

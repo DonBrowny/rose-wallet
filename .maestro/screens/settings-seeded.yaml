@@ -19,6 +19,8 @@ tags:
     id: 'settings-list'
 - assertVisible: 'Monthly budget, ₹60,000 · resets on the 1st'
 - assertVisible: 'Categories, 4 on your home strip · add your own'
+# With receipts: receipts-list.yaml.
+- assertVisible: 'Receipts, None yet · add one from an expense'
 # The seed has no message formats, so nothing to review.
 - assertVisible: 'Message formats, How each bank’s SMS is read'
 # The loader allows SMS access.
@@ -118,7 +120,7 @@ tags:
     element:
       id: 'settings-reset'
     direction: DOWN
-- assertVisible: 'Rose Wallet has no account, no server and no internet permission. Message text and payment screenshots are stored encrypted, and nothing you see here can leave the phone.'
+- assertVisible: 'Rose Wallet has no account, no server and no internet permission. Message text, payment screenshots and receipts are stored encrypted, and Rose sends nothing off the phone unless you share it.'
 - tapOn:
     id: 'settings-about'
 - assertVisible: 'About Rose Wallet'
@@ -126,6 +128,7 @@ tags:
     id: 'about-version'
     text: 'Rose Wallet, version \d+\.\d+\.\d+'
 - assertVisible: 'Learns each bank’s message formats'
+- assertVisible: 'Keeps receipts with their expenses'
 - tapOn: 'Back'
 - assertVisible:
     id: 'settings-about'

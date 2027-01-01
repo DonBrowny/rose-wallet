@@ -11,7 +11,8 @@ import { FooterActionBar } from '@/ui/molecules/footer-action-bar/footer-action-
 import { GroupHeader } from '@/ui/molecules/group-header/group-header'
 import { SampleMessageCard } from '@/ui/molecules/sample-message-card/sample-message-card'
 import { SectionLabel } from '@/ui/molecules/section-label/section-label'
-import { builtFromNote } from '@/utils/message-format/built-from'
+import { FORMAT_DECIDER } from '@/db/schema'
+import { builtFromNote, ROSE_APPROVED_NOTE, STOPPED_READING_NOTE } from '@/utils/message-format/built-from'
 import { FORMAT_STATUS } from '@/utils/message-format/format-filter'
 import { formatHeading } from '@/utils/message-format/format-kind'
 import { senderName } from '@/utils/message-format/sender-name'
@@ -36,11 +37,14 @@ export interface FormatDerivedViewProps {
   onStopUsing: () => void
   /** Takes an ignored format back to Needs review. */
   onBringBack: () => void
+  /** Takes a format Rose approved by itself back to Needs review, for good (#282). */
+  onAskAgain: () => void
 }
 
 /**
  * A format in use (18): its template, and what Rose reads with it from its latest messages. An ignored format
- * shows the same, with a way back instead of Redo and Stop using.
+ * shows the same, with a way back instead of Redo and Stop using. One that Rose approved by itself says so, and has Ask
+ * me again in place of Stop using (#282). One that no longer reads its newest messages says so, and names Redo (#283).
  */
 export function FormatDerivedView({ format, failed = false, onRetry, ...rest }: FormatDerivedViewProps) {
   if (format) {
@@ -96,10 +100,20 @@ function Format({
   onRedo,
   onStopUsing,
   onBringBack,
+  onAskAgain,
 }: Omit<FormatDerivedViewProps, 'failed' | 'onRetry'> & { format: MessageFormatDetail }) {
   const status = FORMAT_STATUS[format.status]
   const isIgnored = status === 'ignored'
+  const isRoses = status === 'inUse' && format.decidedBy === FORMAT_DECIDER.Rose
+  const isStopped = status === 'inUse' && !!format.stoppedReading
   const hasLatest = format.latest.length > 0
+  const note = isIgnored
+    ? 'Rose leaves messages in this format out. Bring it back to review it again.'
+    : isStopped
+      ? STOPPED_READING_NOTE
+      : isRoses
+        ? ROSE_APPROVED_NOTE
+        : builtFromNote(examples)
 
   return (
     <View style={styles.container}>
@@ -136,7 +150,8 @@ function Format({
         </Surface>
         <SectionLabel
           testID='format-template-label'
-          title={isIgnored ? 'Format' : 'Format derived from your examples'}
+          // A format Rose approved by itself was derived from no examples the user tagged (#282).
+          title={isIgnored || isRoses ? 'Format' : 'Format derived from your examples'}
           actionLabel={isIgnored ? undefined : 'Redo'}
           onAction={onRedo}
           style={styles.label}
@@ -153,14 +168,13 @@ function Format({
           />
         </Surface>
         <Text
+          testID='format-note'
           variant='meta'
-          tone='subtle'
+          tone={isStopped ? 'warning' : 'subtle'}
           paragraph
           style={styles.note}
         >
-          {isIgnored
-            ? 'Rose leaves messages in this format out. Bring it back to review it again.'
-            : builtFromNote(examples)}
+          {note}
         </Text>
         <GroupHeader
           testID='format-messages-label'
@@ -200,7 +214,9 @@ function Format({
         secondary={
           isIgnored
             ? { label: 'Bring back', onPress: onBringBack, testID: 'format-bring-back' }
-            : { label: 'Stop using', onPress: onStopUsing, testID: 'format-stop-using' }
+            : isRoses
+              ? { label: 'Ask me again', onPress: onAskAgain, testID: 'format-ask-again' }
+              : { label: 'Stop using', onPress: onStopUsing, testID: 'format-stop-using' }
         }
         primary={{ label: 'Done', onPress: onBack, testID: 'format-done' }}
       />

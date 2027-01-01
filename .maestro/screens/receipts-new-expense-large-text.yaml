@@ -1,0 +1,85 @@
+# Receipts on New expense on a phone 360 dp wide, at large text (1.3) (#256). The first receipt comes into view by
+# itself. The previews and their crosses can be reached with the keypad up and with the keyboard up, and the question
+# says everything.
+#
+#   pnpm test:screens receipts-new-expense-large-text
+#
+# It needs a dev build made since #254.
+#
+# seed: standard changes-data
+# files: receipts
+# device: font=1.3 density=480
+appId: com.rosewallet.app
+name: Receipts on a new expense at large text
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _new-expense.yaml
+    env: { AMOUNT: '3,1,2' }
+- runFlow:
+    file: _add-draft.yaml
+    env: { WAY: choose-files }
+- runFlow:
+    file: _pick-receipt.yaml
+    env: { FILE: rose-receipt-front.jpg }
+# No scroll here: it is in view.
+- extendedWaitUntil:
+    visible: 'Take off receipt 1'
+    timeout: 60000
+- assertVisible: 'Receipts, 1 of 5'
+- takeScreenshot: 'new-expense-large-first'
+- runFlow:
+    file: _choose-draft.yaml
+    env: { FILE: rose-test-one-page.pdf, COUNT: 2 }
+- assertVisible:
+    id: 'keypad-1'
+- tapOn: 'Take off receipt 2'
+- extendedWaitUntil:
+    visible: 'Receipts, 1 of 5'
+    timeout: 5000
+- assertVisible: 'Undo'
+- takeScreenshot: 'new-expense-large-taken-off'
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    visible: 'Receipts, 2 of 5'
+    timeout: 5000
+
+# With the keyboard up
+- scrollUntilVisible:
+    element:
+      id: 'entry-name'
+    direction: UP
+- tapOn:
+    id: 'entry-name'
+- extendedWaitUntil:
+    notVisible:
+      id: 'keypad'
+    timeout: 5000
+- inputText: 'Auto'
+- scrollUntilVisible:
+    element: 'Take off receipt 2'
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: 'new-expense-large-keyboard'
+- tapOn: 'Take off receipt 1'
+- extendedWaitUntil:
+    visible: 'Receipts, 1 of 5'
+    timeout: 5000
+
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'Already recorded\?'
+    timeout: 15000
+- assertVisible: 'You typed: Auto, ₹312, .*'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 'new-expense-large-question'
+- tapOn:
+    id: 'same-expense-same'
+- extendedWaitUntil:
+    visible: 'Your receipt is with Uber · ₹312'
+    timeout: 15000

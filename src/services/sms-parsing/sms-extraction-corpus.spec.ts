@@ -276,6 +276,18 @@ describe('SMS extraction corpus (anonymized real formats)', () => {
     expect(isTransactionCandidate(entry.body)).toBeNull()
   })
 
+  // A name from a place of #272 fills a silence: it changes neither whether a message is a finished spend nor anything
+  // else that reads the message with its merchant taken out.
+  it.each([...TRANSACTIONS, ...NON_TRANSACTIONS])(
+    '$label: isCompletedSpend() answers as without a name',
+    ({ body }) => {
+      for (const intent of ['expense', 'income'] as const) {
+        const { merchant } = SMSDataExtractor.extract(body, intent)
+        expect(isCompletedSpend(body, merchant ?? '')).toBe(isCompletedSpend(body))
+      }
+    }
+  )
+
   it.each([...TRANSACTIONS, ...NON_TRANSACTIONS])('$label: reference and account hint', (entry) => {
     expect(extractReferenceNumber(entry.body)).toBe(entry.reference)
     expect(extractAccountHint(entry.body)).toBe(entry.account)
@@ -299,10 +311,10 @@ describe('a message format made from each of them', () => {
     template: buildTemplateFromLabels([{ body, amount, merchant }])?.template ?? '',
   }))
 
-  // In these two the merchant is part of a longer word, whose other parts change too.
-  const GLUED = ['hdfc upi debit with vpa inside Info blob', 'hdfc rtgs deposit, tilde-delimited fields']
+  // Here the amount and the merchant stand side by side, in one gap of the template: that stays unread (#275).
+  const SIDE_BY_SIDE = ['hdfc rtgs deposit, tilde-delimited fields']
 
-  it.each(formats.filter(({ label }) => !GLUED.includes(label)))(
+  it.each(formats.filter(({ label }) => !SIDE_BY_SIDE.includes(label)))(
     '$label: reads a later message',
     ({ template, later: body, laterAmount, merchant }) => {
       expect(extractWithTemplate(template, body)).toEqual({

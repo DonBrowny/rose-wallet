@@ -1,0 +1,7 @@
+# Has the dev screen receipt-files ask for a photo, and takes one in the emulator's camera app.
+appId: com.rosewallet.app
+name: Take a photo in the camera app
+---
+- tapOn:
+    id: 'receipt-files-photo'
+- runFlow: _shoot.yaml

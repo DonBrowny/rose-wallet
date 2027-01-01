@@ -16,13 +16,28 @@ export interface ReadingState {
   kind: 'reading'
 }
 
-/** Rose was sure, and added it (76). */
+/**
+ * Whether Rose remembers a name. `open`: it asks. `changed`: the user said yes, and nothing was remembered, because what
+ * was asked does not hold any more: the name is another merchant's by now, say.
+ */
+export type NameOfferStatus = 'open' | 'remembered' | 'changed'
+
+/** The user typed the merchant over the name on the receipt: Rose offers to do so itself the next time. */
+export interface ScreenshotNameOffer {
+  merchant: string
+  /** As it is on the receipt. */
+  readName: string
+  status: NameOfferStatus
+}
+
+/** Rose was sure, or the user checked it, and it is added (76). */
 export interface AddedState {
   kind: 'added'
   amount: number
   merchant: string
   date: Date
   category: ScreenshotSheetCategory
+  nameOffer?: ScreenshotNameOffer | null
   screenshot: ReadScreenshot
 }
 

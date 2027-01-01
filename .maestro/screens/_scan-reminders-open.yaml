@@ -1,0 +1,13 @@
+# Opens Settings › Scan reminders (#293) from its row in Settings, which must say ROW first.
+appId: com.rosewallet.app
+name: Open Settings › Scan reminders
+---
+- runFlow:
+    file: _scan-reminders-row.yaml
+    env: { ROW: '${ROW}' }
+- tapOn:
+    id: 'settings-scan-reminders'
+- extendedWaitUntil:
+    visible:
+      id: 'scan-reminders-switch'
+    timeout: 10000

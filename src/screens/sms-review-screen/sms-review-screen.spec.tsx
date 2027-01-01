@@ -1,4 +1,5 @@
 import { ALL_CATEGORIES_QUERY_KEY } from '@/hooks/use-categories'
+import { changeAddingReceipts } from '@/hooks/use-expense-receipts'
 import { EXPENSES_BY_MONTH_QUERY_KEY } from '@/hooks/use-get-expenses-by-month'
 import { invalidateExpenseQueries } from '@/hooks/invalidate-expense-queries'
 import { invalidateFormatQueries } from '@/hooks/use-message-formats'
@@ -1272,6 +1273,24 @@ describe('spends Rose is sure about', () => {
     expect(screen.getByRole('button', { name: 'Food' })).toBeSelected()
   })
 
+  it('are asked about while a receipt of theirs is still being stored', async () => {
+    await renderScreen()
+    const [{ id }] = await local.db.select().from(transactions).where(eq(transactions.amount, 90))
+    await act(() => changeAddingReceipts(id, 1))
+    const move = /^Move Sunrise Dairy, ₹90,/
+    await press(move)
+    expect(screen.getByText(/ The receipt kept with it is deleted too\.$/)).toBeTruthy()
+    await press('Cancel')
+    expect(result()).toBe('Added 2 · 1 needs you')
+
+    // It could not be kept: there is nothing to lose, and no question.
+    await act(() => changeAddingReceipts(id, -1))
+    await press(move)
+    await settle()
+    expect(screen.queryByTestId('scan-result-move-dialog')).toBeNull()
+    expect(result()).toBe('Added 1 · 2 need you')
+  })
+
   it('go to the review one by one, and the rest is undone together', async () => {
     const before = await stored()
     await renderScreen()
@@ -1557,6 +1576,90 @@ describe('spends Rose is sure about', () => {
   })
 })
 
+describe('the line on the result of a late scan (#294)', () => {
+  const card = (amount: string, merchant: string) =>
+    `INR ${amount} spent on ICICI Bank Card XX0000 on 01-Dec-26 at ${merchant}. Avl Lmt: INR 50,000.00.`
+  const DAY = 24 * 60 * 60_000
+  const LINK = 'Your scan before this one was 12 days ago. Rose can remind you sooner. Turn on reminders'
+  const line = () => screen.queryByTestId('scan-result-reminders')
+  const offeredFor = () => JSON.parse(storage.getString(MMKV_KEYS.REMINDERS.OFFERED_FOR) ?? '[]') as number[]
+
+  beforeEach(async () => {
+    jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+    await local.db.insert(patterns).values({
+      name: 'card',
+      groupingPattern: normalizeSMSTemplate(card('480.00', 'SHOP')),
+      extractionPattern: card('<AMT>', '<MERCHANT>'),
+      type: 'debit',
+      status: PATTERN_STATUS.Approved,
+    })
+    const [{ id: merchantId }] = await local.db.insert(merchants).values({ name: 'Sunrise Dairy' }).returning()
+    await local.db.insert(transactions).values(
+      [31, 62, 93].map((days) => ({
+        amount: 60,
+        type: 'debit' as const,
+        source: 'manual' as const,
+        merchantId,
+        categoryId: 1,
+        occurredAt: new Date(Date.now() - days * DAY),
+      }))
+    )
+    arrive(card('90.00', 'SUNRISE DAIRY'), 3)
+    arrive(card('700.00', 'NEW SHOP'), 1)
+    storage.set(MMKV_KEYS.SMS.LAST_READ_AT, Date.now() - 12 * DAY)
+  })
+
+  it('says how late the scan was, and opens Scan reminders, which it turns nothing on for', async () => {
+    await renderScreen()
+
+    expect(screen.getByTestId('scan-result-title').children.join('')).toBe('Added 1 · 1 needs you')
+    expect(line()).toBeTruthy()
+    await fireEvent.press(screen.getByRole('link', { name: LINK }))
+    expect(mockRouter.push).toHaveBeenCalledWith('/(shared)/settings/reminders')
+    expect(storage.getBoolean(MMKV_KEYS.REMINDERS.ON)).toBeUndefined()
+    expect(offeredFor()).toEqual([storage.getNumber(MMKV_KEYS.SMS.LAST_ADDING_SCAN_AT)])
+  })
+
+  it('stays with that result when the review leads back to it, and counts once', async () => {
+    await renderScreen()
+    await press('Review 1')
+    expect(line()).toBeNull()
+    await press('Back')
+
+    expect(line()).toBeTruthy()
+    expect(offeredFor()).toHaveLength(1)
+  })
+
+  it('is on the third late scan, and not on a fourth', async () => {
+    storage.set(MMKV_KEYS.REMINDERS.OFFERED_FOR, JSON.stringify([1, 2]))
+    await renderScreen()
+    expect(line()).toBeTruthy()
+    expect(offeredFor()).toHaveLength(3)
+    await screen.unmount()
+
+    arrive(card('95.00', 'SUNRISE DAIRY'), 0)
+    storage.set(MMKV_KEYS.SMS.LAST_READ_AT, Date.now() - 12 * DAY)
+    await renderScreen()
+    expect(screen.getByTestId('scan-result-title').children.join('')).toMatch(/^Added 1/)
+    expect(line()).toBeNull()
+    expect(offeredFor()).toHaveLength(3)
+  })
+
+  it.each<[string, () => void]>([
+    ['a scan two days after the one before', () => storage.set(MMKV_KEYS.SMS.LAST_READ_AT, Date.now() - 2 * DAY)],
+    ['a first scan', () => storage.remove(MMKV_KEYS.SMS.LAST_READ_AT)],
+    ['reminders on', () => storage.set(MMKV_KEYS.REMINDERS.ON, true)],
+    ['reminders turned on once, and off again', () => storage.set(MMKV_KEYS.REMINDERS.EVER_ON, true)],
+  ])('is not there after %s', async (_, arrange) => {
+    arrange()
+    await renderScreen()
+
+    expect(screen.getByTestId('scan-result-title')).toBeTruthy()
+    expect(line()).toBeNull()
+    expect(storage.getString(MMKV_KEYS.REMINDERS.OFFERED_FOR)).toBeUndefined()
+  })
+})
+
 describe('more spends of a merchant Rose has become sure about', () => {
   const card = (amount: string, merchant: string) =>
     `INR ${amount} spent on ICICI Bank Card XX0000 on 01-Dec-26 at ${merchant}. Avl Lmt: INR 50,000.00.`
@@ -1771,6 +1874,31 @@ describe('more spends of a merchant Rose has become sure about', () => {
     await press('Undo')
     await settle()
     expect((await ledger()).transactions).toHaveLength(4 + 1)
+  })
+
+  describe('of a format nobody taught (#282)', () => {
+    beforeEach(async () => {
+      await local.db.update(patterns).set({ status: PATTERN_STATUS.NeedsReview, decidedBy: null })
+    })
+    const formatOf = async () =>
+      (await local.db.select().from(patterns)).map(({ status, decidedBy }) => [status, decidedBy])
+
+    it('are offered after the third Add that Rose read right, and Undo of it takes the offer and the approval back', async () => {
+      await renderScreen()
+      await addFood(5)
+      await addFood(4)
+      expect(title()).toBeUndefined()
+      expect(await formatOf()).toEqual([[PATTERN_STATUS.NeedsReview, null]])
+
+      await addFood(3)
+      expect(title()).toBe('2 more from Sunrise Dairy')
+      expect(await formatOf()).toEqual([[PATTERN_STATUS.Approved, 'rose']])
+
+      await press('Undo')
+      await settle()
+      expect(title()).toBeUndefined()
+      expect(await formatOf()).toEqual([[PATTERN_STATUS.NeedsReview, null]])
+    })
   })
 
   describe('in the list', () => {

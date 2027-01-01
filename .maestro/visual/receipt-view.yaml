@@ -1,0 +1,294 @@
+# Visual test of one receipt, opened (#251), in each of its states against its baselines. The question open over the view is a
+# Modal, which hides the story's render marker: receipt-view.yaml of the screen flows opens it.
+#
+#   pnpm test:visual receipt-view           compare
+#   pnpm test:visual:update receipt-view    record the baselines again (after an intended change)
+appId: com.rosewallet.app
+name: An opened receipt looks
+tags:
+  - visual
+---
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--photo in light
+    env:
+      STORY: organisms-receiptview--photo
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--photo in dark
+    env:
+      STORY: organisms-receiptview--photo
+      THEME: dark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--photo in extraDark
+    env:
+      STORY: organisms-receiptview--photo
+      THEME: extraDark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--zoomed in light
+    env:
+      STORY: organisms-receiptview--zoomed
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--zoomed in dark
+    env:
+      STORY: organisms-receiptview--zoomed
+      THEME: dark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--zoomed in extraDark
+    env:
+      STORY: organisms-receiptview--zoomed
+      THEME: extraDark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--pdf in light
+    env:
+      STORY: organisms-receiptview--pdf
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--pdf in dark
+    env:
+      STORY: organisms-receiptview--pdf
+      THEME: dark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--pdf in extraDark
+    env:
+      STORY: organisms-receiptview--pdf
+      THEME: extraDark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--page-to-draw in light
+    env:
+      STORY: organisms-receiptview--page-to-draw
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--page-to-draw in dark
+    env:
+      STORY: organisms-receiptview--page-to-draw
+      THEME: dark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--page-to-draw in extraDark
+    env:
+      STORY: organisms-receiptview--page-to-draw
+      THEME: extraDark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--only-one in light
+    env:
+      STORY: organisms-receiptview--only-one
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--only-one in dark
+    env:
+      STORY: organisms-receiptview--only-one
+      THEME: dark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--only-one in extraDark
+    env:
+      STORY: organisms-receiptview--only-one
+      THEME: extraDark
+      CROP: receipt-frame
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--loading in light
+    env:
+      STORY: organisms-receiptview--loading
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--loading in dark
+    env:
+      STORY: organisms-receiptview--loading
+      THEME: dark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--loading in extraDark
+    env:
+      STORY: organisms-receiptview--loading
+      THEME: extraDark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--failed in light
+    env:
+      STORY: organisms-receiptview--failed
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--failed in dark
+    env:
+      STORY: organisms-receiptview--failed
+      THEME: dark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--failed in extraDark
+    env:
+      STORY: organisms-receiptview--failed
+      THEME: extraDark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--preparing in light
+    env:
+      STORY: organisms-receiptview--preparing
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--preparing in dark
+    env:
+      STORY: organisms-receiptview--preparing
+      THEME: dark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--preparing in extraDark
+    env:
+      STORY: organisms-receiptview--preparing
+      THEME: extraDark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--long-paper in light
+    env:
+      STORY: organisms-receiptview--long-paper
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--long-paper in dark
+    env:
+      STORY: organisms-receiptview--long-paper
+      THEME: dark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--long-paper in extraDark
+    env:
+      STORY: organisms-receiptview--long-paper
+      THEME: extraDark
+      CROP: receipt-frame
+# The small print. The paper is the same in every theme.
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--fine-print in light
+    env:
+      STORY: organisms-receiptview--fine-print
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--wide-paper in light
+    env:
+      STORY: organisms-receiptview--wide-paper
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--wide-paper in dark
+    env:
+      STORY: organisms-receiptview--wide-paper
+      THEME: dark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--wide-paper in extraDark
+    env:
+      STORY: organisms-receiptview--wide-paper
+      THEME: extraDark
+      CROP: receipt-frame
+- runFlow: ../common/restart-app.yaml
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--forty-pages-narrow in light
+    env:
+      STORY: organisms-receiptview--forty-pages-narrow
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--forty-pages-narrow in dark
+    env:
+      STORY: organisms-receiptview--forty-pages-narrow
+      THEME: dark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--forty-pages-narrow in extraDark
+    env:
+      STORY: organisms-receiptview--forty-pages-narrow
+      THEME: extraDark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--small in light
+    env:
+      STORY: organisms-receiptview--small
+      THEME: light
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--small in dark
+    env:
+      STORY: organisms-receiptview--small
+      THEME: dark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--small in extraDark
+    env:
+      STORY: organisms-receiptview--small
+      THEME: extraDark
+      CROP: receipt-frame
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--remove-question in light
+    env:
+      STORY: organisms-receiptview--remove-question
+      THEME: light
+      CROP: receipt-question
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--remove-question in dark
+    env:
+      STORY: organisms-receiptview--remove-question
+      THEME: dark
+      CROP: receipt-question
+- runFlow:
+    file: _check-story.yaml
+    label: organisms-receiptview--remove-question in extraDark
+    env:
+      STORY: organisms-receiptview--remove-question
+      THEME: extraDark
+      CROP: receipt-question

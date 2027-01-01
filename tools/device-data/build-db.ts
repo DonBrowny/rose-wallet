@@ -1,7 +1,9 @@
 // Builds a seed's database on the Mac: the app's migrations up to a tag, then the seed's rows.
 // node:sqlite is built into Node 22 (.tool-versions), so this needs no native dependency.
 import { DatabaseSync } from 'node:sqlite'
+import type { FormatDecider, PatternStatus } from '@/db/schema'
 import { murmurHash32 } from '@/utils/hash/murmur32'
+import { formatDirection } from '@/utils/pattern/format-direction'
 import { NORMALIZER_VERSION, normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { applyMigrations, migrationsUpTo, readMigrations, type Migration } from './migrations'
 import { resolveDate } from './relative-date'
@@ -33,6 +35,11 @@ function insert(db: DatabaseSync, table: string, rows: Row[]) {
     const sql = `INSERT INTO "${table}" (${names.map((n) => `"${n}"`).join(', ')}) VALUES (${names.map(() => '?').join(', ')})`
     db.prepare(sql).run(...names.map((name) => row[name]))
   }
+}
+
+/** Who decided about a seed's format when it does not say: as migration 0014 gives a stored format (#282). */
+function defaultDecider(status: PatternStatus): FormatDecider | null {
+  return status === 'needs-review' ? null : 'user'
 }
 
 /** Inserts a seed's rows. `now` is the load time, in the device's time zone. */
@@ -144,18 +151,20 @@ export function insertSeed(db: DatabaseSync, data: SeedData, now: Date): void {
         }
       })
     )
+    const hasDeciders = columnsOf(db, 'patterns').has('decided_by')
     insert(
       db,
       'patterns',
-      (data.formats ?? []).map(({ id, template, status }) => {
+      (data.formats ?? []).map(({ id, template, status, type, decidedBy }) => {
         const groupingPattern = normalizeSMSTemplate(template.replace('<AMT>', '480.00').replace('<MERCHANT>', 'SHOP'))
         return {
           id,
           name: murmurHash32(groupingPattern),
           grouping_pattern: groupingPattern,
           extraction_pattern: template,
-          type: 'debit',
+          type: type ?? formatDirection(template) ?? 'debit',
           status,
+          ...(hasDeciders ? { decided_by: decidedBy === undefined ? defaultDecider(status) : decidedBy } : {}),
           is_active: 1,
           usage_count: 0,
           normalizer_version: NORMALIZER_VERSION,

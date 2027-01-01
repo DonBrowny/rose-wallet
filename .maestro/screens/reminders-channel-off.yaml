@@ -1,0 +1,38 @@
+# Scan reminders (#292): Rose may notify, but the user turned off the channel "Scan reminders" in Android's settings,
+# which Rose opens. The state is "blocked", and a planned reminder does not show. Turned on again, it is "allowed".
+#
+#   pnpm test:screens reminders-channel-off
+#
+# It needs a dev build made since #292.
+#
+# seed: empty changes-data
+# device: notify=allowed
+appId: com.rosewallet.app
+name: The channel of scan reminders is off
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '5' }
+# Android lists a channel once Rose has made it, as a plan does.
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: plan-one, TOLD: 'Planned 1' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: clear, TOLD: 'Cleared' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: state, TOLD: 'State: allowed' }
+- runFlow: _switch-channel.yaml
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: state, TOLD: 'State: blocked' }
+- runFlow: _nothing-shows.yaml
+- runFlow: _switch-channel.yaml
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: state, TOLD: 'State: allowed' }

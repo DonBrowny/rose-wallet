@@ -4,10 +4,12 @@ import {
   frontPackage,
   isSeenBehind,
   ownFileUri,
+  placedName,
   pngWithoutTop,
   recentsOfRose,
   shareCommand,
   shareWithoutRightCommand,
+  tapCommand,
 } from './share-image'
 
 const MODULE = 'modules/rose-share/android/src/main/java/expo/modules/roseshare'
@@ -21,6 +23,27 @@ it('shares as an app does: one image, by its address, with the right to read it'
   expect(command).toMatch(/-n com\.rosewallet\.app\/expo\.modules\.roseshare\.ShareActivity$/)
 })
 
+it('names several files for their place, so the Files app lists them in their order, the same one twice too', () => {
+  expect(placedName('rose-test-bhim-person.png', 0)).toBe('01-rose-test-bhim-person.png')
+  expect(placedName('rose-test-bhim-person.png', 10)).toBe('11-rose-test-bhim-person.png')
+  expect(placedName('rose-test-turned.jpg', 1, true)).toBe('02-rose-test-turned')
+})
+
+it('shares an image as a file of no known type', () => {
+  const uri = 'content://media/external/images/media/47'
+
+  expect(shareCommand(uri, { isUntyped: true })).toBe(
+    shareCommand(uri).replace('-t image/png', '-t application/octet-stream')
+  )
+})
+
+it('puts a text beside the image, whatever is in it', () => {
+  const command = shareCommand('content://media/external/images/media/47', { text: "Get up to ₹300, it's on us" })
+
+  expect(command).toContain(`--es android.intent.extra.TEXT 'Get up to ₹300, it'\\''s on us' `)
+  expect(shareCommand('content://media/external/images/media/47')).not.toContain('extra.TEXT')
+})
+
 it('names an image as a sender without a right to it would, one of Rose in each form Android understands', () => {
   const provider = 'com.rosewallet.app.FileSystemFileProvider/cached_expo_files/'
 
@@ -30,6 +53,12 @@ it('names an image as a sender without a right to it would, one of Rose in each 
   const command = shareWithoutRightCommand('content://mms/part/7')
   expect(command).toMatch(/--eu android\.intent\.extra\.STREAM '?content:\/\/mms\/part\/7'? /)
   expect(command).not.toContain('--grant-read-uri-permission')
+})
+
+it('taps at a part of the screen, as it is now', () => {
+  expect(tapCommand('75%,90%', 'Physical size: 1080x2424\n')).toBe('input tap 810 2182')
+  expect(tapCommand('50%,10%', 'Physical size: 1080x2424\nOverride size: 720x1600\n')).toBe('input tap 360 160')
+  expect(() => tapCommand('Add', 'Physical size: 1080x2424')).toThrow('No place to tap at "Add".')
 })
 
 it('reads the app in front', () => {

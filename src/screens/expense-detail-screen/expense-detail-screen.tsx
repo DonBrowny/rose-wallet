@@ -1,18 +1,24 @@
+import { useAddReceipts } from '@/hooks/use-add-receipts'
 import { useDeleteExpense } from '@/hooks/use-delete-expense'
+import { useExpenseReceipts } from '@/hooks/use-expense-receipts'
 import { useExpenseScreenshot } from '@/hooks/use-expense-screenshot'
 import { useGetExpenseDetail } from '@/hooks/use-get-expense-detail'
 import { useMerchantExpenseCount } from '@/hooks/use-merchant-expense-count'
 import { useCreatePickerCategory, usePickerCategories } from '@/hooks/use-picker-categories'
 import { useRecategoriseExpense } from '@/hooks/use-recategorise-expense'
+import { useReceiptAddSheet } from '@/hooks/use-receipt-add-sheet'
 import { useRestoreExpense } from '@/hooks/use-restore-expense'
+import { useTapPause } from '@/hooks/use-tap-pause'
 import { getDrizzleDb } from '@/services/database/db'
-import { removeScreenshotOfDeleted } from '@/services/screenshots/screenshots'
+import { removeFilesOfDeleted } from '@/services/kept-files/kept-files'
+import { whenReceiptsAreStored } from '@/services/receipts/add-receipts'
 import type { Expense } from '@/types/expense'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { ExpenseDetailView } from '@/ui/organisms/expense-detail-view/expense-detail-view'
+import { ReceiptAddSheet } from '@/ui/organisms/receipt-add-sheet/receipt-add-sheet'
 import { UNKNOWN_MERCHANT } from '@/utils/expense/expense-title'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 /** The merchant whose expenses the switch "Also use for all expenses from …" moves; null for none or Unknown. */
 export function switchMerchantId(expense: Pick<Expense, 'merchantId' | 'merchantName'>): number | null {
@@ -23,13 +29,19 @@ export function switchMerchantId(expense: Pick<Expense, 'merchantId' | 'merchant
 /**
  * One expense, from a row on Home or All expenses. Deleting it goes back to where it was opened, with an
  * "Expense deleted" toast whose Undo brings it back. Recategorise moves it, or all of its merchant's. The payment
- * screenshot kept with it opens in full.
+ * screenshot kept with it opens in full, and so do its receipts, which are added here.
  */
 export function ExpenseDetailScreen() {
   const router = useRouter()
   const id = Number(useLocalSearchParams<{ id: string }>().id)
   const { data: expense } = useGetExpenseDetail(id)
   const screenshot = useExpenseScreenshot(id)
+  const receipts = useExpenseReceipts(id)
+  const addReceipts = useAddReceipts(id, receipts.data?.length ?? 0)
+  // Each place that comes or goes moves the place to add, or takes it away.
+  const canAdd = useTapPause(String((receipts.data?.length ?? 0) + addReceipts.adding))
+  const { openAddSheet, sheetProps } = useReceiptAddSheet(addReceipts)
+  const isReceiptOpening = useRef(false)
   const deleteExpense = useDeleteExpense()
   const restoreExpense = useRestoreExpense()
   const recategoriseExpense = useRecategoriseExpense()
@@ -47,18 +59,25 @@ export function ExpenseDetailScreen() {
     }, [router, id])
   )
 
-  // Both at once: a screenshot that came later would push the buttons down, away from a finger.
-  if (!expense || screenshot.isPending) return null
+  useFocusEffect(
+    useCallback(() => {
+      isReceiptOpening.current = false
+    }, [])
+  )
+
+  // All at once: a screenshot or receipts that came later would push the buttons down, away from a finger.
+  if (!expense || screenshot.isPending || receipts.isLoading) return null
 
   function undo() {
     restoreExpense(id).catch(() => showToast({ message: 'Couldn’t bring the expense back', tone: 'warning' }))
   }
 
   /** Nothing brings the expense back now. Should this fail, the next start does it. */
-  function removeItsScreenshot() {
-    removeScreenshotOfDeleted(getDrizzleDb(), id).catch((error) =>
-      console.warn('The screenshot of a deleted expense was not removed', error)
-    )
+  function removeItsFiles() {
+    // One that is still being stored goes too.
+    whenReceiptsAreStored(id)
+      .then(() => removeFilesOfDeleted(getDrizzleDb(), id))
+      .catch((error) => console.warn('The files of a deleted expense were not removed', error))
   }
 
   function confirmDelete() {
@@ -70,7 +89,7 @@ export function ExpenseDetailScreen() {
         showToast({
           message: 'Expense deleted',
           action: { label: 'Undo', onPress: undo },
-          onGone: removeItsScreenshot,
+          onGone: removeItsFiles,
         })
       },
     })
@@ -83,27 +102,47 @@ export function ExpenseDetailScreen() {
     )
   }
 
+  function openReceipt(receiptId: number) {
+    // The second tap of a double tap.
+    if (isReceiptOpening.current) return
+    isReceiptOpening.current = true
+    router.push({ pathname: '/(shared)/expense/[id]/receipt/[receiptId]', params: { id, receiptId } })
+  }
+
   return (
-    <ExpenseDetailView
-      expense={expense}
-      screenshot={screenshot.data}
-      onOpenScreenshot={() => router.push({ pathname: '/(shared)/expense/[id]/screenshot', params: { id } })}
-      confirmingDelete={confirmingDelete}
-      onBack={() => router.back()}
-      onDelete={() => setConfirmingDelete(true)}
-      onCancelDelete={() => setConfirmingDelete(false)}
-      onConfirmDelete={confirmDelete}
-      onRecategorise={() => setRecategorising(true)}
-      recategorise={{
-        visible: recategorising,
-        categories,
-        pastExpenseCount: merchantId === null ? null : (past?.count ?? null),
-        merchantSetting: past?.setting,
-        onClose: () => setRecategorising(false),
-        onCreateCategory: createCategory,
-        onMove: move,
-      }}
-      onEdit={() => router.push({ pathname: '/(shared)/expense/[id]/edit', params: { id } })}
-    />
+    <>
+      <ExpenseDetailView
+        expense={expense}
+        screenshot={screenshot.data}
+        receipts={
+          receipts.data && {
+            receipts: receipts.data,
+            adding: addReceipts.adding,
+            onAdd: () => {
+              if (canAdd()) openAddSheet()
+            },
+            onOpen: openReceipt,
+          }
+        }
+        onOpenScreenshot={() => router.push({ pathname: '/(shared)/expense/[id]/screenshot', params: { id } })}
+        confirmingDelete={confirmingDelete}
+        onBack={() => router.back()}
+        onDelete={() => setConfirmingDelete(true)}
+        onCancelDelete={() => setConfirmingDelete(false)}
+        onConfirmDelete={confirmDelete}
+        onRecategorise={() => setRecategorising(true)}
+        recategorise={{
+          visible: recategorising,
+          categories,
+          pastExpenseCount: merchantId === null ? null : (past?.count ?? null),
+          merchantSetting: past?.setting,
+          onClose: () => setRecategorising(false),
+          onCreateCategory: createCategory,
+          onMove: move,
+        }}
+        onEdit={() => router.push({ pathname: '/(shared)/expense/[id]/edit', params: { id } })}
+      />
+      <ReceiptAddSheet {...sheetProps} />
+    </>
   )
 }

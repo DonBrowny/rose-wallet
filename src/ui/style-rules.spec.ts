@@ -165,12 +165,13 @@ function importsUseUnistyles(source: string): boolean {
 
 /**
  * The files in src that may import a text input of React Native's, Gesture Handler's or @gorhom/bottom-sheet's, each
- * with its reason. Everything else uses the inputs of text-field.tsx: they end the keyboard's session when they are
- * removed, and without that Android's Back can be lost (see keyboard-session.tsx).
+ * with its reason. Everything else uses the inputs of text-field.tsx: they close the keyboard and end its session when
+ * they are removed, and without that Android's Back can be lost (see keyboard-session.tsx).
  */
 const TEXT_INPUT_ALLOWED: Record<string, string> = {
   'ui/atoms/text-field/text-field.tsx': 'It wraps them, for the whole app.',
   'ui/atoms/text-field/keyboard-session.tsx': 'It asks React Native which input has the focus, and draws none.',
+  'test-utils/android-keyboard.ts': 'For specs: it answers that question in place of React Native, and draws none.',
 }
 
 // `import { TextInput }` and `export { TextInput } from`, also renamed or among other names; `RN.TextInput` from a

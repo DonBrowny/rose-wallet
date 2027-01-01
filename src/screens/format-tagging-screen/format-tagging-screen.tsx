@@ -5,11 +5,14 @@ import { useLeaveScreen } from '@/hooks/use-leave-screen'
 import { invalidateFormatQueries } from '@/hooks/use-message-formats'
 import { useReviewFormat } from '@/hooks/use-review-format'
 import { useToday } from '@/hooks/use-today'
+import { approvalLogLine, FormatApprovalError } from '@/services/sms-parsing/format-approval-error'
 import { PatternApprovalService } from '@/services/sms-parsing/pattern-approval-service'
+import type { ApprovalProblem } from '@/types/format-approval'
 import type { MessageFormatDetail } from '@/types/message-format'
 import type { ReviewTxn } from '@/types/sms-parsing'
 import { showToast } from '@/ui/molecules/toast/toast-host'
 import { FormatTaggingView } from '@/ui/organisms/format-tagging-view/format-tagging-view'
+import { approvedToast, exampleToOpen } from '@/utils/message-format/approval-words'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -66,21 +69,21 @@ function Tagging({ format, samples, now }: TaggingProps) {
     samples.map(({ body, amount, merchantRaw }) => ({ body, amount, merchant: merchantRaw }))
   )
   const [saving, setSaving] = useState(false)
-  const [approveFailed, setApproveFailed] = useState(false)
-  const { index, back } = tagging
+  const [approveProblem, setApproveProblem] = useState<ApprovalProblem | 'failed'>()
+  const { index, back, show } = tagging
   const isNew = format.status === PATTERN_STATUS.NeedsReview
 
   // A change to the taps, or another example, takes the approval error away.
   function changing<A extends unknown[]>(action: (...args: A) => void) {
     return (...args: A) => {
-      setApproveFailed(false)
+      setApproveProblem(undefined)
       action(...args)
     }
   }
 
   function goBack() {
     if (index === 0) return router.back()
-    setApproveFailed(false)
+    setApproveProblem(undefined)
     back()
   }
 
@@ -88,7 +91,7 @@ function Tagging({ format, samples, now }: TaggingProps) {
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (index === 0) return false
-      setApproveFailed(false)
+      setApproveProblem(undefined)
       back()
       return true
     })
@@ -97,21 +100,29 @@ function Tagging({ format, samples, now }: TaggingProps) {
 
   async function approve() {
     setSaving(true)
-    setApproveFailed(false)
+    setApproveProblem(undefined)
     const values = tagging.values()
+    let unread: number[]
     try {
-      await PatternApprovalService.approve(
+      const result = await PatternApprovalService.approve(
         format.name,
         samples.map((sample, at) => ({ ...sample, amount: values[at].amount!, merchantRaw: values[at].merchant ?? '' }))
       )
+      unread = result.unread
     } catch (error) {
-      console.warn('Approving the format failed', error)
+      // A refusal is logged by its kind and example numbers only: no amount, merchant or message text.
+      console.warn('Approving the format failed', approvalLogLine(error))
       setSaving(false)
-      setApproveFailed(true)
+      if (error instanceof FormatApprovalError) {
+        setApproveProblem(error.problem)
+        show(exampleToOpen(error.problem))
+      } else {
+        setApproveProblem('failed')
+      }
       return
     }
     void invalidateFormatQueries(queryClient)
-    showToast({ message: isNew ? 'Format in use' : 'Format updated' })
+    showToast({ message: approvedToast(isNew, unread) })
     leave()
   }
 
@@ -129,7 +140,7 @@ function Tagging({ format, samples, now }: TaggingProps) {
       active={tagging.active}
       now={now}
       saving={saving}
-      approveFailed={approveFailed}
+      approveProblem={approveProblem}
       onBack={goBack}
       onTapWord={changing(tagging.tap)}
       onPick={changing(tagging.pick)}

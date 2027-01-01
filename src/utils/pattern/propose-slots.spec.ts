@@ -32,6 +32,25 @@ describe('proposeSlots', () => {
     expect(result.template).toBe('Paid Rs.99 to Blinkit')
   })
 
+  it('finds a name whatever the spaces between its words are, and leaves the text around it', () => {
+    const sms = 'Rs.480.00 spent at DEMO  CAFE on 18-08-26.  Ref 55210934'
+    expect(proposeSlots(sms, 480, 'DEMO CAFE')).toEqual({
+      template: 'Rs.<AMT> spent at <MERCHANT> on 18-08-26.  Ref 55210934',
+      amountPlaced: true,
+      merchantPlaced: true,
+    })
+    expect(proposeSlots('Paid Rs.99 to DEMO\nCAFE via UPI', 99, 'demo cafe').template).toBe(
+      'Paid Rs.<AMT> to <MERCHANT> via UPI'
+    )
+  })
+
+  it('takes a bracket or a dot in the name as text, not as a rule', () => {
+    expect(proposeSlots('Paid Rs.99 to A.B (DEMO) via UPI', 99, 'A.B (DEMO)').template).toBe(
+      'Paid Rs.<AMT> to <MERCHANT> via UPI'
+    )
+    expect(proposeSlots('Paid Rs.99 to AXB DEMO via UPI', 99, 'A.B DEMO').merchantPlaced).toBe(false)
+  })
+
   it('ignores an Unknown merchant', () => {
     expect(proposeSlots('Paid Rs.99 to Blinkit', 99, 'Unknown').merchantPlaced).toBe(false)
   })

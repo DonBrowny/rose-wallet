@@ -36,6 +36,13 @@ tags:
 - assertNotVisible:
     id: 'review-formats'
 - openLink: 'rosewallet:///patterns'
+# Scan SMS drafted the formats of the inbox too (#281): those to review come first.
+- extendedWaitUntil:
+    visible:
+      id: 'formats-filter-inUse'
+    timeout: 15000
+- tapOn:
+    id: 'formats-filter-inUse'
 - extendedWaitUntil:
     visible: '.*, In use, .*Rose Test Pay.*'
     timeout: 15000
@@ -55,5 +62,5 @@ tags:
     notVisible:
       id: 'review-more'
     timeout: 15000
-- assertNotVisible: '\d+ more .*'
+- assertNotVisible: '[\d,]+ more .*'
 - assertNotVisible: '.*WALLET.*'

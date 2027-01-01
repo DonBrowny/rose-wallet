@@ -17,10 +17,18 @@ const STATUS_ORDER: readonly PatternStatus[] = [
   PATTERN_STATUS.Rejected,
 ]
 
-/** Needs review, then in use, then ignored; in each, the format with the most messages first. */
-export function sortFormats<T extends { status: PatternStatus; messages: number }>(formats: readonly T[]): T[] {
+/**
+ * Needs review, then in use, then ignored; in each, the format with the most messages first. Among those in use, one
+ * that stopped reading its newest messages comes first (#283).
+ */
+export function sortFormats<T extends { status: PatternStatus; messages: number; stoppedReading?: boolean }>(
+  formats: readonly T[]
+): T[] {
   return [...formats].sort(
-    (a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || b.messages - a.messages
+    (a, b) =>
+      STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) ||
+      Number(b.stoppedReading ?? false) - Number(a.stoppedReading ?? false) ||
+      b.messages - a.messages
   )
 }
 

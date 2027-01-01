@@ -1,4 +1,5 @@
 import { light } from '@/theme/light'
+import { talkBackStops } from '@/test-utils/talkback'
 import { composeStories } from '@storybook/react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import * as stories from './format-tagging-view.stories'
@@ -22,6 +23,10 @@ const {
   JoinedWords,
   LongMessage,
   Narrow,
+  WouldReadOtherMerchant,
+  WouldReadOtherAmount,
+  CantRead,
+  WouldReadLongName,
   Interactive,
 } = composeStories(stories)
 
@@ -271,5 +276,64 @@ describe('FormatTaggingView', () => {
     await press('Approve')
     expect(screen.getByText('Rose couldn’t learn this format')).toBeTruthy()
     expect(rowValue('merchant')).toHaveTextContent('CHAAYOS')
+  })
+
+  describe('when Approve refused the tags (#278)', () => {
+    const banner = () => screen.getByTestId('tagging-approve-error')
+
+    it('names the example Rose would read with another merchant, with both names, and keeps its taps', async () => {
+      await render(<WouldReadOtherMerchant />)
+
+      expect(screen.getByText('Example 2 of 3')).toBeTruthy()
+      expect(screen.getByText('Rose would read example 2 wrong')).toBeTruthy()
+      expect(
+        screen.getByText('You tagged “AMAZON”. Rose would read “AMAZON PAY INDIA”. Check the tags, then approve again.')
+      ).toBeTruthy()
+      expect(rowValue('merchant')).toHaveTextContent('AMAZON')
+      expect(word('Next example')).toBeEnabled()
+    })
+
+    it('names the example Rose would read with another amount, with both amounts', async () => {
+      await render(<WouldReadOtherAmount />)
+
+      expect(screen.getByText('Rose would read example 2 wrong')).toBeTruthy()
+      expect(
+        screen.getByText('You tagged ₹24,310.00. Rose would read ₹1,299.00. Check the tags, then approve again.')
+      ).toBeTruthy()
+      expect(rowValue('amount')).toHaveTextContent('₹24,310.00')
+    })
+
+    it('names the examples Rose can’t read, and says they stay in the review', async () => {
+      await render(<CantRead />)
+
+      expect(screen.getByText('Rose can’t read examples 2 and 3')).toBeTruthy()
+      expect(
+        screen.getByText(
+          'They are worded differently from the others. Check the tags. If they are right, go back: these messages stay in the review.'
+        )
+      ).toBeTruthy()
+    })
+
+    it('shows a long name in full', async () => {
+      await render(<WouldReadLongName />)
+
+      expect(
+        screen.getByText(
+          'You tagged “THE GREAT INDIAN GROCERY AND GENERAL STORES”. Rose would read “THE GREAT INDIAN GROCERY AND GENERAL STORES PRIVATE LIMITED KORAMANGALA”. Check the tags, then approve again.'
+        )
+      ).toBeTruthy()
+    })
+
+    it('is heard once by TalkBack, with the example’s number, in a live region', async () => {
+      await render(<WouldReadOtherMerchant />)
+
+      expect(screen.getByTestId('tagging-approve-error-region')).toHaveProp('accessibilityLiveRegion', 'polite')
+      expect(screen.getByTestId('tagging-approve-error-region')).toContainElement(banner())
+      const heard = talkBackStops(screen.container).filter(({ name }) =>
+        name.includes('Rose would read example 2 wrong')
+      )
+      expect(heard).toHaveLength(1)
+      expect(heard[0].name).toMatch(/^Rose would read example 2 wrong, You tagged “AMAZON”/)
+    })
   })
 })

@@ -1,3 +1,4 @@
+import type { SharePlace } from '@/types/share-place'
 import type { PickerCategory, RecategoriseWording } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { RecategoriseSheet } from '@/ui/organisms/recategorise-sheet/recategorise-sheet'
 import { ScreenshotSheet } from '@/ui/organisms/screenshot-sheet/screenshot-sheet'
@@ -9,7 +10,11 @@ import { useShareBack } from './use-share-back'
 import { useSharedPayment } from './use-shared-payment'
 
 interface SharedPaymentSheetProps {
+  /** The share. */
+  id: string
   uri: string
+  /** Which image of the share it is. */
+  place?: SharePlace
   visible: boolean
   isReady: boolean
   /** Rose may add or change something before the user has said anything. */
@@ -34,8 +39,8 @@ const CHOOSE: Pick<RecategoriseWording, 'title' | 'action' | 'create'> = {
 
 /** A shared screenshot, from reading it to what became of it (75 to 81). */
 export function SharedPaymentSheet(props: SharedPaymentSheetProps) {
-  const { uri, visible, isReady, canActAlone, onActedAlone, onTouched, onHide, onLeft, onFailed } = props
-  const payment = useSharedPayment({ uri, isReady, canActAlone, onActedAlone, onTouched, onFailed })
+  const { id, uri, place, visible, isReady, canActAlone, onActedAlone, onTouched, onHide, onLeft, onFailed } = props
+  const payment = useSharedPayment({ id, uri, isReady, canActAlone, onActedAlone, onTouched, onFailed })
   const { view, facts, form } = payment
   const state = sheetStateOf(view, facts, form)
   // The categories. A new sheet for each time they open: it keeps what was chosen in it until it is closed from inside.
@@ -77,6 +82,7 @@ export function SharedPaymentSheet(props: SharedPaymentSheetProps) {
       <ScreenshotSheet
         visible={visible && !isPicking}
         state={state}
+        place={place}
         isSaving={payment.isSaving}
         problem={payment.problem}
         onClose={() => leave()}
@@ -95,6 +101,7 @@ export function SharedPaymentSheet(props: SharedPaymentSheetProps) {
         }
         onAddAsNew={payment.addAsNew}
         onAddAnyway={payment.addAnyway}
+        onRememberName={payment.rememberName}
       />
       <RecategoriseSheet
         key={picker.key}
