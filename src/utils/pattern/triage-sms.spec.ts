@@ -1,10 +1,10 @@
-import { TRANSACTION_TYPE, type TransactionType } from '@/db/schema'
+import { PATTERN_STATUS, TRANSACTION_TYPE, type PatternStatus, type TransactionType } from '@/db/schema'
 import { draftPatterns } from '@/services/sms-parsing/draft-patterns'
 import { murmurHash32 } from '@/utils/hash/murmur32'
 import type { SMSMessage } from 'rose-sms-reader'
 import { isTransactionCandidate } from './is-transaction-candidate'
 import { normalizeSMSTemplate } from './normalize-sms-template'
-import { findFormat, toMatchCandidates, triageSms, type TriagePattern } from './triage-sms'
+import { findFormat, formatQueryOf, toMatchCandidates, triageSms, type TriagePattern } from './triage-sms'
 
 jest.mock('rose-sms-reader', () => ({}))
 
@@ -97,29 +97,163 @@ describe('findFormat', () => {
   const context = { activeCandidates: toMatchCandidates([spendFormat, creditFormat]), rejectedCandidates: [] }
 
   it('compares a message of a known direction with the formats of that direction only', () => {
-    const normalized = normalizeSMSTemplate(credited('480.00', '777'))
-    expect(findFormat(normalized, TRANSACTION_TYPE.Credit, context)?.value).toBe(creditFormat)
+    expect(findFormat(formatQueryOf(credited('480.00', '777')), context)?.value).toBe(creditFormat)
     expect(
-      findFormat(normalizeSMSTemplate(debited('1.00', '8')), TRANSACTION_TYPE.Credit, {
-        ...context,
-        activeCandidates: toMatchCandidates([spendFormat]),
-      })
+      findFormat(
+        { ...formatQueryOf(debited('1.00', '8')), direction: TRANSACTION_TYPE.Credit },
+        { ...context, activeCandidates: toMatchCandidates([spendFormat]) }
+      )
     ).toBeNull()
   })
 
   it('compares a message without a direction of its own with every format, as before', () => {
-    const normalized = normalizeSMSTemplate(debited('480.00', '777'))
+    const query = { ...formatQueryOf(debited('480.00', '777')), direction: null }
     expect(
-      findFormat(normalized, null, { activeCandidates: toMatchCandidates([creditFormat]), rejectedCandidates: [] })
-        ?.value
+      findFormat(query, { activeCandidates: toMatchCandidates([creditFormat]), rejectedCandidates: [] })?.value
     ).toBe(creditFormat)
   })
 
   it('takes an ignored format first', () => {
-    const normalized = normalizeSMSTemplate(debited('480.00', '777'))
     const ignored = format(TRANSACTION_TYPE.Debit, debited('<AMT>', '3'), 3)
     expect(
-      findFormat(normalized, TRANSACTION_TYPE.Debit, { ...context, rejectedCandidates: toMatchCandidates([ignored]) })
-    ).toMatchObject({ value: ignored, ignored: true })
+      findFormat(formatQueryOf(debited('480.00', '777')), {
+        ...context,
+        rejectedCandidates: toMatchCandidates([ignored]),
+      })
+    ).toMatchObject({ value: ignored, ignored: true, reading: null })
+  })
+})
+
+// Synthetic: one bank's card spend in two wordings, 0.9 alike, and neither template reads the other (#276).
+const cardSpend = (verb: 'on' | 'using', amount: string, merchant: string) =>
+  `Rs ${amount} spent ${verb} DEMO Bank Card XX1234 at ${merchant} on 14-08-26. Avl Lmt Rs 49,520.00`
+
+/** A format grouped by one message, with a template of another: the likeness and the reading can differ. */
+function formatOf(id: number, groupedBy: string, template: string, status: PatternStatus): TriagePattern {
+  const groupingPattern = normalizeSMSTemplate(groupedBy)
+  return {
+    id,
+    name: murmurHash32(groupingPattern),
+    type: TRANSACTION_TYPE.Debit,
+    groupingPattern,
+    extractionPattern: template,
+    status,
+  }
+}
+
+describe('the most alike format that reads a message (#276)', () => {
+  const spentOn = formatOf(
+    1,
+    cardSpend('on', '250.00', 'BOOK NOOK'),
+    cardSpend('on', '<AMT>', '<MERCHANT>'),
+    PATTERN_STATUS.Approved
+  )
+  const spentUsing = formatOf(
+    2,
+    `${cardSpend('using', '99.00', 'LEAF')} -DEMO BANK`,
+    cardSpend('using', '<AMT>', '<MERCHANT>'),
+    PATTERN_STATUS.Approved
+  )
+  const both = { activeCandidates: toMatchCandidates([spentOn, spentUsing]), rejectedCandidates: [] }
+
+  it('reads a message with the less alike format when the most alike one can’t read it', () => {
+    const message = sms(cardSpend('using', '480.00', 'BOOK NOOK'))
+    const query = formatQueryOf(message.body)
+    const [first, second] = [spentOn, spentUsing].map(
+      (each) => findFormat(query, { ...both, activeCandidates: toMatchCandidates([each]) })!.score
+    )
+    expect(first).toBeGreaterThan(second)
+
+    const result = triageSms([message], both)
+
+    expect(result.extracted).toEqual([
+      {
+        sms: message,
+        patternId: 2,
+        patternName: spentUsing.name,
+        type: TRANSACTION_TYPE.Debit,
+        amount: 480,
+        merchantRaw: 'BOOK NOOK',
+      },
+    ])
+    expect(result.candidates).toEqual([])
+  })
+
+  it('goes on past an identical format whose template can’t read the message', () => {
+    const message = sms(cardSpend('using', '480.00', 'BOOK NOOK'))
+    // Grouped by this very wording, but taught on the other one.
+    const identical = formatOf(3, message.body, cardSpend('on', '<AMT>', '<MERCHANT>'), PATTERN_STATUS.Approved)
+    const context = { activeCandidates: toMatchCandidates([identical, spentUsing]), rejectedCandidates: [] }
+
+    expect(findFormat(formatQueryOf(message.body), context)).toMatchObject({
+      value: spentUsing,
+      reading: { amount: 480, merchantRaw: 'BOOK NOOK' },
+    })
+    expect(triageSms([message], context).extracted.map(({ patternId }) => patternId)).toEqual([2])
+  })
+
+  it('takes the more alike of two that read it, whatever its status, and the approved one of two equally alike', () => {
+    const message = cardSpend('on', '480.00', 'BOOK NOOK')
+    const draft = { ...spentOn, id: 4, status: PATTERN_STATUS.NeedsReview }
+    const lessAlike = formatOf(
+      5,
+      `${cardSpend('on', '99.00', 'LEAF')} -DEMO BANK`,
+      cardSpend('on', '<AMT>', '<MERCHANT>'),
+      PATTERN_STATUS.Approved
+    )
+    const pick = (...formats: TriagePattern[]) =>
+      findFormat(formatQueryOf(message), { activeCandidates: toMatchCandidates(formats), rejectedCandidates: [] })
+        ?.value.id
+
+    expect(pick(lessAlike, draft)).toBe(4)
+    expect(pick(draft, spentOn)).toBe(1)
+    expect(pick(spentOn, draft)).toBe(1)
+  })
+
+  it('gives a message that no alike format reads to the most alike one, with nothing read, and triage passes it on', () => {
+    const message = sms(`${cardSpend('using', '480.00', 'BOOK NOOK')} has been reversed`)
+
+    expect(findFormat(formatQueryOf(message.body), both)).toMatchObject({ value: spentUsing, reading: null })
+    const result = triageSms([message], both)
+    expect(result.extracted).toEqual([])
+    expect(result.candidates.map(({ sms: { id } }) => id)).toEqual([message.id])
+  })
+
+  it('reads no "credited" with alike "debited" formats only', () => {
+    const credit = sms(credited('5,000.00', '555'))
+    const spends = [1, 2].map((id) => format(TRANSACTION_TYPE.Debit, debited('<AMT>', String(id)), id))
+
+    const result = triageSms([credit], { activeCandidates: toMatchCandidates(spends), rejectedCandidates: [] })
+
+    expect(result.extracted).toEqual([])
+    expect(result.candidates.map(({ type }) => type)).toEqual([TRANSACTION_TYPE.Credit])
+  })
+
+  it('prefers a format that takes no stray changing word into the merchant', () => {
+    // Synthetic: a payee's credit with a time that the more alike format's message didn't have.
+    const payment = (when: string, payee: string) =>
+      `Rs.480.00 debited from A/c XX1234 on ${when} ${payee} credited. UPI Ref 123456789012 -DEMO BANK`
+    const message = payment('12-Jun-26; 10:30;', 'ASHA')
+    const withoutTime = formatOf(
+      1,
+      payment('09-May-26;', 'ASHA'),
+      payment('09-May-26;', '<MERCHANT>').replace('480.00', '<AMT>'),
+      PATTERN_STATUS.Approved
+    )
+    const withTime = formatOf(
+      2,
+      payment('09-May-26; 09:15;', 'THE GREEN LEAF GROCERS AND SONS'),
+      payment('09-May-26; 09:15;', '<MERCHANT>').replace('480.00', '<AMT>'),
+      PATTERN_STATUS.Approved
+    )
+    const alone = { activeCandidates: toMatchCandidates([withoutTime]), rejectedCandidates: [] }
+    const together = { activeCandidates: toMatchCandidates([withoutTime, withTime]), rejectedCandidates: [] }
+
+    // Alone, the format without the time is the only one that reads it, and takes the time in: #275 reads it so.
+    expect(findFormat(formatQueryOf(message), alone)?.reading?.merchantRaw).toBe('10:30; ASHA')
+    expect(findFormat(formatQueryOf(message), together)).toMatchObject({
+      value: withTime,
+      reading: { amount: 480, merchantRaw: 'ASHA' },
+    })
   })
 })

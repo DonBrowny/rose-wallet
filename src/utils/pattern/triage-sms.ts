@@ -1,13 +1,14 @@
-import type { Pattern, TransactionType } from '@/db/schema'
+import { PATTERN_STATUS, type Pattern, type TransactionType } from '@/db/schema'
 import type { SMSMessage } from 'rose-sms-reader'
 import { bigrams } from './bigrams'
-import { extractWithTemplate } from './extract-with-template'
+import { readWithTemplate, type PatternExtraction } from './extract-with-template'
 import { isTransactionCandidate } from './is-transaction-candidate'
-import { matchPattern, type MatchCandidate, type PatternMatch } from './match-pattern'
+import { matchPattern, matchPatterns, type MatchCandidate, type PatternMatch } from './match-pattern'
 import { normalizeSMSTemplate } from './normalize-sms-template'
 
-/** The pattern fields triage reads. */
-export type TriagePattern = Pick<Pattern, 'id' | 'name' | 'type' | 'groupingPattern' | 'extractionPattern'>
+/** The pattern fields triage reads. The status, when given, decides between two formats that are equally alike. */
+export type TriagePattern = Pick<Pattern, 'id' | 'name' | 'type' | 'groupingPattern' | 'extractionPattern'> &
+  Partial<Pick<Pattern, 'status'>>
 
 export interface ExtractedSms {
   sms: SMSMessage
@@ -46,9 +47,25 @@ export function toMatchCandidates<P extends TriagePattern>(patternList: P[]): Ma
     .map((p) => ({ value: p, groupingPattern: p.groupingPattern, bigrams: bigrams(p.groupingPattern) }))
 }
 
-/** The format a message belongs to, and whether that format is ignored. */
+/** The format a message belongs to, whether that format is ignored, and what its template reads in the message. */
 export interface FormatMatch<P> extends PatternMatch<P> {
   ignored: boolean
+  /** The amount and the merchant, when the format is in use and its template reads an amount. Else null. */
+  reading: PatternExtraction | null
+}
+
+/** The message as findFormat() compares it. */
+export interface FormatQuery {
+  body: string
+  /** normalizeSMSTemplate() of the body. */
+  normalized: string
+  /** isTransactionCandidate() of the body. */
+  direction: TransactionType | null
+}
+
+/** A message's body as findFormat() compares it. */
+export function formatQueryOf(body: string): FormatQuery {
+  return { body, normalized: normalizeSMSTemplate(body), direction: isTransactionCandidate(body) }
 }
 
 function ofDirection<P extends TriagePattern>(
@@ -58,34 +75,55 @@ function ofDirection<P extends TriagePattern>(
   return direction ? candidates.filter(({ value }) => value.type === direction) : candidates
 }
 
+/** Of two formats that are equally alike, the approved one first (#276, "Settle first"). */
+function approvedFirst(left: TriagePattern, right: TriagePattern): number {
+  const rank = (format: TriagePattern) => (format.status === PATTERN_STATUS.Approved ? 0 : 1)
+  return rank(left) - rank(right)
+}
+
 /**
- * The known format of a message: an ignored one first, then one in use. A message whose direction is known
- * (`isTransactionCandidate()`) meets only the formats of that direction, so a money-in format never reads or holds back
- * a spend, and a spend format never reads money in. One without a direction of its own meets them all.
+ * The known format of a message. An ignored one first, by likeness alone (until #279). Then, of the formats in use
+ * that are alike enough, the most alike whose template reads an amount in it (#276): an identical format that can't
+ * read it doesn't end the search. Whatever its status: an approved one goes first only when both are equally alike.
+ * A reading that takes a stray changing word into the merchant ("10:30; ASHA") comes after every one that takes
+ * none. When none reads it, the most alike, with no reading: linking gives the message to it, and triage passes it on.
+ *
+ * A message whose direction is known (`isTransactionCandidate()`) meets only the formats of that direction, so a
+ * money-in format never reads or holds back a spend, and a spend format never reads money in. One without a direction
+ * of its own meets them all. Triage and linking share this choice.
  */
 export function findFormat<P extends TriagePattern>(
-  normalized: string,
-  direction: TransactionType | null,
+  { body, normalized, direction }: FormatQuery,
   context: TriageContext<P>
 ): FormatMatch<P> | null {
   const ignored = matchPattern(normalized, ofDirection(context.rejectedCandidates, direction))
-  if (ignored) return { ...ignored, ignored: true }
-  const active = matchPattern(normalized, ofDirection(context.activeCandidates, direction))
-  return active && { ...active, ignored: false }
+  if (ignored) return { ...ignored, ignored: true, reading: null }
+
+  const alike = matchPatterns(normalized, ofDirection(context.activeCandidates, direction), approvedFirst)
+  let firstReader: FormatMatch<P> | null = null
+  for (const match of alike) {
+    const reading = readWithTemplate(match.value.extractionPattern, body)
+    if (!reading?.values.amount) continue
+    const found = { ...match, ignored: false, reading: reading.values }
+    if (reading.strayWords === 0) return found
+    firstReader ??= found
+  }
+  if (firstReader) return firstReader
+  return alike[0] ? { ...alike[0], ignored: false, reading: null } : null
 }
 
 /**
  * Match each SMS against the known patterns once (findFormat): a rejected pattern's messages are
- * ignored, an active pattern's are extracted with its template, and the rest go through
+ * ignored, those an active pattern reads are extracted with its template, and the rest go through
  * the rule-based candidate filter. Pure: the app's sync and the local tools share it.
  */
 export function triageSms<P extends TriagePattern>(messages: SMSMessage[], context: TriageContext<P>): SyncResult {
   const result: SyncResult = { extracted: [], candidates: [], heldBack: [], ignored: 0, totalRead: messages.length }
 
   for (const sms of messages) {
-    const normalized = normalizeSMSTemplate(sms.body)
-    const type = isTransactionCandidate(sms.body)
-    const match = findFormat(normalized, type, context)
+    const query = formatQueryOf(sms.body)
+    const { normalized, direction: type } = query
+    const match = findFormat(query, context)
 
     if (match?.ignored) {
       result.heldBack.push(sms)
@@ -93,22 +131,18 @@ export function triageSms<P extends TriagePattern>(messages: SMSMessage[], conte
       continue
     }
 
-    if (match) {
-      const extraction = extractWithTemplate(match.value.extractionPattern, sms.body)
-      if (extraction?.amount) {
-        result.extracted.push({
-          sms,
-          patternId: match.value.id,
-          patternName: match.value.name,
-          type: match.value.type,
-          amount: extraction.amount,
-          merchantRaw: extraction.merchantRaw,
-        })
-        continue
-      }
-      // Grouping matched but extraction failed — likely template drift.
-      // Fall through so the message resurfaces as a candidate instead of vanishing.
+    if (match?.reading?.amount) {
+      result.extracted.push({
+        sms,
+        patternId: match.value.id,
+        patternName: match.value.name,
+        type: match.value.type,
+        amount: match.reading.amount,
+        merchantRaw: match.reading.merchantRaw,
+      })
+      continue
     }
+    // No alike format reads it (template drift, or a wording of its own): it goes on as a candidate instead of vanishing.
 
     if (type) {
       result.candidates.push({ sms, normalized, type })
