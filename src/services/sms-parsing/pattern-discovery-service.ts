@@ -16,7 +16,7 @@ import { setPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
 import { storage } from '@/utils/mmkv/storage'
 import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
-import { findFormat, toMatchCandidates, type CandidateSms } from '@/utils/pattern/triage-sms'
+import { findFormat, formatQueryOf, toMatchCandidates, type CandidateSms } from '@/utils/pattern/triage-sms'
 import { draftPatterns, redraftPattern } from './draft-patterns'
 import { nextReadStart } from './next-read-start'
 import { SMSReaderService } from './sms-reader-service'
@@ -38,8 +38,9 @@ async function scanStart(now: number): Promise<number> {
 }
 
 /**
- * Links every stored SMS without a pattern to the known one it matches, as triage does (findFormat): rejected patterns
- * first, and only those of its own direction. Returns the SMS that match none.
+ * Links every stored SMS without a pattern to its known one, by the choice triage makes (findFormat): a rejected
+ * pattern first, then the most alike that reads it, and only those of its own direction. One that no alike pattern
+ * reads goes to the most alike, and no draft is made of it (#276). Returns the SMS that match none.
  */
 async function linkKnownPatterns(): Promise<QueuedSms[]> {
   const { active, rejected } = await getPatterns()
@@ -48,7 +49,7 @@ async function linkKnownPatterns(): Promise<QueuedSms[]> {
   const links: NewPatternSmsGroup[] = []
   const unknown: QueuedSms[] = []
   for (const sms of await getUnlinkedSms()) {
-    const match = findFormat(normalizeSMSTemplate(sms.body), isTransactionCandidate(sms.body), context)
+    const match = findFormat(formatQueryOf(sms.body), context)
     if (match) links.push({ patternId: match.value.id, smsId: sms.id, confidence: match.score })
     else unknown.push(sms)
   }
@@ -103,6 +104,9 @@ async function redraftStoredDrafts(): Promise<void> {
     const redrafted = redraftPattern(toCandidates(await getSmsOfPattern(draft.id), draft.type))
     if (!redrafted?.template.includes(MERCHANT_PLACEHOLDER)) continue
     setPatternSamplesByName(draft.name, redrafted.transactions.slice(0, SAMPLES_PER_PATTERN))
+    // The links of its messages were checked against the old template (format-links): they are checked again at the
+    // next start. Before the template changes, so a stop in between still has them checked.
+    storage.remove(MMKV_KEYS.PATTERNS.LINK_RULES)
     await updateDraftTemplate(draft.id, redrafted.template)
   }
 }

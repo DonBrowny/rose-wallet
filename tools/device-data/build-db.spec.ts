@@ -20,9 +20,9 @@ import { paceState } from '@/theme/pace'
 import { monthDays } from '@/utils/date/month-days'
 import { summarizeMonth } from '@/utils/expense/summarize-month'
 import { merchantLookupKey } from '@/utils/merchant/merchant-lookup-key'
-import { isTransactionCandidate } from '@/utils/pattern/is-transaction-candidate'
+import { matchPattern } from '@/utils/pattern/match-pattern'
 import { normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
-import { findFormat, toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
+import { findFormat, formatQueryOf, toMatchCandidates, triageSms } from '@/utils/pattern/triage-sms'
 import { redraftPattern } from '@/services/sms-parsing/draft-patterns'
 import { drizzle } from 'drizzle-orm/expo-sqlite/driver'
 import * as fs from 'fs'
@@ -47,6 +47,7 @@ import { recentCategory } from './seeds/recent-category'
 import { sureSpends } from './seeds/sure-spends'
 import { merchantBesideDate } from './seeds/merchant-beside-date'
 import { oldDrafts } from './seeds/old-drafts'
+import { alikeFormats } from './seeds/alike-formats'
 
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: jest.fn() }))
 
@@ -337,7 +338,7 @@ describe('old-drafts seed, read by the app', () => {
     const { active, rejected } = await getPatterns()
     const context = { activeCandidates: toMatchCandidates(active), rejectedCandidates: toMatchCandidates(rejected) }
     const linked = messages.map(({ body }) => {
-      const match = findFormat(normalizeSMSTemplate(body), isTransactionCandidate(body), context)
+      const match = findFormat(formatQueryOf(body), context)
       return match?.value.id
     })
 
@@ -351,6 +352,38 @@ describe('old-drafts seed, read by the app', () => {
     )
     expect(draft?.template).toContain('towards <MERCHANT>.')
     expect(draft?.transactions.map(({ merchantRaw }) => merchantRaw)).toEqual(['DEMO CAFE', 'KAVERI STORES'])
+  })
+})
+
+describe('alike-formats seed, read by the app', () => {
+  it('reads each wording with the format that can read it, though the other is more alike, and is sure of both (#276)', async () => {
+    const now = MID_MONTH
+    const app = asAppDb(build(alikeFormats, now))
+    const file = path.join(__dirname, '../../.maestro/sms/alike-formats.json')
+    const messages = JSON.parse(fs.readFileSync(file, 'utf8')) as TestSms[]
+    const sms = messages.map(({ sender, body }, index) => ({
+      id: String(index),
+      body: fillIn(body, now.getTime()),
+      address: sender,
+      date: now.getTime() + index,
+      read: true,
+      type: 1,
+    }))
+    const { active } = await getPatterns()
+    const candidates = toMatchCandidates(active)
+    const { extracted } = triageSms(sms, { activeCandidates: candidates, rejectedCandidates: [] })
+
+    // The "spent using" message is more alike to the "spent on" format, which can't read it.
+    expect(matchPattern(normalizeSMSTemplate(sms[1].body), candidates)?.value.id).toBe(1)
+    expect(extracted.map(({ patternId, amount, merchantRaw }) => ({ patternId, amount, merchantRaw }))).toEqual([
+      { patternId: 1, amount: 140, merchantRaw: 'DEMO TIFFIN' },
+      { patternId: 2, amount: 350, merchantRaw: 'DEMO BOOKS' },
+    ])
+    const spends = extracted.map(({ amount, merchantRaw = '' }) => ({ amount, merchantRaw }))
+    expect((await findSureSpends(app, spends)).map(({ sure }) => sure)).toEqual([
+      { merchantId: 1, namesakeIds: [1], categoryId: 1, isAnyAmount: true },
+      { merchantId: 2, namesakeIds: [2], categoryId: 2, isAnyAmount: true },
+    ])
   })
 })
 

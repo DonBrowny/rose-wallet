@@ -13,7 +13,9 @@ tags:
   - seeded
 ---
 - runFlow: ../common/open-home.yaml
-- runFlow: _open-reminders.yaml
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '5' }
 - runFlow:
     file: _reminders-do.yaml
     env: { DO: list, TOLD: 'Planned: nothing' }

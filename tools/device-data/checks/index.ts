@@ -12,7 +12,7 @@ import { oldDraftsCheck } from './old-drafts'
 import { onboardingNewUser } from './onboarding-new-user'
 import { receiptsGone, receiptsKept, receiptsUpdate } from './receipts'
 import { recategoriseMerchant } from './recategorise-merchant'
-import { reminderShown, remindersNone, remindersPlanned } from './reminders'
+import { reminderShown, remindersAfterScan, remindersEveryDay, remindersNone, remindersPlanned } from './reminders'
 import { screenshotKept, screenshotsGone, screenshotsUpdate } from './screenshots'
 import { sharedAdded, sharedLeftAfterTap } from './shared-payments'
 import { statementImport } from './statement-import'
@@ -43,6 +43,8 @@ export const CHECKS: readonly Check[] = [
   sharedLeftAfterTap,
   remindersNone,
   remindersPlanned,
+  remindersAfterScan,
+  remindersEveryDay,
   reminderShown,
   formatDirections,
   oldDraftsCheck,

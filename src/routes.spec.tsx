@@ -17,6 +17,8 @@ function mockScreen(name: string) {
   }
 }
 
+// Reads SMS access and Android's reminders, which need native modules: use-reminder-start.spec.ts has it.
+jest.mock('@/hooks/use-reminder-start', () => ({ useReminderStart: () => {} }))
 jest.mock('drizzle-orm/expo-sqlite/migrator', () => ({ useMigrations: () => ({ success: true }) }))
 jest.mock('@/services/migrations', () => ({
   appMigrations: [],

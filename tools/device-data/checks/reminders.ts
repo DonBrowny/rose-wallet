@@ -4,6 +4,9 @@
 //   adb reboot, and once it has started              pnpm device:data check reminders-none
 //   pnpm test:screens reminders-in-shade       then  pnpm device:data check reminder-shown
 //   pnpm test:screens reminders-tap            then  pnpm device:data check reminders-none
+// And the plan of #294, after a scan with reminders on:
+//   pnpm test:screens reminders-after-scan     then  pnpm device:data check reminders-after-scan
+//   pnpm test:screens reminders-every-day      then  pnpm device:data check reminders-every-day
 import { light } from '@/theme/light'
 import { expectEqual, type Check, type DeviceDumps } from '../check-runner'
 
@@ -82,4 +85,97 @@ export const reminderShown: Check = {
       { channel: CHANNEL, title: 'Test reminder two', text: 'Made up for a flow', color: BRAND_ARGB },
     ]),
   ],
+}
+
+/**
+ * The moments Android will set off Rose's alarms at, by what dumpsys alarm says of each pending one (`Alarm{… origWhen
+ * <ms> …}` before its tag), in order.
+ */
+export function plannedTriggers(dump = ''): number[] {
+  const pattern =
+    /Alarm\{\S+ type \d+ origWhen (\d+) whenElapsed \S+ com\.rosewallet\.app\}\s*\n\s*tag=\*walarm\*:(\S+)/g
+  return [...dump.matchAll(pattern)]
+    .filter(([, , tag]) => tag === ACTION)
+    .map(([, when]) => Number(when))
+    .sort((a, b) => a - b)
+}
+
+/**
+ * A reminder's alarm is set an hour before its moment when that is more than 140 minutes ahead, so that the window
+ * Android gives it ends at the moment (AlarmTime.kt).
+ */
+export const ALARM_EARLY_BY = 60 * 60 * 1000
+
+/** "+0530" as minutes east of UTC. */
+export function zoneMinutes(zone = ''): number {
+  const [, sign, hours, minutes] = /([+-])(\d{2})(\d{2})/.exec(zone) ?? []
+  if (!sign) throw new Error(`No time zone in "${zone}"`)
+  return (sign === '-' ? -1 : 1) * (Number(hours) * 60 + Number(minutes))
+}
+
+/** A moment as the phone's clock shows it: "2027-01-04 21:00". */
+export function onPhoneClock(ms: number, zone: string): string {
+  return new Date(ms + zoneMinutes(zone) * 60_000).toISOString().slice(0, 16).replace('T', ' ')
+}
+
+const HOUR = 60 * 60 * 1000
+
+/** The moments of the reminders Android has an alarm for, on the phone's clock. */
+const reminderMoments = (dumps: DeviceDumps) =>
+  plannedTriggers(dumps.alarms).map((trigger) => onPhoneClock(trigger + ALARM_EARLY_BY, dumps.zone ?? ''))
+
+export function checkAfterScan(dumps: DeviceDumps, now: number) {
+  const triggers = plannedTriggers(dumps.alarms)
+  const moments = reminderMoments(dumps)
+  const ahead = triggers.map((trigger) => trigger + ALARM_EARLY_BY - now)
+  return [
+    expectEqual('one reminder planned, nothing in the shade', counts(dumps), { alarms: 1, inShade: 0 }),
+    expectEqual(
+      'at 9:00 PM on the phone’s clock',
+      moments.map((moment) => moment.slice(11)),
+      ['21:00']
+    ),
+    expectEqual(
+      'three days after the scan: 72 to 96 hours ahead',
+      ahead.map((ms) => ms > 71 * HOUR && ms <= 96 * HOUR),
+      [true]
+    ),
+  ]
+}
+
+export function checkEveryDay(dumps: DeviceDumps, now: number) {
+  const moments = reminderMoments(dumps)
+  const days = moments.map((moment) => Date.parse(`${moment.slice(0, 10)}T00:00:00Z`) / (24 * HOUR))
+  const first = plannedTriggers(dumps.alarms)[0] + ALARM_EARLY_BY - now
+  return [
+    expectEqual('fourteen reminders planned, nothing in the shade', counts(dumps), { alarms: 14, inShade: 0 }),
+    expectEqual(
+      'each at 9:00 PM on the phone’s clock',
+      moments.map((moment) => moment.slice(11)),
+      Array(14).fill('21:00')
+    ),
+    expectEqual(
+      'on fourteen days one after the other',
+      days.map((day) => day - days[0]),
+      Array.from({ length: 14 }, (_, i) => i)
+    ),
+    expectEqual('the first within two days', first > 0 && first <= 48 * HOUR, true),
+  ]
+}
+
+export const remindersAfterScan: Check = {
+  name: 'reminders-after-scan',
+  description:
+    'After a scan, with "After 3 days without a scan" at 9:00 PM: one reminder, three days ahead, at 9:00 PM.',
+  setup: 'run reminders-after-scan.yaml',
+  dumps: ['alarms', 'notifications', 'zone'],
+  run: (_, __, dumps) => checkAfterScan(dumps, Date.now()),
+}
+
+export const remindersEveryDay: Check = {
+  name: 'reminders-every-day',
+  description: 'After a scan, with "Every day" at 9:00 PM: fourteen reminders, one each day from tomorrow, at 9:00 PM.',
+  setup: 'run reminders-every-day.yaml',
+  dumps: ['alarms', 'notifications', 'zone'],
+  run: (_, __, dumps) => checkEveryDay(dumps, Date.now()),
 }

@@ -1,0 +1,55 @@
+# Scan reminders (#294): only a tap on Rose's own reminder scans. With a reminder in the shade and bank messages in the
+# inbox, neither rosewallet://add-expense, nor an intent with the reminder's extra and a made-up value (Maestro's
+# launchApp puts each argument in as an extra, as `adb shell am start --es` does), nor opening Rose cold the same way,
+# reads a message: the review is "Scan your messages" each time.
+#
+#   pnpm test:screens reminders-no-scan-by-link
+#
+# It needs a dev build made since #294.
+#
+# seed: many-categories changes-data
+# sms: bank-messages
+# device: notify=allowed
+appId: com.rosewallet.app
+name: A link or an intent reads no message
+tags:
+  - screens
+  - seeded
+---
+- runFlow: ../common/open-home.yaml
+- runFlow:
+    file: _open-reminders.yaml
+    env: { IN: '6' }
+- runFlow:
+    file: _reminders-do.yaml
+    env: { DO: plan-one, TOLD: 'Planned 1' }
+- runFlow:
+    file: _shade-shows.yaml
+    env: { TITLE: 'Test reminder one' }
+- runFlow: _close-shade.yaml
+
+# A link to the review, while Rose runs
+- openLink: 'rosewallet://add-expense'
+- runFlow: _review-not-scanned.yaml
+
+# An intent with the reminder's extra, while Rose runs
+- launchApp:
+    stopApp: false
+    permissions: { notifications: allow }
+    arguments:
+      expo.modules.rosereminders.TOKEN: 'made-up'
+- openLink: 'rosewallet://add-expense'
+- runFlow: _review-not-scanned.yaml
+
+# The same at a cold start
+- launchApp:
+    stopApp: true
+    permissions: { notifications: allow }
+    arguments:
+      expo.modules.rosereminders.TOKEN: '00000000000000000000000000000000'
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 120000
+- openLink: 'rosewallet://add-expense'
+- runFlow: _review-not-scanned.yaml

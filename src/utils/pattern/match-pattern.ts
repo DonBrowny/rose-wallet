@@ -29,8 +29,17 @@ export function matchPattern<T>(normalizedSms: string, candidates: MatchCandidat
     }
   }
 
-  const target = bigrams(normalizedSms)
   let best: PatternMatch<T> | null = null
+  for (const match of alikeCandidates(normalizedSms, candidates)) {
+    if (!best || match.score > best.score) best = match
+  }
+  return best
+}
+
+/** Every candidate from the threshold on, with its likeness, in the order given. */
+function alikeCandidates<T>(normalizedSms: string, candidates: MatchCandidate<T>[]): PatternMatch<T>[] {
+  const target = bigrams(normalizedSms)
+  const alike: PatternMatch<T>[] = []
 
   for (const candidate of candidates) {
     const combined = target.total + candidate.bigrams.total
@@ -40,10 +49,32 @@ export function matchPattern<T>(normalizedSms: string, candidates: MatchCandidat
     if (maxPossible < GROUPING_MATCH_THRESHOLD) continue
 
     const score = diceSimilarity(target, candidate.bigrams)
-    if (score >= GROUPING_MATCH_THRESHOLD && (!best || score > best.score)) {
-      best = { value: candidate.value, score }
-    }
+    if (score >= GROUPING_MATCH_THRESHOLD) alike.push({ value: candidate.value, score })
   }
 
-  return best
+  return alike
+}
+
+/**
+ * Every candidate that is alike enough (from GROUPING_MATCH_THRESHOLD on), the most alike first (#276). An identical one
+ * comes before all others, with a score of 1. Two that are equally alike keep the order `prefer` gives them, and
+ * else the order of `candidates`. The first is the one matchPattern() returns, when `prefer` has no say.
+ */
+export function matchPatterns<T>(
+  normalizedSms: string,
+  candidates: MatchCandidate<T>[],
+  prefer: (left: T, right: T) => number = () => 0
+): PatternMatch<T>[] {
+  if (!normalizedSms) return []
+
+  const identical = candidates
+    .filter((candidate) => candidate.groupingPattern === normalizedSms)
+    .map(({ value }): PatternMatch<T> => ({ value, score: 1 }))
+  const others = alikeCandidates(
+    normalizedSms,
+    candidates.filter((candidate) => candidate.groupingPattern !== normalizedSms)
+  )
+  const byLikeness = (left: PatternMatch<T>, right: PatternMatch<T>) =>
+    right.score - left.score || prefer(left.value, right.value)
+  return [...identical.sort(byLikeness), ...others.sort(byLikeness)]
 }

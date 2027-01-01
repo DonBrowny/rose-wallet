@@ -40,6 +40,11 @@ export const LIMITS: Record<CountKey, number> = {
   readsOwnIn: 100,
   readsNextOut: 104,
   readsNextIn: 100,
+  // #276: with a format from each other message in use, 57 messages have an alike format that reads them right (51
+  // before #275). The most alike one alone read 55 of them; the most alike that reads them reads all 57.
+  readByAlikeFormat: 57,
+  alikeReadLost: 0,
+  alikeAmountWrong: 0,
   // 13 of 45 before #277, and 17 of 28 with a place: a draft whose messages name different shops gets a place where
   // they differ.
   draftsRight: 16,

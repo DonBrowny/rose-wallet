@@ -49,7 +49,7 @@ export class SMSService {
         }
       }
 
-      // Step 3: Pre-filter to transactional/service SMS (format: XXXXXX-[TS])
+      // Step 3: Pre-filter to business senders (AD-HDFCBK-S, VM-HDFC, JD-ICICIBANK-T; isTransactionalSender())
       const transactionalMessages = (smsReadResult.messages || []).filter((sms) => isTransactionalSender(sms.address))
       return {
         success: true,

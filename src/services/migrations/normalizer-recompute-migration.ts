@@ -12,6 +12,7 @@ import { groupByTemplate } from '@/utils/pattern/group-by-template'
 import { NORMALIZER_VERSION, normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { and, eq, inArray, lt } from 'drizzle-orm'
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core'
+import { checkFormatLinksAgain } from './format-links-migration'
 import type { Migration } from './migration-runner'
 
 /** Loose enough to accept both the production expo-sqlite instance and an injected test driver. */
@@ -101,6 +102,8 @@ export async function recomputeStaleGroupingPatterns(db: RecomputeCapableDb): Pr
   const allRows: Pattern[] = await db.select().from(patterns)
   const staleIds = allRows.filter((row) => row.normalizerVersion < NORMALIZER_VERSION).map((row) => row.id)
   if (staleIds.length === 0) return summary
+  // Formats grouped again are compared again: their messages' links are checked again at the next start.
+  checkFormatLinksAgain()
 
   const byId = new Map<number, FormatState>(allRows.map((row) => [row.id, stateOf(row)]))
   const idByName = new Map<string, number>(allRows.map((row) => [row.name, row.id]))

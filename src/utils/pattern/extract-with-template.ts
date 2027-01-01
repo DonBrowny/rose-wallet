@@ -18,6 +18,12 @@ export interface TemplateReading {
   values: PatternExtraction
   amountAt?: ValueSpan
   merchantAt?: ValueSpan
+  /**
+   * How many words at the ends of the merchant are changing words that a separator ends: the "10:30;" of "10:30; ASHA",
+   * where the message has a time that the template hasn't. 0 without a merchant. Choosing a format prefers one that
+   * takes none in (#276).
+   */
+  strayWords: number
 }
 
 function sameToken(left: string, right: string): boolean {
@@ -246,5 +252,19 @@ export function readWithTemplate(template: string, smsBody: string): TemplateRea
     values.merchantRaw = merchant
   }
 
-  return { values, amountAt, merchantAt }
+  return { values, amountAt, merchantAt, strayWords: strayWordsIn(values.merchantRaw) }
+}
+
+/** A changing word with a separator at its end (`10:30;`, `12-Jun-26,`): it stands before a name, never in one. */
+function isStrayWord(words: readonly string[], index: number): boolean {
+  return /[;,|]$/.test(words[index]) && isVolatileAt(words, index)
+}
+
+/** The stray words at the ends of a merchant (TemplateReading.strayWords). */
+function strayWordsIn(merchant: string | undefined): number {
+  const words = merchant?.split(' ') ?? []
+  let stray = 0
+  for (let at = 0; at < words.length - 1 && isStrayWord(words, at); at += 1) stray += 1
+  for (let at = words.length - 1; at > stray && isStrayWord(words, at); at -= 1) stray += 1
+  return stray
 }

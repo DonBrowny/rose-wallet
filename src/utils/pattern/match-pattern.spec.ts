@@ -1,5 +1,5 @@
 import { bigrams } from './bigrams'
-import { matchPattern, type MatchCandidate } from './match-pattern'
+import { GROUPING_MATCH_THRESHOLD, matchPattern, matchPatterns, type MatchCandidate } from './match-pattern'
 
 function makeCandidate(id: number, groupingPattern: string): MatchCandidate<number> {
   return { value: id, groupingPattern, bigrams: bigrams(groupingPattern) }
@@ -44,5 +44,46 @@ describe('matchPattern', () => {
   it('returns null for empty input or no candidates', () => {
     expect(matchPattern('', [makeCandidate(1, debitTemplate)])).toBeNull()
     expect(matchPattern(debitTemplate, [])).toBeNull()
+  })
+})
+
+describe('matchPatterns', () => {
+  const debitTemplate = '<CUR><AMT> debited from a/c <LAST4> on <DATE> to vpa <VPA> upi ref <REF>'
+  const closer = debitTemplate.replace('upi ref', 'upi ref no')
+  const further = debitTemplate.replace('upi ref', 'upi reference number is')
+  const promoTemplate = 'flat 50% off on your next order! use code SAVE50 valid till <DATE>'
+
+  it('gives every candidate from the threshold on, the most alike first', () => {
+    const candidates = [makeCandidate(1, further), makeCandidate(2, promoTemplate), makeCandidate(3, closer)]
+
+    const matches = matchPatterns(debitTemplate, candidates)
+
+    expect(matches.map(({ value }) => value)).toEqual([3, 1])
+    expect(matches[0].score).toBeGreaterThan(matches[1].score)
+    expect(matches.every(({ score }) => score >= GROUPING_MATCH_THRESHOLD && score < 1)).toBe(true)
+  })
+
+  it('puts an identical one first, with a score of 1', () => {
+    const candidates = [makeCandidate(1, closer), makeCandidate(2, debitTemplate), makeCandidate(3, further)]
+    expect(matchPatterns(debitTemplate, candidates)[0]).toEqual({ value: 2, score: 1 })
+    expect(matchPatterns(debitTemplate, candidates)[0]).toEqual(matchPattern(debitTemplate, candidates))
+  })
+
+  it('keeps the threshold at 0.8', () => {
+    expect(GROUPING_MATCH_THRESHOLD).toBe(0.8)
+    expect(matchPatterns(debitTemplate, [makeCandidate(1, promoTemplate)])).toEqual([])
+  })
+
+  it('orders two equally alike ones as `prefer` says, and else as given', () => {
+    const candidates = [makeCandidate(1, closer), makeCandidate(2, closer)]
+    expect(matchPatterns(debitTemplate, candidates).map(({ value }) => value)).toEqual([1, 2])
+    expect(matchPatterns(debitTemplate, candidates, (left, right) => right - left).map(({ value }) => value)).toEqual([
+      2, 1,
+    ])
+  })
+
+  it('gives none for an empty text', () => {
+    expect(matchPatterns('', [makeCandidate(1, debitTemplate)])).toEqual([])
+    expect(matchPatterns(debitTemplate, [])).toEqual([])
   })
 })

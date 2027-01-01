@@ -19,6 +19,7 @@ jest.mock('expo-router', () => {
   const Stack = Object.assign(() => <MockScreen />, { Screen: () => null })
   return { ...jest.requireActual('expo-router'), Stack }
 })
+jest.mock('@/hooks/use-reminder-start', () => ({ useReminderStart: () => {} }))
 jest.mock('expo-sqlite', () => ({ SQLiteProvider: ({ children }: { children: React.ReactNode }) => children }))
 jest.mock('drizzle-orm/expo-sqlite/migrator', () => ({ useMigrations: () => ({ success: true }) }))
 jest.mock('@/services/database/db', () => ({ getDrizzleDb: () => ({}) }))

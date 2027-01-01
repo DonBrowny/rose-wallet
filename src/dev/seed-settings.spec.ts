@@ -65,8 +65,17 @@ describe('seedSettingsWrites', () => {
       { key: MMKV_KEYS.REMINDERS.ON, remove: true },
       { key: MMKV_KEYS.REMINDERS.RHYTHM, remove: true },
       { key: MMKV_KEYS.REMINDERS.TIME, remove: true },
+      { key: MMKV_KEYS.REMINDERS.EVER_ON, remove: true },
+      { key: MMKV_KEYS.REMINDERS.OFFERED_FOR, remove: true },
     ])
     expect(() => seedSettingsWrites({ reminders: '1' })).toThrow('reminders must be 0')
+  })
+
+  it('makes up earlier scans whose result offered reminders with remindersOffered', () => {
+    expect(seedSettingsWrites({ remindersOffered: '3' })).toEqual([
+      { key: MMKV_KEYS.REMINDERS.OFFERED_FOR, value: '[1,2,3]' },
+    ])
+    expect(() => seedSettingsWrites({ remindersOffered: 'x' })).toThrow('remindersOffered must be 0 to 9')
   })
 
   it('leaves out what the link leaves out, and removes the budget for "none"', () => {

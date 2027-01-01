@@ -13,8 +13,11 @@ export interface Assertion {
 /** Files copied out of the app's data folder for a check, by their place in it: `cache/exports/a.csv`. */
 export type DeviceFiles = Readonly<Record<string, Buffer>>
 
-/** What Android says of itself, by `dumpsys` (`readDumps()` in device.ts): its alarms, and the notifications in the shade. */
-export type DeviceDumpName = 'alarms' | 'notifications'
+/**
+ * What Android says of itself (`readDumps()` in device.ts): its alarms and the notifications in the shade (`dumpsys`), and
+ * the phone's time zone as an offset (`date +%z`: "+0530").
+ */
+export type DeviceDumpName = 'alarms' | 'notifications' | 'zone'
 export type DeviceDumps = Readonly<Partial<Record<DeviceDumpName, string>>>
 
 export interface Check {
