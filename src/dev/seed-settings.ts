@@ -1,5 +1,6 @@
 // Dev only: the saved settings a device-test seed needs (tools/device-data), from the link
-// rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&lastScan=0&smsBanner=0&reminders=0&budget=60000&theme=light.
+// rosewallet://dev/seed-settings?onboarding=1&gettingStarted=1&formatsScanned=0&shared=0&lastScan=0&smsBanner=0&reminders=0&budget=60000&theme=light
+// (and remindersOffered=<n> for the flows of #294).
 // Metro hides src/dev and src/app/dev from a release build (metro.config.js), so none of this ships. Never import it from app
 // code.
 import { themeNames } from '@/theme/themes'
@@ -26,6 +27,11 @@ export interface SeedSettingsParams {
    * earlier flow chose.
    */
   reminders?: string
+  /**
+   * How many earlier scans had the line on their result that says reminders exist (#294): made-up starts, 1 to n. A flow
+   * then needs only one late scan to reach the limit.
+   */
+  remindersOffered?: string
   budget?: string
   theme?: string
 }
@@ -56,6 +62,7 @@ export function seedSettingsWrites(
     lastScan,
     smsBanner,
     reminders,
+    remindersOffered,
     budget,
     theme,
   }: SeedSettingsParams,
@@ -103,6 +110,11 @@ export function seedSettingsWrites(
     // Never turned on, and no result of a late scan has said yet that they exist.
     writes.push({ key: MMKV_KEYS.REMINDERS.EVER_ON, remove: true })
     writes.push({ key: MMKV_KEYS.REMINDERS.OFFERED_FOR, remove: true })
+  }
+  if (remindersOffered !== undefined) {
+    if (!/^\d$/.test(remindersOffered)) throw new Error(`remindersOffered must be 0 to 9, not "${remindersOffered}".`)
+    const scans = Array.from({ length: Number(remindersOffered) }, (_, i) => i + 1)
+    writes.push({ key: MMKV_KEYS.REMINDERS.OFFERED_FOR, value: JSON.stringify(scans) })
   }
   if (budget === 'none') {
     writes.push({ key: MMKV_KEYS.BUDGET.MONTHLY_BUDGET, remove: true })

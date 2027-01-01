@@ -71,6 +71,13 @@ describe('seedSettingsWrites', () => {
     expect(() => seedSettingsWrites({ reminders: '1' })).toThrow('reminders must be 0')
   })
 
+  it('makes up earlier scans whose result offered reminders with remindersOffered', () => {
+    expect(seedSettingsWrites({ remindersOffered: '3' })).toEqual([
+      { key: MMKV_KEYS.REMINDERS.OFFERED_FOR, value: '[1,2,3]' },
+    ])
+    expect(() => seedSettingsWrites({ remindersOffered: 'x' })).toThrow('remindersOffered must be 0 to 9')
+  })
+
   it('leaves out what the link leaves out, and removes the budget for "none"', () => {
     expect(seedSettingsWrites({ onboarding: '0', budget: 'none' })).toEqual([
       { key: MMKV_KEYS.APP.ONBOARDING_COMPLETED, value: false },

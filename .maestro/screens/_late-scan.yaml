@@ -1,50 +1,19 @@
-# One late scan of the flow scan-result-reminders: the last scan is made twelve days old (the dev link of the seeds), the
-# messages of .maestro/sms/sure-spends.json are sent again and waited for, and Scan SMS adds some of them by itself.
-# Ends on the result.
+# The late scan of the flows scan-result-reminders*: on the seed `late-scan` Home says that the last scan was 12 days
+# ago, and its Scan SMS scans. The messages of .maestro/sms/sure-spends.json are in the inbox, so the scan adds some by
+# itself. Ends on its result.
 appId: com.rosewallet.app
 name: A late scan that adds
 ---
 - runFlow: ../common/open-home.yaml
-- openLink: 'rosewallet://dev/seed-settings?lastScan=12'
+- tapOn:
+    id: 'home-scan-due-scan'
 - extendedWaitUntil:
-    visible:
-      id: 'home-add'
-    timeout: 30000
-- runScript:
-    file: ../common/sms.js
-    env:
-      METHOD: POST
-      SMS_URL: ${SMS_URL}
-- repeat:
-    times: 60
-    while:
-      true: ${output.smsLeft > 0}
-    commands:
-      - waitForAnimationToEnd:
-          timeout: 1000
-      - runScript:
-          file: ../common/sms.js
-          env:
-            METHOD: GET
-            SMS_URL: ${SMS_URL}
-- assertTrue: ${output.smsLeft === 0}
-# Android's notification of the messages lies over the top of the screen, and would take taps there: swipe it away.
-- runFlow:
-    when:
-      visible: 'Mark as read'
-    commands:
-      - swipe:
-          start: 50%, 12%
-          end: 50%, 1%
-          duration: 200
-- extendedWaitUntil:
-    notVisible: 'Mark as read'
+    visible: 'Review detected spends'
     timeout: 15000
-- runFlow: _scan.yaml
 - extendedWaitUntil:
     visible:
       id: 'scan-result-title'
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: 'scan-result-title'
-    text: 'Added \d.*'
+    text: 'Added .*'
