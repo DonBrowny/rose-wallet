@@ -1,4 +1,4 @@
-import { PATTERN_STATUS, patterns, patternSmsGroup, smsMessages, TRANSACTION_TYPE } from '@/db/schema'
+import { PATTERN_STATUS, patterns, patternSmsGroup, SMS_MATCH_STATUS, smsMessages, TRANSACTION_TYPE } from '@/db/schema'
 import {
   fetchMessageFormat,
   fetchMessageFormats,
@@ -8,6 +8,7 @@ import * as smsRepository from '@/services/database/sms-messages-repository'
 import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
 import { updateDraftTemplate } from '@/services/database/patterns-repository'
 import { formatDirectionMigration } from '@/services/migrations/format-direction-migration'
+import { formatLinksMigration } from '@/services/migrations/format-links-migration'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
@@ -345,7 +346,8 @@ describe('money in (#270)', () => {
       await local.db.delete(patternSmsGroup)
       await local.db.delete(patterns).where(eq(patterns.id, spendFormat.id))
       await setMessageFormatStatus(moneyInId, PATTERN_STATUS.Rejected)
-      expect(spendsIn(await review())).toEqual([])
+      // Since #279 being alike is not enough: the ignored format's template reads no spend, so none is held back.
+      expect(spendsIn(await review())).toHaveLength(2)
 
       await formatDirectionMigration.run()
 
@@ -358,6 +360,32 @@ describe('money in (#270)', () => {
         upi('1,500.00', 'zomato@hdfc'),
         upi('250', 'swiggy@icici'),
       ])
+    })
+
+    it('gives money in back that an ignored mixed spend format held, where its link went (#279)', async () => {
+      // One format held the spends and the money in, as before #270, and the user ignored it.
+      const [spendFormat] = await fetchMessageFormats()
+      await local.db.update(patternSmsGroup).set({ patternId: spendFormat.id })
+      await local.db.delete(patterns).where(eq(patterns.id, moneyInId))
+      await setMessageFormatStatus(spendFormat.id, PATTERN_STATUS.Rejected)
+      await local.db.update(smsMessages).set({ matchStatus: SMS_MATCH_STATUS.FormatIgnored })
+      await formatLinksMigration.run()
+
+      await scan()
+
+      const rows = await local.db
+        .select({ status: smsMessages.matchStatus, type: patterns.type })
+        .from(smsMessages)
+        .innerJoin(patternSmsGroup, eq(patternSmsGroup.smsId, smsMessages.id))
+        .innerJoin(patterns, eq(patterns.id, patternSmsGroup.patternId))
+        .orderBy(smsMessages.dateTime)
+      expect(rows).toEqual([
+        { status: SMS_MATCH_STATUS.FormatIgnored, type: TRANSACTION_TYPE.Debit },
+        { status: SMS_MATCH_STATUS.Unmatched, type: TRANSACTION_TYPE.Credit },
+        { status: SMS_MATCH_STATUS.FormatIgnored, type: TRANSACTION_TYPE.Debit },
+        { status: SMS_MATCH_STATUS.Unmatched, type: TRANSACTION_TYPE.Credit },
+      ])
+      expect(spendsIn(await review())).toEqual([])
     })
   })
 })

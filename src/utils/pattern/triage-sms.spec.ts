@@ -4,7 +4,14 @@ import { murmurHash32 } from '@/utils/hash/murmur32'
 import type { SMSMessage } from 'rose-sms-reader'
 import { isTransactionCandidate } from './is-transaction-candidate'
 import { normalizeSMSTemplate } from './normalize-sms-template'
-import { findFormat, formatQueryOf, toMatchCandidates, triageSms, type TriagePattern } from './triage-sms'
+import {
+  findFormat,
+  formatQueryOf,
+  isFreedFromIgnored,
+  toMatchCandidates,
+  triageSms,
+  type TriagePattern,
+} from './triage-sms'
 
 jest.mock('rose-sms-reader', () => ({}))
 
@@ -113,7 +120,7 @@ describe('findFormat', () => {
     ).toBe(creditFormat)
   })
 
-  it('takes an ignored format first', () => {
+  it('takes an ignored format with no place for the merchant that is alike, when no format in use reads it', () => {
     const ignored = format(TRANSACTION_TYPE.Debit, debited('<AMT>', '3'), 3)
     expect(
       findFormat(formatQueryOf(debited('480.00', '777')), {
@@ -282,6 +289,159 @@ describe('the most alike format that reads a message (#276)', () => {
     expect(findFormat(formatQueryOf(message), together)).toMatchObject({
       value: withTime,
       reading: { amount: 480, merchantRaw: 'ASHA' },
+    })
+  })
+})
+
+// Synthetic (#279): one bank's UPI payment and its transfer between the user's own accounts, 0.9 alike.
+const upiPayment = (amount: string, date: string, vpa: string, ref: string) =>
+  `Rs.${amount} debited from a/c XX0000 on ${date} to VPA ${vpa} UPI Ref ${ref}. -DEMO BANK`
+const ownTransfer = (amount: string, date: string, account: string, ref: string) =>
+  `Rs.${amount} debited from a/c XX0000 on ${date} to a/c ${account} UPI Ref ${ref}. -DEMO BANK`
+
+describe('what an ignored format holds back (#279)', () => {
+  const payment = formatOf(
+    1,
+    upiPayment('480.00', '09-05-26', 'booknook@okaxis', '612345678901'),
+    upiPayment('<AMT>', '09-05-26', '<MERCHANT>', '612345678901'),
+    PATTERN_STATUS.Approved
+  )
+  const transfer = formatOf(
+    2,
+    ownTransfer('5,000.00', '09-05-26', 'XX1111', '612345678902'),
+    ownTransfer('<AMT>', '09-05-26', '<MERCHANT>', '612345678902'),
+    PATTERN_STATUS.Rejected
+  )
+  const context = { activeCandidates: toMatchCandidates([payment]), rejectedCandidates: toMatchCandidates([transfer]) }
+
+  it('reads the UPI payment with its approved format, and holds back the transfer', () => {
+    const upi = sms(upiPayment('250.00', '11-05-26', 'leafcafe@okhdfc', '612345678903'))
+    const own = sms(ownTransfer('5,000.00', '09-05-26', 'XX1111', '612345678902'))
+    const query = formatQueryOf(upi.body)
+    // Alike enough that, before #279, the ignored format held the payment back.
+    const asInUse = findFormat(query, { activeCandidates: toMatchCandidates([transfer]), rejectedCandidates: [] })
+    expect(asInUse).toMatchObject({ value: transfer, reading: null })
+    expect(asInUse!.score).toBeGreaterThan(0.85)
+    expect(findFormat(query, { ...context, activeCandidates: [] })).toBeNull()
+
+    const result = triageSms([upi, own], context)
+
+    expect(result.extracted).toEqual([
+      expect.objectContaining({ sms: upi, patternId: 1, amount: 250, merchantRaw: 'leafcafe@okhdfc' }),
+    ])
+    expect(result.heldBack).toEqual([own])
+  })
+
+  it('still holds back another message of the ignored format, with another amount, date, reference and merchant', () => {
+    const other = sms(ownTransfer('12,500.50', '28-06-26', 'XX2222', '698765432109'))
+    expect(findFormat(formatQueryOf(other.body), context)).toMatchObject({ value: transfer, ignored: true })
+    expect(triageSms([other], context).heldBack).toEqual([other])
+  })
+
+  it('lets a message that is only alike, and that no format reads, wait when it is a spend and go as noise when not', () => {
+    // Alike to the transfer, with "to NEFT" where its template has "to a/c".
+    const spend = sms(ownTransfer('750.00', '12-05-26', 'XX3333', '612345678904').replace('to a/c', 'to NEFT'))
+    const notice = sms(
+      ownTransfer('750.00', '12-05-26', 'XX3333', '612345678904').replace('debited from', 'may be taken from')
+    )
+    const ignoredOnly = { activeCandidates: [], rejectedCandidates: toMatchCandidates([transfer]) }
+    expect(formatQueryOf(notice.body).direction).toBeNull()
+
+    const result = triageSms([spend, notice], ignoredOnly)
+
+    expect(result.heldBack).toEqual([])
+    expect(result.candidates.map(({ sms: { id } }) => id)).toEqual([spend.id])
+    expect(result.ignored).toBe(1)
+  })
+
+  describe('with no place for the merchant', () => {
+    const fuel = (amount: string, shop: string, date: string) =>
+      // "for", not "at": the normalizer keeps the shop's name, so two shops are alike and not the same.
+      `Rs ${amount} spent on DEMO Bank Card XX1234 for ${shop} on ${date}. Avl Lmt Rs 49,520.00`
+    const fuelFormat = formatOf(
+      3,
+      fuel('1,200.00', 'CITY FUELS', '14-08-26'),
+      fuel('<AMT>', 'CITY FUELS', '14-08-26'),
+      PATTERN_STATUS.Rejected
+    )
+    const cardFormat = formatOf(
+      4,
+      fuel('99.00', 'BOOK NOOK', '10-08-26'),
+      fuel('<AMT>', '<MERCHANT>', '10-08-26'),
+      PATTERN_STATUS.Approved
+    )
+
+    it('holds back what is alike, with another shop in it', () => {
+      const other = sms(fuel('850.00', 'HIGHWAY PETROL', '20-08-26'))
+      const held = triageSms([other], { activeCandidates: [], rejectedCandidates: toMatchCandidates([fuelFormat]) })
+      expect(held.heldBack).toEqual([other])
+    })
+
+    it('holds back nothing that a format in use reads, but still its own shop', () => {
+      const other = sms(fuel('850.00', 'HIGHWAY PETROL', '20-08-26'))
+      const own = sms(fuel('640.00', 'CITY FUELS', '21-08-26'))
+      const both = {
+        activeCandidates: toMatchCandidates([cardFormat]),
+        rejectedCandidates: toMatchCandidates([fuelFormat]),
+      }
+
+      const result = triageSms([other, own], both)
+
+      expect(result.extracted.map(({ sms: { id }, merchantRaw }) => [id, merchantRaw])).toEqual([
+        [other.id, 'HIGHWAY PETROL'],
+      ])
+      expect(result.heldBack).toEqual([own])
+    })
+  })
+
+  it('gives a message that both read to the more alike format, and to the ignored one when equally alike', () => {
+    const message = upiPayment('250.00', '11-05-26', 'leafcafe@okhdfc', '612345678903')
+    const ignoredPayment = { ...payment, id: 5, status: PATTERN_STATUS.Rejected }
+    const lessAlike = formatOf(
+      6,
+      `${upiPayment('99.00', '09-05-26', 'a@b', '612345678905')} Not you? Call 1800`,
+      upiPayment('<AMT>', '09-05-26', '<MERCHANT>', '612345678905'),
+      PATTERN_STATUS.Rejected
+    )
+    const pick = (inUse: TriagePattern[], ignored: TriagePattern[]) =>
+      findFormat(formatQueryOf(message), {
+        activeCandidates: toMatchCandidates(inUse),
+        rejectedCandidates: toMatchCandidates(ignored),
+      })
+
+    expect(pick([payment], [ignoredPayment])).toMatchObject({ value: ignoredPayment, ignored: true })
+    expect(pick([payment], [lessAlike])).toMatchObject({ value: payment, ignored: false })
+    expect(pick([], [lessAlike])).toMatchObject({ value: lessAlike, ignored: true })
+  })
+
+  describe('isFreedFromIgnored: messages held back before #279', () => {
+    const draft = { ...payment, status: PATTERN_STATUS.NeedsReview }
+    const upi = formatQueryOf(upiPayment('250.00', '11-05-26', 'leafcafe@okhdfc', '612345678903'))
+
+    it('frees one that an approved format reads and no ignored one holds back', () => {
+      expect(isFreedFromIgnored(upi, context)).toBe(true)
+    })
+
+    it('keeps one that its ignored format still holds back', () => {
+      expect(isFreedFromIgnored(formatQueryOf(ownTransfer('90.00', '12-05-26', 'XX9', '6123')), context)).toBe(false)
+    })
+
+    it('keeps one that is only alike, or that a format in use reads that is not approved yet', () => {
+      const only = { activeCandidates: [], rejectedCandidates: toMatchCandidates([transfer]) }
+      expect(isFreedFromIgnored(upi, only)).toBe(false)
+      expect(isFreedFromIgnored(upi, { ...context, activeCandidates: toMatchCandidates([draft]) })).toBe(false)
+    })
+
+    it('frees money in that no ignored format of its own direction holds back', () => {
+      const moneyIn = formatQueryOf(credited('5,000.00', '555'))
+      const spendIgnored = format(TRANSACTION_TYPE.Debit, debited('<AMT>', '1'), 1)
+      const creditIgnored = format(TRANSACTION_TYPE.Credit, credited('<AMT>', '2'), 2)
+      expect(
+        isFreedFromIgnored(moneyIn, { activeCandidates: [], rejectedCandidates: toMatchCandidates([spendIgnored]) })
+      ).toBe(true)
+      expect(
+        isFreedFromIgnored(moneyIn, { activeCandidates: [], rejectedCandidates: toMatchCandidates([creditIgnored]) })
+      ).toBe(false)
     })
   })
 })

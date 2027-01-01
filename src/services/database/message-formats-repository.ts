@@ -3,7 +3,6 @@ import {
   PATTERN_STATUS,
   patterns,
   patternSmsGroup,
-  SMS_MATCH_STATUS,
   smsMessages,
   TRANSACTION_TYPE,
   type FormatDecider,
@@ -17,6 +16,7 @@ import { hasStoppedReading, UNREAD_IN_A_ROW } from '@/utils/pattern/stopped-read
 import { toMatchCandidates } from '@/utils/pattern/triage-sms'
 import { countDistinct, desc, eq, inArray, max, min, ne } from 'drizzle-orm'
 import { getDrizzleDb } from './db'
+import { forgetHeldBackCheck, releaseHeldBack } from './held-back-repository'
 import { getPatterns, updatePatternStatusById } from './patterns-repository'
 
 /** How many messages the derived view shows (18). */
@@ -174,9 +174,9 @@ export interface FormatReview {
 }
 
 /**
- * Changes a format's status, as the user's decision. One that leaves Ignored gets the messages back that were held back
- * with it. Resolves to the review before: Undo passes it back as `before`, so a change that was taken back is no
- * review, and a format Rose approved is Rose's again.
+ * Changes a format's status, as the user's decision. One that leaves Ignored gets back the messages held back with it
+ * that no other ignored format holds back (releaseHeldBack, #279). Resolves to the review before: Undo passes it back as
+ * `before`, so a change that was taken back is no review, and a format Rose approved is Rose's again.
  */
 export async function setMessageFormatStatus(
   id: number,
@@ -184,18 +184,16 @@ export async function setMessageFormatStatus(
   before?: FormatReview
 ): Promise<FormatReview> {
   const [was] = await getDrizzleDb()
-    .select({ at: patterns.updatedAt, decidedBy: patterns.decidedBy })
+    .select({ at: patterns.updatedAt, decidedBy: patterns.decidedBy, status: patterns.status })
     .from(patterns)
     .where(eq(patterns.id, id))
 
-  // Every held back message returns: the next sync holds back those of the formats that are still ignored. It comes
-  // first, so that a format whose status then fails to change is still ignored, and nothing is lost.
-  if (status !== PATTERN_STATUS.Rejected) {
-    await getDrizzleDb()
-      .update(smsMessages)
-      .set({ matchStatus: SMS_MATCH_STATUS.Unmatched })
-      .where(eq(smsMessages.matchStatus, SMS_MATCH_STATUS.FormatIgnored))
-  }
+  forgetHeldBackCheck()
   await updatePatternStatusById(id, status, before?.at, before ? before.decidedBy : FORMAT_DECIDER.User)
+  // After the change, so the format no longer counts as ignored. A stop in between leaves them held back until the
+  // next scan gives them back: releaseHeldBack() runs at each one while the formats have changed.
+  if (was?.status === PATTERN_STATUS.Rejected && status !== PATTERN_STATUS.Rejected) {
+    await releaseHeldBack(getDrizzleDb())
+  }
   return { at: was?.at, decidedBy: was?.decidedBy ?? null }
 }

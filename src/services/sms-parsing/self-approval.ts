@@ -14,6 +14,7 @@ import {
 } from '@/db/schema'
 import type { AppDb } from '@/services/database/app-db'
 import { getDrizzleDb } from '@/services/database/db'
+import { releaseHeldBack } from '@/services/database/held-back-repository'
 import { tryDecryptText } from '@/utils/crypto/secure-text'
 import { approvesItself, type AddOfFormat } from '@/utils/pattern/approves-itself'
 import { SMSDataExtractor } from './sms-data-extractor-service'
@@ -156,7 +157,11 @@ export async function settleFormatsByAdds(db: AppDb, ids?: readonly number[]): P
  */
 export async function settleFormats(ids?: readonly number[]): Promise<number[]> {
   try {
-    return await settleFormatsByAdds(getDrizzleDb(), ids)
+    const changed = await settleFormatsByAdds(getDrizzleDb(), ids)
+    // An approved format can free messages an ignored one held back before #279: releaseHeldBack() is the one place
+    // that gives them back, and it asks the formats as they are now.
+    if (changed.length > 0) await releaseHeldBack(getDrizzleDb())
+    return changed
   } catch (error) {
     console.warn('Looking at the formats Rose may approve failed:', error instanceof Error ? error.name : typeof error)
     return []

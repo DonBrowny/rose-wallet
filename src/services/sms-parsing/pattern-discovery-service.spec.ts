@@ -328,4 +328,52 @@ describe('PatternDiscoveryService', () => {
       expect(mockInsert).toHaveBeenCalledWith([])
     })
   })
+
+  describe('linking beside an ignored format (#279)', () => {
+    // Synthetic: one bank's UPI payment and its transfer between the user's own accounts, 0.9 alike.
+    const upiPayment = (amount: string, vpa: string) =>
+      `Rs.${amount} debited from a/c XX0000 on 09-05-26 to VPA ${vpa} UPI Ref 612345678901. -DEMO BANK`
+    const ownTransfer = (amount: string, account: string) =>
+      `Rs.${amount} debited from a/c XX0000 on 09-05-26 to a/c ${account} UPI Ref 612345678901. -DEMO BANK`
+    const formatOf = (id: number, groupedBy: string, template: string, status: 'approved' | 'rejected') => {
+      const groupingPattern = normalizeSMSTemplate(groupedBy)
+      return {
+        id,
+        name: murmurHash32(groupingPattern),
+        type: 'debit',
+        status,
+        groupingPattern,
+        extractionPattern: template,
+      }
+    }
+    const payment = formatOf(1, upiPayment('480.00', 'a@b'), upiPayment('<AMT>', '<MERCHANT>'), 'approved')
+    const transfer = formatOf(2, ownTransfer('5,000.00', 'XX1111'), ownTransfer('<AMT>', '<MERCHANT>'), 'rejected')
+
+    const linked = () =>
+      jest.mocked(insertPatternSmsLinks).mock.calls[0][0].map(({ patternId, smsId }) => [smsId, patternId])
+
+    it('links a payment that is only alike to the ignored format to the format that reads it, the transfer to the ignored one', async () => {
+      jest.mocked(getPatterns).mockResolvedValue({ active: [payment], rejected: [transfer] } as never)
+      const upi = makeCandidate(upiPayment('250.00', 'leafcafe@okhdfc'))
+      const own = makeCandidate(ownTransfer('12,000.00', 'XX2222'))
+      mockCandidates([upi, own])
+
+      await PatternDiscoveryService.scan()
+
+      expect(linked()).toEqual([
+        [Number(upi.sms.id), 1],
+        [Number(own.sms.id), 2],
+      ])
+    })
+
+    it('links no spend that is only alike to the ignored format, and drafts a format of it', async () => {
+      jest.mocked(getPatterns).mockResolvedValue({ active: [], rejected: [transfer] } as never)
+      mockCandidates(['250.00', '99.00'].map((amount) => makeCandidate(upiPayment(amount, 'leafcafe@okhdfc'))))
+
+      const result = await PatternDiscoveryService.scan()
+
+      expect(jest.mocked(insertPatternSmsLinks).mock.calls[0][0]).toEqual([])
+      expect(result.formatsFound).toBe(1)
+    })
+  })
 })

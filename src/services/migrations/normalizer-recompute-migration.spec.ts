@@ -27,9 +27,12 @@ import { NORMALIZER_VERSION, normalizeSMSTemplate } from '@/utils/pattern/normal
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { storage } from '@/utils/mmkv/storage'
+import { encryptText, setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { eq } from 'drizzle-orm'
 import { turnFormatDirections } from './format-direction-migration'
 import { recomputeStaleGroupingPatterns, winningFormat } from './normalizer-recompute-migration'
+
+jest.mock('react-native-quick-crypto', () => jest.requireActual('react-native-quick-crypto/jest'))
 
 jest.mock('@/utils/mmkv/pattern-samples', () => ({
   getPatternSamplesByName: jest.fn(),
@@ -79,6 +82,8 @@ describe('recomputeStaleGroupingPatterns', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks()
+    storage.clearAll()
+    setEncryptionSecret('test-secret')
     sampleStore = {}
     mockGetSamples.mockImplementation((name: string) => sampleStore[name] ?? [])
     mockSetSamples.mockImplementation((name: string, samples: ReviewTxn[]) => {
@@ -829,8 +834,9 @@ describe('recomputeStaleGroupingPatterns', () => {
       ])('$title', async ({ ravi, ordinary, held }) => {
         await seedOrdinary({ status: ordinary, updatedAt: OCTOBER })
         await seedRavi({ status: ravi, updatedAt: DECEMBER })
-        await insertSms({ matchStatus: SMS_MATCH_STATUS.FormatIgnored })
-        await insertSms({ matchStatus: SMS_MATCH_STATUS.FormatIgnored })
+        // Messages are stored encrypted: releaseHeldBack() reads them to see which ignored format still holds them.
+        for (const body of RAVI_BODIES)
+          await insertSms({ body: encryptText(body), matchStatus: SMS_MATCH_STATUS.FormatIgnored })
         const other = await insertSms({ matchStatus: SMS_MATCH_STATUS.Skipped })
 
         await recomputeStaleGroupingPatterns(db)
@@ -843,7 +849,7 @@ describe('recomputeStaleGroupingPatterns', () => {
       it('of Ravi Singh come back to be read by the approved format', async () => {
         await seedOrdinary({ status: approved, updatedAt: OCTOBER })
         await seedRavi({ status: ignored, updatedAt: DECEMBER })
-        const held = await insertSms({ body: RAVI_BODIES[0], matchStatus: SMS_MATCH_STATUS.FormatIgnored })
+        const held = await insertSms({ body: encryptText(RAVI_BODIES[0]), matchStatus: SMS_MATCH_STATUS.FormatIgnored })
 
         await recomputeStaleGroupingPatterns(db)
 

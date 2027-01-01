@@ -1,0 +1,14 @@
+[
+  {
+    "sender": "AD-DEMOBK-S",
+    "body": "DEMO Bank: Rs.5,000.00 debited from a/c XX<ACCOUNT> on 28-12-26 to own a/c XX1111 by UPI. Ref 600000000001"
+  },
+  {
+    "sender": "AD-DEMOBK-S",
+    "body": "DEMO Bank: Rs.2,300.00 debited from a/c XX<ACCOUNT> on 28-12-26 to ASHA MEHTA by NEFT. Ref 600000000002"
+  },
+  {
+    "sender": "AD-DEMOBK-S",
+    "body": "DEMO Bank: Rs.140.00 debited from a/c XX<ACCOUNT> on 28-12-26 to DEMO TIFFIN by UPI. Ref 600000000003"
+  }
+]

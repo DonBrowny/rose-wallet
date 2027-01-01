@@ -20,6 +20,7 @@ As the app calls them: `triageSms()` with no message format known, then `spendsI
 "After Scan SMS drafts formats" (#281) is the review with those drafts in use: how many merchants are right then, against the first reading, and whether an amount that was right changes. "Approve themselves" (#282) gives each drafted format of spends the Adds of its messages as they are labelled, to `approvesItself()`, and reads with each that approves itself the next message of its wordings. "Would say they can't read" (#283) gives `hasStoppedReading()` the next message of a drafted format's wording three times, with every draft in use: a false alarm.
 
 "With a format from each other message in use" makes a format of every other message, rightly tagged, and gives the message to `findFormat()` as triage does (#276): whether an alike format reads it right, whether the one it picks does, and whether the most alike one alone did.
+"With a format from each other message in use" makes a format of every other message, rightly tagged, and gives the message to `findFormat()` as triage does (#276): whether an alike format reads it right, whether the one it picks does, and whether the most alike one alone did. "With a format from each other message ignored" gives the same formats to `findFormat()` as ignored ones (#279), and counts the messages held back by one that is not the same and does not read them.
 
 These are rates over wordings, not over a user's messages: each wording counts once, however common it is.
 
