@@ -1,7 +1,7 @@
 import type { MerchantOverview } from '@/services/database/merchant-overviews-repository'
 import { isNeutralCategoryName } from '@/utils/category/built-in-look'
 import { UNCATEGORIZED_LOOK, type CategoryLook } from '@/utils/category/category-look'
-import { SURE_SAME_MERCHANT } from '@/utils/expense/sure-category'
+import { recentCategory, SURE_SAME_MERCHANT } from '@/utils/expense/sure-category'
 
 export interface CategoryLine {
   id: number
@@ -29,12 +29,17 @@ export function merchantCategoryLine(
   return { label: category?.name ?? 'Uncategorized', look: category?.look ?? UNCATEGORIZED_LOOK }
 }
 
-/** The category Rose has learned for all of a merchant's spends, or null while it may ask (sureCategory). */
+/**
+ * The category a scan files the merchant's new spends under on Automatic, or null while it asks: the rules of
+ * anyAmountCategory, on the overview. Never Other. A spend of an amount filed elsewhere before can still be asked about.
+ */
 export function learnedCategory(
-  { count, categoryIds }: Pick<MerchantOverview, 'count' | 'categoryIds'>,
-  categories: readonly CategoryLine[]
+  { count, categoryIds, latest }: Pick<MerchantOverview, 'count' | 'categoryIds' | 'latest'>,
+  categories: readonly CategoryLine[],
+  now: Date
 ): string | null {
-  if (count < SURE_SAME_MERCHANT || categoryIds.length !== 1) return null
-  const name = categories.find(({ id }) => id === categoryIds[0])?.name
+  const all = count >= SURE_SAME_MERCHANT && categoryIds.length === 1 ? categoryIds[0] : null
+  const id = all ?? recentCategory(latest, now, null)
+  const name = categories.find((category) => category.id === id)?.name
   return name && !isNeutralCategoryName(name) ? name : null
 }

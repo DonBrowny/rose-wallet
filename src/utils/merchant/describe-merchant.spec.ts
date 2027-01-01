@@ -23,8 +23,18 @@ describe('merchantCategoryLine', () => {
 })
 
 describe('learnedCategory', () => {
-  const learned = (count: number, categoryIds: (number | null)[]) =>
-    learnedCategory({ count, categoryIds }, CATEGORY_LIST)
+  const NOW = new Date(2027, 0, 1, 12)
+  const daysAgo = (days: number) => new Date(2027, 0, 1 - days, 12)
+  /** Its newest expenses as categories, the newest first, one a day from yesterday back. */
+  const latestOf = (categoryIds: (number | null)[], firstDay = 1) =>
+    categoryIds.map((categoryId, index) => ({
+      id: 100 - index,
+      amount: 100 + index,
+      categoryId,
+      occurredAt: daysAgo(firstDay + index),
+    }))
+  const learned = (count: number, categoryIds: (number | null)[], latest = latestOf([])) =>
+    learnedCategory({ count, categoryIds, latest }, CATEGORY_LIST, NOW)
 
   it('is there once a scan would file every spend there, never Other', () => {
     expect(learned(3, [1])).toBe('Food & dining')
@@ -33,5 +43,12 @@ describe('learnedCategory', () => {
     expect(learned(9, [3])).toBeNull()
     expect(learned(9, [null])).toBeNull()
     expect(learned(0, [])).toBeNull()
+  })
+
+  it('is what a scan files new spends under by the recent ones (#284)', () => {
+    expect(learned(6, [1, 2], latestOf([1, 1, 2, 1, 2]))).toBe('Food & dining')
+    expect(learned(6, [1, 2], latestOf([2, 1, 1, 1, 1]))).toBeNull()
+    expect(learned(6, [1, 2], latestOf([1, 2, 1, 2, 1], 200))).toBeNull()
+    expect(learned(5, [3, 1], latestOf([3, 3, 3, 1, 1]))).toBeNull()
   })
 })
