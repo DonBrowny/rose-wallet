@@ -28,7 +28,7 @@
     "body": "000000 is your OTP for a payment of Rs.80.00 on HDFC Bank Card xx0000. NEVER share OTP"
   },
   {
-    "sender": "JD-ICICIBANK-T",
+    "sender": "JD-ICICIBNK",
     "body": "Flat 50% off on your next order with ICICI Bank Card! Order now for just Rs.99. T&C apply."
   },
   {
@@ -40,7 +40,7 @@
     "body": "Sent Rs.71.00\nFrom HDFC Bank A/C *<ACCOUNT>\nTo <RUN>ALPHA\nOn 01/12/26\nRef 000000002810\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000"
   },
   {
-    "sender": "JD-ICICIBANK-T",
+    "sender": "JD-ICICIBNK",
     "body": "Sent Rs.72.00\nFrom HDFC Bank A/C *<ACCOUNT>\nTo <RUN>BRAVO\nOn 01/12/26\nRef 000000002811\nNot You?\nCall 00000000000/SMS BLOCK UPI to 0000000000"
   },
   {

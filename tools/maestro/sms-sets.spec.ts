@@ -42,7 +42,7 @@ describe('new-senders', () => {
   const passed = set.filter(({ sender }) => isTransactionalSender(sender))
 
   it('lets in the three new shapes only', () => {
-    expect([...new Set(passed.map(({ sender }) => sender))]).toEqual(['VM-HDFC-S', 'JD-ICICIBANK-T', 'AD-HDFCBK'])
+    expect([...new Set(passed.map(({ sender }) => sender))]).toEqual(['VM-HDFC-S', 'JD-ICICIBNK', 'AD-HDFCBK'])
     expect(set.filter(({ sender }) => !isTransactionalSender(sender)).map(({ sender }) => sender)).toEqual([
       '+919876543210',
       '56767',

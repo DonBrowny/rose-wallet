@@ -1,9 +1,11 @@
 # Screen test of the senders Rose reads (#280), with real messages that arrive through Android. Spends from a sender
-# with a shorter code (VM-HDFC-S), a longer one (JD-ICICIBANK-T) and one without a suffix (AD-HDFCBK) wait in the
+# with a shorter code (VM-HDFC-S), a longer one without a suffix (JD-ICICIBNK) and a
+# six-character one without a suffix (AD-HDFCBK) wait in the
 # review, newest first. The same wording from a phone number, a short code of digits, a contact, a promotion
 # (AD-HDFCBK-P), a bare header (HDFCBK) and a code of digits without a suffix (AD-600000) shows nowhere, and neither do
 # an OTP, an offer and a balance from the new shapes. Each merchant's name is new in each run (<RUN>); the ones that
-# may not show would sit right under the three, where the flow looks for them.
+# may not show would sit right under the three, where the flow looks for them. The emulator takes a sender of at most
+# 11 characters, so a longer code than six goes without its suffix here; Jest covers `JD-ICICIBANK-T`.
 #
 #   pnpm test:screens sms-new-senders
 #
