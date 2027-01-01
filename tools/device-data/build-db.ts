@@ -2,6 +2,7 @@
 // node:sqlite is built into Node 22 (.tool-versions), so this needs no native dependency.
 import { DatabaseSync } from 'node:sqlite'
 import { murmurHash32 } from '@/utils/hash/murmur32'
+import { formatDirection } from '@/utils/pattern/format-direction'
 import { NORMALIZER_VERSION, normalizeSMSTemplate } from '@/utils/pattern/normalize-sms-template'
 import { applyMigrations, migrationsUpTo, readMigrations, type Migration } from './migrations'
 import { resolveDate } from './relative-date'
@@ -147,14 +148,14 @@ export function insertSeed(db: DatabaseSync, data: SeedData, now: Date): void {
     insert(
       db,
       'patterns',
-      (data.formats ?? []).map(({ id, template, status }) => {
+      (data.formats ?? []).map(({ id, template, status, type }) => {
         const groupingPattern = normalizeSMSTemplate(template.replace('<AMT>', '480.00').replace('<MERCHANT>', 'SHOP'))
         return {
           id,
           name: murmurHash32(groupingPattern),
           grouping_pattern: groupingPattern,
           extraction_pattern: template,
-          type: 'debit',
+          type: type ?? formatDirection(template) ?? 'debit',
           status,
           is_active: 1,
           usage_count: 0,

@@ -183,6 +183,12 @@ export const COUNT_RULES = {
     of: isClass('out'),
     counts: (r) => r.shown !== null,
   },
+  paymentsShownAfterFormats: {
+    label: '… after a scan for message formats',
+    side: 'at least',
+    of: isClass('out'),
+    counts: (r) => r.shownAfterFormats,
+  },
   rupeePaymentsShown: {
     label: '… of them in rupees',
     side: 'at least',

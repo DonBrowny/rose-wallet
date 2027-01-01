@@ -70,8 +70,7 @@ async function approvedFormatIds(): Promise<Set<number>> {
 
 /**
  * The user approved its format, and the message says that the money is spent. A message is matched with a format by
- * how alike they are, and every format counts as money out: a payment that came back, is on hold or failed can pass
- * for one.
+ * how alike they are: a payment that came back, is on hold or failed can pass for one of a spend.
  */
 function isSettled({ patternId, body, merchantRaw }: QueuedSpend, approved: ReadonlySet<number>): boolean {
   return patternId !== undefined && approved.has(patternId) && isCompletedSpend(body, merchantRaw)

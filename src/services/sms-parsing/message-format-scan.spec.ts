@@ -1,18 +1,21 @@
-import { PATTERN_STATUS, patternSmsGroup, smsMessages } from '@/db/schema'
+import { PATTERN_STATUS, patterns, patternSmsGroup, smsMessages, TRANSACTION_TYPE } from '@/db/schema'
 import {
   fetchMessageFormat,
   fetchMessageFormats,
   setMessageFormatStatus,
 } from '@/services/database/message-formats-repository'
 import { updateSmsMatchStatusByIds } from '@/services/database/sms-messages-repository'
+import { formatDirectionMigration } from '@/services/migrations/format-direction-migration'
 import { openLocalSqliteDb, removeDbFile, tempDbPath, type LocalSqliteDb } from '@/test-utils/local-sqlite-db'
 import { MMKV_KEYS } from '@/types/mmkv-keys'
 import { setEncryptionSecret } from '@/utils/crypto/secure-text'
 import { getPatternSamplesByName } from '@/utils/mmkv/pattern-samples'
+import { eq } from 'drizzle-orm'
 import { storage } from '@/utils/mmkv/storage'
 import type { SMSMessage } from 'rose-sms-reader'
 import { PatternApprovalService } from './pattern-approval-service'
 import { PatternDiscoveryService } from './pattern-discovery-service'
+import { spendsIn } from './review-queue'
 import { SMSService } from './sms-service'
 import { SmsSyncService } from './sms-sync-service'
 
@@ -36,6 +39,9 @@ const upi = (amount: string, merchant: string) =>
   `Rs.${amount} debited from a/c **1234 on 15-08-26 to VPA ${merchant} UPI Ref 987654321098. Avl Bal Rs.3,750.25`
 const card = (amount: string, merchant: string) =>
   `INR ${amount} spent on Card XX8891 at ${merchant} on 17-08-26. Avl limit INR 41,220.10`
+// Money in, in the layout of `upi`: alike enough to be one format with it (#270).
+const upiIn = (amount: string, merchant: string) =>
+  `Rs.${amount} credited to a/c **1234 on 15-08-26 by VPA ${merchant} UPI Ref 987654321098. Avl Bal Rs.3,750.25`
 // The layout of `upi` with one more word, so its template cannot read it.
 const drifted = upi('75.00', 'chai@upi').replace('debited from', 'debited today from')
 
@@ -273,5 +279,81 @@ describe('an ignored format', () => {
 
     const { extracted, candidates } = await review()
     expect([...extracted, ...candidates]).toHaveLength(2)
+  })
+})
+
+describe('money in (#270)', () => {
+  beforeEach(() => {
+    arrive(upi('250', 'swiggy@icici'), 5)
+    arrive(upiIn('5,000.00', 'salary@hdfc'), 4)
+    arrive(upi('1,500.00', 'zomato@hdfc'), 3)
+    arrive(upiIn('300', 'friend@okaxis'), 2)
+  })
+
+  it('has formats of its own, which are kept and not offered, and the review has the spends only', async () => {
+    expect(await scan()).toEqual({ formatsFound: 1 })
+
+    expect(await fetchMessageFormats()).toEqual([
+      expect.objectContaining({ messages: 2, example: upi('1,500.00', 'zomato@hdfc') }),
+    ])
+    const stored = await local.db.select({ type: patterns.type }).from(patterns).orderBy(patterns.id)
+    expect(stored.map(({ type }) => type)).toEqual([TRANSACTION_TYPE.Debit, TRANSACTION_TYPE.Credit])
+    expect(spendsIn(await review()).map(({ body }) => body)).toEqual([
+      upi('1,500.00', 'zomato@hdfc'),
+      upi('250', 'swiggy@icici'),
+    ])
+  })
+
+  it('stays out of the review when its format is in use, and a spend stays in it when the money-in format is ignored', async () => {
+    await scan()
+    const [moneyIn] = await local.db.select().from(patterns).where(eq(patterns.type, TRANSACTION_TYPE.Credit))
+    await setMessageFormatStatus(moneyIn.id, PATTERN_STATUS.Approved)
+    expect(spendsIn(await review())).toHaveLength(2)
+
+    await setMessageFormatStatus(moneyIn.id, PATTERN_STATUS.Rejected)
+    const { heldBack } = await review()
+    expect(heldBack.map(({ body }) => body)).toEqual([upiIn('5,000.00', 'salary@hdfc'), upiIn('300', 'friend@okaxis')])
+    expect(spendsIn(await review())).toHaveLength(2)
+  })
+
+  describe('in formats from before #270, which were all stored as spends', () => {
+    let moneyInId: number
+
+    beforeEach(async () => {
+      await scan()
+      ;[{ id: moneyInId }] = await local.db.select().from(patterns).where(eq(patterns.type, TRANSACTION_TYPE.Credit))
+      await local.db.update(patterns).set({ type: TRANSACTION_TYPE.Debit }).where(eq(patterns.id, moneyInId))
+    })
+
+    it('is offered until the app migrates its format, and its messages are never spends', async () => {
+      expect(await fetchMessageFormats()).toHaveLength(2)
+      expect(spendsIn(await review())).toHaveLength(2)
+
+      await formatDirectionMigration.run()
+
+      expect(await fetchMessageFormats()).toHaveLength(1)
+      expect(spendsIn(await review())).toHaveLength(2)
+    })
+
+    it('gives back a spend that its ignored format held back, and that format still holds back money in', async () => {
+      // The spend format is gone, so only the ignored money-in format is like the spends.
+      const [spendFormat] = await fetchMessageFormats()
+      await local.db.delete(patternSmsGroup)
+      await local.db.delete(patterns).where(eq(patterns.id, spendFormat.id))
+      await setMessageFormatStatus(moneyInId, PATTERN_STATUS.Rejected)
+      expect(spendsIn(await review())).toEqual([])
+
+      await formatDirectionMigration.run()
+
+      const { heldBack } = await review()
+      expect(heldBack.map(({ body }) => body)).toEqual([
+        upiIn('5,000.00', 'salary@hdfc'),
+        upiIn('300', 'friend@okaxis'),
+      ])
+      expect(spendsIn(await review()).map(({ body }) => body)).toEqual([
+        upi('1,500.00', 'zomato@hdfc'),
+        upi('250', 'swiggy@icici'),
+      ])
+    })
   })
 })
