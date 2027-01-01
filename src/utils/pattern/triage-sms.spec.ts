@@ -219,6 +219,34 @@ describe('the most alike format that reads a message (#276)', () => {
     expect(result.candidates.map(({ sms: { id } }) => id)).toEqual([message.id])
   })
 
+  it('reads nothing with a less alike format whose open merchant takes in a date, an amount or a status', () => {
+    const message = sms(
+      'Rs 480.00 spent using DEMO Bank Card XX1234 at BOOK NOOK on 14-08-26. reversed Avl Lmt Rs 49,520.00'
+    )
+    // Its template ends with the merchant, so the merchant takes in the rest of any message.
+    const open = formatOf(
+      3,
+      'Rs 99.00 spent using DEMO Bank Card XX1234 at LEAF',
+      'Rs <AMT> spent using DEMO Bank Card XX1234 at <MERCHANT>',
+      PATTERN_STATUS.Approved
+    )
+    const context = { activeCandidates: toMatchCandidates([spentOn, spentUsing, open]), rejectedCandidates: [] }
+    const alone = { activeCandidates: toMatchCandidates([open]), rejectedCandidates: [] }
+
+    expect(findFormat(formatQueryOf(message.body), context)).toMatchObject({ value: spentOn, reading: null })
+    expect(triageSms([message], context).extracted).toEqual([])
+    // As the most alike, it reads as it did before #276.
+    expect(findFormat(formatQueryOf(message.body), alone)?.reading?.merchantRaw).toBe(
+      'BOOK NOOK on 14-08-26. reversed Avl Lmt Rs 49,520.00'
+    )
+    // A clean merchant it still reads, though it is less alike.
+    const clean = cardSpend('using', '480.00', 'BOOK NOOK').replace(' on 14-08-26. Avl Lmt Rs 49,520.00', '')
+    expect(findFormat(formatQueryOf(clean), context)).toMatchObject({
+      value: open,
+      reading: { amount: 480, merchantRaw: 'BOOK NOOK' },
+    })
+  })
+
   it('reads no "credited" with alike "debited" formats only', () => {
     const credit = sms(credited('5,000.00', '555'))
     const spends = [1, 2].map((id) => format(TRANSACTION_TYPE.Debit, debited('<AMT>', String(id)), id))

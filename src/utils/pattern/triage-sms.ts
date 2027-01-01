@@ -81,12 +81,25 @@ function approvedFirst(left: TriagePattern, right: TriagePattern): number {
   return rank(left) - rank(right)
 }
 
+/** A date, an amount, or a word of a status or a balance: what a merchant read by a less alike format may not hold. */
+const NOT_A_NAME = [
+  /\b\d{1,2}[-/.](?:\d{1,2}|[a-z]{3,9})[-/.]\d{2,4}\b/i,
+  /(?:\brs\.?|\binr\b|₹)\s*\d/i,
+  /\b\d[\d,]*\.\d{2}\b/,
+  /\b(?:reversed|refunded|failed|declined|avl|avbl|available|bal|balance|lmt|limit)\b/i,
+]
+
+function saysMoreThanAName(merchant: string | undefined): boolean {
+  return !!merchant && NOT_A_NAME.some((rule) => rule.test(merchant))
+}
+
 /**
  * The known format of a message. An ignored one first, by likeness alone (until #279). Then, of the formats in use
  * that are alike enough, the most alike whose template reads an amount in it (#276): an identical format that can't
  * read it doesn't end the search. Whatever its status: an approved one goes first only when both are equally alike.
  * A reading that takes a stray changing word into the merchant ("10:30; ASHA") comes after every one that takes
- * none. When none reads it, the most alike, with no reading: linking gives the message to it, and triage passes it on.
+ * none. A less alike format reads nothing whose merchant holds a date, an amount or a word of a status or a balance:
+ * its open merchant took in what the more alike one refused. When none reads it, the most alike, with no reading: linking gives the message to it, and triage passes it on.
  *
  * A message whose direction is known (`isTransactionCandidate()`) meets only the formats of that direction, so a
  * money-in format never reads or holds back a spend, and a spend format never reads money in. One without a direction
@@ -101,9 +114,11 @@ export function findFormat<P extends TriagePattern>(
 
   const alike = matchPatterns(normalized, ofDirection(context.activeCandidates, direction), approvedFirst)
   let firstReader: FormatMatch<P> | null = null
-  for (const match of alike) {
+  for (const [at, match] of alike.entries()) {
     const reading = readWithTemplate(match.value.extractionPattern, body)
     if (!reading?.values.amount) continue
+    // A less alike format whose open merchant took in what the more alike one refused reads nothing (#276 review).
+    if (at > 0 && saysMoreThanAName(reading.values.merchantRaw)) continue
     const found = { ...match, ignored: false, reading: reading.values }
     if (reading.strayWords === 0) return found
     firstReader ??= found
