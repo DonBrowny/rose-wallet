@@ -126,11 +126,16 @@ short anywhere ends the same when the next start runs it again:
    (`countReviewedFormats()` counts by it), and the recompute is no review.
 6. **Collision** (another row already has `newName` — two old formats now normalize
    identically): merge into the surviving row:
-   - The winner (`winningFormat()`, #273): a format the user decided about (approved or
-     rejected) beats one that needs review, whichever is newer: a draft found in December
-     never takes "in use" away from a format approved in October. Between two of a kind,
-     the **latest `updatedAt`** wins (the most recent decision), and on a tie the row that
-     holds `newName` already. Log the merge.
+   - The winner (`winningFormat()`, #273): approved beats rejected, and either beats one
+     that needs review, whichever is newer: a draft found in December never takes "in use"
+     away from a format approved in October, and an ignore never takes it away either (it
+     would hold back every later payment of the wording without a word). Between two of a
+     kind, the **latest `updatedAt`** wins, and on a tie the row that holds `newName`
+     already. Log the merge.
+   - When a rejected format goes into one that is not rejected, every held-back message
+     (`format-ignored`) returns to `unmatched` in the same transaction, as
+     `setMessageFormatStatus()` does: the next triage holds back again what a format that
+     is still ignored holds.
    - The status goes with its template: `status`, `extractionPattern`, `type`, `isActive`,
      `sender` and `updatedAt` are the winner's, so a draft's template never comes into use
      without an approval.
@@ -188,7 +193,8 @@ Cases:
 2. Two stale rows whose samples now normalize identically → merged; the winner's status,
    template, samples and `updatedAt` survive; usage summed; losing row's
    `patternSmsGroup` rows repointed to the survivor and deduped.
-3. Approved-vs-rejected collision → latest decision wins, warning logged. A decision with a
+3. Approved-vs-rejected collision → approved wins whatever the dates, warning logged; the
+   messages the rejected one held back return. A decision with a
    newer draft → the decision wins, with its own template (#273), in either order of the
    rows. A sweep cut short at any row (the database refuses a write, or MMKV does) and run
    again ends as an uncut one did.
