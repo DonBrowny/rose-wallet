@@ -1,0 +1,183 @@
+# Screen test of the parts of Scan reminders (#290) in their stories: the choices come and go with the switch, the
+# switch is disabled without SMS access with the link after it, the notice of blocked notifications is above the switch,
+# and the new banner, row and line take their places on Home, in Settings and on the result of a scan. Nothing here is
+# reachable in the app yet: #291 to #294 wire it. The looks are in the visual flows home-scan-due, notice,
+# settings-scan-reminders, scan-reminders-view and scan-result-offer.
+#
+#   pnpm test:screens scan-reminders-screens
+appId: com.rosewallet.app
+name: The parts of Scan reminders
+tags:
+  - screens
+---
+- runFlow: ../common/restart-app.yaml
+
+# The screen: off, then on with its choices, then off again.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-scanremindersview--playground
+      THEME: light
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: false
+- assertNotVisible:
+    id: 'scan-reminders-when'
+- assertNotVisible:
+    id: 'scan-reminders-time'
+- assertVisible:
+    id: 'scan-reminders-promise'
+- tapOn:
+    id: 'scan-reminders-switch'
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: true
+- assertVisible:
+    id: 'scan-reminders-when-after-3-days'
+    checked: true
+- assertVisible:
+    id: 'scan-reminders-time'
+    below:
+      id: 'scan-reminders-when'
+- assertVisible: 'Around 9:00.PM'
+- tapOn:
+    id: 'scan-reminders-when-every-day'
+- assertVisible:
+    id: 'scan-reminders-when-every-day'
+    checked: true
+- assertVisible:
+    id: 'scan-reminders-when-after-3-days'
+    checked: false
+- tapOn:
+    id: 'scan-reminders-switch'
+- assertNotVisible:
+    id: 'scan-reminders-when'
+- assertNotVisible:
+    id: 'scan-reminders-time'
+
+# Blocked: the notice above the switch, which keeps what was chosen.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-scanremindersview--blocked
+      THEME: light
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: true
+    below:
+      id: 'scan-reminders-blocked-open'
+- assertVisible:
+    id: 'scan-reminders-when'
+
+# Without SMS access: the switch is disabled in its place, a tap changes nothing, and the link is under it.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-scanremindersview--no-sms-access-while-on
+      THEME: light
+- assertVisible:
+    id: 'scan-reminders-switch'
+    enabled: false
+    checked: true
+- tapOn:
+    id: 'scan-reminders-switch'
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: true
+- assertNotVisible:
+    id: 'scan-reminders-when'
+- assertNotVisible:
+    id: 'scan-reminders-blocked'
+- assertVisible:
+    id: 'scan-reminders-no-sms-link'
+    below:
+      id: 'scan-reminders-switch'
+
+# The toast after "Don't allow", with the switch off.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-scanremindersview--not-allowed
+      THEME: light
+- assertVisible: 'Notifications weren’t allowed, so reminders stay off.'
+- assertVisible:
+    id: 'scan-reminders-switch'
+    checked: false
+
+# Home: in front alone, and behind a payment that wasn't saved.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--scan-due-over-budget
+      THEME: light
+- assertVisible: 'Last scan was 5 days ago'
+- assertVisible:
+    id: 'home-scan-due-later'
+    rightOf:
+      id: 'home-scan-due-scan'
+- assertNotVisible:
+    id: 'home-over-banner'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--scan-due-behind-payment
+      THEME: light
+- assertVisible:
+    id: 'home-unsaved-banner'
+- assertNotVisible:
+    id: 'home-scan-due'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-homeview--playground
+      THEME: light
+- assertNotVisible: 'Last scan was.*'
+
+# The two actions of a notice wrap under each other only when they don't fit.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: molecules-notice--narrow
+      THEME: light
+- assertVisible:
+    id: 'notice-wide-later'
+    rightOf:
+      id: 'notice-wide-scan'
+- assertVisible:
+    id: 'notice-narrow-later'
+    below:
+      id: 'notice-narrow-scan'
+
+# Settings: the third row under Messages.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-settingsview--scan-reminders
+      THEME: light
+- assertVisible:
+    id: 'settings-scan-reminders'
+    below:
+      id: 'settings-sms'
+- assertVisible: 'A notification when a scan is due'
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-settingsview--sms-on
+      THEME: light
+- assertNotVisible:
+    id: 'settings-scan-reminders'
+
+# The result of a late scan: the line between the total and the list.
+- runFlow:
+    file: ../common/show-story.yaml
+    env:
+      STORY: organisms-scanresultview--offers-reminders
+      THEME: light
+- assertVisible:
+    id: 'scan-result-reminders-link'
+    below:
+      id: 'scan-result-undo'
+- assertVisible:
+    id: 'scan-added-0'
+    below:
+      id: 'scan-result-reminders-link'

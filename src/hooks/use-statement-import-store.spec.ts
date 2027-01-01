@@ -7,6 +7,7 @@ import {
 } from '@/utils/statement-file/fixtures/statement-sheet-fixture'
 import { dryRunTemplate, savableTemplate } from '@/utils/statement-template-builder/dry-run-template'
 import type { TemplateBuilderAction } from '@/utils/statement-template-builder/template-builder-state'
+import { deleteUserTemplate } from '@/services/statement-import/statement-templates'
 import type { StatementTemplate } from '@/utils/statement/types'
 import * as fs from 'fs'
 import * as path from 'path'
@@ -595,6 +596,78 @@ describe('useStatementImportStore', () => {
       })
       await store().chooseTemplate('hdfc-savings')
       expect(store().plan?.summary).toMatchObject({ rowCount: 2, inserts: 2 })
+    })
+
+    describe('the headings of a saved template (#286)', () => {
+      // A made-up statement of the Union Bank layout of the statements seed: none of its headings is a fixed word
+      // but Txn Date, so the builder marks only the date until a template knows them
+      const UNION = new TextEncoder().encode(
+        [
+          'Sample Union Bank',
+          'Txn Date,Payee,Paid out,Money in',
+          '14/04/2026,UPI SAMPLE GROCER,640.00,',
+          '18/04/2026,UPI METRO FUEL,"2,200.00",',
+        ].join('\n')
+      )
+      const KNOWN = 'rose-test-known-headings.csv'
+      // Its header row: Date, Payee, Paid out, Money in, Balance
+      const KNOWN_HEADER = 3
+
+      async function saveUnionTemplate(): Promise<void> {
+        pickReturns(UNION, 'union.csv')
+        await store().pickFile()
+        store().updateBuilder({ type: 'choose-header-row', rowIndex: 1 })
+        expect(store().builder?.roles).toEqual({ date: 0 })
+        const template = buildTemplate(
+          null,
+          { type: 'assign-role', columnIndex: 1, role: 'narration' },
+          { type: 'assign-role', columnIndex: 2, role: 'debit' },
+          { type: 'assign-role', columnIndex: 3, role: 'credit' },
+          { type: 'edit', field: 'name', value: 'Union Bank savings' },
+          { type: 'edit', field: 'bank', value: 'Union Bank' }
+        )
+        expect(await store().saveTemplate(template)).toBe('importing')
+        store().reset()
+      }
+
+      async function marksOfKnownFile(options?: { template: { templateId: string | null } }) {
+        pickReturns(file(KNOWN), KNOWN)
+        await store().pickFile(options)
+        expect(store().step).toEqual({ kind: 'build-template' })
+        store().updateBuilder({ type: 'choose-header-row', rowIndex: KNOWN_HEADER })
+        const marks = { roles: store().builder?.roles, detected: store().builder?.detected }
+        store().reset()
+        return marks
+      }
+
+      it('marks the next unknown file with them, in the import and from Settings, until the template is deleted', async () => {
+        expect((await marksOfKnownFile()).roles).toEqual({ date: 0 })
+        await saveUnionTemplate()
+
+        const marked = { date: 0, narration: 1, debit: 2, credit: 3 }
+        expect(await marksOfKnownFile()).toEqual({ roles: marked, detected: marked })
+        expect((await marksOfKnownFile({ template: { templateId: null } })).roles).toEqual(marked)
+
+        const [saved] = await local.db.select().from(statementTemplates)
+        await deleteUserTemplate(local.db, saved.id)
+        expect((await marksOfKnownFile()).roles).toEqual({ date: 0 })
+        expect((await marksOfKnownFile({ template: { templateId: null } })).roles).toEqual({ date: 0 })
+      })
+
+      it('marks with them when another template is built from the same file, and imports nothing unsaved', async () => {
+        await saveUnionTemplate()
+        const before = await local.db.select().from(transactions)
+
+        // A file two built-in templates fit: the user builds a new one instead
+        pickReturns(file('rose-test-two-templates.csv'), 'rose-test-two-templates.csv')
+        await store().pickFile()
+        expect(store().step.kind).toBe('choose-template')
+        await store().buildNewTemplate()
+        expect(store().builder?.known.own.get('payee')).toBe('narration')
+        store().reset()
+
+        expect(await local.db.select().from(transactions)).toEqual(before)
+      })
     })
 
     it('fails on the broken file without adding anything', async () => {
